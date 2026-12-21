@@ -28,18 +28,13 @@ public final class AccessoriesDesktopMenu extends AbstractContainerMenu {
         super(AccessoriesIntegration.MENU,id);this.ownerWindow=owner;this.player=inventory.player;this.groups=List.copyOf(groups);
         this.topology=player.level().isClientSide?List.of():topology(player);
         int pairs=groups.stream().mapToInt(Group::amount).sum();if(pairs>MAX/2)throw new IllegalArgumentException("Too many accessory cells");
-        SimpleContainer shadow=new SimpleContainer(pairs*2);
+        SimpleContainer shadow = player.level().isClientSide ? new SimpleContainer(pairs * 2) : null;
         for(Group group:groups)for(int i=0;i<group.amount;i++){
-            Object ownerContainer=player.level().isClientSide?null:containers(player).get(group.name);
+            Object ownerContainer = shadow == null ? containers(player).get(group.name) : null;
             for(boolean cosmetic:new boolean[]{false,true}){
-                Cell cell=new Cell(group,i,cosmetic,ownerContainer);int menuIndex=cells.size();Slot slot;
-                if(player.level().isClientSide){
-                    slot=new Slot(shadow,menuIndex,0,0){
-                        @Override public boolean mayPlace(ItemStack s){return insert(player,group.name,cell.index,s);}
-                        @Override public boolean mayPickup(Player p){return cosmetic||AccessoriesAccess.remove(player,group.name,cell.index,getItem());}
-                        @Override public int getMaxStackSize(ItemStack s){return maximum(s);}
-                        @Override public Pair<ResourceLocation,ResourceLocation> getNoItemIcon(){return Pair.of(InventoryMenu.BLOCK_ATLAS,cosmetic?ResourceIds.of("accessories","gui/slot/cosmetic"):group.icon);}
-                    };
+                Cell cell=new Cell(group,i,cosmetic,ownerContainer);Slot slot;
+                if (shadow != null) {
+                    slot = new AccessorySnapshotSlot(shadow, cells.size(), player, cell);
                 }else{
                     if(ownerContainer==null)throw new IllegalStateException("Missing accessory container "+group.name);
                     slot=nativeSlot(ownerContainer,i,cosmetic,ignored->!obsolete&&containers(player).get(group.name)==ownerContainer&&((Number)call(ownerContainer,"getSize")).intValue()>cell.index);
@@ -48,6 +43,31 @@ public final class AccessoriesDesktopMenu extends AbstractContainerMenu {
             }
         }
     }
+    private static final class AccessorySnapshotSlot extends Slot {
+        private final Player owner;
+        private final Cell cell;
+        private final Pair<ResourceLocation, ResourceLocation> icon;
+
+        AccessorySnapshotSlot(SimpleContainer shadow, int menuIndex, Player owner, Cell cell) {
+            super(shadow, menuIndex, 0, 0);
+            this.owner = owner;
+            this.cell = cell;
+            this.icon = Pair.of(InventoryMenu.BLOCK_ATLAS,
+                    cell.cosmetic ? ResourceIds.of("accessories", "gui/slot/cosmetic") : cell.group.icon);
+        }
+
+        @Override public boolean mayPlace(ItemStack stack) {
+            return AccessoriesAccess.insert(owner, cell.group.name, cell.index, stack);
+        }
+
+        @Override public boolean mayPickup(Player player) {
+            return cell.cosmetic || AccessoriesAccess.remove(owner, cell.group.name, cell.index, getItem());
+        }
+
+        @Override public int getMaxStackSize(ItemStack stack) { return AccessoriesAccess.maximum(stack); }
+        @Override public Pair<ResourceLocation, ResourceLocation> getNoItemIcon() { return icon; }
+    }
+
     void writeOpening(FriendlyByteBuf b){
         b.writeUUID(ownerWindow);b.writeVarInt(groups.size());for(Group g:groups){b.writeUtf(g.name,256);b.writeUtf(g.translation,512);b.writeResourceLocation(g.icon);b.writeVarInt(g.amount);}
     }

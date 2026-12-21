@@ -5,7 +5,9 @@ import com.salts_inventory_update.api.client.desktop.DesktopWorkspaceWindow;
 import com.salts_inventory_update.controlify.SaltsControlifyClient;
 import com.salts_inventory_update.controlify.config.ControlifyConfig;
 import com.salts_inventory_update.controlify.model.RadialWorkspace;
+import com.salts_inventory_update.controlify.model.WindowSize;
 import com.salts_inventory_update.controlify.model.WorkspaceLayout;
+import com.salts_inventory_update.controlify.model.WorkspacePresentationLayout;
 import java.lang.reflect.Method;
 import java.util.Map;
 import java.util.UUID;
@@ -20,6 +22,12 @@ public final class QaWorkspaceOwner {
     public ControlifyConfig config() { return invoke("config"); }
     public WorkspaceLayout<UUID> animatedLayout(int width, int height) {
         return invoke("animatedLayout", new Class<?>[]{int.class, int.class}, width, height);
+    }
+    /** Compare the frame on screen with the current destination without advancing the animator. */
+    public boolean layoutSettled(Object rendered, int width, int height) {
+        if (rendered == null || width <= 0 || height <= 0) return false;
+        Map<UUID, WindowSize> sizes = invoke("presentationSizes");
+        return new WorkspacePresentationLayout().compute(model(), sizes, width, height, 1).equals(rendered);
     }
     public boolean workspaceActive() { return value.workspaceActive(); }
     public boolean radialActive() { return value.radialActive(); }

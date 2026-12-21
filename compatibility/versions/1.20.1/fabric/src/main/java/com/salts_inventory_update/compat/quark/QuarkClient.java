@@ -9,6 +9,7 @@ import com.salts_inventory_update.compat.nativewindows.NativeMenuSupport;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.*;
 
 /** Explicit compositions of the original Quark artwork, with complete native slot rims. */
@@ -39,7 +40,7 @@ public final class QuarkClient {
             };
             if(path.equals("feeding_trough"))DesktopMenuFactories.register(type,(mc,p,id,data)->{
                 if(data.length!=1||data[0]!=1)throw new IllegalArgumentException("Trough opening version");
-                return new DispenserMenu(id,p.getInventory()) { @Override public MenuType<?> getType() { return type; } };
+                return new FeedingTroughMenu(id, p.getInventory(), type);
             });
             if(factory!=null)DesktopMenuFactories.register(type,(mc,p,id,data)->{
                 var b=new FriendlyByteBuf(io.netty.buffer.Unpooled.wrappedBuffer(data));
@@ -49,6 +50,19 @@ public final class QuarkClient {
             DesktopClientApi.registerNativeMatcher(QuarkWindows.id("quark/"+path),100,Set.of(type),lookup->true,lookup->new Template(path));
         }
     }
+
+    /** Quark uses dispenser slot geometry but routes snapshots under its own registered type. */
+    private static final class FeedingTroughMenu extends DispenserMenu {
+        private final MenuType<?> troughType;
+
+        FeedingTroughMenu(int id, Inventory inventory, MenuType<?> troughType) {
+            super(id, inventory);
+            this.troughType = troughType;
+        }
+
+        @Override public MenuType<?> getType() { return troughType; }
+    }
+
     public static boolean hosted(AbstractContainerMenu menu) { return HOSTED.contains(menu); }
     public static boolean useInventoryPair() { return QuarkWindows.BACKPACK!=null&&DesktopClientApi.isDesktopAvailable(); }
     public static boolean send(AbstractContainerMenu menu,Object message) {

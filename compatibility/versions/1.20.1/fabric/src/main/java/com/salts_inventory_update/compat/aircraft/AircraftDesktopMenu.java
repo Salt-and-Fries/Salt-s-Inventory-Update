@@ -27,6 +27,23 @@ public final class AircraftDesktopMenu extends AbstractContainerMenu {
         int x,y;Slot slot;
         Cell(Object d,int i){description=d;nativeIndex=i;kind=(String)call(d,"type");nativeX=number(d,"x");nativeY=number(d,"y");}
     }
+
+    /** Client contents come from snapshots, but the vehicle still decides what the slot accepts. */
+    private static final class AircraftSnapshotSlot extends Slot {
+        private final Slot nativeSlot;
+
+        AircraftSnapshotSlot(SimpleContainer shadow, int index, Slot nativeSlot) {
+            super(shadow, index, 0, 0);
+            this.nativeSlot = nativeSlot;
+        }
+
+        @Override public boolean mayPlace(ItemStack stack) { return nativeSlot.mayPlace(stack); }
+        @Override public boolean mayPickup(Player player) { return nativeSlot.mayPickup(player); }
+        @Override public int getMaxStackSize() { return nativeSlot.getMaxStackSize(); }
+        @Override public int getMaxStackSize(ItemStack stack) { return nativeSlot.getMaxStackSize(stack); }
+        @Override public boolean isActive() { return nativeSlot.isActive(); }
+    }
+
     static Zone zone(Object d){int x=number(d,"x");return call(d,"type").equals("inventory")?(x<0?Zone.PORT:x>=176?Zone.STARBOARD:Zone.MAIN):Zone.MAIN;}
     AircraftDesktopMenu(int id,Inventory inventory,Entity vehicle,Zone zone){
         super(AircraftWindows.MENU,id);this.vehicle=vehicle;this.player=inventory.player;this.zone=zone;
@@ -34,17 +51,10 @@ public final class AircraftDesktopMenu extends AbstractContainerMenu {
         original=Objects.requireNonNull(provider.createMenu(id,inventory,player));var descriptions=descriptions(vehicle);
         if(descriptions.size()+36>DesktopMenuBindings.maxMenuSlots()||original.slots.size()!=descriptions.size()+36)throw new IllegalArgumentException("Aircraft inventory shape changed");
         for(int i=0;i<descriptions.size();i++)if(zone(descriptions.get(i))==zone)cells.add(new Cell(descriptions.get(i),i));
-        SimpleContainer shadow=new SimpleContainer(cells.size());
+        SimpleContainer shadow = player.level().isClientSide ? new SimpleContainer(cells.size()) : null;
         for(int i=0;i<cells.size();i++){
             Cell cell=cells.get(i);Slot nativeSlot=original.getSlot(cell.nativeIndex);
-            Slot slot=inventory.player.level().isClientSide?new Slot(shadow,i,0,0){
-                @Override public boolean mayPlace(ItemStack stack){return nativeSlot.mayPlace(stack);}
-                @Override public boolean mayPickup(Player p){return nativeSlot.mayPickup(p);}
-                @Override public int getMaxStackSize(){return nativeSlot.getMaxStackSize();}
-                @Override public int getMaxStackSize(ItemStack stack){return nativeSlot.getMaxStackSize(stack);}
-                @Override public boolean isActive(){return nativeSlot.isActive();}
-            }:nativeSlot;
-            cell.slot=addSlot(slot);
+            cell.slot = addSlot(shadow == null ? nativeSlot : new AircraftSnapshotSlot(shadow, i, nativeSlot));
         }
         // Only the central menu advertises the usual player-inventory companion.
         if(zone==Zone.MAIN)for(int i=descriptions.size();i<original.slots.size();i++)addSlot(original.getSlot(i));

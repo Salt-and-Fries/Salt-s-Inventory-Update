@@ -84,6 +84,10 @@ def prepare(mc,loader,scenario,output,extra_projects=()):
         register(data,filename)
     output.parent.mkdir(parents=True,exist_ok=True)
     runtime=dict(target.get('qa_runtime',{}))
+    if 'ae2' in names and mc == '26.3' and loader == 'neoforge':
+        # AE2's GuideME dependency requires this minimum. Keep the baseline loader
+        # for other scenarios so the integration test does not raise Core's floor.
+        runtime['neoforge'] = '26.3.0.100'
     if 'spatial-gui' in names:
         if loader=='fabric':runtime['fabric_loader']='0.19.5'
         if loader=='neoforge' and mc=='1.21.1':runtime['neoforge']='21.1.240'

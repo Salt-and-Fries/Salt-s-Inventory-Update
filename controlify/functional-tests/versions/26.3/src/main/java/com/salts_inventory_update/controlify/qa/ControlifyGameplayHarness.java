@@ -8,6 +8,7 @@ import com.salts_inventory_update.controlify.RadialInventoryScreen;
 import com.salts_inventory_update.controlify.CreativeSearchBinding;
 import com.salts_inventory_update.controlify.CreativeSearchTarget;
 import com.salts_inventory_update.controlify.WorkspaceSearchKeyboard;
+import com.salts_inventory_update.controlify.WorkspaceUiSounds;
 import com.salts_inventory_update.controlify.WorkspaceActionGuide;
 import com.salts_inventory_update.controlify.model.RecipeFilter;
 import com.salts_inventory_update.controlify.model.RecipeFilterSettings;
@@ -2075,7 +2076,12 @@ public final class ControlifyGameplayHarness {
             return nativePointerReady() && !quickMove.digitalNow() && !quickMove.digitalPrev()
                 && !select.digitalNow() && !select.digitalPrev() && !leftClick.digitalNow() && !leftClick.digitalPrev()
                 && !rightClick.digitalNow() && !rightClick.digitalPrev()
-                && QaFeatureProbe.navigationNeutralSamples > creativeNavigationNeutralBefore;
+                && QaFeatureProbe.navigationNeutralSamples > creativeNavigationNeutralBefore
+                // Catch-up ticks can exhaust the input delay before the first settled render.
+                // A released recipe wheel also retains moving panes until its visual exit ends.
+                && !contextualOverlay().presenting()
+                && owner.layoutSettled(field(mc.gui.screen(), "placements"),
+                    QaNativeGuideProbe.layoutWidth, QaNativeGuideProbe.layoutHeight);
         }, () -> { check(name + "-enabled-neutral-native-sample", nativePointerReady()); prepareSource.run(); }, 0);
     }
     private static void prepareAdaptiveCursor(UUID id, Runnable fixture) {
@@ -2266,6 +2272,13 @@ public final class ControlifyGameplayHarness {
                 return com.salts_inventory_update.controlify.WorkspaceUiSounds.settings();
             }
             void resetPolicy() { com.salts_inventory_update.controlify.WorkspaceUiSounds.reset(); before = QaVisualFeatureProbe.acceptedSoundCount(); }
+            boolean submitAndTick(WorkspaceUiSounds.Action action) {
+                // QA runs at tick end. Drain this update before logging or rendering can age
+                // the candidate past the real policy's 100 ms stale-sound deadline.
+                boolean queued = WorkspaceUiSounds.play(action);
+                WorkspaceUiSounds.tick(mc);
+                return queued;
+            }
             List<Map<String,Object>> addedSounds() { return QaVisualFeatureProbe.sounds().stream().skip(before).toList(); }
             void restoreQuiet() {
                 settings().applyPreset(com.salts_inventory_update.controlify.model.WorkspaceSoundSettings.Preset.QUIET);
@@ -2322,8 +2335,7 @@ public final class ControlifyGameplayHarness {
             fixture.resetPolicy();
             check("sound-overhaul-minimal-navigation-request-silent", !com.salts_inventory_update.controlify.WorkspaceUiSounds.play(
                 com.salts_inventory_update.controlify.WorkspaceUiSounds.Action.NAVIGATE));
-            check("sound-overhaul-minimal-action-request-retained", com.salts_inventory_update.controlify.WorkspaceUiSounds.play(
-                com.salts_inventory_update.controlify.WorkspaceUiSounds.Action.CONFIRM));
+            check("sound-overhaul-minimal-action-request-retained", fixture.submitAndTick(WorkspaceUiSounds.Action.CONFIRM));
         }, () -> true, () -> check("sound-overhaul-minimal-only-action-dispatched", fixture.addedSounds().size() == 1
             && fixture.addedSounds().getFirst().get("action").equals("CONFIRM")), 4);
         add("sound-overhaul-mod-master-mute", () -> {
@@ -2340,9 +2352,10 @@ public final class ControlifyGameplayHarness {
         }, () -> true, () -> check("sound-overhaul-disabled-hover-no-native-dispatch", fixture.addedSounds().isEmpty()), 3);
         add("sound-overhaul-same-tick-result-priority", () -> {
             fixture.restoreQuiet(); fixture.resetPolicy();
-            com.salts_inventory_update.controlify.WorkspaceUiSounds.play(com.salts_inventory_update.controlify.WorkspaceUiSounds.Action.NAVIGATE);
-            check("sound-overhaul-result-queued-over-navigation", com.salts_inventory_update.controlify.WorkspaceUiSounds.play(
-                com.salts_inventory_update.controlify.WorkspaceUiSounds.Action.CONFIRM));
+            boolean navigation = WorkspaceUiSounds.play(WorkspaceUiSounds.Action.NAVIGATE);
+            boolean result = fixture.submitAndTick(WorkspaceUiSounds.Action.CONFIRM);
+            check("sound-overhaul-navigation-queued-before-result", navigation);
+            check("sound-overhaul-result-queued-over-navigation", result);
         }, () -> true, () -> check("sound-overhaul-same-tick-one-result-no-navigation", fixture.addedSounds().size() == 1
             && fixture.addedSounds().getFirst().get("action").equals("CONFIRM")), 5);
         add("sound-overhaul-rapid-navigation-native-restarts", () -> {
@@ -2352,9 +2365,7 @@ public final class ControlifyGameplayHarness {
             for (int index=0;index<8;index++) {
                 var action = index%2==0 ? com.salts_inventory_update.controlify.WorkspaceUiSounds.Action.SCROLL
                     : com.salts_inventory_update.controlify.WorkspaceUiSounds.Action.CAROUSEL;
-                check("sound-overhaul-fast-navigation-update-" + index + "-retained",
-                    com.salts_inventory_update.controlify.WorkspaceUiSounds.play(action));
-                com.salts_inventory_update.controlify.WorkspaceUiSounds.tick(mc);
+                check("sound-overhaul-fast-navigation-update-" + index + "-retained", fixture.submitAndTick(action));
             }
         }, () -> true, () -> {
             var burst = fixture.addedSounds();

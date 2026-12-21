@@ -17,6 +17,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 
 /** Bumblezone's live artwork and actions, presented in the reviewed SIU windows. */
 public final class BumblezoneWindows {
@@ -87,7 +88,7 @@ public final class BumblezoneWindows {
             }
         }
     }
-    private static void prepareBriefcaseSnapshot(AbstractContainerMenu menu,List<net.minecraft.world.item.ItemStack> items) {
+    private static void prepareBriefcaseSnapshot(AbstractContainerMenu menu, List<ItemStack> items) {
         if(menu.slots.size()!=1)return;
         var original=menu.getSlot(0);
         if(original.x!=Integer.MIN_VALUE||original.y!=Integer.MIN_VALUE)return;
@@ -95,13 +96,20 @@ public final class BumblezoneWindows {
         // a 1px frame from that sentinel overflows geometry. Adapt this client
         // snapshot only; preserve the same container, stack, slot index and
         // the menu's original briefcaseSlot reference/behavior.
-        var hidden=new Slot(original.container,original.getContainerSlot(),-9999,-9999) {
-            @Override public boolean isActive(){return false;}
-            @Override public boolean mayPlace(net.minecraft.world.item.ItemStack stack){return false;}
-            @Override public boolean mayPickup(Player player){return false;}
-        };
-        hidden.index=original.index;menu.slots.set(0,hidden);
+        menu.slots.set(0, new HiddenBriefcaseSlot(original));
     }
+
+    private static final class HiddenBriefcaseSlot extends Slot {
+        HiddenBriefcaseSlot(Slot original) {
+            super(original.container, original.getContainerSlot(), -9999, -9999);
+            index = original.index;
+        }
+
+        @Override public boolean isActive() { return false; }
+        @Override public boolean mayPlace(ItemStack stack) { return false; }
+        @Override public boolean mayPickup(Player player) { return false; }
+    }
+
     private static synchronized void install() {
         for(var e:MENUS.entrySet()) {
             var id=ResourceIds.of("the_bumblezone",e.getKey());

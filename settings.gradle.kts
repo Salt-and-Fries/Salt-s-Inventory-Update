@@ -1,6 +1,15 @@
 pluginManagement {
     repositories {
         maven { url = uri("https://maven.leclowndu93150.dev/releases") }
+        // On hosted runners the Plugin Portal redirects this toolchain dependency
+        // to Maven Central, which can throttle shared runner addresses before
+        // Gradle can even configure the build. Keep the mirror scoped to Gson.
+        if (System.getenv("GITHUB_ACTIONS") == "true") {
+            maven {
+                url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+                content { includeGroup("com.google.code.gson") }
+            }
+        }
         gradlePluginPortal()
         mavenCentral()
         maven { url = uri("https://maven.fabricmc.net/") }

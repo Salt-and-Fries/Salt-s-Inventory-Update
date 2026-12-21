@@ -32,21 +32,35 @@ public final class AetherEquipmentMenu extends AbstractContainerMenu {
             }cells=List.copyOf(list);
         }else cells=List.copyOf(described);
         if(cells.size()>DesktopMenuBindings.maxMenuSlots())throw new IllegalArgumentException("Too many Aether slots");
-        var shadow=new SimpleContainer(cells.size());
+        SimpleContainer shadow = player.level().isClientSide ? new SimpleContainer(cells.size()) : null;
         for(int i=0;i<cells.size();i++){
             var cell=cells.get(i);Slot slot;
-            if(player.level().isClientSide){
-                int index=i;var nativeSlot=nativeSlots.stream().filter(s->AetherAccess.identifier(s).equals(cell.identifier)&&s.getContainerSlot()==cell.index).findFirst().orElse(null);
-                slot=new Slot(shadow,index,0,0){
-                    @Override public boolean mayPlace(ItemStack s){return nativeSlot!=null&&nativeSlot.mayPlace(s);}
-                    @Override public boolean mayPickup(Player p){return nativeSlot!=null&&nativeSlot.mayPickup(p);}
-                    @Override public int getMaxStackSize(ItemStack s){return nativeSlot==null?1:nativeSlot.getMaxStackSize(s);}
-                    @Override public Pair<ResourceLocation,ResourceLocation> getNoItemIcon(){return Pair.of(InventoryMenu.BLOCK_ATLAS,cell.icon);}
-                };
+            if (shadow != null) {
+                Slot nativeSlot = nativeSlots.stream().filter(s -> AetherAccess.identifier(s).equals(cell.identifier)
+                        && s.getContainerSlot() == cell.index).findFirst().orElse(null);
+                slot = new EquipmentSnapshotSlot(shadow, i, nativeSlot, cell.icon);
             }else slot=nativeSlots.get(i);
             addSlot(slot);
         }
     }
+
+    /** A server-described slot may not yet exist in the client's equipment layout. */
+    private static final class EquipmentSnapshotSlot extends Slot {
+        private final Slot nativeSlot;
+        private final Pair<ResourceLocation, ResourceLocation> icon;
+
+        EquipmentSnapshotSlot(SimpleContainer shadow, int index, Slot nativeSlot, ResourceLocation icon) {
+            super(shadow, index, 0, 0);
+            this.nativeSlot = nativeSlot;
+            this.icon = Pair.of(InventoryMenu.BLOCK_ATLAS, icon);
+        }
+
+        @Override public boolean mayPlace(ItemStack stack) { return nativeSlot != null && nativeSlot.mayPlace(stack); }
+        @Override public boolean mayPickup(Player player) { return nativeSlot != null && nativeSlot.mayPickup(player); }
+        @Override public int getMaxStackSize(ItemStack stack) { return nativeSlot == null ? 1 : nativeSlot.getMaxStackSize(stack); }
+        @Override public Pair<ResourceLocation, ResourceLocation> getNoItemIcon() { return icon; }
+    }
+
     void writeOpening(FriendlyByteBuf data){data.writeUUID(ownerWindow);data.writeVarInt(cells.size());for(var c:cells){data.writeUtf(c.identifier,256);data.writeVarInt(c.index);data.writeVarInt(c.x);data.writeVarInt(c.y);data.writeResourceLocation(c.icon);data.writeBoolean(c.toggle);}}
     private static List<Cell> read(FriendlyByteBuf data){
         int count=data.readVarInt();if(count<0||count>DesktopMenuBindings.maxMenuSlots())throw new IllegalArgumentException("Aether slot count");var out=new ArrayList<Cell>();var seen=new HashSet<String>();
