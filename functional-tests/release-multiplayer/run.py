@@ -5,7 +5,6 @@ import collections
 import hashlib
 import importlib.util
 import json
-import msvcrt
 import os
 import re
 import subprocess
@@ -15,6 +14,10 @@ import uuid
 import nbtlib
 
 ROOT=Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'tools'))
+from qa_runtime import runtime_lock
+
+HIDDEN = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 spec=importlib.util.spec_from_file_location('release_remote_rcon',ROOT/'tools/verify-spatial-server.py')
 native=importlib.util.module_from_spec(spec);spec.loader.exec_module(native)
 
@@ -40,7 +43,7 @@ class Client:
     def start(self):
         self.log=(self.folder/'launch.log').open('w')
         self.process=subprocess.Popen([self.launch['java'],'@'+self.launch['arguments']],cwd=self.launch['cwd'],
-            env={**os.environ,**self.launch['environment']},stdout=self.log,stderr=subprocess.STDOUT,creationflags=subprocess.CREATE_NO_WINDOW)
+            env={**os.environ,**self.launch['environment']},stdout=self.log,stderr=subprocess.STDOUT,creationflags=HIDDEN)
         deadline=time.monotonic()+240
         while not (self.folder/'ready.json').exists():
             self.alive()
@@ -96,7 +99,8 @@ class Client:
             self.publish('finish')
             try:self.process.wait(timeout=60)
             except subprocess.TimeoutExpired:
-                subprocess.run(['taskkill','/PID',str(self.process.pid),'/T','/F'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+                self.process.kill()
+                self.process.wait(timeout=10)
                 raise RuntimeError('Owned remote client failed to stop cleanly '+self.name)
         if self.process and self.process.returncode!=0:raise RuntimeError('Remote client nonzero exit '+self.name)
         if hasattr(self,'log'):self.log.close()
@@ -149,7 +153,7 @@ class Campaign:
             self.expect('exact-'+subject['profile']+'-'+subject['family'],hashlib.sha256(path.read_bytes()).hexdigest()==subject['sha256']
                 and hashlib.sha256(Path(subject['file']).read_bytes()).hexdigest()==subject['sha256'])
         launch=self.manifest['launches']['server'];self.server_log=(self.folder/'server/launch.log').open('w')
-        self.server=subprocess.Popen([launch['java'],'@'+launch['arguments']],cwd=launch['cwd'],stdout=self.server_log,stderr=subprocess.STDOUT,creationflags=subprocess.CREATE_NO_WINDOW)
+        self.server=subprocess.Popen([launch['java'],'@'+launch['arguments']],cwd=launch['cwd'],stdout=self.server_log,stderr=subprocess.STDOUT,creationflags=HIDDEN)
         deadline=time.monotonic()+180
         while not re.search(r'Done \([^)]+\)!',(self.folder/'server/launch.log').read_text(errors='replace')):
             if self.server.poll() is not None:raise RuntimeError('Dedicated server exited before readiness')
@@ -183,7 +187,11 @@ class Campaign:
             any(w['id']==wa['id'] for w in a.latest['windows']) and any(w['id']==wb['id'] for w in b.latest['windows']))
         b.send('forged-close',connectionNonce=a.latest['connectionNonce'],session=wb['session'],sessionToken=wb['sessionToken'])
         self.expect('foreign-connection-nonce-cannot-close-the-current-owners-source',any(w['id']==wb['id'] for w in b.latest['windows']))
+        delayed_before = b.latest['delayedWrites']
         a.publish('tap',**a.slot_command(wa,0));b.publish('tap',**b.slot_command(wb,0));a.await_reply();b.await_reply()
+        self.expect('remote-input-uses-real-delayed-channel', b.latest['delayedWrites'] > delayed_before,
+                    delay_ms=int(b.launch['environment']['SIU_REMOTE_LATENCY_MS']),
+                    delivered=b.latest['delayedWrites'] - delayed_before)
         amounts=[c.latest['cursor']['count'] for c in [a,b]]
         self.expect('concurrent-withdrawal-has-one-winner-and-no-duplicated-cursor',sorted(amounts)==[0,32] and not self.block())
         winner,other=(a,b) if amounts[0]==32 else (b,a);winner.player(9)
@@ -251,6 +259,61 @@ class Campaign:
         final=self.counts(self.block())+self.counts(self.inventory('SIUPlayerA'))+self.counts(self.inventory('SIUPlayerB'))
         self.expect('final-server-ledger-preserves-all-three-owned-item-families',
             final=={'minecraft:diamond':32,'minecraft:dirt':48,'minecraft:iron_ingot':7,'minecraft:gold_ingot':5},ledger=dict(final))
+        self.lifecycle(reconnect, b, final)
+
+    def lifecycle(self, owner, peer, expected):
+        """Replace the client player while the source is open, then travel and return."""
+        def inventory_snapshot():
+            return sorted((int(stack['Slot']), stack['id'], stack['count'], stack.get('_native_components'))
+                          for stack in self.inventory('SIUPlayerA'))
+
+        def transition(label, world, action):
+            before = owner.latest['playerGeneration']
+            self.expect(label + '-starts-with-live-source', any(w.get('session') for w in owner.latest['windows']))
+            self.command(action)
+            deadline = time.monotonic() + 80
+            while True:
+                state = owner.send(ticks=10)
+                if (state.get('alive') and state['dimension'] == world and state['playerGeneration'] > before
+                        and state['serverSessions'] and state['screen'] == 'none'):
+                    break
+                if time.monotonic() > deadline:
+                    raise TimeoutError(f"{label} failed to settle in {world}, last state {state.get('screen')}")
+            # Inspect a fresh desktop as well. A closed screen alone does not prove
+            # the old source has been retired.
+            owner.inventory()
+            self.expect(label + '-discards-old-window-and-cursor',
+                        not any(w.get('session') for w in owner.latest['windows'])
+                        and owner.latest['cursor']['count'] == 0)
+            self.expect(label + '-preserves-typed-inventory', inventory_snapshot() == original)
+            owner.send('close-all')
+
+        original = inventory_snapshot()
+        self.command('gamerule minecraft:keep_inventory true')
+        self.command('gamerule minecraft:immediate_respawn true')
+        self.command('spawnpoint SIUPlayerA 9 65 10')
+        transition('respawn', 'minecraft:overworld', 'kill SIUPlayerA')
+        self.command('tp SIUPlayerA 9.5 65 10.5 180 0')
+        owner.send(ticks=25)
+        self.open(owner)
+        # Stand above the solid Nether roof for the round trip.
+        transition('change-dimension', 'minecraft:the_nether',
+                   'execute in minecraft:the_nether run tp SIUPlayerA 9.5 129 10.5')
+        self.command('execute in minecraft:overworld run tp SIUPlayerA 9.5 65 10.5 180 0')
+        deadline = time.monotonic() + 80
+        while True:
+            state = owner.send(ticks=10)
+            if state.get('dimension') == 'minecraft:overworld' and state['screen'] == 'none' and state['serverSessions']:
+                break
+            if time.monotonic() > deadline:
+                raise TimeoutError('Return to the overworld failed')
+        reopened = self.open(owner)
+        self.expect('fresh-window-after-death-and-dimension-roundtrip',
+                    bool(reopened['slots']) and owner.latest['cursor']['count'] == 0 and peer.send()['connected'])
+        self.expect('roundtrip-conserves-both-players-and-shared-storage',
+                    inventory_snapshot() == original and self.counts(self.block())
+                    + self.counts(self.inventory('SIUPlayerA')) + self.counts(self.inventory('SIUPlayerB')) == expected)
+
     def close(self):
         failures=[]
         for client in self.clients.values():
@@ -259,7 +322,9 @@ class Campaign:
         if self.server and self.server.poll() is None:
             try:self.command('stop');self.server.wait(timeout=90)
             except Exception as error:
-                failures.append(str(error));subprocess.run(['taskkill','/PID',str(self.server.pid),'/T','/F'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+                failures.append(str(error))
+                self.server.kill()
+                self.server.wait(timeout=10)
         if hasattr(self,'server_log'):self.server_log.close()
         if failures:raise RuntimeError('; '.join(failures))
 
@@ -267,8 +332,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--run',required=True);args=parser.parse_args()
     assert all(c in 'abcdefghijklmnopqrstuvwxyz0123456789-' for c in args.run)
     campaign=Campaign(ROOT/'output/release-readiness'/args.run)
-    with (ROOT/'build/project-everything-regression/runtime.lock').open('a+b') as lock:
-        lock.seek(0);lock.write(b'0');lock.flush();lock.seek(0);msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
+    with runtime_lock(ROOT):
         try:
             campaign.start();campaign.execute();campaign.close()
             server_log=(campaign.folder/'server/launch.log').read_text(errors='replace')
@@ -283,6 +347,5 @@ def main():
             try:campaign.close()
             except Exception as cleanup:campaign.manifest['cleanup_error']=repr(cleanup);campaign.save()
             raise
-        finally:lock.seek(0);msvcrt.locking(lock.fileno(),msvcrt.LK_UNLCK,1)
 
 if __name__=='__main__':main()

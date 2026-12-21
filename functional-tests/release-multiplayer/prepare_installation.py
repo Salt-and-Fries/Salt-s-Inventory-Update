@@ -1,18 +1,15 @@
 """Disposable one-sided installation fixtures; never mutate production jars."""
 from pathlib import Path
-import argparse,importlib.util,json,shutil,subprocess,zipfile
-from prepare import prepare,sha,argument,ROOT
+import argparse,json,shutil,zipfile
+from prepare import prepare,sha,compiler_inputs,compile_driver
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--run',required=True);p.add_argument('--mode',required=True,choices=['client-only','server-only','protocol-mismatch']);a=p.parse_args()
     output=prepare(a.run);manifest=json.loads((output/'manifest.json').read_text());source=Path(__file__).with_name('InstallationClient.java')
     classes=output/'installation-classes';classes.mkdir()
-    compile_cp=json.loads((ROOT/'build/project-everything-regression/production/26.3-fabric-classpath.json').read_text())['classpath']
-    compile_cp=[v for v in compile_cp if not ('build' in v and 'classes' in v)]
-    args=['--release','25','-proc:none','-encoding','UTF-8','-cp',';'.join(compile_cp),'-d',classes,source,Path(__file__).with_name('AtomicObservation.java')]
-    argfile=output/'installation-javac.args';argfile.write_text('\n'.join(map(argument,args)))
-    java=Path(manifest['launches']['a']['java'])
-    with (output/'installation-compile.log').open('x') as stream:subprocess.run([str(java.with_name('javac.exe')),'@'+str(argfile)],stdout=stream,stderr=subprocess.STDOUT,check=True)
+    java = Path(manifest['launches']['a']['java'])
+    compile_driver(output, java, [source, source.with_name('AtomicObservation.java')],
+                   classes, compiler_inputs()['classpath'], 'installation-compile')
     observer=output/'release-installation-client-qa.jar'
     with zipfile.ZipFile(observer,'w',zipfile.ZIP_DEFLATED) as archive:
         for path in classes.rglob('*.class'):archive.write(path,path.relative_to(classes).as_posix())

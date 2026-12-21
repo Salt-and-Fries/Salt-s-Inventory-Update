@@ -4,6 +4,8 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import os
+import re
 import shutil
 import subprocess
 import sys
@@ -12,6 +14,46 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'functional-tests/project-everything-regression'))
 from display_fixture import configure
+sys.path.insert(0, str(ROOT / 'tools'))
+from project_versions import filename
+
+BUILD = ROOT / 'build/release-readiness'
+
+
+def compiler_inputs():
+    return json.loads((BUILD / 'multiplayer-classpath.json').read_text(encoding='utf-8'))
+
+
+def compiled_api(paths, module):
+    matches = [Path(p) for p in paths if re.fullmatch(re.escape(module) + r'-[0-9].*\.jar', Path(p).name)]
+    if len(matches) != 1 or not matches[0].is_file():
+        raise ValueError(f'Expected exactly one {module} compiler input, got {matches}')
+    return matches[0]
+
+
+def client_library(record):
+    # The old rollout preparer only includes Windows natives. Follow the
+    # platform rules in the official manifest for this x86-64 runner instead.
+    platform = 'windows' if os.name == 'nt' else 'linux'
+    allowed = not record.get('rules')
+    for rule in record.get('rules', []):
+        target = rule.get('os', {})
+        if (target.get('name', platform) == platform and not rule.get('features')
+                and target.get('arch', 'amd64') in ('amd64', 'x86_64')):
+            allowed = rule['action'] == 'allow'
+    return allowed and 'artifact' in record.get('downloads', {}) and not re.search(
+        r'natives-(windows|linux)-(arm64|x86)$', record['name'])
+
+
+def compile_driver(output, java, sources, classes, classpath, stem):
+    compiler = java.with_name('javac.exe' if os.name == 'nt' else 'javac')
+    args = ['--release', '25', '-proc:none', '-encoding', 'UTF-8', '-cp',
+            os.pathsep.join(map(str, classpath)), '-d', classes, *sources]
+    argfile = output / (stem + '.args')
+    argfile.write_text('\n'.join(map(argument, args)), encoding='utf-8')
+    with (output / (stem + '.log')).open('x') as log:
+        subprocess.run([str(compiler), '@' + str(argfile)], stdout=log, stderr=subprocess.STDOUT, check=True)
+
 
 def module(name,path):
     spec=importlib.util.spec_from_file_location(name,path);value=importlib.util.module_from_spec(spec);spec.loader.exec_module(value);return value
@@ -22,18 +64,28 @@ def argument(value):return '"'+str(value).replace('\\','/').replace('"','\\"')+'
 def prepare(run,java_path=None,vm_arguments=()):
     mc='26.3';output=ROOT/'output/release-readiness'/run
     output.mkdir(parents=True,exist_ok=False)
-    cache=ROOT/'build/release-readiness/remote-production-cache';cache.mkdir(exist_ok=True)
-    base=module('remote_production_cache',ROOT/'tools/prepare-rollout-production-fabric.py');base.CACHE=cache
-    info_path=Path.home()/'.gradle/caches/fabric-loom'/mc/'mojang_minecraft_info.json'
-    info=base.read(info_path)
-    profile_path=cache/'fabric-loader-0.19.5.json'
-    base.fetch(f'https://meta.fabricmc.net/v2/versions/loader/{mc}/0.19.5/profile/json',profile_path)
+    cache = BUILD / 'remote-production-cache'
+    cache.mkdir(parents=True, exist_ok=True)
+    inputs = compiler_inputs()
+    compile_cp = inputs['classpath']
+    loader = compiled_api(compile_cp, 'fabric-loader').stem.removeprefix('fabric-loader-')
+    api = compiled_api(compile_cp, 'fabric-api')
+    caches = Path(inputs['gradleHome']) / 'caches'
+    loom = caches / 'fabric-loom'
+    base = module('remote_production_cache', ROOT / 'tools/prepare-rollout-production-fabric.py')
+    base.CACHE = cache
+    base.GRADLE = caches / 'modules-2/files-2.1'
+    info = base.read(loom / mc / 'mojang_minecraft_info.json')
+    profile_path = cache / f'fabric-loader-{loader}.json'
+    base.fetch(f'https://meta.fabricmc.net/v2/versions/loader/{mc}/{loader}/profile/json', profile_path)
     profile=base.read(profile_path)
     loader_libraries=[base.library(row,True) for row in profile['libraries']]
-    client_libraries=[base.library(row) for row in info['libraries'] if base.allowed(row) and 'artifact' in row.get('downloads',{})]
-    client=Path.home()/'.gradle/caches/fabric-loom'/mc/'minecraft-client.jar'
+    client_libraries=[base.library(row) for row in info['libraries'] if client_library(row)]
+    client = loom / mc / 'minecraft-client.jar'
     assert sha(client,'sha1')==info['downloads']['client']['sha1']
-    bundle=base.fetch(info['downloads']['server']['url'],cache/'official-server-bundle.jar',info['downloads']['server']['sha1'])
+    bundle = loom / mc / 'minecraft-server.jar'
+    if not bundle.is_file() or sha(bundle, 'sha1') != info['downloads']['server']['sha1']:
+        bundle = base.fetch(info['downloads']['server']['url'], cache / 'official-server-bundle.jar', info['downloads']['server']['sha1'])
     server_libraries=[];server=None
     with zipfile.ZipFile(bundle) as archive:
         for family in ['versions','libraries']:
@@ -49,27 +101,22 @@ def prepare(run,java_path=None,vm_arguments=()):
     assert server and 'net/minecraft/server/Main.class' in zipfile.ZipFile(server).namelist()
     with zipfile.ZipFile(server) as archive:
         assert 'net/minecraft/client/Minecraft.class' not in archive.namelist(), 'Use a real dedicated server jar'
-    api=ROOT/'build/project-everything-regression/production/26.3/fabric-api-0.165.0+26.3.jar';assert api.is_file()
-    fixture=json.loads((ROOT/'build/all-target-rollout/fixtures/263-fabric-inventory-tail-v2/fixture.json').read_text())
-    assert fixture['runtime']['fabric_api']=='0.165.0+26.3'
-    java=Path(java_path or 'C:/Program Files/Java/jdk-25.0.3/bin/java.exe');assert java.is_file()
-    subjects=[('core',ROOT/f'dist/core/salts_inventory_update-{mc}-Fabric-0.1.6.jar'),
-              ('compatibility',ROOT/f'dist/compatibility/salts_inventory_compat-{mc}-Fabric-0.1.3.jar'),('runtime-api',api)]
-    compile_cp=json.loads((ROOT/'build/project-everything-regression/production/26.3-fabric-classpath.json').read_text())['classpath']
-    compile_cp=[p for p in compile_cp if not ('build' in p and 'classes' in p)]
-    compile_cp += [str(path) for kind,path in subjects if kind=='core']
-    classes=output/'qa-classes';classes.mkdir()
-    source=Path(__file__).with_name('RemoteClient.java')
-    args=['--release','25','-proc:none','-encoding','UTF-8','-cp',';'.join(compile_cp),'-d',classes,source,Path(__file__).with_name('AtomicObservation.java')]
-    argfile=output/'javac.args';argfile.write_text('\n'.join(map(argument,args)))
-    with (output/'compile.log').open('w') as log:
-        subprocess.run([str(java.with_name('javac.exe')),'@'+str(argfile)],stdout=log,stderr=subprocess.STDOUT,check=True)
+    java = Path(java_path or shutil.which('java') or '').resolve()
+    if not java.is_file():
+        raise FileNotFoundError('A Java 25 JDK is required')
+    core = ROOT / f'versions/{mc}/fabric/build/libs' / filename('core', mc, 'fabric')
+    compat = ROOT / f'compatibility/versions/{mc}/fabric/build/libs' / filename('compatibility', mc, 'fabric')
+    subjects = [('core', core), ('compatibility', compat), ('runtime-api', api)]
+    classes = output / 'qa-classes'
+    classes.mkdir()
+    source = Path(__file__).with_name('RemoteClient.java')
+    compile_driver(output, java, [source, source.with_name('AtomicObservation.java')], classes, [core, *compile_cp], 'compile')
     observer=output/'release-remote-client-qa.jar'
     with zipfile.ZipFile(observer,'w',zipfile.ZIP_DEFLATED) as archive:
         for path in classes.rglob('*.class'):archive.write(path,path.relative_to(classes).as_posix())
         archive.writestr('fabric.mod.json',json.dumps(dict(schemaVersion=1,id='siu_release_remote_qa',version='1.0',environment='client',
             entrypoints={'client':['com.siu_release_remote.RemoteClient']},depends={'minecraft':mc,'fabric-api':'*','salts_inventory_update':'*'})))
-    assets=Path.home()/'.gradle/caches/fabric-loom/assets';index=f'regression-{mc}-'+info['assetIndex']['id']
+    assets = loom / 'assets'; index = f'{mc}-' + info['assetIndex']['id']
     base.fetch(info['assetIndex']['url'],assets/'indexes'/(index+'.json'),info['assetIndex']['sha1'])
     launches={};staged=[]
     for name in ['server','a','b','a-reconnect']:
@@ -86,8 +133,8 @@ def prepare(run,java_path=None,vm_arguments=()):
                 'difficulty=peaceful\nallow-flight=true\nenable-rcon=true\nrcon.port=25588\nrcon.password=release-local-qa-only\n'
                 'broadcast-rcon-to-ops=false\nwhite-list=false\n')
             cp=loader_libraries+server_libraries+[server]
-            values=['-Xms512m','-Xmx2g','-XX:ActiveProcessorCount=4','--enable-native-access=ALL-UNNAMED','--sun-misc-unsafe-memory-access=allow',
-                '-Dfabric.development=false','-Dfabric.noGui=true','-Dfabric.gameJarPath='+str(server),'-cp',';'.join(map(str,cp)),
+            values=['-Xms384m','-Xmx2g','-XX:ActiveProcessorCount=2','--enable-native-access=ALL-UNNAMED','--sun-misc-unsafe-memory-access=allow',
+                '-Dfabric.development=false','-Dfabric.noGui=true','-Dfabric.gameJarPath='+str(server),'-cp',os.pathsep.join(map(str,cp)),
                 'net.fabricmc.loader.impl.launch.knot.KnotServer','nogui']
             env={}
         else:
@@ -95,12 +142,14 @@ def prepare(run,java_path=None,vm_arguments=()):
             (runtime/'options.txt').write_text('tutorialStep:none\nrenderDistance:2\nsimulationDistance:5\nguiScale:2\npauseOnLostFocus:false\nautoJump:false\n')
             configure(runtime,folder)
             cp=loader_libraries+client_libraries+[client]
-            values=['-Xms512m','-Xmx4g','-XX:ActiveProcessorCount=4','--enable-native-access=ALL-UNNAMED','--sun-misc-unsafe-memory-access=allow',
-                '-Dfabric.development=false','-Dfabric.noGui=true','-Dfabric.gameJarPath='+str(client),'-cp',';'.join(map(str,cp)),profile['mainClass'],
+            values=['-Xms384m','-Xmx3g','-XX:ActiveProcessorCount=2','--enable-native-access=ALL-UNNAMED','--sun-misc-unsafe-memory-access=allow',
+                '-Dfabric.development=false','-Dfabric.noGui=true','-Dfabric.gameJarPath='+str(client),'-cp',os.pathsep.join(map(str,cp)),profile['mainClass'],
                 '--username','SIUPlayerB' if name=='b' else 'SIUPlayerA','--version',mc,'--gameDir',str(runtime),'--assetsDir',str(assets),'--assetIndex',index,
                 '--uuid','14ea713fe12d3d8bb7b6baf52d52d598' if name!='b' else '25ea713fe12d3d8bb7b6baf52d52d598',
                 '--accessToken','0','--userType','legacy','--versionType','release','--width','1000','--height','700']
             env={'SIU_REMOTE_OUTPUT':str(folder),'SIU_REMOTE_SERVER':'127.0.0.1:25587'}
+            if name == 'b':
+                env['SIU_REMOTE_LATENCY_MS'] = '125'
         values[:0]=list(vm_arguments)
         values.insert(0,'-XX:ErrorFile='+str(folder/'hs_err_pid%p.log'))
         file=folder/'java.args';file.write_text('\n'.join(map(argument,values)))

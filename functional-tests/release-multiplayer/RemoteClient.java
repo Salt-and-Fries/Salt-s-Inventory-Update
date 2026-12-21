@@ -35,6 +35,34 @@ public final class RemoteClient implements ClientModInitializer {
     private static long last = -1;
     private static JsonObject pending;
     private static boolean stopped;
+    private static int playerGeneration;
+    private static net.minecraft.client.player.LocalPlayer previousPlayer;
+    private static final java.util.concurrent.atomic.AtomicLong delayedWrites = new java.util.concurrent.atomic.AtomicLong();
+
+    /** Delay the unmodified outbound stream on one client, maintaining TCP order. */
+    private static void emulateLatency() {
+        int delay = Integer.parseInt(System.getenv().getOrDefault("SIU_REMOTE_LATENCY_MS", "0"));
+        if (delay == 0) return;
+        if (delay < 0 || delay > 200) throw new IllegalArgumentException("Invalid fixture delay");
+        var channel = (io.netty.channel.Channel)field(mc.getConnection().getConnection(), "channel");
+        channel.eventLoop().submit(() -> {
+            channel.pipeline().addBefore("packet_handler", "siu_remote_delay",
+                new io.netty.channel.ChannelOutboundHandlerAdapter() {
+                    @Override public void write(io.netty.channel.ChannelHandlerContext ctx, Object message,
+                                                io.netty.channel.ChannelPromise promise) {
+                        ctx.executor().schedule(() -> {
+                            if (ctx.channel().isActive()) {
+                                delayedWrites.incrementAndGet();
+                                ctx.writeAndFlush(message, promise);
+                            } else {
+                                io.netty.util.ReferenceCountUtil.release(message);
+                                promise.tryFailure(new java.nio.channels.ClosedChannelException());
+                            }
+                        }, delay, java.util.concurrent.TimeUnit.MILLISECONDS);
+                    }
+                });
+        }).syncUninterruptibly();
+    }
     @Override public void onInitializeClient() { ClientTickEvents.END_CLIENT_TICK.register(client -> tick()); }
     private static void write(String name, Object value) {
         try { AtomicObservation.write(OUT.resolve(name),JSON.toJson(value));
@@ -73,6 +101,10 @@ public final class RemoteClient implements ClientModInitializer {
         result.put("connectionNonce",((com.salts_inventory_update.protocol.DesktopConnectionState)field(DesktopContainerClient.class,"CONNECTION")).connectionNonce());
         result.put("screen",mc.gui.screen()==null?"none":mc.gui.screen().getClass().getName());
         if(mc.player==null || mc.level==null)return result;
+        result.put("dimension", mc.level.dimension().identifier().toString());
+        result.put("alive", mc.player.isAlive());
+        result.put("playerGeneration", playerGeneration);
+        result.put("delayedWrites", delayedWrites.get());
         var inventory = new ArrayList<Object>();
         for(int i=0;i<36;i++){var row=new LinkedHashMap<String,Object>(stack(mc.player.getInventory().getItem(i)));row.put("index",i);inventory.add(row);}
         result.put("inventory",inventory);
@@ -143,6 +175,10 @@ public final class RemoteClient implements ClientModInitializer {
         if(stopped)return;
         try {
             mc=Minecraft.getInstance();age++;
+            if (mc.player != previousPlayer) {
+                previousPlayer = mc.player;
+                if (mc.player != null) playerGeneration++;
+            }
             if(stage==0) {
                 if(age<60 || !(mc.gui.screen() instanceof TitleScreen) || mc.gui.overlay()!=null)return;
                 mc.options.pauseOnLostFocus=false;mc.options.renderDistance().set(2);mc.options.simulationDistance().set(5);
@@ -162,6 +198,7 @@ public final class RemoteClient implements ClientModInitializer {
                 if(mc.player==null || mc.level==null || mc.gui.screen()!=null || !DesktopContainerClient.canUseServerSessions())return;
                 if(mc.getSingleplayerServer()!=null)throw new IllegalStateException("Expected a real dedicated connection");
                 SaltsInventoryConfig.update(c->{c.hasSeenInstructionsWindow=true;c.openUnlocked=true;c.expandableInventory=false;c.returnHotbarToInventory=true;});
+                emulateLatency();
                 write("ready.json",Map.of("username",mc.player.getGameProfile().name(),"dedicated",true));stage=2;return;
             }
             if(pending==null) {

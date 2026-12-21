@@ -1,0 +1,21 @@
+// Materialize Loom's normal client prerequisites, without running a dev client.
+// The external driver compiles against the release JAR, never Core development classes.
+gradle.projectsEvaluated {
+    def root = gradle.rootProject
+    def client = root.project(':26.3:fabric')
+    def run = client.tasks.named('runClient').get()
+    client.tasks.register('prepareMultiplayerRuntime') {
+        dependsOn(run.taskDependencies.getDependencies(run).findAll { it.name != 'runClient' })
+        dependsOn(client.tasks.named('assemble'), root.project(':compatibility:26.3:fabric').tasks.named('assemble'))
+        def manifest = root.layout.buildDirectory.file('release-readiness/multiplayer-classpath.json')
+        doLast {
+            def output = manifest.get().asFile
+            output.parentFile.mkdirs()
+            def paths = client.sourceSets.main.compileClasspath.files.findAll { it.name.endsWith('.jar') }
+            output.setText(groovy.json.JsonOutput.toJson([
+                gradleHome: gradle.gradleUserHomeDir.absolutePath,
+                classpath: paths.collect { it.absolutePath }
+            ]), 'UTF-8')
+        }
+    }
+}

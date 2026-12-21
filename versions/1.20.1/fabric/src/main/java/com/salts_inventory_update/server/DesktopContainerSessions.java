@@ -1217,12 +1217,14 @@ public final class DesktopContainerSessions {
         PlayerSessions sessions = PLAYERS.remove(player.connection);
         PENDING_USE_TARGETS.remove(player.connection);
         PROTOCOL_REJECTED.remove(player.connection);
-        if (sessions != null) {
-            DesktopDebug.log("server disconnect close player={} sessions={}", player.getName().getString(), sessions.sessions.size());
-            sessions.closeAll(player, false);
+        try (SessionCleanup cleanup = new SessionCleanup()) {
+            if (sessions != null) {
+                DesktopDebug.log("server disconnect close player={} sessions={}", player.getName().getString(), sessions.sessions.size());
+                cleanup.attempt(() -> sessions.closeAll(player, false));
+            }
+            cleanup.attempt(() -> InventoryExpansion.setGameplayEnabled(player, false));
+            cleanup.attempt(() -> InventoryExpansion.setTopologyEnabled(player, false));
         }
-        InventoryExpansion.setGameplayEnabled(player, false);
-        InventoryExpansion.setTopologyEnabled(player, false);
     }
 
     /** Revoke stale state immediately, then publish after the native equipment sync. */
@@ -4029,60 +4031,51 @@ public final class DesktopContainerSessions {
         }
 
         private void close(ServerPlayer player, int sessionId, boolean notifyClient) {
-            if(recipeHover!=null)endRecipeHover(player,this);
-            Session session = this.sessions.remove(sessionId);
-            if (session == null) {
-                DesktopDebug.trace("server close ignored player={} session={} reason=missing", player.getName().getString(), sessionId);
-                return;
-            }
-            try {
-                com.salts_inventory_update.internal.desktop.AutomaticContainerSources.release(session.menu);
-
-                if (session.companion != null) {
-                    this.companions.remove(session.companion.identity, session.companion);
-                    for (CompanionOwnership ownership : session.companion.owners.values()) ownership.released = true;
-                    session.companion.owners.clear();
+            try (SessionCleanup cleanup = new SessionCleanup()) {
+                // A preview can borrow ingredients from the closing window.
+                cleanup.attempt(() -> endRecipeHover(player, this));
+                Session session = this.sessions.remove(sessionId);
+                if (session == null) {
+                    DesktopDebug.trace("server close ignored player={} session={} reason=missing", player.getName().getString(), sessionId);
+                    return;
                 }
-                for (Companion companion : List.copyOf(this.companions.values())) {
-                    CompanionOwnership ownership = companion.owners.get(sessionId);
-                    if (ownership != null) ownership.close();
-                }
-                DesktopDebug.log("server session close player={} session={} title={} notify={}", player.getName().getString(), sessionId, session.title.getString(), notifyClient);
-                session.dispatchClosed(player, this);
-                // Session menus mirror the cursor owned by player.inventoryMenu.
-                // removed() returns a carried stack, so never let a mirror reach it.
-                session.menu.setCarried(ItemStack.EMPTY);
-                session.menu.removed(player);
-                if (session.nativeLoaderEvents)
-                    com.salts_inventory_update.internal.desktop.AutomaticContainerSupport.notifyNativeClosed(player, session.menu);
-            } catch (RuntimeException | Error failure) {
-                // Even a broken native removal hook must not strand client ownership.
-                if (notifyClient) {
-                    try {
-                        send(player, new DesktopSessionClosedPayload(sessionId));
-                    } catch (RuntimeException | Error delivery) {
-                        if (failure != delivery) failure.addSuppressed(delivery);
+                try {
+                    cleanup.attempt(() -> com.salts_inventory_update.internal.desktop.AutomaticContainerSources.release(session.menu));
+                    if (session.companion != null) {
+                        this.companions.remove(session.companion.identity, session.companion);
+                        for (CompanionOwnership ownership : session.companion.owners.values()) ownership.released = true;
+                        session.companion.owners.clear();
                     }
+                    for (Companion companion : List.copyOf(this.companions.values())) {
+                        CompanionOwnership ownership = companion.owners.get(sessionId);
+                        if (ownership != null) cleanup.attempt(ownership::close);
+                    }
+                    DesktopDebug.log("server session close player={} session={} title={} notify={}", player.getName().getString(), sessionId, session.title.getString(), notifyClient);
+                    cleanup.attempt(() -> session.dispatchClosed(player, this));
+                    // removed() must never settle a mirror of the canonical player cursor.
+                    boolean cleared = cleanup.attempt(() -> session.menu.setCarried(ItemStack.EMPTY));
+                    if (cleared) cleanup.removeMenu(session.menu, player);
+                    if (session.nativeLoaderEvents) {
+                        cleanup.attempt(() -> com.salts_inventory_update.internal.desktop.AutomaticContainerSupport.notifyNativeClosed(player, session.menu));
+                    }
+                } finally {
+                    cleanup.attempt(session::releaseSourceLock);
+                    if (notifyClient) cleanup.attempt(() -> send(player, new DesktopSessionClosedPayload(sessionId)));
                 }
-                throw failure;
-            } finally {
-                session.releaseSourceLock();
-            }
-            if (notifyClient) {
-                send(player, new DesktopSessionClosedPayload(sessionId));
             }
         }
 
         private void closeAll(ServerPlayer player, boolean notifyClient) {
-            endRecipeHover(player,this);
-            returnCharacterGrid(player,this);
-            for (Integer sessionId : List.copyOf(this.sessions.keySet())) {
-                this.close(player, sessionId, notifyClient);
+            try (SessionCleanup cleanup = new SessionCleanup()) {
+                cleanup.attempt(() -> endRecipeHover(player, this));
+                cleanup.attempt(() -> returnCharacterGrid(player, this));
+                for (int sessionId : List.copyOf(this.sessions.keySet())) {
+                    cleanup.attempt(() -> this.close(player, sessionId, notifyClient));
+                }
+                this.sourceGrants.clear();
+                this.sourceGrantTokensByKey.clear();
+                this.sourceLinks.clear();
             }
-
-            this.sourceGrants.clear();
-            this.sourceGrantTokensByKey.clear();
-            this.sourceLinks.clear();
         }
 
         private void tick(ServerPlayer player) {

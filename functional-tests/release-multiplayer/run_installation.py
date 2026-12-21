@@ -1,7 +1,7 @@
 """Native fallback and protocol refusal over a real dedicated connection."""
 from pathlib import Path
-import argparse,hashlib,json,msvcrt,os,re,subprocess,time
-from run import Campaign,Client,ROOT
+import argparse,hashlib,json,re,subprocess,time
+from run import Campaign,Client,ROOT,HIDDEN,runtime_lock
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--run',required=True);a=parser.parse_args()
@@ -9,8 +9,7 @@ def main():
     inputs=[Path(__file__),Path(__file__).with_name('prepare_installation.py'),Path(__file__).with_name('run.py'),
             Path(__file__).with_name('prepare.py'),Path(__file__).with_name('AtomicObservation.java'),Path(__file__).with_name('InstallationClient.java')]
     campaign.manifest['qa_inputs']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest() for path in inputs};campaign.save()
-    with (ROOT/'build/project-everything-regression/runtime.lock').open('a+b') as lock:
-        lock.seek(0);lock.write(b'0');lock.flush();lock.seek(0);msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
+    with runtime_lock(ROOT):
         try:
             campaign.expect('current-observer-matches-the-prepared-excluded-client',hashlib.sha256(inputs[-1].read_bytes()).hexdigest()==campaign.manifest['source_sha256'])
             for subject in campaign.manifest['subjects']:
@@ -21,7 +20,7 @@ def main():
             campaign.expect('server-has-only-the-intended-production-modules-and-no-QA-mod',
                 {p.name for p in mods.glob('*.jar')}=={s['filename'] for s in campaign.manifest['subjects'] if s['profile']=='server'})
             campaign.server_log=(campaign.folder/'server/launch.log').open('x')
-            campaign.server=subprocess.Popen([launch['java'],'@'+launch['arguments']],cwd=launch['cwd'],stdout=campaign.server_log,stderr=subprocess.STDOUT,creationflags=subprocess.CREATE_NO_WINDOW)
+            campaign.server=subprocess.Popen([launch['java'],'@'+launch['arguments']],cwd=launch['cwd'],stdout=campaign.server_log,stderr=subprocess.STDOUT,creationflags=HIDDEN)
             deadline=time.monotonic()+180
             while not re.search(r'Done \([^)]+\)!',(campaign.folder/'server/launch.log').read_text(errors='replace')):
                 if campaign.server.poll() is not None:raise RuntimeError('Dedicated installation server exited')
@@ -66,6 +65,5 @@ def main():
             try:campaign.close()
             except Exception as cleanup:campaign.manifest['cleanup_error']=repr(cleanup);campaign.save()
             raise
-        finally:lock.seek(0);msvcrt.locking(lock.fileno(),msvcrt.LK_UNLCK,1)
 
 if __name__=='__main__':main()
