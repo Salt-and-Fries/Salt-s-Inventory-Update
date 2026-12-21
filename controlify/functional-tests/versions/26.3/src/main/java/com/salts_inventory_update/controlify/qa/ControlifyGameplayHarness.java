@@ -1555,7 +1555,9 @@ public final class ControlifyGameplayHarness {
         add("playtest-cycle-native-pane",() -> {
             oldSelected[0]=owner.model().selected();driver.buttons.add(GamepadInputs.RIGHT_SHOULDER_BUTTON);
         },() -> !owner.model().selected().equals(oldSelected[0]),() -> driver.buttons.clear(),0);
-        add("playtest-cycle-crossfade-frame",() -> {},() -> true,() -> {
+        // The first frame starts the transition at zero opacity. Inspect the actual
+        // blend before either pane has settled, independently of the tick rate.
+        add("playtest-cycle-crossfade-frame",() -> {},() -> QaVisualFeatureProbe.fadingIn(owner.model().selected()),() -> {
             check("playtest-cycle-keeps-outgoing-native-pane-during-transition",QaVisualFeatureProbe.nativePanes().contains(oldSelected[0]));
             check("playtest-cycle-fades-in-incoming-native-pane",QaVisualFeatureProbe.nativePanes().contains(owner.model().selected()));
             capture("playtest-window-cycle-transition");

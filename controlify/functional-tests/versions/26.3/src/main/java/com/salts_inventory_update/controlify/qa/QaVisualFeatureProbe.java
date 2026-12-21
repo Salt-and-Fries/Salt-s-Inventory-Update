@@ -85,6 +85,10 @@ public final class QaVisualFeatureProbe {
     }
     public static Map<UUID, Preview> previews() { return Map.copyOf(previews); }
     public static Set<UUID> nativePanes() { return Set.copyOf(nativePanes); }
+    public static boolean fadingIn(UUID id) {
+        var surface = surfaceFrames.get(id);
+        return surface != null && surface.targetLive() && surface.live() >= .005 && surface.live() < .995;
+    }
     public static List<String> violations() { return List.copyOf(violations); }
     public static Set<String> tuckTextures() { return Set.copyOf(tuckStateTextures); }
     public static Map<String, Map<String,Object>> textures() { return Map.copyOf(decodedTextures); }
