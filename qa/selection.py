@@ -26,6 +26,11 @@ def catalog():
             args = [a for a in row["args"] if a != "-CompleteCore"]
             key = f"{mc}:{loader}:core"
             cases[key] = dict(row, key=key, name="core", args=args)
+            if (mc, loader) == ("26.3", "fabric"):
+                key = f"{mc}:{loader}:desktop-lifecycle"
+                cases[key] = dict(row, key=key, name="desktop-lifecycle", args=args,
+                                  env={"SIU_QA_DESKTOP_LIFECYCLE": "true"},
+                                  check="desktop-lifecycle-verified", source_only=True)
             for feature, flag, check in (
                 ("inventory-sort", "INVENTORY_SORT_ONLY", "inner-sort-chest-total"),
                 ("window-walls", "WINDOW_WALLS_ONLY", "walls-cleanup"),
@@ -64,8 +69,8 @@ def catalog():
     pins = json.loads((ROOT / "controlify/targets.json").read_text(encoding="utf-8"))
     for t in pins["targets"]:
         mc, loader = t["minecraft"], t["loader"]
-        for phase in ("standalone", "baseline", "focused", "mods"):
-            if phase == "mods" and mc != "26.3":
+        for phase in ("standalone", "baseline", "focused", "mods", "handoff"):
+            if phase in {"mods", "handoff"} and mc != "26.3":
                 continue
             key = f"{mc}:{loader}:controller-{phase}"
             kinds = ["core", "controlify"] if phase == "standalone" else ["core", "compatibility", "controlify"]

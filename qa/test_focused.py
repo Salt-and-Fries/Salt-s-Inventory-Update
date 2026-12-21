@@ -61,6 +61,20 @@ class SelectionTests(unittest.TestCase):
             self.assertEqual(row["env"]["ORG_GRADLE_PROJECT_qaWindowControlsOnly"], "true")
             self.assertEqual("SIU_QA_NATIVE_VIEW_PLAYER_ONLY" in row["env"], feature == "native-player")
 
+    def test_lifecycle_and_device_profiles_are_isolated(self):
+        lifecycle = self.cases["26.3:fabric:desktop-lifecycle"]
+        source = focused.from_source(lifecycle)
+        self.assertEqual(source["env"], {"SIU_QA_DESKTOP_LIFECYCLE": "true"})
+        self.assertNotIn("-CompleteCore", source["args"])
+        self.assertEqual(source["check"], "desktop-lifecycle-verified")
+        self.assertNotIn("26.2:fabric:desktop-lifecycle", self.cases)
+        self.assertNotIn("26.2:fabric:controller-handoff", self.cases)
+        handoff = self.cases["26.3:fabric:controller-handoff"]
+        self.assertIn("handoff", handoff["args"])
+        self.assertEqual(handoff["kinds"], ["core", "compatibility", "controlify"])
+        with self.assertRaises(ValueError):
+            focused.from_source(handoff)
+
     def test_hosted_staging_never_overwrites_existing_distribution(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(focused, "ROOT", Path(tmp)):
             (Path(tmp) / "dist").mkdir()

@@ -100,7 +100,7 @@ public final class ControlifyGameplayHarness {
     private record SessionIdentity(DesktopContainerSession object, long token) { }
     private static final ArrayDeque<Step> steps = new ArrayDeque<>();
     private static final List<Map<String, Object>> results = new ArrayList<>();
-    private static final TestDriver driver = new TestDriver();
+    private static final TestDriver driver = new TestDriver("salts-controller-qa-only");
     private static Minecraft mc;
     private static QaWorkspaceOwner owner;
     private static ControllerEntity controller;
@@ -290,6 +290,10 @@ public final class ControlifyGameplayHarness {
                     mc.getSingleplayerServer().createCommandSourceStack().withSuppressedOutput(), "recipe give @a *");
             return null;
         }), ControlifyGameplayHarness::serverDone, () -> {}, 10);
+        if ("handoff".equals(System.getProperty("salts_inventory_controlify.qaScope"))) {
+            addHandoffScenarios();
+            return;
+        }
         if ("status-tray".equals(System.getProperty("salts_inventory_controlify.qaScope"))) {
             addStatusTrayScenarios();return;
         }
@@ -4242,16 +4246,95 @@ public final class ControlifyGameplayHarness {
         // Windows can deliver native cursor events while this synthetic controller runs.
         // The supported mixed mode keeps those OS events from changing the workspace host.
         globals.mixedInput = true; globals.outOfFocusInput = true; globals.showSplitscreenAd = false;
-        ProfileSettings profile = ProfileSettings.createDefault();
-        profile.generic.guide.showIngameGuide = false;
-        profile.generic.guide.verbosity = dev.isxander.controlify.api.contextual.GuideVerbosity.FULL;
-        controller = new ControllerEntity(new ControllerInfo(new QaId("qa-controller"), ControllerType.DEFAULT, Optional.empty()),
-                driver, profile, ProfileSettings.createDefault(),
-                ControlifyLogger.createMasterLogger(LoggerFactory.getLogger("Controlify QA driver")));
-        ((Map<String, ControllerEntity>) field(manager, "controllersByUid")).put(controller.uid(), controller);
+        controller = registerPad(manager, driver, "qa-controller");
         controlify.setCurrentController(controller, true); controlify.setInputMode(InputMode.MIXED);
         check("real-input-bindings-created", controller.input().orElseThrow().getAllBindings().size() > 20);
         check("disposable-QA-host-motion-isolation-active", isolateHostMouseMotion());
+    }
+
+    @SuppressWarnings("unchecked")
+    private static ControllerEntity registerPad(Object manager, TestDriver pad, String id) {
+        ProfileSettings profile = ProfileSettings.createDefault();
+        profile.generic.guide.showIngameGuide = false;
+        profile.generic.guide.verbosity = dev.isxander.controlify.api.contextual.GuideVerbosity.FULL;
+        var entity = new ControllerEntity(new ControllerInfo(new QaId(id), ControllerType.DEFAULT, Optional.empty()),
+                pad, profile, ProfileSettings.createDefault(),
+                ControlifyLogger.createMasterLogger(LoggerFactory.getLogger("Controlify QA driver")));
+        ((Map<String, ControllerEntity>) field(manager, "controllersByUid")).put(entity.uid(), entity);
+        return entity;
+    }
+
+    private static void addHandoffScenarios() {
+        final class Handoff {
+            final TestDriver other = new TestDriver("salts-controller-qa-secondary");
+            ControllerEntity first;
+            UUID focused, selected, candidate;
+            Map<Integer, SessionIdentity> opened;
+
+            void activate(ControllerEntity next) {
+                controller = next;
+                Controlify.instance().setCurrentController(next, true);
+                Controlify.instance().setInputMode(InputMode.MIXED);
+            }
+
+            boolean unchanged() {
+                return owner.workspaceActive() && !owner.radialActive() && !owner.tuckedAway()
+                    && focused.equals(owner.model().focused()) && selected.equals(owner.model().selected())
+                    && sessions().equals(opened);
+            }
+        }
+        var pads = new Handoff();
+        openContainer("handoff-open", () -> chestPos, () -> chestWindow = newestOther());
+        add("handoff-first-selection", () -> {
+            pads.first = controller;
+            pads.focused = owner.model().focused();
+            pads.selected = owner.model().selected();
+            pads.opened = sessions();
+            pads.candidate = owner.model().radialOrder().stream()
+                .filter(id -> !id.equals(pads.selected)).findFirst().orElseThrow();
+            driver.trigger = 1;
+            aimWindow(pads.candidate);
+        }, () -> owner.radialActive() && owner.model().highlighted().filter(pads.candidate::equals).isPresent(),
+            () -> capture("handoff-pending-selection"), 5);
+        add("handoff-switch-held", () -> {
+            pads.other.trigger = 1;
+            pads.other.buttons.add(GamepadInputs.EAST_BUTTON);
+            var second = registerPad(Controlify.instance().getControllerManager().orElseThrow(), pads.other, "qa-secondary");
+            check("handoff-independent-devices", !pads.first.uid().equals(second.uid()));
+            pads.activate(second);
+            driver.trigger = 0;
+            driver.stick(0, 0);
+        }, () -> pads.other.samples >= 3 && Controlify.instance().getCurrentController().orElseThrow() == controller, () -> {
+            var current = controller.input().orElseThrow().stateNow();
+            check("handoff-held-input-reached-controller", current.getAxisState(GamepadInputs.LEFT_TRIGGER_AXIS) > .9
+                && ControlifyBindings.GUI_BACK.on(controller).boundInput().state(current) > .9);
+            check("handoff-held-back-and-trigger-blocked", pads.unchanged());
+            pads.other.trigger = 0;
+            pads.other.buttons.clear();
+        }, 6);
+        add("handoff-release", () -> {}, () -> true,
+            () -> check("handoff-no-release-commit", pads.unchanged()), 6);
+        add("handoff-second-selection", () -> {
+            var order = owner.model().radialOrder();
+            double angle = RadialWorkspace.radialAngle(order.indexOf(pads.candidate), order.size());
+            pads.other.stick((float) Math.cos(angle), (float) Math.sin(angle));
+            pads.other.trigger = 1;
+        }, () -> owner.radialActive() && owner.model().highlighted().filter(pads.candidate::equals).isPresent(), () -> {
+            // Use the upstream event bus. No call to SIU's reset or cancellation methods.
+            var lost = new dev.isxander.controlify.api.event.ControlifyEvents.ControllerDisconnected(controller);
+            dev.isxander.controlify.api.event.ControlifyEvents.CONTROLLER_DISCONNECTED.invoke(lost);
+            check("handoff-disconnect-cancels-selection", pads.unchanged());
+            pads.other.trigger = 0;
+            pads.other.stick(0, 0);
+            pads.activate(pads.first);
+        }, 4);
+        add("handoff-restored", () -> {}, () -> Controlify.instance().getCurrentController().orElseThrow() == pads.first,
+            () -> check("handoff-reconnected-clean", pads.unchanged()), 8);
+        selectPair("handoff-new-input", () -> pads.candidate);
+        assertServer("handoff-stock-preserved", () -> {
+            ItemStack stack = ((Container) player().level().getBlockEntity(chestPos)).getItem(0);
+            return stack.is(Items.DIAMOND) && stack.getCount() == 16 && player().inventoryMenu.getCarried().isEmpty();
+        });
     }
 
     /** Prevent the desktop mouse from competing with the installed disposable test controller. */
@@ -4261,13 +4344,16 @@ public final class ControlifyGameplayHarness {
     }
 
     private static final class TestDriver implements Driver {
+        private final String uid;
+        TestDriver(String uid) { this.uid = uid; }
+
         final Set<Identifier> buttons = new HashSet<>();
         long samples;
         float trigger, rightTrigger, x, y, rightX, rightY, walk;
         BlockPos useTarget;
 
         @Override public void addComponents(ControllerEntity controller) {
-            controller.setComponent(new UIDComponent("salts-controller-qa-only"));
+            controller.setComponent(new UIDComponent(uid));
             controller.setComponent(new GUIDComponent("salts-qa"));
             controller.setComponent(new DriverNameComponent("Disposable QA virtual controller"));
             controller.setComponent(new InputComponent(controller, 40, 12, 0, true, GamepadInputs.DEADZONE_GROUPS, "default"));

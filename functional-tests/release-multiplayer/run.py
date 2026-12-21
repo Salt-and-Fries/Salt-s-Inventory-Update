@@ -95,15 +95,20 @@ class Client:
         assert chosen,'Native control not visible: '+name
         return self.send('tap',window=window['id'],x=chosen['x']+chosen['width']/2,y=chosen['y']+chosen['height']/2)
     def finish(self):
-        if self.process and self.process.poll() is None:
-            self.publish('finish')
-            try:self.process.wait(timeout=60)
-            except subprocess.TimeoutExpired:
+        try:
+            if self.process and self.process.poll() is None:
+                self.publish('finish')
+                self.process.wait(timeout=60)
+            if self.process and self.process.returncode != 0:
+                raise RuntimeError('Remote client nonzero exit ' + self.name)
+        finally:
+            # A failed publish (for example, a fixture error already on disk)
+            # must not leave the client running during server shutdown.
+            if self.process and self.process.poll() is None:
                 self.process.kill()
                 self.process.wait(timeout=10)
-                raise RuntimeError('Owned remote client failed to stop cleanly '+self.name)
-        if self.process and self.process.returncode!=0:raise RuntimeError('Remote client nonzero exit '+self.name)
-        if hasattr(self,'log'):self.log.close()
+            if hasattr(self, 'log'):
+                self.log.close()
 
 class Campaign:
     def __init__(self,folder):

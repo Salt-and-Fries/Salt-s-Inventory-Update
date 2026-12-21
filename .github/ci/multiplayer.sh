@@ -16,9 +16,10 @@ mkdir -p "$reports"
 collect() {
     # Keep input journals, launch arguments and server properties on the runner.
     if [[ -f "$folder/manifest.json" ]]; then
-        jq '{status,minecraft,loader,mode,checks,started,finished,observer_sha256,qa_inputs,
+        jq --arg mode "$mode" '{status,minecraft,loader,mode:$mode,checks,started,finished,observer_sha256,qa_inputs,
             subjects:[.subjects[]|{profile,family,filename,sha256}]}' "$folder/manifest.json" > "$reports/results.json"
     fi
+    # Only bounded tails of launcher logs are passed to shared-ci's sanitizer.
     for log in "$folder"/*.log "$folder"/*/launch.log; do
         [[ -f "$log" ]] || continue
         name=${log#"$folder"/}
@@ -27,10 +28,26 @@ collect() {
 }
 trap collect EXIT
 python -m pip install --disable-pip-version-check --quiet 'nbtlib==2.0.4'
-python -m unittest discover -s "$suite" -p test_native_ledger.py
+python -m unittest discover -v -s "$suite" -p 'test_*.py'
 ./gradlew --no-daemon --max-workers=2 -I "$suite/multiplayer.init.gradle" :26.3:fabric:prepareMultiplayerRuntime
 python "$suite/$prepare" --run "$id" "${args[@]}"
 # Bound Mesa's CPU use while both clients share the same hosted runner.
 export LP_NUM_THREADS=2
 timeout --kill-after=30s 14m bash .github/ci/with-display.sh python "$suite/$run" --run "$id"
-jq -e '.status=="passed" and (.checks|length)>0 and all(.checks[]; .passed)' "$folder/manifest.json" >/dev/null
+jq -e --arg mode "$mode" '
+  def has_case($name): any(.checks[]; .name == $name);
+  .status == "passed" and .minecraft == "26.3" and .loader == "fabric"
+  and (.mode // "multiplayer") == $mode
+  and (.checks | length) > 0 and all(.checks[]; .passed == true)
+  and (if $mode == "multiplayer" then
+    has_case("two-real-separate-clients-share-one-dedicated-server")
+    and has_case("remote-input-uses-real-delayed-channel")
+    and has_case("concurrent-withdrawal-has-one-winner-and-no-duplicated-cursor")
+    and has_case("disconnect-settles-the-carried-stack-once-through-the-native-drop-rule")
+    and has_case("respawn-discards-old-window-and-cursor")
+    and has_case("roundtrip-conserves-both-players-and-shared-storage")
+  else
+    has_case("missing-peer-module-preserves-the-native-container-and-input")
+    and has_case("native-close-and-reopen-keep-fallback-without-loss")
+  end)
+' "$folder/manifest.json" >/dev/null

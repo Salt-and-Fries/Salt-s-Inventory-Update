@@ -254,7 +254,7 @@ def validate(folder, artifacts, pins=None, with_extension=True):
     assert (game, loader) in pins, f"{name}: unsupported target"
     pin = pins[game, loader]
     allowed_scopes = {"feature-parity", "playtest-adapters"} if game in LEGACY else {"public-api", "wheel-polish"}
-    if game == "26.3": allowed_scopes = allowed_scopes | {"playtest-fixes", "status-tray"}
+    if game == "26.3": allowed_scopes = allowed_scopes | {"playtest-fixes", "status-tray", "handoff"}
     assert scope in allowed_scopes, f"{name}: unsupported focused scope {scope}"
     expected_scenario = "controlify-controller-world" if game in LEGACY else "controlify-" + scope
     assert report.get("scenario") == expected_scenario, f"{name}: unexpected gameplay harness"
@@ -290,6 +290,13 @@ def validate(folder, artifacts, pins=None, with_extension=True):
         compat_runtime.require(passed, {"parity-playtest-" + check for check in required}, name)
     elif scope == "public-api":
         compat_runtime.require(passed, compat_runtime.API_CHECKS, name)
+    elif scope == "handoff":
+        compat_runtime.require(passed, {
+            "handoff-independent-devices", "handoff-held-input-reached-controller",
+            "handoff-held-back-and-trigger-blocked", "handoff-no-release-commit",
+            "handoff-disconnect-cancels-selection", "handoff-reconnected-clean",
+            "handoff-new-input-selected", "handoff-stock-preserved",
+        }, name)
     elif scope == "status-tray":
         required = {"tray-" + check + "-" + str(size)
             for size in (1280, 960) for check in ("six-countdowns", "dark-grey", "no-shadow", "keeps-character-scale",

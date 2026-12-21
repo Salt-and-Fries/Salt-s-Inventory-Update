@@ -146,6 +146,7 @@ def check_feature(row, run_id):
         "keybinds": "key-bindings-and-inventory-hold",
         "native-view": "native-view-and-top-tab",
         "native-player": "native-player-inventory-periodic-sync",
+        "desktop-lifecycle": "desktop-lifecycle",
     }[row["name"]]
     if report.get("scope") != scope or report.get("completeCoreFeatureSuite") is not False:
         raise RuntimeError(f"Wrong scope for {row['name']}")
@@ -281,6 +282,8 @@ def main():
     else:
         paths = args.path or changed_paths(args.base or "HEAD")
         selected, review = select(paths, cases, args.target)
+    if not args.source and args.run and any(cases[k].get("source_only") for k in selected):
+        parser.error("This case requires source mode (GitHub gameplay suite)")
     if args.source:
         if args.refresh_dist or args.reuse_full:
             parser.error("Source checks use neither dist nor saved release evidence")

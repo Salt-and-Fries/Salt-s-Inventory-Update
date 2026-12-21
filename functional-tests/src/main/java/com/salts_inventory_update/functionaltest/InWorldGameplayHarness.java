@@ -62,6 +62,7 @@ public final class InWorldGameplayHarness {
     private static final boolean SPATIAL_REPORT = "true".equalsIgnoreCase(System.getenv("SIU_QA_SPATIAL_REPORT"));
     private static final boolean WINDOW_WALLS_ONLY = "true".equalsIgnoreCase(System.getenv("SIU_QA_WINDOW_WALLS_ONLY"));
     private static final boolean INVENTORY_SORT_ONLY = "true".equalsIgnoreCase(System.getenv("SIU_QA_INVENTORY_SORT_ONLY"));
+    private static final boolean DESKTOP_LIFECYCLE = Boolean.parseBoolean(System.getenv("SIU_QA_DESKTOP_LIFECYCLE"));
     private static final boolean FULL_CORE = "true".equalsIgnoreCase(System.getenv("SIU_QA_FULL_CORE"));
     private static final String ACCESSORY = Optional.ofNullable(System.getenv("SIU_QA_ACCESSORY")).orElse("");
     private static final boolean WINDOW_CONTROLS_ONLY = INVENTORY_SORT_ONLY || WINDOW_WALLS_ONLY || SPATIAL_ONLY || HUD_MOVEMENT_ONLY || HUD_VISIBILITY_ONLY || RAISED_ONLY || MOUSE_TWEAKS_ONLY || "true".equalsIgnoreCase(System.getenv("SIU_QA_WINDOW_CONTROLS_ONLY"));
@@ -105,7 +106,8 @@ public final class InWorldGameplayHarness {
             command("gamerule doDaylightCycle false"); command("time set noon"); command("weather clear");
             return null;
         }), InWorldGameplayHarness::taskDone, () -> check("disposable-fixture-ready", origin != null), 10);
-        if (!WINDOW_CONTROLS_ONLY && !Boolean.parseBoolean(System.getenv("SIU_QA_INTEGRATION_ONLY"))) {
+        if (DESKTOP_LIFECYCLE) new DesktopLifecycle().schedule();
+        else if (!WINDOW_CONTROLS_ONLY && !Boolean.parseBoolean(System.getenv("SIU_QA_INTEGRATION_ONLY"))) {
         addLocalWindows();
         addExpansion();
         addContainer("chest", "minecraft:chest", 0);
@@ -118,8 +120,8 @@ public final class InWorldGameplayHarness {
         }
         for(String mount:List.of("horse","donkey","llama","camel"))addMount(mount);
         }
-        if (!WINDOW_CONTROLS_ONLY) addIntegrations();
-        if (!TOMS_PICKUP_ONLY && !WINDOW_CONTROLS_ONLY) {
+        if (!DESKTOP_LIFECYCLE && !WINDOW_CONTROLS_ONLY) addIntegrations();
+        if (!DESKTOP_LIFECYCLE && !TOMS_PICKUP_ONLY && !WINDOW_CONTROLS_ONLY) {
         add("resource-pack-reload", () -> {
             closeWindows(); task=(CompletableFuture<?>)call(mc,"reloadResourcePacks");
         }, () -> taskDone() && overlay()==null,
@@ -2858,6 +2860,299 @@ public final class InWorldGameplayHarness {
         }, () -> true, () -> capture("instructions-last-line"), 4);
     }
 
+    /** One real connection and one un-reseeded chest across all transfers and world changes. */
+    private static final class DesktopLifecycle {
+        private static final int CYCLES = 32;
+        private static final int ON_CURSOR = -1;
+        private static final int LATENCY_MS = 150;
+        private final Set<Long> lifetimes = new HashSet<>();
+        private final OutboundDelay delay = new OutboundDelay();
+        private Object connection, previousPlayer, previousLayout;
+        private String initialLanguage, initialApple;
+        private int page, startTick, serverTick;
+        private long startedNanos, closedNanos;
+        private final long[] frameSamples = new long[CYCLES];
+
+        void schedule() {
+            if (!SCENARIO.equals("core") || FULL_CORE || WINDOW_CONTROLS_ONLY || !"26.3".equals(VersionInfo.MINECRAFT_VERSION))
+                throw new IllegalArgumentException("Desktop lifecycle requires the standalone 26.3 Core profile");
+            add("lifecycle-configure", () -> {
+                connection = mc.getConnection();
+                SaltsInventoryConfig.update(c -> {
+                    c.hasSeenInstructionsWindow = true;
+                    c.persistentWindows = false;
+                    c.expandableInventory = false;
+                    c.returnHotbarToInventory = true;
+                });
+            }, () -> true, () -> {}, 2);
+            addContainer("chest", "minecraft:chest", 0);
+            addInstructionsChecks();
+            add("lifecycle-language-baseline", () -> {
+                initialLanguage = mc.getLanguageManager().getSelected();
+                initialApple = apple();
+                page = number(windowKind("INSTRUCTIONS"), "instructionsPage");
+            }, () -> true, () -> {}, 1);
+            reload(false);
+            resize(3);
+            resize(2);
+            reload(true);
+            closeAndVerify("lifecycle-reload", 0);
+
+            add("lifecycle-begin-repeated-use", () -> {
+                startedNanos = System.nanoTime();
+                startTick = elapsedTicks;
+                serverTick = mc.getSingleplayerServer().getTickCount();
+                task = delay.install();
+            }, InWorldGameplayHarness::taskDone, () -> {}, 1);
+            // Use a stable sequence of distinct visible destinations. Never restore stock
+            // between cycles, so every subsequent pickup depends on the previous result.
+            var order = new SplittableRandom(424242L);
+            int from = 0;
+            for (int i = 0; i < CYCLES; i++) {
+                int to = (from + 1 + order.nextInt(8)) % 9;
+                String name = "lifecycle-transfer-" + i;
+                open(name, from);
+                pickup(name, from);
+                place(name, to);
+                closeAndVerify(name, to);
+                from = to;
+            }
+            int lastSlot = from;
+            add("lifecycle-drain-latency", () -> task = delay.remove(), InWorldGameplayHarness::taskDone, () -> {
+                check("lifecycle-delayed-native-writes", delay.delivered >= 2 * CYCLES);
+                check("lifecycle-distinct-openings", lifetimes.size() == CYCLES);
+                Arrays.sort(frameSamples);
+                record("lifecycle-repeated-use-cost", "INFO", "cycles=" + CYCLES
+                    + ",outboundDelayMs=" + LATENCY_MS + ",delayedWrites=" + delay.delivered
+                    + ",elapsedMs=" + (System.nanoTime() - startedNanos) / 1_000_000
+                    + ",clientTicks=" + (elapsedTicks - startTick)
+                    + ",serverTicks=" + (mc.getSingleplayerServer().getTickCount() - serverTick)
+                    + ",frameTimeNsSampleMedian=" + frameSamples[CYCLES / 2]
+                    + ",frameTimeNsSampleMax=" + frameSamples[CYCLES - 1]);
+            }, 1);
+
+            interruptedDrag(lastSlot);
+            open("lifecycle-before-travel", lastSlot);
+            travel(true);
+            travel(false);
+            verifyClosed("lifecycle-travel-return", lastSlot);
+            open("lifecycle-after-travel", lastSlot);
+            deathAndRespawn();
+            verifyClosed("lifecycle-respawn-return", lastSlot);
+            open("lifecycle-after-respawn", lastSlot);
+            pickup("lifecycle-after-respawn", lastSlot);
+            place("lifecycle-after-respawn", 9);
+            closeAndVerify("lifecycle-after-respawn", 9);
+            add("desktop-lifecycle-verified", () -> {}, () -> PENDING_CAPTURES.get() == 0, () -> {
+                check("lifecycle-no-pending-mutations", !DesktopContainerClient.hasPendingSlotMutations());
+                check("lifecycle-all-openings-replaced", lifetimes.size() == CYCLES + 5);
+                check("lifecycle-stable-connection", connection == mc.getConnection() && DesktopContainerClient.canUseServerSessions());
+            }, 2);
+        }
+
+        private String apple() {
+            return net.minecraft.network.chat.Component.translatable("item.minecraft.apple").getString();
+        }
+
+        private Object guide() {
+            return call(screen(), "instructionsLayout", number(windowKind("INSTRUCTIONS"), "width"));
+        }
+
+        private void reload(boolean restore) {
+            String name = restore ? "lifecycle-restore-language" : "lifecycle-change-language";
+            add(name, () -> {
+                previousLayout = guide();
+                mc.getLanguageManager().setSelected(restore ? initialLanguage : "de_de".equals(initialLanguage) ? "en_us" : "de_de");
+                task = (CompletableFuture<?>) call(mc, "reloadResourcePacks");
+            }, () -> taskDone() && overlay() == null, () -> {
+                check(name + "-live-translation", initialApple.equals(apple()) == restore);
+                check(name + "-page-retained", number(windowKind("INSTRUCTIONS"), "instructionsPage") == page);
+                Object current = guide();
+                Object previous = call(previousLayout, "metrics"), next = call(current, "metrics");
+                check(name + "-layout-refreshed", current != previousLayout
+                    && ((Number)call(next, "resourceRevision")).longValue() > ((Number)call(previous, "resourceRevision")).longValue()
+                    && call(next, "language") == net.minecraft.locale.Language.getInstance());
+                check(name + "-chest-retained", currentSession() == activeSession && stockAt(0));
+                checkInventoryHoldHelpBinding();
+                capture(name);
+            }, 8);
+        }
+
+        private void resize(int scale) {
+            String name = "lifecycle-resize-" + scale;
+            add(name, () -> {
+                mc.options.guiScale().set(scale);
+                resizeHudGui();
+            }, () -> mc.getWindow().getGuiScale() == scale, () -> {
+                check(name + "-page-retained", number(windowKind("INSTRUCTIONS"), "instructionsPage") == page);
+                checkInventoryHoldHelpBinding();
+                capture(name);
+            }, 8);
+        }
+
+        private boolean stockAt(int slot) {
+            ItemStack item = currentSession().menu().getSlot(slot).getItem();
+            return item.is(Items.DIRT) && item.getCount() == 32;
+        }
+
+        private void open(String name, int slot) {
+            add(name + "-open", () -> server(() -> {
+                var level = serverLevel();
+                Object provider = call(level.getBlockState(origin), "getMenuProvider", level, origin);
+                player().openMenu((net.minecraft.world.MenuProvider) provider);
+                return null;
+            }), () -> taskDone() && sessions().size() == 1 && nativeScreen() == screen(), () -> {
+                activeSession = sessions().get(0);
+                check(name + "-fresh-lifetime", lifetimes.add((Long)call(activeSession, "sessionToken")));
+                check(name + "-original-stock", slot == ON_CURSOR ? carried() == 32 : stockAt(slot) && carried() == 0);
+                check(name + "-clean-state", field(screen(), "dragDistribution") == null);
+            }, 5);
+        }
+
+        private void pickup(String name, int slot) {
+            add(name + "-pickup", () -> clickSlot(slot, left()),
+                () -> carried() == 32 && DesktopContainerClient.canDispatchOptimisticMutationNow(),
+                () -> check(name + "-withdrawal", currentSession().menu().getSlot(slot).getItem().isEmpty()), 1);
+        }
+
+        private void place(String name, int slot) {
+            add(name + "-deposit", () -> clickSlot(slot, left()),
+                () -> carried() == 0 && DesktopContainerClient.canDispatchOptimisticMutationNow(),
+                () -> check(name + "-deposit-confirmed", stockAt(slot)), 1);
+        }
+
+        private void closeAndVerify(String name, int slot) {
+            add(name + "-close", () -> {
+                if (lifetimes.size() > 0 && lifetimes.size() <= CYCLES)
+                    frameSamples[lifetimes.size() - 1] = ((Number)call(mc, "getFrameTimeNs")).longValue();
+                closedNanos = System.nanoTime();
+                closeWindows();
+            }, () -> sessions().isEmpty() && nativeScreen() == null
+                && System.nanoTime() - closedNanos >= (LATENCY_MS + 200L) * 1_000_000, () -> {}, 2);
+            verifyClosed(name, slot);
+        }
+
+        private void verifyClosed(String name, int slot) {
+            add(name + "-server", () -> server(() -> {
+                var state = call(ClassFor("com.salts_inventory_update.server.DesktopContainerSessions"), "sessions", player());
+                check(name + "-no-server-sessions", ((Map<?, ?>)field(state, "sessions")).isEmpty());
+                check(name + "-no-viewer", chestCloseSnapshot().get(0) == 0);
+                var chest = (Container) serverLevel().getBlockEntity(origin);
+                boolean intact = true;
+                for (int i = 0; i < chest.getContainerSize(); i++) {
+                    ItemStack stack = chest.getItem(i);
+                    intact &= i == slot ? stack.is(Items.DIRT) && stack.getCount() == 32 : stack.isEmpty();
+                }
+                ItemStack cursor = player().inventoryMenu.getCarried();
+                boolean correctCursor = slot == ON_CURSOR ? cursor.is(Items.DIRT) && cursor.getCount() == 32 : cursor.isEmpty();
+                check(name + "-exact-server-stock", intact && correctCursor && player().getInventory().isEmpty());
+                return null;
+            }), InWorldGameplayHarness::taskDone, () -> {}, 0);
+        }
+
+        private void interruptedDrag(int slot) {
+            String name = "lifecycle-interrupt-drag";
+            open(name, slot);
+            pickup(name, slot);
+            add(name + "-preview", () -> {
+                var first = slotPoint(10);
+                var next = slotPoint(11);
+                mouse("mouseClicked", first[0], first[1], left(), 0, 0);
+                mouse("mouseDragged", next[0], next[1], left(), next[0] - first[0], next[1] - first[1]);
+            }, () -> field(screen(), "dragDistribution") != null, () -> capture(name), 4);
+            add(name + "-close", InWorldGameplayHarness::closeWindows,
+                () -> sessions().isEmpty() && carried() == 32, () -> {
+                    check(name + "-cleared", field(screen(), "dragDistribution") == null);
+                    capture(name + "-cursor");
+                }, 6);
+            verifyClosed(name, ON_CURSOR);
+            open(name + "-reopen", ON_CURSOR);
+            place(name, slot);
+            closeAndVerify(name + "-restored", slot);
+        }
+
+        private String home() {
+            return (origin.getX() - 0.5) + " " + origin.getY() + " " + (origin.getZ() + 0.5);
+        }
+
+        private void travel(boolean leave) {
+            String name = leave ? "lifecycle-travel-nether" : "lifecycle-travel-overworld";
+            // Stay on the Nether roof, away from portals and damage during the return.
+            add(name, () -> server(() -> {
+                command("execute in minecraft:" + (leave ? "the_nether run tp @a 8.5 128 8.5" : "overworld run tp @a " + home()));
+                return null;
+            }), () -> taskDone() && mc.player != null && mc.level != null
+                && mc.level.dimension().equals(leave ? net.minecraft.world.level.Level.NETHER : net.minecraft.world.level.Level.OVERWORLD)
+                && overlay() == null && DesktopContainerClient.canUseServerSessions(), () -> {
+                    check(name + "-authenticated", connection == mc.getConnection());
+                    check(name + "-no-stale-windows", sessions().isEmpty() && windowKind("CONTAINER") == null
+                        && carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations());
+                    capture(name);
+                }, 20);
+        }
+
+        private void deathAndRespawn() {
+            add("lifecycle-death", () -> {
+                previousPlayer = mc.player;
+                server(() -> { command("kill @a"); return null; });
+            }, () -> taskDone() && mc.player != null && mc.player.isDeadOrDying()
+                && nativeScreen() instanceof net.minecraft.client.gui.screens.DeathScreen,
+                () -> capture("lifecycle-death-screen"), 25);
+            add("lifecycle-respawn", () -> {
+                var death = (net.minecraft.client.gui.screens.DeathScreen) nativeScreen();
+                String respawn = net.minecraft.network.chat.Component.translatable("deathScreen.respawn").getString();
+                var button = death.children().stream()
+                    .filter(net.minecraft.client.gui.components.Button.class::isInstance)
+                    .map(net.minecraft.client.gui.components.Button.class::cast)
+                    .filter(b -> b.getMessage().getString().equals(respawn)).findFirst().orElseThrow();
+                var info = construct(ClassFor("net.minecraft.client.input.MouseButtonInfo"), left(), 0);
+                var event = construct(ClassFor("net.minecraft.client.input.MouseButtonEvent"),
+                    button.getX() + 5.0D, button.getY() + 5.0D, info);
+                check("lifecycle-native-respawn-click", (Boolean)call(death, "mouseClicked", event, false));
+            }, () -> mc.player != null && mc.player != previousPlayer && mc.player.isAlive()
+                && nativeScreen() == null && DesktopContainerClient.canUseServerSessions(), () -> {
+                    check("lifecycle-respawn-authenticated", connection == mc.getConnection());
+                    check("lifecycle-respawn-cleared", sessions().isEmpty() && carried() == 0
+                        && !DesktopContainerClient.hasPendingSlotMutations());
+                }, 12);
+            add("lifecycle-return-home", () -> server(() -> { command("tp @a " + home()); return null; }),
+                InWorldGameplayHarness::taskDone, () -> {}, 10);
+        }
+
+        /** Delay real local outbound writes in FIFO order without blocking the client or server thread. */
+        private static final class OutboundDelay extends io.netty.channel.ChannelOutboundHandlerAdapter {
+            private final Deque<Runnable> writes = new ArrayDeque<>();
+            private io.netty.channel.Channel channel;
+            private int delivered;
+
+            CompletableFuture<Void> install() {
+                channel = (io.netty.channel.Channel)field(call(mc.getConnection(), "getConnection"), "channel");
+                return CompletableFuture.runAsync(() ->
+                    channel.pipeline().addBefore("packet_handler", "siu_lifecycle_delay", this), channel.eventLoop());
+            }
+
+            @Override public void write(io.netty.channel.ChannelHandlerContext ctx, Object message,
+                                        io.netty.channel.ChannelPromise promise) {
+                writes.addLast(() -> ctx.writeAndFlush(message, promise));
+                ctx.executor().schedule(() -> {
+                    if (!writes.isEmpty()) {
+                        writes.removeFirst().run();
+                        delivered++;
+                    }
+                }, LATENCY_MS, java.util.concurrent.TimeUnit.MILLISECONDS);
+            }
+
+            CompletableFuture<Void> remove() {
+                return CompletableFuture.runAsync(() -> channel.pipeline().remove(this), channel.eventLoop());
+            }
+
+            @Override public void handlerRemoved(io.netty.channel.ChannelHandlerContext ctx) {
+                // Finish queued vanilla movement and keepalive traffic before later writes.
+                while (!writes.isEmpty()) writes.removeFirst().run();
+            }
+        }
+    }
+
     private static void addLocalWindows() {
         add("inventory-ui", () -> InventoryDesktopScreen.openOrToggleInventory(mc), () -> screen()!=null,
             () -> { check("inventory-window-present", windowKind("INVENTORY")!=null); capture("inventory"); }, 10);
@@ -3611,7 +3906,7 @@ public final class InWorldGameplayHarness {
             record(active==null?"suite":active.name(),"FAIL",e.toString());
             try{capture("failure-"+(active==null?"suite":active.name()));}catch(Throwable ignored){}
             active=null;
-            if(mc.player==null || requiredHandshakeFailed || SCENARIO.equals("ae2-atlas")){finish();}
+            if(DESKTOP_LIFECYCLE || mc.player==null || requiredHandshakeFailed || SCENARIO.equals("ae2-atlas")){finish();}
         }
     }
     private static void createWorld() {
@@ -3808,6 +4103,7 @@ public final class InWorldGameplayHarness {
         report.put("coreCodeSource",SaltsInventoryUpdate.class.getProtectionDomain().getCodeSource().getLocation().toString());
         report.put("runDirectory",Path.of("").toAbsolutePath().toString());
         report.put("completeCoreFeatureSuite", FULL_CORE);
+        if (DESKTOP_LIFECYCLE) report.put("scope", "desktop-lifecycle");
         if(!ACCESSORY.isEmpty())report.put("nativeAccessoryFixture",ACCESSORY);
         if ("true".equalsIgnoreCase(System.getenv("SIU_QA_CHEST_CLOSE_ONLY"))) report.put("scope", "chest-close-issue-15");
         if (TOMS_PICKUP_ONLY) report.put("scope", "toms-pickup-issue-17");

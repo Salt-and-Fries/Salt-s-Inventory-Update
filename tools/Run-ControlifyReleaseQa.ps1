@@ -1,6 +1,6 @@
 param(
     [ValidatePattern('^[a-z0-9-]+$')][string]$RunId = 'controlify011',
-    [ValidateSet('baseline','standalone','focused','mods','all')][string]$Phase = 'all',
+    [ValidateSet('baseline','standalone','focused','mods','handoff','all')][string]$Phase = 'all',
     [string[]]$SelectedTargets = @(),
     [switch]$Resume,
     [switch]$PlanOnly
@@ -39,6 +39,7 @@ foreach ($target in $pins.targets) {
         Add-Case $target 'wheel-polish' 'focused'
     }
     if ($target.minecraft -eq '26.3') {
+        Add-Case $target 'handoff' 'handoff'
         foreach ($scope in @('playtest-fixes','status-tray','crafting-qol','wheel-stability')) {
             Add-Case $target $scope 'focused'
         }
