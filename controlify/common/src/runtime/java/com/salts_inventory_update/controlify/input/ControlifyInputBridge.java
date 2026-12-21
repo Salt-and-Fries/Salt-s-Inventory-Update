@@ -187,8 +187,8 @@ public final class ControlifyInputBridge {
         // The first container may be opened by USE before a workspace processor has sampled
         // this controller. Preserve the opening latch across that first processor update.
         if (controller != null && !controller.uid().equals(lastControllerUid)) {
-            router.reset();
-            cancelWheelToggles();
+            if (lastControllerUid != null) router.controllerLost();
+            else router.reset();
             lastControllerUid = controller.uid();
         }
         cancelWheelToggles();
@@ -250,11 +250,9 @@ public final class ControlifyInputBridge {
         cancelWheelToggles();
         WorkspaceUiSounds.reset();
         if (router != null) {
-            router.reset();
+            if (lastControllerUid != null) router.controllerLost();
+            else router.reset();
         }
         lastControllerUid = null;
-        if (actions != null && actions.radialActive()) {
-            actions.cancelRadial();
-        }
     }
 }

@@ -7,6 +7,24 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class WorkspaceInputRouterTest {
     @Test
+    void controllerLossCancelsSideInputAndWheelWithoutCommitting() {
+        Actions actions = new Actions();
+        WorkspaceInputRouter router = new WorkspaceInputRouter(actions);
+        router.controllerLost();
+        assertEquals(1, actions.cancellations);
+        router.update(frame(true, false, false, false, false, 0), false, false);
+        assertTrue(actions.radial);
+        router.controllerLost();
+        router.update(frame(false, false, false, false, false, 10), false, false);
+        assertEquals(2, actions.cancellations);
+        assertFalse(actions.radial);
+        assertEquals(0, actions.committed);
+        actions.active = false;
+        router.controllerLost();
+        assertEquals(2, actions.cancellations);
+    }
+
+    @Test
     void triggerSelectsOnReleaseAndSuppressesNativeClickOnReleaseTick() {
         Actions actions = new Actions();
         WorkspaceInputRouter router = new WorkspaceInputRouter(actions);
@@ -139,7 +157,8 @@ class WorkspaceInputRouterTest {
         @Override public void closeHighlighted() { closedWindow++; order.append("close,"); }
         @Override public void closeWorkspace() { closedAll++; active = false; }
         @Override public void restoreWorkspace() { tucked = false; }
-        @Override public void cancelRadial() { radial = false; }
+        int cancellations;
+        @Override public void cancelControllerInput() { radial = false; cancellations++; }
         @Override public boolean toggleWindowWheel() { return false; }
         @Override public boolean toggleRecipeWheel() { return false; }
         @Override public UUID focusedWindowId() { return fail("Unexpected sort"); }

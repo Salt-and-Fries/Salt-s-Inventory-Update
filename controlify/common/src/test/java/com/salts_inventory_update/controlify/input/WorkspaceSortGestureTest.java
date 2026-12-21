@@ -234,7 +234,7 @@ class WorkspaceSortGestureTest {
         @Override public void closeHighlighted() { closedWindow++; }
         @Override public void closeWorkspace() { closedAll++; active = false; }
         @Override public void restoreWorkspace() {}
-        @Override public void cancelRadial() { radial = false; }
+        @Override public void cancelControllerInput() { radial = false; }
         @Override public boolean toggleWindowWheel() { return false; }
         @Override public boolean toggleRecipeWheel() { return false; }
         @Override public UUID focusedWindowId() {

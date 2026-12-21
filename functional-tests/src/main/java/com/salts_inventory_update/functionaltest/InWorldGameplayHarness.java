@@ -2262,9 +2262,29 @@ public final class InWorldGameplayHarness {
     }
 
     private static void checkInventoryHoldHelpBinding() {
-        Object line = call(ClassFor("com.salts_inventory_update.client.InstructionsPage$InstructionsLine"), "inventoryHold", "QA");
-        check("help-reflects-inventory-binding", call(line, "resolvedBinds").equals(
-            List.of("Hold " + com.salts_inventory_update.client.WindowedInventoryClient.inventoryKeyName())));
+        var window = windowKind("INSTRUCTIONS");
+        int width = window == null ? number(InventoryDesktopScreen.class, "INSTRUCTIONS_WINDOW_WIDTH") : number(window, "width");
+        Object layout = call(screen(), "instructionsLayout", width);
+        check("help-reuses-layout", layout == call(screen(), "instructionsLayout", width));
+        var bodies = (List<?>) call(layout, "bodies");
+        var labels = new ArrayList<String>();
+        boolean bounded = true;
+        for (var body : bodies) {
+            int bottom = 0;
+            for (var row : (List<?>) call(body, "rows")) {
+                bounded &= number(row, "y") >= bottom;
+                bottom = number(row, "y") + number(row, "height");
+                if (body == bodies.get(1)) {
+                    for (var binding : (List<?>) call(row, "bindings")) labels.add((String) call(binding, "label"));
+                }
+            }
+            bounded &= bottom == number(body, "height");
+        }
+        check("help-scroll-matches-measured-rows", bounded);
+        String inventory = com.salts_inventory_update.client.WindowedInventoryClient.inventoryKeyName();
+        check("help-reflects-inventory-binding", labels.contains(inventory) && labels.contains("Hold " + inventory));
+        check("help-reflects-other-controls", labels.contains(com.salts_inventory_update.client.WindowedInventoryClient.mouseFocusKeyName())
+            && labels.contains(com.salts_inventory_update.client.WindowedInventoryClient.characterWindowKey().getTranslatedKeyMessage().getString()));
     }
 
     private static Object configControl(String id) {
@@ -2783,6 +2803,13 @@ public final class InWorldGameplayHarness {
             () -> capture("creative"), 10);
         add("instructions-ui", () -> InventoryDesktopScreen.openInstructions(mc), () -> windowKind("INSTRUCTIONS")!=null,
             () -> capture("instructions"), 10);
+        add("instructions-controls", () -> {
+            Object rect = call(screen(), "instructionsNextButtonRect", windowKind("INSTRUCTIONS"));
+            clickAt(number(rect, "x") + 6, number(rect, "y") + 6);
+        }, () -> number(windowKind("INSTRUCTIONS"), "instructionsPage") == 1, () -> {
+            checkInventoryHoldHelpBinding();
+            capture("instructions-controls");
+        }, 5);
         add("configuration-ui", () -> {
             closeWindows(); setNativeScreen(com.salts_inventory_update.client.WindowedInventoryClient.createConfigScreen(null));
         }, () -> nativeScreen()!=null, () -> capture("configuration"), 10);

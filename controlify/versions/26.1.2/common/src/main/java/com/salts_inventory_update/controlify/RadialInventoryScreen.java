@@ -55,9 +55,20 @@ public final class RadialInventoryScreen extends AbstractContainerScreen<Invento
     @Override public boolean isPauseScreen() { return false; }
     @Override public boolean shouldCloseOnEsc() { return false; }
     @Override public void onClose() { /* Back input is routed by ControlifyInputBridge. */ }
-    @Override public void removed() { owner.desktop().cancelInput(); resetControllerState(); }
+    @Override public void removed() {
+        // A delayed removal of an old screen must never cancel input on its replacement.
+        if (!owner.ownsScreen(this)) return;
+        owner.desktop().cancelInput();
+        resetControllerState();
+    }
+    void clearPointer() {
+        capturedWindow = null;
+        hoveredWindow = null;
+        hoveredSlot = null;
+    }
     void resetControllerState() {
-        capturedWindow = null; hoveredWindow = null; hoveredSlot = null; placements = null;
+        clearPointer();
+        placements = null;
         contextualRequiresRelease = false;
         contextual.finishImmediately();
         surfaces.reset();
@@ -261,19 +272,24 @@ public final class RadialInventoryScreen extends AbstractContainerScreen<Invento
         }
     }
 
+    private boolean acceptsWindowInput() {
+        return placements != null && owner.ownsScreen(this) && owner.workspaceActive()
+                && !owner.radialActive() && !owner.tuckedAway() && !contextual.active()
+                && !WorkspaceSearchKeyboard.activeFor(this) && !WorkspaceSearchKeyboard.waitingNeutral();
+    }
+
     private void updateHover(double x, double y) {
-        if (WorkspaceSearchKeyboard.activeFor(this) || WorkspaceSearchKeyboard.waitingNeutral()) return;
         Slot previousSlot = hoveredSlot;
         hoveredWindow = null; hoveredSlot = null;
-        if (placements == null || owner.radialActive() || owner.tuckedAway() || contextual.active()) return;
+        if (!acceptsWindowInput()) return;
         // Only the displayed pair receives inputs, even while other previews animate out.
         for (UUID id : List.of(owner.model().selected(), owner.model().focused())) {
             var placement = placements.windows().get(id);
             var window = owner.windows().get(id);
             if (placement == null || window == null || !window.handle().isOpen() || placement.opacity() < 0.1) continue;
             var bounds = owner.desktop().presentationBounds(id);
-            double localX = (x - placement.x()) / placement.scale() + bounds.x();
-            double localY = (y - placement.y()) / placement.scale() + bounds.y();
+            double localX = placement.nativeX(x, bounds.x());
+            double localY = placement.nativeY(y, bounds.y());
             if (owner.desktop().containsPointer(id, localX, localY)) {
                 hoveredWindow = id; nativeMouseX = localX; nativeMouseY = localY;
                 hoveredSlot = owner.desktop().hoveredSlot(id, localX, localY);
@@ -285,49 +301,15 @@ public final class RadialInventoryScreen extends AbstractContainerScreen<Invento
     }
 
     @Override public void controlify$collectSnapPoints(java.util.function.Consumer<SnapPoint> consumer) {
-        if (owner == null || placements == null || owner.radialActive() || owner.tuckedAway() || contextual.active()) return;
-        for (UUID id : List.of(owner.model().focused(), owner.model().selected())) {
-            var window = owner.windows().get(id);
-            var placement = placements.windows().get(id);
-            if (window == null || !window.handle().isOpen() || placement == null || placement.opacity() < 0.1) continue;
-            var bounds = owner.desktop().presentationBounds(id);
-            for (var control : owner.desktop().controllerTargets(id)) {
-                int x = (int) Math.round(placement.x() + (control.x() + control.width() / 2.0 - bounds.x()) * placement.scale());
-                int y = (int) Math.round(placement.y() + (control.y() + control.height() / 2.0 - bounds.y()) * placement.scale());
-                int range = Math.max(1, (int) Math.round(Math.min(control.width(), control.height()) * placement.scale() / 2.0));
-                consumer.accept(new SnapPoint(x, y, range));
-            }
-        }
+        if (acceptsWindowInput()) WorkspaceNavigation.collect(owner, placements, consumer);
     }
 
     @Override public SnapPoint controllerNavigate(net.minecraft.client.gui.navigation.ScreenDirection direction, double x, double y) {
-        if (WorkspaceSearchKeyboard.activeFor(this) || WorkspaceSearchKeyboard.waitingNeutral()) return null;
-        if (placements == null || owner.radialActive() || owner.tuckedAway() || contextual.active()) return null;
-        var targets = new ArrayList<LogicalMenuNavigation.Target>();
-        for (UUID id : List.of(owner.model().focused(), owner.model().selected())) {
-            var window = owner.windows().get(id);
-            var placement = placements.windows().get(id);
-            if (window == null || !window.handle().isOpen() || placement == null || placement.opacity() < 0.1) continue;
-            var bounds = owner.desktop().presentationBounds(id);
-            for (var target : owner.desktop().controllerTargets(id)) targets.add(new LogicalMenuNavigation.Target(
-                    id + "/" + target.group(), target.row(), target.column(),
-                    placement.x() + (target.x() + target.width() / 2.0 - bounds.x()) * placement.scale(),
-                    placement.y() + (target.y() + target.height() / 2.0 - bounds.y()) * placement.scale(),
-                    target.width() * placement.scale(), target.height() * placement.scale()));
-        }
-        var logicalDirection = direction == net.minecraft.client.gui.navigation.ScreenDirection.LEFT ? LogicalMenuNavigation.Direction.LEFT
-                : direction == net.minecraft.client.gui.navigation.ScreenDirection.RIGHT ? LogicalMenuNavigation.Direction.RIGHT
-                : direction == net.minecraft.client.gui.navigation.ScreenDirection.UP ? LogicalMenuNavigation.Direction.UP
-                : LogicalMenuNavigation.Direction.DOWN;
-        var next = LogicalMenuNavigation.next(targets, x, y, logicalDirection);
-        if (next != null) WorkspaceUiSounds.play(WorkspaceUiSounds.Action.NAVIGATE);
-        return next == null ? null : new SnapPoint((int) Math.round(next.x()), (int) Math.round(next.y()),
-                Math.max(1, (int) Math.round(Math.min(next.width(), next.height()) / 2)));
+        return acceptsWindowInput() ? WorkspaceNavigation.next(owner, placements, direction, x, y) : null;
     }
 
     @Override public boolean controllerScroll(double x, double y, int direction, boolean edgeOnly) {
-        if (WorkspaceSearchKeyboard.activeFor(this) || WorkspaceSearchKeyboard.waitingNeutral()) return false;
-        if (placements == null || owner.radialActive() || owner.tuckedAway() || contextual.active()) return false;
+        if (!acceptsWindowInput()) return false;
         updateHover(x, y);
         boolean scrolled = hoveredWindow != null && owner.desktop().scrollController(hoveredWindow, nativeMouseX, nativeMouseY, direction, edgeOnly);
         if (scrolled) WorkspaceUiSounds.play(WorkspaceUiSounds.Action.SCROLL);
@@ -342,15 +324,13 @@ public final class RadialInventoryScreen extends AbstractContainerScreen<Invento
     }
 
     @Override public boolean controllerCreativeHotbar(boolean stack) {
-        if (WorkspaceSearchKeyboard.activeFor(this) || WorkspaceSearchKeyboard.waitingNeutral()) return false;
-        if (placements == null || owner.radialActive() || owner.tuckedAway() || contextual.active()) return false;
+        if (!acceptsWindowInput()) return false;
         updateControllerHover();
         return creativeHotbarAtHover(stack);
     }
 
     private CreativeSearchTarget hoveredCreativeSearch() {
-        if (WorkspaceSearchKeyboard.activeFor(this) || WorkspaceSearchKeyboard.waitingNeutral()) return null;
-        if (placements == null || !owner.workspaceActive() || owner.radialActive() || owner.tuckedAway() || contextual.active()) return null;
+        if (!acceptsWindowInput()) return null;
         return hoveredWindow == null ? null : CreativeSearchTarget.find(owner.desktop(), owner.windows().get(hoveredWindow));
     }
 
@@ -367,16 +347,13 @@ public final class RadialInventoryScreen extends AbstractContainerScreen<Invento
     private boolean openCreativeSearch(boolean fieldOnly) {
         var target = hoveredCreativeSearch();
         if (target == null || fieldOnly && !target.contains(nativeMouseX, nativeMouseY)) return false;
-        owner.desktop().cancelInput();
-        capturedWindow = null;
-        hoveredSlot = null;
+        owner.cancelInput();
         WorkspaceSearchKeyboard.open(this, owner.desktop(), target.window(), target.field());
         return true; // An attempted Search action must never fall through into an item click.
     }
 
     @Override public boolean controllerCreativeDeleteHotbar() {
-        if (WorkspaceSearchKeyboard.activeFor(this) || WorkspaceSearchKeyboard.waitingNeutral()) return false;
-        if (placements == null || owner.radialActive() || owner.tuckedAway() || contextual.active()) return false;
+        if (!acceptsWindowInput()) return false;
         updateControllerHover();
         if (hoveredWindow == null || !owner.desktop().creativeHotbarDeleteAt(hoveredWindow, nativeMouseX, nativeMouseY)) return false;
         owner.desktop().clickAt(hoveredWindow, nativeMouseX, nativeMouseY, 0, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE);
@@ -405,7 +382,7 @@ public final class RadialInventoryScreen extends AbstractContainerScreen<Invento
     @Override public WorkspaceActionGuide.State controllerGuideState() {
         var mode = WorkspaceActionGuide.Mode.SIDE;
         var quick = DesktopContextualMenu.Kind.NONE;
-        if (owner == null || owner.desktop() == null || owner.model() == null)
+        if (owner == null || !owner.ownsScreen(this) || !owner.workspaceActive())
             return new WorkspaceActionGuide.State(mode, quick, false, false, false, false, false, false, false,
                     null, net.minecraft.world.item.ItemStack.EMPTY);
         var desktop = owner.desktop();
@@ -440,8 +417,7 @@ public final class RadialInventoryScreen extends AbstractContainerScreen<Invento
     }
 
     @Override public boolean controllerCanOpenContextual() {
-        if (WorkspaceSearchKeyboard.activeFor(this) || WorkspaceSearchKeyboard.waitingNeutral()) return false;
-        if (placements == null || !owner.workspaceActive() || owner.radialActive() || owner.tuckedAway()) return false;
+        if (!acceptsWindowInput()) return false;
         updateControllerHover();
         if (hoveredWindow == null) return false;
         var hint = owner.desktop().contextualBookHint(hoveredWindow);
@@ -452,6 +428,7 @@ public final class RadialInventoryScreen extends AbstractContainerScreen<Invento
             boolean categoryLeft, boolean categoryRight, boolean toggleCraftable, boolean confirm,
             boolean rotateLeftHeld, boolean rotateRightHeld, boolean craftStack) {
         if (WorkspaceSearchKeyboard.activeFor(this) || WorkspaceSearchKeyboard.waitingNeutral()) return false;
+        if (!owner.ownsScreen(this)) return false;
         if (!held) contextualRequiresRelease = false;
         if (!held || !owner.workspaceActive() || owner.radialActive() || owner.tuckedAway()) {
             if (!owner.workspaceActive() || owner.radialActive() || owner.tuckedAway()) contextual.finishImmediately();
@@ -479,7 +456,7 @@ public final class RadialInventoryScreen extends AbstractContainerScreen<Invento
                     Math.max(1, height - WorkspaceActionGuide.reservedBottomSpace(this)),
                     presentationRect(hoveredWindow, startPlacement), presentationRect(other, destinationPlacement));
             openedNow = true;
-            owner.desktop().cancelInput(); capturedWindow = null; hoveredSlot = null;
+            owner.cancelInput();
         }
         // A rebound hold action may share Select. Opening must never confirm a recipe.
         contextual.input(rightX, rightY, leftX, leftY, categoryLeft, categoryRight, toggleCraftable, confirm && !openedNow,
@@ -490,23 +467,22 @@ public final class RadialInventoryScreen extends AbstractContainerScreen<Invento
 
     /** Scale the stock 16px cursor with the hovered window's native 16px slot contents. */
     public float controllerCursorScale(double x, double y) {
-        if (placements == null || owner.radialActive() || owner.tuckedAway()) return 1;
+        if (!acceptsWindowInput()) return 1;
         for (UUID id : List.of(owner.model().selected(), owner.model().focused())) {
             var placement = placements.windows().get(id);
             var window = owner.windows().get(id);
             if (placement == null || placement.opacity() < 0.1 || window == null || !window.handle().isOpen()) continue;
             var bounds = owner.desktop().presentationBounds(id);
-            double localX = (x - placement.x()) / placement.scale() + bounds.x();
-            double localY = (y - placement.y()) / placement.scale() + bounds.y();
+            double localX = placement.nativeX(x, bounds.x());
+            double localY = placement.nativeY(y, bounds.y());
             if (owner.desktop().containsPointer(id, localX, localY)) return (float) placement.scale();
         }
         return 1;
     }
 
-    @Override public Slot controllerHoveredSlot() { return hoveredSlot; }
+    @Override public Slot controllerHoveredSlot() { return acceptsWindowInput() ? hoveredSlot : null; }
     @Override public void controllerClickSlot(Slot slot, int slotId, int button, ContainerInput type) {
-        if (WorkspaceSearchKeyboard.activeFor(this) || WorkspaceSearchKeyboard.waitingNeutral()) return;
-        if (owner.radialActive() || contextual.active()) return;
+        if (!acceptsWindowInput()) return;
         if (button == 0 && type == ContainerInput.PICKUP && controllerCreativeHotbar(false)) return;
         if (slot == null && slotId == -999) owner.desktop().dropCarried(button == 0
                 ? org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT
@@ -516,8 +492,7 @@ public final class RadialInventoryScreen extends AbstractContainerScreen<Invento
     @Override protected void slotClicked(Slot slot, int slotId, int button, ContainerInput type) { controllerClickSlot(slot, slotId, button, type); }
 
     private boolean pointer(DesktopWorkspace.PointerAction action, double x, double y, int button, double dx, double dy) {
-        if (WorkspaceSearchKeyboard.activeFor(this) || WorkspaceSearchKeyboard.waitingNeutral()) return true;
-        if (owner.radialActive() || owner.tuckedAway() || contextual.active()) return true;
+        if (!acceptsWindowInput()) return true;
         updateHover(x, y);
         if (action == DesktopWorkspace.PointerAction.PRESS && button == org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT
                 && ControlifyInputBridge.usingController() && openCreativeSearch(true)) return true;
@@ -525,16 +500,17 @@ public final class RadialInventoryScreen extends AbstractContainerScreen<Invento
                 && ControlifyInputBridge.usingController()
                 && creativeHotbarAtHover(false)) return true;
         UUID id = action == DesktopWorkspace.PointerAction.DRAG || action == DesktopWorkspace.PointerAction.RELEASE ? capturedWindow : hoveredWindow;
+        if (action == DesktopWorkspace.PointerAction.RELEASE) capturedWindow = null;
         if (id == null) {
-            if (action == DesktopWorkspace.PointerAction.PRESS && placements != null) {
+            if (action == DesktopWorkspace.PointerAction.PRESS) {
                 for (UUID displayed : List.of(owner.model().selected(), owner.model().focused())) {
                     var placement = placements.windows().get(displayed);
                     var window = owner.windows().get(displayed);
                     if (placement == null || window == null || !window.handle().isOpen() || placement.opacity() < 0.1) continue;
                     var bounds = owner.desktop().presentationBounds(displayed);
                     owner.desktop().dismissOutsidePointer(displayed,
-                            (x - placement.x()) / placement.scale() + bounds.x(),
-                            (y - placement.y()) / placement.scale() + bounds.y());
+                            placement.nativeX(x, bounds.x()),
+                            placement.nativeY(y, bounds.y()));
                 }
             }
             return true; // Empty workspace never sends world interactions.
@@ -543,8 +519,8 @@ public final class RadialInventoryScreen extends AbstractContainerScreen<Invento
         var window = owner.windows().get(id);
         if (placement == null || window == null || !window.handle().isOpen()) return true;
         var bounds = owner.desktop().presentationBounds(id);
-        double localX = (x - placement.x()) / placement.scale() + bounds.x();
-        double localY = (y - placement.y()) / placement.scale() + bounds.y();
+        double localX = placement.nativeX(x, bounds.x());
+        double localY = placement.nativeY(y, bounds.y());
         if (action == DesktopWorkspace.PointerAction.PRESS) capturedWindow = id;
         boolean keyboardClick=action==DesktopWorkspace.PointerAction.PRESS && button==org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT
             && ControlifyInputBridge.usingController();
@@ -560,7 +536,6 @@ public final class RadialInventoryScreen extends AbstractContainerScreen<Invento
             WorkspaceSearchKeyboard.openFocused(this, owner.desktop(), id, localX, localY);
             return true;
         }
-        if (action == DesktopWorkspace.PointerAction.RELEASE) capturedWindow = null;
         return result;
     }
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {

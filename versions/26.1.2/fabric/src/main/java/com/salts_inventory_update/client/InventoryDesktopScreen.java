@@ -137,8 +137,6 @@ import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
 import com.salts_inventory_update.SaltsInventoryRuntime;
-import com.salts_inventory_update.client.InstructionsPage.InstructionsLine;
-import com.salts_inventory_update.client.InstructionsPage.InstructionsSection;
 import com.salts_inventory_update.debug.DesktopDebug;
 import com.salts_inventory_update.api.client.desktop.DesktopInputContext;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowHandle;
@@ -764,8 +762,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     private static final int CREATIVE_TAB_X_OFFSET = -6;
     private static final int CREATIVE_TOP_TAB_Y_OFFSET = -1;
     private static final int CREATIVE_BOTTOM_TAB_Y_OFFSET = 1;
-    private static final int CREATIVE_TABS_PER_ROW = 7;
-    private static final int CREATIVE_TABS_PER_PAGE = CREATIVE_TABS_PER_ROW * 2;
+    private static final int CREATIVE_TABS_PER_ROW = CreativeTabLayout.COLUMNS;
     private static final int CREATIVE_TAB_PAGE_BUTTON_WIDTH = 11;
     private static final int CREATIVE_TAB_PAGE_BUTTON_HEIGHT = 12;
     private static final int CREATIVE_TAB_PAGE_BUTTON_GAP = 0;
@@ -891,11 +888,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     private static final int INSTRUCTIONS_ICON_SIZE = 18;
     private static final int INSTRUCTIONS_INNER_PADDING = 8;
     private static final int INSTRUCTIONS_SCROLLBAR_SPACE = 7;
-    private static final int INSTRUCTIONS_SECTION_GAP = 8;
-    private static final int INSTRUCTIONS_BODY_LINE_HEIGHT = 10;
-    private static final int INSTRUCTIONS_MANUAL_LINE_GAP = 2;
-    private static final int INSTRUCTIONS_BIND_GAP = 5;
-    private static final int INSTRUCTIONS_BIND_BOX_HEIGHT = 14;
     private static final int INSTRUCTIONS_NAV_BUTTON_WIDTH = 56;
     private static final int INSTRUCTIONS_NAV_BUTTON_HEIGHT = 20;
     private static final Identifier INSTRUCTIONS_BUTTON_SPRITE = Identifier.withDefaultNamespace("widget/button");
@@ -941,6 +933,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     private @Nullable String linkOriginKey;
     private boolean syncingLinkedWindows;
     private @Nullable CreativeModeTab rememberedCreativeTab;
+    private @Nullable CreativeTabLayout<CreativeModeTab> cachedCreativeTabs;
     private int rememberedCreativeScrollRow;
     private String rememberedCreativeSearch = "";
     private int moveOffsetX;
@@ -1273,9 +1266,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
                     bounds=new DesktopWindowBounds(visual.x(),visual.y(),visual.width(),visual.height());
                 }
                 if (window.kind == WindowKind.CREATIVE) {
-                    for (CreativeModeTab tab : creativeTabsForPage(window)) {
-                        CreativeTabRect rect = creativeTabRect(window, tab);
-                        if (rect != null) bounds = WorkspaceSurfaceGeometry.union(bounds,
+                    for (var placement : creativeTabsForPage(window)) {
+                        CreativeTabRect rect = creativeTabRect(window, placement);
+                        bounds = WorkspaceSurfaceGeometry.union(bounds,
                             new DesktopWindowBounds(rect.x(), rect.y(), rect.width(), rect.height()));
                     }
                 }
@@ -1425,9 +1418,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             @Override public boolean selectContextualTab(UUID id, Identifier tabId) {
                 InventoryWindow window = find(id);
                 if (!interactive(window) || window.kind != WindowKind.CREATIVE || tabId == null) return false;
-                for (CreativeModeTab tab : creativeTabs()) {
+                for (CreativeModeTab tab : creativeTabLayout().tabs()) {
                     if (tabId.equals(BuiltInRegistries.CREATIVE_MODE_TAB.getKey(tab))) {
-                        selectCreativeTab(window, tab);
+                        selectCreativeTab(window, tab, false);
                         return true;
                     }
                 }
@@ -1448,7 +1441,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         if (this.minecraft == null || this.minecraft.player == null || this.minecraft.level == null) return none;
         if (window.kind == WindowKind.CREATIVE) {
             CreativeModeTab selected = selectedCreativeTab(window);
-            var tabs = creativeTabs().stream().map(tab -> new com.salts_inventory_update.api.client.desktop.DesktopContextualMenu.Tab(
+            var tabs = creativeTabLayout().tabs().stream().map(tab -> new com.salts_inventory_update.api.client.desktop.DesktopContextualMenu.Tab(
                 BuiltInRegistries.CREATIVE_MODE_TAB.getKey(tab), tab.getDisplayName().getString(), tab.getIconItem(), tab == selected)).toList();
             return new com.salts_inventory_update.api.client.desktop.DesktopContextualMenu(
                 com.salts_inventory_update.api.client.desktop.DesktopContextualMenu.Kind.CREATIVE, List.of(), List.of(), tabs);
@@ -5618,17 +5611,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         }
 
         CreativeModeTab searchTab = CreativeModeTabs.searchTab();
-        if (!this.creativeTabs().contains(searchTab)) {
+        if (!this.creativeTabLayout().tabs().contains(searchTab)) {
             return false;
         }
 
-        this.selectCreativeTab(window, searchTab);
-        window.creativeScrollRow = 0;
-        this.editingCreativeSearchWindow = window;
-        window.creativeSearchBox.text(window.creativeSearch);
-        window.creativeSearchBox.focused(true);
-        window.creativeSearchBox.moveToEnd(false);
-        this.rememberCreativeWindow(window);
+        this.selectCreativeTab(window, searchTab, true);
         return true;
     }
 
@@ -9108,6 +9095,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         int visibleHeight = window.height;
         TitleBarLayout titleLayout = this.titleBarLayout(window);
         CreativeModeTab selectedCreativeTab = window.kind == WindowKind.CREATIVE ? this.selectedCreativeTab(window) : null;
+        List<CreativeTabLayout.Placement<CreativeModeTab>> visibleTabs = selectedCreativeTab == null
+            ? List.of() : this.creativeTabsForPage(window);
 
         int previousGuiTint = currentGuiTint;
 
@@ -9115,7 +9104,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
         try {
             if (selectedCreativeTab != null) {
-                this.renderCreativeTabs(graphics, window, selectedCreativeTab, false);
+                this.renderCreativeTabs(graphics, window, visibleTabs, selectedCreativeTab, false);
             }
             if (this.shouldRenderJeiIngredientTabs(window)) {
                 RecipeBrowserAccess access = this.jeiAccess();
@@ -9186,7 +9175,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
                 this.renderResizeGrip(graphics, window, mouseX, mouseY);
             }
             if (selectedCreativeTab != null) {
-                this.renderCreativeTabs(graphics, window, selectedCreativeTab, true);
+                this.renderCreativeTabs(graphics, window, visibleTabs, selectedCreativeTab, true);
             }
         } finally {
             currentGuiTint = previousGuiTint;
@@ -9492,9 +9481,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             result.add(new DesktopControllerTarget(group, row, column, slot.x(), slot.y(), SLOT_ITEM_SIZE, SLOT_ITEM_SIZE));
         }
         if (window.kind == WindowKind.CREATIVE) {
-            for (CreativeModeTab tab : this.creativeTabsForPage(window)) {
-                CreativeTabRect rect = this.creativeTabRect(window, tab);
-                if (rect != null) result.add(new DesktopControllerTarget(rect.topRow() ? "creative-top-tabs" : "creative-bottom-tabs",
+            for (var placement : this.creativeTabsForPage(window)) {
+                CreativeTabRect rect = this.creativeTabRect(window, placement);
+                result.add(new DesktopControllerTarget(rect.topRow() ? "creative-top-tabs" : "creative-bottom-tabs",
                     0, rect.column(), rect.x(), rect.y(), rect.width(), rect.height()));
             }
             List<ItemStack> items = this.creativeVisibleItems(window);
@@ -9712,8 +9701,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         if (window.kind == WindowKind.CREATIVE) {
             CreativeSearchRect search = this.creativeSearchRect(window);
             if (search != null) result.add(new DesktopWindowBounds(search.x(), search.y(), search.width(), search.height()));
-            if (this.creativeMaxTabPage(this.creativeTabs()) > 0) for (int direction : new int[] {-1, 1}) {
-                if (!this.canChangeCreativeTabPage(window, direction)) continue;
+            int maxPage = this.creativeTabLayout().maxPage();
+            if (maxPage > 0) for (int direction : new int[] {-1, 1}) {
+                if (!this.canChangeCreativeTabPage(window, direction, maxPage)) continue;
                 CreativeTabPageButtonRect page = this.creativeTabPageButtonRect(window, this.titleBarLayout(window), direction);
                 result.add(new DesktopWindowBounds(page.x(), page.y(), page.width(), page.height()));
             }
@@ -11096,10 +11086,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     }
 
     private void initializeCreativeWindow(InventoryWindow window) {
-        List<CreativeModeTab> tabs = this.creativeTabs();
+        CreativeTabLayout<CreativeModeTab> layout = this.creativeTabLayout();
+        List<CreativeModeTab> tabs = layout.tabs();
         CreativeModeTab defaultTab = CreativeModeTabs.getDefaultTab();
-        window.creativeSelectedTab = tabs.contains(defaultTab) ? defaultTab : tabs.isEmpty() ? null : tabs.get(0);
-        window.creativeTabPage = this.creativePageForTab(tabs, window.creativeSelectedTab);
+        window.creativeSelectedTab = tabs.isEmpty() ? null : tabs.contains(defaultTab) ? defaultTab : tabs.get(0);
+        window.creativeTabPage = layout.pageFor(window.creativeSelectedTab, 0);
         window.creativeScrollRow = 0;
         window.creativeSearch = "";
     }
@@ -11109,11 +11100,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             return;
         }
 
-        List<CreativeModeTab> tabs = this.creativeTabs();
+        CreativeTabLayout<CreativeModeTab> layout = this.creativeTabLayout();
+        List<CreativeModeTab> tabs = layout.tabs();
         if (this.rememberedCreativeTab != null && tabs.contains(this.rememberedCreativeTab)) {
             window.creativeSelectedTab = this.rememberedCreativeTab;
         }
-        window.creativeTabPage = this.creativePageForTab(tabs, window.creativeSelectedTab);
+        window.creativeTabPage = layout.pageFor(window.creativeSelectedTab, 0);
         window.creativeSearch = this.rememberedCreativeSearch;
         this.clampCreativeScroll(window, this.rememberedCreativeScrollRow);
         DesktopDebug.trace(
@@ -11177,18 +11169,16 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         }
     }
 
-    private void renderCreativeTabs(GuiGraphicsExtractor graphics, InventoryWindow window, CreativeModeTab selectedTab, boolean selectedOnly) {
-        for (CreativeModeTab tab : this.creativeTabsForPage(window)) {
-            CreativeTabRect rect = this.creativeTabRect(window, tab);
-            if (rect == null) {
-                continue;
-            }
-
+    private void renderCreativeTabs(GuiGraphicsExtractor graphics, InventoryWindow window,
+        List<CreativeTabLayout.Placement<CreativeModeTab>> visibleTabs, CreativeModeTab selectedTab, boolean selectedOnly) {
+        for (var placement : visibleTabs) {
+            CreativeModeTab tab = placement.tab();
             boolean selected = tab == selectedTab;
             if (selected != selectedOnly) {
                 continue;
             }
 
+            CreativeTabRect rect = this.creativeTabRect(window, placement);
             Identifier sprite = this.creativeTabSprite(rect, selected);
             this.blitSprite(graphics, sprite, rect.x(), rect.y(), CREATIVE_TAB_WIDTH, CREATIVE_TAB_HEIGHT);
             ItemStack icon = tab.getIconItem();
@@ -11210,13 +11200,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     }
 
     private void renderCreativeTabPageButtons(GuiGraphicsExtractor graphics, InventoryWindow window, TitleBarLayout titleLayout, int mouseX, int mouseY) {
-        if (this.creativeMaxTabPage(this.creativeTabs()) <= 0) {
-            return;
-        }
+        int maxPage = this.creativeTabLayout().maxPage();
+        if (maxPage <= 0) return;
 
         this.renderCreativeTabPageButtonBackground(graphics, window, titleLayout);
-        this.renderCreativeTabPageButton(graphics, window, titleLayout, -1, mouseX, mouseY);
-        this.renderCreativeTabPageButton(graphics, window, titleLayout, 1, mouseX, mouseY);
+        this.renderCreativeTabPageButton(graphics, window, titleLayout, maxPage, -1, mouseX, mouseY);
+        this.renderCreativeTabPageButton(graphics, window, titleLayout, maxPage, 1, mouseX, mouseY);
     }
 
     private void renderCreativeTabPageButtonBackground(GuiGraphicsExtractor graphics, InventoryWindow window, TitleBarLayout titleLayout) {
@@ -11226,9 +11215,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         graphics.blit(RenderPipelines.GUI_TEXTURED, CREATIVE_BUTTONS_TEXTURE, next.x(), next.y(), CREATIVE_TAB_PAGE_BUTTON_WIDTH, 12, next.width(), next.height(), 256, 256);
     }
 
-    private void renderCreativeTabPageButton(GuiGraphicsExtractor graphics, InventoryWindow window, TitleBarLayout titleLayout, int direction, int mouseX, int mouseY) {
+    private void renderCreativeTabPageButton(GuiGraphicsExtractor graphics, InventoryWindow window, TitleBarLayout titleLayout, int maxPage, int direction, int mouseX, int mouseY) {
         CreativeTabPageButtonRect rect = this.creativeTabPageButtonRect(window, titleLayout, direction);
-        boolean enabled = this.canChangeCreativeTabPage(window, direction);
+        boolean enabled = this.canChangeCreativeTabPage(window, direction, maxPage);
         boolean hovered = enabled && contains(mouseX, mouseY, rect.x(), rect.y(), rect.width(), rect.height());
         int u = (enabled && hovered ? 2 * CREATIVE_TAB_PAGE_BUTTON_WIDTH : 0)
             + (direction > 0 ? CREATIVE_TAB_PAGE_BUTTON_WIDTH : 0);
@@ -11237,7 +11226,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     }
 
     private @Nullable CreativeTabPageButtonHit creativeTabPageButtonAt(InventoryWindow window, double mouseX, double mouseY) {
-        if (window.kind != WindowKind.CREATIVE || this.creativeMaxTabPage(this.creativeTabs()) <= 0) {
+        if (window.kind != WindowKind.CREATIVE || this.creativeTabLayout().maxPage() <= 0) {
             return null;
         }
 
@@ -11262,24 +11251,17 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         return new CreativeTabPageButtonRect(x, y, CREATIVE_TAB_PAGE_BUTTON_WIDTH, CREATIVE_TAB_PAGE_BUTTON_HEIGHT, direction);
     }
 
-    private boolean canChangeCreativeTabPage(InventoryWindow window, int direction) {
-        int maxPage = this.creativeMaxTabPage(this.creativeTabs());
+    private boolean canChangeCreativeTabPage(InventoryWindow window, int direction, int maxPage) {
         return direction < 0 ? window.creativeTabPage > 0 : window.creativeTabPage < maxPage;
     }
 
     private boolean changeCreativeTabPage(InventoryWindow window, int direction) {
-        List<CreativeModeTab> tabs = this.creativeTabs();
-        int maxPage = this.creativeMaxTabPage(tabs);
-        int oldPage = window.creativeTabPage;
-        window.creativeTabPage = clamp(window.creativeTabPage + direction, 0, maxPage);
-        if (oldPage != window.creativeTabPage && (window.creativeSelectedTab == null || !this.isCreativeCommonTab(window.creativeSelectedTab))) {
-            List<CreativeModeTab> pageSpecificTabs = this.creativePageSpecificTabs(window, tabs);
-            if (!pageSpecificTabs.isEmpty()) {
-                window.creativeSelectedTab = pageSpecificTabs.get(0);
-                window.creativeScrollRow = 0;
-                this.editingCreativeSearchWindow = null;
-                this.rememberCreativeWindow(window);
-            }
+        CreativeTabLayout<CreativeModeTab> layout = this.creativeTabLayout();
+        int maxPage = layout.maxPage();
+        int oldPage = layout.pageFor(window.creativeSelectedTab, window.creativeTabPage);
+        window.creativeTabPage = layout.clamp(oldPage + direction);
+        if (oldPage != window.creativeTabPage && (window.creativeSelectedTab == null || layout.pageable(window.creativeSelectedTab))) {
+            this.selectCreativeTab(window, layout.firstPageable(window.creativeTabPage), false);
         }
         DesktopDebug.trace("client creative tab page desktop={} window={} old={} new={} max={}", this.desktopId, window.debugName(), oldPage, window.creativeTabPage, maxPage);
         return oldPage != window.creativeTabPage;
@@ -11335,7 +11317,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
     private int creativeTitleInlineRight(InventoryWindow window, TitleBarLayout titleLayout) {
         int right = window.x + TITLE_LEFT_PADDING + this.font.width(titleLayout.displayTitle());
-        if (this.creativeMaxTabPage(this.creativeTabs()) <= 0) {
+        if (this.creativeTabLayout().maxPage() <= 0) {
             return right;
         }
 
@@ -11483,99 +11465,36 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         );
     }
 
-    private List<CreativeModeTab> creativeTabs() {
-        return this.creativeTabs(true);
+    private CreativeTabLayout<CreativeModeTab> creativeTabLayout() {
+        return this.creativeTabLayout(true);
     }
 
-    private List<CreativeModeTab> creativeTabs(boolean refreshContents) {
+    private CreativeTabLayout<CreativeModeTab> creativeTabLayout(boolean refreshContents) {
         if (refreshContents) this.refreshCreativeTabs();
-        List<CreativeModeTab> tabs = new ArrayList<>(CreativeModeTabs.allTabs());
-        tabs.removeIf(tab -> tab.getType() == CreativeModeTab.Type.CATEGORY && tab.getDisplayItems().isEmpty());
-        return tabs;
-    }
-
-    private List<CreativeModeTab> creativeTabsForPage(InventoryWindow window) {
-        List<CreativeModeTab> tabs = this.creativeTabs();
-        int maxPage = this.creativeMaxTabPage(tabs);
-        window.creativeTabPage = clamp(window.creativeTabPage, 0, maxPage);
-        List<CreativeModeTab> pageTabs = new ArrayList<>(this.creativeCommonTabs(tabs));
-        pageTabs.addAll(this.creativePageSpecificTabs(window, tabs));
-        return pageTabs;
-    }
-
-    private List<CreativeModeTab> creativePageSpecificTabs(InventoryWindow window, List<CreativeModeTab> tabs) {
-        List<CreativeModeTab> pageableTabs = this.creativePageableTabs(tabs);
-        int capacity = this.creativePageCapacity(tabs);
-        int start = window.creativeTabPage * capacity;
-        int end = Math.min(pageableTabs.size(), start + capacity);
-        return start >= end ? List.of() : pageableTabs.subList(start, end);
-    }
-
-    private int creativeMaxTabPage(List<CreativeModeTab> tabs) {
-        return Math.max(0, rowsForSlots(this.creativePageableTabs(tabs).size(), this.creativePageCapacity(tabs)) - 1);
-    }
-
-    private int creativePageCapacity(List<CreativeModeTab> tabs) {
-        return Math.max(1, CREATIVE_TABS_PER_PAGE - this.creativeCommonTabs(tabs).size());
-    }
-
-    private int creativePageForTab(List<CreativeModeTab> tabs, @Nullable CreativeModeTab tab) {
-        if (tab == null || this.isCreativeCommonTab(tab)) {
-            return 0;
+        var registry = CreativeModeTabs.allTabs();
+        if (this.cachedCreativeTabs == null || !this.cachedCreativeTabs.matches(registry, InventoryDesktopScreen::visibleCreativeTab)) {
+            var visible = registry.stream().filter(InventoryDesktopScreen::visibleCreativeTab).toList();
+            this.cachedCreativeTabs = new CreativeTabLayout<>(visible, this::creativeTabSpec);
         }
-
-        List<CreativeModeTab> pageableTabs = this.creativePageableTabs(tabs);
-        int index = pageableTabs.indexOf(tab);
-        return index < 0 ? 0 : index / this.creativePageCapacity(tabs);
+        return this.cachedCreativeTabs;
     }
 
-    private List<CreativeModeTab> creativeCommonTabs(List<CreativeModeTab> tabs) {
-        List<CreativeModeTab> commonTabs = new ArrayList<>();
-        for (CreativeModeTab tab : tabs) {
-            if (this.isCreativeCommonTab(tab)) {
-                commonTabs.add(tab);
-            }
-        }
-        commonTabs.sort(Comparator.comparingInt((CreativeModeTab tab) -> tab.row() == CreativeModeTab.Row.TOP ? 0 : 1).thenComparingInt(CreativeModeTab::column));
-        return commonTabs;
+    private static boolean visibleCreativeTab(CreativeModeTab tab) {
+        return tab.getType() != CreativeModeTab.Type.CATEGORY || !tab.getDisplayItems().isEmpty();
     }
 
-    private List<CreativeModeTab> creativePageableTabs(List<CreativeModeTab> tabs) {
-        List<CreativeModeTab> vanillaTabs = new ArrayList<>();
-        List<CreativeModeTab> moddedTabs = new ArrayList<>();
-        for (CreativeModeTab tab : tabs) {
-            if (this.isCreativeCommonTab(tab)) {
-                continue;
-            }
-            if (this.isVanillaCreativeTab(tab)) {
-                vanillaTabs.add(tab);
-            } else {
-                moddedTabs.add(tab);
-            }
-        }
-
-        vanillaTabs.sort(Comparator.comparingInt((CreativeModeTab tab) -> tab.row() == CreativeModeTab.Row.TOP ? 0 : 1).thenComparingInt(CreativeModeTab::column));
-        List<CreativeModeTab> orderedTabs = new ArrayList<>(vanillaTabs.size() + moddedTabs.size());
-        orderedTabs.addAll(vanillaTabs);
-        orderedTabs.addAll(moddedTabs);
-        return orderedTabs;
+    private List<CreativeTabLayout.Placement<CreativeModeTab>> creativeTabsForPage(InventoryWindow window) {
+        CreativeTabLayout<CreativeModeTab> layout = this.creativeTabLayout();
+        window.creativeTabPage = layout.pageFor(window.creativeSelectedTab, window.creativeTabPage);
+        return layout.page(window.creativeTabPage);
     }
 
-    private boolean isCreativeCommonTab(CreativeModeTab tab) {
-        return this.isCreativeSearchTab(tab)
-            || this.isCreativeInventoryTab(tab)
-            || tab.getType() == CreativeModeTab.Type.HOTBAR
-            || this.isCreativeOperatorTab(tab);
-    }
-
-    private boolean isCreativeOperatorTab(CreativeModeTab tab) {
+    private CreativeTabLayout.Spec creativeTabSpec(CreativeModeTab tab) {
         Optional<ResourceKey<CreativeModeTab>> key = BuiltInRegistries.CREATIVE_MODE_TAB.getResourceKey(tab);
-        return key.isPresent() && key.get().equals(CreativeModeTabs.OP_BLOCKS);
-    }
-
-    private boolean isVanillaCreativeTab(CreativeModeTab tab) {
-        Optional<ResourceKey<CreativeModeTab>> key = BuiltInRegistries.CREATIVE_MODE_TAB.getResourceKey(tab);
-        return key.isPresent() && "minecraft".equals(key.get().identifier().getNamespace());
+        boolean vanilla = key.isPresent() && "minecraft".equals(key.get().identifier().getNamespace());
+        boolean pinned = this.isCreativeSearchTab(tab) || this.isCreativeInventoryTab(tab)
+            || tab.getType() == CreativeModeTab.Type.HOTBAR || (key.isPresent() && key.get().equals(CreativeModeTabs.OP_BLOCKS));
+        return new CreativeTabLayout.Spec(vanilla, pinned, tab.row() == CreativeModeTab.Row.TOP, tab.column());
     }
 
     private void refreshCreativeTabs() {
@@ -11595,9 +11514,15 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     }
 
     private @Nullable CreativeModeTab selectedCreativeTab(InventoryWindow window, boolean synchronizeState) {
-        List<CreativeModeTab> tabs = this.creativeTabs(synchronizeState);
+        CreativeTabLayout<CreativeModeTab> layout = this.creativeTabLayout(synchronizeState);
+        List<CreativeModeTab> tabs = layout.tabs();
         if (tabs.isEmpty()) {
-            if (synchronizeState) window.creativeSelectedTab = null;
+            if (synchronizeState) {
+                window.creativeSelectedTab = null;
+                window.creativeTabPage = 0;
+                window.creativeScrollRow = 0;
+                this.clearCreativeSearchFocus(window);
+            }
             return null;
         }
 
@@ -11607,12 +11532,15 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
                 : CreativeModeTabs.getDefaultTab();
             CreativeModeTab selected = tabs.contains(defaultTab) ? defaultTab : tabs.get(0);
             if (!synchronizeState) return selected;
+            this.clearCreativeSearchFocus(window);
             window.creativeSelectedTab = selected;
-            window.creativeTabPage = this.creativePageForTab(tabs, window.creativeSelectedTab);
+            window.creativeTabPage = 0;
             window.creativeScrollRow = 0;
         }
 
-        if (synchronizeState) window.creativeTabPage = clamp(window.creativeTabPage, 0, this.creativeMaxTabPage(tabs));
+        if (synchronizeState) {
+            window.creativeTabPage = layout.pageFor(window.creativeSelectedTab, window.creativeTabPage);
+        }
         return window.creativeSelectedTab;
     }
 
@@ -11749,17 +11677,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
         CreativeTabHit tabHit = this.creativeTabAt(window, event.x(), event.y());
         if (tabHit != null && event.button() == org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-            this.selectCreativeTab(window, tabHit.tab());
-            window.creativeScrollRow = 0;
-            this.editingCreativeSearchWindow = this.isCreativeSearchTab(tabHit.tab()) ? window : null;
-            if (this.editingCreativeSearchWindow == window) {
-                window.creativeSearchBox.text(window.creativeSearch);
-                window.creativeSearchBox.focused(true);
-                window.creativeSearchBox.moveToEnd(false);
-            } else {
-                window.creativeSearchBox.focused(false);
-            }
-            this.rememberCreativeWindow(window);
+            this.selectCreativeTab(window, tabHit.tab(), true);
             DesktopDebug.trace("client creative tab desktop={} window={} tab={}", this.desktopId, window.debugName(), tabHit.tab().getDisplayName().getString());
             return true;
         }
@@ -11850,14 +11768,27 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         return true;
     }
 
-    private void selectCreativeTab(InventoryWindow window, CreativeModeTab tab) {
-        List<CreativeModeTab> tabs = this.creativeTabs();
+    private void selectCreativeTab(InventoryWindow window, CreativeModeTab tab, boolean focusSearch) {
         window.creativeSelectedTab = tab;
-        if (!this.isCreativeCommonTab(tab)) {
-            window.creativeTabPage = this.creativePageForTab(tabs, tab);
+        window.creativeScrollRow = 0;
+        window.creativeTabPage = this.creativeTabLayout().pageFor(tab, window.creativeTabPage);
+        if (focusSearch && this.isCreativeSearchTab(tab)) {
+            if (this.editingCreativeSearchWindow != null && this.editingCreativeSearchWindow != window) {
+                this.clearCreativeSearchFocus(this.editingCreativeSearchWindow);
+            }
+            this.editingCreativeSearchWindow = window;
+            window.creativeSearchBox.text(window.creativeSearch);
+            window.creativeSearchBox.focused(true);
+            window.creativeSearchBox.moveToEnd(false);
         } else {
-            window.creativeTabPage = clamp(window.creativeTabPage, 0, this.creativeMaxTabPage(tabs));
+            this.clearCreativeSearchFocus(window);
         }
+        this.rememberCreativeWindow(window);
+    }
+
+    private void clearCreativeSearchFocus(InventoryWindow window) {
+        if (this.editingCreativeSearchWindow == window) this.editingCreativeSearchWindow = null;
+        window.creativeSearchBox.focused(false);
     }
 
     private boolean isCreativeCatalogStackActionable(ItemStack stack) {
@@ -11978,71 +11909,22 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             return null;
         }
 
-        for (CreativeModeTab tab : this.creativeTabsForPage(window)) {
-            CreativeTabRect rect = this.creativeTabRect(window, tab);
-            if (rect != null && contains(mouseX, mouseY, rect.x(), rect.y(), rect.width(), rect.height())) {
-                return new CreativeTabHit(window, tab, rect);
+        for (var placement : this.creativeTabsForPage(window)) {
+            CreativeTabRect rect = this.creativeTabRect(window, placement);
+            if (contains(mouseX, mouseY, rect.x(), rect.y(), rect.width(), rect.height())) {
+                return new CreativeTabHit(window, placement.tab(), rect);
             }
         }
 
         return null;
     }
 
-    private @Nullable CreativeTabRect creativeTabRect(InventoryWindow window, CreativeModeTab tab) {
-        CreativeTabPosition position = this.creativeTabPosition(window, tab);
-        if (position == null) {
-            return null;
-        }
-
+    private CreativeTabRect creativeTabRect(InventoryWindow window, CreativeTabLayout.Placement<CreativeModeTab> position) {
         boolean top = position.topRow();
         int column = position.column();
         int x = creativeContentX(window) + CREATIVE_TAB_X_OFFSET + column * CREATIVE_TAB_WIDTH;
         int y = top ? creativeTopTabsY(window) : creativeBottomTabsY(window);
         return new CreativeTabRect(x, y, CREATIVE_TAB_WIDTH, CREATIVE_TAB_HEIGHT, column, top);
-    }
-
-    private @Nullable CreativeTabPosition creativeTabPosition(InventoryWindow window, CreativeModeTab tab) {
-        if (this.isCreativeCommonTab(tab)) {
-            int column = tab.column();
-            if (column < 0 || column >= CREATIVE_TABS_PER_ROW) {
-                return null;
-            }
-            return new CreativeTabPosition(column, tab.row() == CreativeModeTab.Row.TOP);
-        }
-
-        List<CreativeModeTab> tabs = this.creativeTabs();
-        List<CreativeModeTab> pageTabs = this.creativePageSpecificTabs(window, tabs);
-        int pageIndex = pageTabs.indexOf(tab);
-        if (pageIndex < 0) {
-            return null;
-        }
-
-        List<CreativeTabPosition> availablePositions = this.creativeAvailableTabPositions(tabs);
-        return pageIndex >= availablePositions.size() ? null : availablePositions.get(pageIndex);
-    }
-
-    private List<CreativeTabPosition> creativeAvailableTabPositions(List<CreativeModeTab> tabs) {
-        Set<Integer> occupiedPositions = new HashSet<>();
-        for (CreativeModeTab tab : this.creativeCommonTabs(tabs)) {
-            int column = tab.column();
-            if (column >= 0 && column < CREATIVE_TABS_PER_ROW) {
-                occupiedPositions.add(creativeTabPositionKey(column, tab.row() == CreativeModeTab.Row.TOP));
-            }
-        }
-
-        List<CreativeTabPosition> positions = new ArrayList<>();
-        for (boolean top : List.of(true, false)) {
-            for (int column = 0; column < CREATIVE_TABS_PER_ROW; column++) {
-                if (!occupiedPositions.contains(creativeTabPositionKey(column, top))) {
-                    positions.add(new CreativeTabPosition(column, top));
-                }
-            }
-        }
-        return positions;
-    }
-
-    private static int creativeTabPositionKey(int column, boolean top) {
-        return (top ? 0 : CREATIVE_TABS_PER_ROW) + column;
     }
 
     private boolean creativeGridContains(InventoryWindow window, double mouseX, double mouseY) {
@@ -12330,16 +12212,33 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         int contentX = panelX + INSTRUCTIONS_INNER_PADDING;
         int contentWidth = layout.metrics().contentWidth();
         int contentTop = textY + 22;
-        int contentBottom = this.instructionsPreviousButtonRect(window).y() - INSTRUCTIONS_SECTION_GAP;
+        int contentBottom = this.instructionsPreviousButtonRect(window).y() - InstructionsBody.SECTION_GAP;
         int viewportHeight = Math.max(1, contentBottom - contentTop);
-        int contentHeight = layout.heights().get(window.instructionsPage);
+        var body = layout.bodies().get(window.instructionsPage);
+        int contentHeight = body.height();
         int maxScroll = Math.max(0, contentHeight - viewportHeight);
         window.instructionsScroll = clamp(window.instructionsScroll, 0, maxScroll);
 
         graphics.enableScissor(contentX, contentTop, contentX + contentWidth, contentBottom);
-        int lineY = contentTop - window.instructionsScroll;
-        for (InstructionsSection section : page.sections(layout.browserInstalled())) {
-            lineY = this.renderInstructionsSection(graphics, section, contentX, lineY, contentWidth) + INSTRUCTIONS_SECTION_GAP;
+        for (var row : body.rows()) {
+            int y = contentTop + row.y() - window.instructionsScroll;
+            if (y >= contentBottom) break;
+            if (y + row.height() <= contentTop) continue;
+            if (row.control() != null) {
+                this.renderInstructionsControlIcon(graphics, row.control(), contentX + InstructionsBody.INDENT, y + 1);
+            }
+            for (var binding : row.bindings()) {
+                this.renderInstructionsBindBox(graphics, binding.label(), contentX + binding.x(), y, binding.width());
+            }
+            if (row.ruleStart() < contentWidth) {
+                graphics.fill(contentX + row.ruleStart(), y + 5, contentX + contentWidth, y + 6, this.uiColor(0xFF323946));
+            }
+            int textLineY = y + row.textOffset();
+            int color = this.uiColor(row.heading() ? COLOR_TEXT : COLOR_MUTED_TEXT);
+            for (var line : row.lines()) {
+                graphics.text(this.font, line, contentX + row.textX(), textLineY, color, false);
+                textLineY += InstructionsBody.LINE_HEIGHT;
+            }
         }
         graphics.disableScissor();
 
@@ -12386,7 +12285,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     private InstructionsPage.Layout instructionsLayout(int windowWidth) {
         this.guide.pages(this.isRecipeBrowserInstalled(), DesktopClientApi.helpPages());
         int width = windowWidth - WINDOW_CONTENT_PADDING * 2 - INSTRUCTIONS_INNER_PADDING * 2 - INSTRUCTIONS_SCROLLBAR_SPACE;
-        return this.guide.layout(InstructionsPage.Metrics.current(width, this.font, apiResourceRevision), this::instructionsContentHeight);
+        return this.guide.layout(InstructionsPage.Metrics.current(width, this.font, apiResourceRevision), InstructionsBody::measure);
     }
 
     private int instructionsWindowHeight() {
@@ -12394,103 +12293,20 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     }
 
     private int instructionsWindowHeight(InstructionsPage.Layout layout) {
-        int panelHeight = INSTRUCTIONS_INNER_PADDING + 22 + layout.maximumHeight() + INSTRUCTIONS_SECTION_GAP
+        int panelHeight = INSTRUCTIONS_INNER_PADDING + 22 + layout.maximumHeight() + InstructionsBody.SECTION_GAP
             + INSTRUCTIONS_NAV_BUTTON_HEIGHT + INSTRUCTIONS_INNER_PADDING;
         int desiredHeight = TOP_BAR_HEIGHT + WINDOW_CONTENT_PADDING * 2 + panelHeight;
         int maxHeight = Math.max(INSTRUCTIONS_WINDOW_HEIGHT, this.desktopHeight() - WINDOW_PLACEMENT_MARGIN * 2);
         return clamp(desiredHeight, INSTRUCTIONS_WINDOW_HEIGHT, maxHeight);
     }
 
-    private int instructionsContentHeight(InstructionsPage page, int width, boolean browserInstalled) {
-        int height = 0;
-        for (InstructionsSection section : page.sections(browserInstalled)) {
-            height += this.instructionsSectionHeight(section, width) + INSTRUCTIONS_SECTION_GAP;
-        }
-        return Math.max(0, height - INSTRUCTIONS_SECTION_GAP);
-    }
-
     private void scrollInstructionsWindow(InventoryWindow window, double scrollY) {
         var layout = this.instructionsLayout(window.width);
         int page = clamp(window.instructionsPage, 0, layout.pages().size() - 1);
         int contentTop = window.contentY() + INSTRUCTIONS_INNER_PADDING + 22;
-        int contentBottom = this.instructionsPreviousButtonRect(window).y() - INSTRUCTIONS_SECTION_GAP;
-        int maxScroll = Math.max(0, layout.heights().get(page) - Math.max(1, contentBottom - contentTop));
+        int contentBottom = this.instructionsPreviousButtonRect(window).y() - InstructionsBody.SECTION_GAP;
+        int maxScroll = Math.max(0, layout.bodies().get(page).height() - Math.max(1, contentBottom - contentTop));
         window.instructionsScroll = clamp(window.instructionsScroll + (scrollY < 0.0 ? 24 : -24), 0, maxScroll);
-    }
-
-    private int instructionsSectionHeight(InstructionsSection section, int width) {
-        int height = 12;
-        for (InstructionsLine line : section.lines()) {
-            height += this.instructionsLineHeight(line, width);
-        }
-        return height;
-    }
-
-    private int instructionsLineHeight(InstructionsLine line, int width) {
-        List<String> binds = line.resolvedBinds();
-        if (binds.isEmpty()) {
-            if (line.control() != null) {
-                int textWidth = Math.max(0, width - 4 - CONTROL_SIZE - INSTRUCTIONS_BIND_GAP - 2);
-                int textHeight = Math.max(1, this.wrapInstructionsText(line.text(), textWidth).size()) * INSTRUCTIONS_BODY_LINE_HEIGHT + 2;
-                return Math.max(CONTROL_SIZE + 3, textHeight) + INSTRUCTIONS_MANUAL_LINE_GAP;
-            }
-            return Math.max(1, this.wrapInstructionsText(line.text(), width - 4).size()) * INSTRUCTIONS_BODY_LINE_HEIGHT + INSTRUCTIONS_MANUAL_LINE_GAP;
-        }
-
-        int bindWidth = 4;
-        for (String bind : binds) {
-            bindWidth += this.instructionsBindBoxWidth(bind) + INSTRUCTIONS_BIND_GAP;
-        }
-        int textWidth = Math.max(0, width - bindWidth - 2);
-        int textHeight = Math.max(1, this.wrapInstructionsText(line.text(), textWidth).size()) * INSTRUCTIONS_BODY_LINE_HEIGHT + 3;
-        return Math.max(INSTRUCTIONS_BIND_BOX_HEIGHT + 1, textHeight + 1) + INSTRUCTIONS_MANUAL_LINE_GAP;
-    }
-
-    private int renderInstructionsSection(GuiGraphicsExtractor graphics, InstructionsSection section, int x, int y, int width) {
-        graphics.text(this.font, section.title(), x, y, this.uiColor(COLOR_TEXT), false);
-        graphics.fill(x + this.font.width(section.title()) + 5, y + 5, x + width, y + 6, this.uiColor(0xFF323946));
-        int lineY = y + 12;
-        for (InstructionsLine line : section.lines()) {
-            List<String> binds = line.resolvedBinds();
-            if (line.control() != null) {
-                int iconX = x + 4;
-                this.renderInstructionsControlIcon(graphics, line.control(), iconX, lineY + 1);
-                int textX = iconX + CONTROL_SIZE + INSTRUCTIONS_BIND_GAP + 2;
-                int availableTextWidth = Math.max(0, x + width - textX);
-                int textY = lineY + 2;
-                for (String wrapped : this.wrapInstructionsText(line.text(), availableTextWidth)) {
-                    graphics.text(this.font, wrapped, textX, textY, this.uiColor(COLOR_MUTED_TEXT), false);
-                    textY += INSTRUCTIONS_BODY_LINE_HEIGHT;
-                }
-                lineY += this.instructionsLineHeight(line, width);
-                continue;
-            }
-
-            if (binds.isEmpty()) {
-                for (String wrapped : this.wrapInstructionsText(line.text(), width - 4)) {
-                    graphics.text(this.font, wrapped, x + 4, lineY, this.uiColor(COLOR_MUTED_TEXT), false);
-                    lineY += INSTRUCTIONS_BODY_LINE_HEIGHT;
-                }
-                lineY += INSTRUCTIONS_MANUAL_LINE_GAP;
-                continue;
-            }
-
-            int bindX = x + 4;
-            for (String bind : binds) {
-                int bindWidth = this.instructionsBindBoxWidth(bind);
-                this.renderInstructionsBindBox(graphics, bind, bindX, lineY);
-                bindX += bindWidth + INSTRUCTIONS_BIND_GAP;
-            }
-            int textX = bindX + 2;
-            int availableTextWidth = Math.max(0, x + width - textX);
-            int textY = lineY + 3;
-            for (String wrapped : this.wrapInstructionsText(line.text(), availableTextWidth)) {
-                graphics.text(this.font, wrapped, textX, textY, this.uiColor(COLOR_MUTED_TEXT), false);
-                textY += INSTRUCTIONS_BODY_LINE_HEIGHT;
-            }
-            lineY += this.instructionsLineHeight(line, width);
-        }
-        return lineY;
     }
 
     private void renderInstructionsControlIcon(GuiGraphicsExtractor graphics, WindowControl control, int x, int y) {
@@ -12529,62 +12345,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         };
     }
 
-    private List<String> wrapInstructionsText(String text, int maxWidth) {
-        if (text == null || text.isEmpty()) {
-            return List.of("");
-        }
-        if (maxWidth <= 0) {
-            return List.of(text);
-        }
-
-        List<String> lines = new ArrayList<>();
-        StringBuilder current = new StringBuilder();
-        for (String word : text.split(" ")) {
-            if (word.isEmpty()) {
-                continue;
-            }
-
-            String candidate = current.isEmpty() ? word : current + " " + word;
-            if (this.font.width(candidate) <= maxWidth) {
-                current.setLength(0);
-                current.append(candidate);
-                continue;
-            }
-
-            if (!current.isEmpty()) {
-                lines.add(current.toString());
-                current.setLength(0);
-            }
-
-            if (this.font.width(word) <= maxWidth) {
-                current.append(word);
-                continue;
-            }
-
-            String remaining = word;
-            while (!remaining.isEmpty()) {
-                String piece = this.font.plainSubstrByWidth(remaining, maxWidth);
-                if (piece.isEmpty()) {
-                    piece = remaining.substring(0, 1);
-                }
-                lines.add(piece);
-                remaining = remaining.substring(piece.length());
-            }
-        }
-
-        if (!current.isEmpty()) {
-            lines.add(current.toString());
-        }
-        return lines.isEmpty() ? List.of("") : lines;
-    }
-
-    private int instructionsBindBoxWidth(String bind) {
-        return Math.max(18, this.font.width(bind) + 10);
-    }
-
-    private void renderInstructionsBindBox(GuiGraphicsExtractor graphics, String bind, int x, int y) {
-        int width = this.instructionsBindBoxWidth(bind);
-        renderOnePixelNineSlice(graphics, MODEL_DISPLAY_TEXTURE, x, y, width, INSTRUCTIONS_BIND_BOX_HEIGHT);
+    private void renderInstructionsBindBox(GuiGraphicsExtractor graphics, String bind, int x, int y, int width) {
+        renderOnePixelNineSlice(graphics, MODEL_DISPLAY_TEXTURE, x, y, width, InstructionsBody.BIND_HEIGHT);
         graphics.centeredText(this.font, bind, x + width / 2, y + 3, this.uiColor(COLOR_TEXT));
     }
 
@@ -19147,9 +18909,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     }
 
     private record CreativeTabRect(int x, int y, int width, int height, int column, boolean topRow) {
-    }
-
-    private record CreativeTabPosition(int column, boolean topRow) {
     }
 
     private record CreativeTabPageButtonHit(InventoryWindow window, int direction) {

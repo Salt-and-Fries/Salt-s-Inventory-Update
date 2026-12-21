@@ -915,8 +915,8 @@ case "catalog"->{Set<String> namespaces=new HashSet<>();if(c.has("namespaces"))f
                 w=h("windowKind","CREATIVE");if(w==null)throw new IllegalStateException("Player inventory window missing");
                 Object desktop=h("screen");call(desktop,"bringToFront",w);call(desktop,"setFocusedWindow",w);
                 boolean selected=false;
-                for(Object tab:(List<?>)call(desktop,"creativeTabsForPage",w))if(Boolean.TRUE.equals(call(desktop,"isCreativeInventoryTab",tab))){
-                    Object rect=call(desktop,"creativeTabRect",w,tab);double x=((Number)call(rect,"x")).doubleValue()+((Number)call(rect,"width")).doubleValue()/2,y=((Number)call(rect,"y")).doubleValue()+((Number)call(rect,"height")).doubleValue()/2;int b=((Number)h("left")).intValue();
+                for(Object placement:(List<?>)call(desktop,"creativeTabsForPage",w))if(Boolean.TRUE.equals(call(desktop,"isCreativeInventoryTab",call(placement,"tab")))){
+                    Object rect=call(desktop,"creativeTabRect",w,placement);double x=((Number)call(rect,"x")).doubleValue()+((Number)call(rect,"width")).doubleValue()/2,y=((Number)call(rect,"y")).doubleValue()+((Number)call(rect,"height")).doubleValue()/2;int b=((Number)h("left")).intValue();
                     h("mouse","mouseClicked",x,y,b,0D,0D);h("mouse","mouseReleased",x,y,b,0D,0D);selected=true;break;
                 }
                 if(!selected)throw new IllegalStateException("Creative player inventory tab missing");

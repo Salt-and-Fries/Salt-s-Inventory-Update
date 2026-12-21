@@ -95,11 +95,16 @@ public final class SaltsControlifyClient implements DesktopWorkspaceHost, Contro
             if (changed || model == null || !model.playerInventory().equals(inventory.instanceId())
                     || !model.character().equals(character.instanceId())) {
                 WorkspaceSearchKeyboard.resetFor(screen);
+                if (screen != null && !changed) {
+                    desktop.cancelInput();
+                    screen.resetControllerState();
+                }
                 lastTuckedPreviewFrame = null;
                 craftFeedback.reset(); WorkspaceUiSounds.reset();
                 model = new RadialWorkspace<>(inventory.instanceId(), character.instanceId());
                 animator.reset(); windows.clear(); before.clear(); screen = null;
             }
+            UUID focused = model.focused(), selected = model.selected();
             syncWindows();
             UUID newest = requested != null && windows.containsKey(requested) ? requested : inventory.instanceId();
             for (var entry : windows.entrySet()) {
@@ -107,6 +112,7 @@ public final class SaltsControlifyClient implements DesktopWorkspaceHost, Contro
             }
             if (!tuckedAway()) {
                 model.open(newest);
+                if (screen != null && (!focused.equals(model.focused()) || !selected.equals(model.selected()))) cancelInput();
                 ControlifyInputBridge.workspaceOpened();
                 if (WorkspacePlatform.screen() != screen) WorkspaceUiSounds.play(WorkspaceUiSounds.Action.OPEN);
                 show();
@@ -159,7 +165,10 @@ public final class SaltsControlifyClient implements DesktopWorkspaceHost, Contro
         }
         UUID focused = model.focused(), selected = model.selected();
         syncWindows();
-        if (!focused.equals(model.focused()) || !selected.equals(model.selected())) updateTransferPair();
+        if (!focused.equals(model.focused()) || !selected.equals(model.selected())) {
+            cancelInput();
+            updateTransferPair();
+        }
         craftFeedback.tick(desktop, windows);
         if (WorkspacePlatform.screen() == null && !tuckedAway()) show();
         if (tuckedAway()) desktop.tick();
@@ -249,6 +258,14 @@ public final class SaltsControlifyClient implements DesktopWorkspaceHost, Contro
     }
 
     DesktopWorkspace desktop() { return desktop; }
+    boolean ownsScreen(RadialInventoryScreen candidate) { return screen == candidate; }
+
+    /** A drag belongs to both the desktop and the screen that captured the press. */
+    void cancelInput() {
+        if (screen != null) screen.clearPointer();
+        desktop.cancelInput();
+    }
+
     Map<UUID, DesktopWorkspaceWindow> windows() { return windowView; }
     RadialWorkspace<UUID> model() { return model; }
     ControlifyConfig config() { return config; }
@@ -261,7 +278,7 @@ public final class SaltsControlifyClient implements DesktopWorkspaceHost, Contro
     @Override public boolean radialActive() { return workspaceActive() && model.mode() == RadialWorkspace.Mode.RADIAL; }
     @Override public boolean tuckedAway() { return workspaceActive() && model.mode() == RadialWorkspace.Mode.TUCKED_AWAY; }
     @Override public void enterRadial() {
-        if (model.beginRadial()) { desktop.cancelInput(); WorkspaceUiSounds.play(WorkspaceUiSounds.Action.OPEN); }
+        if (model.beginRadial()) { cancelInput(); WorkspaceUiSounds.play(WorkspaceUiSounds.Action.OPEN); }
     }
     @Override public void radialDirection(float x, float y) {
         var previous = model.highlighted();
@@ -278,15 +295,15 @@ public final class SaltsControlifyClient implements DesktopWorkspaceHost, Contro
             WorkspaceUiSounds.play(WorkspaceUiSounds.Action.TUCK);
             tuckedAt = System.nanoTime();
             lastTuckedPreviewFrame = null;
-            desktop.cancelInput();
+            cancelInput();
             WorkspacePlatform.setScreen(null);
         } else if (!Objects.equals(previous, model.selected())) WorkspaceUiSounds.play(WorkspaceUiSounds.Action.CYCLE);
     }
     @Override public void cycleSelected(int steps) {
-        if (model.cycleSelected(steps)) { desktop.cancelInput(); updateTransferPair(); WorkspaceUiSounds.play(WorkspaceUiSounds.Action.CYCLE); }
+        if (model.cycleSelected(steps)) { cancelInput(); updateTransferPair(); WorkspaceUiSounds.play(WorkspaceUiSounds.Action.CYCLE); }
     }
     @Override public void swapFocused() {
-        if (model.swapHighlighted()) { desktop.cancelInput(); updateTransferPair(); WorkspaceUiSounds.play(WorkspaceUiSounds.Action.CONFIRM); }
+        if (model.swapHighlighted()) { cancelInput(); updateTransferPair(); WorkspaceUiSounds.play(WorkspaceUiSounds.Action.CONFIRM); }
     }
     @Override public UUID focusedWindowId() { return model.focused(); }
     @Override public boolean sortFocused(boolean force) {
@@ -314,10 +331,17 @@ public final class SaltsControlifyClient implements DesktopWorkspaceHost, Contro
     }
     @Override public void restoreWorkspace() {
         if (model != null && model.restore()) {
-            desktop.cancelInput(); ControlifyInputBridge.workspaceOpened(); show();
+            cancelInput(); ControlifyInputBridge.workspaceOpened(); show();
             WorkspaceUiSounds.play(WorkspaceUiSounds.Action.RESTORE);
         }
         else DesktopClientApi.openPlayerWorkspace();
     }
-    @Override public void cancelRadial() { model.cancelRadial(); }
+    @Override public void cancelControllerInput() {
+        model.cancelRadial();
+        // The search overlay owns its synthetic key releases and reconciles its opening device.
+        if (screen != null && WorkspacePlatform.screen() == screen) {
+            cancelInput();
+            screen.resetControllerState();
+        }
+    }
 }

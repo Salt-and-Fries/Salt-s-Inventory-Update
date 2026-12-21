@@ -91,6 +91,12 @@ public final class WorkspaceInputRouter {
         sideCloseOwned = closeHeld;
     }
 
+    /** Discard the previous device's gestures even when the window wheel is closed. */
+    public void controllerLost() {
+        reset();
+        if (actions.workspaceActive()) actions.cancelControllerInput();
+    }
+
     /** Read the physical opening trigger before contextual input masks the navigation frame. */
     public void observeOpeningTrigger(boolean leftTriggerHeld) {
         if (!leftTriggerHeld) triggerNeedsRelease = false;

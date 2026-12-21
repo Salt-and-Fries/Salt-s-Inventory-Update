@@ -349,7 +349,9 @@ $tomsPayloads = Join-Path $RepoRoot "compatibility\versions\$version\fabric\src\
     Assert-Contains -Path $stateStore -Text 'source:chest:' -Label "$version chest window pins remain world scoped"
 
     Assert-Contains -Path $server -Text 'BoundedLinkGraph' -Label "$version server-owned bounded link graph"
-    Assert-Contains -Path $server -Text 'BoundedTransferPlanner' -Label "$version bounded shared recipe-transfer planner"
+    Assert-Contains -Path $server -Text 'RecipeTransfer.simulate(' -Label "$version delegates transfer to the shared simulation"
+    $transfer = Join-Path $RepoRoot 'versions\native-shared\src\main\java\com\salts_inventory_update\server\RecipeTransfer.java'
+    Assert-Contains -Path $transfer -Text 'BoundedTransferPlanner' -Label "$version bounded shared recipe-transfer planner"
     Assert-Contains -Path $server -Text 'SecureRandom' -Label "$version cryptographic session nonces"
     Assert-Contains -Path $server -Text 'TokenBucket' -Label "$version bounded request rates"
     Assert-Contains -Path $server -Text 'MAX_DESKTOP_SESSIONS' -Label "$version server session aggregate cap"

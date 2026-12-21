@@ -10,6 +10,12 @@ public record WindowPlacement(double x, double y, double scale, double opacity, 
         }
     }
 
+    /** The native window origin can be offset from its parent screen in either axis. */
+    public double screenX(double nativeX, double originX) { return x + (nativeX - originX) * scale; }
+    public double screenY(double nativeY, double originY) { return y + (nativeY - originY) * scale; }
+    public double nativeX(double screenX, double originX) { return (screenX - x) / scale + originX; }
+    public double nativeY(double screenY, double originY) { return (screenY - y) / scale + originY; }
+
     public WindowPlacement translate(double dx, double dy) {
         return new WindowPlacement(x + dx, y + dy, scale, opacity, highlight);
     }

@@ -29,8 +29,8 @@ public interface ControllerWorkspaceActions {
     /** Restores a tucked workspace, or opens the player workspace for an ordinary inventory press. */
     void restoreWorkspace();
 
-    /** Clears a pending choice on controller loss, without selecting it or tucking. */
-    void cancelRadial();
+    /** Discards the outgoing device's pointer capture, recipe preview and wheel choice. */
+    void cancelControllerInput();
 
     boolean toggleWindowWheel();
     boolean toggleRecipeWheel();

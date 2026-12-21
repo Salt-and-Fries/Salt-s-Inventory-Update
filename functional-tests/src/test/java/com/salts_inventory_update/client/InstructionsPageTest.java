@@ -44,12 +44,12 @@ final class InstructionsPageTest {
     void unchangedFramesReuseMeasurementsAndContentChangesRebuildThem() {
         var guide = new InstructionsPage.Guide();
         var metrics = new InstructionsPage.Metrics(261, HeadlessFixtures.uninitialized(Font.class),
-            Language.getInstance(), 1, "E", "Left Alt");
+            Language.getInstance(), 1, "E", "Left Alt", "C", "H");
         var calls = new AtomicInteger();
-        InstructionsPage.PageHeight measure = (page, width, browser) -> {
+        InstructionsPage.PageMeasure measure = (page, inputs, browser) -> {
             calls.incrementAndGet();
-            assertEquals(261, width);
-            return page.title().equals("Storage") ? 300 : browser ? 200 : 100;
+            assertEquals(261, inputs.contentWidth());
+            return new InstructionsBody(List.of(), page.title().equals("Storage") ? 300 : browser ? 200 : 100);
         };
         var initial = guide.layout(metrics, measure);
         assertEquals(100, initial.maximumHeight());
@@ -64,7 +64,7 @@ final class InstructionsPageTest {
         guide.pages(true, List.of(new DesktopHelpPage("Storage", "S", List.of())));
         var withHelp = guide.layout(metrics, measure);
         assertEquals(300, withHelp.maximumHeight());
-        assertEquals(300, withHelp.heights().get(15));
+        assertEquals(300, withHelp.bodies().get(15).height());
         guide.pages(false, List.of());
         assertEquals(100, guide.layout(metrics, measure).maximumHeight());
     }
@@ -74,18 +74,32 @@ final class InstructionsPageTest {
         var guide = new InstructionsPage.Guide();
         var font = HeadlessFixtures.uninitialized(Font.class);
         var language = Language.getInstance();
-        var base = new InstructionsPage.Metrics(261, font, language, 1, "E", "Alt");
-        InstructionsPage.PageHeight measure = (page, width, browser) -> width;
+        var base = new InstructionsPage.Metrics(261, font, language, 1, "E", "Alt", "C", "H");
+        InstructionsPage.PageMeasure measure = (page, inputs, browser) -> new InstructionsBody(List.of(), inputs.contentWidth());
         for (var changed : List.of(
-                new InstructionsPage.Metrics(240, font, language, 1, "E", "Alt"),
-                new InstructionsPage.Metrics(261, font, language, 2, "E", "Alt"),
-                new InstructionsPage.Metrics(261, HeadlessFixtures.uninitialized(Font.class), language, 1, "E", "Alt"),
-                new InstructionsPage.Metrics(261, font, language, 1, "I", "Alt"),
-                new InstructionsPage.Metrics(261, font, language, 1, "E", "Control"))) {
+                new InstructionsPage.Metrics(240, font, language, 1, "E", "Alt", "C", "H"),
+                new InstructionsPage.Metrics(261, font, language, 2, "E", "Alt", "C", "H"),
+                new InstructionsPage.Metrics(261, HeadlessFixtures.uninitialized(Font.class), language, 1, "E", "Alt", "C", "H"),
+                new InstructionsPage.Metrics(261, font, language, 1, "I", "Alt", "C", "H"),
+                new InstructionsPage.Metrics(261, font, language, 1, "E", "Control", "C", "H"),
+                new InstructionsPage.Metrics(261, font, language, 1, "E", "Alt", "K", "H"),
+                new InstructionsPage.Metrics(261, font, language, 1, "E", "Alt", "C", "J"))) {
             var previous = guide.layout(base, measure);
             var next = guide.layout(changed, measure);
             assertNotSame(previous, next);
             assertEquals(changed.contentWidth(), next.maximumHeight());
         }
+    }
+
+    @Test
+    void controlsAndBrowserResolveKeysFromTheSameLayoutInputs() {
+        var metrics = new InstructionsPage.Metrics(261, HeadlessFixtures.uninitialized(Font.class),
+            Language.getInstance(), 1, "I", "Left Alt", "K", "J");
+        var pages = new InstructionsPage.Guide().pages(true, List.of());
+        var keys = pages.get(1).sections(true).stream().flatMap(section -> section.lines().stream())
+            .flatMap(line -> line.resolvedBinds(metrics).stream()).toList();
+        assertEquals(List.of("I", "K", "J", "Hold I", "Esc", "Left Alt"), keys);
+        assertEquals(List.of("J"), pages.get(14).sections(true).stream().flatMap(section -> section.lines().stream())
+            .filter(line -> line.text().equals("Toggle the browser window.")).findFirst().orElseThrow().resolvedBinds(metrics));
     }
 }

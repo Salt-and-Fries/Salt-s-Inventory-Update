@@ -73,7 +73,6 @@ import net.minecraft.world.inventory.SmithingMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.inventory.StonecutterMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
@@ -100,7 +99,6 @@ import com.salts_inventory_update.api.server.desktop.DesktopServerSessionContext
 import com.salts_inventory_update.api.server.desktop.DesktopServerWindowHandler;
 import com.salts_inventory_update.api.server.desktop.DesktopTransferDecision;
 import com.salts_inventory_update.api.server.desktop.DesktopTransferRequest;
-import com.salts_inventory_update.api.server.desktop.DesktopTransferRequirement;
 import com.salts_inventory_update.api.server.desktop.DesktopTransferHandler;
 import com.salts_inventory_update.debug.DesktopDebug;
 import com.salts_inventory_update.inventory.InventoryExpansion;
@@ -153,7 +151,8 @@ import com.salts_inventory_update.network.DesktopPackets.DesktopSourceLinkPayloa
 import com.salts_inventory_update.network.DesktopPackets.InventorySlotPurchasePayload;
 import com.salts_inventory_update.protocol.DesktopProtocol;
 import com.salts_inventory_update.protocol.DesktopConnectionState;
-import com.salts_inventory_update.protocol.BoundedTransferPlanner;
+import com.salts_inventory_update.server.RecipeTransfer.Requirement;
+import com.salts_inventory_update.server.RecipeTransfer.Simulation;
 import com.salts_inventory_update.protocol.BoundedLinkGraph;
 import com.salts_inventory_update.protocol.TokenBucket;
 
@@ -161,8 +160,6 @@ public final class DesktopContainerSessions {
     private static final long SUPPORTED_CAPABILITIES = DesktopProtocol.KNOWN_CAPABILITIES | DesktopPackets.CAP_MULTI_MENU_GESTURES | DesktopPackets.CAP_SORT_WINDOWS | DesktopPackets.CAP_CLICK_SEQUENCES | DesktopPackets.CAP_SORT_INVENTORY;
     private static final int MAX_SESSIONS = DesktopProtocol.MAX_DESKTOP_SESSIONS;
     private static final int MAX_SOURCE_GRANTS = DesktopProtocol.MAX_LINK_NODES;
-    private static final int JEI_TRANSFER_MAX_CRAFTS = DesktopProtocol.MAX_TRANSFER_CRAFTS;
-    private static final int JEI_TRANSFER_SEARCH_BUDGET = DesktopProtocol.MAX_TRANSFER_ATTEMPTS;
 
     private static final int FURNACE_RESULT_SLOT = 2;
     private static final int ANVIL_RESULT_SLOT = 2;
@@ -2037,10 +2034,10 @@ public final class DesktopContainerSessions {
     private static boolean contextualApply(ServerPlayer player,PlayerSessions sessions,AbstractContainerMenu menu,Map<Slot,ItemStack> changes) {
         Map<Slot,ItemStack> before=new LinkedHashMap<>();for(Slot slot:changes.keySet())before.put(slot,slot.getItem().copy());
         try {
-            withMenuNetworkSession(player,sessions,menu,()->{for(var entry:changes.entrySet())setJeiTransferSlotStack(entry.getKey(),entry.getValue());});
+            withMenuNetworkSession(player,sessions,menu,()->{for(var entry:changes.entrySet())RecipeVariant.write(entry.getKey(),entry.getValue());});
             return true;
         }catch(RuntimeException failure){
-            for(var entry:before.entrySet())setJeiTransferSlotStack(entry.getKey(),entry.getValue());
+            for(var entry:before.entrySet())RecipeVariant.write(entry.getKey(),entry.getValue());
             DesktopDebug.warn("Contextual recipe placement rolled back: {}",failure.toString());return false;
         }
     }
@@ -2053,7 +2050,7 @@ public final class DesktopContainerSessions {
         Map<Slot,ItemStack> changes=new LinkedHashMap<>();for(Slot slot:storage)changes.put(slot,slot.getItem().copy());
         for(Slot slot:owned){
             if(slot.hasItem()&&(!com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(slot)||!slot.mayPickup(player)||DesktopItemSourceLocks.isSlotLocked(player,slot)))return false;
-            if(!insertJeiTransferStack(storage,changes,slot.getItem().copy()))return false;
+            if(!RecipeTransfer.insert(storage,changes,slot.getItem().copy()))return false;
         }
         // Furnace result removal must run its native extraction callback (recipe awards and XP).
         if(output&&menu instanceof AbstractFurnaceMenu&&menu.getSlot(2).hasItem()) {
@@ -2129,7 +2126,7 @@ public final class DesktopContainerSessions {
         if(moving.isEmpty()||!com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(target)||!target.mayPlace(moving))return;
         ItemStack current=target.getItem();if(!current.isEmpty()&&!ItemStack.isSameItemSameTags(current,moving))return;
         int amount=Math.min(moving.getCount(),Math.max(0,Math.min(moving.getMaxStackSize(),target.getMaxStackSize(moving))-current.getCount()));
-        if(amount>0){setJeiTransferSlotStack(target,moving.copyWithCount(current.getCount()+amount));moving.shrink(amount);}
+        if(amount>0){RecipeVariant.write(target,moving.copyWithCount(current.getCount()+amount));moving.shrink(amount);}
     }
     private static void sendContextualHover(ServerPlayer player,PlayerSessions sessions,RecipeHover hover,boolean active){send(player,new DesktopPackets.DesktopRecipeHoverStatePayload(sessions.connectionState.connectionNonce(),hover.sessionId,hover.epoch,active,active?hover.recipe:null,active?hover.ghosts:List.of()));}
     private static void endRecipeHover(ServerPlayer player,PlayerSessions sessions){
@@ -2159,14 +2156,14 @@ public final class DesktopContainerSessions {
         do {
             if(contextualMenu(player,sessions,payload.sourceSessionId())!=sourceMenu||contextualMenu(player,sessions,payload.targetSessionId())!=targetMenu)break;
             var ingredientPool=contextualSourcePool(player,sessions,sourceMenu,grid);
-            List<Slot> sources=new ArrayList<>(ingredientPool.values());List<JeiTransferRequirement> requirements=new ArrayList<>();
+            List<Slot> sources=new ArrayList<>(ingredientPool.values());List<Requirement> requirements=new ArrayList<>();
             for(int i=0;i<shape.size();i++)if(!shape.get(i).isEmpty()){
                 Ingredient ingredient=shape.get(i);Slot slot=grid.get(i);List<ItemStack> variants=new ArrayList<>();
                 for(Slot available:sources)if(!available.getItem().isEmpty()&&ingredient.test(available.getItem())&&slot.mayPlace(available.getItem())&&variants.stream().noneMatch(other->ItemStack.isSameItemSameTags(other,available.getItem())))variants.add(available.getItem().copyWithCount(1));
                 for(Slot available:grid)if(!available.getItem().isEmpty()&&ingredient.test(available.getItem())&&slot.mayPlace(available.getItem())&&variants.stream().noneMatch(other->ItemStack.isSameItemSameTags(other,available.getItem())))variants.add(available.getItem().copyWithCount(1));
-                requirements.add(new JeiTransferRequirement(i,slot.index,slot,1,variants));
+                requirements.add(new Requirement(slot, variants));
             }
-            JeiTransferSimulation simulation=simulateJeiTransfer(player,grid,requirements,sources,false,1);if(simulation==null)break;
+            Simulation simulation=RecipeTransfer.simulate(player,grid,requirements,sources,false,1);if(simulation==null)break;
             net.minecraft.world.inventory.TransientCraftingContainer simulated=new net.minecraft.world.inventory.TransientCraftingContainer(new AbstractContainerMenu(null,-1){@Override public boolean stillValid(Player ignored){return true;}@Override public ItemStack quickMoveStack(Player ignored,int slot){return ItemStack.EMPTY;}},ContextualRecipes.width(sourceMenu),ContextualRecipes.height(sourceMenu));
             for(int i=0;i<grid.size();i++)simulated.setItem(i,simulation.targetStacks().getOrDefault(grid.get(i),ItemStack.EMPTY));
             if(!recipe.matches(simulated,player.level()))break;
@@ -2177,9 +2174,9 @@ public final class DesktopContainerSessions {
             for(var entry:ingredientPool.entrySet())plannedSources.put(entry.getKey(),simulation.sourceStacks().get(entry.getValue()));
             List<Slot> batchTargets=contextualCraftTargets(player,targetMenu,preview,targets,plannedSources);
             if(batchTargets.isEmpty())break;
-            Map<Slot,ItemStack> before=new LinkedHashMap<>();for(Slot slot:simulation.sourceStacks().keySet())before.put(slot,slot.getItem().copy());for(Slot slot:grid)before.put(slot,slot.getItem().copy());
+            Map<Slot, ItemStack> before = simulation.originals();
             try{
-                withMenuNetworkSession(player,sessions,sourceMenu,()->applyJeiTransferSimulation(simulation));
+                withMenuNetworkSession(player,sessions,sourceMenu,simulation::apply);
                 ItemStack actual=output.slot.getItem();
                 if(!ItemStack.isSameItemSameTags(actual,preview)||actual.getCount()!=preview.getCount()||!contextualCraftOutputFits(player,targetMenu,preview,batchTargets)||!moveSlotStack(player,sessions,output,targetMenu,batchTargets,budget,false)){
                     contextualApply(player,sessions,sourceMenu,before);break;
@@ -2359,14 +2356,14 @@ public final class DesktopContainerSessions {
         }
 
         List<Slot> recipeSlots = validated.recipeSlots();
-        List<JeiTransferRequirement> requirements = validated.requirements();
+        List<Requirement> requirements = validated.requirements();
         Set<PhysicalSlotKey> grid = new HashSet<>();
         for (Slot slot : recipeSlots) {
             if (DesktopMenuBindings.isVirtualSlot(target.menu(), slot) || DesktopItemSourceLocks.isSlotLocked(player, slot)
                 || !grid.add(PhysicalSlotKey.of(target.menu(), slot))) return;
         }
         List<Slot> sourceSlots = jeiTransferSourceSlots(player, sessions, grid);
-        JeiTransferSimulation simulation = simulateJeiTransfer(
+        Simulation simulation = RecipeTransfer.simulate(
             player,
             recipeSlots,
             requirements,
@@ -2379,7 +2376,11 @@ public final class DesktopContainerSessions {
             return;
         }
 
-        applyJeiTransferSimulation(simulation);
+        Session session = target.session();
+        if (existingSessions(player) != sessions || player.isSpectator() || !player.inventoryMenu.getCarried().isEmpty()
+            || session != null && (!session.visibleToClient || !companionTransferAuthorized(player, sessions, session)
+                || !session.stillValid(player) || sessions.sessions.get(session.sessionId) != session)) return;
+        if (!simulation.commit()) return;
         sessions.broadcastAll(player);
         DesktopDebug.trace(
             "server JEI transfer player={} targetSession={} recipe={} recipeSlots={} requirements={} sources={} max={}",
@@ -2395,7 +2396,7 @@ public final class DesktopContainerSessions {
 
     private static @Nullable JeiTransferTarget resolveJeiTransferTarget(ServerPlayer player, PlayerSessions sessions, int targetSessionId) {
         if (targetSessionId == DesktopPackets.PLAYER_MENU_SESSION) {
-            return new JeiTransferTarget(targetSessionId, player.inventoryMenu, null);
+            return new JeiTransferTarget(player.inventoryMenu, null);
         }
 
         Session session = sessions.sessions.get(targetSessionId);
@@ -2412,7 +2413,7 @@ public final class DesktopContainerSessions {
             sessions.close(player, session.sessionId, true);
             return null;
         }
-        return new JeiTransferTarget(targetSessionId, session.menu, session);
+        return new JeiTransferTarget(session.menu, session);
     }
 
     private static @Nullable ValidatedJeiTransfer validateJeiTransfer(
@@ -2455,32 +2456,13 @@ public final class DesktopContainerSessions {
             return null;
         }
 
+        if (sessions.sessions.get(session.sessionId) != session || !session.visibleToClient) return null;
         List<Slot> destinationSlots = resolveJeiTransferRecipeSlots(target.menu(), decision.destinationSlots());
         if (destinationSlots == null || destinationSlots.isEmpty()) {
             return null;
         }
-        Map<Integer, Slot> destinationsById = new HashMap<>();
-        for (int destinationId : decision.destinationSlots()) {
-            destinationsById.put(destinationId, target.menu().slots.get(destinationId));
-        }
-        List<JeiTransferRequirement> requirements = new ArrayList<>(decision.requirements().size());
-        int inputIndex = 0;
-        for (DesktopTransferRequirement requirement : decision.requirements()) {
-            Slot targetSlot = destinationsById.get(requirement.targetSlotId());
-            if (targetSlot == null) {
-                return null;
-            }
-            List<ItemStack> alternatives = normalizeTransferAlternatives(
-                targetSlot,
-                requirement.alternatives(),
-                requirement.count()
-            );
-            if (alternatives == null) {
-                return null;
-            }
-            requirements.add(new JeiTransferRequirement(inputIndex++, requirement.targetSlotId(), targetSlot, requirement.count(), alternatives));
-        }
-        sortTransferRequirements(requirements);
+        List<Requirement> requirements = RecipeTransfer.resolve(target.menu(), decision);
+        if (requirements == null) return null;
         return new ValidatedJeiTransfer(destinationSlots, requirements, decision.maximumCrafts());
     }
 
@@ -2520,7 +2502,7 @@ public final class DesktopContainerSessions {
         }
 
         List<Ingredient> ingredients = recipe.getIngredients();
-        List<JeiTransferRequirement> requirements = new ArrayList<>();
+        List<Requirement> requirements = new ArrayList<>();
         if (recipe instanceof ShapedRecipe shapedRecipe) {
             int recipeWidth = shapedRecipe.getWidth();
             int recipeHeight = shapedRecipe.getHeight();
@@ -2542,8 +2524,7 @@ public final class DesktopContainerSessions {
                     if (alternatives == null) {
                         return null;
                     }
-                    int targetMenuSlotId = firstGridSlot + (y + yOffset) * gridWidth + x + xOffset;
-                    requirements.add(new JeiTransferRequirement(ingredientIndex, targetMenuSlotId, targetSlot, 1, alternatives));
+                    requirements.add(new Requirement(targetSlot, alternatives));
                 }
             }
         } else {
@@ -2561,8 +2542,7 @@ public final class DesktopContainerSessions {
                 if (alternatives == null) {
                     return null;
                 }
-                int targetMenuSlotId = firstGridSlot + gridIndex - 1;
-                requirements.add(new JeiTransferRequirement(ingredientIndex, targetMenuSlotId, targetSlot, 1, alternatives));
+                requirements.add(new Requirement(targetSlot, alternatives));
             }
         }
         if (requirements.isEmpty() || requirements.size() > DesktopProtocol.MAX_TRANSFER_REQUIREMENTS) {
@@ -2572,8 +2552,7 @@ public final class DesktopContainerSessions {
         if (totalAlternatives > DesktopProtocol.MAX_TRANSFER_ALTERNATIVES) {
             return null;
         }
-        sortTransferRequirements(requirements);
-        return new ValidatedJeiTransfer(gridSlots, requirements, JEI_TRANSFER_MAX_CRAFTS);
+        return new ValidatedJeiTransfer(gridSlots, requirements, DesktopProtocol.MAX_TRANSFER_CRAFTS);
     }
 
     private static @Nullable List<ItemStack> normalizeTransferAlternatives(Slot targetSlot, List<ItemStack> rawAlternatives, int count) {
@@ -2598,13 +2577,6 @@ public final class DesktopContainerSessions {
         return alternatives.isEmpty() || alternatives.size() > DesktopProtocol.MAX_ALTERNATIVES_PER_REQUIREMENT
             ? null
             : List.copyOf(alternatives);
-    }
-
-    private static void sortTransferRequirements(List<JeiTransferRequirement> requirements) {
-        requirements.sort(Comparator
-            .comparingInt((JeiTransferRequirement requirement) -> requirement.alternatives().size())
-            .thenComparingInt(JeiTransferRequirement::inputIndex)
-            .thenComparingInt(JeiTransferRequirement::targetMenuSlotId));
     }
 
     private static @Nullable List<Slot> resolveJeiTransferRecipeSlots(AbstractContainerMenu menu, List<Integer> slotIds) {
@@ -2636,276 +2608,6 @@ public final class DesktopContainerSessions {
             pool.collect(session.menu);
         }
         return pool.slots();
-    }
-
-    private static @Nullable JeiTransferSimulation simulateJeiTransfer(
-        ServerPlayer player,
-        List<Slot> recipeSlots,
-        List<JeiTransferRequirement> requirements,
-        List<Slot> sourceSlots,
-        boolean maxTransfer,
-        int maximumCrafts
-    ) {
-        if (maximumCrafts < 1 || maximumCrafts > JEI_TRANSFER_MAX_CRAFTS
-            || requirements.isEmpty() || requirements.size() > DesktopProtocol.MAX_TRANSFER_REQUIREMENTS) {
-            return null;
-        }
-        Map<Slot, ItemStack> sourceStacks = new LinkedHashMap<>();
-        for (Slot sourceSlot : sourceSlots) {
-            sourceStacks.put(sourceSlot, sourceSlot.getItem().copy());
-        }
-
-        Map<Slot, ItemStack> targetStacks = compatibleJeiTransferTargetStacks(player, recipeSlots, requirements);
-        if (targetStacks == null) {
-            for (Slot recipeSlot : recipeSlots) {
-                ItemStack stack = recipeSlot.getItem();
-                if (stack.isEmpty()) {
-                    continue;
-                }
-                if (!recipeSlot.mayPickup(player)) {
-                    return null;
-                }
-                ItemStack moving = stack.copy();
-                if (!insertJeiTransferStack(sourceSlots, sourceStacks, moving)) {
-                    return null;
-                }
-            }
-
-            targetStacks = new LinkedHashMap<>();
-            for (Slot recipeSlot : recipeSlots) {
-                targetStacks.put(recipeSlot, ItemStack.EMPTY);
-            }
-        }
-
-        Map<TransferStackKey, Integer> supply = new LinkedHashMap<>();
-        Map<TransferStackKey, ItemStack> prototypes = new LinkedHashMap<>();
-        for (ItemStack stack : sourceStacks.values()) {
-            if (stack.isEmpty()) {
-                continue;
-            }
-            TransferStackKey key = TransferStackKey.of(stack);
-            try {
-                supply.merge(key, stack.getCount(), Math::addExact);
-            } catch (ArithmeticException exception) {
-                return null;
-            }
-            prototypes.putIfAbsent(key, stack.copyWithCount(1));
-        }
-
-        List<BoundedTransferPlanner.Requirement<TransferStackKey>> plannerRequirements = new ArrayList<>(requirements.size());
-        int capacityCrafts = maximumCrafts;
-        int totalAlternatives = 0;
-        for (JeiTransferRequirement requirement : requirements) {
-            List<TransferStackKey> alternatives = new ArrayList<>();
-            Map<TransferStackKey, Integer> maximumUnitsByAlternative = new LinkedHashMap<>();
-            int largestLimit = 0;
-            for (ItemStack alternative : requirement.alternatives()) {
-                TransferStackKey key = TransferStackKey.of(alternative);
-                if (!alternatives.contains(key)) {
-                    alternatives.add(key);
-                    prototypes.putIfAbsent(key, alternative.copyWithCount(1));
-                }
-                int limit = Math.min(alternative.getMaxStackSize(), requirement.targetSlot().getMaxStackSize(alternative));
-                maximumUnitsByAlternative.merge(key, limit, Math::max);
-                largestLimit = Math.max(largestLimit, limit);
-            }
-            totalAlternatives += alternatives.size();
-            if (alternatives.isEmpty() || alternatives.size() > DesktopProtocol.MAX_ALTERNATIVES_PER_REQUIREMENT
-                || totalAlternatives > DesktopProtocol.MAX_TRANSFER_ALTERNATIVES) {
-                return null;
-            }
-            ItemStack existing = targetStacks.getOrDefault(requirement.targetSlot(), ItemStack.EMPTY);
-            if (!existing.isEmpty()) {
-                TransferStackKey existingKey = TransferStackKey.of(existing);
-                alternatives.removeIf(key -> !key.equals(existingKey));
-                if (alternatives.isEmpty()) {
-                    return null;
-                }
-                largestLimit = Math.min(existing.getMaxStackSize(), requirement.targetSlot().getMaxStackSize(existing));
-                maximumUnitsByAlternative.keySet().removeIf(key -> !key.equals(existingKey));
-            }
-            capacityCrafts = Math.min(capacityCrafts, largestLimit / requirement.unitsPerCraft());
-            plannerRequirements.add(new BoundedTransferPlanner.Requirement<>(
-                requirement.targetMenuSlotId(),
-                requirement.unitsPerCraft(),
-                existing.getCount(),
-                alternatives,
-                maximumUnitsByAlternative
-            ));
-        }
-        if (capacityCrafts < 1) {
-            return null;
-        }
-
-        BoundedTransferPlanner<TransferStackKey> planner = new BoundedTransferPlanner<>(TransferStackKey.COMPARATOR);
-        Optional<BoundedTransferPlanner.Plan<TransferStackKey>> planned = maxTransfer
-            ? planner.planMaximum(supply, plannerRequirements, capacityCrafts)
-            : planner.planExact(supply, plannerRequirements, 1);
-        if (planned.isEmpty() || planned.get().attempts() > JEI_TRANSFER_SEARCH_BUDGET) {
-            return null;
-        }
-        BoundedTransferPlanner.Plan<TransferStackKey> plan = planned.get();
-        int crafts = plan.crafts();
-
-        Map<Integer, JeiTransferRequirement> requirementsByTarget = new HashMap<>();
-        for (JeiTransferRequirement requirement : requirements) {
-            requirementsByTarget.put(requirement.targetMenuSlotId(), requirement);
-        }
-        for (BoundedTransferPlanner.Allocation<TransferStackKey> allocation : plan.allocations()) {
-            JeiTransferRequirement requirement = requirementsByTarget.get(allocation.targetId());
-            if (requirement == null || allocation.units().size() != 1) {
-                // A single menu slot cannot represent mixed ingredient variants.
-                return null;
-            }
-            Map.Entry<TransferStackKey, Integer> selected = allocation.units().entrySet().iterator().next();
-            int totalUnits;
-            try {
-                totalUnits = Math.multiplyExact(requirement.unitsPerCraft(), crafts);
-            } catch (ArithmeticException exception) {
-                return null;
-            }
-            ItemStack existing = targetStacks.getOrDefault(requirement.targetSlot(), ItemStack.EMPTY);
-            int deficit = Math.max(0, totalUnits - existing.getCount());
-            if (selected.getValue() < deficit || !consumeTransferUnits(sourceStacks, selected.getKey(), deficit)) {
-                return null;
-            }
-            ItemStack prototype = prototypes.get(selected.getKey());
-            if (prototype == null) {
-                return null;
-            }
-            int newCount = existing.getCount() + deficit;
-            ItemStack result = existing.isEmpty() ? prototype.copyWithCount(newCount) : existing.copyWithCount(newCount);
-            int limit = Math.min(result.getMaxStackSize(), requirement.targetSlot().getMaxStackSize(result));
-            if (!requirement.targetSlot().mayPlace(result) || newCount > limit) {
-                return null;
-            }
-            targetStacks.put(requirement.targetSlot(), result);
-        }
-
-        return new JeiTransferSimulation(sourceStacks, targetStacks);
-    }
-
-    private static boolean consumeTransferUnits(Map<Slot, ItemStack> sourceStacks, TransferStackKey key, int count) {
-        if (count == 0) {
-            return true;
-        }
-        int remaining = count;
-        for (ItemStack stack : sourceStacks.values()) {
-            if (stack.isEmpty() || !key.equals(TransferStackKey.of(stack))) {
-                continue;
-            }
-            int consumed = Math.min(stack.getCount(), remaining);
-            stack.shrink(consumed);
-            remaining -= consumed;
-            if (remaining == 0) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static @Nullable Map<Slot, ItemStack> compatibleJeiTransferTargetStacks(ServerPlayer player, List<Slot> recipeSlots, List<JeiTransferRequirement> requirements) {
-        Map<Slot, JeiTransferRequirement> requirementsBySlot = new HashMap<>();
-        for (JeiTransferRequirement requirement : requirements) {
-            requirementsBySlot.put(requirement.targetSlot(), requirement);
-        }
-
-        Map<Slot, ItemStack> targetStacks = new LinkedHashMap<>();
-        for (Slot recipeSlot : recipeSlots) {
-            ItemStack stack = recipeSlot.getItem();
-            JeiTransferRequirement requirement = requirementsBySlot.get(recipeSlot);
-            if (requirement == null) {
-                if (!stack.isEmpty()) {
-                    return null;
-                }
-                targetStacks.put(recipeSlot, ItemStack.EMPTY);
-                continue;
-            }
-
-            if (stack.isEmpty()) {
-                targetStacks.put(recipeSlot, ItemStack.EMPTY);
-                continue;
-            }
-            if (!recipeSlot.mayPickup(player) || !recipeSlot.mayPlace(stack) || !matchesJeiTransferAlternative(stack, requirement.alternatives())) {
-                return null;
-            }
-
-            int limit = Math.min(stack.getMaxStackSize(), recipeSlot.getMaxStackSize(stack));
-            if (stack.getCount() > limit) {
-                return null;
-            }
-            targetStacks.put(recipeSlot, stack.copy());
-        }
-        return targetStacks;
-    }
-
-    private static boolean matchesJeiTransferAlternative(ItemStack stack, List<ItemStack> alternatives) {
-        for (ItemStack alternative : alternatives) {
-            if (ItemStack.isSameItemSameTags(stack, alternative)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static boolean insertJeiTransferStack(List<Slot> sourceSlots, Map<Slot, ItemStack> sourceStacks, ItemStack moving) {
-        if (moving.isEmpty()) {
-            return true;
-        }
-
-        if (moving.isStackable()) {
-            for (Slot slot : sourceSlots) {
-                if (moving.isEmpty()) {
-                    return true;
-                }
-                ItemStack existing = sourceStacks.getOrDefault(slot, ItemStack.EMPTY);
-                if (existing.isEmpty() || !ItemStack.isSameItemSameTags(existing, moving) || !slot.mayPlace(moving)) {
-                    continue;
-                }
-                int limit = Math.min(existing.getMaxStackSize(), slot.getMaxStackSize(existing));
-                int moved = Math.min(moving.getCount(), Math.max(0, limit - existing.getCount()));
-                if (moved <= 0) {
-                    continue;
-                }
-                existing.grow(moved);
-                moving.shrink(moved);
-            }
-        }
-
-        for (Slot slot : sourceSlots) {
-            if (moving.isEmpty()) {
-                return true;
-            }
-            ItemStack existing = sourceStacks.getOrDefault(slot, ItemStack.EMPTY);
-            if (!existing.isEmpty() || !slot.mayPlace(moving)) {
-                continue;
-            }
-            int moved = Math.min(moving.getCount(), Math.min(moving.getMaxStackSize(), slot.getMaxStackSize(moving)));
-            if (moved <= 0) {
-                continue;
-            }
-            sourceStacks.put(slot, moving.copyWithCount(moved));
-            moving.shrink(moved);
-        }
-        return moving.isEmpty();
-    }
-
-    private static void applyJeiTransferSimulation(JeiTransferSimulation simulation) {
-        for (Map.Entry<Slot, ItemStack> entry : simulation.sourceStacks().entrySet()) {
-            setJeiTransferSlotStack(entry.getKey(), entry.getValue());
-        }
-        for (Map.Entry<Slot, ItemStack> entry : simulation.targetStacks().entrySet()) {
-            setJeiTransferSlotStack(entry.getKey(), entry.getValue());
-        }
-    }
-
-    private static void setJeiTransferSlotStack(Slot slot, ItemStack stack) {
-        ItemStack current = slot.getItem();
-        if (ItemStack.matches(current, stack)) {
-            return;
-        }
-        slot.setByPlayer(stack.copy());
-        slot.setChanged();
     }
 
     private static boolean canCraftRecipe(RecipeBookMenu<?> recipeBookMenu, ServerPlayer player, Recipe<?> recipe) {
@@ -4719,38 +4421,15 @@ public final class DesktopContainerSessions {
     private record SessionTransition(ServerPlayer player, Session oldSession) {
     }
 
-    private record JeiTransferTarget(int sessionId, AbstractContainerMenu menu, @Nullable Session session) {
+    private record JeiTransferTarget(AbstractContainerMenu menu, @Nullable Session session) {
     }
 
-    private record ValidatedJeiTransfer(List<Slot> recipeSlots, List<JeiTransferRequirement> requirements, int maximumCrafts) {
+    private record ValidatedJeiTransfer(List<Slot> recipeSlots, List<Requirement> requirements, int maximumCrafts) {
         private ValidatedJeiTransfer {
             recipeSlots = List.copyOf(recipeSlots);
             requirements = List.copyOf(requirements);
         }
     }
-
-    private record JeiTransferRequirement(int inputIndex, int targetMenuSlotId, Slot targetSlot, int unitsPerCraft, List<ItemStack> alternatives) {
-    }
-
-    private record JeiTransferSimulation(Map<Slot, ItemStack> sourceStacks, Map<Slot, ItemStack> targetStacks) {
-    }
-
-
-    private record TransferStackKey(Item item, @Nullable CompoundTag tag) {
-        private static final Comparator<TransferStackKey> COMPARATOR = Comparator
-            .comparingInt((TransferStackKey key) -> GameRegistries.ITEM.getId(key.item()))
-            // NBT equality/hashCode is authoritative. Text is only a stable ordering tie-breaker.
-            .thenComparing(key -> key.tag() == null ? "" : key.tag().toString());
-
-        private static TransferStackKey of(ItemStack stack) {
-            return new TransferStackKey(
-                stack.getItem(),
-                stack.hasTag() ? stack.getTag().copy() : null
-            );
-        }
-    }
-
-
 
     private static final class MutationRegistration<P extends DesktopPacket> {
         private final Function<FriendlyByteBuf, P> decoder;

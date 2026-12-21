@@ -3,7 +3,7 @@ package com.salts_inventory_update.client;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.function.Supplier;
+import java.util.function.Function;
 
 import org.jspecify.annotations.Nullable;
 
@@ -28,10 +28,10 @@ record InstructionsPage(InstructionsIcon icon, String iconText, String title, Li
             "Run /saltsinventory help to reopen this guide; /saltsinventory config opens settings.")
     ));
     private static final InstructionsPage CONTROLS = new InstructionsPage(InstructionsIcon.CONTROLS, "Open and close", List.of(
-        InstructionsSection.binds("Default keys (rebind in Controls)",
-            InstructionsLine.bind("E", "Toggle the inventory window; while riding a storage entity, toggle its container with it."),
-            InstructionsLine.bind("C", "Toggle the Character window for armor, offhand, and crafting."),
-            InstructionsLine.bind("H", "Toggle the recipe browser window, if a browser is installed.")),
+        InstructionsSection.binds("Current keys (rebind in Controls)",
+            InstructionsLine.key(Metrics::inventoryKey, "Toggle the inventory window; while riding a storage entity, toggle its container with it."),
+            InstructionsLine.key(Metrics::characterKey, "Toggle the Character window for armor, offhand, and crafting."),
+            InstructionsLine.key(Metrics::browserKey, "Toggle the recipe browser window, if a browser is installed.")),
         InstructionsSection.binds("Leave the desktop",
             InstructionsLine.inventoryHold("Close all windows after the configured hold time."),
             InstructionsLine.bind("Esc", "Close the desktop."),
@@ -131,7 +131,7 @@ record InstructionsPage(InstructionsIcon icon, String iconText, String title, Li
     ));
     private static final InstructionsPage JEI = new InstructionsPage(InstructionsIcon.JEI, "Recipe browser", List.of(
         InstructionsSection.binds("When a recipe browser provider is installed",
-            InstructionsLine.bind("H", "Toggle the browser window."),
+            InstructionsLine.key(Metrics::browserKey, "Toggle the browser window."),
             InstructionsLine.binds(List.of("R", "U"), "Look up recipes or uses for the item under the cursor.")),
         InstructionsSection.text("Browse and craft",
             "Search ingredients, recipes, uses, favorites, and recent items.",
@@ -139,9 +139,9 @@ record InstructionsPage(InstructionsIcon icon, String iconText, String title, Li
     ));
 
     private static final List<InstructionsSection> CONTROLS_WITHOUT_JEI_SECTIONS = List.of(
-        InstructionsSection.binds("Default keys (rebind in Controls)",
-            InstructionsLine.bind("E", "Toggle inventory; while riding storage, toggle its container with it."),
-            InstructionsLine.bind("C", "Toggle Character for armor, offhand, and crafting.")),
+        InstructionsSection.binds("Current keys (rebind in Controls)",
+            InstructionsLine.key(Metrics::inventoryKey, "Toggle inventory; while riding storage, toggle its container with it."),
+            InstructionsLine.key(Metrics::characterKey, "Toggle Character for armor, offhand, and crafting.")),
         InstructionsSection.binds("Leave the desktop",
             InstructionsLine.inventoryHold("Close all windows after the configured hold time."),
             InstructionsLine.bind("Esc", "Close the desktop."),
@@ -169,20 +169,22 @@ record InstructionsPage(InstructionsIcon icon, String iconText, String title, Li
     }
 
     record Metrics(int contentWidth, Font font, Language language, long resourceRevision,
-                   String inventoryKey, String mouseFocusKey) {
+                   String inventoryKey, String mouseFocusKey, String characterKey, String browserKey) {
         static Metrics current(int width, Font font, long revision) {
             return new Metrics(width, font, Language.getInstance(), revision,
-                WindowedInventoryClient.inventoryKeyName(), WindowedInventoryClient.mouseFocusKeyName());
+                WindowedInventoryClient.inventoryKeyName(), WindowedInventoryClient.mouseFocusKeyName(),
+                WindowedInventoryClient.characterWindowKey().getTranslatedKeyMessage().getString(),
+                WindowedInventoryClient.jeiWindowKey().getTranslatedKeyMessage().getString());
         }
     }
 
     @FunctionalInterface
-    interface PageHeight {
-        int measure(InstructionsPage page, int width, boolean browserInstalled);
+    interface PageMeasure {
+        InstructionsBody measure(InstructionsPage page, Metrics metrics, boolean browserInstalled);
     }
 
-    record Layout(Metrics metrics, List<InstructionsPage> pages, boolean browserInstalled,
-                  List<Integer> heights, int maximumHeight) { }
+    record Layout(Metrics metrics, List<InstructionsPage> pages,
+                  List<InstructionsBody> bodies, int maximumHeight) { }
 
     /** A screen retains one immutable rendering of its current extension snapshot. */
     static final class Guide {
@@ -204,16 +206,16 @@ record InstructionsPage(InstructionsIcon icon, String iconText, String title, Li
             return pages;
         }
 
-        Layout layout(Metrics metrics, PageHeight measure) {
+        Layout layout(Metrics metrics, PageMeasure measure) {
             if (layout == null || !metrics.equals(layout.metrics())) {
-                var heights = new ArrayList<Integer>(pages.size());
+                var bodies = new ArrayList<InstructionsBody>(pages.size());
                 int maximum = 0;
                 for (InstructionsPage page : pages) {
-                    int height = measure.measure(page, metrics.contentWidth(), hasBrowser);
-                    heights.add(height);
-                    maximum = Math.max(maximum, height);
+                    var body = measure.measure(page, metrics, hasBrowser);
+                    bodies.add(body);
+                    maximum = Math.max(maximum, body.height());
                 }
-                layout = new Layout(metrics, pages, hasBrowser, List.copyOf(heights), maximum);
+                layout = new Layout(metrics, pages, List.copyOf(bodies), maximum);
             }
             return layout;
         }
@@ -229,9 +231,9 @@ record InstructionsPage(InstructionsIcon icon, String iconText, String title, Li
         }
     }
 
-    record InstructionsLine(Supplier<List<String>> bindings, @Nullable WindowControl control, String text) {
+    record InstructionsLine(Function<Metrics, List<String>> bindings, @Nullable WindowControl control, String text) {
         private static InstructionsLine text(String text) {
-            return new InstructionsLine(List::of, null, text);
+            return new InstructionsLine(metrics -> List.of(), null, text);
         }
 
         private static InstructionsLine bind(String bind, String text) {
@@ -239,23 +241,27 @@ record InstructionsPage(InstructionsIcon icon, String iconText, String title, Li
         }
 
         private static InstructionsLine binds(List<String> binds, String text) {
-            return new InstructionsLine(() -> binds, null, text);
+            return new InstructionsLine(metrics -> binds, null, text);
+        }
+
+        private static InstructionsLine key(Function<Metrics, String> label, String text) {
+            return new InstructionsLine(metrics -> List.of(label.apply(metrics)), null, text);
         }
 
         private static InstructionsLine inventoryHold(String text) {
-            return new InstructionsLine(() -> List.of("Hold " + WindowedInventoryClient.inventoryKeyName()), null, text);
+            return key(metrics -> "Hold " + metrics.inventoryKey(), text);
         }
 
         private static InstructionsLine mouseFocus(String text) {
-            return new InstructionsLine(() -> List.of(WindowedInventoryClient.mouseFocusKeyName()), null, text);
+            return key(Metrics::mouseFocusKey, text);
         }
 
         private static InstructionsLine control(WindowControl control, String text) {
-            return new InstructionsLine(List::of, control, text);
+            return new InstructionsLine(metrics -> List.of(), control, text);
         }
 
-        List<String> resolvedBinds() {
-            return bindings.get();
+        List<String> resolvedBinds(Metrics metrics) {
+            return bindings.apply(metrics);
         }
     }
 }
