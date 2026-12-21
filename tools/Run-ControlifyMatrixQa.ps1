@@ -5,6 +5,7 @@ param(
     [switch]$ContinueAfterFailure
 )
 
+$gradleWrapper = Join-Path (Join-Path $PSScriptRoot '..') $(if ($IsLinux) { 'gradlew' } else { 'gradlew.bat' })
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 $repository = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
@@ -25,7 +26,7 @@ try {
         $launchLog = Join-Path $attempt 'launch.log'
         Write-Output ('Running packaged controller QA: ' + $key)
         $task = ':controlify:' + $target.minecraft + ':' + $target.loader + ':runPackagedControlifyQa'
-        & .\gradlew.bat '-I' 'controlify/functional-tests/controlify-qa.init.gradle' $task '--console=plain' '--no-parallel' *> $launchLog
+        & $gradleWrapper '-I' 'controlify/functional-tests/controlify-qa.init.gradle' $task '--console=plain' '--no-parallel' *> $launchLog
         $launchExit = $LASTEXITCODE
         $resultDirectory = Join-Path $repository ('build/controlify-qa/' + $key)
         foreach ($name in @('results.json','staged-artifacts.json','forge-remap-lineage.json','screenshots')) {

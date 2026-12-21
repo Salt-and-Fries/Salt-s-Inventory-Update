@@ -4,6 +4,7 @@ param(
     [switch]$UseDistribution,
     [ValidatePattern('^[a-zA-Z0-9_-]+$')][string]$RunId = ('packaged-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
 )
+$gradleWrapper = Join-Path (Join-Path $PSScriptRoot '../..') $(if ($IsLinux) { 'gradlew' } else { 'gradlew.bat' })
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $output = Join-Path $repo "build/gameplay-qa/packaged-$Scenario/$Minecraft-fabric-$RunId"
@@ -26,7 +27,7 @@ if ($UseDistribution) { $arguments += '-PqaUseDistribution=true' }
 $log = Join-Path $output 'launch.log'
 Push-Location $repo
 try {
-    & (Join-Path $repo 'gradlew.bat') @arguments *> $log
+    & $gradleWrapper @arguments *> $log
     if ($LASTEXITCODE -ne 0) { throw "Packaged Gradle launch failed: $log" }
     $report = Get-Content -LiteralPath (Join-Path $output 'results.json') -Raw | ConvertFrom-Json
     if (!(Select-String -LiteralPath $log -Pattern 'SIU_GAMEPLAY_SUMMARY status=PASS' -Quiet)) {

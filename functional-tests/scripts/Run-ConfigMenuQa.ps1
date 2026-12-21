@@ -4,6 +4,7 @@ param(
  [switch]$UseDistribution,[switch]$ExpectMissing,[switch]$WithoutModMenu,
  [ValidatePattern('^[a-zA-Z0-9_-]*$')][string]$RunId=''
 )
+$gradleWrapper = Join-Path (Join-Path $PSScriptRoot '../..') $(if ($IsLinux) { 'gradlew' } else { 'gradlew.bat' })
 $ErrorActionPreference='Stop'
 $repo=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 if(!$RunId){$RunId=if($ExpectMissing){'config-menu-before'}elseif($WithoutModMenu){'config-menu-standalone'}else{'config-menu-fixed'}}
@@ -28,7 +29,7 @@ $env:SIU_QA_CONFIG_EXPECT_MISSING=$ExpectMissing.ToString().ToLowerInvariant()
 $env:SIU_QA_CONFIG_WITHOUT_MODMENU=$WithoutModMenu.ToString().ToLowerInvariant()
 Push-Location $repo
 try{
- & ./gradlew.bat @arguments *> (Join-Path $output 'launch.log')
+ & $gradleWrapper @arguments *> (Join-Path $output 'launch.log')
  if($LASTEXITCODE -ne 0){throw "Config menu launch failed: $output"}
  $report=Get-Content (Join-Path $output 'results.json') -Raw | ConvertFrom-Json
  if($report.scope -ne 'config-menu' -or $report.failures -ne 0){throw "Config menu checks failed: $output"}

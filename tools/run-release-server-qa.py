@@ -28,7 +28,7 @@ command=[shutil.which('pwsh'),'-NoProfile','-File',str(ROOT/'functional-tests/sc
 if a.accessory: command+=['-Accessory',a.accessory]
 if a.upstream_only: command+=['-UpstreamOnly']
 with (output/'supervisor.log').open('w',encoding='utf-8') as stream:
-    child=subprocess.Popen(command,cwd=ROOT,stdout=stream,stderr=subprocess.STDOUT,creationflags=subprocess.CREATE_NO_WINDOW)
+    child=subprocess.Popen(command,cwd=ROOT,stdout=stream,stderr=subprocess.STDOUT,creationflags=subprocess.CREATE_NO_WINDOW if sys.platform=='win32' else 0, start_new_session=sys.platform!='win32')
     deadline=time.monotonic()+600
     try:
         while True:
@@ -70,4 +70,8 @@ with (output/'supervisor.log').open('w',encoding='utf-8') as stream:
                 with rcon as r:r.command('stop')
                 child.wait(timeout=60)
             except Exception:
-                subprocess.run(['taskkill','/PID',str(child.pid),'/T','/F'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+                if sys.platform != 'win32':
+                    import os, signal
+                    os.killpg(child.pid, signal.SIGKILL)
+                else:
+                    subprocess.run(['taskkill','/PID',str(child.pid),'/T','/F'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)

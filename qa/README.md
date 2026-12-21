@@ -2,9 +2,36 @@
 
 Start with the affected unit tests. Use a live profile for changes that depend on native Minecraft, input, rendering, integration loading or real server state. The planner is a development aid. The release matrix and its evidence requirements are unchanged.
 
-## Plan before launching
+## GitHub Actions
 
-Run these commands from the repository root using Python 3.10 or later. Gameplay launchers use Windows, PowerShell 7 and the project's Gradle setup. The first three commands only inspect files.
+Use [Remote validation](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/workflows/remote.yml) on a pushed working branch. Pull requests and pushes to `master` or `overhaul` run the default checks. Dispatch one extra suite for each affected feature. These commands only contact GitHub.
+
+```powershell
+$branch = git branch --show-current
+gh workflow run remote.yml --ref $branch -f suite=gameplay -f profile=26.3:fabric:window-controls
+gh workflow run remote.yml --ref $branch -f suite=packaged -f profile=26.3:neoforge:server-core
+gh run list --workflow remote.yml --commit (git rev-parse HEAD)
+gh run watch RUN_ID --exit-status
+```
+
+| Suite | Scope |
+| --- | --- |
+| `validate` | Planner, API reference, source parity, 26.3 Fabric JUnit and both 26.3 Core JAR tasks |
+| `compatibility` | Both 26.3 Compatibility test tasks |
+| `gameplay` | One exact source profile in Minecraft using Xvfb and software rendering |
+| `packaged` | One exact case using production assemblies, including controller and server cases |
+| `regression` | Common and controller models plus targeted legacy and modern inventory regressions |
+| `benchmarks` | Headless allocation and algorithm probes |
+| `build` | All Gradle build and check tasks and release archive verification |
+
+Only `gameplay` and `packaged` use the profile. A fresh packaged job stages selected assemblies into an empty distribution and compares them with the loaded artifacts where supported. Select cases from the catalog. Unsupported combinations fail. There is no automatic full campaign. Each shared-ci runner has a 40-minute job limit and a 33-minute project step. Use the job summary to verify the exact checkout. Download the evidence artifact within five days for redacted diagnostics and reports. A PR may test a merge revision.
+
+## Runner commands and selection
+
+The commands below describe how the hosted runner operates. Keep test execution on GitHub, including live clients, servers and benchmarks.
+
+
+The planner uses Python 3.10 or later. Hosted launchers use PowerShell 7, JDK 25 and the project's Gradle wrapper on Ubuntu. The first three commands only inspect files.
 
 ```powershell
 python qa/focused.py

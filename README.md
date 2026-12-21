@@ -125,7 +125,7 @@ This keeps version API differences contained while still letting you share most 
 
 ## Useful Commands
 
-For ordinary edits, preview the affected gameplay checks with `python qa/focused.py`. Add `--source --run` for supported development profiles or use `--case` to select a specific check. See [focused testing and runtime estimates](qa/README.md) for examples, evidence checks, and release coverage limits.
+Run tests on GitHub Actions. Push the working branch, then dispatch [Remote validation](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/workflows/remote.yml) with the relevant suite and exact gameplay profile. See [focused testing](qa/README.md) for commands, cases and evidence. The Gradle examples below describe the underlying runner tasks.
 
 Build with JDK 25 installed. Gradle daemon criteria select Java 25 for Prism 0.6.4 and Loom 1.18.2; individual Minecraft compilation and game runtimes retain their version-specific toolchains. Gradle 9.7 is supplied by the wrapper. This toolchain can remap current upstream Fabric dependencies, including JEI releases built with static mixin remapping.
 

@@ -1,0 +1,17 @@
+name: Focused compatibility
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: remote-compatibility-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  checks:
+    name: Hosted CI
+    uses: Salt-and-Fries/shared-ci/.github/workflows/validate.yml@6394cf8d54217ef9c9a4cdcf937fba36fbb727ce
+    with:
+      java: '25'
+      gradle: 'wrapper'
+      suite: compatibility
+      display: true

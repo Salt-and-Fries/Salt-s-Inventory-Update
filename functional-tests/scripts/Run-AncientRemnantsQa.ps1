@@ -4,6 +4,7 @@ param(
     [ValidateSet('rei','jei')][string]$Browser='rei',
     [ValidatePattern('^[a-z0-9-]+$')][string]$RunId=('ancient-'+(Get-Date -Format 'yyyyMMdd-HHmmss'))
 )
+$gradleWrapper = Join-Path (Join-Path $PSScriptRoot '../..') $(if ($IsLinux) { 'gradlew' } else { 'gradlew.bat' })
 $ErrorActionPreference='Stop'
 $repo=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $output=Join-Path $repo "build/ancient-remnants-issue16/gameplay/$Minecraft-$Loader-$RunId"
@@ -18,7 +19,7 @@ $arguments=@('-I',(Join-Path $repo 'functional-tests/chest-close-qa.init.gradle'
     ":${Minecraft}:${Loader}:runBrowserSearchQa",'--no-parallel','--max-workers=2','--console=plain')
 Push-Location -LiteralPath $repo
 try {
-    & ./gradlew.bat @arguments *> (Join-Path $output 'launch.log')
+    & $gradleWrapper @arguments *> (Join-Path $output 'launch.log')
     if($LASTEXITCODE -ne 0){throw "Browser-search launch failed: $output"}
     $report=Get-Content -LiteralPath (Join-Path $output 'results.json') -Raw | ConvertFrom-Json
     if($report.failures -ne 0 -or !(Select-String -LiteralPath (Join-Path $output 'launch.log') -Pattern 'SIU_GAMEPLAY_SUMMARY status=PASS' -Quiet)){

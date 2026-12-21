@@ -17,6 +17,7 @@ param(
     [switch]$UseDistribution,
     [ValidatePattern('^[a-zA-Z0-9_-]+$')][string]$RunId=('spatial-'+(Get-Date -Format 'yyyyMMdd-HHmmss'))
 )
+$gradleWrapper = Join-Path (Join-Path $PSScriptRoot '../..') $(if ($IsLinux) { 'gradlew' } else { 'gradlew.bat' })
 $ErrorActionPreference='Stop'
 if($Complete -and $Mode -ne 'present'){throw 'Complete Spatial QA requires the native mod present'}
 $repo=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
@@ -65,7 +66,7 @@ if($Server){
 }
 Push-Location $repo
 try {
-    & (Join-Path $repo 'gradlew.bat') @arguments *> (Join-Path $output 'launch.log')
+    & $gradleWrapper @arguments *> (Join-Path $output 'launch.log')
     if($LASTEXITCODE -ne 0){throw "Spatial GUI launch failed: $output"}
     if($Server){
         if(Test-Path -LiteralPath (Join-Path $output 'client-failure.json')){throw "Remote client failed: $output"}

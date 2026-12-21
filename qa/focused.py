@@ -1,7 +1,6 @@
 """Plan by default. Execute explicitly selected development checks without starting a release campaign."""
 import argparse
 import csv
-from contextlib import contextmanager
 from datetime import datetime, timezone
 import json
 import os
@@ -19,6 +18,7 @@ from timing import PARENT_SCENARIOS, fallback_seconds, read_timings
 sys.path.insert(0, str(ROOT / "tools"))
 import full_suite_provenance as provenance
 from project_versions import filename
+from qa_runtime import GRADLE, runtime_lock
 
 ORDINARY = "functional-tests/scripts/Run-ReleaseGameplayQa.ps1"
 
@@ -102,25 +102,6 @@ def evidence(folder, row, artifacts):
     return None
 
 
-@contextmanager
-def runtime_lock():
-    # Match the existing full-runner lock, including its byte offset.
-    import msvcrt
-    path = ROOT / "build/project-everything-regression/runtime.lock"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a+b") as lock:
-        if not lock.tell():
-            lock.write(b"0")
-            lock.flush()
-        lock.seek(0)
-        msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
-        try:
-            yield
-        finally:
-            lock.seek(0)
-            msvcrt.locking(lock.fileno(), msvcrt.LK_UNLCK, 1)
-
-
 def gradle_tasks(rows):
     return sorted({f":{'' if kind == 'core' else kind + ':'}{r['minecraft']}:{r['loader']}:assemble"
                    for r in rows if not r.get("source") for kind in r["kinds"]})
@@ -168,7 +149,7 @@ def check_feature(row, run_id):
         raise RuntimeError(f"Wrong scope for {row['name']}")
 
 
-def run(rows, review, previous, refresh, reuse_only=False):
+def run(rows, review, previous, refresh, reuse_only=False, stage=False):
     run_id = "focus-" + uuid.uuid4().hex[:12]
     output = ROOT / "build/focused-qa" / run_id
     output.mkdir(parents=True)
@@ -188,13 +169,20 @@ def run(rows, review, previous, refresh, reuse_only=False):
     for name in list(env):
         if name.upper().startswith(("SIU_QA_", "SIU_AE2_", "SIU_FUNCTIONAL_TEST_", "ORG_GRADLE_PROJECT_QA")):
             del env[name]
-    with runtime_lock():
+    with runtime_lock(ROOT):
         tasks = [":bundleLatestMods"] if refresh else gradle_tasks(rows)
         if tasks:
-            gradle = [str(ROOT / "gradlew.bat"), "--daemon", "--console=plain", "--max-workers=4", *tasks]
+            gradle = [str(ROOT / GRADLE), "--daemon", "--console=plain", "--max-workers=2", *tasks]
             print("Checking selected artifacts with", *tasks, flush=True)
             with (output / "build.log").open("wb") as log:
                 subprocess.run(gradle, cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT, check=True)
+        if stage:
+            # A hosted checkout has no previous release. Stage only the selected production outputs.
+            (ROOT / "dist").mkdir()
+            for row in rows:
+                for built, packaged in artifact_paths(row):
+                    packaged.parent.mkdir(exist_ok=True)
+                    shutil.copyfile(built, packaged)
         inputs = [subjects(row) for row in rows]
         for i, (row, result, artifacts) in enumerate(zip(rows, results, inputs), 1):
             if (output / "stop.request").exists():
@@ -263,12 +251,15 @@ def main():
     parser.add_argument("--target", action="append", help="version:loader constraint for changed files or --list")
     parser.add_argument("--list", action="store_true", help="list supported cases without launching")
     parser.add_argument("--source", action="store_true", help="run supported Core and integration cases from source")
-    parser.add_argument("--run", action="store_true", help="perform the focused checks on Windows")
+    parser.add_argument("--run", action="store_true", help="perform the focused checks on a hosted runner")
+    parser.add_argument("--stage-dist", action="store_true", help="stage selected assemblies into a fresh dist on CI")
     parser.add_argument("--refresh-dist", action="store_true", help="clear and rebuild all generated dist files (even a failed build clears dist)")
     parser.add_argument("--reuse-full", help="reverify exact ordinary cases from this full-validation run ID")
     parser.add_argument("--reuse-only", action="store_true", help="verify prior cases without falling back to a new launch")
     parser.add_argument("--max-minutes", type=int, help="reject plans above this estimated gameplay time")
     args = parser.parse_args()
+    if args.stage_dist and (args.refresh_dist or args.source or args.reuse_full or (ROOT / "dist").exists()):
+        parser.error("--stage-dist requires a fresh checkout and packaged mode")
     if args.reuse_only and not args.reuse_full:
         parser.error("--reuse-only requires --reuse-full")
     cases = catalog()
@@ -331,7 +322,7 @@ def main():
             parser.error("Estimated duration exceeds the budget or is unknown. No game launched.")
         if not __debug__ or os.environ.get("PYTHONOPTIMIZE"):
             parser.error("Evidence checks require Python assertions")
-        run([cases[k] for k in selected], review, previous, args.refresh_dist, args.reuse_only)
+        run([cases[k] for k in selected], review, previous, args.refresh_dist, args.reuse_only, args.stage_dist)
     if not selected:
         print("No gameplay selected. Check changed tests and any unclassified inputs separately.")
     return 2 if review else 0

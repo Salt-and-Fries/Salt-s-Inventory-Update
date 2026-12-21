@@ -4,6 +4,7 @@ param(
     [switch]$CpuLifecycle,
     [ValidatePattern('^[a-z0-9-]+$')][string]$RunId
 )
+$gradleWrapper = Join-Path (Join-Path $PSScriptRoot '../..') $(if ($IsLinux) { 'gradlew' } else { 'gradlew.bat' })
 $ErrorActionPreference='Stop'
 $repo=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $output=Join-Path $repo "build/gameplay-qa/packaged-native/$Minecraft-$Loader-$RunId"
@@ -20,7 +21,7 @@ $arguments=@('-I','functional-tests/chest-close-qa.init.gradle','-I','functional
 if($CpuLifecycle){$env:SIU_AE2_ATLAS_FOCUS='craftingcpu';$env:SIU_AE2_CPU_LIFECYCLE_QA='true'}
 Push-Location -LiteralPath $repo
 try {
-    & ./gradlew.bat @arguments *> (Join-Path $output 'launch.log')
+    & $gradleWrapper @arguments *> (Join-Path $output 'launch.log')
     if($LASTEXITCODE -ne 0){throw "AE2 release launch failed: $output"}
     $report=Get-Content -LiteralPath (Join-Path $output 'results.json') -Raw | ConvertFrom-Json
     if($report.failures -ne 0 -or $report.scenario -ne 'ae2-atlas' -or $report.coreCodeSource -notmatch '\.jar' -or

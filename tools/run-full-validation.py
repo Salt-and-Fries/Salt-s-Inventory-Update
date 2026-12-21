@@ -1,5 +1,6 @@
 """Resumable, sequential release/gameplay matrix. Stops on failure and preserves attempts."""
 from pathlib import Path
+from qa_runtime import GRADLE, runtime_lock
 import argparse, hashlib, json, shutil, subprocess, sys
 from datetime import datetime, timezone
 from full_suite_provenance import SCHEMA as QA_PROVENANCE_SCHEMA,bundle as archive_qa_inputs,ordinary_gameplay_evidence,sha as provenance_sha,sources as full_qa_sources,verify_attempt as verify_qa_attempt
@@ -150,7 +151,7 @@ def main():
         if r['script'].endswith('.py'): command=[sys.executable,str(ROOT/r['script']),*values]
         if r['gradle']:
             # Static task/flag arguments only; use PowerShell to execute the batch wrapper.
-            command=[pwsh,'-NoProfile','-Command','& $args[0] @($args | Select-Object -Skip 1); exit $LASTEXITCODE',str(ROOT/'gradlew.bat'),*values]
+            command=[pwsh,'-NoProfile','-Command','& $args[0] @($args | Select-Object -Skip 1); exit $LASTEXITCODE',str(ROOT/GRADLE),*values]
         entry=dict(run_id=run_id,started_at=now(),log=log.relative_to(ROOT).as_posix(),command=command,
                    qa_inputs=qa_fingerprints(r),qa_provenance_schema=QA_PROVENANCE_SCHEMA)
         entry['qa_source_archive']=archive_qa_inputs(ROOT,entry['qa_inputs'])
@@ -180,14 +181,5 @@ if __name__=='__main__':
     if '--plan-only' in sys.argv:
         main()
     else:
-        # Own the complete serial campaign, including any intentional separate
-        # client/server processes launched by one profile.
-        import msvcrt
-        lock_path=ROOT/'build/project-everything-regression/runtime.lock'
-        lock_path.parent.mkdir(parents=True,exist_ok=True)
-        with lock_path.open('a+b') as lock:
-            lock.seek(0);lock.write(b'0');lock.flush();lock.seek(0)
-            msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
-            try: main()
-            finally:
-                lock.seek(0);msvcrt.locking(lock.fileno(),msvcrt.LK_UNLCK,1)
+        with runtime_lock(ROOT):
+            main()

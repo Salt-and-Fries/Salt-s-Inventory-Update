@@ -27,11 +27,10 @@ def digest(path, algorithm="sha256"):
 
 
 def java17():
-    candidates = []
-    if os.environ.get("JAVA17_HOME"):
-        candidates.append(Path(os.environ["JAVA17_HOME"]) / "bin/java.exe")
-    candidates += sorted((Path.home() / ".gradle/jdks").glob("*17*/bin/java.exe"))
-    candidates += sorted((Path.home() / ".jdks").glob("*17*/bin/java.exe"))
+    java = "bin/java.exe" if os.name == "nt" else "bin/java"
+    candidates = [Path(os.environ[key]) / java for key in ("JAVA17_HOME", "JAVA_HOME_17_X64") if os.environ.get(key)]
+    for directory in (Path.home() / ".gradle/jdks", Path.home() / ".jdks"):
+        candidates.extend(sorted(directory.glob(f"*17*/{java}")))
     for candidate in candidates:
         if candidate.is_file():
             version = subprocess.run([str(candidate), "-version"], capture_output=True, text=True)
@@ -49,12 +48,12 @@ def ensure_installation(java):
         with urllib.request.urlopen(request, timeout=120) as response:
             installer.write_bytes(response.read())
     assert digest(installer, "sha1") == INSTALLER_SHA1, "Official installer checksum mismatch"
-    arguments = INSTALL / f"libraries/net/minecraftforge/forge/{MC}-{FORGE}/win_args.txt"
+    arguments = INSTALL / f"libraries/net/minecraftforge/forge/{MC}-{FORGE}" / ("win_args.txt" if os.name == "nt" else "unix_args.txt")
     if not arguments.exists():
         with (INSTALL / "install.log").open("w", encoding="utf-8") as stream:
             subprocess.run([str(java), "-jar", str(installer), "--installServer", "."],
                            cwd=INSTALL, stdout=stream, stderr=subprocess.STDOUT,
-                           creationflags=subprocess.CREATE_NO_WINDOW, timeout=900, check=True)
+                           creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0, timeout=900, check=True)
     text = arguments.read_text()
     assert "--launchTarget forgeserver" in text and "userdev" not in text
     return installer, arguments
@@ -140,7 +139,7 @@ def main():
     with log_path.open("w", encoding="utf-8") as stream:
         child = subprocess.Popen(command, cwd=INSTALL, env=environment, stdin=subprocess.DEVNULL,
                                  stdout=stream, stderr=subprocess.STDOUT,
-                                 creationflags=subprocess.CREATE_NO_WINDOW)
+                                 creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
         try:
             deadline = time.monotonic() + 600
             while True:

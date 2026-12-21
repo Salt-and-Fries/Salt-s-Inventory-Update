@@ -7,6 +7,7 @@ param(
     [switch]$HudMovementOnly,
     [ValidatePattern('^[a-zA-Z0-9_-]+$')][string]$RunId = ('raised-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
 )
+$gradleWrapper = Join-Path (Join-Path $PSScriptRoot '../..') $(if ($IsLinux) { 'gradlew' } else { 'gradlew.bat' })
 $ErrorActionPreference = 'Stop'
 if ($HudVisibilityOnly -and $HudMovementOnly) { throw 'Choose one focused HUD profile.' }
 if (($Loader -eq 'forge' -and $Minecraft -ne '1.20.1') -or ($Loader -eq 'neoforge' -and $Minecraft -eq '1.20.1')) {
@@ -51,7 +52,7 @@ $env:SIU_FUNCTIONAL_TEST_LOADER = $Loader
 $env:SIU_QA_OUTPUT = $output
 Push-Location $repo
 try {
-    & (Join-Path $repo 'gradlew.bat') @arguments *> (Join-Path $output 'launch.log')
+    & $gradleWrapper @arguments *> (Join-Path $output 'launch.log')
     if ($LASTEXITCODE -ne 0) { throw "HUD gameplay launch failed: $output" }
     $report = Get-Content -LiteralPath (Join-Path $output 'results.json') -Raw | ConvertFrom-Json
     if ($report.scope -ne $(if ($HudMovementOnly) { 'window-hosted-hud-movement' } elseif ($HudVisibilityOnly) { 'window-hosted-hud-visibility' } else { 'raised-hud-interoperability' }) -or $report.failures -ne 0) { throw "HUD checks failed: $output" }

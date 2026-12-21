@@ -8,6 +8,7 @@ param(
     [switch]$UpstreamSnapshot,
     [ValidatePattern('^[a-zA-Z0-9_-]*$')][string]$RunId = ''
 )
+$gradleWrapper = Join-Path (Join-Path $PSScriptRoot '../..') $(if ($IsLinux) { 'gradlew' } else { 'gradlew.bat' })
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $profile = 'gameplay-' + $Scenario
@@ -46,7 +47,7 @@ if ($Scenario -eq 'toms' -and !$UpstreamSnapshot) {
     Copy-Item -LiteralPath $fixture -Destination (Join-Path $runPath 'mods') -Force
 }
 if (!$UpstreamSnapshot -and $Scenario -eq 'browser-rei' -and $Loader -eq 'fabric' -and $Minecraft -eq '1.21.1') {
-    $gradleCache = if ($env:GRADLE_USER_HOME) { $env:GRADLE_USER_HOME } else { Join-Path $env:USERPROFILE '.gradle' }
+    $gradleCache = if ($env:GRADLE_USER_HOME) { $env:GRADLE_USER_HOME } else { Join-Path $HOME '.gradle' }
     $modMenuJar = Get-ChildItem -LiteralPath (Join-Path $gradleCache 'caches/modules-2/files-2.1/com.terraformersmc/modmenu/11.0.4') -Recurse -Filter 'modmenu-11.0.4.jar' | Select-Object -First 1
     if (!$modMenuJar) { throw 'Cached ModMenu 11.0.4 fixture is required.' }
     New-Item -ItemType Directory -Force -Path (Join-Path $runPath 'mods') | Out-Null
@@ -81,7 +82,7 @@ switch ($Scenario) {
 $logPath = Join-Path $outPath 'launch.log'
 Push-Location $repo
 try {
-    & (Join-Path $repo 'gradlew.bat') @arguments *> $logPath
+    & $gradleWrapper @arguments *> $logPath
     if ($LASTEXITCODE -ne 0) { throw "Gradle launch failed: $logPath" }
     $report = Get-Content -LiteralPath (Join-Path $outPath 'results.json') -Raw | ConvertFrom-Json
     if (!(Select-String -LiteralPath $logPath -Pattern 'SIU_GAMEPLAY_SUMMARY status=PASS' -Quiet)) {

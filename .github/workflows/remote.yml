@@ -1,0 +1,33 @@
+name: Remote validation
+run-name: ${{ inputs.suite || 'validate' }} ${{ inputs.profile }} · ${{ github.ref_name }}
+on:
+  pull_request:
+  push:
+    branches: [master, overhaul]
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Focused suite to execute on a GitHub-hosted runner
+        type: choice
+        options: [validate, compatibility, gameplay, packaged, benchmarks, regression, build]
+        default: validate
+        required: true
+      profile:
+        description: Exact qa/focused.py case for gameplay or packaged
+        type: string
+        default: '26.3:fabric:window-controls'
+permissions:
+  contents: read
+concurrency:
+  group: siu-${{ github.ref }}-${{ inputs.suite || 'validate' }}-${{ (inputs.suite == 'gameplay' || inputs.suite == 'packaged') && inputs.profile || '' }}
+  cancel-in-progress: true
+jobs:
+  checks:
+    name: Hosted CI
+    uses: Salt-and-Fries/shared-ci/.github/workflows/validate.yml@6394cf8d54217ef9c9a4cdcf937fba36fbb727ce
+    with:
+      java: '25'
+      gradle: wrapper
+      python: '3.12'
+      suite: ${{ inputs.suite || 'validate' }}
+      display: ${{ inputs.suite == 'gameplay' || inputs.suite == 'packaged' }}

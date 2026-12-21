@@ -6,6 +6,7 @@ param(
     [ValidatePattern('^[a-z0-9-]+$')][string] $RunId = ('functional-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
 )
 
+$gradleWrapper = Join-Path $RepoRoot $(if ($IsLinux) { 'gradlew' } else { 'gradlew.bat' })
 $ErrorActionPreference = 'Stop'
 
 if ([string]::IsNullOrWhiteSpace($ResultsDir)) {
@@ -40,12 +41,12 @@ function Invoke-FunctionalClientRun {
 
     try {
         Write-Host "Launching $($Entry.Version) $($Entry.Loader) functional runtime..." -ForegroundColor Cyan
-        $process = Start-Process -FilePath '.\gradlew.bat' `
+        $platform = if ($IsLinux) { @{} } else { @{ WindowStyle = 'Hidden' } }
+        $process = Start-Process -FilePath $gradleWrapper @platform `
             -ArgumentList @('--no-daemon', '-PincludeFunctionalTests=true', '-PsaltsSmokeRun=true', "-PsaltsSmokeProfile=$smokeProfile", $Entry.Task, '--console=plain') `
             -RedirectStandardOutput $stdout `
             -RedirectStandardError $stderr `
-            -PassThru `
-            -WindowStyle Hidden
+            -PassThru
 
         $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
         $summary = $null
@@ -69,7 +70,7 @@ function Invoke-FunctionalClientRun {
             }
         }
 
-        Stop-ProcessTree -RootProcessId $process.Id
+        if (!$process.HasExited) { $process.Kill($true) }
 
         if (-not $summary -or -not $summary.Success) {
             throw "No SIU_FUNCTIONAL_TEST_SUMMARY found for $($Entry.Version) $($Entry.Loader). Logs: $stdout $stderr"
@@ -86,39 +87,9 @@ function Invoke-FunctionalClientRun {
     }
 }
 
-function Stop-ProcessTree {
-    param([int] $RootProcessId)
-
-    $all = Get-CimInstance Win32_Process
-    $childrenByParent = @{}
-    foreach ($process in $all) {
-        if (-not $childrenByParent.ContainsKey($process.ParentProcessId)) {
-            $childrenByParent[$process.ParentProcessId] = [System.Collections.Generic.List[int]]::new()
-        }
-        $childrenByParent[$process.ParentProcessId].Add([int] $process.ProcessId)
-    }
-
-    $ids = [System.Collections.Generic.List[int]]::new()
-    $stack = [System.Collections.Generic.Stack[int]]::new()
-    $stack.Push($RootProcessId)
-    while ($stack.Count -gt 0) {
-        $id = $stack.Pop()
-        $ids.Add($id)
-        if ($childrenByParent.ContainsKey($id)) {
-            foreach ($child in $childrenByParent[$id]) {
-                $stack.Push($child)
-            }
-        }
-    }
-
-    foreach ($id in ($ids | Select-Object -Unique | Sort-Object -Descending)) {
-        Stop-Process -Id $id -Force -ErrorAction SilentlyContinue
-    }
-}
-
 Push-Location $RepoRoot
 try {
-    & .\gradlew.bat --no-daemon -PincludeFunctionalTests=true functionalTestCompile --console=plain
+    & $gradleWrapper --no-daemon -PincludeFunctionalTests=true functionalTestCompile --console=plain
     if ($LASTEXITCODE -ne 0) {
         throw "functionalTestCompile failed with exit code $LASTEXITCODE"
     }

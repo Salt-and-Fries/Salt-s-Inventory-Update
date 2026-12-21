@@ -11,6 +11,7 @@ param(
     [ValidateSet('','trinkets','curios')][string]$Accessory='',
     [ValidatePattern('^[a-z0-9-]+$')][string]$RunId=('release-'+(Get-Date -Format 'yyyyMMdd-HHmmss'))
 )
+$gradleWrapper = Join-Path (Join-Path $PSScriptRoot '../..') $(if ($IsLinux) { 'gradlew' } else { 'gradlew.bat' })
 $ErrorActionPreference='Stop'
 $previousCompleteCore=$env:SIU_QA_FULL_CORE
 if($CompleteCore -and ($Scenario -ne 'core' -or $IntegrationOnly)){throw 'CompleteCore requires the unrestricted Core scenario'}
@@ -50,7 +51,7 @@ if($Accessory -and !$DedicatedServer){$argsList+=@('-I',(Join-Path $repo 'functi
 Push-Location -LiteralPath $repo
 try{
     $env:SIU_QA_FULL_CORE=$CompleteCore.ToString().ToLowerInvariant()
-    & ./gradlew.bat @argsList *> (Join-Path $output 'launch.log')
+    & $gradleWrapper @argsList *> (Join-Path $output 'launch.log')
     if($LASTEXITCODE -ne 0){throw "Release gameplay launch failed: $output"}
     if(Select-String -LiteralPath (Join-Path $output 'launch.log') -Pattern 'Unable to initialize optional integration|Mixin apply.*salts_inventory|Couldn.t load (mod/)?salts_inventory_(update|compat|controlify) pack metadata' -Quiet){
         throw "Caught Salts integration, mixin or resource-pack initialization failure: $output"

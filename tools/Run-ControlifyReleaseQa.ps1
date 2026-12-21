@@ -6,6 +6,7 @@ param(
     [switch]$PlanOnly
 )
 
+$gradleWrapper = Join-Path (Join-Path $PSScriptRoot '..') $(if ($IsLinux) { 'gradlew' } else { 'gradlew.bat' })
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 $repository = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
@@ -145,7 +146,7 @@ try {
         $savedErrorPreference = $ErrorActionPreference
         try {
             $ErrorActionPreference = 'Continue'
-            & .\gradlew.bat @arguments *> $case.launchLog
+            & $gradleWrapper @arguments *> $case.launchLog
             $launchExit = $LASTEXITCODE
         } finally { $ErrorActionPreference = $savedErrorPreference }
         $verificationExit = if ($launchExit -eq 0) { Verify-Case $case $case.summary $case.verificationLog } else { -1 }

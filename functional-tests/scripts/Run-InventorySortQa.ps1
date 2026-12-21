@@ -1,4 +1,5 @@
 param([ValidatePattern('^[a-zA-Z0-9_-]+$')][string]$RunId='smart-sort')
+$gradleWrapper = Join-Path (Join-Path $PSScriptRoot '../..') $(if ($IsLinux) { 'gradlew' } else { 'gradlew.bat' })
 $ErrorActionPreference='Stop'
 $repo=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $output=Join-Path $repo "build/gameplay-qa/packaged-core/26.3-fabric-$RunId"
@@ -12,7 +13,7 @@ $previousSortFlag=$env:SIU_QA_INVENTORY_SORT_ONLY
 $env:SIU_QA_INVENTORY_SORT_ONLY='true'
 Push-Location $repo
 try {
- & ./gradlew.bat @arguments *> (Join-Path $output 'launch.log')
+ & $gradleWrapper @arguments *> (Join-Path $output 'launch.log')
  if($LASTEXITCODE -ne 0){throw "Inventory sort launch failed: $output"}
  $report=Get-Content (Join-Path $output 'results.json') -Raw | ConvertFrom-Json
  if($report.scope -ne 'in-place-inventory-sorting' -or $report.failures -ne 0){throw "Inventory sorting failed: $output"}
