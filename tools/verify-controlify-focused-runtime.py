@@ -136,7 +136,7 @@ def java_tools():
     raise AssertionError("A local JDK is required to reproduce native Fabric remapping")
 
 
-def fabric_named_lineage(profile, game, staged, mods, report_path):
+def fabric_named_lineage(profile, game, staged, mods, report_path, *, remap_classpath=None):
     """Reproduce the actual loader's namespace remap; compare every generated JAR member."""
     name = profile.name
     processed = (profile / ".fabric/processedMods").resolve()
@@ -151,7 +151,9 @@ def fabric_named_lineage(profile, game, staged, mods, report_path):
     mappings = mapping_paths.pop()
     assert mappings.is_file() and game in mappings.parts, f"{name}: wrong or missing native game mapping JAR"
     target = ROOT / f"controlify/versions/{game}/fabric"
-    remap_classpath = target / ".gradle/loom-cache/remapClasspath.txt"
+    if remap_classpath is None:
+        # Separate AE2 CPU records use the original Core Loom target.
+        remap_classpath = target / ".gradle/loom-cache/remapClasspath.txt"
     compile_classpath = target / "build/controlify-compile-classpath.txt"
     paths = [Path(value).resolve() for value in compile_classpath.read_text(encoding="utf-8").splitlines() if value]
     loader_jars = [path for path in paths if path.name == f"fabric-loader-{loader_version}.jar"]
@@ -159,7 +161,9 @@ def fabric_named_lineage(profile, game, staged, mods, report_path):
     loader = loader_jars[0]
     libraries = [path for path in paths if any(group in str(path).replace("\\", "/") for group in
                  ("/org.ow2.asm/", "/org.apache.logging.log4j/", "/org.slf4j/"))]
-    assert libraries and loader.is_file() and remap_classpath.is_file(), f"{name}: missing native remapper dependencies"
+    assert libraries and all(path.is_file() for path in libraries), f"{name}: missing native remapper libraries"
+    assert loader.is_file(), f"{name}: missing Fabric loader {loader}"
+    assert remap_classpath.is_file(), f"{name}: missing Loom remapping input {remap_classpath}"
     runtime_paths = [Path(value).resolve() for value in remap_classpath.read_text(encoding="utf-8").strip().split(os.pathsep) if value]
     assert runtime_paths and all(path.is_file() for path in runtime_paths), f"{name}: missing native remapping classpath entry"
     actuals = {}
@@ -413,7 +417,12 @@ def validate(folder, artifacts, pins=None, with_extension=True):
     code_sources = {filename: path.resolve() for filename, path in staged.items()}
     fabric_lineage = None
     if loader == "fabric" and game in LEGACY and any(code_source_path(report[field]) != code_sources[filename] for field, filename in source_files.items()):
-        code_sources, fabric_lineage = fabric_named_lineage(profile, game, staged, mods, report_path)
+        # Loom owns the path and casing. Use the exact launch input, including on case-sensitive hosts.
+        remap_classpath = Path(report["remapClasspathFile"]).resolve(strict=True)
+        assert remap_classpath.is_relative_to(ROOT) and remap_classpath.stat().st_mtime_ns <= report_path.stat().st_mtime_ns, \
+            f"{name}: remapping input is outside the checkout or postdates gameplay"
+        code_sources, fabric_lineage = fabric_named_lineage(profile, game, staged, mods, report_path,
+                                                            remap_classpath=remap_classpath)
     for field, filename in source_files.items():
         assert code_source_path(report[field]) == code_sources[filename], \
             f"{name}: {field} did not load its actual preserved profile JAR or exactly reproduced native derivative"

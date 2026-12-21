@@ -986,6 +986,7 @@ public final class ControlifyGameplayHarness {
         report.put("companionCodeSource", SaltsControlifyClient.class.getProtectionDomain().getCodeSource().getLocation().toString());
         report.put("controlifyCodeSource", Controlify.class.getProtectionDomain().getCodeSource().getLocation().toString());
         report.put("loadedMods", QaRuntime.loadedMods());
+        report.put("remapClasspathFile", System.getProperty("fabric.remapClasspathFile"));
         try { Files.writeString(output.resolve("results.json"), new GsonBuilder().setPrettyPrinting().create().toJson(report)); }
         catch (Exception failure) { failure.printStackTrace(); }
         System.out.println("CONTROLIFY_QA_SUMMARY " + (failures == 0 ? "PASS" : "FAIL") + " records=" + results.size());

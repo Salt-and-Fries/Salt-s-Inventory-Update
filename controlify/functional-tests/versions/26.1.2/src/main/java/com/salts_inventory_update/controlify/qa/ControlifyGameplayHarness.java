@@ -1816,7 +1816,7 @@ public final class ControlifyGameplayHarness {
                 // Catch-up ticks can exhaust the input delay before the first settled render.
                 // A released recipe wheel also retains moving panes until its visual exit ends.
                 && !contextualOverlay().presenting()
-                && owner.layoutSettled(field(mc.gui.screen(), "placements"),
+                && owner.layoutSettled(field(mc.screen, "placements"),
                     QaNativeGuideProbe.layoutWidth, QaNativeGuideProbe.layoutHeight);
         }, () -> { check(name + "-enabled-neutral-native-sample", nativePointerReady()); prepareSource.run(); }, 0);
     }
