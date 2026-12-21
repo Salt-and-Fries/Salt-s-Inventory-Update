@@ -728,7 +728,7 @@ public final class ControlifyGameplayHarness {
             }
             void closeWheel(String name) {
                 add(name,() -> {driver.rightTrigger=0;driver.stick(0,0);driver.rightX=driver.rightY=0;},
-                    () -> !contextualOverlay().active(),() -> {},5);
+                    () -> !contextualOverlay().presenting(),() -> {},5);
             }
             void filter(String name, RecipeFilter expected) {
                 button(name,GamepadInputs.DPAD_UP_BUTTON,() -> {
@@ -802,6 +802,8 @@ public final class ControlifyGameplayHarness {
             check("polish-parts-retains-open-wheel-membership",contextualEntries().isEmpty());
         },4);
         fixture.closeWheel("polish-furnace-refresh-close");
+        nativeCursorNeutralReady("polish-furnace-refresh-target",() ->
+            pointAtControl(furnaceWindow, owner.desktop().contextualBookHint(furnaceWindow).activationBounds()));
         fixture.openWheel("polish-furnace-refresh-reopen");
         add("polish-furnace-new-membership",() -> {},() -> contextualEntries().stream().anyMatch(recipe -> recipe.output().is(Items.IRON_INGOT)),() ->
             check("polish-parts-new-ingredient-visible-after-reopen",contextualEntries().stream().anyMatch(recipe -> recipe.output().is(Items.IRON_INGOT))),4);

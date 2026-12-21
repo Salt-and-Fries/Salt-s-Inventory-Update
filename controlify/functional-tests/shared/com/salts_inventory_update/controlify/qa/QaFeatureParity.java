@@ -19,6 +19,8 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import org.lwjgl.glfw.GLFW;
+import org.lwjgl.system.Platform;
 
 /** The same added-feature assertions run through each legacy target's genuine native driver. */
 public final class QaFeatureParity {
@@ -46,6 +48,29 @@ public final class QaFeatureParity {
         void awardRecipes();
         DesktopWindowHandle openView(QaClientView.Model model);
         boolean creative();
+    }
+
+    private static boolean probingKeyboard;
+
+    // X11 filters MotionNotify at GLFW's last warp position. Queue a distinct
+    // trailing sample so the original event reaches the registered callback.
+    // Never synthesize a callback or alter the production warp receipts.
+    private static void finishMotion(long window, double x, double y) {
+        if (Platform.get() == Platform.LINUX && System.getenv("DISPLAY") != null) {
+            GLFW.glfwSetCursorPos(window, x + 1, y);
+        }
+    }
+
+    public static void afterKeyboardWarp(long window, double x, double y) {
+        if (probingKeyboard && GLFW.glfwGetInputMode(window, GLFW.GLFW_CURSOR) == GLFW.GLFW_CURSOR_NORMAL) {
+            probingKeyboard = false;
+            finishMotion(window, x, y);
+        }
+    }
+
+    public static void moveUnscoped(long window, double x, double y) {
+        GLFW.glfwSetCursorPos(window, x, y);
+        finishMotion(window, x, y);
     }
 
     private final Harness h;
@@ -281,8 +306,11 @@ public final class QaFeatureParity {
         step("api-right-stick-scroll", () -> { pointView(18,104); h.rightStick(0,1); heldAt=System.nanoTime(); },
             () -> System.nanoTime()-heldAt > 250_000_000L,
             () -> { h.neutral(); check("api-right-stick-native-scroll",view.scroll > 1); }, 2);
-        step("api-editor-point", () -> pointView(40,78), () -> true, () -> {}, 4);
-        button("api-editor-A", "SOUTH_BUTTON", () -> check("api-editor-keyboard-open", WorkspaceSearchKeyboard.active()));
+        step("api-editor-point", () -> pointView(40,78), () -> true, () -> probingKeyboard = true, 4);
+        button("api-editor-A", "SOUTH_BUTTON", () -> {
+            probingKeyboard = false;
+            check("api-editor-keyboard-open", WorkspaceSearchKeyboard.active());
+        });
         step("api-keyboard-neutral", h::neutral,
             () -> WorkspaceSearchKeyboard.active() && !Boolean.TRUE.equals(field(h.screen(),"openingAwaitingNeutral")), () -> {
                 check("api-editor-own-text-focus", workspace().textInputActive(viewHandle.instanceId()));

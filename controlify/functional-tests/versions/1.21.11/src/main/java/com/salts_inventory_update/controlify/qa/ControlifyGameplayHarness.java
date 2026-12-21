@@ -1075,7 +1075,7 @@ public final class ControlifyGameplayHarness {
             probeMouseX=mc.mouseHandler.xpos()+17;probeMouseY=mc.mouseHandler.ypos()+13;
             probeMousePending=true;probeMouseForwarded=false;
             // Outside an owned transition: this native callback must retain ordinary mouse priority.
-            org.lwjgl.glfw.GLFW.glfwSetCursorPos(mc.getWindow().handle(),probeMouseX,probeMouseY);
+            QaFeatureParity.moveUnscoped(mc.getWindow().handle(),probeMouseX,probeMouseY);
         },()->probeMouseForwarded,()->{
             probeMousePending=false;
             check("parity-different-native-mouse-motion-forwarded",probeMouseForwarded);

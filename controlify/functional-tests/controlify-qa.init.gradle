@@ -42,13 +42,13 @@ gradle.projectsEvaluated {
         qa.java.srcDir(root.file('controlify/functional-tests/shared'))
         qa.resources.srcDir(root.file('controlify/functional-tests/shared-resources'))
         qa.java.include('**/ControlifyGameplayHarness.java', '**/QaClientView.java', '**/QaRuntime.java', '**/QaWorkspaceOwner.java', '**/QaClientInitializer.java', '**/QaNativePointerFixture.java', '**/NativePointerFixtureMixin.java')
-        if (pin.minecraft in ['1.20.1', '1.21.1', '1.21.11']) qa.java.include('**/QaFeatureParity.java')
+        if (pin.minecraft in ['1.20.1', '1.21.1', '1.21.11']) qa.java.include(
+                '**/QaFeatureParity.java', '**/QaNativeMouseMotionProbeMixin.java', '**/QaKeyboardWarpProbeMixin.java')
         if (pin.minecraft == '1.20.1') {
-            qa.java.include('**/QaScreenTransitionMixin.java', '**/QaKeyboardCloseMixin.java', '**/QaCursorWarpTraceMixin.java', '**/QaInputCursorWarpTraceMixin.java', '**/QaNativeMouseMotionProbeMixin.java')
+            qa.java.include('**/QaScreenTransitionMixin.java', '**/QaKeyboardCloseMixin.java', '**/QaCursorWarpTraceMixin.java', '**/QaInputCursorWarpTraceMixin.java')
             qa.resources.srcDir(root.file('controlify/functional-tests/versions/1.20.1/src/main/resources'))
         }
         if (pin.minecraft in ['1.21.1', '1.21.11']) {
-            qa.java.include('**/QaNativeMouseMotionProbeMixin.java')
             qa.resources.srcDir(root.file(pin.minecraft == '1.21.1' ?
                     'controlify/functional-tests/src/main/resources' :
                     "controlify/functional-tests/versions/${pin.minecraft}/src/main/resources"))
