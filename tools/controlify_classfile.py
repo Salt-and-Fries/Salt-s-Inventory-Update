@@ -1,7 +1,9 @@
 """Small class-file reader for linking controller adapters to their real libraries."""
 from dataclasses import dataclass
 from pathlib import Path
+import os
 import re
+import shutil
 import struct
 import zipfile
 
@@ -170,8 +172,15 @@ class ClassIndex:
                     if name.endswith(".class") and not name.startswith("META-INF/versions/"):
                         self.locations.setdefault(name[:-6], (archive, name))
 
-    def add_java_base(self, jdk):
+    def add_java_base(self, jdk=None):
         """Resolve inherited Object, Enum and other platform members from the compiler JDK."""
+        if jdk is None:
+            jdk = os.environ.get('JAVA_HOME')
+            if not jdk:
+                javac = shutil.which('javac')
+                if not javac:
+                    raise RuntimeError('Set JAVA_HOME or put the compiler JDK on PATH to resolve Java members')
+                jdk = Path(javac).resolve().parents[1]
         archive = zipfile.ZipFile(Path(jdk) / 'jmods/java.base.jmod')
         self.archives.append(archive)
         for name in archive.namelist():

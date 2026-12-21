@@ -238,6 +238,9 @@ def native_symbols(companion, libraries, minecraft=False):
     index = ClassIndex([companion, *libraries])
     count, selectors, obligations = 0, 0, 0
     try:
+        # A reference owned by a game class may resolve on a Java superclass.
+        # Resolve the actual descriptor, including compiler-generated enum switches.
+        index.add_java_base()
         with zipfile.ZipFile(companion) as archive:
             for entry in archive.namelist():
                 if not entry.endswith(".class"):

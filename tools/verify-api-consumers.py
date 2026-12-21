@@ -1,8 +1,6 @@
 """Verify both production companions link against their exact remapped Core, in isolation."""
 from pathlib import Path
 import json
-import os
-import shutil
 from controlify_classfile import ClassIndex
 from project_versions import ROOT, filename
 
@@ -13,7 +11,7 @@ def verify(core, companion):
     index = ClassIndex([companion, core])
     calls = obligations = 0
     try:
-        index.add_java_base(os.environ.get('JAVA_HOME') or Path(shutil.which('javac')).resolve().parents[1])
+        index.add_java_base()
         for owner, (archive, _) in index.locations.items():
             if Path(archive.filename) != companion:
                 continue
