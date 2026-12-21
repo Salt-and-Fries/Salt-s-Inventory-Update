@@ -11,6 +11,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
+import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackWrapper;
 import net.p3pp3rf1y.sophisticatedbackpacks.common.gui.BackpackContainer;
 import net.p3pp3rf1y.sophisticatedbackpacks.common.gui.BackpackContext;
@@ -80,7 +81,8 @@ final class SophisticatedBackpackItemLocks {
     }
 
     private static boolean matchesContentsUuid(ItemStack stack, UUID contentsUuid) {
-        return !stack.isEmpty()
+        // Core also checks unrelated carried stacks. BackpackWrapper requires a backpack item.
+        return !stack.isEmpty() && stack.getItem() instanceof BackpackItem
             && new BackpackWrapper(stack).getContentsUuid().filter(contentsUuid::equals).isPresent();
     }
 }

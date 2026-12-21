@@ -5057,6 +5057,7 @@ public final class ControlifyGameplayHarness {
         return "screen=" + (mc.screen == null ? "gameplay" : mc.screen.getClass().getSimpleName())
                 + ", inputMode=" + Controlify.instance().currentInputMode()
                 + ", workspaceMode=" + (owner == null || owner.model() == null ? "none" : owner.model().mode())
+                + ", windows=" + (owner == null ? "none" : owner.windows().values().stream().map(DesktopWorkspaceWindow::kind).toList())
                 + ", focused=" + (owner == null || owner.model() == null ? "none" : owner.model().focused())
                 + ", selected=" + (owner == null || owner.model() == null ? "none" : owner.model().selected())
                 + ", highlighted=" + (owner == null || owner.model() == null ? "none" : owner.model().highlighted());
@@ -5085,6 +5086,7 @@ public final class ControlifyGameplayHarness {
         report.put("queuedOpacityProbe", WorkspaceOpacityProbe.snapshot());
         report.put("feature26Probe", QaFeatureProbe.snapshot());
         report.put("qaNativeFrameObservations", QaNativeFrames.observations());
+        report.put("qaNativeUseSamples", QaNativeFrames.useSamples());
         report.put("javaRuntime", Map.of("version", System.getProperty("java.runtime.version"),
                 "vendor", System.getProperty("java.vendor"), "home", System.getProperty("java.home"),
                 "vmArguments", java.lang.management.ManagementFactory.getRuntimeMXBean().getInputArguments()));

@@ -1,3 +1,5 @@
 *.pdf binary
 # JAR manifests require a terminating blank line.
 *.mf whitespace=-blank-at-eof
+# The sound manifest records the hashes of the two original notices.
+controlify/versions/26.3/common/**/kenney-*-License.txt binary
