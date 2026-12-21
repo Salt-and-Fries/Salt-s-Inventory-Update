@@ -84,6 +84,7 @@ class TimingTests(unittest.TestCase):
         self.assertIsNone(fallback_seconds("26.2:fabric:controller-handoff"))
         self.assertGreater(fallback_seconds("26.3:fabric:controller-handoff"), 0)
         self.assertGreater(fallback_seconds("26.3:fabric:desktop-lifecycle"), 0)
+        self.assertGreaterEqual(fallback_seconds("26.3:fabric:desktop-load"), 210)
         self.assertIsNone(fallback_seconds("26.3:neoforge:unrecognized"))
 
     def test_narrow_cases_budget_their_documented_parents(self):

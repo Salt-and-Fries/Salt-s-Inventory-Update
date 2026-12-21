@@ -19,8 +19,8 @@ _SECONDS = {
     "curios": 91, "server-core": 51, "server-extension-empty": 55, "server-ae2": 64,
     "server-toms": 49, "server-sophisticated": 57, "server-trinkets": 65,
     "server-curios": 54, "startup": 671,
-    # Hosted source launch, including Gradle setup inside the launcher.
-    "desktop-lifecycle": 387,
+    # GitHub-hosted source launches, including Gradle setup inside the launcher.
+    "desktop-lifecycle": 387, "desktop-load": 566,
 }
 _CONTROLLER_SECONDS = {
     "feature-parity": 115, "all": 385, "playtest-adapters": 118, "public-api": 118,

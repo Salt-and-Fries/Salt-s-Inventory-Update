@@ -1,5 +1,6 @@
 import org.gradle.api.GradleException
 import org.gradle.api.Named
+import org.gradle.api.artifacts.repositories.MavenArtifactRepository
 import org.gradle.api.artifacts.type.ArtifactTypeDefinition
 import org.gradle.api.attributes.Attribute
 import org.gradle.api.attributes.Usage
@@ -376,6 +377,16 @@ val sharedTextureSources = tasks.register<Exec>("verifySharedTextures") {
 }
 
 subprojects {
+    if (System.getenv("GITHUB_ACTIONS") == "true") {
+        // Loader plugins also declare Central in project repositories. A 429
+        // there aborts resolution before Gradle can consult the loader's Maven.
+        repositories.withType<MavenArtifactRepository>().configureEach {
+            if (url.toString().trimEnd('/') == "https://repo.maven.apache.org/maven2") {
+                url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+            }
+        }
+    }
+
     val minecraftVersion = parent?.name
     val compatibilityModule = path.startsWith(":compatibility:")
     val controlifyModule = path.startsWith(":controlify:")
