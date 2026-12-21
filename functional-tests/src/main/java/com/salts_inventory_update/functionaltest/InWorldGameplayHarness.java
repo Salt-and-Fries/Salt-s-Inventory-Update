@@ -62,6 +62,7 @@ public final class InWorldGameplayHarness {
     private static final boolean SPATIAL_REPORT = "true".equalsIgnoreCase(System.getenv("SIU_QA_SPATIAL_REPORT"));
     private static final boolean WINDOW_WALLS_ONLY = "true".equalsIgnoreCase(System.getenv("SIU_QA_WINDOW_WALLS_ONLY"));
     private static final boolean INVENTORY_SORT_ONLY = "true".equalsIgnoreCase(System.getenv("SIU_QA_INVENTORY_SORT_ONLY"));
+    private static final boolean DESKTOP_LOAD = Boolean.parseBoolean(System.getenv("SIU_QA_DESKTOP_LOAD"));
     private static final boolean DESKTOP_LIFECYCLE = Boolean.parseBoolean(System.getenv("SIU_QA_DESKTOP_LIFECYCLE"));
     private static final boolean FULL_CORE = "true".equalsIgnoreCase(System.getenv("SIU_QA_FULL_CORE"));
     private static final String ACCESSORY = Optional.ofNullable(System.getenv("SIU_QA_ACCESSORY")).orElse("");
@@ -106,7 +107,8 @@ public final class InWorldGameplayHarness {
             command("gamerule doDaylightCycle false"); command("time set noon"); command("weather clear");
             return null;
         }), InWorldGameplayHarness::taskDone, () -> check("disposable-fixture-ready", origin != null), 10);
-        if (DESKTOP_LIFECYCLE) new DesktopLifecycle().schedule();
+        if (DESKTOP_LOAD) new DesktopLoad().schedule();
+        else if (DESKTOP_LIFECYCLE) new DesktopLifecycle().schedule();
         else if (!WINDOW_CONTROLS_ONLY && !Boolean.parseBoolean(System.getenv("SIU_QA_INTEGRATION_ONLY"))) {
         addLocalWindows();
         addExpansion();
@@ -120,8 +122,8 @@ public final class InWorldGameplayHarness {
         }
         for(String mount:List.of("horse","donkey","llama","camel"))addMount(mount);
         }
-        if (!DESKTOP_LIFECYCLE && !WINDOW_CONTROLS_ONLY) addIntegrations();
-        if (!DESKTOP_LIFECYCLE && !TOMS_PICKUP_ONLY && !WINDOW_CONTROLS_ONLY) {
+        if (!DESKTOP_LOAD && !DESKTOP_LIFECYCLE && !WINDOW_CONTROLS_ONLY) addIntegrations();
+        if (!DESKTOP_LOAD && !DESKTOP_LIFECYCLE && !TOMS_PICKUP_ONLY && !WINDOW_CONTROLS_ONLY) {
         add("resource-pack-reload", () -> {
             closeWindows(); task=(CompletableFuture<?>)call(mc,"reloadResourcePacks");
         }, () -> taskDone() && overlay()==null,
@@ -693,6 +695,12 @@ public final class InWorldGameplayHarness {
             try{Files.writeString(output.resolve(label+"-frames.json"),new GsonBuilder().setPrettyPrinting().create().toJson(samples));}catch(Exception failure){throw new IllegalStateException(failure);}
             record(label+"-measurement","INFO","frames="+samples.size()+", closing="+closingFrames+", largest corner step="+maxJump+", max NDC/sec="+maxRate+", discontinuities="+discontinuities);
             check(label+"-rendered",samples.size()>5);
+            if (label.endsWith("-close") || label.endsWith("-interrupt-open")) {
+                check(label+"-observed-closing",closingFrames>0);
+                if (label.endsWith("-interrupt-open")) {
+                    check(label+"-observed-opening",!samples.isEmpty() && samples.get(0)[1]!=2);
+                }
+            }
             check(label+"-continuous",discontinuities==0);
             if(label.endsWith("alt-enter")||label.equals("transitions-hold-down")){
                 var point=spatialMapped(mc.getWindow().getScreenWidth()*.05,mc.getWindow().getScreenHeight()*.5);
@@ -723,10 +731,15 @@ public final class InWorldGameplayHarness {
             spatialTransitionCase("transitions-"+presentation+"-reverse-alt",()->{
                 spatialAlt();spatialLater(100,()->{spatialAlt();spatialLater(100,()->{spatialAlt();spatialLater(100,InWorldGameplayHarness::spatialAlt);});});
             });
+            // The upstream renderer stops submitting the surface when closing ends.
+            // Give the software renderer time for at least six real samples, keeping
+            // the interruption about one third of the way through opening.
+            add("transitions-"+presentation+"-extended-close",()->spatialSet("transitionDurationMs",900),()->true,()->{},2);
             spatialTransitionCase("transitions-"+presentation+"-close",InWorldGameplayHarness::closeWindows);
             spatialTransitionCase("transitions-"+presentation+"-interrupt-open",()->{
-                InventoryDesktopScreen.openOrToggleInventory(mc);spatialLater(120,InWorldGameplayHarness::closeWindows);
+                InventoryDesktopScreen.openOrToggleInventory(mc);spatialLater(310,InWorldGameplayHarness::closeWindows);
             });
+            add("transitions-"+presentation+"-restore-duration",()->spatialSet("transitionDurationMs",350),()->true,()->{},2);
             spatialTransitionCase("transitions-"+presentation+"-reopen-during-close",()->{
                 InventoryDesktopScreen.openOrToggleInventory(mc);spatialLater(180,()->{
                     closeWindows();spatialLater(100,()->InventoryDesktopScreen.openOrToggleInventory(mc));
@@ -3153,6 +3166,177 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    /** Exercise the same six physical barrels throughout. Only the initial fixture
+     * can write stock directly. Every exchange and sort uses actual desktop clicks. */
+    private static final class DesktopLoad {
+        private static final int BARRELS = 6;
+        private static final long RUN_NANOS = java.time.Duration.ofSeconds(210).toNanos();
+        private final List<DesktopContainerSession> opened = new ArrayList<>();
+        private final List<DesktopWindowHandle> handles = new ArrayList<>();
+        private final Map<Integer, Long> tokens = new HashMap<>();
+        private final List<Long> frameNs = new ArrayList<>(), averageTickNs = new ArrayList<>();
+        private int cycles, clientTick, serverTick;
+        private long start, discardEpoch, initialHeap, peakHeap;
+
+        private static BlockPos pos(int i) { return origin.offset(i % 3, 0, i / 3); }
+        private static Container barrel(int i) { return (Container)serverLevel().getBlockEntity(pos(i)); }
+        private static int diamonds(int i) { return 3 + i; }
+        private static long heap() {
+            Runtime runtime = Runtime.getRuntime();
+            return runtime.totalMemory() - runtime.freeMemory();
+        }
+
+        void schedule() {
+            if (!SCENARIO.equals("core") || FULL_CORE || WINDOW_CONTROLS_ONLY || DESKTOP_LIFECYCLE
+                || !"26.3".equals(VersionInfo.MINECRAFT_VERSION))
+                throw new IllegalArgumentException("Desktop load requires the standalone 26.3 Core profile");
+            add("desktop-load-seed", () -> {
+                SaltsInventoryConfig.update(c -> {
+                    c.hasSeenInstructionsWindow = true;
+                    c.persistentWindows = false;
+                    c.expandableInventory = false;
+                    c.returnHotbarToInventory = true;
+                });
+                server(() -> {
+                    for (int i = 0; i < BARRELS; i++) {
+                        serverLevel().setBlock(pos(i), net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState(), 3);
+                        Container storage = barrel(i);
+                        storage.setItem(0, new ItemStack(Items.DIAMOND, diamonds(i)));
+                        for (int slot = 1; slot < 27; slot++) storage.setItem(slot, new ItemStack(Items.DIRT, 64));
+                    }
+                    return null;
+                });
+            }, InWorldGameplayHarness::taskDone, () -> {}, 5);
+            for (int i = 0; i < BARRELS; i++) open(i);
+            add("desktop-load-populated", () -> server(() -> auditServer(true)), InWorldGameplayHarness::taskDone, () -> {
+                discardEpoch = DesktopContainerClient.slotMutationDiscardEpoch();
+                auditClient();
+                capture("desktop-load-populated");
+                start = System.nanoTime();
+                clientTick = elapsedTicks;
+                serverTick = mc.getSingleplayerServer().getTickCount();
+                peakHeap = initialHeap = heap();
+                cycle();
+            }, 5);
+        }
+
+        private void open(int i) {
+            add("desktop-load-open-" + i, () -> server(() -> {
+                var level = serverLevel();
+                var provider = call(level.getBlockState(pos(i)), "getMenuProvider", level, pos(i));
+                player().openMenu((net.minecraft.world.MenuProvider)provider);
+                return null;
+            }), () -> taskDone() && sessions().size() == i + 1 && nativeScreen() == screen(), () -> {
+                var session = sessions().get(i);
+                var window = windowSession(session.sessionId());
+                var id = (UUID)field(window, "apiInstanceId");
+                var handle = DesktopClientApi.currentWorkspace().orElseThrow().windows().stream()
+                    .map(DesktopWorkspaceWindow::handle).filter(h -> id.equals(h.instanceId())).findFirst().orElseThrow();
+                if (!handle.moveTo(12 + i % 3 * 205, 20 + i / 3 * 145))
+                    throw new IllegalStateException("Cannot arrange barrel " + i);
+                opened.add(session);
+                handles.add(handle);
+                tokens.put(session.sessionId(), (Long)call(session, "sessionToken"));
+            }, 5);
+        }
+
+        private void click(int i, int slot) {
+            var handle = handles.get(i);
+            if (!handle.focus()) throw new IllegalStateException("Cannot focus barrel " + i);
+            var hit = DesktopClientApi.currentWorkspace().orElseThrow().visibleSlots(handle.instanceId()).stream()
+                .filter(h -> h.menuSlotId() == slot).findFirst().orElseThrow();
+            clickAt(hit.x() + 8, hit.y() + 8);
+        }
+
+        private void cycle() {
+            int i = cycles % BARRELS, other = 1 + (cycles / BARRELS) % 8;
+            String name = "desktop-load-" + cycles;
+            var session = opened.get(i);
+            Slot first = session.menu().getSlot(0), target = session.menu().getSlot(other);
+            add(name + "-pick", () -> click(i, 0),
+                () -> carried() == diamonds(i) && !first.hasItem() && DesktopContainerClient.canDispatchOptimisticMutationNow(),
+                () -> {}, 2);
+            add(name + "-exchange", () -> click(i, other),
+                () -> carried() == 64 && target.getItem().is(Items.DIAMOND) && DesktopContainerClient.canDispatchOptimisticMutationNow(),
+                () -> {}, 2);
+            add(name + "-deposit", () -> click(i, 0),
+                () -> carried() == 0 && first.getItem().is(Items.DIRT) && DesktopContainerClient.canDispatchOptimisticMutationNow(),
+                () -> {}, 2);
+            add(name + "-sort", () -> clickWindowControl(windowSession(session.sessionId()), "SORT_INVENTORY"),
+                () -> first.getItem().is(Items.DIAMOND) && DesktopContainerClient.canDispatchOptimisticMutationNow(),
+                this::auditClient, 2);
+            add(name + "-authoritative", () -> server(() -> auditServer(true)), InWorldGameplayHarness::taskDone, () -> {
+                frameNs.add(((Number)call(mc, "getFrameTimeNs")).longValue());
+                averageTickNs.add((Long)task.join());
+                peakHeap = Math.max(peakHeap, heap());
+                cycles++;
+                long elapsed = System.nanoTime() - start;
+                if (elapsed < RUN_NANOS || cycles % BARRELS != 0) cycle();
+                else close(elapsed);
+            }, 1);
+        }
+
+        private static void verifyStack(int i, int slot, ItemStack stack, String side) {
+            boolean matches = slot == 0 ? stack.is(Items.DIAMOND) && stack.getCount() == diamonds(i)
+                : stack.is(Items.DIRT) && stack.getCount() == 64;
+            if (!matches) throw new IllegalStateException(side + " barrel " + i + " slot " + slot + " held " + stack);
+        }
+
+        private void auditClient() {
+            if (sessions().size() != BARRELS || !sessions().containsAll(opened) || nativeScreen() != screen()
+                || carried() != 0 || DesktopContainerClient.hasPendingSlotMutations()
+                || DesktopContainerClient.slotMutationDiscardEpoch() != discardEpoch)
+                throw new IllegalStateException("Desktop lifetime, cursor or mutation queue changed unexpectedly");
+            for (int i = 0; i < BARRELS; i++) {
+                if (!handles.get(i).isOpen()) throw new IllegalStateException("Lost barrel window " + i);
+                var menu = opened.get(i).menu();
+                for (int slot = 0; slot < 27; slot++) verifyStack(i, slot, menu.getSlot(slot).getItem(), "client");
+            }
+        }
+
+        private long auditServer(boolean open) {
+            Object state = call(ClassFor("com.salts_inventory_update.server.DesktopContainerSessions"), "sessions", player());
+            var live = (Map<?, ?>)field(state, "sessions");
+            if (live.size() != (open ? BARRELS : 0) || !player().inventoryMenu.getCarried().isEmpty()
+                || !player().getInventory().isEmpty()) throw new IllegalStateException("Unexpected server sessions or player stock");
+            if (open) tokens.forEach((id, token) -> {
+                if (!live.containsKey(id) || !token.equals(field(live.get(id), "sessionToken")))
+                    throw new IllegalStateException("Lost original session " + id);
+            });
+            for (int i = 0; i < BARRELS; i++) {
+                var storage = barrel(i);
+                int viewers = ((Number)call(field(storage, "openersCounter"), "getOpenerCount")).intValue();
+                if (viewers != (open ? 1 : 0)) throw new IllegalStateException("Barrel " + i + " viewers=" + viewers);
+                for (int slot = 0; slot < 27; slot++) verifyStack(i, slot, storage.getItem(slot), "server");
+            }
+            return ((Number)call(mc.getSingleplayerServer(), "getAverageTickTimeNanos")).longValue();
+        }
+
+        private void close(long elapsed) {
+            Collections.sort(frameNs);
+            Collections.sort(averageTickNs);
+            int median = cycles / 2, p95 = (cycles * 95 - 1) / 100;
+            record("desktop-load-cost", "INFO", "barrels=" + BARRELS + ",sorts=" + cycles
+                + ",elapsedMs=" + elapsed / 1_000_000 + ",clientTicks=" + (elapsedTicks - clientTick)
+                + ",serverTicks=" + (mc.getSingleplayerServer().getTickCount() - serverTick)
+                + ",frameNsPerSortSampleMedian=" + frameNs.get(median) + ",frameNsPerSortSampleP95=" + frameNs.get(p95)
+                + ",serverAverageTickNsSampleMedian=" + averageTickNs.get(median)
+                + ",serverAverageTickNsSampleP95=" + averageTickNs.get(p95)
+                + ",initialHeapBytes=" + initialHeap + ",peakSampleHeapBytes=" + peakHeap + ",endHeapBytes=" + heap());
+            capture("desktop-load-final-sort");
+            add("desktop-load-close", InWorldGameplayHarness::closeWindows,
+                () -> sessions().isEmpty() && nativeScreen() == null && !DesktopContainerClient.hasPendingSlotMutations(),
+                () -> {}, 100);
+            add("desktop-load-verified", () -> server(() -> auditServer(false)),
+                () -> taskDone() && PENDING_CAPTURES.get() == 0, () -> {
+                    check("desktop-load-all-disposed", handles.stream().noneMatch(DesktopWindowHandle::isOpen)
+                        && sessions().isEmpty() && nativeScreen() == null && carried() == 0
+                        && mc.player.inventoryMenu.getCarried().isEmpty() && !DesktopContainerClient.hasPendingSlotMutations());
+                    record("desktop-load-idle", "INFO", "idleTicks=100,postCloseHeapBytes=" + heap());
+                }, 2);
+        }
+    }
+
     private static void addLocalWindows() {
         add("inventory-ui", () -> InventoryDesktopScreen.openOrToggleInventory(mc), () -> screen()!=null,
             () -> { check("inventory-window-present", windowKind("INVENTORY")!=null); capture("inventory"); }, 10);
@@ -3906,7 +4090,7 @@ public final class InWorldGameplayHarness {
             record(active==null?"suite":active.name(),"FAIL",e.toString());
             try{capture("failure-"+(active==null?"suite":active.name()));}catch(Throwable ignored){}
             active=null;
-            if(DESKTOP_LIFECYCLE || mc.player==null || requiredHandshakeFailed || SCENARIO.equals("ae2-atlas")){finish();}
+            if(DESKTOP_LOAD || DESKTOP_LIFECYCLE || mc.player==null || requiredHandshakeFailed || SCENARIO.equals("ae2-atlas")){finish();}
         }
     }
     private static void createWorld() {
@@ -4103,6 +4287,7 @@ public final class InWorldGameplayHarness {
         report.put("coreCodeSource",SaltsInventoryUpdate.class.getProtectionDomain().getCodeSource().getLocation().toString());
         report.put("runDirectory",Path.of("").toAbsolutePath().toString());
         report.put("completeCoreFeatureSuite", FULL_CORE);
+        if (DESKTOP_LOAD) report.put("scope", "desktop-load");
         if (DESKTOP_LIFECYCLE) report.put("scope", "desktop-lifecycle");
         if(!ACCESSORY.isEmpty())report.put("nativeAccessoryFixture",ACCESSORY);
         if ("true".equalsIgnoreCase(System.getenv("SIU_QA_CHEST_CLOSE_ONLY"))) report.put("scope", "chest-close-issue-15");

@@ -147,6 +147,7 @@ def check_feature(row, run_id):
         "native-view": "native-view-and-top-tab",
         "native-player": "native-player-inventory-periodic-sync",
         "desktop-lifecycle": "desktop-lifecycle",
+        "desktop-load": "desktop-load",
     }[row["name"]]
     if report.get("scope") != scope or report.get("completeCoreFeatureSuite") is not False:
         raise RuntimeError(f"Wrong scope for {row['name']}")

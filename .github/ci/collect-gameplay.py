@@ -10,6 +10,7 @@ for root in ('build/focused-qa', 'build/gameplay-qa', 'build/controlify-qa',
         if path.is_symlink() or not path.is_file():
             continue
         report = path.name in ('results.json', 'server-results.json', 'cpu-lifecycle.json', 'verified.json')
+        report |= path.match('transitions-*-frames.json')
         log = path.suffix == '.log' and (path.parent.parent.name == 'focused-qa'
                                         or path.name in ('launch.log', 'supervisor.log', 'verification.log'))
         if not report and not log:

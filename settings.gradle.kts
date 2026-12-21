@@ -4,30 +4,20 @@ pluginManagement {
         // The Plugin Portal redirects these plugin dependencies to Maven Central.
         // Use its mirror for GitHub runners subject to shared-IP throttling.
         if (System.getenv("GITHUB_ACTIONS") == "true") {
-            // Ask the loaders for their plugins before a Portal redirect can hit
-            // a throttled Central endpoint for coordinates it does not host.
             maven {
                 url = uri("https://maven.fabricmc.net/")
-                content { includeGroup("net.fabricmc") }
+                content { includeGroupAndSubgroups("net.fabricmc") }
             }
             maven {
                 url = uri("https://maven.minecraftforge.net/")
-                content { includeGroup("net.minecraftforge.gradle") }
+                content { includeGroupAndSubgroups("net.minecraftforge") }
             }
             maven {
-                url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
-                content {
-                    includeGroup("com.google.code.gson")
-                    includeGroup("org.ow2.asm")
-                    includeGroup("org.ow2")
-                    includeGroup("org.jetbrains.kotlin")
-                    includeGroup("org.jetbrains.kotlinx")
-                    includeGroup("org.apache.logging.log4j")
-                    includeGroup("org.apache.logging")
-                    includeGroup("org.apache")
-                    includeGroup("org.jetbrains")
-                }
+                url = uri("https://maven.neoforged.net/releases")
+                content { includeGroupAndSubgroups("net.neoforged") }
             }
+            // Include transitive metadata (parent POMs and BOMs) as well.
+            maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
         }
         gradlePluginPortal()
         mavenCentral()

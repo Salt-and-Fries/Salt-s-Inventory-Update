@@ -62,12 +62,12 @@ class SelectionTests(unittest.TestCase):
             self.assertEqual("SIU_QA_NATIVE_VIEW_PLAYER_ONLY" in row["env"], feature == "native-player")
 
     def test_lifecycle_and_device_profiles_are_isolated(self):
-        lifecycle = self.cases["26.3:fabric:desktop-lifecycle"]
-        source = focused.from_source(lifecycle)
-        self.assertEqual(source["env"], {"SIU_QA_DESKTOP_LIFECYCLE": "true"})
-        self.assertNotIn("-CompleteCore", source["args"])
-        self.assertEqual(source["check"], "desktop-lifecycle-verified")
-        self.assertNotIn("26.2:fabric:desktop-lifecycle", self.cases)
+        for scenario, flag in (("desktop-lifecycle", "DESKTOP_LIFECYCLE"), ("desktop-load", "DESKTOP_LOAD")):
+            source = focused.from_source(self.cases[f"26.3:fabric:{scenario}"])
+            self.assertEqual(source["env"], {f"SIU_QA_{flag}": "true"})
+            self.assertNotIn("-CompleteCore", source["args"])
+            self.assertEqual(source["check"], f"{scenario}-verified")
+            self.assertNotIn(f"26.2:fabric:{scenario}", self.cases)
         self.assertNotIn("26.2:fabric:controller-handoff", self.cases)
         handoff = self.cases["26.3:fabric:controller-handoff"]
         self.assertIn("handoff", handoff["args"])

@@ -27,10 +27,12 @@ def catalog():
             key = f"{mc}:{loader}:core"
             cases[key] = dict(row, key=key, name="core", args=args)
             if (mc, loader) == ("26.3", "fabric"):
-                key = f"{mc}:{loader}:desktop-lifecycle"
-                cases[key] = dict(row, key=key, name="desktop-lifecycle", args=args,
-                                  env={"SIU_QA_DESKTOP_LIFECYCLE": "true"},
-                                  check="desktop-lifecycle-verified", source_only=True)
+                for scenario in ("desktop-lifecycle", "desktop-load"):
+                    key = f"{mc}:{loader}:{scenario}"
+                    flag = scenario.upper().replace("-", "_")
+                    cases[key] = dict(row, key=key, name=scenario, args=args,
+                                      env={f"SIU_QA_{flag}": "true"},
+                                      check=f"{scenario}-verified", source_only=True)
             for feature, flag, check in (
                 ("inventory-sort", "INVENTORY_SORT_ONLY", "inner-sort-chest-total"),
                 ("window-walls", "WINDOW_WALLS_ONLY", "walls-cleanup"),
