@@ -1,4 +1,7 @@
 package com.salts_inventory_update.compat.techreborn;
+
+import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
+import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.*;
@@ -10,7 +13,6 @@ import java.util.*;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
@@ -21,7 +23,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 /** Original typed codecs/receivers, confined to the authenticated native menu. */
 public final class TechRebornWindows {
     public static final Identifier UPDATE=Identifier.fromNamespaceAndPath("salts_inventory_compat","techreborn/update");
-    private static final Set<String> BOUND=new HashSet<>();
+    private static final RegistrationSet<String> BOUND = new RegistrationSet<>();
     private static final Map<Identifier,Object> RECEIVERS=new HashMap<>();
     private static final Map<AbstractContainerMenu,DesktopServerSessionContext<AbstractContainerMenu,Void>> OWNERS=new IdentityHashMap<>();
     private static final Map<AbstractContainerMenu,ContainerListener> LISTENERS=new IdentityHashMap<>();
@@ -90,7 +92,7 @@ public final class TechRebornWindows {
     }
     @SuppressWarnings({"unchecked","rawtypes"}) public static boolean sendUpdate(CustomPacketPayload payload,ServerPlayer player){
         var owner=OWNERS.get(SYNC.get());if(owner==null||owner.player()!=player||!payload.getClass().getSimpleName().equals("ScreenHandlerUpdatePayload"))return false;
-        var buffer=new RegistryFriendlyByteBuf(Unpooled.buffer(),player.registryAccess());
+        var buffer=DesktopPayloadCodecs.wrap(Unpooled.buffer(),player.registryAccess());
         try{((StreamCodec)RebornAccess.staticField(payload.getClass(),"PACKET_CODEC")).encode(buffer,payload);byte[] bytes=new byte[buffer.readableBytes()];buffer.readBytes(bytes);DesktopSessions.sendSessionPayload(player,owner.sessionId(),UPDATE,bytes);}finally{buffer.release();}
         return true;
     }

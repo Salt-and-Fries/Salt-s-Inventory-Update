@@ -20,6 +20,7 @@ import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkEvent;
 import net.p3pp3rf1y.sophisticatedcore.network.PacketHandler;
 
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.compat.CompatibilityLog;
 import com.salts_inventory_update.api.client.desktop.DesktopInputContext;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
@@ -29,7 +30,7 @@ import com.salts_inventory_update.api.server.desktop.DesktopSessions;
 
 /** Bridges Sophisticated's Forge-1.20 SimpleChannel messages through an authenticated Salt session. */
 public final class SophisticatedLegacyMessageBridge {
-    public static final ResourceLocation CHANNEL = new ResourceLocation("salts_inventory_update", "sophisticated_legacy_message");
+    public static final ResourceLocation CHANNEL = ResourceIds.of("salts_inventory_update", "sophisticated_legacy_message");
     private static final int MAX_HANDLER_NAME = 160;
     private static final ThreadLocal<DesktopServerPayloadContext<AbstractContainerMenu>> SERVER_CONTEXT = new ThreadLocal<>();
     private static final ThreadLocal<Boolean> HANDLING = new ThreadLocal<>();

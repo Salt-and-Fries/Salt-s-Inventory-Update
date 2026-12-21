@@ -2,6 +2,7 @@ package com.salts_inventory_update.compat.aether;
 
 import java.nio.ByteBuffer;
 import java.util.*;
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.client.input.MouseButtonEvent;
 import net.minecraft.client.Minecraft;
@@ -15,10 +16,10 @@ public final class AetherEquipmentClient {
     private static final Set<UUID> WANTED=new HashSet<>();
     private static final Map<UUID,DesktopWindowHandle> OWNERS=new HashMap<>();
     private static final Map<UUID,Binding> BINDINGS=new HashMap<>();
-    private static final ResourceLocation CLOUD=new ResourceLocation("aether","textures/gui/inventory/button/accessories_button.png");
-    private static final ResourceLocation BODY=new ResourceLocation("aether","textures/gui/inventory/accessories.png");
-    private static final ResourceLocation SKINS=new ResourceLocation("aether","textures/gui/perks/skins/skins_button.png");
-    private static final ResourceLocation CUSTOM=new ResourceLocation("aether","textures/gui/perks/customization/customization_button.png");
+    private static final ResourceLocation CLOUD=ResourceIds.of("aether","textures/gui/inventory/button/accessories_button.png");
+    private static final ResourceLocation BODY=ResourceIds.of("aether","textures/gui/inventory/accessories.png");
+    private static final ResourceLocation SKINS=ResourceIds.of("aether","textures/gui/perks/skins/skins_button.png");
+    private static final ResourceLocation CUSTOM=ResourceIds.of("aether","textures/gui/perks/customization/customization_button.png");
     private static final class Binding {
         final DesktopEmbeddedSession<AetherEquipmentMenu> session;final AetherEquipmentMenu menu;byte[] render=new byte[0];
         Binding(DesktopEmbeddedSession<AetherEquipmentMenu> s){session=s;menu=s.menu();}
@@ -108,8 +109,8 @@ public final class AetherEquipmentClient {
             var cell=b.menu.cells.get(i);if(!cell.toggle())continue;int tx=x+88+cell.x(),ty=y+5+cell.y();boolean shown=b.render.length<=i||b.render[i]==1;
             if(AetherAccess.fabric()){
                 String sprite=!shown?"button_disabled":inside(c.mouseX(),c.mouseY(),tx,ty,5,5)?"button_highlighted":"button";
-                AetherAccess.call(AetherAccess.type("io.wispforest.accessories.client.GuiGraphicsUtils"),"blitSpriteBatched",c.nativeGraphics(),new ResourceLocation("accessories","widget/"+sprite),tx,ty,5,5);
-            }else c.texture(new ResourceLocation("curios","textures/gui/inventory.png"),tx,ty,shown?75:83,0,8,8,8,8,256,256);
+                AetherAccess.call(AetherAccess.type("io.wispforest.accessories.client.GuiGraphicsUtils"),"blitSpriteBatched",c.nativeGraphics(),ResourceIds.of("accessories","widget/"+sprite),tx,ty,5,5);
+            }else c.texture(ResourceIds.of("curios","textures/gui/inventory.png"),tx,ty,shown?75:83,0,8,8,8,8,256,256);
         }
     }
     private static int toggleAt(DesktopWindowContext<?,?> c,double x,double y){
@@ -117,10 +118,6 @@ public final class AetherEquipmentClient {
         for(int i=0;i<b.menu.cells.size();i++){var cell=b.menu.cells.get(i);if(cell.toggle()&&inside(x,y,c.contentX()+88+cell.x(),c.contentY()+5+cell.y(),AetherAccess.fabric()?5:8,AetherAccess.fabric()?5:8))return i;}return -1;
     }
     private static boolean inside(double x,double y,int bx,int by,int w,int h){return x>=bx&&x<bx+w&&y>=by&&y<by+h;}
-    private static boolean customization(){
-        Object user=AetherAccess.call(AetherAccess.type("com.aetherteam.nitrogen.api.users.UserData$Client"),"getClientUser");if(user==null)return false;var perk=AetherAccess.type("com.aetherteam.aether.perk.PerkUtil");
-        return ((java.util.function.Predicate<Object>)AetherAccess.call(perk,"hasDeveloperGlow")).test(user)||((java.util.function.Predicate<Object>)AetherAccess.call(perk,"hasHalo")).test(user);
-    }
     private static final class Cloud implements DesktopBuiltinAttachment {
         @Override public boolean replacesContent(DesktopWindowContext<AbstractContainerMenu,Void> c){return active(c.windowHandle().instanceId());}
         @Override public void renderContent(DesktopRenderContext<AbstractContainerMenu,Void> c){renderCharacter(c);}
@@ -145,12 +142,18 @@ public final class AetherEquipmentClient {
         private boolean cloud(DesktopWindowContext<?,?> c,double x,double y){return inside(x,y,x(c),y(c),12,8);}
         private int iconX(DesktopWindowContext<?,?> c,boolean custom){return c.windowX()>=22?c.windowX()-22:c.windowX()+(custom?24:2);}
         private int iconY(DesktopWindowContext<?,?> c,boolean custom){return c.windowX()>=22?c.contentY()+(custom?24:2):c.windowY()-22;}
-        private boolean perk(DesktopWindowContext<?,?> c,double x,double y,boolean custom){return active(c.windowHandle().instanceId())&&(!custom||customization())&&inside(x,y,iconX(c,custom),iconY(c,custom),20,20);}
+        private boolean perk(DesktopWindowContext<?,?> c,double x,double y,boolean custom){
+            return active(c.windowHandle().instanceId()) && inside(x,y,iconX(c,custom),iconY(c,custom),20,20)
+                && (!custom || AetherAccess.Perks.customization());
+        }
         @Override public void render(DesktopRenderContext<AbstractContainerMenu,Void> c){
             c.texture(CLOUD,x(c),y(c),0,cloud(c,c.mouseX(),c.mouseY())?8:0,12,8,12,8,12,16);
             if(active(c.windowHandle().instanceId())){
                 c.texture(SKINS,iconX(c,false),iconY(c,false),0,perk(c,c.mouseX(),c.mouseY(),false)?20:0,20,20,20,20,20,40);
-                if(customization())c.texture(CUSTOM,iconX(c,true),iconY(c,true),0,perk(c,c.mouseX(),c.mouseY(),true)?20:0,20,20,20,20,20,40);
+                if (AetherAccess.Perks.customization()) {
+                    int left = iconX(c,true), top = iconY(c,true);
+                    c.texture(CUSTOM,left,top,0,inside(c.mouseX(),c.mouseY(),left,top,20,20)?20:0,20,20,20,20,20,40);
+                }
             }
         }
         @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu,Void> c,MouseButtonEvent e,boolean twice){
@@ -173,7 +176,7 @@ public final class AetherEquipmentClient {
                 for(var cell:binding.menu.cells)if(cell.toggle())r.add(DesktopWindowRegion.interactive(
                     c.contentX()+88+cell.x()-c.windowX(),c.contentY()+5+cell.y()-c.windowY(),5,5).withRole(DesktopHitRole.CONTROL));
                 r.add(DesktopWindowRegion.visualAndInteractive(iconX(c,false)-c.windowX(),iconY(c,false)-c.windowY(),20,20).withRole(DesktopHitRole.CONTROL));
-                if(customization())r.add(DesktopWindowRegion.visualAndInteractive(iconX(c,true)-c.windowX(),iconY(c,true)-c.windowY(),20,20).withRole(DesktopHitRole.CONTROL));
+                if(AetherAccess.Perks.customization())r.add(DesktopWindowRegion.visualAndInteractive(iconX(c,true)-c.windowX(),iconY(c,true)-c.windowY(),20,20).withRole(DesktopHitRole.CONTROL));
             }return List.copyOf(r);
         }
     }

@@ -1,0 +1,230 @@
+import contextlib
+from copy import deepcopy
+import io
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import focused
+from selection import changed_paths, catalog, select
+
+
+class SelectionTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.cases = catalog()
+
+    def test_git_includes_staged_deleted_untracked_and_both_sides_of_rename(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            def git(*args):
+                subprocess.run(["git", *args], cwd=root, check=True, capture_output=True)
+            git("init")
+            for name in ("one.java", "old.java", "remove.java"):
+                (root / name).write_text(name)
+            git("add", ".")
+            git("-c", "user.name=Fixture", "-c", "user.email=qa@example.org", "commit", "-m", "fixture")
+            git("mv", "old.java", "new name.java")
+            (root / "remove.java").unlink()
+            (root / "one.java").write_text("modified")
+            (root / "untracked.java").touch()
+            self.assertEqual(changed_paths("HEAD", root),
+                             ["new name.java", "old.java", "one.java", "remove.java", "untracked.java"])
+
+    def test_source_run_skips_assembly_and_keeps_the_pinned_fixture(self):
+        row = focused.from_source(self.cases["1.20.1:fabric:toms"])
+        self.assertFalse(focused.gradle_tasks([row]))
+        self.assertFalse(focused.subjects(row))
+        self.assertIn("-UpstreamSnapshot", row["args"])
+        self.assertIn("-IntegrationOnly", row["args"])
+        self.assertNotIn("-CompleteCore", row["args"])
+        self.assertIn("Run-GameplayQa.ps1", row["script"])
+        with self.assertRaises(ValueError):
+            focused.from_source(self.cases["26.3:neoforge:controller-mods"])
+
+    def test_complete_core_source_scope_survives_switch(self):
+        row = focused.from_source(self.cases["1.20.1:forge:complete-core"])
+        self.assertEqual(row["env"]["SIU_QA_FULL_CORE"], "true")
+        self.assertNotIn("-CompleteCore", row["args"])
+
+    def test_no_nested_full_runs_or_invalid_pairs(self):
+        for key, row in self.cases.items():
+            self.assertNotIn("Run-FunctionalMatrix", row["script"])
+            self.assertTrue((focused.ROOT / row["script"]).is_file())
+            self.assertEqual(key, f"{row['minecraft']}:{row['loader']}:{row['name']}")
+            self.assertIn("{runid}", row["args"])
+            if row["phase"] == "controller":
+                self.assertIn("-SelectedTargets", row["args"])
+                self.assertNotIn("all", row["args"])
+        self.assertNotIn("1.20.1:neoforge:core", self.cases)
+        self.assertNotIn("26.3:fabric:ae2-drive", self.cases)
+
+    def test_platform_keybinding_distinct_from_public_api(self):
+        path = ("versions/fabric-platform-legacy/src/main/java/com/salts_inventory_update/"
+                "platform/fabric/api/client/keybinding/v1/KeyBindingHelper.java")
+        rows, review = select([path], self.cases)
+        self.assertEqual(list(rows), ["1.20.1:fabric:keybinds"])
+        self.assertFalse(review)
+        self.assertFalse(select([path.replace("legacy", "modern")], self.cases, ["1.20.1:fabric"])[0])
+
+    def test_modern_sources_exclude_both_legacy_loaders(self):
+        path = "versions/modern-shared/src/main/java/com/salts_inventory_update/api/desktop/DesktopPayloadCodecs.java"
+        legacy = ["1.20.1:fabric", "1.20.1:forge"]
+        rows, review = select([path], self.cases, legacy)
+        self.assertFalse(rows)
+        self.assertEqual(review, [(path, "outside selected targets")])
+        rows, review = select([path], self.cases, legacy + ["26.3:neoforge"])
+        self.assertTrue(rows)
+        self.assertTrue(all(key.startswith("26.3:neoforge:") for key in rows))
+        self.assertFalse(review)
+
+    def test_shared_locks_and_guide_follow_their_affected_profiles(self):
+        base = "versions/native-shared/src/main/java/com/salts_inventory_update/"
+        rows, review = select([base + "internal/desktop/DesktopItemSourceLocks.java",
+                               base + "client/InstructionsPage.java"], self.cases, ["26.3:neoforge"])
+        self.assertFalse(review)
+        self.assertEqual(set(rows), {"26.3:neoforge:" + name for name in
+                                    ("sophisticated", "server-core", "window-controls", "keybinds")})
+
+    def test_shared_java_allows_native_target(self):
+        path = "versions/26.1.2/fabric/src/main/java/com/test/server/DesktopContainerSessions.java"
+        rows, review = select([path], self.cases, ["26.1.2:neoforge"])
+        self.assertFalse(review)
+        self.assertEqual(set(rows), {"26.1.2:neoforge:" + n for n in ("complete-core", "server-core", "sophisticated")})
+
+    def test_sort_only_and_overlapping_coverage(self):
+        folder = "versions/26.3/fabric/src/main/java/com/test/"
+        paths = [folder + name + ".java" for name in ("DesktopSortSlots", "DesktopSlotGestures", "InventoryDesktopScreen")]
+        selected, _ = select(paths[:1], self.cases)
+        self.assertEqual(list(selected), ["26.3:fabric:inventory-sort"])
+        selected, review = select(paths, self.cases)
+        self.assertFalse(review)
+        self.assertEqual(list(selected), ["26.3:fabric:complete-core"])
+        self.assertCountEqual(selected["26.3:fabric:complete-core"], paths)
+
+    def test_optional_port_boundaries(self):
+        bootstrap = "compatibility/sophisticated-fabric/src/main/java/SophisticatedFabricBootstrap.java"
+        selected, review = select([bootstrap, "compatibility/versions/1.20.1/fabric/src/main/java/TomsTradingWindows.java",
+                                   "compatibility/versions/1.20.1/fabric/src/main/java/TomsStoragePayloads.java"], self.cases)
+        self.assertEqual(set(selected), {"1.21.1:fabric:sophisticated", "1.20.1:fabric:toms"})
+        self.assertEqual(len(review), 1)
+        self.assertIn("TomsTrading", review[0][0])
+        self.assertFalse(select([bootstrap], self.cases, ["26.3:neoforge"])[0])
+
+    def test_ae2_drive_menu_uses_registry_id_and_scale_enables_report(self):
+        drive = self.cases["26.3:neoforge:ae2-drive"]
+        self.assertEqual(drive["env"], {"SIU_AE2_ATLAS_FOCUS": "drive"})
+        self.assertNotIn("-CpuLifecycle", drive["args"])
+        self.assertIn("-VisualReport", self.cases["26.3:neoforge:spatial-scale"]["args"])
+        result, _ = select(["functional-tests/ae2/26.3/neoforge/src/main/java/DesktopAtlasQa.java"], self.cases)
+        self.assertEqual(list(result), ["26.3:neoforge:ae2-atlas"])
+
+    def test_test_and_docs_only_edits_do_not_launch(self):
+        self.assertEqual(select(["README.md", "qa/timing.py", "versions/common/src/test/java/SortTest.java"],
+                                self.cases), ({}, []))
+
+    def test_unclassified_change_cannot_silently_launch_a_partial_plan(self):
+        args = ["focused.py", "--path", "versions/common/InventorySort.java", "--path", "unknown.java", "--run"]
+        with patch.object(sys, "argv", args), patch.object(focused, "run") as run, contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(focused.main(), 2)
+            run.assert_not_called()
+
+    def test_plan_and_budget_do_not_start_game(self):
+        args = ["focused.py", "--case", "26.3:fabric:complete-core"]
+        with patch.object(sys, "argv", args), patch.object(focused, "run") as run, \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(focused.main(), 0)
+            args.extend(["--run", "--max-minutes", "1"])
+            with self.assertRaises(SystemExit):
+                focused.main()
+            run.assert_not_called()
+
+
+class EvidenceTests(unittest.TestCase):
+    def setUp(self):
+        self.row = catalog()["1.20.1:fabric:toms"]
+        self.artifacts = {"dist/core/example.jar": "digest"}
+        self.prior = dict(self.row, status="PASS", artifacts=self.artifacts,
+                          attempts=[dict(command=focused.command(self.row, "fixture"),
+                                         run_id="fixture", qa_inputs={"file": "hash"})])
+
+    def test_matching_pass_requires_provenance_check(self):
+        with patch.object(focused.provenance, "sources", return_value={"file": "hash"}), \
+                patch.object(focused.provenance, "verify_attempt", return_value=True) as verify:
+            self.assertTrue(focused.verify_previous(self.row, self.prior, self.artifacts))
+            verify.assert_called_once()
+
+    def test_rejects_stale_inputs_and_scope_even_on_pass(self):
+        with patch.object(focused.provenance, "sources", return_value={"file": "hash"}), \
+                patch.object(focused.provenance, "verify_attempt") as verify:
+            for key, change in (("status", "FAIL"), ("args", []), ("artifacts", {}), ("attempts", [])):
+                self.assertFalse(focused.verify_previous(self.row, dict(self.prior, **{key: change}), self.artifacts))
+            for key in ("command", "qa_inputs"):
+                other = deepcopy(self.prior)
+                other["attempts"][0][key] = {}
+                self.assertFalse(focused.verify_previous(self.row, other, self.artifacts))
+            verify.assert_not_called()
+
+    def test_wrong_atlas_target_or_count_rejected(self):
+        row = catalog()["26.3:neoforge:ae2-drive"]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(focused, "ROOT", Path(tmp)):
+            path = Path(tmp) / "build/gameplay-qa/packaged-native/26.3-neoforge-fixture/atlas/manifest.csv"
+            path.parent.mkdir(parents=True)
+            (path.parents[1] / "results.json").write_text(json.dumps(dict(
+                results=[dict(name="ae2-atlas-focused-container", status="PASS")], runDirectory=tmp)))
+            for _, jar in focused.artifact_paths(row):
+                jar.parent.mkdir(parents=True)
+                jar.write_bytes(b"same")
+                copied = Path(tmp) / "mods" / jar.name
+                copied.parent.mkdir(exist_ok=True)
+                copied.write_bytes(b"same")
+            for menus in ("ae2:craftingcpu", "ae2:drive\nae2:drive", ""):
+                path.write_text("menu\n" + menus)
+                with self.assertRaises(RuntimeError):
+                    focused.check_feature(row, "fixture")
+            path.write_text("menu\nae2:drive")
+            focused.check_feature(row, "fixture")
+            copied.write_bytes(b"different")
+            with self.assertRaises(AssertionError):
+                focused.check_feature(row, "fixture")
+
+    def test_stale_and_ambiguous_dist_fail(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(focused, "ROOT", Path(tmp)):
+            built, package = next(focused.artifact_paths(self.row))
+            built.parent.mkdir(parents=True)
+            package.parent.mkdir(parents=True)
+            built.write_bytes(b"new")
+            package.write_bytes(b"old")
+            with self.assertRaisesRegex(ValueError, "stale"):
+                focused.subjects(self.row)
+            package.write_bytes(b"new")
+            (package.parent / "extra-1.20.1-Fabric-older.jar").touch()
+            with self.assertRaisesRegex(ValueError, "Ambiguous"):
+                focused.subjects(self.row)
+
+    def test_wrong_scope_or_missing_inner_marker_fails(self):
+        row = catalog()["26.3:fabric:inventory-sort"]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(focused, "artifact_paths", return_value=[]), \
+                patch.object(focused.provenance, "ordinary_report",
+                                                              return_value=(Path(tmp), "core")):
+            report = Path(tmp) / "results.json"
+            data = dict(results=[], scope="in-place-inventory-sorting", completeCoreFeatureSuite=False)
+            report.write_text(json.dumps(data))
+            with self.assertRaises(RuntimeError):
+                focused.check_feature(row, "example")
+            data["results"].append(dict(name=row["check"], status="PASS"))
+            report.write_text(json.dumps(data))
+            focused.check_feature(row, "example")
+            data["completeCoreFeatureSuite"] = True
+            report.write_text(json.dumps(data))
+            with self.assertRaises(RuntimeError):
+                focused.check_feature(row, "example")
+
+
+if __name__ == "__main__":
+    unittest.main()

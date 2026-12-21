@@ -2,7 +2,7 @@ package com.salts_inventory_update.api.client.desktop;
 
 import com.salts_inventory_update.api.integration.DesktopDiagnostics;
 import com.salts_inventory_update.integration.DesktopRegistrationScope;
-import java.util.ArrayList;
+import com.salts_inventory_update.api.integration.DesktopSubscription;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -11,6 +11,14 @@ import java.util.Objects;
 /** Public client HUD interoperability. Core retains all slot identities, menus and item actions. */
 public final class DesktopHudApi {
     private static final Map<String, Registration> PROVIDERS = new LinkedHashMap<>();
+    private static volatile Registration[] ordered = new Registration[0];
+
+    private static void publishProviders() {
+        ordered = PROVIDERS.values().stream()
+            .sorted(Comparator.comparingInt((Registration r) -> r.priority).thenComparing(r -> r.owner))
+            .toArray(Registration[]::new);
+    }
+
     private DesktopHudApi() { }
 
     /**
@@ -18,7 +26,7 @@ public final class DesktopHudApi {
      * Owners are unique namespaced IDs. Close the returned registration to remove only this provider.
      * Failed integration initialization rolls registration back through the normal integration scope.
      */
-    public static synchronized RegistrationHandle register(String owner, int priority, DesktopHudLayoutProvider provider) {
+    public static synchronized DesktopSubscription register(String owner, int priority, DesktopHudLayoutProvider provider) {
         Objects.requireNonNull(owner, "owner");
         Objects.requireNonNull(provider, "provider");
         if (!owner.matches("[a-z0-9_.-]+:[a-z0-9_./-]+")) throw new IllegalArgumentException("HUD owner must be namespaced");
@@ -26,7 +34,12 @@ public final class DesktopHudApi {
         if (PROVIDERS.putIfAbsent(owner, registration) != null) {
             throw DesktopRegistrationScope.conflict("HUD provider already registered for " + owner);
         }
-        RegistrationHandle handle = () -> { synchronized (DesktopHudApi.class) { PROVIDERS.remove(owner, registration); } };
+        publishProviders();
+        DesktopSubscription handle = () -> {
+            synchronized (DesktopHudApi.class) {
+                if (PROVIDERS.remove(owner, registration)) publishProviders();
+            }
+        };
         DesktopRegistrationScope.onRollback(handle::close);
         return handle;
     }
@@ -39,9 +52,6 @@ public final class DesktopHudApi {
     public static DesktopHudLayout resolve(DesktopHudContext context, DesktopHudLayout base) {
         Objects.requireNonNull(context, "context");
         Objects.requireNonNull(base, "base");
-        ArrayList<Registration> ordered;
-        synchronized (DesktopHudApi.class) { ordered = new ArrayList<>(PROVIDERS.values()); }
-        ordered.sort(Comparator.comparingInt((Registration r) -> r.priority).thenComparing(r -> r.owner));
         DesktopHudLayout current = base;
         for (Registration registration : ordered) {
             try {
@@ -56,11 +66,6 @@ public final class DesktopHudApi {
             }
         }
         return current;
-    }
-
-    @FunctionalInterface
-    public interface RegistrationHandle extends AutoCloseable {
-        @Override void close();
     }
 
     private static final class Registration {

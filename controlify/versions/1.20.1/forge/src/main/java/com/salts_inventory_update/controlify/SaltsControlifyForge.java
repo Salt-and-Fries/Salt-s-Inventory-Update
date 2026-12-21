@@ -9,12 +9,12 @@ import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 /** Native Forge entry point, using the published Controlify: Forgified API. */
 @Mod("salts_inventory_controlify")
 public final class SaltsControlifyForge {
-    public SaltsControlifyForge() {
-        if (FMLEnvironment.dist == Dist.CLIENT) Client.install();
+    public SaltsControlifyForge(FMLJavaModLoadingContext context) {
+        if (FMLEnvironment.dist == Dist.CLIENT) Client.install(context);
     }
     private static final class Client {
-        static void install() {
-            FMLJavaModLoadingContext.get().getModEventBus().addListener(
+        static void install(FMLJavaModLoadingContext context) {
+            context.getModEventBus().addListener(
                     (FMLClientSetupEvent event) -> event.enqueueWork(SaltsControlifyClient::initialize));
         }
     }

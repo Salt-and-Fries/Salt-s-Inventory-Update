@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.chipped;
 
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.client.input.*;
 import io.netty.buffer.Unpooled;
@@ -21,9 +22,9 @@ import net.minecraft.world.level.block.state.BlockState;
 /** Chipped workshop: selection-only inventory references and the original native preview renderer. */
 public final class ChippedWindow implements DesktopWindowDefinition<AbstractContainerMenu,ChippedWindow.State> {
     public static final int WIDTH=270,HEIGHT=181,GRID_X=91,GRID_Y=64,COLUMNS=9,ROWS=6,CELL=18;
-    private static final ResourceLocation ATLAS=new ResourceLocation("chipped","textures/gui/container/workbench.png");
-    private static final ResourceLocation BUTTON=new ResourceLocation("chipped","textures/gui/sprites/button.png");
-    private static final ResourceLocation SLOT=new ResourceLocation("chipped","textures/gui/sprites/slot.png");
+    private static final ResourceLocation ATLAS=ResourceIds.of("chipped","textures/gui/container/workbench.png");
+    private static final ResourceLocation BUTTON=ResourceIds.of("chipped","textures/gui/sprites/button.png");
+    private static final ResourceLocation SLOT=ResourceIds.of("chipped","textures/gui/sprites/slot.png");
     private static final String[] MODE_NAMES={"SINGLE_BLOCK","HORIZONTAL_BLOCK","VERTICAL_BLOCK","TWO_BY_TWO"};
     private static final String[] MODE_ICONS={"single_block_button","horizontal_blocks_button","vertical_blocks_button","two_by_two_button"};
     private static final String[] MODE_LABELS={"single","horizontal","vertical","two_by_two"};
@@ -107,7 +108,7 @@ public final class ChippedWindow implements DesktopWindowDefinition<AbstractCont
         frame(c,c.windowX(),c.windowY(),c.windowWidth(),c.windowHeight());
         int right=controls.stream().filter(s->s.control()!=DesktopWindowControl.RESIZE_GRIP).mapToInt(s->s.bounds().x()-3).min().orElse(c.windowX()+c.windowWidth()-6);
         c.text(c.trimToWidth(c.originalTitle().getString(),Math.max(0,right-c.windowX()-7)),c.windowX()+7,c.windowY()+5,0xFF352719,false);
-        var tex=new ResourceLocation("salts_inventory_update","textures/gui/window_controls.png");
+        var tex=ResourceIds.of("salts_inventory_update","textures/gui/window_controls.png");
         for(var state:controls){
             int col=switch(state.control()){case FOCUS->0;case SORT_INVENTORY->1;case CLOSE->2;case ELLIPSIS->3;case LOCK->5;case PIN->6;case LINK->9;case SORT_WINDOWS->10;default->-1;};
             if(col>=0){var b=state.bounds();c.texture(tex,b.x(),b.y(),col*11,(state.pressed()||state.selected()?2:state.hovered()||state.keyboardFocused()?1:0)*11,b.width(),b.height(),11,11,132,33);}
@@ -131,7 +132,7 @@ public final class ChippedWindow implements DesktopWindowDefinition<AbstractCont
         c.withClip(x+6,y+45,80,80,()->s.preview.render(c.nativeGraphics(),c.mouseX(),c.mouseY(),c.minecraft().getFrameTime()));
         button(c,x+10,y+127,72,Component.translatable(net.minecraft.client.gui.screens.Screen.hasShiftDown()?"text.chipped.craft_all":"text.chipped.craft").getString(),s.selected>=0&&!s.pending&&!ChippedNative.chosen(c.model()).isEmpty());
         for(int i=0;i<4;i++){
-            var tex=new ResourceLocation("chipped","textures/gui/sprites/"+MODE_ICONS[i]+".png");int bx=x+10+i*18;
+            var tex=ResourceIds.of("chipped","textures/gui/sprites/"+MODE_ICONS[i]+".png");int bx=x+10+i*18;
             c.texture(tex,bx,y+147,0,inside(c.mouseX(),c.mouseY(),bx,y+147,18,18)?18:0,18,18,18,18,18,36);
         }
         c.texture(ATLAS,x+91,y+48,85,26,162,14,162,14,256,256);

@@ -1,5 +1,6 @@
 package com.salts_inventory_update.mixin.client;
 
+import com.salts_inventory_update.internal.ResourceIds;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
 import net.minecraft.network.Connection;
 import net.minecraft.network.PacketSendListener;
@@ -43,7 +44,7 @@ public abstract class NativeSessionPayloadMixin {
             com.salts_inventory_update.client.DesktopContainerClient.renameAnvil(scope.sessionId(), rename.getName());
             ci.cancel(); return;
         }
-        var channel=new net.minecraft.resources.ResourceLocation("minecraft","rename_item");
+        var channel=ResourceIds.of("minecraft","rename_item");
         var type=com.salts_inventory_update.client.NativeContainerView.registeredMenuType(scope.screen().getMenu());
         if(type==null||DesktopServerApi.findPayloadHandler(type,channel)==null)return;
         var buffer=new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());

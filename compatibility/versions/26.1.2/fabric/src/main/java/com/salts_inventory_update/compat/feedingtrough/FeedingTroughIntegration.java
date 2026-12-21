@@ -14,7 +14,7 @@ import net.minecraft.world.inventory.MenuType;
 /** Leaves animal feeding, stored XP and all inventory permissions to the native mod. */
 public final class FeedingTroughIntegration {
     static final String MOD_ID = "animal_feeding_trough";
-    private static boolean serverHook;
+    private static volatile boolean serverHook;
     private FeedingTroughIntegration() { }
 
     @SuppressWarnings("unchecked")
@@ -27,6 +27,7 @@ public final class FeedingTroughIntegration {
     public static synchronized void initializeCommon() {
         if (serverHook || !DesktopEnvironment.isModLoaded(MOD_ID)) return;
         serverHook = true;
+        DesktopEnvironment.onRegistrationRollback(() -> serverHook = false);
         DesktopEnvironment.onServerStarting(server -> DesktopEnvironment.registerIntegration(MOD_ID, () -> {
             var type = menuType();
             if (type == null) return;

@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.List;
+import com.salts_inventory_update.controlify.WorkspacePlatform;
 import com.salts_inventory_update.controlify.model.TextureSectorMask;
 import com.salts_inventory_update.api.client.gui.GuiGraphicsExtractor;
 
@@ -53,7 +54,7 @@ public final class ContextualRadialAssets {
     public static Theme theme() { return theme; }
     public static void setTheme(Theme value) { theme = Objects.requireNonNull(value); }
     public static ResourceLocation textureId(Element element) {
-        return new ResourceLocation("salts_inventory_controlify", "textures/gui/contextual/wheel/"
+        return WorkspacePlatform.id("textures/gui/contextual/wheel/"
                 + element.name().toLowerCase(Locale.ROOT) + ".png");
     }
     private static Map<Element, Sprite> defaultSprites() {

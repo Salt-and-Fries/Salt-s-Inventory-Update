@@ -1,6 +1,8 @@
 package com.salts_inventory_update.compat.ae2.nativeview;
 
 import appeng.menu.AEBaseMenu;
+import com.salts_inventory_update.compat.GameRegistries;
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.server.desktop.*;
 import com.salts_inventory_update.compat.ae2.menu.MenuPacketScope;
 import io.netty.buffer.Unpooled;
@@ -13,8 +15,8 @@ import net.minecraft.world.item.ItemStack;
 
 /** Adapts the addon's screen-global packets without changing its request model. */
 public final class RequesterDesktop {
-    public static final ResourceLocation SYNC=new ResourceLocation("salts_inventory_compat","requester/sync");
-    private static final ResourceLocation ACTION=new ResourceLocation("salts_inventory_compat","requester/action");
+    public static final ResourceLocation SYNC=ResourceIds.of("salts_inventory_compat","requester/sync");
+    private static final ResourceLocation ACTION=ResourceIds.of("salts_inventory_compat","requester/action");
     private static final Map<AEBaseMenu,CompoundTag> LAST=Collections.synchronizedMap(new WeakHashMap<>());
     private RequesterDesktop() { }
     public static void bottom(appeng.client.gui.AEBaseScreen<?> screen,com.salts_inventory_update.api.client.gui.GuiGraphicsExtractor graphics) {
@@ -28,7 +30,7 @@ public final class RequesterDesktop {
     }
     private static boolean supports(Object menu){return menu.getClass().getName().startsWith("com.almostreliable.merequester.");}
     public static void register(MenuType<AEBaseMenu> type) {
-        var id=net.minecraft.core.registries.BuiltInRegistries.MENU.getKey(type);
+        var id=GameRegistries.MENU.getKey(type);
         // AE2's builder owns these registry IDs even though the addon supplies
         // the menu classes and custom packets.
         if(id==null||!Set.of("ae2:requester","ae2:requester_terminal","merequester:requester","merequester:requester_terminal","merequester:wireless_requester_terminal").contains(id.toString()))return;

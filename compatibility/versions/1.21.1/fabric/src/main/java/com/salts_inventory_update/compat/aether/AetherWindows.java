@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.aether;
 
+import com.salts_inventory_update.compat.RegistrationSet;
 import java.util.*;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
@@ -20,7 +21,8 @@ public final class AetherWindows {
         final String path,menu;final int width,height;final DesktopWindowBounds body;
         Kind(String path,String menu,int width,int height,DesktopWindowBounds body){this.path=path;this.menu="com.aetherteam.aether.inventory.menu."+menu;this.width=width;this.height=height;this.body=body;}
     }
-    private static final Set<Kind> BOUND=new HashSet<>(),CLIENT=new HashSet<>();
+    private static final RegistrationSet<Kind> BOUND = new RegistrationSet<>();
+    private static final RegistrationSet<Kind> CLIENT = new RegistrationSet<>();
     private static final DesktopInsets INSETS=new DesktopInsets(7,26,7,8);
     private AetherWindows() { }
     static ResourceLocation id(String path){return ResourceLocation.fromNamespaceAndPath("salts_inventory_compat",path);}

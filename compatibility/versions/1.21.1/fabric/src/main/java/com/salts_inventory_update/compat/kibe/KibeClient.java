@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.kibe;
 
+import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.compat.kibe.KibeWindows.Kind;
 import com.salts_inventory_update.compat.nativewindows.NativeMenuSupport;
@@ -19,7 +20,7 @@ import net.minecraft.world.item.ItemStack;
 public final class KibeClient {
     private static final DesktopInsets INSETS=new DesktopInsets(7,26,7,7);
     private static final DesktopChromeMetrics METRICS=new DesktopChromeMetrics(22,7,7,11,11,3,5,5,0);
-    private static final Set<String> INSTALLED=new HashSet<>();
+    private static final RegistrationSet<String> INSTALLED = new RegistrationSet<>();
     private static final Set<State> HELD_COOLERS=Collections.newSetFromMap(new WeakHashMap<>());
     private static boolean listening;
     private KibeClient() { }

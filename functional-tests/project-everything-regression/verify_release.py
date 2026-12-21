@@ -51,22 +51,24 @@ def historical_main():
     print('Verified',len(rows),'release jars, public API bytes, test-code exclusion, checksums and bundle.')
 
 def main():
-    import argparse, datetime, importlib.util
+    import argparse, datetime, importlib.util, subprocess, sys
+    sys.path.insert(0, str(ROOT/'tools'))
+    from project_versions import MODULES, filename, version as project_version
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--historical-scoped',action='store_true',help='Old exact-entry delta audit; not a normal-build verifier')
-    parser.add_argument('--baseline',type=Path,default=ROOT/'build/release-readiness/initial-dist')
+    contract=parser.add_mutually_exclusive_group()
+    contract.add_argument('--verify-consumers', action='store_true',
+                          help='For a breaking API release, check both bundled consumers against each production Core')
+    contract.add_argument('--baseline',type=Path,default=ROOT/'build/release-readiness/initial-dist')
     parser.add_argument('--output',type=Path,default=ROOT/'output/release-readiness/candidate-integrity.json')
     args=parser.parse_args()
     if args.historical_scoped:return historical_main()
     targets=json.loads((ROOT/'controlify/targets.json').read_text())['targets']
     assert len(targets)==12
-    versions={'core':('salts_inventory_update','0.1.6'),
-              'compatibility':('salts_inventory_compat','0.1.3'),
-              'controlify':('salts_inventory_controlify','0.1.1')}
     rows=[];expected_bundle=set();license_inventory={}
     with zipfile.ZipFile(ROOT/'dist/salts-inventory-all-latest.zip') as bundle:
         assert bundle.testzip() is None and len(bundle.namelist())==len(set(bundle.namelist()))
-        for family,(module,version) in versions.items():
+        for family,module in MODULES.items():
             folder=ROOT/'dist'/family
             jars=sorted(folder.glob('*.jar'));assert len(jars)==12,(family,len(jars))
             sums=folder/'SHA256SUMS.txt';checksum_rows={}
@@ -78,8 +80,8 @@ def main():
             assert bundle.read(checksum_entry)==sums.read_bytes()
             for target in targets:
                 mc,loader=target['minecraft'],target['loader']
-                label={'fabric':'Fabric','forge':'Forge','neoforge':'NeoForge'}[loader]
-                p=folder/f'{module}-{mc}-{label}-{version}.jar';raw=p.read_bytes();sha=digest(raw)
+                version=project_version(family,mc)
+                p=folder/filename(family,mc,loader);raw=p.read_bytes();sha=digest(raw)
                 assert checksum_rows[p.name]==sha
                 entry=f'{mc}/{loader}/{p.name}';expected_bundle.add(entry)
                 assert bundle.read(entry)==raw
@@ -105,28 +107,33 @@ def main():
                                      bundle_entry=entry,license_files=licenses))
         expected_bundle.add('CONTROLIFY-README.md')
         assert {n for n in bundle.namelist() if not n.endswith('/')}==expected_bundle,'Unexpected/missing bundle file'
-    spec=importlib.util.spec_from_file_location('release_abi',ROOT/'tools/verify-public-api-compatibility.py')
-    abi=importlib.util.module_from_spec(spec);spec.loader.exec_module(abi)
     errors=[]
-    for row in rows:
-        p=ROOT/row['file'];old=args.baseline/p.relative_to(ROOT/'dist')
-        with zipfile.ZipFile(old) as a,zipfile.ZipFile(p) as b:
-            for name in a.namelist():
-                if not name.startswith(abi.PREFIX) or not name.endswith('.class'):continue
-                declaration=abi.declarations(a.read(name))
-                if not declaration['access']&1:continue
-                if name not in b.namelist():errors.append(p.name+': missing API '+name);continue
-                errors+=abi.compare(declaration,abi.declarations(b.read(name)),p.name+'!'+name)
+    if args.verify_consumers:
+        subprocess.run([sys.executable, str(ROOT/'tools/verify-api-consumers.py')], cwd=ROOT, check=True)
+    else:
+        spec=importlib.util.spec_from_file_location('release_abi',ROOT/'tools/verify-public-api-compatibility.py')
+        abi=importlib.util.module_from_spec(spec);spec.loader.exec_module(abi)
+        for row in rows:
+            p=ROOT/row['file'];old=args.baseline/p.relative_to(ROOT/'dist')
+            with zipfile.ZipFile(old) as a,zipfile.ZipFile(p) as b:
+                for name in a.namelist():
+                    if not name.startswith(abi.PREFIX) or not name.endswith('.class'):continue
+                    declaration=abi.declarations(a.read(name))
+                    if not declaration['access']&1:continue
+                    if name not in b.namelist():errors.append(p.name+': missing API '+name);continue
+                    errors+=abi.compare(declaration,abi.declarations(b.read(name)),p.name+'!'+name)
     result=dict(status='failed' if errors else 'passed',generated_at=datetime.datetime.now(datetime.timezone.utc).isoformat(),
-        artifacts=rows,errors=errors,public_api_binary_compatible=not errors,
-        public_api_byte_identical=False,api_change='Additive built-in subview and control-policy contracts; existing signatures preserved.',
+        artifacts=rows,errors=errors,public_api_binary_compatible=None if args.verify_consumers else not errors,
+        packaged_consumers_verified=args.verify_consumers,
+        public_api_byte_identical=False,api_change='Breaking release with bundled consumers' if args.verify_consumers else 'Compared with baseline',
         qa_classes_excluded=True,checksums_and_bundle_consistent=True,
         qualification='Artifact integrity only. Runtime qualification and independent review remain separate gates.',
-        baseline=str(args.baseline),superseded_scoped_stages=sorted(str(p.relative_to(ROOT)) for p in OUT.glob('staged-*.json')),
+        baseline=None if args.verify_consumers else str(args.baseline),superseded_scoped_stages=sorted(str(p.relative_to(ROOT)) for p in OUT.glob('staged-*.json')),
         ae2_click_fix_evidence='output/ae2-click-investigation/passive-source-fix.json')
     args.output.parent.mkdir(parents=True,exist_ok=True);args.output.write_text(json.dumps(result,indent=2)+'\n')
     assert not errors,'\n'.join(errors)
-    print('Verified all 36 normal-build jars, existing public ABI, QA exclusion, licenses, checksums and combined archive.')
+    print('Verified all 36 normal-build jars, QA exclusion, licenses, checksums and combined archive.',
+          'Checked current consumers.' if args.verify_consumers else 'Checked baseline ABI.')
 
 
 if __name__=='__main__':main()

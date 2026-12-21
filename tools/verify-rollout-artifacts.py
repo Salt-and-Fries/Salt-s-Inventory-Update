@@ -1,16 +1,21 @@
 """Focused production-JAR integrity, strict metadata and registered-mixin checks."""
 from pathlib import Path
-import hashlib,json,tomllib,zipfile
+import argparse,hashlib,json,tomllib,zipfile
+from project_versions import MODULES, filename
 
 ROOT=Path(__file__).resolve().parents[1]
-WORK=ROOT/'build/all-target-rollout'
+parser=argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--output',type=Path,default=ROOT/'build/all-target-rollout/artifact-integrity.json')
+output=parser.parse_args().output
+output.parent.mkdir(parents=True,exist_ok=True)
 versions=['1.20.1','1.21.1','1.21.11','26.1.2','26.2','26.3']
 rows=[];failures=[]
 for mc in versions:
  for loader in ['fabric','forge' if mc=='1.20.1' else 'neoforge']:
-  for family,mod,version in [('core','salts_inventory_update','0.1.6'),('compatibility','salts_inventory_compat','0.1.3')]:
+  for family in ['core', 'compatibility']:
+   mod=MODULES[family]
    folder=ROOT/('versions' if family=='core' else 'compatibility/versions')/mc/loader/'build/libs'
-   path=folder/f'{mod}-{mc}-{dict(fabric="Fabric",forge="Forge",neoforge="NeoForge")[loader]}-{version}.jar'
+   path=folder/filename(family,mc,loader)
    row={'minecraft':mc,'loader':loader,'family':family,'file':str(path),'checks':[]};rows.append(row)
    try:
     with zipfile.ZipFile(path) as archive:
@@ -47,11 +52,16 @@ for mc in versions:
        assert member.replace('.','/')+'.class' in entries,f'Missing configured mixin: {member}'
       if parsed.get('plugin'):assert parsed['plugin'].replace('.','/')+'.class' in entries,'Missing mixin plugin'
      row['mixin_configs']=len(configs);row['checks'].append('configured mixin classes packaged')
-     if family=='core':assert 'com/salts_inventory_update/server/NativePacketContext.class' in entries,'Missing current native context bridge'
+     if family=='core':
+      package='com/salts_inventory_update/'
+      assert package+'server/NativePacketContext.class' in entries,'Missing current native context bridge'
+      assert b'SORT_INVENTORY' in archive.read(package+'client/WindowControl.class'),'Missing inventory sort control'
+      assert package+'client/InstructionsPage$InstructionsLine.class' in entries,'Missing shared guide line type'
+      row['checks'].append('native context, window controls and guide types')
      row.update(status='pass',bytes=path.stat().st_size,sha256=hashlib.sha256(path.read_bytes()).hexdigest())
      print('PASS',family,mc,loader,flush=True)
    except Exception as error:
     row.update(status='failed',error=str(error));failures.append(row);print('FAIL',family,mc,loader,str(error),flush=True)
-(WORK/'artifact-integrity.json').write_text(json.dumps({'scope':'Production archive integrity, metadata, QA exclusion and mixin inventory only; not gameplay validation','artifacts':rows,'failures':len(failures)},indent=2))
+output.write_text(json.dumps({'scope':'Production archive integrity, metadata, QA exclusion and mixin inventory only; not gameplay validation','artifacts':rows,'failures':len(failures)},indent=2))
 if failures:raise SystemExit(1)
 print('All 24 current production archives passed focused integrity checks.')

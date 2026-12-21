@@ -421,9 +421,32 @@ public final class DesktopAtlasQa {
                     throw new IllegalStateException("Upgrade housing extends below the catalog minimum height");
             }
         }
-        if (content instanceof appeng.client.gui.implementations.DriveScreen
-                && controls.stream().anyMatch(control -> control.y() - content.getGuiTop() != 4)) {
-            throw new IllegalStateException("Drive controls need the standard top gutter above the complete grid");
+        if (content instanceof appeng.client.gui.implementations.DriveScreen) {
+            // Observed native Drive rims begin at y=13. Eleven-pixel controls at y=4
+            // would cover two pixels of those rims; the preserved layout uses y=2.
+            if (controls.isEmpty() || controls.stream().anyMatch(control -> control.y() - content.getGuiTop() != 2)) {
+                throw new IllegalStateException("Drive controls need the native-safe two-pixel top gutter");
+            }
+            var nativeSlots = content.desktopSlots().stream().filter(content::desktopSlotVisible).toList();
+            if (nativeSlots.size() != 10 || nativeSlots.stream().mapToInt(slot -> slot.y - 1).min().orElse(-1) != 13) {
+                throw new IllegalStateException("Drive must preserve the ten native cells and their original top rim");
+            }
+            for (var control : controls) {
+                if (control.width() != 11 || control.height() != 11
+                        || control.x() < window.x() || control.y() < window.y()
+                        || control.x() + control.width() > window.x() + window.width()
+                        || control.y() + control.height() > window.y() + window.height()) {
+                    throw new IllegalStateException("Drive management control is clipped or has changed dimensions");
+                }
+                for (var slot : nativeSlots) {
+                    int rimX = content.getGuiLeft() + slot.x - 1;
+                    int rimY = content.getGuiTop() + slot.y - 1;
+                    if (control.x() < rimX + 18 && control.x() + control.width() > rimX
+                            && control.y() < rimY + 18 && control.y() + control.height() > rimY) {
+                        throw new IllegalStateException("Drive control overlaps the complete native slot rim");
+                    }
+                }
+            }
         }
         if (content instanceof appeng.client.gui.me.crafting.CraftErrorScreen
                 && (content.desktopManagementTitle().getString().isEmpty() || title == null || title[2] <= 0)) {

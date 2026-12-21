@@ -12,6 +12,19 @@ final class DesktopHudApiTest {
     private static final DesktopHudContext VIEWPORT = new DesktopHudContext(640, 450, 2);
     private static DesktopHudLayout base() { return DesktopHudLayout.standard(640, 450, 11); }
 
+    @Test void baseGeometryTracksGapAndSupportsASeparateEquipmentIndexSpace() {
+        var layout = base();
+        assertEquals(210, DesktopHudLayout.standard(640, 450, 4).slots().get(0).transform().x());
+        assertEquals(203, layout.slots().get(0).transform().x());
+        var slots = new ArrayList<>(layout.slots());
+        var extra = new DesktopHudSlot(DesktopHudSlot.Kind.PLAYER_INVENTORY, 0,
+            new DesktopTransform(50, 80, 1), true, true);
+        slots.add(extra);
+        assertEquals(11, new DesktopHudLayout(slots).slots().size());
+        slots.add(extra);
+        assertThrows(IllegalArgumentException.class, () -> new DesktopHudLayout(slots));
+    }
+
     @Test void noProviderRetainsVanillaGeometryAndExactHitEdges() {
         DesktopHudLayout layout = DesktopHudApi.resolve(VIEWPORT, base());
         assertEquals(10, layout.slots().size());

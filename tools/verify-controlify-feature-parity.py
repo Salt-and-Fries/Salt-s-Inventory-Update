@@ -10,10 +10,11 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSIONS = ['1.20.1', '1.21.1', '1.21.11', '26.1.2', '26.2', '26.3']
-NATIVE_CLASSES = [
-    'SaltsControlifyClient', 'RadialInventoryScreen', 'ContextualRadialOverlay',
-    'ContextualRecipeBinding', 'CreativeSearchBinding', 'CreativeSearchTarget',
-    'WorkspaceActionGuide', 'WorkspaceSearchKeyboard', 'WorkspaceCraftFeedback',
+SHARED_RUNTIME = ['SaltsControlifyClient', 'input/ControlifyInputBridge', 'WorkspaceCraftFeedback',
+                  'ContextualRecipeBinding', 'CreativeSearchBinding']
+NATIVE_CLASSES = SHARED_RUNTIME + [
+    'WorkspacePlatform', 'RadialInventoryScreen', 'ContextualRadialOverlay',
+    'CreativeSearchTarget', 'WorkspaceActionGuide', 'WorkspaceSearchKeyboard',
     'WorkspaceUiSounds', 'WorkspaceSoundSettingsScreen', 'TuckedWindowTabs',
 ]
 WORKSPACE_METHODS = [
@@ -50,18 +51,23 @@ def validate(artifacts=None):
     expected.update({p.relative_to(shared).as_posix(): sha(p.read_bytes())
                      for p in shared.rglob('*') if p.is_file() and p.suffix.lower() != '.pdn'})
     rows = []
+    runtime = ROOT/'controlify/common/src/runtime/java/com/salts_inventory_update/controlify'
+    shared_api = ROOT/'versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop'
     for game in VERSIONS:
         native = ROOT/f'controlify/versions/{game}/common/src/main/java/com/salts_inventory_update/controlify'
-        missing = [name for name in NATIVE_CLASSES if not (native/(name+'.java')).is_file()]
+        missing = [name for name in NATIVE_CLASSES if not
+                   ((runtime if name in SHARED_RUNTIME else native)/(name+'.java')).is_file()]
         assert not missing, (game, 'missing native feature implementations', missing)
-        for path in native.rglob('*.java'):
+        for path in [*native.rglob('*.java'), *runtime.rglob('*.java')]:
             text = path.read_text(encoding='utf-8-sig')
             assert not any(broken in text for broken in ('\u00e2\u20ac\u00a2', '\u00e2\u20ac\u00a6', '\ufffd')), \
                 (game, path.name, 'corrupted UTF-8 UI text')
         api = ROOT/f'versions/{game}/fabric/src/main/java/com/salts_inventory_update/api/client/desktop'
         source = (api/'DesktopWorkspace.java').read_text()
         assert all(name+'(' in source for name in WORKSPACE_METHODS), (game, 'workspace feature inventory')
-        assert all((api/(name+'.java')).is_file() for name in API_TYPES), (game, 'contextual/editor API types')
+        for name in API_TYPES:
+            assert sum((folder/(name+'.java')).is_file() for folder in (api, shared_api)) == 1, \
+                (game, 'require exactly one contextual/editor API type', name)
         definition = (api/'DesktopWindowDefinition.java').read_text()
         assert all(name+'(' in definition for name in ['textInputBounds','controllerScrollRegions']), game
         for loader in ['fabric', 'forge' if game == '1.20.1' else 'neoforge']:

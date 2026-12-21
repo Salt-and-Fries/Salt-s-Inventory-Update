@@ -1,12 +1,13 @@
 package com.salts_inventory_update.compat.quark;
 
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.client.desktop.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
 /** A stitched native bag above Inventory. Closing is reserved for its parent's lifetime. */
 final class QuarkBackpackWindow implements DesktopWindowDefinition<QuarkBackpackMenu,Void> {
-    private static final ResourceLocation ART=new ResourceLocation("quark","textures/misc/backpack_gui.png");
+    private static final ResourceLocation ART=ResourceIds.of("quark","textures/misc/backpack_gui.png");
     @Override public Component title(DesktopWindowContext<QuarkBackpackMenu,Void> c) { return Component.literal("Backpack"); }
     @Override public DesktopWindowSize defaultSize(DesktopWindowSetupContext<QuarkBackpackMenu> c) { return DesktopWindowSize.of(184,96); }
     @Override public DesktopWindowSize minSize(DesktopWindowContext<QuarkBackpackMenu,Void> c) { return DesktopWindowSize.of(184,96); }

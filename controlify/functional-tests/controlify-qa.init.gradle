@@ -61,6 +61,7 @@ gradle.projectsEvaluated {
         }
         def featurePass26 = pin.minecraft in ['26.1.2', '26.2', '26.3']
         if (featurePass26) {
+            qa.java.include('**/QaNativeFrames.java', '**/QaCompletedFrameMixin.java')
             if (pin.minecraft == '26.3') qa.java.include('**/QaStatusEffectLayouts.java', '**/FeatureStatusEffectPrototypeMixin.java', '**/QaPlaytestProbe.java', '**/FeaturePlaytestCarriedMixin.java', '**/FeatureEffectsTrayProbeMixin.java')
             qa.java.include('**/FeatureWorkspaceCloseTimingMixin.java')
             qa.java.include('**/FeatureSearchMouseProbeMixin.java')

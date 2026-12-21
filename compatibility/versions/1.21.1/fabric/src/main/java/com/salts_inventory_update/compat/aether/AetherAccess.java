@@ -1,6 +1,7 @@
 package com.salts_inventory_update.compat.aether;
 
 import java.lang.reflect.*;
+import java.util.function.Predicate;
 import java.util.*;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import net.minecraft.world.entity.player.Inventory;
@@ -18,6 +19,33 @@ public final class AetherAccess {
     static Object call(Object owner,String name,Object...args){
         for(var m:(owner instanceof Class<?> c?c:owner.getClass()).getMethods())if(m.getName().equals(name)&&m.getParameterCount()==args.length)try{m.trySetAccessible();return m.invoke(owner instanceof Class<?>?null:owner,args);}catch(IllegalArgumentException overload){}catch(ReflectiveOperationException e){throw new IllegalStateException(name,e);}
         throw new IllegalStateException("Missing Aether method "+name);
+    }
+    static final class Perks {
+        private static final Method CLIENT_USER;
+        private static final Method TEST;
+        private static final Predicate<?> GLOW;
+        private static final Predicate<?> HALO;
+
+        static {
+            try {
+                CLIENT_USER = type("com.aetherteam.nitrogen.api.users.UserData$Client").getMethod("getClientUser");
+                TEST = Predicate.class.getMethod("test", Object.class);
+                Class<?> perks = type("com.aetherteam.aether.perk.PerkUtil");
+                GLOW = (Predicate<?>) call(perks, "hasDeveloperGlow");
+                HALO = (Predicate<?>) call(perks, "hasHalo");
+            } catch (NoSuchMethodException failure) {
+                throw new IllegalStateException("Missing Aether client perk method", failure);
+            }
+        }
+
+        static boolean customization() {
+            try {
+                Object user = CLIENT_USER.invoke(null);
+                return user != null && ((boolean) TEST.invoke(GLOW, user) || (boolean) TEST.invoke(HALO, user));
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot read Aether customization perks", failure);
+            }
+        }
     }
     static AbstractContainerMenu menu(String name,int id,Inventory inventory){try{return (AbstractContainerMenu)type(name).getConstructor(int.class,Inventory.class).newInstance(id,inventory);}catch(ReflectiveOperationException e){throw new IllegalStateException("Aether menu "+name,e);}}
     static List<Slot> equipment(Inventory inventory){

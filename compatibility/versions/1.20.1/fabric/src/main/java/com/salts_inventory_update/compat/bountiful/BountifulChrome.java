@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.bountiful;
 
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.client.desktop.*;
 import java.util.List;
 import net.minecraft.resources.ResourceLocation;
@@ -8,7 +9,7 @@ import net.minecraft.resources.ResourceLocation;
 final class BountifulChrome {
     static final int FACE=0xFF563426,TEXT=0xFFEADAB5;
     private static final int LIGHT=0xFF794A36,SHADOW=0xFF21140F;
-    private static final ResourceLocation CONTROLS=new ResourceLocation("salts_inventory_update","textures/gui/window_controls.png");
+    private static final ResourceLocation CONTROLS=ResourceIds.of("salts_inventory_update","textures/gui/window_controls.png");
     private BountifulChrome() { }
     static void paint(DesktopRenderContext<?,?> c,List<DesktopControlState> controls){
         int x=c.windowX(),y=c.windowY(),w=c.windowWidth(),h=c.windowHeight();

@@ -10,7 +10,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 API = "com/salts_inventory_update/api/"
 WINDOW = API + "client/desktop/"
-REMOVED_METHODS = {"minimized", "minimizable", "ghosted", "unghosted", "ghostable", "ghostPinned", "pinChanged"}
+REMOVED_METHODS = {"closeAllHoldMillis", "minimized", "minimizable", "ghosted", "unghosted", "ghostable", "ghostPinned", "pinChanged"}
 REMOVED_ENUMS = {"MINIMIZE", "RESTORE", "GHOST", "UNGHOST"}
 OPTIONS_CTORS = {"(ZZZ)V", "(ZZZZZ)V"}
 STATE_CTOR = "(Ljava/util/UUID;ZIIIIZZZZZ)V"
@@ -138,11 +138,11 @@ def audit(path, kind):
                     for name, descriptor, _ in fields + methods:
                         check_reference(owner, name, descriptor, f"{path.name}!{filename}")
                 if owner.endswith("client/InventoryDesktopScreen$InventoryWindow"):
-                    assert not {"minimized", "ghosted"} & {name for name, _, _ in fields}
+                    assert not {"closeAllHoldMillis", "minimized", "ghosted"} & {name for name, _, _ in fields}
                 if owner.endswith("client/SaltsInventoryConfig$ConfigFile"):
                     assert not {"minimizableWindows", "enableGhostPins", "ghostWindowOpacity"} & {name for name, _, _ in fields}
                 if owner == API + "integration/DesktopIntegrationContext":
-                    assert next(value for name, _, value in fields if name == "API_VERSION") == 6
+                    assert next(value for name, _, value in fields if name == "API_VERSION") == 7
                 assert not owner.endswith("DesktopPackets$DesktopSessionPinPayload")
             elif kind == "core" and re.match(r"assets/salts_inventory_update/lang/[^/]+\.json$", filename):
                 labels = json.loads(payload)
@@ -165,7 +165,7 @@ def main():
         jars = sorted((args.dist / kind).glob("*.jar"))
         assert len(jars) == 12, f"Expected twelve {kind} production JARs, found {len(jars)}"
         results.extend(audit(jar, kind) for jar in jars)
-    report = {"status": "PASS", "apiVersion": 6, "jars": results}
+    report = {"status": "PASS", "apiVersion": 7, "jars": results}
     if args.summary:
         args.summary.parent.mkdir(parents=True, exist_ok=True)
         args.summary.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

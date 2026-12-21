@@ -1,5 +1,7 @@
 package com.salts_inventory_update.compat.sophisticated.client;
 
+import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
+
 import io.netty.buffer.Unpooled;
 
 import net.minecraft.client.Minecraft;
@@ -39,7 +41,7 @@ public final class SophisticatedCoreClientState {
         if (minecraft.player == null) {
             throw new IllegalStateException("Cannot decode Sophisticated state without a local player");
         }
-        RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(data), minecraft.player.registryAccess());
+        RegistryFriendlyByteBuf buffer = DesktopPayloadCodecs.wrap(Unpooled.wrappedBuffer(data), minecraft.player.registryAccess());
         try {
             P payload = codec.decode(buffer);
             if (buffer.isReadable()) {

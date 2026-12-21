@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.ssn;
 
+import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
@@ -20,7 +21,7 @@ import net.minecraft.world.level.Level;
 /** Authenticated native menu ownership; no access to Core implementation classes. */
 public final class SsnWindows {
     public static final Identifier ACTION=id("action"),UPDATE=id("update");
-    private static final Set<Kind> BOUND=EnumSet.noneOf(Kind.class);
+    private static final RegistrationSet<Kind> BOUND = new RegistrationSet<>();
     private static final Map<AbstractContainerMenu,Owner> OWNERS=new IdentityHashMap<>();
     private static final Map<ServerPlayer,Owner> OPENING=new WeakHashMap<>();
     private static final ThreadLocal<Owner> ACTIVE=new ThreadLocal<>();

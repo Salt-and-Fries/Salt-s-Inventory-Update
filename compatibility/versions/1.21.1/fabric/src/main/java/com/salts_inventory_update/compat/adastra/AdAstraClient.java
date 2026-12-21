@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.adastra;
 
+import com.salts_inventory_update.compat.RegistrationSet;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.compat.nativewindows.NativeMenuSupport;
@@ -14,7 +15,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /** Approved native metal housings, complete live apparatus and attached tools. */
 public final class AdAstraClient {
-    private static final Set<String> INSTALLED=new HashSet<>();
+    private static final RegistrationSet<String> INSTALLED = new RegistrationSet<>();
     private static final Map<ResourceLocation,Integer> COLORS=new HashMap<>();
     private static final ResourceLocation CONTROLS=ResourceLocation.fromNamespaceAndPath("salts_inventory_update","textures/gui/window_controls.png");
     private static boolean listening;

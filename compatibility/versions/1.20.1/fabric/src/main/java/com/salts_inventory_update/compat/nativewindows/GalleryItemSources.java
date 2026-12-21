@@ -1,20 +1,19 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.salts_inventory_update.compat.ResourceIds;
+import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.*;
-import java.util.Collections;
-import java.util.IdentityHashMap;
-import java.util.Set;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
 
 /** Protect the actual hand-owned painting while its native selector is detached. */
 public final class GalleryItemSources {
-    public static final net.minecraft.resources.ResourceLocation SELECTION=new net.minecraft.resources.ResourceLocation("salts_inventory_compat","gallery/select");
-    private static boolean initialized;
-    private static final Set<MenuType<?>> BOUND=Collections.newSetFromMap(new IdentityHashMap<>());
+    public static final net.minecraft.resources.ResourceLocation SELECTION=ResourceIds.of("salts_inventory_compat","gallery/select");
+    private static volatile boolean initialized;
+    private static final RegistrationSet<MenuType<?>> BOUND = RegistrationSet.identity();
     private GalleryItemSources() { }
     public interface Owner {
         int desktopGallerySourceSlot();
@@ -23,7 +22,9 @@ public final class GalleryItemSources {
     }
     static synchronized void initialize() {
         if(initialized||!DesktopEnvironment.isModLoaded("gallery"))return;
-        initialized=true;install();
+        initialized = true;
+        DesktopEnvironment.onRegistrationRollback(() -> initialized = false);
+        install();
         DesktopEnvironment.onServerStarting(server->install());
     }
     private static synchronized void install() {

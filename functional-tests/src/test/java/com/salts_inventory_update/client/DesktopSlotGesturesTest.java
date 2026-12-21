@@ -1,5 +1,6 @@
 package com.salts_inventory_update.client;
 
+import com.salts_inventory_update.functionaltest.HeadlessFixtures;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -24,15 +25,11 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises the production screen without opening a game window or connecting a server. */
 final class DesktopSlotGesturesTest {
-    private static sun.misc.Unsafe unsafe;
 
     @BeforeAll
     static void bootstrap() throws Exception {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
-        Field field = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
-        field.setAccessible(true);
-        unsafe = (sun.misc.Unsafe) field.get(null);
         com.salts_inventory_update.functionaltest.HeadlessItemDefaults.bindStackCapacity();
     }
 
@@ -385,13 +382,13 @@ final class DesktopSlotGesturesTest {
     }
 
     private static List<?> window(InventoryDesktopScreen screen, TestMenu menu, int sessionId, int x) throws Exception {
-        DesktopContainerSession session = (DesktopContainerSession) unsafe.allocateInstance(DesktopContainerSession.class);
+        DesktopContainerSession session = HeadlessFixtures.uninitialized(DesktopContainerSession.class);
         set(session, "menu", menu);
         set(session, "sessionId", sessionId);
         set(session, "containerSlots", List.copyOf(menu.slots));
         Class<?> windowClass = Class.forName(InventoryDesktopScreen.class.getName() + "$InventoryWindow");
-        Object window = unsafe.allocateInstance(windowClass);
-        // Unsafe skips field initializers; real windows always start with an empty attachment list.
+        Object window = HeadlessFixtures.uninitialized(windowClass);
+        // Real windows start with an empty attachment list.
         set(window, "builtinAttachments", List.of());
         set(window, "apiSurface", com.salts_inventory_update.api.client.desktop.DesktopWindowSurface.SALT);
         Class<?> kindClass = Class.forName(InventoryDesktopScreen.class.getName() + "$WindowKind");
@@ -423,7 +420,8 @@ final class DesktopSlotGesturesTest {
     }
 
     private static InventoryDesktopScreen screen(int count) throws Exception {
-        InventoryDesktopScreen screen = (InventoryDesktopScreen) unsafe.allocateInstance(InventoryDesktopScreen.class);
+        InventoryDesktopScreen screen = HeadlessFixtures.uninitialized(InventoryDesktopScreen.class);
+        set(screen, "workspaceProtectedWindows", new java.util.HashSet<java.util.UUID>());
         set(screen, "windows", new ArrayList<>());
         set(screen, "sessions", new ArrayList<>());
         set(screen, "sharedCarried", new ItemStack(Items.DIRT, count));

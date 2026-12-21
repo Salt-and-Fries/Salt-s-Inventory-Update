@@ -1,5 +1,6 @@
 package com.salts_inventory_update.server;
 
+import com.salts_inventory_update.functionaltest.HeadlessFixtures;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -20,7 +21,6 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 final class DesktopPickupAllTest {
-    private static sun.misc.Unsafe unsafe;
     private PickupAllTestPlayer player;
     private Object sessions;
 
@@ -29,17 +29,14 @@ final class DesktopPickupAllTest {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
         com.salts_inventory_update.functionaltest.HeadlessItemDefaults.bindStackCapacity();
-        Field field = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
-        field.setAccessible(true);
-        unsafe = (sun.misc.Unsafe) field.get(null);
     }
 
     @BeforeEach
     void setup() throws Exception {
-        player = (PickupAllTestPlayer) unsafe.allocateInstance(PickupAllTestPlayer.class);
-        player.inventory = (net.minecraft.world.entity.player.Inventory) unsafe.allocateInstance(net.minecraft.world.entity.player.Inventory.class);
+        player = HeadlessFixtures.uninitialized(PickupAllTestPlayer.class);
+        player.inventory = HeadlessFixtures.inventory(player);
         // Native item-click hooks query enabled world features even for an ordinary dirt stack.
-        Object server = unsafe.allocateInstance(Class.forName("net.minecraft.client.server.IntegratedServer"));
+        Object server = HeadlessFixtures.uninitialized(Class.forName("net.minecraft.client.server.IntegratedServer"));
         Class<?> worldDataType = Class.forName("net.minecraft.world.level.storage.WorldData");
         Object worldData = java.lang.reflect.Proxy.newProxyInstance(worldDataType.getClassLoader(), new Class<?>[] {worldDataType},
             (proxy, method, args) -> {
@@ -47,11 +44,10 @@ final class DesktopPickupAllTest {
                 throw new UnsupportedOperationException(method.getName());
             });
         set(server, "worldData", worldData);
-        Object level = unsafe.allocateInstance(Class.forName("net.minecraft.server.level.ServerLevel"));
+        Object level = HeadlessFixtures.uninitialized(Class.forName("net.minecraft.server.level.ServerLevel"));
         set(level, "server", server);
         set(player, "level", level);
-        InventoryMenu inventory = (InventoryMenu) unsafe.allocateInstance(InventoryMenu.class);
-        inventory.setCarried(ItemStack.EMPTY);
+        InventoryMenu inventory = new InventoryMenu(player.inventory, true, player);
         Field field = Player.class.getDeclaredField("inventoryMenu");
         field.setAccessible(true);
         field.set(player, inventory);

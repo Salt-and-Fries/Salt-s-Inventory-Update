@@ -1,5 +1,7 @@
 package com.salts_inventory_update.mixin.client;
 
+import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
+
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
 import net.minecraft.network.Connection;
 import io.netty.channel.ChannelFutureListener;
@@ -23,7 +25,7 @@ public abstract class NativeSessionPayloadMixin {
         if(type==null||DesktopServerApi.findPayloadHandler(type,payload.payload().type().id())==null)return;
         var mc=net.minecraft.client.Minecraft.getInstance();
         if(mc.level==null)return;
-        var buffer=new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(),mc.level.registryAccess());
+        var buffer=DesktopPayloadCodecs.wrap(io.netty.buffer.Unpooled.buffer(),mc.level.registryAccess());
         byte[] data;
         try {
             ServerboundCustomPayloadPacket.STREAM_CODEC.encode(buffer,payload);

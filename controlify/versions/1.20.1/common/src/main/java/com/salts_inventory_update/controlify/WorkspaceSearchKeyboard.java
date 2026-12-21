@@ -125,6 +125,20 @@ public final class WorkspaceSearchKeyboard extends Screen implements ScreenProce
         boolean consumed=waitingNeutral()||owner.heldMouse.contains(event.button());
         if(release)owner.heldMouse.remove(event.button());return consumed;
     }
+    static void reconcile(Screen parent) {
+        var keyboard = owner;
+        if (keyboard == null || keyboard.parent != parent) return;
+        if (keyboard.closed) {
+            if (!waitingNeutral()) owner = null;
+            return;
+        }
+        // A vanished target or unplugged controller can no longer deliver Back to this overlay.
+        if (active() && (!keyboard.ownsTarget() || keyboard.openingController == null
+                || ControlifyApi.get().getCurrentController().orElse(null) != keyboard.openingController)) {
+            keyboard.onClose();
+        }
+    }
+
     public static void resetFor(Screen parent){if(owner!=null&&owner.parent==parent){owner.closed=true;owner.heldKeys.clear();owner.heldMouse.clear();owner=null;exitAwaitingNeutral=false;}}
     private static boolean neutral(ControllerStateView state,float threshold){
         if(state==null)return true;

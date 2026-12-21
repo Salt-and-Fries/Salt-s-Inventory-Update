@@ -24,7 +24,7 @@ public final class BountifulWindows {
     private static final ResourceLocation SELECT=ResourceLocation.fromNamespaceAndPath("salts_inventory_compat","bountiful/select");
     private static final Map<AbstractContainerMenu,WeakReference<AbstractContainerScreen<?>>> SCREENS=new WeakHashMap<>();
     private static final Set<Object> PREPARED=Collections.newSetFromMap(new WeakHashMap<>());
-    private static boolean bound,installed;
+    private static volatile boolean bound, installed;
     private BountifulWindows() { }
     public static void remember(AbstractContainerScreen<?> screen){SCREENS.put(screen.getMenu(),new WeakReference<>(screen));}
     private static AbstractContainerScreen<?> screen(AbstractContainerMenu menu){var ref=SCREENS.get(menu);return ref==null?null:ref.get();}
@@ -75,7 +75,8 @@ public final class BountifulWindows {
             ForeignMenuAccess.invoke(ForeignMenuAccess.invoke(c.menu(),"getContainer"),"select",new Class<?>[]{int.class},data[0]&255);
             c.broadcastChanges();
         });
-        bound=true;
+        bound = true;
+        DesktopEnvironment.onRegistrationRollback(() -> bound = false);
     }
     private static void prepareSnapshot(AbstractContainerMenu menu,List<ItemStack> items){
         if(menu.slots.size()<25||menu.getSlot(21).x!=500216)return;
@@ -91,7 +92,8 @@ public final class BountifulWindows {
     private static synchronized void install(){
         var type=NativeMenuSupport.type("bountiful:board");if(type==null||installed)return;
         DesktopClientApi.registerNativeMatcher(ResourceLocation.fromNamespaceAndPath("salts_inventory_compat","bountiful/board"),100,Set.of(type),lookup->true,lookup->new Template());
-        installed=true;
+        installed = true;
+        DesktopEnvironment.onRegistrationRollback(() -> installed = false);
     }
     private static final class Template implements DesktopNativeTemplate<AbstractContainerMenu,Void>,DesktopWindowPresentation {
         private boolean draggingScrollbar;

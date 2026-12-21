@@ -4,7 +4,6 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
@@ -18,6 +17,7 @@ import java.util.Set;
 import com.salts_inventory_update.api.client.gui.GuiGraphicsExtractor;
 import com.salts_inventory_update.api.client.input.MouseButtonEvent;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserAccess;
+import com.salts_inventory_update.compat.recipebrowser.RecipeOrder;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserCategory;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode;
@@ -46,7 +46,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.InventoryMenu;
@@ -297,7 +296,7 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
             ));
             index++;
         }
-        this.sortRecipes(recipes);
+        RecipeOrder.sort(recipes, this, this::itemInputs);
         return recipes;
     }
 
@@ -857,77 +856,19 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
         this.cachedIndexEntriesByType = Map.of();
         this.filteredIndexEntryCache.clear();
         this.recipeWidgetCache.clear();
+        this.compiledSearchText = "";
+        this.compiledSearchQuery = null;
+        this.recentEntries.clear();
     }
 
-    private void sortRecipes(List<RecipeBrowserRecipe> recipes) {
-        boolean bookmarkedFirst = this.isRecipeSortStageEnabled(RecipeBrowserSortStage.BOOKMARKED);
-        boolean craftableFirst = this.isRecipeSortStageEnabled(RecipeBrowserSortStage.CRAFTABLE);
-        if (!bookmarkedFirst && !craftableFirst) {
-            return;
-        }
-        Comparator<RecipeBrowserRecipe> comparator = (left, right) -> 0;
-        if (bookmarkedFirst) {
-            comparator = comparator.thenComparing(recipe -> !this.isRecipeBookmarked(recipe));
-        }
-        if (craftableFirst) {
-            comparator = comparator.thenComparing(recipe -> !this.isRecipeCraftable(recipe));
-        }
-        recipes.sort(comparator);
-    }
-
-    private boolean isRecipeCraftable(RecipeBrowserRecipe recipe) {
+    private List<List<ItemStack>> itemInputs(RecipeBrowserRecipe recipe) {
         EmiRecipe emiRecipe = this.emiRecipe(recipe);
-        Minecraft minecraft = Minecraft.getInstance();
-        if (emiRecipe == null || minecraft.player == null) {
-            return false;
-        }
-        Inventory inventory = minecraft.player.getInventory();
-        List<ItemStack> available = new ArrayList<>();
-        for (int index = 0; index < inventory.getContainerSize(); index++) {
-            ItemStack stack = inventory.getItem(index);
-            if (!stack.isEmpty()) {
-                available.add(stack.copy());
-            }
-        }
-        boolean hasInput = false;
+        if (emiRecipe == null) return List.of();
+        List<List<ItemStack>> inputs = new ArrayList<>();
         for (EmiIngredient input : emiRecipe.getInputs()) {
-            if (input == null || input.isEmpty()) {
-                continue;
-            }
-            hasInput = true;
-            if (!consumeAnyMatchingIngredient(available, itemAlternatives(input))) {
-                return false;
-            }
+            if (input != null && !input.isEmpty()) inputs.add(itemAlternatives(input));
         }
-        return hasInput;
-    }
-
-    private static boolean consumeAnyMatchingIngredient(List<ItemStack> available, List<ItemStack> options) {
-        for (ItemStack option : options) {
-            List<ItemStack> candidate = available.stream().map(ItemStack::copy).toList();
-            if (consumeIngredient(candidate, option)) {
-                available.clear();
-                available.addAll(candidate);
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static boolean consumeIngredient(List<ItemStack> available, ItemStack ingredient) {
-        int remaining = Math.max(1, ingredient.getCount());
-        for (ItemStack stack : available) {
-            if (!ItemStack.isSameItemSameTags(stack, ingredient)) {
-                continue;
-            }
-            int consumed = Math.min(stack.getCount(), remaining);
-            stack.shrink(consumed);
-            remaining -= consumed;
-            if (remaining <= 0) {
-                return true;
-            }
-        }
-        return false;
+        return inputs;
     }
 
     private static List<ItemStack> itemAlternatives(EmiIngredient ingredient) {

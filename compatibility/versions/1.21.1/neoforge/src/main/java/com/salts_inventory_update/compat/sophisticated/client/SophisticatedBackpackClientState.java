@@ -1,5 +1,7 @@
 package com.salts_inventory_update.compat.sophisticated.client;
 
+import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
+
 import io.netty.buffer.Unpooled;
 
 import net.minecraft.client.Minecraft;
@@ -20,7 +22,7 @@ public final class SophisticatedBackpackClientState {
         if (!channel.equals(SyncClientInfoPayload.TYPE.id()) || !(menu instanceof BackpackContainer backpackContainer) || minecraft.player == null) {
             return;
         }
-        RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(data), minecraft.player.registryAccess());
+        RegistryFriendlyByteBuf buffer = DesktopPayloadCodecs.wrap(Unpooled.wrappedBuffer(data), minecraft.player.registryAccess());
         try {
             SyncClientInfoPayload payload = SyncClientInfoPayload.STREAM_CODEC.decode(buffer);
             if (buffer.isReadable()) {

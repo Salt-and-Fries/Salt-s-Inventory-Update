@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.bumblezone;
 
+import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
@@ -20,7 +21,8 @@ import net.minecraft.world.inventory.Slot;
 public final class BumblezoneWindows {
     enum Kind { FLOWER, COCOON, BRIEFCASE }
     private static final Map<String,Kind> MENUS=new LinkedHashMap<>();
-    private static final Set<String> BOUND=new HashSet<>(),INSTALLED=new HashSet<>();
+    private static final RegistrationSet<String> BOUND = new RegistrationSet<>();
+    private static final RegistrationSet<String> INSTALLED = new RegistrationSet<>();
     static final Identifier CASE=Identifier.fromNamespaceAndPath("the_bumblezone","textures/gui/buzzing_briefcase/background.png");
     static {
         MENUS.put("crystalline_flower",Kind.FLOWER);

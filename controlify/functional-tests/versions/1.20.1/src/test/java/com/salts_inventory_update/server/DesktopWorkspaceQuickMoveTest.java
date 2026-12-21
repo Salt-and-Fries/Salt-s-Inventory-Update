@@ -1,5 +1,6 @@
 package com.salts_inventory_update.server;
 
+import com.salts_inventory_update.functionaltest.HeadlessFixtures;
 import com.salts_inventory_update.inventory.InventoryExpansionSlot;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.inventory.PlayerExtraInventory;
@@ -39,23 +40,18 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Tests the real server destination selector and bounded transfer transaction for displayed pairs. */
 final class DesktopWorkspaceQuickMoveTest {
-    private static sun.misc.Unsafe unsafe;
     private WorkspaceTestPlayer player;
     private Object sessions;
 
-    @BeforeAll static void bootstrap() throws Exception {
+    @BeforeAll static void bootstrap() {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
-        Field access = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
-        access.setAccessible(true);
-        unsafe = (sun.misc.Unsafe) access.get(null);
     }
 
     @BeforeEach void setup() throws Exception {
-        player = (WorkspaceTestPlayer) unsafe.allocateInstance(WorkspaceTestPlayer.class);
+        player = HeadlessFixtures.uninitialized(WorkspaceTestPlayer.class);
         player.inventory = new Inventory(player);
-        InventoryMenu menu = (InventoryMenu) unsafe.allocateInstance(InventoryMenu.class);
-        menu.setCarried(ItemStack.EMPTY);
+        InventoryMenu menu = new InventoryMenu(player.inventory, true, player);
         NonNullList<Slot> slots = NonNullList.create();
         SimpleContainer crafting = new SimpleContainer(5);
         slots.add(new Slot(crafting, 0, 0, 0)); // Output, never an insertion destination.
@@ -154,7 +150,7 @@ final class DesktopWorkspaceQuickMoveTest {
     }
 
     @Test void exactSurfaceTargetsCannotBypassNativeOnlySourcePolicy() throws Exception {
-        MenuType<?> type = (MenuType<?>) unsafe.allocateInstance(MenuType.class);
+        MenuType<?> type = HeadlessFixtures.menuType();
         DesktopMenuBindings.register(type, menu -> menu.slots.size(), false, null, null,
                 new DesktopMenuBindings.GesturePolicy() {
                     @Override public boolean useNativeQuickMove(AbstractContainerMenu menu) { return true; }
@@ -287,7 +283,7 @@ final class DesktopWorkspaceQuickMoveTest {
 
     private boolean transfer(AbstractContainerMenu source, int kind) throws Exception {
         Object slotSource = construct("SlotSource", 11, source, resultSourceSlot(source), null);
-        Object budget = construct("QuickMoveWorkBudget", 100_000);
+        var budget = new QuickMoveWorkBudget(100_000);
         return (Boolean) invoke("moveSlotStack", player, sessions, slotSource, player.inventoryMenu, targets(source, kind), budget, false);
     }
 
@@ -297,7 +293,7 @@ final class DesktopWorkspaceQuickMoveTest {
 
     private static AbstractContainerMenu resultMenu(Class<? extends AbstractContainerMenu> type, int index, ItemStack result,
             int[] crafted, int[] taken, java.util.function.Supplier<ItemStack> nextRecipe) throws Exception {
-        AbstractContainerMenu menu = (AbstractContainerMenu) unsafe.allocateInstance(type);
+        AbstractContainerMenu menu = HeadlessFixtures.uninitialized(type);
         NonNullList<Slot> slots = NonNullList.create();
         SimpleContainer backing = new SimpleContainer(index + 1);
         for (int i = 0; i < index; i++) slots.add(new Slot(backing, i, 0, 0));

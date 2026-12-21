@@ -6,8 +6,8 @@ import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 @Mod("salts_inventory_compat")
 public final class SaltsInventoryCompatibilityForge {
-    public SaltsInventoryCompatibilityForge() {
-        IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
+    public SaltsInventoryCompatibilityForge(FMLJavaModLoadingContext context) {
+        IEventBus bus = context.getModEventBus();
         com.salts_inventory_update.compat.platform.LoaderMenus.initialize(bus);
         CompatibilityBootstrap.initializeCommon();
         // Mod presence is reliable after Forge completes mod construction.

@@ -41,6 +41,8 @@ gradle.projectsEvaluated {
     targets.each { target ->
         // Prism's optional modules are intentionally isolated from shared core.
         target.sourceSets.main.java.srcDir(root.file('controlify/common/src/main/java'))
+        // Shared Minecraft/Controlify runtime needs the target's remapped dependencies.
+        target.sourceSets.main.java.srcDir(root.file('controlify/common/src/runtime/java'))
         target.sourceSets.main.java.srcDir(root.file("controlify/versions/${target.parent.name}/common/src/main/java"))
         target.sourceSets.main.resources.srcDir(root.file('controlify/common/src/main/resources'))
         if (target.parent.name != '26.3') {

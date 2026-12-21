@@ -8,7 +8,7 @@ import com.salts_inventory_update.api.client.desktop.DesktopTransform;
 public final class RearrangedHud {
     private RearrangedHud() { }
 
-    public static DesktopHudApi.RegistrationHandle install() {
+    public static com.salts_inventory_update.api.integration.DesktopSubscription install() {
         return DesktopHudApi.register("example:vertical_hotbar", 100, (context, layout) ->
             layout.mapSlots(slot -> {
                 if (slot.kind() == DesktopHudSlot.Kind.OFFHAND) {

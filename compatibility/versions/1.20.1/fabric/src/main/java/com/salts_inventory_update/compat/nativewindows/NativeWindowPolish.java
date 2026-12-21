@@ -1,18 +1,19 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.salts_inventory_update.compat.GameRegistries;
+import com.salts_inventory_update.compat.ResourceIds;
+import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
-import java.util.HashSet;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Supplier;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /** Optional 1.20.1 integrations reuse native artwork through the public template API. */
 public final class NativeWindowPolish {
-    private static final Set<ResourceLocation> REGISTERED = new HashSet<>();
+    private static final RegistrationSet<ResourceLocation> REGISTERED = new RegistrationSet<>();
 
     private NativeWindowPolish() { }
 
@@ -33,11 +34,11 @@ public final class NativeWindowPolish {
 
     private static synchronized void register(String modId, String menuId,
             Supplier<DesktopNativeTemplate<?, ?>> factory) {
-        var menu = new ResourceLocation(menuId);
-        if (REGISTERED.contains(menu) || !BuiltInRegistries.MENU.containsKey(menu)) return;
-        var type = BuiltInRegistries.MENU.get(menu);
+        var menu = ResourceIds.parse(menuId);
+        if (REGISTERED.contains(menu) || !GameRegistries.MENU.containsKey(menu)) return;
+        var type = GameRegistries.MENU.get(menu);
         DesktopEnvironment.registerIntegration(modId, () -> DesktopClientApi.registerNativeMatcher(
-            new ResourceLocation("salts_inventory_compat", "native/" + menu.getNamespace() + "/" + menu.getPath()),
+            ResourceIds.of("salts_inventory_compat", "native/" + menu.getNamespace() + "/" + menu.getPath()),
             0, Set.of(type), lookup -> true, lookup -> factory.get()));
         REGISTERED.add(menu);
     }

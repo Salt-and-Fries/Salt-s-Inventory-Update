@@ -1,5 +1,6 @@
 package com.salts_inventory_update.internal.desktop;
 
+import com.salts_inventory_update.internal.GameRegistries;
 import java.util.*;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.*;
@@ -11,6 +12,7 @@ public final class SmartInventoryOrder {
     private static final List<String> RESOURCES = List.of("gems", "ingots", "nuggets", "raw_materials", "ores", "storage_blocks");
     private static final List<String> TERRAIN = List.of("dirt", "gravels", "sands", "cobblestones", "stones", "netherracks", "end_stones");
     private static final List<String> SHAPES = List.of("_fence_gate", "_pressure_plate", "_hanging_sign", "_trapdoor", "_stairs", "_slab", "_planks", "_fence", "_button", "_door", "_sign", "_wood", "_log", "_stem", "_hyphae");
+    private static final CreativePosition UNLISTED = new CreativePosition("", Integer.MAX_VALUE);
     private final Map<Item, CreativePosition> creative = new IdentityHashMap<>();
 
     public SmartInventoryOrder() {
@@ -31,14 +33,15 @@ public final class SmartInventoryOrder {
     }
 
     private Key key(ItemStack stack) {
-        String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
-        String path = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+        var itemId = GameRegistries.ITEM.getKey(stack.getItem());
+        String id = itemId.toString();
+        String path = itemId.getPath();
         Set<String> tags = new HashSet<>();
         stack.getTags().forEach(tag -> tags.add(tag.location().toString()));
         if (stack.getItem() instanceof BlockItem block) {
             block.getBlock().defaultBlockState().getTags().forEach(tag -> tags.add(tag.location().toString()));
         }
-        CreativePosition position = creative.getOrDefault(stack.getItem(), new CreativePosition("", Integer.MAX_VALUE));
+        CreativePosition position = creative.getOrDefault(stack.getItem(), UNLISTED);
         int resource = resourceGroup(tags, path);
         int category = -1;
         for (int i = 0; i < CATEGORIES.size(); i++) {
@@ -57,11 +60,11 @@ public final class SmartInventoryOrder {
             else category = 3;
         }
         String family = family(tags, path, category, resource);
-        int enchantments = EnchantmentHelper.getEnchantments(stack).values().stream().mapToInt(Integer::intValue).sum();
-        var food = stack.getItem().getFoodProperties();
+        int enchantments = category == 1
+            ? EnchantmentHelper.getEnchantments(stack).values().stream().mapToInt(Integer::intValue).sum() : 0;
         return new Key(category, category == 0 ? Math.max(0, resource) : 0, family,
-            category == 1 ? -stack.getMaxDamage() : 0, category == 1 ? -enchantments : 0,
-            category == 1 ? stack.getDamageValue() : 0, category == 2 && food != null ? -food.getNutrition() : 0,
+            category == 1 ? -stack.getMaxDamage() : 0, -enchantments,
+            category == 1 ? stack.getDamageValue() : 0, category == 2 ? -StackFood.nutrition(stack) : 0,
             position.index, id, stack.hasCustomHoverName() ? stack.getHoverName().getString() : "");
     }
 

@@ -2,6 +2,7 @@ package com.salts_inventory_update.client.automatic;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.salts_inventory_update.internal.GameRegistries;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.client.input.*;
 import com.salts_inventory_update.client.InventoryDesktopScreen;
@@ -13,7 +14,6 @@ import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
@@ -60,8 +60,8 @@ public class AutomaticNativeWindow implements DesktopWindowDefinition<AbstractCo
 
     public static List<String> advertisedMenuIds(List<String> apiIds) {
         var result = new java.util.LinkedHashSet<>(apiIds);
-        for (MenuType<?> type : BuiltInRegistries.MENU) {
-            var id = BuiltInRegistries.MENU.getKey(type);
+        for (MenuType<?> type : GameRegistries.MENU) {
+            var id = GameRegistries.MENU.getKey(type);
             if (result.size() < com.salts_inventory_update.protocol.DesktopProtocol.MAX_SUPPORTED_MENU_IDS
                 && id != null && !id.getNamespace().equals("minecraft") && InventoryDesktopScreen.nativeContainerConstructor(type) != null)
                 result.add(id.toString());

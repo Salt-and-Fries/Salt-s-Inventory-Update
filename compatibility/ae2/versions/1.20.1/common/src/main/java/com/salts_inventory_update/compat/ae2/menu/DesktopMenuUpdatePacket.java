@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.ae2.menu;
 
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.compat.ae2.nativeview.NativeContentRegistry;
 import java.util.Objects;
 import java.util.UUID;
@@ -8,7 +9,7 @@ import net.minecraft.resources.ResourceLocation;
 
 /** The fork's AE-owned, lifetime-addressed update envelope over each loader's native network. */
 public record DesktopMenuUpdatePacket(UUID owner, ResourceLocation channel, byte[] data) {
-    public static final ResourceLocation CHANNEL = new ResourceLocation("salts_inventory_compat", "ae2_desktop_update");
+    public static final ResourceLocation CHANNEL = ResourceIds.of("salts_inventory_compat", "ae2_desktop_update");
     public static final int MAX_DATA_BYTES = 1048576 - 256;
 
     public DesktopMenuUpdatePacket {

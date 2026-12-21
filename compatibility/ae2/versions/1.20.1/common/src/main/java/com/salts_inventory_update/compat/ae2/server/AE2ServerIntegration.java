@@ -4,6 +4,7 @@ import java.util.UUID;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import com.salts_inventory_update.compat.GameRegistries;
 import com.salts_inventory_update.api.desktop.DesktopInventoryIdentity;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.desktop.DesktopItemSources;
@@ -150,7 +151,7 @@ public final class AE2ServerIntegration {
                 return (menu instanceof AEBaseMenu ae && ae.isDesktopToolboxCompanion()
                         ? "ae2:toolbox_companion:"
                         : "ae2:")
-                        + net.minecraft.core.registries.BuiltInRegistries.MENU.getKey(menu.getType()) + ":"
+                        + GameRegistries.MENU.getKey(menu.getType()) + ":"
                         + player.level().dimension().location() + ":"
                         + java.util.HexFormat.of().formatHex(locator);
             } finally {

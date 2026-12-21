@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.adastra;
 
+import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.*;
@@ -16,7 +17,7 @@ import net.minecraft.world.inventory.*;
 
 /** Original menu factories, permissions and packets; only presentation changes. */
 public final class AdAstraWindows {
-    private static final Set<String> BOUND=new HashSet<>();
+    private static final RegistrationSet<String> BOUND = new RegistrationSet<>();
     private AdAstraWindows() { }
     /** Native block-addressed packets may act only on that player's live menu. */
     public static Optional<BlockEntity> machine(BlockPos pos,Player player,Level level){

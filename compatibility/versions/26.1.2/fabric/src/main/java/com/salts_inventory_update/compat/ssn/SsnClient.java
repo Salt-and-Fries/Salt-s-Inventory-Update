@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.ssn;
 
+import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.compat.nativewindows.NativeMenuSupport;
 import com.salts_inventory_update.compat.ssn.SsnLayouts.Kind;
@@ -18,7 +19,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 /** Native pixels, input and callbacks composed inside one ordinary SIU window. */
 public final class SsnClient {
     private static final DesktopInsets INSETS=new DesktopInsets(7,26,7,7);
-    private static final Set<Kind> INSTALLED=EnumSet.noneOf(Kind.class);
+    private static final RegistrationSet<Kind> INSTALLED = new RegistrationSet<>();
     private static final Map<AbstractContainerMenu,AbstractContainerScreen<?>> SCREENS=new IdentityHashMap<>();
     private static final Map<AbstractContainerMenu,DesktopInputContext<AbstractContainerMenu,State>> CONTEXTS=new IdentityHashMap<>();
     private static final Map<AbstractContainerMenu,List<Object>> PENDING=new IdentityHashMap<>();

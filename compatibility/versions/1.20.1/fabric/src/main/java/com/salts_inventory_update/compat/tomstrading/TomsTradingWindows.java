@@ -1,5 +1,7 @@
 package com.salts_inventory_update.compat.tomstrading;
 
+import com.salts_inventory_update.compat.ResourceIds;
+import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.client.input.*;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
@@ -22,11 +24,12 @@ import net.minecraft.world.inventory.Slot;
 
 /** The original vending panels, with only the player-inventory band removed. */
 public final class TomsTradingWindows {
-    private static final ResourceLocation DATA=new ResourceLocation("toms_trading_network","data_c2s");
-    private static final ResourceLocation POPUP_DATA=new ResourceLocation("salts_inventory_compat","toms-trading/popup");
+    private static final ResourceLocation DATA=ResourceIds.of("toms_trading_network","data_c2s");
+    private static final ResourceLocation POPUP_DATA=ResourceIds.of("salts_inventory_compat","toms-trading/popup");
     private static final Map<AbstractContainerMenu,WeakReference<AbstractContainerScreen<?>>> SCREENS=new WeakHashMap<>();
     private static final ThreadLocal<Pointer> POINTER=new ThreadLocal<>();
-    private static final Set<String> BOUND=new HashSet<>(),INSTALLED=new HashSet<>();
+    private static final RegistrationSet<String> BOUND = new RegistrationSet<>();
+    private static final RegistrationSet<String> INSTALLED = new RegistrationSet<>();
     private record Pointer(Object screen,Slot slot,DesktopInputContext<AbstractContainerMenu,Void> input) { }
     private TomsTradingWindows() { }
     public static void remember(AbstractContainerScreen<?> s){SCREENS.put(s.getMenu(),new WeakReference<>(s));}
@@ -84,7 +87,7 @@ public final class TomsTradingWindows {
     private static synchronized void install(){
         for(String suffix:List.of("config","trading")){
             String id="toms_trading_network:vending_machine.menu_"+suffix;var type=NativeMenuSupport.type(id);if(type==null||!INSTALLED.add(id))continue;
-            DesktopClientApi.registerNativeMatcher(new ResourceLocation("salts_inventory_compat","toms-trading/"+suffix),100,Set.of(type),lookup->true,lookup->new Template(suffix.equals("config")));
+            DesktopClientApi.registerNativeMatcher(ResourceIds.of("salts_inventory_compat","toms-trading/"+suffix),100,Set.of(type),lookup->true,lookup->new Template(suffix.equals("config")));
         }
     }
     private record Template(boolean config) implements DesktopNativeTemplate<AbstractContainerMenu,Void>,DesktopWindowPresentation {

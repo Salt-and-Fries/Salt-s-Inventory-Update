@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.tradingpost;
 
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.client.input.MouseButtonEvent;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
@@ -23,10 +24,10 @@ import net.minecraft.world.inventory.InventoryMenu;
 public final class TradingPostWindows {
     private static final Map<AbstractContainerMenu,WeakReference<AbstractContainerScreen<?>>> SCREENS=new WeakHashMap<>();
     private static final Set<Object> HOSTED=Collections.newSetFromMap(new WeakHashMap<>());
-    private static boolean bound,installed;
+    private static volatile boolean bound, installed;
     private static final int ROWS=4,LIST_Y=30,LIST_HEIGHT=80,SCROLL_X=92,THUMB_HEIGHT=27;
-    private static final ResourceLocation VILLAGER=new ResourceLocation("minecraft","textures/gui/container/villager2.png");
-    private static final ResourceLocation SEARCH_ICON=new ResourceLocation("tradingpost","item/magnifying_glass");
+    private static final ResourceLocation VILLAGER=ResourceIds.of("minecraft","textures/gui/container/villager2.png");
+    private static final ResourceLocation SEARCH_ICON=ResourceIds.of("tradingpost","item/magnifying_glass");
     private TradingPostWindows() { }
     public static void remember(AbstractContainerScreen<?> screen){SCREENS.put(screen.getMenu(),new WeakReference<>(screen));}
     public static boolean hosted(Object screen){return HOSTED.contains(screen);}
@@ -69,12 +70,14 @@ public final class TradingPostWindows {
                 ForeignMenuAccess.invoke(c.menu(),"clearPaymentSlots");c.broadcastChanges();
             });
         }catch(ReflectiveOperationException failure){throw new IllegalStateException("Trading Post clear-payment transport",failure);}
-        bound=true;
+        bound = true;
+        DesktopEnvironment.onRegistrationRollback(() -> bound = false);
     }
     private static synchronized void install(){
         var type=NativeMenuSupport.type("tradingpost:trading_post");if(type==null||installed)return;
-        DesktopClientApi.registerNativeMatcher(new ResourceLocation("salts_inventory_compat","trading-post"),100,Set.of(type),lookup->true,lookup->new Template());
-        installed=true;
+        DesktopClientApi.registerNativeMatcher(ResourceIds.of("salts_inventory_compat","trading-post"),100,Set.of(type),lookup->true,lookup->new Template());
+        installed = true;
+        DesktopEnvironment.onRegistrationRollback(() -> installed = false);
     }
     private static int value(Object screen,String accessor){return ((Number)ForeignMenuAccess.invoke(screen,"tradingpost$"+accessor)).intValue();}
     private static int scroll(AbstractContainerMenu menu){return value(screen(menu),"getScrollOff");}

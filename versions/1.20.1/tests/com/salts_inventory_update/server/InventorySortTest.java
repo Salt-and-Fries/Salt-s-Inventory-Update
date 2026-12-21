@@ -1,5 +1,6 @@
 package com.salts_inventory_update.server;
 
+import com.salts_inventory_update.functionaltest.HeadlessFixtures;
 import com.salts_inventory_update.internal.desktop.InventorySortPlan;
 import com.salts_inventory_update.internal.desktop.SmartInventoryOrder;
 import com.salts_inventory_update.network.DesktopPackets.*;
@@ -19,21 +20,16 @@ import org.junit.jupiter.api.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class InventorySortTest {
-    private static sun.misc.Unsafe unsafe;
     private ServerPlayer player;
     private Object sessions;
     private final Comparator<ItemStack> order = (a, b) -> new SmartInventoryOrder().comparator().compare(a, b);
 
-    @BeforeAll static void bootstrap() throws Exception {
+    @BeforeAll static void bootstrap() {
         SharedConstants.tryDetectVersion(); Bootstrap.bootStrap();
-        Field field = sun.misc.Unsafe.class.getDeclaredField("theUnsafe"); field.setAccessible(true);
-        unsafe = (sun.misc.Unsafe) field.get(null);
     }
 
     @BeforeEach void setup() throws Exception {
-        player = (ServerPlayer) unsafe.allocateInstance(ServerPlayer.class);
-        var inventory = (InventoryMenu) unsafe.allocateInstance(InventoryMenu.class); inventory.setCarried(ItemStack.EMPTY);
-        Field f = Player.class.getDeclaredField("inventoryMenu"); f.setAccessible(true); f.set(player, inventory);
+        player = HeadlessFixtures.playerWithInventory();
         sessions = SortWindowsTest.construct("PlayerSessions");
     }
 

@@ -31,7 +31,7 @@ public final class WorkspaceUiSounds {
         private final Family family;
         private final long intervalMillis;
         Action(String event, Family family, long intervalMillis) {
-            this.event = new ResourceLocation("salts_inventory_controlify", "ui." + event);
+            this.event = WorkspacePlatform.id("ui." + event);
             this.family = family;
             this.intervalMillis = intervalMillis;
         }

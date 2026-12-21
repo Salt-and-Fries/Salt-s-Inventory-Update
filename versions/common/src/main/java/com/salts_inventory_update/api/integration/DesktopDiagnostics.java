@@ -1,5 +1,6 @@
 package com.salts_inventory_update.api.integration;
 
+import com.salts_inventory_update.integration.DesktopRegistrationScope;
 import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Objects;
@@ -28,7 +29,7 @@ public final class DesktopDiagnostics {
         for (Consumer<Event> listener : LISTENERS) {
             try {
                 listener.accept(event);
-            } catch (RuntimeException ignored) {
+            } catch (RuntimeException | LinkageError ignored) {
                 // A diagnostics observer must not break registration or an inventory operation.
             }
         }
@@ -41,8 +42,11 @@ public final class DesktopDiagnostics {
     }
 
     /** Close the subscription to remove the listener, for example when a debug panel closes. */
-    public static AutoCloseable listen(Consumer<Event> listener) {
-        LISTENERS.add(Objects.requireNonNull(listener));
-        return () -> LISTENERS.remove(listener);
+    public static DesktopSubscription listen(Consumer<Event> listener) {
+        Consumer<Event> subscription = Objects.requireNonNull(listener)::accept;
+        LISTENERS.add(subscription);
+        DesktopSubscription handle = () -> LISTENERS.remove(subscription);
+        DesktopRegistrationScope.onRollback(handle::close);
+        return handle;
     }
 }

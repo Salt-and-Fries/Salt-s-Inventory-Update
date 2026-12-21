@@ -21,17 +21,23 @@ def fixture(target='1.21.1/neoforge'):
     prefix = classes[2].removesuffix('gui.MachineScreen')
     seed = m.physical_item(mc, 'minecraft:diamond', 7, '{release_mi_status_marker:41,typed:[B;3b,6b]}')
     metadata = '{release_mi_output_marker:19,typed:[B;4b,8b]}'
-    journal = dict(complete=True, cases=list(m.CASES), control_cases=list(m.CASES),
+    # The archived storage run measured output hatches before fluid transfers.
+    nuclear = 'nuclear_fluid_hatch'
+    order = [m.PREFIX + slug for slug in [*m.OUTPUTS, nuclear, *(slug for slug in m.FLUIDS if slug != nuclear)]]
+    journal = dict(complete=True, cases=order, control_cases=list(order),
         driver_sha256=DRIVER, controls_driver_sha256=CONTROLS, probed_cells={}, checks=[],
         control_frames=0, control_capabilities={}, control_counts={})
     transfers, controls = {}, {}
-    for case in m.CASES:
+    for case in order:
         slug = case.removeprefix(m.PREFIX)
         kind = 'fluids' if slug in m.FLUIDS else 'items'
-        count = 4 if kind == 'items' else (1 if slug == 'nuclear_fluid_hatch' else 2)
-        inserts = kind == 'fluids' and 'output' not in slug
-        lockable = slug != 'nuclear_fluid_hatch'
-        initial = nbtlib.parse_nbt('[' + ','.join('{amount:0L,key:{},playerInsert:' + str(int(inserts)) + 'b,playerExtract:1b,playerLockable:' + str(int(lockable)) + 'b,playerLocked:0b}' for _ in range(count)) + ']')
+        count = dict(zip(m.OUTPUTS, (1, 2, 4, 15, 9))).get(slug, {'configurable_tank': 9, nuclear: 3}.get(slug, 1))
+        initial = nbtlib.List[nbtlib.Compound]()
+        for i in range(count):
+            inserts = kind == 'fluids' and 'output' not in slug and (slug != nuclear or i == 0)
+            initial.append(nbtlib.Compound(dict(amount=nbtlib.Long(0), key=nbtlib.Compound(),
+                playerInsert=nbtlib.Byte(inserts), playerExtract=nbtlib.Byte(1), playerLockable=nbtlib.Byte(1),
+                playerLocked=nbtlib.Byte(0), machineLocked=nbtlib.Byte(0))))
         indices = [0, count - 1] if count > 1 else [0]
         caps = dict(lock=True, eject=not (mc == '1.20.1' and slug == 'nuclear_fluid_hatch'), kind=kind)
         initial_extract = slug == 'configurable_tank'
@@ -49,7 +55,7 @@ def fixture(target='1.21.1/neoforge'):
             tag[kind] = copy.deepcopy(cells)
             tag['extractItems' if kind == 'items' else 'extractFluids'] = nbtlib.Byte(extract)
             visible = dict(items=[], fluids=[])
-            visible[kind] = [dict(index=i, x=40 + 20 * i, y=50, nbt=v.snbt()) for i, v in enumerate(cells)]
+            visible[kind] = [dict(index=i, x=40 + 20 * (i % 5), y=50 + 20 * (i // 5), nbt=v.snbt()) for i, v in enumerate(cells)]
             window = dict(definition='com.salts_inventory_update.client.automatic.NativeTemplateWindow',
                 menuId='modern_industrialization:machine', nativeSlots=[], nativeWidgets=widgets,
                 nativeBounds=dict(x=0, y=0, width=176, height=166), nativeValues={},
@@ -65,9 +71,12 @@ def fixture(target='1.21.1/neoforge'):
         frames = []
         if kind == 'fluids':
             for i in indices:
+                inserts = bool(initial[i]['playerInsert'])
                 filled = copy.deepcopy(initial)
                 filled[i]['amount'] = nbtlib.Long(81000 if mc == '1.20.1' else 1000)
                 filled[i]['key'] = nbtlib.parse_nbt('{fluid:"minecraft:water"}' if mc == '1.20.1' else '{id:"minecraft:water"}')
+                if slug == nuclear and i == 0:
+                    filled[1].update(machineLocked=nbtlib.Byte(1), locked=nbtlib.String('modern_industrialization:deuterium'))
                 inv = copy.deepcopy(inventory)
                 inv[9]['item'] = m.physical_item(mc, 'minecraft:water_bucket' if inserts else 'minecraft:bucket', 1)
                 final_inv = copy.deepcopy(inventory)
@@ -84,7 +93,9 @@ def fixture(target='1.21.1/neoforge'):
             check('native first and last fluid cells both completed')
         else:
             filled = copy.deepcopy(initial)
-            examples = [(0, 'minecraft:stone', 7, 9), (count - 1, 'minecraft:iron_ingot', 9, 10)]
+            examples = [(0, 'minecraft:stone', 7, 9)]
+            if count > 1:
+                examples.append((count - 1, 'minecraft:iron_ingot', 9, 10))
             for i, item, number, _ in examples:
                 filled[i]['amount'] = nbtlib.Long(number)
                 filled[i]['key'] = m.item_variant(mc, item, metadata)
@@ -104,7 +115,7 @@ def fixture(target='1.21.1/neoforge'):
             check('all declared output recovered and first and last cells completed')
         transfers[case] = frames
         locked = copy.deepcopy(initial)
-        if lockable:
+        if initial[0]['playerLockable']:
             locked[0]['playerLocked'] = nbtlib.Byte(1)
             locked[0]['locked'] = nbtlib.String('minecraft:air')
         active_extract = not initial_extract if caps['eject'] else initial_extract
@@ -150,6 +161,8 @@ class StorageWorkflowEvidence(unittest.TestCase):
             j, t, c = fixture(target)
             result = self.accept(j, t, c, target)
             self.assertEqual(result['assertions'], len(j['checks']))
+            self.assertEqual(result['assertions'], 276 if target == '1.20.1/fabric' else 278)
+            self.assertEqual(result['transfer_states'], 107)
             self.assertEqual(result['native_variants'], 17)
             self.assertEqual(result['control_states'], 168 if target == '1.20.1/fabric' else 170)
             self.assertEqual(result['contract'], 'native-storage-transfers-and-available-controls-not-production')
@@ -169,7 +182,7 @@ class StorageWorkflowEvidence(unittest.TestCase):
 
     def test_first_and_last_cell_observations_cannot_be_omitted_or_renamed(self):
         self.reject(lambda j,t,c:t[m.CASES[0]].pop())
-        self.reject(lambda j,t,c:j['probed_cells'][m.CASES[0]].update(indices=[0]))
+        self.reject(lambda j,t,c:j['probed_cells'][m.PREFIX+'configurable_tank'].update(indices=[0]))
         self.reject(lambda j,t,c:t[m.CASES[0]].__setitem__(2,('reopened',t[m.CASES[0]][2][1])))
         self.reject(lambda j,t,c:j['probed_cells'][m.CASES[0]].update(native_count=True))
 
@@ -178,7 +191,7 @@ class StorageWorkflowEvidence(unittest.TestCase):
         self.reject(lambda j,t,c:t[m.CASES[0]][2][1]['observed']['cells']['fluids'][0].update(nbt=t[m.CASES[0]][2][1]['observed']['cells']['fluids'][0]['nbt'].replace('1000L','1000')))
 
     def test_refused_transfer_and_reopened_full_output_metadata_required(self):
-        case = m.PREFIX + m.OUTPUTS[0]
+        case = m.PREFIX + m.OUTPUTS[1]
         # A single native owner may legitimately be empty. Loss means every
         # owner is empty even though the output left the storage cell.
         self.reject(lambda j,t,c:[v.update(carried='{}') for v in t[case][3][1]['server']['menus']])

@@ -53,15 +53,31 @@ class PlaytestControlsTest {
 
     private record Recipe(String id, boolean craftable) { }
     @Test void craftingRefreshesCountsAndAvailabilityWithoutMovingOrRemovingRecipes() {
-        var order = new StableRecipeOrder<Recipe>();
+        var order = new StableRecipeOrder<String, Recipe>();
         var first = new Recipe("a", true);
         var second = new Recipe("b", true);
-        assertEquals(List.of(first, second), order.update(List.of(first, second), List.of(first, second), Recipe::id));
+        assertEquals(List.of(first, second), order.update(List.of(first, second), Recipe::craftable, Recipe::id));
         var depleted = new Recipe("a", false);
         var unlocked = new Recipe("aa", true);
-        assertEquals(List.of(depleted, second), order.update(List.of(second, unlocked, depleted), List.of(second, unlocked), Recipe::id));
+        assertEquals(List.of(depleted, second), order.update(List.of(second, unlocked, depleted), Recipe::craftable, Recipe::id));
         order.reset();
-        assertEquals(List.of(unlocked, second), order.update(List.of(depleted, unlocked, second), List.of(unlocked, second), Recipe::id));
+        assertEquals(List.of(unlocked, second), order.update(List.of(depleted, unlocked, second), Recipe::craftable, Recipe::id));
+    }
+
+    @Test void removedRecipesDropOutAndNewUnlocksWaitForReopening() {
+        var order = new StableRecipeOrder<String, Recipe>();
+        var first = new Recipe("a", true);
+        var second = new Recipe("b", true);
+        var third = new Recipe("c", true);
+        var visible = order.update(List.of(first, second), Recipe::craftable, Recipe::id);
+        var updated = order.update(List.of(second, third), recipe -> fail("Filter reran during refresh"), Recipe::id);
+        assertEquals(List.of(second), updated);
+        var wheel = new ContextualWheelSelection();
+        assertFalse(wheel.retainSelection(visible, updated, Recipe::id));
+        wheel.reanchor(1, visible.size());
+        assertTrue(wheel.retainSelection(visible, updated, Recipe::id));
+        assertEquals(second, updated.get(wheel.displayedSelected(updated.size())));
+        assertTrue(order.update(List.of(), Recipe::craftable, Recipe::id).isEmpty());
     }
 
     @Test void paneToIconTransitionRemainsContinuousWhenRapidlyReversed() {

@@ -1,4 +1,4 @@
-# HUD interoperability â€” Core 0.1.5 / API 6
+# HUD interoperability for Core 0.1.7 and API 7
 
 HUD mods can adapt Salt's detached player-hotbar and offhand overlays through `com.salts_inventory_update.api.client.desktop.DesktopHudApi`. This is an additive public API available in every Core version/loader build. No Compatibility implementation or Core internals are needed to consume it.
 
@@ -28,7 +28,7 @@ is detached. Normal equipment restrictions such as LevelZ requirements apply.
 
 ## Registration and live state
 
-Register on the client thread during client initialization, or in a public `DesktopIntegration` CLIENT provider. The returned `RegistrationHandle` can be closed without checked exceptions. Registration inside `DesktopEnvironment.registerIntegration` or the descriptor-based integration lifecycle participates in rollback.
+Register on the client thread during client initialization, or in a public `DesktopIntegration` CLIENT provider. The returned `DesktopSubscription` can be closed without checked exceptions. Registration inside `DesktopEnvironment.registerIntegration` or the descriptor-based integration lifecycle participates in rollback.
 
 ```java
 var registration = DesktopHudApi.register("example:my_hud", 0, (context, layout) ->

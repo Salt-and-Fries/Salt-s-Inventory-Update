@@ -1,12 +1,13 @@
 package com.salts_inventory_update.compat.powah;
 
+import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
+
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadContext;
 import io.netty.buffer.Unpooled;
 import java.lang.reflect.*;
 import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -23,7 +24,7 @@ final class PowahPackets {
     }
     @SuppressWarnings({"rawtypes","unchecked"})static byte[] encode(Object message,Player player) {
         int index=index(message);if(index<0)throw new IllegalArgumentException("Unknown Powah action");
-        var data=new RegistryFriendlyByteBuf(Unpooled.buffer(),player.registryAccess());
+        var data=DesktopPayloadCodecs.wrap(Unpooled.buffer(),player.registryAccess());
         try {
             data.writeVarInt(index);((StreamCodec)message.getClass().getField("STREAM_CODEC").get(null)).encode(data,message);
             byte[] bytes=new byte[data.readableBytes()];data.readBytes(bytes);return bytes;
@@ -32,7 +33,7 @@ final class PowahPackets {
     }
     @SuppressWarnings("rawtypes")static void receive(PowahWindows.Kind kind,DesktopServerPayloadContext<AbstractContainerMenu> c) {
         if(c.data().length<6||c.data().length>13){c.reject("Invalid Powah action size");return;}
-        var data=new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(c.data()),c.player().registryAccess());
+        var data=DesktopPayloadCodecs.wrap(Unpooled.wrappedBuffer(c.data()),c.player().registryAccess());
         try {
             int id=data.readVarInt();
             if(id<0||id>=NAMES.size()){c.reject("Unknown Powah action");return;}

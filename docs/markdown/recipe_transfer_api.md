@@ -5,10 +5,9 @@ These contracts are in `com.salts_inventory_update.api.server.desktop` on every 
 ## Handler and request
 
 ```java
-public interface DesktopServerWindowHandler<T extends AbstractContainerMenu, S> {
-    default DesktopTransferDecision validateTransfer(DesktopTransferRequest<T, S> request) {
-        return DesktopTransferDecision.unsupported();
-    }
+public interface DesktopTransferHandler<T extends AbstractContainerMenu, S>
+        extends DesktopServerWindowHandler<T, S> {
+    DesktopTransferDecision validateTransfer(DesktopTransferRequest<T, S> request);
 }
 
 public record DesktopTransferRequest<T extends AbstractContainerMenu, S>(
@@ -18,7 +17,7 @@ public record DesktopTransferRequest<T extends AbstractContainerMenu, S>(
 ) { }
 ```
 
-The default disables custom-menu transfers. Override the method to opt in. Returning `null` is an error. The callback runs on the server thread after session authorization; do not retain its context or modify menus asynchronously. `recipe()` is the server-resolved recipe instance, not a client-supplied ingredient list. `maxTransfer()` indicates the client's request to transfer multiple crafts; it does not authorize a particular quantity.
+Implement `DesktopTransferHandler` and register it as the window handler to opt in. Ordinary handlers leave transfers disabled. Returning `null` is an error. The callback runs on the server thread after session authorization; do not retain its context or modify menus asynchronously. `recipe()` is the server-resolved recipe instance, not a client-supplied ingredient list. `maxTransfer()` indicates the client's request to transfer multiple crafts; it does not authorize a particular quantity.
 
 The session supplies:
 

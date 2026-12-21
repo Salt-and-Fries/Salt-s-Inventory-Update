@@ -1,9 +1,10 @@
 package com.salts_inventory_update.compat.ssn;
+
+import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 import io.netty.buffer.Unpooled;
 import java.lang.reflect.*;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.entity.player.Player;
 /** Publisher registry-aware codecs, with the exact authenticated native context. */
@@ -11,14 +12,14 @@ public final class SsnTransport {
  private SsnTransport(){}
  private static List<String> names(){var n=new ArrayList<>(SsnPackets.SERVER);n.addAll(SsnPackets.CLIENT);return n;}
  @SuppressWarnings({"rawtypes","unchecked"})public static byte[] encode(Object message,Player player){
-  var b=new RegistryFriendlyByteBuf(Unpooled.buffer(),player.level().registryAccess());
+  var b=DesktopPayloadCodecs.wrap(Unpooled.buffer(),player.level().registryAccess());
   try{int id=names().indexOf(message.getClass().getSimpleName());if(id<0)throw new IllegalArgumentException("Unknown SSN payload");b.writeVarInt(id);
    ((StreamCodec)message.getClass().getField("STREAM_CODEC").get(null)).encode(b,message);
    byte[] result=new byte[b.readableBytes()];b.readBytes(result);return result;
   }catch(ReflectiveOperationException e){throw new IllegalStateException("SSN encoder",e);}finally{b.release();}
  }
  @SuppressWarnings("rawtypes")public static Object decode(byte[] bytes,Player player){
-  var b=new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(bytes),player.level().registryAccess());
+  var b=DesktopPayloadCodecs.wrap(Unpooled.wrappedBuffer(bytes),player.level().registryAccess());
   try{int id=b.readVarInt();if(id<0||id>=names().size())throw new IllegalArgumentException("Unknown SSN payload");
    Object message=((StreamCodec)Class.forName(SsnPackets.PREFIX+names().get(id)).getField("STREAM_CODEC").get(null)).decode(b);
    if(b.isReadable())throw new IllegalArgumentException("Trailing SSN payload bytes");return message;

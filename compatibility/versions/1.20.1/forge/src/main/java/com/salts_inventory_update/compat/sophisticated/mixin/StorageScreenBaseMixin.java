@@ -58,14 +58,10 @@ public abstract class StorageScreenBaseMixin implements SophisticatedScreenAcces
      * leaving the later real set size intact for the native placement-count calculation.
      */
     @Redirect(
-        // This override keeps Minecraft's SRG name in the original Forge JAR.
-        method = {
-            "renderSlot(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/world/inventory/Slot;)V",
-            "m_280092_(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/world/inventory/Slot;)V"
-        },
-        at = @At(value = "INVOKE", target = "Ljava/util/Set;size()I", ordinal = 0),
+        method = "renderSlot(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/world/inventory/Slot;)V",
+        at = @At(value = "INVOKE", target = "Ljava/util/Set;size()I", ordinal = 0, remap = false),
         require = 1,
-        remap = false
+        remap = true
     )
     private int salts_inventory_update$renderSingletonHostedQuickCraft(Set<?> slots) {
         int size = slots.size();

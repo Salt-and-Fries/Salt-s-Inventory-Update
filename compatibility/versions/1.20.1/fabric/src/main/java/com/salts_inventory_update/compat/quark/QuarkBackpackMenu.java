@@ -19,15 +19,18 @@ public final class QuarkBackpackMenu extends AbstractContainerMenu {
         super(QuarkWindows.BACKPACK,id);owner=inventory.player;ownerWindow=window;
         source=owner.getItemBySlot(EquipmentSlot.CHEST);
         storage=owner.level().isClientSide?null:QuarkAccess.backpackInventory(source);
-        var shadow=new SimpleContainer(27);
-        for(int i=0;i<27;i++) {
-            int index=i;
-            addSlot(storage==null?new Slot(shadow,i,0,0) {
+        if (storage != null) {
+            for (int index = 0; index < 27; index++) addSlot(QuarkAccess.backpackSlot(storage, index));
+            return;
+        }
+        var shadow = new SimpleContainer(27);
+        var blocked = QuarkAccess.backpackBlockedTag();
+        for (int index = 0; index < shadow.getContainerSize(); index++) {
+            addSlot(new Slot(shadow, index, 0, 0) {
                 @Override public boolean mayPlace(ItemStack stack) {
-                    var tag=(net.minecraft.tags.TagKey<net.minecraft.world.item.Item>)QuarkAccess.field(QuarkAccess.type("addons.oddities.module.BackpackModule"),"backpackBlockedTag");
-                    return !stack.is(tag);
+                    return !stack.is(blocked);
                 }
-            }:QuarkAccess.backpackSlot(storage,index));
+            });
         }
     }
     public static QuarkBackpackMenu read(int id,Inventory inventory,FriendlyByteBuf b) { return new QuarkBackpackMenu(id,inventory,b.readUUID()); }

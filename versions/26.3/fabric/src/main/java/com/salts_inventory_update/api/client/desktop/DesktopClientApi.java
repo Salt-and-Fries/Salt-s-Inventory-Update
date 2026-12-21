@@ -9,6 +9,8 @@ import java.util.Objects;
 import java.util.Set;
 import net.minecraft.core.registries.BuiltInRegistries;
 
+import com.salts_inventory_update.api.integration.DesktopSubscription;
+import com.salts_inventory_update.integration.DesktopClientEvents;
 import com.salts_inventory_update.integration.DesktopRegistrationScope;
 
 import org.jspecify.annotations.Nullable;
@@ -32,9 +34,12 @@ public final class DesktopClientApi {
         DesktopRegistrationScope.onRollback(()->{synchronized(DesktopClientApi.class){NATIVE_SCREENS.remove(type,factory);}});
     }
     @SuppressWarnings({"rawtypes","unchecked"})
-    public static synchronized net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> createNativeScreen(
+    public static net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> createNativeScreen(
             AbstractContainerMenu menu,net.minecraft.world.entity.player.Inventory inventory,net.minecraft.network.chat.Component title) {
-        NativeScreenFactory factory=NATIVE_SCREENS.get(menu.getType());return factory==null?null:factory.create(menu,inventory,title);
+        MenuType<?> type = menu.getType();
+        NativeScreenFactory factory;
+        synchronized (DesktopClientApi.class) { factory = NATIVE_SCREENS.get(type); }
+        return factory == null ? null : factory.create(menu, inventory, title);
     }
     @FunctionalInterface public interface NativeScreenFactory<T extends AbstractContainerMenu> {
         net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> create(T menu,net.minecraft.world.entity.player.Inventory inventory,
@@ -65,7 +70,13 @@ public final class DesktopClientApi {
     }
 
     /** Installs one client-thread presentation owner. Pass null to release it. */
-    public static void setWorkspaceHost(DesktopWorkspaceHost host) { workspaceHost = host; }
+    public static void setWorkspaceHost(DesktopWorkspaceHost host) {
+        DesktopWorkspaceHost previous = workspaceHost;
+        workspaceHost = host;
+        DesktopRegistrationScope.onRollback(() -> {
+            if (workspaceHost == host) workspaceHost = previous;
+        });
+    }
 
     public static DesktopWorkspaceHost workspaceHost() { return workspaceHost; }
 
@@ -74,8 +85,8 @@ public final class DesktopClientApi {
         com.salts_inventory_update.client.InventoryDesktopScreen.openOrToggleInventory(net.minecraft.client.Minecraft.getInstance());
     }
 
-    public static void onClientTick(java.util.function.Consumer<net.minecraft.client.Minecraft> action) {
-        com.salts_inventory_update.platform.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(action::accept);
+    public static DesktopSubscription onClientTick(java.util.function.Consumer<net.minecraft.client.Minecraft> action) {
+        return DesktopClientEvents.END_TICK.subscribe(action);
     }
 
     public static java.util.Optional<DesktopWorkspace> currentWorkspace() {
@@ -98,8 +109,10 @@ public final class DesktopClientApi {
         } });
     }
 
-    public static synchronized List<DesktopBuiltinAttachment> createBuiltinAttachments(DesktopWorkspaceWindow.Kind kind) {
-        return BUILTIN_ATTACHMENTS.values().stream().filter(r -> r.kind == kind)
+    public static List<DesktopBuiltinAttachment> createBuiltinAttachments(DesktopWorkspaceWindow.Kind kind) {
+        List<BuiltinRegistration> snapshot;
+        synchronized (DesktopClientApi.class) { snapshot = List.copyOf(BUILTIN_ATTACHMENTS.values()); }
+        return snapshot.stream().filter(r -> r.kind == kind)
             .map(r -> (DesktopBuiltinAttachment) Objects.requireNonNull(r.factory.get())).toList();
     }
 
@@ -114,17 +127,26 @@ public final class DesktopClientApi {
     public static net.minecraft.client.gui.screens.Screen createConfigScreen(net.minecraft.client.gui.screens.Screen parent) {
         return com.salts_inventory_update.client.WindowedInventoryClient.createConfigScreen(parent);
     }
-    public static void onClientStarted(java.util.function.Consumer<net.minecraft.client.Minecraft> action) {
-        com.salts_inventory_update.platform.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STARTED.register(action::accept);
+    public static DesktopSubscription onClientStarted(java.util.function.Consumer<net.minecraft.client.Minecraft> action) {
+        return DesktopClientEvents.STARTED.subscribe(action);
     }
 
     private static final Map<Identifier, DesktopHelpPage> HELP_PAGES = new LinkedHashMap<>();
+    private static List<DesktopHelpPage> helpSnapshot = List.of();
+
     public static synchronized void registerHelpPage(Identifier id, DesktopHelpPage page) {
         Objects.requireNonNull(id); Objects.requireNonNull(page);
         if (HELP_PAGES.putIfAbsent(id, page) != null) throw DesktopRegistrationScope.conflict("Help page already registered for " + id);
-        DesktopRegistrationScope.onRollback(() -> { synchronized (DesktopClientApi.class) { HELP_PAGES.remove(id, page); } });
+        helpSnapshot = List.copyOf(HELP_PAGES.values());
+        DesktopRegistrationScope.onRollback(() -> {
+            synchronized (DesktopClientApi.class) {
+                HELP_PAGES.remove(id, page);
+                helpSnapshot = List.copyOf(HELP_PAGES.values());
+            }
+        });
     }
-    public static synchronized List<DesktopHelpPage> helpPages() { return List.copyOf(HELP_PAGES.values()); }
+
+    public static synchronized List<DesktopHelpPage> helpPages() { return helpSnapshot; }
 
     private static final Map<net.minecraft.world.inventory.MenuType<?>, DesktopEmbeddedSessionHandler<?>> EMBEDDED_SESSIONS = new java.util.IdentityHashMap<>();
     private static final Map<Identifier, java.util.function.Predicate<java.util.UUID>> GEOMETRY_RESET_POLICIES = new LinkedHashMap<>();
@@ -153,8 +175,10 @@ public final class DesktopClientApi {
     }
 
     /** Pure client-thread query. A failing policy preserves current geometry. */
-    public static synchronized boolean allowsGeometryReset(java.util.UUID instanceId) {
-        for (var entry : GEOMETRY_RESET_POLICIES.entrySet()) {
+    public static boolean allowsGeometryReset(java.util.UUID instanceId) {
+        Map<Identifier, java.util.function.Predicate<java.util.UUID>> snapshot;
+        synchronized (DesktopClientApi.class) { snapshot = new LinkedHashMap<>(GEOMETRY_RESET_POLICIES); }
+        for (var entry : snapshot.entrySet()) {
             try { if (!entry.getValue().test(instanceId)) return false; }
             catch (RuntimeException failure) {
                 com.salts_inventory_update.api.integration.DesktopDiagnostics.report(
@@ -181,14 +205,7 @@ public final class DesktopClientApi {
         if (DEFINITIONS.containsKey(menuType)) {
             throw DesktopRegistrationScope.conflict("Desktop window definition already registered for " + menuType);
         }
-        DesktopWindowDefinition<?, ?> previous = DEFINITIONS.put(menuType, definition);
-        DesktopRegistrationScope.onRollback(() -> {
-            synchronized (DesktopClientApi.class) {
-                if (DEFINITIONS.get(menuType) != definition) return;
-                if (previous == null) DEFINITIONS.remove(menuType);
-                else DEFINITIONS.put(menuType, previous);
-            }
-        });
+        replaceWindow(menuType, definition);
     }
 
     public static synchronized <T extends AbstractContainerMenu, S> void replaceWindow(MenuType<T> menuType, DesktopWindowDefinition<T, S> definition) {
@@ -227,13 +244,14 @@ public final class DesktopClientApi {
         PREDICATES.sort(Comparator.comparingInt(PredicateRegistration::priority).reversed());
     }
 
-    public static synchronized @Nullable DesktopWindowDefinition<?, ?> findDefinition(DesktopWindowLookupContext context) {
-        DesktopWindowDefinition<?, ?> direct = DEFINITIONS.get(context.menuType());
-        if (direct != null) {
-            return direct;
+    public static @Nullable DesktopWindowDefinition<?, ?> findDefinition(DesktopWindowLookupContext context) {
+        List<PredicateRegistration> snapshot;
+        synchronized (DesktopClientApi.class) {
+            DesktopWindowDefinition<?, ?> direct = DEFINITIONS.get(context.menuType());
+            if (direct != null) return direct;
+            snapshot = List.copyOf(PREDICATES);
         }
-
-        for (PredicateRegistration registration : PREDICATES) {
+        for (PredicateRegistration registration : snapshot) {
             if (registration.menuTypes.contains(context.menuType()) && registration.matcher.matches(context)) {
                 return registration.factory.create(context);
             }

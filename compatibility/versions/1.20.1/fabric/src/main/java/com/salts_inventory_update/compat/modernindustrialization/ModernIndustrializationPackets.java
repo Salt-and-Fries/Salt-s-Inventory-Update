@@ -1,11 +1,11 @@
 package com.salts_inventory_update.compat.modernindustrialization;
 
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.server.desktop.*;
 import io.netty.buffer.Unpooled;
 import java.util.*;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.game.ServerboundCustomPayloadPacket;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.*;
 
 /** Exact per-menu native action allow-lists, still decoded by MI's own receivers. */
@@ -26,7 +26,7 @@ public final class ModernIndustrializationPackets {
     }
     static <T extends AbstractContainerMenu> void register(MenuType<T> type,String menu){
         for(String path:actions(menu)){
-            var channel=new ResourceLocation("modern_industrialization",path);
+            var channel=ResourceIds.of("modern_industrialization",path);
             DesktopServerApi.registerNativePayload(type,channel,c->{
                 var check=new FriendlyByteBuf(Unpooled.wrappedBuffer(c.data()));
                 try{if(check.readInt()!=c.menu().containerId){c.reject("MI action belongs to a different menu");return;}}

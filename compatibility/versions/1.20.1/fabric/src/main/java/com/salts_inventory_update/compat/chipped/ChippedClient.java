@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.chipped;
 
+import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.compat.nativewindows.NativeMenuSupport;
 import io.netty.buffer.Unpooled;
@@ -8,7 +9,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
 public final class ChippedClient {
-    private static boolean registered;
+    private static volatile boolean registered;
     private ChippedClient() { }
     public static void initialize() { register();DesktopClientApi.onClientStarted(client->register()); }
     private static synchronized void register() {
@@ -22,6 +23,8 @@ public final class ChippedClient {
             catch(ReflectiveOperationException e){throw new IllegalStateException("Chipped menu reconstruction failed",e);}
             finally { b.release(); }
         });
-        DesktopClientApi.registerWindow(type,new ChippedWindow());registered=true;
+        DesktopClientApi.registerWindow(type,new ChippedWindow());
+        registered = true;
+        DesktopEnvironment.onRegistrationRollback(() -> registered = false);
     }
 }

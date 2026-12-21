@@ -1,6 +1,7 @@
 package com.salts_inventory_update.compat.betterarcheology;
 
 import java.util.List;
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.client.desktop.*;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -8,7 +9,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 /** Parchment chrome; Core still owns every committed control and its input. */
 final class BetterArcheologyDecoration implements DesktopWindowDecoration<AbstractContainerMenu,Void> {
     static final BetterArcheologyDecoration INSTANCE=new BetterArcheologyDecoration();
-    private static final ResourceLocation FRAME=new ResourceLocation("salts_inventory_compat","textures/gui/better_archeology_window.png");
+    private static final ResourceLocation FRAME=ResourceIds.of("salts_inventory_compat","textures/gui/better_archeology_window.png");
     private static final int INK=0xFF59452F;
 
     @Override public void render(DesktopRenderContext<AbstractContainerMenu,Void> c,List<DesktopControlState> controls){

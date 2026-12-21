@@ -2,6 +2,7 @@ package com.salts_inventory_update.compat.simplyswords;
 
 import java.util.*;
 import com.mojang.blaze3d.platform.NativeImage;
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.compat.nativewindows.ForeignMenuAccess;
 import net.minecraft.client.Minecraft;
@@ -13,9 +14,9 @@ import net.minecraft.world.item.ItemStack;
 
 /** Approved two charcoal bars around the native torn slab, using only the public desktop API. */
 public final class SimplySwordsWindow implements DesktopWindowDefinition<AbstractContainerMenu,SimplySwordsWindow.State> {
-    private static final ResourceLocation ART=new ResourceLocation("simplyswords","textures/gui/container/runic_forge.png");
-    private static final ResourceLocation FRAME=new ResourceLocation("salts_inventory_compat","textures/gui/simplyswords/window.png");
-    private static final ResourceLocation CONTROLS=new ResourceLocation("salts_inventory_update","textures/gui/window_controls.png");
+    private static final ResourceLocation ART=ResourceIds.of("simplyswords","textures/gui/container/runic_forge.png");
+    private static final ResourceLocation FRAME=ResourceIds.of("salts_inventory_compat","textures/gui/simplyswords/window.png");
+    private static final ResourceLocation CONTROLS=ResourceIds.of("salts_inventory_update","textures/gui/window_controls.png");
     private static final DesktopWindowSurface SURFACE=new DesktopWindowSurface(DesktopSurfaceMode.SALT,new DesktopInsets(6,20,6,10),true,List.of(),DesktopViewportPolicy.CLAMP);
     private static final Set<State> STATES=Collections.newSetFromMap(new WeakHashMap<>());
     public static final class State {

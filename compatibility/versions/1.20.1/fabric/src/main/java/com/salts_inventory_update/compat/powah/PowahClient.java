@@ -1,5 +1,7 @@
 package com.salts_inventory_update.compat.powah;
 
+import com.salts_inventory_update.compat.ResourceIds;
+import com.salts_inventory_update.compat.RegistrationSet;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.compat.nativewindows.NativeMenuSupport;
@@ -16,7 +18,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 public final class PowahClient {
     private static final DesktopInsets INSETS=new DesktopInsets(7,25,7,7);
     private static final DesktopChromeMetrics METRICS=new DesktopChromeMetrics(22,7,7,11,11,3,5,5,0);
-    private static final Set<Kind> INSTALLED=EnumSet.noneOf(Kind.class);
+    private static final RegistrationSet<Kind> INSTALLED = new RegistrationSet<>();
     private static final Map<String,List<DesktopWindowBounds>> MASKS=new HashMap<>();
     private static boolean listening;
     private PowahClient() { }
@@ -28,7 +30,7 @@ public final class PowahClient {
             var type=NativeMenuSupport.type("powah:"+kind.path);
             if(type==null||!INSTALLED.add(kind))continue;
             DesktopMenuFactories.register(type,(mc,player,id,data)->PowahWindows.create(kind,id,player.getInventory(),data));
-            DesktopClientApi.registerNativeMatcher(new ResourceLocation("salts_inventory_compat","powah/"+kind.path),100,
+            DesktopClientApi.registerNativeMatcher(ResourceIds.of("salts_inventory_compat","powah/"+kind.path),100,
                 Set.of(type),lookup->true,lookup->new Template(kind));
         }
     }
@@ -74,11 +76,11 @@ public final class PowahClient {
     }
     static DesktopNativeLayout layout(Kind kind,int titleWidth) {
         int w=width(kind,titleWidth),bodyX=(w-INSETS.horizontal()-kind.bodyWidth())/2;
-        var art=new ResourceLocation("powah","textures/gui/container/"+kind.art+".png");
+        var art=ResourceIds.of("powah","textures/gui/container/"+kind.art+".png");
         var builder=DesktopNativeLayout.builder().canvas(w-INSETS.horizontal(),kind.bodyHeight)
             .region(masked("native-machine",art,box(0,0,kind.bodyWidth(),kind.bodyHeight),0,0,bodyX,0,false));
         if(kind!=Kind.CABLE) {
-            var buttons=new ResourceLocation("lollipop","textures/gui/container/button_ov.png");
+            var buttons=ResourceIds.of("lollipop","textures/gui/container/button_ov.png");
             builder.region(masked("native-energy-faces",buttons,box(176,4,23,25),0,0,w-1,INSETS.top()+4,true));
             builder.region(masked("native-redstone",buttons,box(176,30,15,16),23,0,w-1,INSETS.top()+30,true));
         }

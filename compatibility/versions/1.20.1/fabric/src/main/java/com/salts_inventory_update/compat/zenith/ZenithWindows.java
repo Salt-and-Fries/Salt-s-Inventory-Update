@@ -1,5 +1,8 @@
 package com.salts_inventory_update.compat.zenith;
 
+import com.salts_inventory_update.compat.GameRegistries;
+import com.salts_inventory_update.compat.ResourceIds;
+import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.*;
@@ -7,7 +10,6 @@ import com.salts_inventory_update.compat.nativewindows.NativeMenuSupport;
 import io.netty.buffer.Unpooled;
 import java.util.*;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -44,9 +46,9 @@ public final class ZenithWindows {
     }
     private static final Map<AbstractContainerMenu,Owner> ENCHANTING=new IdentityHashMap<>();
     private static final ThreadLocal<AbstractContainerMenu> GENERATING=new ThreadLocal<>();
-    private static final Set<Kind> BOUND=EnumSet.noneOf(Kind.class);
+    private static final RegistrationSet<Kind> BOUND = new RegistrationSet<>();
     private ZenithWindows() { }
-    static ResourceLocation id(String path){return new ResourceLocation("salts_inventory_compat","zenith/"+path);}
+    static ResourceLocation id(String path){return ResourceIds.of("salts_inventory_compat","zenith/"+path);}
     public static void initializeCommon(){bind();DesktopEnvironment.onServerStarting(server->bind());}
 
     private static synchronized void bind(){
@@ -82,12 +84,12 @@ public final class ZenithWindows {
                 }
             });
             if(kind.position)DesktopServerApi.registerOpeningData(type,(player,menu,data)->data.writeBlockPos(position(menu)));
-            if(kind==Kind.LIBRARY)DesktopServerApi.registerNativePayload(type,new ResourceLocation("fakerlib","button_click"),c->{
+            if(kind==Kind.LIBRARY)DesktopServerApi.registerNativePayload(type,ResourceIds.of("fakerlib","button_click"),c->{
                 if(c.data().length!=4){c.reject("Invalid Zenith library action");return;}
                 var data=new FriendlyByteBuf(Unpooled.wrappedBuffer(c.data()));
                 try{
                     int button=data.readInt(),enchantment=button&0x7FFFFFFF;
-                    if(BuiltInRegistries.ENCHANTMENT.byId(enchantment)==null){c.reject("Unknown library enchantment");return;}
+                    if(GameRegistries.ENCHANTMENT.byId(enchantment)==null){c.reject("Unknown library enchantment");return;}
                     // The owning menu enforces point costs, levels and extraction limits.
                     c.menu().getClass().getMethod("onButtonClick",int.class).invoke(c.menu(),button);
                     c.broadcastChanges();

@@ -30,6 +30,7 @@ import net.minecraft.world.item.ItemStack;
 public final class WorkspaceActionGuide {
     private enum Location { LEFT, RIGHT }
     private static final String WHOLE_DPAD="salts_inventory_controlify:whole_dpad";
+    private static final ResourceLocation DEFAULT_GLYPH_SET = Objects.requireNonNull(ResourceLocation.tryBuild("controlify", "default"));
     private record Definition(String fact, InputBindingSupplier binding, Location location, String text) { }
     private record Entry(Component glyph, Component label, int width, int height) { }
     private record Reservation(Mode mode,int width,int height,int band) { }
@@ -264,7 +265,6 @@ public final class WorkspaceActionGuide {
     private static Definition row(String fact, InputBindingSupplier binding, Location location, String text) {
         return new Definition(fact, binding, location, text);
     }
-    private static ResourceLocation id(String path) { return new ResourceLocation("salts_inventory_controlify", path); }
     private static InputBindingSupplier fixed(String name, ResourceLocation... inputs) { return new GlyphSupplier(name, controller -> List.of(inputs)); }
     private static InputBindingSupplier composite(String name, InputBindingSupplier... bindings) {
         return new GlyphSupplier(name, controller -> Arrays.stream(bindings).map(binding -> binding.onOrNull(controller)).filter(Objects::nonNull)
@@ -284,7 +284,7 @@ public final class WorkspaceActionGuide {
         private final ResourceLocation id;
         private final Function<ControllerEntity, List<ResourceLocation>> inputs;
         private final Map<ControllerEntity, Cached> cache = new WeakHashMap<>();
-        private GlyphSupplier(String name, Function<ControllerEntity, List<ResourceLocation>> inputs) { this.id = id("guide_input/" + name); this.inputs = inputs; }
+        private GlyphSupplier(String name, Function<ControllerEntity, List<ResourceLocation>> inputs) { this.id = WorkspacePlatform.id("guide_input/" + name); this.inputs = inputs; }
         @Override public InputBinding onOrNull(ControllerEntity controller) {
             ResourceLocation blocked = closePhysicalInput(controller);
             List<ResourceLocation> actual = inputs.apply(controller).stream().filter(input -> !Objects.equals(input, blocked)).toList();
@@ -336,7 +336,7 @@ public final class WorkspaceActionGuide {
     }
     /** The default family supplies a complete cross; PlayStation direction glyphs are separate buttons. */
     private static net.minecraft.network.chat.MutableComponent wholeDpadGlyph(ResourceLocation input) {
-        return singleInputGlyph(new ResourceLocation("controlify", "default"), input).copy();
+        return singleInputGlyph(DEFAULT_GLYPH_SET, input).copy();
     }
     private static Component nativeInputGlyph(ControllerEntity controller, ResourceLocation input) {
         return singleInputGlyph(controller.info().type().namespace(), input);

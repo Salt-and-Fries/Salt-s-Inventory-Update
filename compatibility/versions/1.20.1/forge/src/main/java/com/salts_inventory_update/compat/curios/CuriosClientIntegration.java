@@ -1,6 +1,7 @@
 package com.salts_inventory_update.compat.curios;
 
 import java.util.UUID;
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.compat.equipment.EquipmentPanelSelection;
 import static com.salts_inventory_update.compat.equipment.EquipmentPanelSelection.Kind.CURIOS;
 import io.netty.buffer.Unpooled;
@@ -17,8 +18,8 @@ import net.minecraftforge.common.MinecraftForge;
 import top.theillusivec4.curios.client.KeyRegistry;
 
 public final class CuriosClientIntegration {
-    static final ResourceLocation ART = new ResourceLocation("curios", "textures/gui/inventory_revamp.png");
-    static final ResourceLocation CONTROLS = new ResourceLocation("curios", "textures/gui/inventory.png");
+    static final ResourceLocation ART = ResourceIds.of("curios", "textures/gui/inventory_revamp.png");
+    static final ResourceLocation CONTROLS = ResourceIds.of("curios", "textures/gui/inventory.png");
     private static int heldDesktopKey = -1;
     private CuriosClientIntegration() { }
     public static void initialize() {

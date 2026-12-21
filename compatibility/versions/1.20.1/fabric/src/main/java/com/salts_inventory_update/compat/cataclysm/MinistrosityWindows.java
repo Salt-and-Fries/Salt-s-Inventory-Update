@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.cataclysm;
 
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.compat.nativewindows.RecessedNativeChrome;
 import com.salts_inventory_update.compat.nativewindows.ReviewedEntityInventories;
@@ -11,13 +12,13 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /** Native gold companion chest and live portrait in the approved brown shell. */
 public final class MinistrosityWindows {
-    private static final ResourceLocation ART=new ResourceLocation("cataclysm","textures/gui/ministrosity2.png");
+    private static final ResourceLocation ART=ResourceIds.of("cataclysm","textures/gui/ministrosity2.png");
     private MinistrosityWindows() { }
     public static void initializeClient(){DesktopClientApi.onClientStarted(mc->{
         var type=ReviewedEntityInventories.typeFor("com.github.L_Ender.cataclysm.inventory.MinistrostiyMenu");
         if(type==null)return;
         RecessedNativeChrome.initialize(mc);
-        DesktopClientApi.registerNativeMatcher(new ResourceLocation("salts_inventory_compat","cataclysm/ministrosity"),100,Set.of(type),lookup->true,lookup->new Template());
+        DesktopClientApi.registerNativeMatcher(ResourceIds.of("salts_inventory_compat","cataclysm/ministrosity"),100,Set.of(type),lookup->true,lookup->new Template());
     });}
     static final class State {
         final transient RecessedNativeChrome skin=new RecessedNativeChrome(59,51,45);

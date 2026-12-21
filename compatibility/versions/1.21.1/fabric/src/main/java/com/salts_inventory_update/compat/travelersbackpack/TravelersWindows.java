@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.travelersbackpack;
 
+import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.client.input.*;
 import com.salts_inventory_update.api.desktop.*;
@@ -25,7 +26,8 @@ public final class TravelersWindows {
     private static final String ID="SaltsInventoryWindowId";
     private static final Map<AbstractContainerMenu,WeakReference<AbstractContainerScreen<?>>> SCREENS=new WeakHashMap<>();
     private static final Set<Object> DIRTY=Collections.newSetFromMap(new WeakHashMap<>());
-    private static final Set<String> BOUND=new HashSet<>(),INSTALLED=new HashSet<>();
+    private static final RegistrationSet<String> BOUND = new RegistrationSet<>();
+    private static final RegistrationSet<String> INSTALLED = new RegistrationSet<>();
     private TravelersWindows() { }
     public static void remember(AbstractContainerScreen<?> s){SCREENS.put(s.getMenu(),new WeakReference<>(s));}
     static AbstractContainerScreen<?> screen(AbstractContainerMenu m){var r=SCREENS.get(m);return r==null?null:r.get();}

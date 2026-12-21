@@ -53,7 +53,8 @@ def verify_fabric_slot_selector(data, location):
     assert selectors.intersection(constants), f'{location}: missing production Sophisticated slot selector'
 
 def source_paths(mc, loader):
-    paths=[ROOT/f'compatibility/versions/{mc}/{loader}/src/main/java',
+    paths=[ROOT/'compatibility/shared/src/main/java',
+           ROOT/f'compatibility/versions/{mc}/{loader}/src/main/java',
            ROOT/f'compatibility/versions/{mc}/fabric/src/main/java',
            ROOT/'compatibility/ae2/src/main/java', ROOT/'compatibility/raised/src/main/java',
            ROOT/f'compatibility/ae2/versions/{mc}/common/src/main/java',

@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.enchanted;
 
+import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
@@ -33,7 +34,8 @@ public final class EnchantedWindows {
             this.width=width;this.height=height;this.body=body;
         }
     }
-    private static final Set<Kind> BOUND=new HashSet<>(),CLIENT=new HashSet<>();
+    private static final RegistrationSet<Kind> BOUND = new RegistrationSet<>();
+    private static final RegistrationSet<Kind> CLIENT = new RegistrationSet<>();
     private static final DesktopInsets INSETS=new DesktopInsets(7,26,7,8);
     private EnchantedWindows() { }
 

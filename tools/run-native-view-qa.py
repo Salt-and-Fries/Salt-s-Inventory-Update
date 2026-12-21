@@ -2,6 +2,7 @@
 import argparse
 import json
 import msvcrt
+from project_versions import filename
 import os
 from pathlib import Path
 import subprocess
@@ -19,8 +20,7 @@ output = ROOT / "output/native-view" / args.run
 output.mkdir(parents=True, exist_ok=False)
 if args.loader not in ("fabric", "forge" if args.minecraft == "1.20.1" else "neoforge"):
     raise SystemExit("Unsupported Minecraft/loader pair")
-label = {"fabric":"Fabric", "forge":"Forge", "neoforge":"NeoForge"}[args.loader]
-artifact = f"versions/{args.minecraft}/{args.loader}/build/libs/salts_inventory_update-{args.minecraft}-{label}-0.1.6.jar"
+artifact = f"versions/{args.minecraft}/{args.loader}/build/libs/" + filename('core', args.minecraft, args.loader)
 env = dict(os.environ, JAVA_HOME="C:/Program Files/Java/jdk-25.0.3", SIU_QA_NATIVE_VIEW="true")
 if args.player_inventory_only:
     env["SIU_QA_NATIVE_VIEW_PLAYER_ONLY"] = "true"

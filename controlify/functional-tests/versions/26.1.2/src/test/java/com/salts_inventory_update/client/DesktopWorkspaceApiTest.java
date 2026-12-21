@@ -1,5 +1,6 @@
 package com.salts_inventory_update.client;
 
+import com.salts_inventory_update.functionaltest.HeadlessFixtures;
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowOptions;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowDefinition;
@@ -9,7 +10,6 @@ import com.salts_inventory_update.api.client.desktop.DesktopWindowControl;
 import com.salts_inventory_update.api.client.desktop.DesktopSurfaceControl;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowState;
-import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
 import com.salts_inventory_update.api.client.desktop.DesktopResizePolicy;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowSize;
 import com.salts_inventory_update.api.client.desktop.DesktopHitRole;
@@ -49,7 +49,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises the real core presentation API and slot routing, without replacing either with mocks. */
 final class DesktopWorkspaceApiTest {
-    private static sun.misc.Unsafe unsafe;
     private DesktopWorkspaceHost previousHost;
     private Object previousSingleton;
     private boolean previousAllowResizing;
@@ -64,9 +63,6 @@ final class DesktopWorkspaceApiTest {
         configDir.set(loader, configPath);
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
-        Field access = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
-        access.setAccessible(true);
-        unsafe = (sun.misc.Unsafe) access.get(null);
     }
 
     @BeforeEach void installHost() throws Exception {
@@ -191,7 +187,7 @@ final class DesktopWorkspaceApiTest {
         assertRejected(screen, 11);
     }
 
-    @Test void forcedInventoryHudIsScopedToEnabledExternalPresentationAndUsesCoreHoldThreshold() throws Exception {
+    @Test void forcedInventoryHudIsScopedToEnabledExternalPresentation() throws Exception {
         InventoryDesktopScreen screen = screen();
         boolean saved = SaltsInventoryConfig.get().returnHotbarToInventory;
         try {
@@ -204,7 +200,6 @@ final class DesktopWorkspaceApiTest {
             DesktopClientApi.setWorkspaceHost(null);
             assertEquals(false, invoke(screen, "workspaceInventoryHud"));
             assertFalse(screen.usesInventoryWindowHotbar());
-            assertEquals(SaltsInventoryConfig.get().eHoldCloseAllMs(), screen.workspaceAccess().closeAllHoldMillis());
             assertFalse(SaltsInventoryConfig.get().returnHotbarToInventory, "Presentation override must not rewrite the saved config");
         } finally {
             SaltsInventoryConfig.get().returnHotbarToInventory = saved;
@@ -228,13 +223,13 @@ final class DesktopWorkspaceApiTest {
                 InventoryDesktopScreen screen = screen();
                 set(screen, net.minecraft.client.gui.screens.Screen.class, "width", 640);
                 set(screen, net.minecraft.client.gui.screens.Screen.class, "height", 480);
-                var font = (net.minecraft.client.gui.Font) unsafe.allocateInstance(net.minecraft.client.gui.Font.class);
+                var font = HeadlessFixtures.uninitialized(net.minecraft.client.gui.Font.class);
                 set(font, "splitter", new net.minecraft.client.StringSplitter((codepoint, style) -> 6));
                 set(screen, net.minecraft.client.gui.screens.Screen.class, "font", font);
-                var localPlayer = (net.minecraft.client.player.LocalPlayer) unsafe.allocateInstance(net.minecraft.client.player.LocalPlayer.class);
+                var localPlayer = HeadlessFixtures.uninitialized(net.minecraft.client.player.LocalPlayer.class);
                 var inventory = new net.minecraft.world.entity.player.Inventory(localPlayer, new net.minecraft.world.entity.EntityEquipment());
                 set(localPlayer, Player.class, "inventory", inventory);
-                var menu = (net.minecraft.world.inventory.InventoryMenu) unsafe.allocateInstance(net.minecraft.world.inventory.InventoryMenu.class);
+                var menu = HeadlessFixtures.uninitialized(net.minecraft.world.inventory.InventoryMenu.class);
                 var slots = net.minecraft.core.NonNullList.<Slot>create();
                 for (int index = 0; index < 9; index++) slots.add(new Slot(new SimpleContainer(9), index, 0, 0));
                 for (int index = 9; index < 36; index++) slots.add(new Slot(inventory, index, 0, 0));
@@ -708,7 +703,7 @@ final class DesktopWorkspaceApiTest {
     }
 
     private static InventoryDesktopScreen screen() throws Exception {
-        InventoryDesktopScreen screen = (InventoryDesktopScreen) unsafe.allocateInstance(InventoryDesktopScreen.class);
+        InventoryDesktopScreen screen = HeadlessFixtures.uninitialized(InventoryDesktopScreen.class);
         set(screen, "windows", new ArrayList<>());
         set(screen, "sessions", new ArrayList<>());
         set(screen, "sharedCarried", ItemStack.EMPTY);
@@ -729,7 +724,7 @@ final class DesktopWorkspaceApiTest {
     }
 
     private static void attachSession(Object window, int id) throws Exception {
-        DesktopContainerSession session = (DesktopContainerSession) unsafe.allocateInstance(DesktopContainerSession.class);
+        DesktopContainerSession session = HeadlessFixtures.uninitialized(DesktopContainerSession.class);
         set(session, "sessionId", id);
         set(session, "companionOwnerIds", new int[0]);
         set(window, "session", session);

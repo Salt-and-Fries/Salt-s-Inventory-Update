@@ -24,7 +24,7 @@ import com.salts_inventory_update.platform.fabric.api.client.event.lifecycle.v1.
 import com.salts_inventory_update.platform.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import com.salts_inventory_update.platform.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModLoadingContext;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
@@ -57,7 +57,7 @@ public final class NeoForgeClientPlatform {
     private NeoForgeClientPlatform() {
     }
 
-    public static void initialize(IEventBus modBus) {
+    static void initialize(IEventBus modBus, ModContainer container) {
         if (initialized) {
             return;
         }
@@ -73,7 +73,7 @@ public final class NeoForgeClientPlatform {
         NeoForge.EVENT_BUS.addListener(ClientCommandRegistrationCallback.EVENT::onRegisterClientCommands);
         NeoForge.EVENT_BUS.addListener(NeoForgeClientPlatform::onMovementInputUpdate);
         NeoForge.EVENT_BUS.addListener(NeoForgeClientPlatform::onHudLayer);
-        registerConfigScreen();
+        registerConfigScreen(container);
     }
 
     private static void onHudLayer(RenderGuiLayerEvent.Pre event) {
@@ -124,10 +124,10 @@ public final class NeoForgeClientPlatform {
         }
     }
 
-    private static void registerConfigScreen() {
-        ModLoadingContext.get().registerExtensionPoint(
+    private static void registerConfigScreen(ModContainer container) {
+        container.registerExtensionPoint(
             IConfigScreenFactory.class,
-            () -> (container, modListScreen) -> WindowedInventoryClient.createConfigScreen(modListScreen)
+            (mod, modListScreen) -> WindowedInventoryClient.createConfigScreen(modListScreen)
         );
     }
 

@@ -1,12 +1,13 @@
 package com.salts_inventory_update.compat.travelersbackpack;
 
+import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
+
 import com.salts_inventory_update.api.client.desktop.DesktopInputContext;
 import com.salts_inventory_update.api.server.desktop.*;
 import com.salts_inventory_update.compat.nativewindows.NativePayloads;
 import io.netty.buffer.Unpooled;
 import java.util.*;
 import java.util.function.Supplier;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
@@ -52,7 +53,7 @@ public final class TravelersPackets {
     // Core owns registered source leases for every detached session.
     static void sync(DesktopServerSessionContext<AbstractContainerMenu,Sync> c){
         TravelersAccess.call(TravelersAccess.wrapper(c.menu()),"addUser",c.player());
-        var buffer=new RegistryFriendlyByteBuf(Unpooled.buffer(),c.player().registryAccess());
+        var buffer=DesktopPayloadCodecs.wrap(Unpooled.buffer(),c.player().registryAccess());
         try {
             // Owned item/tool contents already use Core's authoritative slot sync.
             ItemStack.OPTIONAL_STREAM_CODEC.encode(buffer,TravelersAccess.presentation(TravelersAccess.stack(c.menu())));

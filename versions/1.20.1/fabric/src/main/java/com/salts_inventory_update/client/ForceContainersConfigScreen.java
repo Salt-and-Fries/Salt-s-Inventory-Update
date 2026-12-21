@@ -5,12 +5,12 @@ import java.util.Comparator;
 import java.util.List;
 
 import net.minecraft.client.gui.GuiGraphics;
+import com.salts_inventory_update.internal.GameRegistries;
 import com.salts_inventory_update.api.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import com.salts_inventory_update.api.client.input.MouseButtonEvent;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -171,8 +171,8 @@ public final class ForceContainersConfigScreen extends Screen {
 
     private static List<MenuEntry> menuEntries() {
         List<MenuEntry> entries = new ArrayList<>();
-        for (MenuType<?> menuType : BuiltInRegistries.MENU) {
-            ResourceLocation id = BuiltInRegistries.MENU.getKey(menuType);
+        for (MenuType<?> menuType : GameRegistries.MENU) {
+            ResourceLocation id = GameRegistries.MENU.getKey(menuType);
             if (id != null) {
                 entries.add(new MenuEntry(id.toString(), friendlyName(id), id.getNamespace()));
             }

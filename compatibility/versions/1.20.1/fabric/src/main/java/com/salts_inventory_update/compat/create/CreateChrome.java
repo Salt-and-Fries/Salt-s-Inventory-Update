@@ -1,14 +1,14 @@
 package com.salts_inventory_update.compat.create;
 
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.client.desktop.*;
 import java.util.List;
-import net.minecraft.resources.ResourceLocation;
 
 /** Shared SIU management sprites. Every frame and body now remains native Create artwork. */
 final class CreateChrome {
     private CreateChrome() { }
     static void controls(DesktopRenderContext<?,?> c,List<DesktopControlState> controls) {
-        var texture=new ResourceLocation("salts_inventory_update","textures/gui/window_controls.png");
+        var texture=ResourceIds.of("salts_inventory_update","textures/gui/window_controls.png");
         for(var state:controls) {
             int col=switch(state.control()) {
                 case FOCUS->0;case SORT_INVENTORY->1;case CLOSE->2;case ELLIPSIS->3;

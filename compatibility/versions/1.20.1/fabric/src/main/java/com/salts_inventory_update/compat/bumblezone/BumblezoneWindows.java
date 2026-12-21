@@ -1,5 +1,8 @@
 package com.salts_inventory_update.compat.bumblezone;
 
+import com.salts_inventory_update.compat.GameRegistries;
+import com.salts_inventory_update.compat.ResourceIds;
+import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
@@ -7,7 +10,6 @@ import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
 import com.salts_inventory_update.compat.nativewindows.NativeMenuSupport;
 import io.netty.buffer.Unpooled;
 import java.util.*;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -20,8 +22,9 @@ import net.minecraft.world.inventory.Slot;
 public final class BumblezoneWindows {
     enum Kind { FLOWER, COCOON, BRIEFCASE }
     private static final Map<String,Kind> MENUS=new LinkedHashMap<>();
-    private static final Set<String> BOUND=new HashSet<>(),INSTALLED=new HashSet<>();
-    static final ResourceLocation CASE=new ResourceLocation("the_bumblezone","textures/gui/buzzing_briefcase/background.png");
+    private static final RegistrationSet<String> BOUND = new RegistrationSet<>();
+    private static final RegistrationSet<String> INSTALLED = new RegistrationSet<>();
+    static final ResourceLocation CASE=ResourceIds.of("the_bumblezone","textures/gui/buzzing_briefcase/background.png");
     static {
         MENUS.put("crystalline_flower",Kind.FLOWER);
         MENUS.put("buzzing_briefcase",Kind.BRIEFCASE);
@@ -70,7 +73,7 @@ public final class BumblezoneWindows {
                 // enchantment validation inside the authenticated session.
                 // Fabric's upstream NetworkChannel namespaces each packet
                 // beneath networking/<packet namespace>/<packet path>.
-                var channel=new ResourceLocation("the_bumblezone","networking/the_bumblezone/crystalline_flower_clicked_enchantment_button_packet");
+                var channel=ResourceIds.of("the_bumblezone","networking/the_bumblezone/crystalline_flower_clicked_enchantment_button_packet");
                 DesktopServerApi.registerNativePayload(type,channel,c->{
                     var b=new FriendlyByteBuf(Unpooled.wrappedBuffer(c.data()));
                     try {
@@ -101,10 +104,10 @@ public final class BumblezoneWindows {
     }
     private static synchronized void install() {
         for(var e:MENUS.entrySet()) {
-            var id=new ResourceLocation("the_bumblezone",e.getKey());
-            if(INSTALLED.contains(e.getKey())||!BuiltInRegistries.MENU.containsKey(id))continue;
-            DesktopClientApi.registerNativeMatcher(new ResourceLocation("salts_inventory_compat","bumblezone/"+e.getKey()),100,
-                Set.of(BuiltInRegistries.MENU.get(id)),lookup->true,lookup->new Template(e.getValue()));
+            var id=ResourceIds.of("the_bumblezone",e.getKey());
+            if(INSTALLED.contains(e.getKey())||!GameRegistries.MENU.containsKey(id))continue;
+            DesktopClientApi.registerNativeMatcher(ResourceIds.of("salts_inventory_compat","bumblezone/"+e.getKey()),100,
+                Set.of(GameRegistries.MENU.get(id)),lookup->true,lookup->new Template(e.getValue()));
             INSTALLED.add(e.getKey());
         }
     }

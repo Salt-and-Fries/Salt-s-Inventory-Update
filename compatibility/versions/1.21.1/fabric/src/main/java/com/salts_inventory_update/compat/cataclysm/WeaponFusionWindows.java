@@ -14,18 +14,22 @@ public final class WeaponFusionWindows {
     private static final ResourceLocation ART=ResourceLocation.fromNamespaceAndPath("cataclysm","textures/gui/fusion.png");
     private static final String MENU="cataclysm:weapon_fusion";
     private static final int WIDTH=176,HEIGHT=71,WALL_INSET=5;
-    private static boolean bound,installed;
+    private static volatile boolean bound, installed;
     private WeaponFusionWindows() { }
     public static void initializeCommon(){bind();DesktopEnvironment.onServerStarting(server->bind());}
     public static void initializeClient(){install();DesktopClientApi.onClientStarted(mc->{bind();install();RecessedNativeChrome.initialize(mc);});}
     private static synchronized void bind(){
         var type=NativeMenuSupport.type(MENU);if(type==null||bound)return;
         NativeMenuSupport.support(type,"com.github.L_Ender.cataclysm.inventory.WeaponfusionMenu",false);
-        DesktopMenuBindings.registerStorage(type,(menu,slot)->false);bound=true;
+        DesktopMenuBindings.registerStorage(type,(menu,slot)->false);
+        bound = true;
+        DesktopEnvironment.onRegistrationRollback(() -> bound = false);
     }
     private static synchronized void install(){
         var type=NativeMenuSupport.type(MENU);if(type==null||installed)return;
-        DesktopClientApi.registerNativeMatcher(ResourceLocation.fromNamespaceAndPath("salts_inventory_compat","cataclysm/recessed-weapon-fusion"),100,Set.of(type),lookup->true,lookup->new Template());installed=true;
+        DesktopClientApi.registerNativeMatcher(ResourceLocation.fromNamespaceAndPath("salts_inventory_compat","cataclysm/recessed-weapon-fusion"),100,Set.of(type),lookup->true,lookup->new Template());
+        installed = true;
+        DesktopEnvironment.onRegistrationRollback(() -> installed = false);
     }
     static final class State {
         final transient RecessedNativeChrome skin=new RecessedNativeChrome(70,73,79);

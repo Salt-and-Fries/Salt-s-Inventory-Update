@@ -1,8 +1,9 @@
 """Corrupted real archive fixtures must fail the release descriptor auditor."""
 from pathlib import Path
-import importlib.util, json, tempfile, unittest, zipfile
+import importlib.util, json, sys, tempfile, unittest, zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'tools'))
 spec = importlib.util.spec_from_file_location('metadata_audit', ROOT/'tools/audit-release-metadata.py')
 audit = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(audit)
@@ -10,8 +11,8 @@ spec.loader.exec_module(audit)
 
 class ArchiveMutationTests(unittest.TestCase):
     def fixture(self, family='core', loader='fabric', mutate=lambda entries: None):
-        row = next(v for v in json.loads((ROOT/'output/release-readiness/candidate-integrity.json').read_text())['artifacts']
-                   if v['family'] == family and v['loader'] == loader and v['minecraft'] == '1.20.1')
+        name = audit.filename(family, '1.20.1', loader)
+        row = dict(family=family, loader=loader, minecraft='1.20.1', file=f'dist/{family}/{name}')
         with zipfile.ZipFile(ROOT/row['file']) as source:
             entries = {n: source.read(n) for n in source.namelist()}
         mutate(entries)
@@ -72,6 +73,13 @@ class ArchiveMutationTests(unittest.TestCase):
         result = self.fixture()
         config = next(v for v in result['mixin_references'] if v['config'] == 'salts_inventory_update.mixins.json')
         self.assertEqual(config['minimum_version'], '0.8')
+
+    def test_non_forge_references_must_also_resolve(self):
+        def edit(entries):
+            config = json.loads(entries['salts_inventory_update.mixins.json'])
+            config['refmap'] = 'missing.refmap.json'
+            entries['salts_inventory_update.mixins.json'] = json.dumps(config).encode()
+        with self.assertRaises(AssertionError): self.fixture(mutate=edit)
 
     def test_required_forge_refmap_refused_when_missing(self):
         def edit(entries):

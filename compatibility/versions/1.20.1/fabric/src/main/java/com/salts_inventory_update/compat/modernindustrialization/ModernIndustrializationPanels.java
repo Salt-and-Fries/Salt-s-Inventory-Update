@@ -1,12 +1,13 @@
 package com.salts_inventory_update.compat.modernindustrialization;
 
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.client.desktop.*;
 import net.minecraft.resources.ResourceLocation;
 
 /** Restore the side tray's inner wall wherever the parent no longer covers it. */
 public final class ModernIndustrializationPanels {
-    private static final ResourceLocation FRAME=new ResourceLocation("salts_inventory_update","textures/gui/window.png");
-    private static final ResourceLocation NATIVE=new ResourceLocation("modern_industrialization","textures/gui/container/background.png");
+    private static final ResourceLocation FRAME=DesktopThemeAssets.WINDOW;
+    private static final ResourceLocation NATIVE=ResourceIds.of("modern_industrialization","textures/gui/container/background.png");
     private ModernIndustrializationPanels() { }
     public static void paint(DesktopRenderContext<?,?> c,DesktopNativeLayout layout){
         if(layout==null)return;

@@ -5,9 +5,11 @@ gradle.projectsEvaluated {
         def p = gradle.rootProject.project(":${version}:fabric")
         p.sourceSets.test.java.srcDir(gradle.rootProject.file("versions/${version}/tests"))
         p.sourceSets.test.java.srcDir(gradle.rootProject.file("functional-tests/src/test/java"))
+        if (version != "1.20.1") p.sourceSets.test.java.srcDir(gradle.rootProject.file("versions/modern-shared/src/test/java"))
         p.sourceSets.test.compileClasspath += p.sourceSets.main.compileClasspath
         p.sourceSets.test.runtimeClasspath += p.sourceSets.main.runtimeClasspath
         p.dependencies.add("testImplementation", "org.junit.jupiter:junit-jupiter:5.11.4")
+        p.dependencies.add("testImplementation", "org.objenesis:objenesis:3.4")
         p.dependencies.add("testRuntimeOnly", "org.junit.platform:junit-platform-launcher:1.11.4")
         p.tasks.withType(Test).configureEach {
             useJUnitPlatform()

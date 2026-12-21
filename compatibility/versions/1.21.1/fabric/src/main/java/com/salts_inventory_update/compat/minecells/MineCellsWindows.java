@@ -1,5 +1,7 @@
 package com.salts_inventory_update.compat.minecells;
 
+import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
+
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.*;
@@ -22,7 +24,7 @@ public final class MineCellsWindows {
     static final ResourceLocation SYNC=id("salts_inventory_compat","minecells/crafter_state");
     private static final ResourceLocation CRAFT=id("minecells","cell_crafter_craft_request");
     private static final ResourceLocation REQUEST=id("minecells","request_unlocked_cell_crafter_recipes");
-    private static boolean bound;
+    private static volatile boolean bound;
     private MineCellsWindows() { }
     static ResourceLocation id(String namespace,String path){return ResourceLocation.fromNamespaceAndPath(namespace,path);}
     public static void initializeCommon(){bind();DesktopEnvironment.onServerStarting(server->bind());}
@@ -41,7 +43,7 @@ public final class MineCellsWindows {
         // publisher codec, then permit only the two actions this menu owns.
         DesktopServerApi.registerNativePayload(type,id("minecells","main"),c->{
             if(c.data().length>2048||!valid(c.menu(),c.player())){c.reject("Invalid Cell Crafter owner");return;}
-            var data=new net.minecraft.network.RegistryFriendlyByteBuf(Unpooled.buffer(),c.player().registryAccess());
+            var data=DesktopPayloadCodecs.wrap(Unpooled.buffer(),c.player().registryAccess());
             Object action;
             try{
                 data.writeResourceLocation(id("minecells","main"));data.writeBytes(c.data());
@@ -66,7 +68,8 @@ public final class MineCellsWindows {
             }catch(ReflectiveOperationException failure){throw upstream("Cell Crafter crafting",failure);}
             c.broadcastChanges();
         });
-        bound=true;
+        bound = true;
+        DesktopEnvironment.onRegistrationRollback(() -> bound = false);
     }
     private static void sync(DesktopServerSessionContext<AbstractContainerMenu,?> c){
         if(!valid(c.menu(),c.player()))return;
@@ -74,10 +77,16 @@ public final class MineCellsWindows {
         try{
             Object original=Class.forName("com.github.mim1q.minecells.network.s2c.SendUnlockedCellCrafterRecipesS2CPacket")
                 .getConstructor(ServerPlayer.class).newInstance(c.player());
-            var recipes=(java.util.Map<ResourceLocation,Boolean>)ForeignMenuAccess.invoke(original,"requiredAdvancements");
+            var recipes=(java.util.Map<?,?>)ForeignMenuAccess.invoke(original,"requiredAdvancements");
             if(recipes.size()>16384)throw new IllegalStateException("Invalid native recipe count");
             data.writeBlockPos(entity(c.menu()).getBlockPos());data.writeInt(recipes.size());
-            recipes.forEach((recipe,unlocked)->{data.writeResourceLocation(recipe);data.writeBoolean(unlocked);});
+            recipes.forEach((recipe, unlocked) -> {
+                if (!(recipe instanceof ResourceLocation id) || !(unlocked instanceof Boolean available)) {
+                    throw new IllegalArgumentException("Invalid native advancement entry");
+                }
+                data.writeResourceLocation(id);
+                data.writeBoolean(available);
+            });
             byte[] bytes=new byte[data.readableBytes()];data.getBytes(data.readerIndex(),bytes);c.sendToClient(SYNC,bytes);
         }catch(ReflectiveOperationException failure){throw upstream("Cell Crafter recipe synchronization",failure);}
         finally{data.release();}

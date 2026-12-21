@@ -7,7 +7,7 @@ import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
-import net.neoforged.fml.loading.LoadingModList;
+import net.neoforged.fml.loading.FMLLoader;
 
 /** Keeps the optional mixin set completely dormant when neither Sophisticated mod is installed. */
 public final class SophisticatedMixinPlugin implements IMixinConfigPlugin {
@@ -17,7 +17,7 @@ public final class SophisticatedMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public void onLoad(String mixinPackage) {
-        LoadingModList mods = LoadingModList.get();
+        var mods = FMLLoader.getCurrent().getLoadingModList();
         this.backpacksEnabled = mods != null && mods.getModFileById("sophisticatedbackpacks") != null;
         this.storageEnabled = mods != null && mods.getModFileById("sophisticatedstorage") != null;
         this.enabled = this.backpacksEnabled || this.storageEnabled;

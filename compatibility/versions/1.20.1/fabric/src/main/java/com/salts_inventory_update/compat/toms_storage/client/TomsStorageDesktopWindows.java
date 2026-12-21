@@ -1,20 +1,16 @@
 package com.salts_inventory_update.compat.toms_storage.client;
 
 import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
-import com.mojang.serialization.Codec;
-
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.UUIDUtil;
+import com.salts_inventory_update.compat.ResourceIds;
+import com.salts_inventory_update.api.client.desktop.DesktopThemeAssets;
 import com.salts_inventory_update.api.client.input.CharacterEvent;
 import com.salts_inventory_update.api.client.input.KeyEvent;
 import com.salts_inventory_update.api.client.input.MouseButtonEvent;
@@ -23,7 +19,6 @@ import net.minecraft.client.resources.language.I18n;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
-import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -54,7 +49,6 @@ public final class TomsStorageDesktopWindows {
     private static final int SLOT_ITEM = 16;
     private static final int PAD = 8;
     private static final int BUTTON = 16;
-    private static final int SMALL_BUTTON = 14;
     private static final int DESKTOP_TOP_BAR_HEIGHT = 16;
     private static final int DESKTOP_WINDOW_PADDING = 8;
     private static final int STORAGE_TERMINAL_ROWS = 6;
@@ -68,11 +62,9 @@ public final class TomsStorageDesktopWindows {
     private static final int STORAGE_TERMINAL_CONTROL_COUNT = 5;
     private static final int STORAGE_TERMINAL_CONTROLS_HEIGHT = (STORAGE_TERMINAL_CONTROL_COUNT - 1) * 18 + BUTTON;
     private static final int STORAGE_TERMINAL_SCROLLBAR_BACKGROUND_WIDTH = 14;
-    private static final int STORAGE_TERMINAL_SCROLLBAR_TEXTURE_WIDTH = 14;
-    private static final int STORAGE_TERMINAL_SCROLLBAR_TEXTURE_HEIGHT = 3;
-    private static final int STORAGE_TERMINAL_SCROLLBAR_INSET = 1;
     private static final int SEARCH_POPUP_ROW_HEIGHT = 18;
-    private static final int SEARCH_POPUP_ROWS = 4;
+    // Tom's 1.x only stores three search flags in terminalData bits 5 through 7.
+    private static final int SEARCH_POPUP_ROWS = 3;
     private static final int SEARCH_POPUP_PADDING = 6;
     private static final int SEARCH_POPUP_LABEL_BUTTON_GAP = 10;
     private static final int SEARCH_POPUP_STATE_BUTTON_WIDTH = 42;
@@ -121,29 +113,16 @@ public final class TomsStorageDesktopWindows {
     private static final int CRAFTING_TERMINAL_MIN_WINDOW_WIDTH = DESKTOP_WINDOW_PADDING * 2 + CRAFTING_TERMINAL_MIN_CONTENT_WIDTH;
     private static final int CRAFTING_TERMINAL_MIN_WINDOW_HEIGHT = DESKTOP_TOP_BAR_HEIGHT + DESKTOP_WINDOW_PADDING * 2 + CRAFTING_TERMINAL_MIN_CONTENT_HEIGHT;
 
-    private static final ResourceLocation SLOT_BUTTON = TomsStorageCompat.id("widget/slot_button");
-    private static final ResourceLocation SLOT_BUTTON_HOVERED = TomsStorageCompat.id("widget/slot_button_hovered");
-    private static final ResourceLocation SMALL_BUTTON_SPRITE = TomsStorageCompat.id("widget/small_button");
-    private static final ResourceLocation SMALL_BUTTON_HOVERED = TomsStorageCompat.id("widget/small_button_hovered");
-    private static final ResourceLocation SMALL_BUTTON_SELECTED = TomsStorageCompat.id("widget/small_button_selected");
-    private static final ResourceLocation SCROLLER = new ResourceLocation("container/creative_inventory/scroller");
-    private static final ResourceLocation SCROLLER_DISABLED = new ResourceLocation("container/creative_inventory/scroller_disabled");
     private static final ResourceLocation CONTAINER_WIDGETS_TEXTURE = com.salts_inventory_update.api.client.desktop.DesktopThemeAssets.CONTAINER_WIDGETS;
-    private static final ResourceLocation SCROLLBAR_BACKGROUND_TEXTURE = com.salts_inventory_update.api.client.desktop.DesktopThemeAssets.SCROLLBAR_BACKGROUND;
-    private static final ResourceLocation SEARCH_BAR_TEXTURE = com.salts_inventory_update.api.client.desktop.DesktopThemeAssets.SEARCH_BAR;
     private static final ResourceLocation SALT_WINDOW_TEXTURE = com.salts_inventory_update.api.client.desktop.DesktopThemeAssets.WINDOW;
-    private static final ResourceLocation RECIPE_BUTTON_TEXTURE = new ResourceLocation("minecraft", "textures/gui/recipe_button.png");
-    private static final int SEARCH_BAR_TEXTURE_WIDTH = 3;
+    private static final ResourceLocation RECIPE_BUTTON_TEXTURE = ResourceIds.of("minecraft", "textures/gui/recipe_button.png");
     private static final int SEARCH_BAR_TEXTURE_HEIGHT = 12;
-    private static final Map<String, String> KEPT_TERMINAL_SEARCHES = new HashMap<>();
+    private static final TerminalSearchHistory SEARCH_HISTORY = new TerminalSearchHistory();
 
     private TomsStorageDesktopWindows() {
     }
 
-    public interface Definition<T extends AbstractContainerMenu, S> extends DesktopWindowDefinition<T, S> {
-    }
-
-    public static final class Terminal implements Definition<AbstractContainerMenu, TerminalState>, com.salts_inventory_update.api.client.desktop.DesktopWindowPresentation {
+    public static final class Terminal implements DesktopWindowDefinition<AbstractContainerMenu, TerminalState>, com.salts_inventory_update.api.client.desktop.DesktopWindowPresentation {
         private final boolean crafting;
         @Override public String layoutRevision(DesktopWindowContext<AbstractContainerMenu,TerminalState> c) { return crafting?"native-crafting-terminal-2":"native-storage-terminal-2"; }
         @Override public void loadLocalState(DesktopWindowContext<AbstractContainerMenu,TerminalState> c,CompoundTag tag) { c.state().initialNativeSize=!tag.contains("toms:native_size"); }
@@ -187,7 +166,7 @@ public final class TomsStorageDesktopWindows {
         public TerminalState createState(DesktopWindowSetupContext<AbstractContainerMenu> context) {
             TerminalState state = new TerminalState();
             state.searchMemoryKey = terminalSearchMemoryKey(context);
-            state.pendingKeptSearch = KEPT_TERMINAL_SEARCHES.get(state.searchMemoryKey);
+            state.pendingKeptSearch = SEARCH_HISTORY.recall(context.minecraft().getConnection(), state.searchMemoryKey);
             return state;
         }
 
@@ -246,17 +225,10 @@ public final class TomsStorageDesktopWindows {
                     state.search = state.pendingKeptSearch;
                     state.scrollRow = 0;
                     TomsStorageReflect.setField(context.model(), "search", state.search);
-                    CompatibilityLog.trace(
-                        "Tom's Storage restored kept search session={} key={} search='{}'",
-                        context.sessionId(),
-                        state.searchMemoryKey,
-                        state.search
-                    );
                 }
                 state.pendingKeptSearch = null;
-            }
-            if (state.searchType != -1 && (state.searchType & 1) != 0) {
-                state.searchFocused = true;
+                // Auto-focus only on open. Escape and clicking outside the box must stick.
+                state.searchFocused = (normalizedSearchType(state.searchType) & 1) != 0;
             }
         }
 
@@ -298,6 +270,7 @@ public final class TomsStorageDesktopWindows {
             TerminalState state = context.state();
             int x = this.terminalOriginX(context);
             int y = this.terminalOriginY(context);
+            state.keepSearchRestored = true;
             int searchX = x;
             int searchWidth = this.terminalSearchWidth(context);
             if (hitSearch(context, state, event.x(), event.y(), searchX, y, searchWidth)) {
@@ -532,8 +505,7 @@ public final class TomsStorageDesktopWindows {
                 RegistryAccess.EMPTY,
                 data
             );
-            context.state().entries.clear();
-            context.state().entries.addAll(snapshot.entries());
+            context.state().entries = List.copyOf(snapshot.entries());
             context.state().truncated = snapshot.truncated();
             TomsStorageReflect.syncTerminalClientItems(context.model(), snapshot.entries());
             if (context.recipeBookVisible()) {
@@ -541,14 +513,6 @@ public final class TomsStorageDesktopWindows {
             }
             CompatibilityLog.log(
                 "Tom's Storage terminal snapshot received client session={} title='{}' entries={} truncated={} bytes={}",
-                context.sessionId(),
-                context.originalTitle().getString(),
-                snapshot.entries().size(),
-                snapshot.truncated(),
-                data.length
-            );
-            TomsStorageCompat.info(
-                "client terminal snapshot received session={} title='{}' entries={} truncated={} bytes={}",
                 context.sessionId(),
                 context.originalTitle().getString(),
                 snapshot.entries().size(),
@@ -601,63 +565,6 @@ public final class TomsStorageDesktopWindows {
             List<TerminalEntry> visibleEntries = filteredEntries(context);
             int totalRows = Math.max(1, rowsForEntries(visibleEntries.size(), columns));
             state.scrollRow = clamp(state.scrollRow, 0, Math.max(0, totalRows - rows));
-            if (!state.storageRenderLogged || state.lastRenderedEntryCount != state.entries.size() || state.lastRenderedVisibleCount != visibleEntries.size()) {
-                state.storageRenderLogged = true;
-                state.lastRenderedEntryCount = state.entries.size();
-                state.lastRenderedVisibleCount = visibleEntries.size();
-                CompatibilityLog.log(
-                    "Tom's Storage terminal render client session={} title='{}' window={}x{} content=({}, {}) search='{}' entries={} visible={} columns={} rows={} scrollRow={} controlsX={} grid=({}, {}) searchWidth={}",
-                    context.sessionId(),
-                    context.originalTitle().getString(),
-                    context.windowWidth(),
-                    context.windowHeight(),
-                    context.contentX(),
-                    context.contentY(),
-                    state.search,
-                    state.entries.size(),
-                    visibleEntries.size(),
-                    columns,
-                    rows,
-                    state.scrollRow,
-                    this.terminalControlsX(context),
-                    x,
-                    gridY,
-                    searchWidth
-                );
-                TomsStorageCompat.info(
-                    "client terminal render session={} title='{}' window={}x{} content=({}, {}) search='{}' entries={} visible={} columns={} rows={} scrollRow={} controlsX={} grid=({}, {}) searchWidth={}",
-                    context.sessionId(),
-                    context.originalTitle().getString(),
-                    context.windowWidth(),
-                    context.windowHeight(),
-                    context.contentX(),
-                    context.contentY(),
-                    state.search,
-                    state.entries.size(),
-                    visibleEntries.size(),
-                    columns,
-                    rows,
-                    state.scrollRow,
-                    this.terminalControlsX(context),
-                    x,
-                    gridY,
-                    searchWidth
-                );
-            }
-            if (!state.search.isBlank() && !state.entries.isEmpty() && visibleEntries.isEmpty()) {
-                CompatibilityLog.log(
-                    "Tom's Storage terminal search filtered all entries client session={} search='{}' totalEntries={}",
-                    context.sessionId(),
-                    state.search,
-                    state.entries.size()
-                );
-                TomsStorageCompat.warn(
-                    "client terminal search filtered all entries session={} search='{}' totalEntries={}",
-                    context.sessionId(),
-                    state.search,
-                    state.entries.size()
-                );
-            }
             for (int row = 0; row < rows; row++) {
                 for (int col = 0; col < columns; col++) {
                     int index = (state.scrollRow + row) * columns + col;
@@ -689,26 +596,7 @@ public final class TomsStorageDesktopWindows {
 
         private List<TerminalEntry> filteredEntries(DesktopWindowContext<AbstractContainerMenu, TerminalState> context) {
             TerminalState state = context.state();
-            String search = state.search.toLowerCase(Locale.ROOT).trim();
-            List<TerminalEntry> entries = new ArrayList<>();
-            for (TerminalEntry entry : state.entries) {
-                if (search.isEmpty() || entry.stack().getHoverName().getString().toLowerCase(Locale.ROOT).contains(search)) {
-                    entries.add(entry);
-                }
-            }
-
-            int sortType = state.sorting & 0xFF;
-            boolean reversed = (state.sorting & 0x100) != 0;
-            Comparator<TerminalEntry> comparator = switch (sortType) {
-                case 1 -> Comparator.comparing(entry -> entry.stack().getHoverName().getString(), String.CASE_INSENSITIVE_ORDER);
-                case 2 -> Comparator.comparing(entry -> entry.stack().getItem().toString());
-                default -> Comparator.<TerminalEntry>comparingLong(TerminalEntry::quantity).reversed();
-            };
-            if (reversed) {
-                comparator = comparator.reversed();
-            }
-            entries.sort(comparator);
-            return entries;
+            return state.view.visible(state.entries, state.search, state.sorting, net.minecraft.locale.Language.getInstance());
         }
 
         private TerminalEntry terminalEntryAt(DesktopWindowContext<AbstractContainerMenu, TerminalState> context, double mouseX, double mouseY, int gridX, int gridY, int visibleRows) {
@@ -840,7 +728,7 @@ public final class TomsStorageDesktopWindows {
         }
     }
 
-    public static final class InventoryConfigurator implements Definition<AbstractContainerMenu, Void> {
+    public static final class InventoryConfigurator implements DesktopWindowDefinition<AbstractContainerMenu, Void> {
         @Override public DesktopWindowSize defaultSize(DesktopWindowSetupContext<AbstractContainerMenu> context) {
             return DesktopWindowSize.of(112,104);
         }
@@ -868,7 +756,7 @@ public final class TomsStorageDesktopWindows {
     }
 
     /** Native two-bank amount controls and editable count; only the inventory is detached. */
-    public static final class LevelEmitter implements Definition<AbstractContainerMenu, LevelEmitterState>, com.salts_inventory_update.api.client.desktop.DesktopWindowPresentation {
+    public static final class LevelEmitter implements DesktopWindowDefinition<AbstractContainerMenu, LevelEmitterState>, com.salts_inventory_update.api.client.desktop.DesktopWindowPresentation {
         private static final int[] AMOUNTS={1,10,100,1000}, SHIFT_AMOUNTS={1,16,32,64};
         private static final int[] BUTTON_X={14,39,69,104}, BUTTON_W={20,25,30,35};
         @Override public LevelEmitterState createState(DesktopWindowSetupContext<AbstractContainerMenu> c) { return new LevelEmitterState(); }
@@ -946,7 +834,7 @@ public final class TomsStorageDesktopWindows {
         }
     }
 
-    public static final class InventoryLink implements Definition<AbstractContainerMenu, InventoryLinkState> {
+    public static final class InventoryLink implements DesktopWindowDefinition<AbstractContainerMenu, InventoryLinkState> {
         @Override public String layoutRevision(DesktopWindowContext<AbstractContainerMenu,InventoryLinkState> c) { return "native-link-list-1"; }
         @Override public List<com.salts_inventory_update.api.client.desktop.DesktopWindowBounds> textInputBounds(DesktopWindowContext<AbstractContainerMenu,InventoryLinkState> context) {
             return List.of(new com.salts_inventory_update.api.client.desktop.DesktopWindowBounds(context.contentX()+4,context.contentY()+16,109,12));
@@ -1001,7 +889,8 @@ public final class TomsStorageDesktopWindows {
             InventoryLinkState state = context.state();
             int x = context.contentX();
             int y = context.contentY();
-            if (buttonHit(event,x+149,y,16,16)) {
+            // The privacy button is painted over the bottom two rows of the remote button.
+            if (buttonHit(event, x+149, y, BUTTON, 14)) {
                 CompoundTag tag=new CompoundTag();tag.putBoolean("remote",!state.remote);
                 context.sendPayload(TomsStorageCompat.NBT_CHANNEL,TomsStoragePayloads.writeNbt(tag));return true;
             }
@@ -1125,7 +1014,7 @@ public final class TomsStorageDesktopWindows {
         }
     }
 
-    public static final class ItemFilter implements Definition<AbstractContainerMenu, Void> {
+    public static final class ItemFilter implements DesktopWindowDefinition<AbstractContainerMenu, Void> {
         @Override
         public DesktopWindowSize defaultSize(DesktopWindowSetupContext<AbstractContainerMenu> context) {
             return DesktopWindowSize.of(108, 98);
@@ -1173,7 +1062,7 @@ public final class TomsStorageDesktopWindows {
     }
 
     /** Original paired gray lists, guide cell and native +/- arrangement. */
-    public static final class TagItemFilter implements Definition<AbstractContainerMenu,TagFilterState>, com.salts_inventory_update.api.client.desktop.DesktopWindowPresentation {
+    public static final class TagItemFilter implements DesktopWindowDefinition<AbstractContainerMenu,TagFilterState>, com.salts_inventory_update.api.client.desktop.DesktopWindowPresentation {
         @Override public TagFilterState createState(DesktopWindowSetupContext<AbstractContainerMenu> c) { return new TagFilterState(); }
         @Override public String layoutRevision(DesktopWindowContext<AbstractContainerMenu,TagFilterState> c) { return "native-tag-lists-1"; }
         @Override public DesktopWindowSize defaultSize(DesktopWindowSetupContext<AbstractContainerMenu> c) { return com.salts_inventory_update.api.client.desktop.DesktopInsets.SALT.surfaceSize(164,60); }
@@ -1232,7 +1121,7 @@ public final class TomsStorageDesktopWindows {
         }
     }
 
-    public static final class FilingCabinet implements Definition<AbstractContainerMenu, FilingCabinetState> {
+    public static final class FilingCabinet implements DesktopWindowDefinition<AbstractContainerMenu, FilingCabinetState> {
         private static final int COLUMNS = 9, ROWS = 5, GAP = 4;
         private static final int GRID_HEIGHT = ROWS * SLOT;
 
@@ -1327,7 +1216,12 @@ public final class TomsStorageDesktopWindows {
 
     public static final class TerminalState {
         private boolean initialNativeSize=true;
-        private final List<TerminalEntry> entries = new ArrayList<>();
+        private List<TerminalEntry> entries = List.of();
+        private final TerminalView<TerminalEntry> view = new TerminalView<>(
+            entry -> entry.stack().getHoverName().getString(),
+            TerminalEntry::itemId,
+            TerminalEntry::quantity
+        );
         private String search = "";
         private final DesktopTextBoxState searchBox = new DesktopTextBoxState();
         private int scrollRow;
@@ -1337,9 +1231,6 @@ public final class TomsStorageDesktopWindows {
         private boolean searchFocused;
         private boolean searchPopupOpen;
         private boolean truncated;
-        private boolean storageRenderLogged;
-        private int lastRenderedEntryCount = -1;
-        private int lastRenderedVisibleCount = -1;
         private @Nullable String searchMemoryKey;
         private @Nullable String pendingKeptSearch;
         private boolean keepSearchRestored;
@@ -1365,7 +1256,6 @@ public final class TomsStorageDesktopWindows {
         private final DesktopTextBoxState nameBox = new DesktopTextBoxState();
         private boolean publicChannel;
         private boolean nameFocused;
-        private int scroll;
     }
 
     public static final class TagFilterState {
@@ -1394,13 +1284,7 @@ public final class TomsStorageDesktopWindows {
         if (state.searchPopupOpen) {
             int popupIndex = searchPopupIndex(context, event.x(), event.y(), x, y);
             if (popupIndex >= 0) {
-                state.searchType = flipSearchBit(normalizedSearchType(state.searchType), switch (popupIndex) {
-                    case 0 -> 1;
-                    case 1 -> 2;
-                    case 2 -> 4;
-                    case 3 -> 8;
-                    default -> 0;
-                });
+                state.searchType = normalizedSearchType(state.searchType) ^ (1 << popupIndex);
                 sendTerminalSettings(context, state);
                 return true;
             }
@@ -1446,15 +1330,11 @@ public final class TomsStorageDesktopWindows {
         return Math.floorMod(value + step, size);
     }
 
-    private static int flipSearchBit(int searchType, int bit) {
-        return (searchType & bit) != 0 ? searchType & ~bit : searchType | bit;
-    }
-
     private static void sendTerminalSettings(DesktopInputContext<AbstractContainerMenu, TerminalState> context, TerminalState state) {
         int nativeData=TomsStorageReflect.intField(context.model(),"terminalData",0);
         nativeData=(nativeData & 0x500) | (state.modes & 3) | ((state.sorting & 3) << 3)
             | ((state.sorting & 0x100)!=0 ? 4 : 0) | ((state.searchType & 7) << 5) | (state.sorting & 0x200);
-        TomsStorageReflect.setIntField(context.model(), "terminalData", nativeData);
+        TomsStorageReflect.setField(context.model(), "terminalData", nativeData);
         TomsStorageReflect.setField(context.model(), "search", state.search);
         syncKeptSearchMemory(context, state);
         CompoundTag tag = new CompoundTag();
@@ -1473,29 +1353,11 @@ public final class TomsStorageDesktopWindows {
     }
 
     private static void syncKeptSearchMemory(DesktopWindowContext<AbstractContainerMenu, TerminalState> context, TerminalState state) {
-        String key = state.searchMemoryKey;
-        if (key == null || key.isBlank()) {
-            key = terminalSearchMemoryKey(context);
-            state.searchMemoryKey = key;
-        }
-
-        if ((normalizedSearchType(state.searchType) & 2) != 0) {
-            KEPT_TERMINAL_SEARCHES.put(key, state.search);
-            CompatibilityLog.trace("Tom's Storage kept search save session={} key={} search='{}'", context.sessionId(), key, state.search);
-        } else {
-            KEPT_TERMINAL_SEARCHES.remove(key);
-        }
+        boolean keep = (normalizedSearchType(state.searchType) & 2) != 0;
+        SEARCH_HISTORY.remember(context.minecraft().getConnection(), state.searchMemoryKey, keep ? state.search : null);
     }
 
     private static String terminalSearchMemoryKey(DesktopWindowSetupContext<AbstractContainerMenu> context) {
-        String sourceKey = context.sourceKey();
-        if (sourceKey != null && !sourceKey.isBlank()) {
-            return "source:" + sourceKey;
-        }
-        return "menu:" + context.model().getType() + ":" + context.originalTitle().getString();
-    }
-
-    private static String terminalSearchMemoryKey(DesktopWindowContext<AbstractContainerMenu, TerminalState> context) {
         String sourceKey = context.sourceKey();
         if (sourceKey != null && !sourceKey.isBlank()) {
             return "source:" + sourceKey;
@@ -1715,12 +1577,12 @@ public final class TomsStorageDesktopWindows {
         return searchPopupIndex(mouseX, mouseY, searchPopupX(context, controlsX), searchPopupY(controlsY), searchPopupWidth(context));
     }
 
-    private static int searchPopupIndex(double mouseX, double mouseY, int x, int y, int width) {
-        if (!contains(mouseX, mouseY, x, y, width, searchPopupHeight())) {
+    static int searchPopupIndex(double mouseX, double mouseY, int x, int y, int width) {
+        if (!contains(mouseX, mouseY, x + SEARCH_POPUP_PADDING, y + SEARCH_POPUP_PADDING,
+                width - 2 * SEARCH_POPUP_PADDING, SEARCH_POPUP_ROWS * SEARCH_POPUP_ROW_HEIGHT)) {
             return -1;
         }
-        int row = (int) ((mouseY - y - SEARCH_POPUP_PADDING) / SEARCH_POPUP_ROW_HEIGHT);
-        return row >= 0 && row < SEARCH_POPUP_ROWS ? row : -1;
+        return (int) ((mouseY - y - SEARCH_POPUP_PADDING) / SEARCH_POPUP_ROW_HEIGHT);
     }
 
     private static boolean searchPopupContains(DesktopWindowContext<AbstractContainerMenu, TerminalState> context, double mouseX, double mouseY, int controlsX, int controlsY) {
@@ -1734,18 +1596,6 @@ public final class TomsStorageDesktopWindows {
 
     private static int searchPopupY(int controlsY) {
         return controlsY + 36 + BUTTON + 1;
-    }
-
-    private static Component searchPopupLine(TerminalState state, int index) {
-        int searchType = normalizedSearchType(state.searchType);
-        Component recipeBook = Component.translatable("tooltip.toms_storage.recipe_book");
-        return switch (index) {
-            case 0 -> Component.translatable("tooltip.toms_storage.opt.search_auto", (searchType & 1) != 0 ? CommonComponents.GUI_YES : CommonComponents.GUI_NO);
-            case 1 -> Component.translatable("tooltip.toms_storage.opt.search_keep", (searchType & 2) != 0 ? CommonComponents.GUI_YES : CommonComponents.GUI_NO);
-            case 2 -> Component.translatable("tooltip.toms_storage.opt.search_sync", recipeBook, (searchType & 4) != 0 ? CommonComponents.GUI_YES : CommonComponents.GUI_NO);
-            case 3 -> Component.translatable("tooltip.toms_storage.opt.search_smart", recipeBook, (searchType & 8) == 0 ? CommonComponents.GUI_YES : CommonComponents.GUI_NO);
-            default -> Component.empty();
-        };
     }
 
     private static int searchPopupHeight() {
@@ -1765,7 +1615,6 @@ public final class TomsStorageDesktopWindows {
             case 0 -> "Auto Select Search";
             case 1 -> "Keep Search";
             case 2 -> "Sync Recipe Book";
-            case 3 -> "Smart Recipe Book";
             default -> "";
         };
     }
@@ -1788,7 +1637,6 @@ public final class TomsStorageDesktopWindows {
             case 0 -> (searchType & 1) != 0;
             case 1 -> (searchType & 2) != 0;
             case 2 -> (searchType & 4) != 0;
-            case 3 -> (searchType & 8) == 0;
             default -> false;
         };
     }
@@ -1871,7 +1719,7 @@ public final class TomsStorageDesktopWindows {
     }
     private static void nativeAmountButton(DesktopRenderContext<?,?> c,int x,int y,int width,String label) {
         boolean hovered=contains(c.mouseX(),c.mouseY(),x,y,width,20);
-        var atlas=new ResourceLocation("minecraft","textures/gui/widgets.png");int v=hovered?86:66;
+        var atlas=ResourceIds.of("minecraft","textures/gui/widgets.png");int v=hovered?86:66;
         c.texture(atlas,x,y,0,v,width/2,20,width/2,20,256,256);
         c.texture(atlas,x+width/2,y,200-(width-width/2),v,width-width/2,20,width-width/2,20,256,256);
         c.text(label,x+(width-c.fontWidth(label))/2,y+6,0xFFFFFFFF,true);
@@ -1906,73 +1754,8 @@ public final class TomsStorageDesktopWindows {
         s.row=height<=h?0:clamp((int)Math.round((my-y-s.grab)*max/(height-h)),0,max);return true;
     }
 
-    private static void renderTagList(DesktopRenderContext<?, ?> context, List<String> tags, String selected, int x, int y, int width, int height) {
-        context.fill(x, y, x + width, y + height, 0xFF5F5544);
-        int rows = height / 12;
-        for (int i = 0; i < rows && i < tags.size(); i++) {
-            String tag = tags.get(i);
-            int rowY = y + i * 12;
-            if (tag.equals(selected)) {
-                context.fill(x, rowY, x + width, rowY + 12, 0xFF8F8265);
-            }
-            context.text(shorten(tag, 12), x + 2, rowY + 2, 0xFFFFFFFF, false);
-        }
-    }
-
-    private static String pickTag(List<String> tags, MouseButtonEvent event, int x, int y, int width, int height) {
-        if (!contains(event.x(), event.y(), x, y, width, height)) {
-            return null;
-        }
-        int row = (int) ((event.y() - y) / 12);
-        return row >= 0 && row < tags.size() ? tags.get(row) : null;
-    }
-
     private static void renderScrollbar(DesktopRenderContext<?, ?> context, int x, int y, int height, int scroll, int maxScroll) {
         DesktopWidgets.renderScrollbar(context, x, y, height, scroll, maxScroll);
-    }
-
-    private static void renderScrollbarBackground(DesktopRenderContext<?, ?> context, int x, int y, int height) {
-        context.texture(
-            SCROLLBAR_BACKGROUND_TEXTURE,
-            x,
-            y,
-            0,
-            0,
-            STORAGE_TERMINAL_SCROLLBAR_BACKGROUND_WIDTH,
-            1,
-            STORAGE_TERMINAL_SCROLLBAR_BACKGROUND_WIDTH,
-            1,
-            STORAGE_TERMINAL_SCROLLBAR_TEXTURE_WIDTH,
-            STORAGE_TERMINAL_SCROLLBAR_TEXTURE_HEIGHT
-        );
-        if (height > 2) {
-            context.texture(
-                SCROLLBAR_BACKGROUND_TEXTURE,
-                x,
-                y + 1,
-                0,
-                1,
-                STORAGE_TERMINAL_SCROLLBAR_BACKGROUND_WIDTH,
-                height - 2,
-                STORAGE_TERMINAL_SCROLLBAR_BACKGROUND_WIDTH,
-                1,
-                STORAGE_TERMINAL_SCROLLBAR_TEXTURE_WIDTH,
-                STORAGE_TERMINAL_SCROLLBAR_TEXTURE_HEIGHT
-            );
-        }
-        context.texture(
-            SCROLLBAR_BACKGROUND_TEXTURE,
-            x,
-            y + height - 1,
-            0,
-            2,
-            STORAGE_TERMINAL_SCROLLBAR_BACKGROUND_WIDTH,
-            1,
-            STORAGE_TERMINAL_SCROLLBAR_BACKGROUND_WIDTH,
-            1,
-            STORAGE_TERMINAL_SCROLLBAR_TEXTURE_WIDTH,
-            STORAGE_TERMINAL_SCROLLBAR_TEXTURE_HEIGHT
-        );
     }
 
     private static void drawCount(DesktopRenderContext<?, ?> context, long count, int x, int y) {
@@ -2025,13 +1808,6 @@ public final class TomsStorageDesktopWindows {
         return Math.max(1, (entryCount + Math.max(1, columns) - 1) / Math.max(1, columns));
     }
 
-    private static String shorten(String text, int max) {
-        if (text.length() <= max) {
-            return text;
-        }
-        return text.substring(0, Math.max(1, max - 3)) + "...";
-    }
-
     private static String shortenToWidth(DesktopWindowContext<?, ?> context, String text, int maxWidth) {
         if (context.minecraft().font.width(text) <= maxWidth) {
             return text;
@@ -2060,10 +1836,6 @@ public final class TomsStorageDesktopWindows {
             case 2 -> "icons/control_rs";
             default -> "icons/control_def";
         };
-    }
-
-    private static ResourceLocation sideIcon(AbstractContainerMenu menu) {
-        return TomsStorageCompat.id("icons/side_" + TomsStorageReflect.enumNameField(menu, "side", "DOWN").toLowerCase(Locale.ROOT));
     }
 
     private static ResourceLocation priorityIcon(AbstractContainerMenu menu) {

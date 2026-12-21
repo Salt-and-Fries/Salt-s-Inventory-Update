@@ -1,5 +1,6 @@
 package com.salts_inventory_update.server;
 
+import com.salts_inventory_update.functionaltest.HeadlessFixtures;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import java.lang.reflect.*;
 import java.util.*;
@@ -8,7 +9,6 @@ import net.minecraft.server.Bootstrap;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.*;
 import org.junit.jupiter.api.*;
@@ -22,9 +22,8 @@ final class ContextualPhysicalSourcesTest {
     private static final SimpleContainer DUMMY=new SimpleContainer(1);
     @BeforeAll static void initialize() throws Exception {
         SharedConstants.tryDetectVersion();Bootstrap.bootStrap();
-        Field f=sun.misc.Unsafe.class.getDeclaredField("theUnsafe");f.setAccessible(true);
-        player=(ServerPlayer)((sun.misc.Unsafe)f.get(null)).allocateInstance(ServerPlayer.class);
-        type=new MenuType<>((id,inventory)->null,FeatureFlags.DEFAULT_FLAGS);
+        player = HeadlessFixtures.uninitialized(ServerPlayer.class);
+        type = HeadlessFixtures.menuType();
         DesktopMenuBindings.register(type,new DesktopMenuBindings.SlotAccess() {
             @Override public int size(AbstractContainerMenu menu){return menu.slots.size();}
             @Override public boolean isVirtualSlot(AbstractContainerMenu menu,Slot slot){return ((TestMenu)menu).phantom;}
@@ -37,10 +36,23 @@ final class ContextualPhysicalSourcesTest {
     private static void append(TestMenu menu, Map<Object,Slot> result, Set<Object> excluded) throws Exception {
         add.invoke(null,player,result,menu,menu.slots.getFirst(),excluded);
     }
-    private static Object key(Object owner,int index) throws Exception {
-        var constructor=Class.forName(DesktopContainerSessions.class.getName()+"$ContextualSourceKey").getDeclaredConstructor(Object.class,int.class);
-        constructor.setAccessible(true);return constructor.newInstance(owner,index);
+    private static Object key(Object owner, int index) {
+        return new com.salts_inventory_update.internal.desktop.PhysicalSlotKey(owner, index);
     }
+    @Test void recipeBrowserExcludesEveryAliasOfTheGridAndVirtualSlots() {
+        var owner = new EqualOwner();
+        var excluded = new com.salts_inventory_update.internal.desktop.PhysicalSlotKey(owner, 0);
+        var pool = new com.salts_inventory_update.internal.desktop.RecipeSourcePool(player, Set.of(excluded));
+        TestMenu adjacent = new TestMenu(owner, 1, false);
+        TestMenu distinct = new TestMenu(new EqualOwner(), 0, false);
+        pool.collect(new TestMenu(owner, 0, false));
+        pool.collect(new TestMenu(owner, 1, true));
+        pool.collect(adjacent);
+        pool.collect(new TestMenu(owner, 1, false));
+        pool.collect(distinct);
+        assertEquals(List.of(adjacent.getSlot(0), distinct.getSlot(0)), pool.slots());
+    }
+
     @Test void distinctOwnersSharingDummyContainerAndIndexRemainSeparate() throws Exception {
         Object first=new EqualOwner(),second=new EqualOwner();Map<Object,Slot> result=new LinkedHashMap<>();
         append(new TestMenu(first,0,false),result,Set.of());append(new TestMenu(second,0,false),result,Set.of());

@@ -4,7 +4,7 @@ import net.p3pp3rf1y.sophisticatedcore.common.gui.SlotSuppliedHandler;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(SlotSuppliedHandler.class)
+@Mixin(value = SlotSuppliedHandler.class, remap = false)
 public interface SlotSuppliedHandlerAccessor {
     @Accessor("slot")
     int salts_inventory_update$slot();

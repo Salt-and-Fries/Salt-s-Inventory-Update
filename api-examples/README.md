@@ -1,6 +1,6 @@
-# Optional API examples for 0.1.6 / API 6
+# Optional API examples for 0.1.7 / API 7
 
-The [native-template example](native-template/README.md) demonstrates native composition through Core 0.1.6 / API 6 on all twelve supported targets. `verifyNativeTemplateExample` checks its public-API-only classpath; final compile and ABI evidence is recorded in [candidate verification](../docs/release/FINAL_VERIFICATION.md).
+The [native-template example](native-template/README.md) demonstrates native composition through Core 0.1.7 / API 7 on all twelve supported targets. `verifyNativeTemplateExample` checks its public-API-only classpath. The [earlier release verification](../docs/release/FINAL_VERIFICATION.md) covers API 6.
 
 `optional-mod` is the external-style loading fixture. Its ordinary entrypoint contains no Salt references. The common test suite compiles its providers against the public API, removes Salt from the runtime classpath for an absence test, then verifies phased discovery and dedicated-server client-class safety.
 
@@ -8,7 +8,7 @@ The [native-template example](native-template/README.md) demonstrates native com
 
 ```properties
 modId=developer_examples
-apiVersion=6
+apiVersion=7
 common=example.desktop.ExampleCommonIntegration
 client=example.desktop.ExampleClientIntegration
 ```
@@ -38,4 +38,4 @@ Build the standalone NeoForge 26.3 consumer with `./gradlew :26.3:neoforge:compa
 
 ## Native window templates
 
-[native-template](native-template/README.md) demonstrates composing selected native UI fragments and adding API controls. `verifyNativeTemplateExample` compiles against the public API on all twelve targets in Core 0.1.6. The example stays outside production JARs.
+[native-template](native-template/README.md) demonstrates composing selected native UI fragments and adding API controls. `verifyNativeTemplateExample` compiles against the public API on all twelve targets in Core 0.1.7. The example stays outside production JARs.

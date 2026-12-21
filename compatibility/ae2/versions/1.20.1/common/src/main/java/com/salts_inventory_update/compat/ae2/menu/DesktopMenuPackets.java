@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.ae2.menu;
 
+import com.salts_inventory_update.compat.ResourceIds;
 import appeng.core.sync.BasePacket;
 import appeng.core.sync.BasePacketHandler.PacketTypes;
 import appeng.core.sync.packets.GuiDataSyncPacket;
@@ -44,7 +45,7 @@ public final class DesktopMenuPackets {
     private DesktopMenuPackets() { }
 
     private static ResourceLocation channel(PacketTypes type) {
-        return new ResourceLocation("ae2", "desktop/" + type.name().toLowerCase(Locale.ROOT));
+        return ResourceIds.of("ae2", "desktop/" + type.name().toLowerCase(Locale.ROOT));
     }
 
     private static void action(PacketTypes type) { ACTIONS.put(channel(type), type); }

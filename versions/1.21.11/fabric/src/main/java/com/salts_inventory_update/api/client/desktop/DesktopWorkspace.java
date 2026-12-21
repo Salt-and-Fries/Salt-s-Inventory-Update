@@ -110,7 +110,6 @@ public interface DesktopWorkspace {
     boolean selectContextualTab(UUID id, net.minecraft.resources.Identifier tab);
     void protectWindow(UUID id);
     void forceInventoryHud(boolean enabled);
-    long closeAllHoldMillis();
     void closeClosableWindows();
     boolean isValid();
     boolean isNativeScreenActive();

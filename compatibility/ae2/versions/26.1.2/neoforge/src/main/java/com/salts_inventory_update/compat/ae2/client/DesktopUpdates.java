@@ -1,7 +1,8 @@
 package com.salts_inventory_update.compat.ae2.client;
 
+import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
+
 import io.netty.buffer.Unpooled;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import appeng.api.util.IConfigurableObject;
 import appeng.client.gui.me.crafting.CraftingCPUScreen;
 import appeng.client.gui.me.networktool.NetworkStatusScreen;
@@ -28,7 +29,7 @@ public final class DesktopUpdates {
         var menu = content.getMenu();
         com.salts_inventory_update.compat.ae2.menu.MenuPacketScope.run(menu, () -> {
             if (packet instanceof GuiDataSyncPacket update) {
-                var buffer = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(update.syncData()),
+                var buffer = DesktopPayloadCodecs.wrap(Unpooled.wrappedBuffer(update.syncData()),
                         menu.getPlayer().registryAccess());
                 try {
                     menu.receiveServerSyncData(buffer);

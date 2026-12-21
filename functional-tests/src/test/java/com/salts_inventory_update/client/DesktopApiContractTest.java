@@ -1,5 +1,6 @@
 package com.salts_inventory_update.client;
 
+import com.salts_inventory_update.functionaltest.HeadlessFixtures;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.lang.reflect.Constructor;
@@ -15,6 +16,9 @@ import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowDefinition;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
+import com.salts_inventory_update.api.server.desktop.DesktopTransferDecision;
+import com.salts_inventory_update.api.server.desktop.DesktopTransferHandler;
+import com.salts_inventory_update.internal.desktop.DesktopSortSlots;
 import com.salts_inventory_update.api.server.desktop.DesktopServerWindowHandler;
 import com.salts_inventory_update.integration.DesktopRegistrationScope;
 import com.salts_inventory_update.network.DesktopPackets.DesktopHelloPayload;
@@ -24,7 +28,6 @@ import com.salts_inventory_update.server.DesktopContainerSessions;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import net.minecraft.SharedConstants;
-import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.Bootstrap;
@@ -41,15 +44,84 @@ import org.junit.jupiter.api.Test;
 
 /** Exercises the shipped API, capture gate and packet codecs on each real mapped game runtime. */
 final class DesktopApiContractTest {
-    private static sun.misc.Unsafe unsafe;
 
     @BeforeAll static void bootstrap() throws Exception {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
         com.salts_inventory_update.functionaltest.HeadlessItemDefaults.bindStackCapacity();
-        Field field = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
-        field.setAccessible(true);
-        unsafe = (sun.misc.Unsafe) field.get(null);
+    }
+
+    @Test void geometryPoliciesCanRegisterAnotherPolicyWithoutAffectingCurrentDispatch() {
+        var first = BuiltInRegistries.MENU.getKey(MenuType.GENERIC_9x1);
+        var second = BuiltInRegistries.MENU.getKey(MenuType.GENERIC_9x2);
+        var once = new AtomicBoolean();
+        var id = java.util.UUID.randomUUID();
+        var rollback = new IllegalStateException();
+        assertSame(rollback, assertThrows(IllegalStateException.class, () ->
+            DesktopRegistrationScope.run("policy-test", () -> {
+                DesktopClientApi.registerGeometryResetPolicy(first, key -> {
+                    assertFalse(Thread.holdsLock(DesktopClientApi.class));
+                    if (once.compareAndSet(false, true))
+                        DesktopClientApi.registerGeometryResetPolicy(second, other -> !other.equals(id));
+                    return true;
+                });
+                assertTrue(DesktopClientApi.allowsGeometryReset(id));
+                assertFalse(DesktopClientApi.allowsGeometryReset(id));
+                throw rollback;
+            })));
+        assertTrue(DesktopClientApi.allowsGeometryReset(id));
+    }
+
+    @Test void adapterSortChecksOnlyTheCurrentRealSlot() throws Exception {
+        var type = menuType("sort_adapter");
+        var menu = new TestMenu(type);
+        Slot virtual = menu.slots.get(0);
+        Slot storage = menu.slots.get(1);
+        var visits = new java.util.concurrent.atomic.AtomicInteger();
+        DesktopMenuBindings.register(type, new DesktopMenuBindings.SlotAccess() {
+            @Override public int size(AbstractContainerMenu value) { return value.slots.size(); }
+            @Override public boolean isVirtualSlot(AbstractContainerMenu value, Slot slot) { return slot == virtual; }
+        }, false);
+        DesktopMenuBindings.registerStorage(type, (m, s) -> { visits.incrementAndGet(); return true; });
+        assertTrue(DesktopSortSlots.isStorage(menu));
+        visits.set(0);
+        assertFalse(DesktopSortSlots.storageSlot(menu, virtual));
+        assertFalse(DesktopSortSlots.sourceSlot(menu, virtual));
+        assertTrue(DesktopSortSlots.sourceSlot(menu, storage));
+        assertEquals(1, visits.get(), "No full-menu scan or virtual adapter callback");
+    }
+
+    @Test void transferCapabilityRequiresAnExplicitServerHandler() throws Exception {
+        Object session = HeadlessFixtures.serverSession(1, new TestMenu(menuType("transfer_opt_in")));
+        Method supported = session.getClass().getDeclaredMethod(isLegacy() ? "transferSupported" : "recipeTransferSupported");
+        supported.setAccessible(true);
+        set(session, "serverHandler", new DesktopServerWindowHandler<TestMenu, Void>() { });
+        assertEquals(false, supported.invoke(session));
+        DesktopTransferHandler<TestMenu, Void> optIn = request -> DesktopTransferDecision.unsupported();
+        set(session, "serverHandler", optIn);
+        assertEquals(true, supported.invoke(session));
+    }
+
+    @Test void workspaceAndLifecycleChangesRollbackTogether() {
+        var previous = DesktopClientApi.workspaceHost();
+        var bookkeeping = new java.util.HashSet<String>();
+        var invoked = new AtomicBoolean();
+        assertThrows(IllegalStateException.class, () -> DesktopRegistrationScope.run("test:failed", () -> {
+            DesktopClientApi.setWorkspaceHost(new com.salts_inventory_update.api.client.desktop.DesktopWorkspaceHost() {
+                public boolean enabled() { return true; }
+                public void opened(com.salts_inventory_update.api.client.desktop.DesktopWorkspace workspace) { }
+            });
+            bookkeeping.add("installed");
+            com.salts_inventory_update.api.integration.DesktopEnvironment.onRegistrationRollback(bookkeeping::clear);
+            DesktopClientApi.onClientTick(client -> invoked.set(true));
+            DesktopClientApi.onClientStarted(client -> invoked.set(true));
+            throw new IllegalStateException("abort");
+        }));
+        assertTrue(bookkeeping.isEmpty());
+        assertSame(previous, DesktopClientApi.workspaceHost());
+        com.salts_inventory_update.integration.DesktopClientEvents.STARTED.fireStartup(null);
+        com.salts_inventory_update.integration.DesktopClientEvents.END_TICK.fire(null);
+        assertFalse(invoked.get());
     }
 
     @Test void declaredRenderersAndPerInstanceEligibilityControlAutomaticCapture() throws Exception {
@@ -62,7 +134,7 @@ final class DesktopApiContractTest {
         Object sessions = sessions();
         set(sessions, "forcedMenuIds", Set.of());
         set(sessions, "supportedMenuIds", Set.of());
-        ServerPlayer player = (ServerPlayer) unsafe.allocateInstance(ServerPlayer.class);
+        ServerPlayer player = HeadlessFixtures.uninitialized(ServerPlayer.class);
         assertFalse(capture(player, sessions, menu), "Common registration alone keeps the original UI");
         DesktopClientApi.registerWindow(type, new DesktopWindowDefinition<TestMenu, Void>() { });
         String id = BuiltInRegistries.MENU.getKey(type).toString();
@@ -97,7 +169,7 @@ final class DesktopApiContractTest {
                 return slot == wrappedInventory;
             }
         }, false);
-        Inventory inventory = (Inventory) unsafe.allocateInstance(Inventory.class);
+        Inventory inventory = HeadlessFixtures.playerWithInventory().getInventory();
         assertTrue(DesktopMenuBindings.isPlayerInventorySlot(menu, wrappedInventory, inventory));
         assertFalse(DesktopMenuBindings.isPlayerInventorySlot(menu, machine, inventory));
         Method collect = DesktopContainerSession.class.getDeclaredMethod("findContainerSlots", AbstractContainerMenu.class, Inventory.class);
@@ -183,20 +255,12 @@ final class DesktopApiContractTest {
 
     @Test @SuppressWarnings("unchecked")
     void recipeSourceScanRejectsRevokedCompanionPermissionBeforeItsNextTick() throws Exception {
-        ServerPlayer player = (ServerPlayer) unsafe.allocateInstance(ServerPlayer.class);
-        var inventory = (Inventory) unsafe.allocateInstance(Inventory.class);
-        Field inventoryField = Player.class.getDeclaredField("inventory"); inventoryField.setAccessible(true); inventoryField.set(player, inventory);
-        var playerMenu = (net.minecraft.world.inventory.InventoryMenu) unsafe.allocateInstance(net.minecraft.world.inventory.InventoryMenu.class);
-        Field playerMenuField = Player.class.getDeclaredField("inventoryMenu"); playerMenuField.setAccessible(true); playerMenuField.set(player, playerMenu);
-        Field slots = AbstractContainerMenu.class.getDeclaredField("slots"); slots.setAccessible(true);
-        slots.set(player.inventoryMenu, net.minecraft.core.NonNullList.<Slot>create());
+        ServerPlayer player = HeadlessFixtures.playerWithInventory();
         Object sessions = sessions();
-        Class<?> sessionType = Class.forName(DesktopContainerSessions.class.getName() + "$Session");
-        Object parent = unsafe.allocateInstance(sessionType), child = unsafe.allocateInstance(sessionType);
         TestMenu menu = new TestMenu(MenuType.GENERIC_9x1), parentMenu = new TestMenu(MenuType.GENERIC_9x1);
         menu.slots.get(1).set(new ItemStack(net.minecraft.world.item.Items.DIRT, 9));
-        set(parent, "sessionId", 1); set(parent, "menu", parentMenu);
-        set(child, "sessionId", 2); set(child, "menu", menu); set(child, "visibleToClient", true);
+        Object parent = HeadlessFixtures.serverSession(1, parentMenu);
+        Object child = HeadlessFixtures.serverSession(2, menu);
         Field sessionMap = sessions.getClass().getDeclaredField("sessions"); sessionMap.setAccessible(true);
         Map<Integer, Object> registered = (Map<Integer, Object>) sessionMap.get(sessions);
         registered.put(1, parent); registered.put(2, child);
@@ -222,7 +286,7 @@ final class DesktopApiContractTest {
         assertTrue(menu.stillValid(player), "Native menu validity alone does not grant companion permission");
         assertFalse(sources.call().contains(menu.slots.get(1)), "Revocation applies before the next lifecycle tick");
         assertEquals(9, menu.slots.get(1).getItem().getCount());
-        Object secondParent = unsafe.allocateInstance(sessionType); set(secondParent, "sessionId", 3); set(secondParent, "menu", parentMenu);
+        Object secondParent = HeadlessFixtures.serverSession(3, parentMenu);
         registered.put(3, secondParent);
         var secondSpec = new com.salts_inventory_update.api.server.desktop.DesktopCompanionSpec(spec.identity(), provider, owner -> true);
         Object second = ownershipCtor.newInstance(player, sessions, companion, secondParent, secondSpec); owners.put(3, second);
@@ -254,23 +318,61 @@ final class DesktopApiContractTest {
         finally { if (previous == null) players.remove(player.connection); else players.put(player.connection, previous); }
     }
 
-    @SuppressWarnings({"unchecked", "rawtypes"})
     private static MenuType<TestMenu> menuType(String name) throws Exception {
-        MenuType<TestMenu> type = (MenuType<TestMenu>) unsafe.allocateInstance(MenuType.class);
-        // Headless bootstrap freezes vanilla registries. Add fixture entries as a loader would before freezing.
-        Field frozen = BuiltInRegistries.MENU.getClass().getDeclaredField("frozen");
-        frozen.setAccessible(true);
-        boolean previous = frozen.getBoolean(BuiltInRegistries.MENU);
-        frozen.setBoolean(BuiltInRegistries.MENU, false);
-        try { Registry.register((Registry) BuiltInRegistries.MENU, "api_fixture:" + name, type); }
-        finally { frozen.setBoolean(BuiltInRegistries.MENU, previous); }
-        return type;
+        return HeadlessFixtures.registerMenuType("api_fixture:" + name);
     }
 
     private static void set(Object target, String name, Object value) throws Exception {
         Field field = target.getClass().getDeclaredField(name);
         field.setAccessible(true);
         field.set(target, value);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void failedSessionSetupReleasesTheIncomingMenuOnceAndKeepsTheOldOwner() throws Exception {
+        ServerPlayer player = HeadlessFixtures.playerWithInventory();
+        var profile = Player.class.getDeclaredField("gameProfile");
+        profile.setAccessible(true);
+        profile.set(player, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "Fixture"));
+
+        var openingFailure = new IllegalStateException("opening");
+        var removalFailure = new IllegalStateException("removal");
+        class FailingMenu extends AbstractContainerMenu {
+            int removals;
+            boolean initialized;
+            FailingMenu() { super(MenuType.GENERIC_9x1, 2); }
+            @Override public void setCarried(ItemStack stack) {
+                if (!initialized) {
+                    initialized = true;
+                    throw openingFailure;
+                }
+                super.setCarried(stack);
+            }
+            @Override public void removed(Player owner) {
+                removals++;
+                assertTrue(getCarried().isEmpty());
+                throw removalFailure;
+            }
+            @Override public boolean stillValid(Player owner) { return true; }
+            @Override public ItemStack quickMoveStack(Player owner, int id) { return ItemStack.EMPTY; }
+        }
+        var menu = new FailingMenu();
+        Object sessions = sessions();
+        var previous = HeadlessFixtures.serverSession(1, new TestMenu(MenuType.GENERIC_9x1));
+        var incoming = HeadlessFixtures.serverSession(2, menu);
+        Class<?> type = incoming.getClass();
+        Field entries = sessions.getClass().getDeclaredField("sessions");
+        entries.setAccessible(true);
+        var registered = (Map<Integer, Object>) entries.get(sessions);
+        registered.put(1, previous);
+        var replace = sessions.getClass().getDeclaredMethod("replace", ServerPlayer.class, type, type);
+        replace.setAccessible(true);
+        var thrown = assertThrows(InvocationTargetException.class, () -> replace.invoke(sessions, player, previous, incoming));
+        assertSame(openingFailure, thrown.getCause());
+        assertEquals(Map.of(1, previous), registered);
+        assertEquals(1, menu.removals);
+        assertArrayEquals(new Throwable[]{removalFailure}, openingFailure.getSuppressed());
     }
 
     private static final class TestMenu extends AbstractContainerMenu {

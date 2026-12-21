@@ -1,8 +1,8 @@
-# Native window templates — Core 0.1.6
+# Native window templates — Core 0.1.7
 
 This additive API is available on **all twelve supported Minecraft/loader targets**: 1.20.1 Fabric/Forge and 1.21.1, 1.21.11, 26.1.2, 26.2 and 26.3 Fabric/NeoForge. It lets an integration start with the original mod screen, keep selected pieces, rearrange them, and add ordinary SIU API controls. No extracted textures or copied native renderer are needed. The historical filename is retained for existing documentation links.
 
-Use the matching Core 0.1.6 API artifact for your Minecraft version and loader. Input events use SIU wrappers on 1.20.1/1.21.1 and Minecraft's native event types on later versions. `verifyNativeTemplateExample` compiles the example on all twelve targets.
+Use the matching Core 0.1.7 API artifact for your Minecraft version and loader. Input events use SIU wrappers on 1.20.1/1.21.1 and Minecraft's native event types on later versions. `verifyNativeTemplateExample` compiles the example on all twelve targets.
 
 ## Choosing an integration style
 

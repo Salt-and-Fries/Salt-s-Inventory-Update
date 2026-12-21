@@ -14,17 +14,22 @@ public final class DesktopRegistrationScope {
     private DesktopRegistrationScope() { }
 
     public static void run(String owner, Runnable callback) {
+        java.util.Objects.requireNonNull(owner, "owner");
+        java.util.Objects.requireNonNull(callback, "callback");
         Transaction previous = CURRENT.get();
         Transaction transaction = new Transaction(owner, new ArrayList<>());
         CURRENT.set(transaction);
         try {
             callback.run();
+            // A successful nested registration commits with the surrounding provider.
+            if (previous != null) previous.undo().addAll(transaction.undo());
         } catch (RuntimeException | Error failure) {
-            for (int i = transaction.undo().size() - 1; i >= 0; i--) {
+            // Cleanup can itself initialize a nested registration. Undo that before moving on.
+            while (!transaction.undo().isEmpty()) {
                 try {
-                    transaction.undo().get(i).run();
+                    transaction.undo().remove(transaction.undo().size() - 1).run();
                 } catch (RuntimeException | Error rollbackFailure) {
-                    failure.addSuppressed(rollbackFailure);
+                    if (failure != rollbackFailure) failure.addSuppressed(rollbackFailure);
                 }
             }
             throw failure;
@@ -34,14 +39,18 @@ public final class DesktopRegistrationScope {
         }
     }
 
+    public static String currentOwner() {
+        Transaction transaction = CURRENT.get();
+        return transaction == null ? "unscoped" : transaction.owner();
+    }
+
     public static void onRollback(Runnable undo) {
         Transaction transaction = CURRENT.get();
         if (transaction != null) transaction.undo().add(undo);
     }
 
     public static IllegalStateException conflict(String description) {
-        Transaction transaction = CURRENT.get();
-        DesktopDiagnostics.report(Level.ERROR, transaction == null ? "unscoped" : transaction.owner(),
+        DesktopDiagnostics.report(Level.ERROR, currentOwner(),
             "registration-conflict", description, null);
         return new IllegalStateException(description);
     }

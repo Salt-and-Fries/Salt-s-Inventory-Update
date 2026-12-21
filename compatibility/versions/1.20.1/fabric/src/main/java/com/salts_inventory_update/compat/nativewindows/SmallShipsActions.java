@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.*;
 import com.salts_inventory_update.api.client.desktop.*;
@@ -11,8 +12,8 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /** A native page change replaces one authenticated window instead of leaving its old page behind. */
 public final class SmallShipsActions {
-    private static final ResourceLocation PAGE=new ResourceLocation("salts_inventory_compat","smallships/page");
-    private static boolean installed;
+    private static final ResourceLocation PAGE=ResourceIds.of("salts_inventory_compat","smallships/page");
+    private static volatile boolean installed;
     private static final java.util.Set<AbstractContainerMenu> PENDING=java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
     private SmallShipsActions() { }
     public static void initialize() {
@@ -46,7 +47,8 @@ public final class SmallShipsActions {
                     }
                 }
             });
-            installed=true;
+            installed = true;
+            DesktopEnvironment.onRegistrationRollback(() -> installed = false);
         }));
     }
     private static int number(AbstractContainerMenu menu,String method){return ((Number)ForeignMenuAccess.invoke(menu,method)).intValue();}

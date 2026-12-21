@@ -1,5 +1,7 @@
 package com.salts_inventory_update.compat.sophisticated;
 
+import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
+
 import io.netty.buffer.Unpooled;
 
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
@@ -25,7 +27,7 @@ final class SophisticatedPayloadRegistration {
         DesktopTypedServerPayloadHandler<AbstractContainerMenu, P> handler
     ) {
         DesktopServerPayloadHandler<AbstractContainerMenu> exactHandler = context -> {
-            RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(
+            RegistryFriendlyByteBuf buffer = DesktopPayloadCodecs.wrap(
                 Unpooled.wrappedBuffer(context.data()),
                 context.player().registryAccess()
             );

@@ -113,7 +113,7 @@ class RadialWorkspaceTest {
         assertEquals(previousWindows, workspace.windows().subList(0, previousWindows.size()));
         assertTrue(workspace.windows().contains("furnace"));
         assertFalse(workspace.beginRadial());
-        assertEquals(List.of(), workspace.updateCloseHold(true, 10_000, 800));
+        assertEquals(4, workspace.windows().size());
         assertTrue(workspace.restore());
         assertFalse(workspace.gameplayControls());
         assertEquals("chest", workspace.focused());
@@ -140,25 +140,22 @@ class RadialWorkspaceTest {
         assertFalse(workspace.closable("character"));
     }
 
-    @Test void holdingCloseUsesCoreThresholdInBothModesAndReleaseResetsProgress() {
+    @Test void closingWorkspaceInEitherModePreservesAllNonclosableWindows() {
         for (boolean radial : List.of(false, true)) {
             var workspace = workspace();
             workspace.register("nonclosable", false);
             workspace.register("furnace", true);
             workspace.addAndOpen("chest", true);
             if (radial) workspace.beginRadial();
-            assertTrue(workspace.updateCloseHold(true, 400, 800).isEmpty());
-            assertTrue(workspace.updateCloseHold(false, 100, 800).isEmpty());
-            assertTrue(workspace.updateCloseHold(true, 799, 800).isEmpty());
-            assertEquals(List.of("furnace", "chest"), workspace.updateCloseHold(true, 1, 800));
+            assertEquals(List.of("furnace", "chest"), workspace.closeAll());
             assertFalse(workspace.active());
             assertTrue(workspace.gameplayControls());
             assertEquals(List.of("player", "character", "nonclosable"), workspace.windows());
-            assertTrue(workspace.updateCloseHold(true, 5_000, 800).isEmpty());
+            assertTrue(workspace.closeAll().isEmpty());
         }
     }
 
-    @Test void elapsedTimeCannotOverflowAndExternallyClosedFocusReturnsToPlayer() {
+    @Test void externallyClosedFocusReturnsToPlayer() {
         var workspace = workspace();
         workspace.addAndOpen("chest", true);
         workspace.beginRadial();
@@ -168,8 +165,48 @@ class RadialWorkspaceTest {
         assertEquals("character", workspace.selected());
         assertNotEquals(workspace.focused(), workspace.highlighted().orElseThrow());
         workspace.register("furnace", true);
-        assertEquals(List.of("furnace"), workspace.updateCloseHold(true, Long.MAX_VALUE, 800));
+        assertEquals(List.of("furnace"), workspace.closeAll());
         assertFalse(workspace.active());
+    }
+
+    @Test void losingControllerWhilePointingAtTuckDoesNotCommitTheSelection() {
+        var workspace = workspace();
+        workspace.addAndOpen("chest", true);
+        workspace.beginRadial();
+        workspace.pointStick(0, 1, 0.2);
+        assertTrue(workspace.tuckHighlighted());
+        workspace.cancelRadial();
+        assertFalse(workspace.tuckHighlighted());
+        assertTrue(workspace.highlighted().isEmpty());
+        assertEquals(RadialWorkspace.Mode.SIDE_BY_SIDE, workspace.mode());
+        assertFalse(workspace.releaseRadial());
+        assertEquals("chest", workspace.selected());
+    }
+
+    @Test void ringIsReusedOnRefreshAndInvalidatedOnMembershipAndFocusChanges() {
+        var workspace = workspace();
+        workspace.addAndOpen("chest", true);
+        List<String> original = workspace.radialOrder();
+        workspace.register("chest", false);
+        workspace.retain(workspace.windows());
+        assertSame(original, workspace.radialOrder());
+        assertFalse(workspace.closable("chest"));
+        workspace.beginRadial();
+        workspace.swapHighlighted();
+        assertEquals(List.of("character", "player"), workspace.radialOrder());
+        assertEquals(List.of("character", "chest"), original);
+        workspace.open("character");
+        assertEquals(List.of("chest", "character"), workspace.radialOrder());
+        workspace.register("table", true);
+        assertEquals(List.of("chest", "character", "table"), workspace.radialOrder());
+        workspace.retain(List.of("table"));
+        assertEquals(List.of("character", "table"), workspace.radialOrder());
+        workspace.register("chest", true);
+        assertEquals(List.of("character", "table", "chest"), workspace.radialOrder());
+        workspace.remove("table");
+        assertEquals(List.of("character", "chest"), workspace.radialOrder());
+        workspace.closeAll();
+        assertEquals(List.of("character"), workspace.radialOrder());
     }
 
     @Test void controllerDeactivationPreservesBackingWindowsAndCollectionViewsAreImmutable() {

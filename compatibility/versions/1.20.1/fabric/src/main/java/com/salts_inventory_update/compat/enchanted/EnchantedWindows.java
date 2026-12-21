@@ -1,5 +1,7 @@
 package com.salts_inventory_update.compat.enchanted;
 
+import com.salts_inventory_update.compat.ResourceIds;
+import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
@@ -10,7 +12,6 @@ import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -32,7 +33,8 @@ public final class EnchantedWindows {
             this.width=width;this.height=height;this.body=body;
         }
     }
-    private static final Set<Kind> BOUND=new HashSet<>(),CLIENT=new HashSet<>();
+    private static final RegistrationSet<Kind> BOUND = new RegistrationSet<>();
+    private static final RegistrationSet<Kind> CLIENT = new RegistrationSet<>();
     private static final DesktopInsets INSETS=new DesktopInsets(7,26,7,8);
     private EnchantedWindows() { }
 
@@ -80,7 +82,7 @@ public final class EnchantedWindows {
                 }catch(ReflectiveOperationException failure) { throw new IllegalStateException("Enchanted menu reconstruction failed",failure); }
                 finally { buffer.release(); }
             });
-            DesktopClientApi.registerNativeMatcher(new ResourceLocation("salts_inventory_compat","enchanted/"+kind.path),100,
+            DesktopClientApi.registerNativeMatcher(ResourceIds.of("salts_inventory_compat","enchanted/"+kind.path),100,
                 Set.of(type),lookup->true,lookup->new Template(kind));
         }
     }
@@ -125,7 +127,7 @@ public final class EnchantedWindows {
                 int bottom=Math.min(label.y()+label.height(),kind.body.y()+kind.body.height());
                 if(right<=sx||bottom<=sy)continue;
                 int dx=(width-kind.body.width())/2+sx-kind.body.x();
-                c.texture(new ResourceLocation("enchanted","textures/gui/distillery.png"),
+                c.texture(ResourceIds.of("enchanted","textures/gui/distillery.png"),
                     c.contentX()+dx,c.contentY()+sy-kind.body.y(),sx,sy,right-sx,bottom-sy,right-sx,bottom-sy,256,256);
             }
         }

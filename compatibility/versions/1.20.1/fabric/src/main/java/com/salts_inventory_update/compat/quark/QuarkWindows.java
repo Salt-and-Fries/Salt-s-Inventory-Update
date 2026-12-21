@@ -1,5 +1,7 @@
 package com.salts_inventory_update.compat.quark;
 
+import com.salts_inventory_update.compat.ResourceIds;
+import com.salts_inventory_update.compat.RegistrationSet;
 import java.nio.ByteBuffer;
 import java.util.*;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
@@ -17,9 +19,9 @@ import net.minecraft.world.inventory.*;
 public final class QuarkWindows {
     public static MenuType<QuarkBackpackMenu> BACKPACK;
     public static final ResourceLocation ACTION=id("quark/action");
-    private static final Set<String> BOUND=new HashSet<>();
+    private static final RegistrationSet<String> BOUND = new RegistrationSet<>();
     private QuarkWindows() { }
-    public static ResourceLocation id(String path) { return new ResourceLocation("salts_inventory_compat",path); }
+    public static ResourceLocation id(String path) { return ResourceIds.of("salts_inventory_compat",path); }
     public static void initializeCommon() {
         if(!DesktopEnvironment.isModLoaded("forge"))return;
         NativeMenuRegistration.register("quark_backpack",()->new MenuType<>((i,inv)->new QuarkBackpackMenu(i,inv,new UUID(0,0)),FeatureFlags.DEFAULT_FLAGS),type->{

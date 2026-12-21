@@ -170,6 +170,14 @@ class ClassIndex:
                     if name.endswith(".class") and not name.startswith("META-INF/versions/"):
                         self.locations.setdefault(name[:-6], (archive, name))
 
+    def add_java_base(self, jdk):
+        """Resolve inherited Object, Enum and other platform members from the compiler JDK."""
+        archive = zipfile.ZipFile(Path(jdk) / 'jmods/java.base.jmod')
+        self.archives.append(archive)
+        for name in archive.namelist():
+            if name.startswith('classes/') and name.endswith('.class'):
+                self.locations.setdefault(name[8:-6], (archive, name))
+
     def close(self):
         for archive in self.archives:
             archive.close()

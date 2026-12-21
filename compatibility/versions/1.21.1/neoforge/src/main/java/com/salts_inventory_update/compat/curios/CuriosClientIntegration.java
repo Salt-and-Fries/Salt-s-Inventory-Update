@@ -1,5 +1,7 @@
 package com.salts_inventory_update.compat.curios;
 
+import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
+
 import java.util.UUID;
 import com.salts_inventory_update.compat.equipment.EquipmentPanelSelection;
 import static com.salts_inventory_update.compat.equipment.EquipmentPanelSelection.Kind.CURIOS;
@@ -23,7 +25,7 @@ public final class CuriosClientIntegration {
     private CuriosClientIntegration() { }
     public static void initialize() {
         DesktopMenuFactories.register(CuriosIntegration.MENU.get(), (minecraft, player, id, data) -> {
-            RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(data), player.registryAccess());
+            RegistryFriendlyByteBuf buffer = DesktopPayloadCodecs.wrap(Unpooled.wrappedBuffer(data), player.registryAccess());
             try {
                 var menu = new CuriosDesktopMenu(id, player.getInventory(), buffer);
                 if (buffer.isReadable()) throw new IllegalArgumentException("Trailing Curios opening data");

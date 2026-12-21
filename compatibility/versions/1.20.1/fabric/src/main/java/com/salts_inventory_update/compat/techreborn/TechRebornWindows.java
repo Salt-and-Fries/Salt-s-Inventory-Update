@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.techreborn;
 
+import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.*;
@@ -19,7 +20,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 /** Original menus, slots and codecs, scoped to each authenticated SIU session. */
 public final class TechRebornWindows {
     public static final ResourceLocation UPDATE=new ResourceLocation("salts_inventory_compat","techreborn/update");
-    private static final Set<String> BOUND=new HashSet<>();
+    private static final RegistrationSet<String> BOUND = new RegistrationSet<>();
     private static final Map<AbstractContainerMenu,DesktopServerSessionContext<AbstractContainerMenu,Void>> OWNERS=new IdentityHashMap<>();
     private static final Map<AbstractContainerMenu,ContainerListener> LISTENERS=new IdentityHashMap<>();
     private TechRebornWindows() { }

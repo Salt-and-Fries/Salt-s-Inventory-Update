@@ -1,5 +1,7 @@
 package com.salts_inventory_update.compat.sophisticated;
 
+import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
+
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
@@ -123,7 +125,7 @@ public final class SophisticatedBackpacksCompat {
             byte[] data,
             java.util.function.Function<RegistryFriendlyByteBuf, AbstractContainerMenu> factory
         ) {
-            RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(data), minecraft.player.registryAccess());
+            RegistryFriendlyByteBuf buffer = DesktopPayloadCodecs.wrap(Unpooled.wrappedBuffer(data), minecraft.player.registryAccess());
             try {
                 AbstractContainerMenu menu = factory.apply(buffer);
                 if (buffer.isReadable()) {

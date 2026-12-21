@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.kibe;
 
+import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
@@ -41,7 +42,7 @@ public final class KibeWindows {
         }
     }
     enum Theme { GRAY,COOLER,TEAL,DRAWBRIDGE,TRASH }
-    private static final Set<String> BOUND=new HashSet<>();
+    private static final RegistrationSet<String> BOUND = new RegistrationSet<>();
     static java.util.function.BooleanSupplier clientCoolerOpen=()->false;
     private KibeWindows() { }
     public static void initializeCommon(){bind();DesktopEnvironment.onServerStarting(server->bind());}

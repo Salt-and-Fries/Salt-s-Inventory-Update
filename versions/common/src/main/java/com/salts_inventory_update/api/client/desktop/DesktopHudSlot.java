@@ -19,14 +19,18 @@ public record DesktopHudSlot(Kind kind, int index, DesktopTransform transform, b
         }
         // Native pose stacks use floats. Reject values that cannot be represented safely there.
         double scale = transform.scale();
-        for (double edge : new double[] { transform.screenX(-4), transform.screenX(32),
-                transform.screenY(-4), transform.screenY(32) }) {
-            if (!Double.isFinite(edge) || Math.abs(edge) > Integer.MAX_VALUE / 2.0) {
-                throw new IllegalArgumentException("HUD transform exceeds GUI coordinate range");
-            }
-        }
+        checkEdge(transform.screenX(-4));
+        checkEdge(transform.screenX(32));
+        checkEdge(transform.screenY(-4));
+        checkEdge(transform.screenY(32));
         if ((float) scale == 0 || !Float.isFinite((float) scale)) {
             throw new IllegalArgumentException("HUD scale exceeds native pose range");
+        }
+    }
+
+    private static void checkEdge(double edge) {
+        if (Math.abs(edge) > Integer.MAX_VALUE / 2.0 || !Double.isFinite(edge)) {
+            throw new IllegalArgumentException("HUD transform exceeds GUI coordinate range");
         }
     }
 

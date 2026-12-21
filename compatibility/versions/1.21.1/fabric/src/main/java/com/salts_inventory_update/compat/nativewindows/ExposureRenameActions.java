@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
 import com.salts_inventory_update.api.server.desktop.DesktopSessions;
@@ -10,12 +11,13 @@ import net.minecraft.world.inventory.MenuType;
 
 /** Preserve Exposure's native name setter inside its authenticated window. */
 final class ExposureRenameActions {
-    private static boolean initialized;
-    private static final java.util.Set<MenuType<?>> BOUND=java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+    private static volatile boolean initialized;
+    private static final RegistrationSet<MenuType<?>> BOUND = RegistrationSet.identity();
     private ExposureRenameActions() { }
     static synchronized void initialize() {
         if(initialized||!DesktopEnvironment.isModLoaded("exposure"))return;
-        initialized=true;
+        initialized = true;
+        DesktopEnvironment.onRegistrationRollback(() -> initialized = false);
         install();
         DesktopEnvironment.onServerStarting(server->install());
     }

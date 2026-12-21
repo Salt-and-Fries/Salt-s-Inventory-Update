@@ -1,5 +1,6 @@
 package com.salts_inventory_update.controlify.input;
 
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -9,93 +10,86 @@ class WorkspaceInputRouterTest {
     void triggerSelectsOnReleaseAndSuppressesNativeClickOnReleaseTick() {
         Actions actions = new Actions();
         WorkspaceInputRouter router = new WorkspaceInputRouter(actions);
-        assertTrue(router.update(frame(true, false, false, false, false, 0)));
+        assertTrue(router.update(frame(true, false, false, false, false, 0), false, false));
         assertTrue(actions.radial);
-        assertTrue(router.update(frame(false, false, false, false, false, 10)));
+        assertTrue(router.update(frame(false, false, false, false, false, 10), false, false));
         assertFalse(actions.radial);
         assertEquals(1, actions.committed);
-        assertFalse(router.update(frame(false, false, false, false, false, 20)));
+        assertFalse(router.update(frame(false, false, false, false, false, 20), false, false));
     }
 
     @Test
     void bumpersCycleOnlyTheSelectedSideAndSouthSwapsOnlyDuringRadial() {
         Actions actions = new Actions();
         WorkspaceInputRouter router = new WorkspaceInputRouter(actions);
-        assertFalse(router.update(frame(false, true, false, true, false, 0)));
+        assertFalse(router.update(frame(false, true, false, true, false, 0), false, false));
         assertEquals(-1, actions.steps);
         assertEquals(0, actions.swapped);
-        assertFalse(router.update(frame(false, false, true, false, false, 10)));
+        assertFalse(router.update(frame(false, false, true, false, false, 10), false, false));
         assertEquals(0, actions.steps);
-        assertTrue(router.update(frame(true, true, true, true, false, 20)));
+        assertTrue(router.update(frame(true, true, true, true, false, 20), false, false));
         assertEquals(0, actions.steps);
         assertEquals(1, actions.swapped);
-    }
-
-    @Test
-    void aShortClosePressClosesOneWindowOnlyInRadial() {
-        Actions actions = new Actions();
-        WorkspaceInputRouter router = new WorkspaceInputRouter(actions);
-        router.update(frame(false, false, false, false, true, 0));
-        router.update(frame(false, false, false, false, false, 100));
-        assertEquals(0, actions.closedWindow);
-        router.update(frame(true, false, false, false, true, 200));
-        router.update(frame(true, false, false, false, false, 300));
-        assertEquals(1, actions.closedWindow);
-        assertEquals(0, actions.closedAll);
     }
 
     @Test
     void simultaneousCloseAndTriggerReleaseClosesBeforeSelectionCommit() {
         Actions actions = new Actions();
         WorkspaceInputRouter router = new WorkspaceInputRouter(actions);
-        router.update(frame(true, false, false, false, true, 0));
-        router.update(frame(false, false, false, false, false, 100));
+        router.update(frame(true, false, false, false, false, 0), false, false);
+        router.update(frame(false, false, false, false, true, 100), false, false);
         assertEquals("close,commit,", actions.order.toString());
     }
 
     @Test
-    void holdMatchesCoreThresholdInBothModesAndFiresOnce() {
-        for (boolean radial : new boolean[] {false, true}) {
-            Actions actions = new Actions();
-            actions.radial = radial;
-            WorkspaceInputRouter router = new WorkspaceInputRouter(actions);
-            router.update(frame(radial, false, false, false, true, 20));
-            router.update(frame(radial, false, false, false, true, 619));
-            assertEquals(0, actions.closedAll);
-            assertEquals(599 / 600f, router.closeProgress(619), 0.0001f);
-            assertTrue(router.update(frame(radial, false, false, false, true, 620)));
-            router.update(frame(radial, false, false, false, true, 1000));
-            router.update(frame(radial, false, false, false, false, 1001));
-            assertEquals(1, actions.closedAll);
-            assertEquals(0, actions.closedWindow);
-        }
+    void closingFromSideViewDoesNotWaitForReleaseOrRepeatOnReopen() {
+        Actions actions = new Actions();
+        WorkspaceInputRouter router = new WorkspaceInputRouter(actions);
+        router.update(frame(false, false, false, false, true, 0), false, false);
+        assertEquals(1, actions.closedAll);
+        actions.active = true;
+        router.workspaceOpened(false, true);
+        assertTrue(router.update(frame(false, false, false, false, true, 1000), false, false));
+        assertTrue(router.update(frame(false, false, false, false, false, 1100), false, false));
+        assertEquals(1, actions.closedAll);
+        assertEquals(0, actions.closedWindow);
     }
 
     @Test
-    void tuckingAndInactivityClearPendingCloseWithoutClosingWindows() {
+    void releasingBackDuringGameplayAllowsImmediateNewPressAfterReopen() {
         Actions actions = new Actions();
         WorkspaceInputRouter router = new WorkspaceInputRouter(actions);
-        router.update(frame(false, false, false, false, true, 0));
-        actions.tucked = true;
-        assertTrue(router.update(frame(false, false, false, false, true, 500)));
-        assertEquals(0f, router.closeProgress(500));
-        actions.tucked = false;
-        router.update(frame(false, false, false, false, true, 700));
-        router.update(frame(false, false, false, false, true, 1299));
-        assertEquals(0, actions.closedAll);
-        actions.active = false;
-        router.update(frame(false, false, false, false, true, 2000));
-        assertEquals(0, actions.closedAll);
-        assertEquals(0f, router.closeProgress(2000));
+        router.update(frame(false, false, false, false, true, 20), false, false);
+        actions.active = true;
+        router.workspaceOpened(false, false);
+        assertTrue(router.update(frame(false, false, false, false, true, 2000), false, false));
+        assertEquals(2, actions.closedAll);
+    }
+
+    @Test
+    void tuckingAndInactivityPreventBackAndNavigation() {
+        for (boolean tucked : new boolean[] {false, true}) {
+            Actions actions = new Actions();
+            actions.active = tucked;
+            actions.tucked = tucked;
+            WorkspaceInputRouter router = new WorkspaceInputRouter(actions);
+            assertTrue(router.update(frame(true, true, true, true, true, 0), false, false));
+            assertTrue(router.update(frame(true, true, true, true, false, 100), false, false));
+            assertEquals(0, actions.closedAll);
+            assertEquals(0, actions.closedWindow);
+            assertEquals(0, actions.swapped);
+            assertEquals(0, actions.steps);
+            assertFalse(actions.radial);
+        }
     }
 
     @Test
     void leftStickUsesScreenCoordinatesAndIsPassedOnlyDuringRadial() {
         Actions actions = new Actions();
         WorkspaceInputRouter router = new WorkspaceInputRouter(actions);
-        router.update(new ControllerInputFrame(false, 0.5f, -0.8f, false, false, false, false, 0));
+        router.update(new ControllerInputFrame(false, 0.5f, -0.8f, false, false, false, false, 0), false, false);
         assertEquals(0, actions.directionUpdates);
-        router.update(new ControllerInputFrame(true, 0.5f, -0.8f, false, false, false, false, 20));
+        router.update(new ControllerInputFrame(true, 0.5f, -0.8f, false, false, false, false, 20), false, false);
         assertEquals(1, actions.directionUpdates);
         assertEquals(0.5f, actions.x);
         assertEquals(-0.8f, actions.y);
@@ -105,12 +99,13 @@ class WorkspaceInputRouterTest {
     void configuredCloseOwnsOverlappingSouthAndBumperBindings() {
         Actions actions = new Actions();
         WorkspaceInputRouter router = new WorkspaceInputRouter(actions);
-        router.update(frame(true, false, false, true, true, 0));
+        router.update(frame(true, false, false, false, false, 0), false, false);
+        router.update(frame(true, false, false, true, true, 10), false, false);
         assertEquals(0, actions.swapped);
-        router.update(frame(true, false, false, false, false, 100));
+        router.update(frame(true, false, false, false, false, 100), false, false);
         assertEquals(1, actions.closedWindow);
-        router.update(frame(false, false, false, false, false, 200));
-        router.update(frame(false, true, true, false, true, 300));
+        router.update(frame(false, false, false, false, false, 200), false, false);
+        router.update(frame(false, true, true, false, true, 300), false, false);
         assertEquals(0, actions.steps);
     }
 
@@ -144,6 +139,10 @@ class WorkspaceInputRouterTest {
         @Override public void closeHighlighted() { closedWindow++; order.append("close,"); }
         @Override public void closeWorkspace() { closedAll++; active = false; }
         @Override public void restoreWorkspace() { tucked = false; }
-        @Override public long closeHoldDurationMillis() { return 600; }
+        @Override public void cancelRadial() { radial = false; }
+        @Override public boolean toggleWindowWheel() { return false; }
+        @Override public boolean toggleRecipeWheel() { return false; }
+        @Override public UUID focusedWindowId() { return fail("Unexpected sort"); }
+        @Override public boolean sortFocused(boolean force) { fail("Unexpected sort"); return false; }
     }
 }

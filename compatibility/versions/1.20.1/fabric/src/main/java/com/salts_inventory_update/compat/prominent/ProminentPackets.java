@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.prominent;
 
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.server.desktop.*;
 import com.salts_inventory_update.compat.nativewindows.ForeignMenuAccess;
 import io.netty.buffer.Unpooled;
@@ -10,7 +11,7 @@ import net.minecraft.world.inventory.*;
 
 /** The original two owo messages, authenticated to their own live menu. */
 final class ProminentPackets {
-    private static final ResourceLocation CHANNEL=new ResourceLocation("owo","local_packet");
+    private static final ResourceLocation CHANNEL=ResourceIds.of("owo","local_packet");
     private ProminentPackets() { }
     @SuppressWarnings("unchecked")
     static void register(MenuType<AbstractContainerMenu> type,ProminentWindows.Kind kind){

@@ -4,7 +4,7 @@ import com.salts_inventory_update.api.server.desktop.*;
 import java.util.List;
 
 /** Opts the example machine into server-resolved smelting recipe transfers. */
-public final class MachineTransferHandler implements DesktopServerWindowHandler<MachineMenu, Void> {
+public final class MachineTransferHandler implements DesktopTransferHandler<MachineMenu, Void> {
     @Override public DesktopTransferDecision validateTransfer(DesktopTransferRequest<MachineMenu, Void> request) {
         var session = request.session();
         if (!session.menu().stillValid(session.player())) return DesktopTransferDecision.denied("Machine access denied");

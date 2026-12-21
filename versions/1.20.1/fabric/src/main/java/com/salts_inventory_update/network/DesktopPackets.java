@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Set;
 
 import io.netty.buffer.Unpooled;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -14,12 +13,14 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.trading.MerchantOffers;
 
+import com.salts_inventory_update.internal.GameRegistries;
+import com.salts_inventory_update.internal.ResourceIds;
 import com.salts_inventory_update.SaltsInventoryUpdate;
 import com.salts_inventory_update.protocol.DesktopProtocol;
 
 public final class DesktopPackets {
     public static final int NETWORK_PROTOCOL_VERSION = DesktopProtocol.VERSION;
-    public static final ResourceLocation LEGACY_READY_TYPE = new ResourceLocation(SaltsInventoryUpdate.MOD_ID, "desktop_ready");
+    public static final ResourceLocation LEGACY_READY_TYPE = ResourceIds.of(SaltsInventoryUpdate.MOD_ID, "desktop_ready");
     private static final int CUSTOM_PAYLOAD_MAX_BYTES = DesktopProtocol.MAX_CUSTOM_DATA_BYTES;
     private static final int ITEM_LIST_MAX_SIZE = DesktopProtocol.MAX_OPEN_SESSION_ITEMS;
     private static final int DATA_LIST_MAX_SIZE = DesktopProtocol.MAX_MENU_DATA_VALUES;
@@ -55,15 +56,15 @@ public final class DesktopPackets {
     }
 
     public static ResourceLocation id(String path) {
-        return new ResourceLocation(SaltsInventoryUpdate.MOD_ID, "v" + NETWORK_PROTOCOL_VERSION + "/" + path);
+        return ResourceIds.of(SaltsInventoryUpdate.MOD_ID, "v" + NETWORK_PROTOCOL_VERSION + "/" + path);
     }
 
     public static int menuTypeId(MenuType<?> menuType) {
-        return BuiltInRegistries.MENU.getId(menuType);
+        return GameRegistries.MENU.getId(menuType);
     }
 
     public static MenuType<?> menuTypeById(int id) {
-        return BuiltInRegistries.MENU.byId(id);
+        return GameRegistries.MENU.byId(id);
     }
 
     public static FriendlyByteBuf toBuffer(DesktopPacket packet) {
@@ -436,7 +437,7 @@ public final class DesktopPackets {
                 buf.readLong(),
                 buf.readVarInt(),
                 buf.readVarInt(),
-                new ResourceLocation(buf.readUtf(128)),
+                ResourceIds.parse(buf.readUtf(128)),
                 buf.readByteArray(DesktopProtocol.MAX_ENVELOPE_BYTES)
             );
         }
@@ -592,7 +593,7 @@ public final class DesktopPackets {
         public static final ResourceLocation TYPE = DesktopPackets.id("desktop_place_recipe");
 
         public DesktopPlaceRecipePayload(FriendlyByteBuf buf) {
-            this(buf.readVarInt(), new ResourceLocation(buf.readUtf(IDENTIFIER_MAX_LENGTH)), buf.readBoolean());
+            this(buf.readVarInt(), ResourceIds.parse(buf.readUtf(IDENTIFIER_MAX_LENGTH)), buf.readBoolean());
         }
 
         @Override
@@ -639,7 +640,7 @@ public final class DesktopPackets {
         public DesktopJeiTransferPayload(FriendlyByteBuf buf) {
             this(
                 buf.readVarInt(),
-                new ResourceLocation(buf.readUtf(IDENTIFIER_MAX_LENGTH)),
+                ResourceIds.parse(buf.readUtf(IDENTIFIER_MAX_LENGTH)),
                 buf.readBoolean()
             );
         }

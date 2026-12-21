@@ -1,17 +1,15 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.server.desktop.*;
-import java.util.Collections;
-import java.util.IdentityHashMap;
-import java.util.Set;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.*;
 
 /** Shared public-API registration helpers; does not expose or call Core implementation. */
 public final class NativeMenuSupport {
-    private static final Set<MenuType<?>> BOUND=Collections.newSetFromMap(new IdentityHashMap<>());
+    private static final RegistrationSet<MenuType<?>> BOUND = RegistrationSet.identity();
     private NativeMenuSupport() { }
     @SuppressWarnings("unchecked") public static MenuType<AbstractContainerMenu> type(String id) {
         var key=ResourceLocation.parse(id);

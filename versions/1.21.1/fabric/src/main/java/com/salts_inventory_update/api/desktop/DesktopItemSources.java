@@ -2,6 +2,7 @@ package com.salts_inventory_update.api.desktop;
 
 import java.util.function.Predicate;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ClickType;
@@ -13,7 +14,8 @@ import com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks;
 
 /** Opt-in protection for items backing detached inventory sessions.
  * Core acquires and releases reference-counted locks with each session.
- * Resolvers must be pure and identify an item in the supplied player's inventory.
+ * Resolvers must be pure. Return null for menus without an item backing.
+ * A resolver failure aborts opening. A failing identity matcher keeps the slot protected.
  */
 public final class DesktopItemSources {
     private DesktopItemSources() { }
@@ -24,7 +26,12 @@ public final class DesktopItemSources {
         public Source(int inventorySlot, String identity, ItemStack fingerprint) {
             this(inventorySlot, identity, fingerprint, matcher(fingerprint));
         }
-        public Source { fingerprint = fingerprint.copy(); }
+        public Source {
+            if (inventorySlot < 0 || identity == null || identity.isEmpty() || fingerprint.isEmpty() || identityMatcher == null) {
+                throw new IllegalArgumentException("Invalid desktop item source");
+            }
+            fingerprint = fingerprint.copy();
+        }
         @Override public ItemStack fingerprint() { return fingerprint.copy(); }
         private static Predicate<ItemStack> matcher(ItemStack fingerprint) {
             ItemStack expected = fingerprint.copy();
@@ -32,20 +39,20 @@ public final class DesktopItemSources {
         }
     }
     public static void register(MenuType<?> type, Resolver resolver) {
-        DesktopItemSourceLocks.register(type, (player, menu) -> {
-            Source value = resolver.resolve(player, menu);
-            return value == null ? null : new DesktopItemSourceLocks.Source(value.inventorySlot(), value.identity(), value.fingerprint(), value.identityMatcher());
-        });
+        DesktopItemSourceLocks.register(type, resolver);
     }
     public static boolean isInventorySlotLocked(Player player, int slot) { return DesktopItemSourceLocks.isInventorySlotLocked(player, slot); }
-    public static boolean isSelectedSlotLocked(Player player) { return DesktopItemSourceLocks.isSelectedSlotLocked(player); }
-    public static boolean isOffhandSlotLocked(Player player) { return DesktopItemSourceLocks.isOffhandSlotLocked(player); }
-    public static boolean isHandLocked(Player player, InteractionHand hand) { return DesktopItemSourceLocks.isHandLocked(player, hand); }
+    public static boolean isSelectedSlotLocked(Player player) { return isInventorySlotLocked(player, player.getInventory().selected); }
+    public static boolean isOffhandSlotLocked(Player player) { return isInventorySlotLocked(player, Inventory.SLOT_OFFHAND); }
+    public static boolean isHandLocked(Player player, InteractionHand hand) { return hand == InteractionHand.MAIN_HAND ? isSelectedSlotLocked(player) : isOffhandSlotLocked(player); }
     public static boolean isSlotLocked(Player player, @Nullable Slot slot) { return DesktopItemSourceLocks.isSlotLocked(player, slot); }
     public static boolean hasLockedSourceInRange(Player player, int from, int to) { return DesktopItemSourceLocks.hasLockedSourceInRange(player, from, to); }
     public static boolean matchesLockedSource(Player player, ItemStack stack) { return DesktopItemSourceLocks.matchesLockedSource(player, stack); }
     public static boolean anyLockedSourceMatches(Player player, Predicate<ItemStack> predicate) { return DesktopItemSourceLocks.anyLockedSourceMatches(player, predicate); }
     public static boolean shouldRejectClick(Player player, AbstractContainerMenu menu, int slot, int button, ClickType type, ItemStack carried) {
-        return DesktopItemSourceLocks.shouldRejectClick(player, menu, slot, button, type, carried);
+        Slot clicked = slot == AbstractContainerMenu.SLOT_CLICKED_OUTSIDE ? null : DesktopMenuBindings.slot(menu, slot);
+        return isSlotLocked(player, clicked)
+            || type == ClickType.SWAP && isInventorySlotLocked(player, button)
+            || type == ClickType.PICKUP_ALL && matchesLockedSource(player, carried);
     }
 }

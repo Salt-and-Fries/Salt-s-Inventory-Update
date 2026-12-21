@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.server.desktop.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -8,8 +9,8 @@ import net.minecraft.world.inventory.*;
 
 /** Authenticated tab/action bridge. The original menu remains authoritative over recipes and costs. */
 public final class GearMenuBridge {
-    public static final ResourceLocation ACTION=new ResourceLocation("salts_inventory_compat","gear/action");
-    public static final ResourceLocation READY=new ResourceLocation("salts_inventory_compat","gear/ready");
+    public static final ResourceLocation ACTION=ResourceIds.of("salts_inventory_compat","gear/action");
+    public static final ResourceLocation READY=ResourceIds.of("salts_inventory_compat","gear/ready");
     private GearMenuBridge() { }
     public static void register(MenuType<AbstractContainerMenu> first,MenuType<AbstractContainerMenu> second,
             String customClass,String firstTitle,String secondTitle,boolean reforge) {

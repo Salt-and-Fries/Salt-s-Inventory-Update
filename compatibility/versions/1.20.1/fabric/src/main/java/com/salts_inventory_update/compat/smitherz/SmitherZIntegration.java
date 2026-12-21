@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.smitherz;
 
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
@@ -11,7 +12,7 @@ import net.minecraft.world.item.ItemStack;
 
 public final class SmitherZIntegration {
     private SmitherZIntegration() { }
-    private static final ResourceLocation TEXTURE=new ResourceLocation("smitherz","textures/gui/smither_screen.png");
+    private static final ResourceLocation TEXTURE=ResourceIds.of("smitherz","textures/gui/smither_screen.png");
     public static void initializeCommon() {
         DesktopEnvironment.onServerStarting(server->DesktopEnvironment.registerIntegration("smitherz",()->{
             registerBindings();

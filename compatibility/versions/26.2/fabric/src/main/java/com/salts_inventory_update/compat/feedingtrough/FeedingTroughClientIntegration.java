@@ -6,8 +6,8 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /** Compact one-slot desktop view; Core supplies chrome, tooltips and inventory gestures. */
 public final class FeedingTroughClientIntegration {
-    private static boolean lifecycleHook;
-    private static boolean registered;
+    private static volatile boolean lifecycleHook;
+    private static volatile boolean registered;
     private FeedingTroughClientIntegration() { }
 
     public static synchronized void initialize() {
@@ -15,6 +15,7 @@ public final class FeedingTroughClientIntegration {
         register();
         if (!lifecycleHook) {
             lifecycleHook = true;
+            DesktopEnvironment.onRegistrationRollback(() -> lifecycleHook = false);
             DesktopClientApi.onClientStarted(client -> register());
         }
     }
@@ -28,6 +29,7 @@ public final class FeedingTroughClientIntegration {
             DesktopClientApi.registerWindow(type, new TroughWindow());
         });
         registered = true;
+        DesktopEnvironment.onRegistrationRollback(() -> registered = false);
     }
 
     private static final class TroughWindow implements DesktopWindowDefinition<AbstractContainerMenu, Void> {

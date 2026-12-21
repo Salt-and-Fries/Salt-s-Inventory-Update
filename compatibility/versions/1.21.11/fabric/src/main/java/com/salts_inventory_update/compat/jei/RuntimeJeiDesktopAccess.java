@@ -16,6 +16,7 @@ import java.util.Set;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserAccess;
+import com.salts_inventory_update.compat.recipebrowser.RecipeOrder;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserCategory;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode;
@@ -57,7 +58,6 @@ import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.CrafterMenu;
 import net.minecraft.world.inventory.CraftingMenu;
@@ -801,90 +801,19 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserAccess {
                 layout.get()
             ));
         }
-        this.sortRecipes(entries);
+        RecipeOrder.sort(entries, this, this::itemInputs);
         return entries;
     }
 
-    private void sortRecipes(List<RecipeBrowserRecipe> entries) {
-        boolean bookmarkedFirst = this.isRecipeSortStageEnabled(RecipeBrowserSortStage.BOOKMARKED);
-        boolean craftableFirst = this.isRecipeSortStageEnabled(RecipeBrowserSortStage.CRAFTABLE);
-        if (!bookmarkedFirst && !craftableFirst) {
-            return;
+    private List<List<ItemStack>> itemInputs(RecipeBrowserRecipe entry) {
+        var layout = this.castRecipeLayout(entry.layout());
+        var slots = layout.getRecipeSlotsView().getSlotViews(RecipeIngredientRole.INPUT);
+        List<List<ItemStack>> inputs = new ArrayList<>(slots.size());
+        for (IRecipeSlotView slot : slots) {
+            var options = slot.getItemStacks().filter(stack -> !stack.isEmpty()).toList();
+            if (!options.isEmpty()) inputs.add(options);
         }
-
-        Comparator<RecipeBrowserRecipe> comparator = (left, right) -> 0;
-        if (bookmarkedFirst) {
-            comparator = comparator.thenComparing(entry -> !this.isRecipeBookmarked(entry));
-        }
-        if (craftableFirst) {
-            comparator = comparator.thenComparing(entry -> !this.isRecipeCraftable(entry));
-        }
-        entries.sort(comparator);
-    }
-
-    private boolean isRecipeCraftable(RecipeBrowserRecipe entry) {
-        Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.player == null) {
-            return false;
-        }
-
-        Inventory inventory = minecraft.player.getInventory();
-        List<ItemStack> available = new ArrayList<>();
-        for (int i = 0; i < inventory.getContainerSize(); i++) {
-            ItemStack stack = inventory.getItem(i);
-            if (!stack.isEmpty()) {
-                available.add(stack.copy());
-            }
-        }
-
-        IRecipeLayoutDrawable<?> layout = this.castRecipeLayout(entry.layout());
-        List<IRecipeSlotView> inputSlots = layout.getRecipeSlotsView().getSlotViews(RecipeIngredientRole.INPUT);
-        if (inputSlots.isEmpty()) {
-            return false;
-        }
-
-        for (IRecipeSlotView slot : inputSlots) {
-            List<ItemStack> options = slot.getItemStacks()
-                .filter(stack -> !stack.isEmpty())
-                .toList();
-            if (options.isEmpty()) {
-                continue;
-            }
-            if (!this.consumeAnyMatchingIngredient(available, options)) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private boolean consumeAnyMatchingIngredient(List<ItemStack> available, List<ItemStack> options) {
-        for (ItemStack option : options) {
-            List<ItemStack> candidate = available.stream()
-                .map(ItemStack::copy)
-                .toList();
-            if (this.consumeIngredient(candidate, option)) {
-                available.clear();
-                available.addAll(candidate);
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private boolean consumeIngredient(List<ItemStack> available, ItemStack ingredient) {
-        int remaining = Math.max(1, ingredient.getCount());
-        for (ItemStack stack : available) {
-            if (!ItemStack.isSameItemSameComponents(stack, ingredient)) {
-                continue;
-            }
-            int consumed = Math.min(stack.getCount(), remaining);
-            stack.shrink(consumed);
-            remaining -= consumed;
-            if (remaining <= 0) {
-                return true;
-            }
-        }
-        return false;
+        return inputs;
     }
 
     private RecipeBrowserEntry wrapTypedIngredient(ITypedIngredient<?> ingredient) {

@@ -53,9 +53,39 @@ function Save-Progress {
     [pscustomobject]@{ runId = $RunId; phase = $Phase; profiles = $cases.ToArray() } |
         ConvertTo-Json -Depth 12 | Set-Content -LiteralPath $manifest -Encoding utf8
 }
+function Assert-ControllerFrameEvidence([string]$folder) {
+    $report = Get-Content -LiteralPath (Join-Path $folder 'results.json') -Raw -Encoding utf8 | ConvertFrom-Json
+    $stages = @('persistent-tucked-tabs-after-animation', 'persistent-tabs-with-disabled-animations')
+    $observations = @($report.qaNativeFrameObservations)
+    if ($observations.Count -ne $stages.Count) { throw 'Missing independent native-frame observations' }
+    for ($index = 0; $index -lt $stages.Count; $index++) {
+        $row = $observations[$index]
+        foreach ($field in 'startCompletedFrame','observedCompletedFrame','waitTicks','tabFrames','elapsedMs') {
+            if ($row.$field -isnot [int] -and $row.$field -isnot [long]) { throw "Invalid frame observation field $field" }
+        }
+        if ($row.stage -cne $stages[$index] -or $row.startCompletedFrame -lt 0 -or
+            $row.observedCompletedFrame -le $row.startCompletedFrame -or $row.waitTicks -lt 0 -or
+            $row.tabFrames -le 0 -or $row.elapsedMs -lt 0 -or $row.elapsedMs -gt 45000) {
+            throw "Invalid completed-frame observation for $($stages[$index])"
+        }
+    }
+    $checks = $stages + @($stages | ForEach-Object { $_ + '-completed-native-frame' }) +
+        @('tabs-rendered-after-transition', 'disabled-animation-tabs-rendered')
+    foreach ($check in $checks) {
+        $records = @($report.results | Where-Object { $_.name -ceq $check })
+        if ($records.Count -ne 1 -or $records[0].status -cne 'PASS') { throw "Missing or duplicate rendering proof for $check" }
+    }
+}
 function Verify-Case($case, [string]$summary, [string]$log) {
     $folder = Join-Path $repository ('build/controlify-qa/' + $case.key)
     if ($case.scope -eq 'all') {
+        if ($case.minecraft -like '26.*') {
+            try { Assert-ControllerFrameEvidence $folder }
+            catch {
+                Set-Content -LiteralPath $log -Value $_.Exception.Message -Encoding utf8
+                return 1
+            }
+        }
         $suffix = $case.key.Substring(($case.minecraft + '-' + $case.loader).Length)
         $arguments = @('tools/verify-controlify-runtime.py','--target',($case.minecraft + ':' + $case.loader),
             '--artifacts','dist','--run-profile','auto',('--report-suffix=' + $suffix),

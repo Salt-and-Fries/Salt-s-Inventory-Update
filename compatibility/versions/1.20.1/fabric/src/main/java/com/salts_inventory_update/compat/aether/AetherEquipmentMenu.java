@@ -2,6 +2,7 @@ package com.salts_inventory_update.compat.aether;
 
 import java.util.*;
 import com.mojang.datafixers.util.Pair;
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
@@ -27,7 +28,7 @@ public final class AetherEquipmentMenu extends AbstractContainerMenu {
         if(described==null){
             var list=new ArrayList<Cell>();for(var s:nativeSlots){
                 String name=AetherAccess.identifier(s),icon=name.replace("aether_","");if(icon.equals("accessory"))icon="misc";
-                list.add(new Cell(name,s.getContainerSlot(),s.x-77,s.y-8,new ResourceLocation("aether","slot/"+icon),AetherAccess.toggleable(s)));
+                list.add(new Cell(name,s.getContainerSlot(),s.x-77,s.y-8,ResourceIds.of("aether","slot/"+icon),AetherAccess.toggleable(s)));
             }cells=List.copyOf(list);
         }else cells=List.copyOf(described);
         if(cells.size()>DesktopMenuBindings.maxMenuSlots())throw new IllegalArgumentException("Too many Aether slots");

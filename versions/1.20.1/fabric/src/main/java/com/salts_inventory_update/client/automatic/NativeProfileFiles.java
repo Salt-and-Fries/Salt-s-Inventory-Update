@@ -5,12 +5,13 @@ import java.nio.file.Files;
 import java.util.*;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.salts_inventory_update.internal.GameRegistries;
+import com.salts_inventory_update.internal.ResourceIds;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.debug.DesktopDebug;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.MenuType;
-import net.minecraft.core.registries.BuiltInRegistries;
 
 /** Opt-in resource/config profiles. Existing registered API definitions always win over these. */
 public final class NativeProfileFiles {
@@ -20,9 +21,9 @@ public final class NativeProfileFiles {
     private NativeProfileFiles() { }
     public static synchronized void reload(){loaded=false;PROFILES.clear();load();}
     public static synchronized List<String> menuIds(){load();return PROFILES.keySet().stream().map(Object::toString).sorted().toList();}
-    public static synchronized boolean has(MenuType<?> type){load();return PROFILES.containsKey(BuiltInRegistries.MENU.getKey(type));}
+    public static synchronized boolean has(MenuType<?> type){load();return PROFILES.containsKey(GameRegistries.MENU.getKey(type));}
     public static synchronized DesktopNativeTemplate<?,?> find(MenuType<?> type,String screen){
-        load();var e=PROFILES.get(BuiltInRegistries.MENU.getKey(type));if(e==null||!e.screen().isEmpty()&&!e.screen().equals(screen))return null;
+        load();var e=PROFILES.get(GameRegistries.MENU.getKey(type));if(e==null||!e.screen().isEmpty()&&!e.screen().equals(screen))return null;
         return new DesktopNativeTemplate<net.minecraft.world.inventory.AbstractContainerMenu,Void>(){
             @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<net.minecraft.world.inventory.AbstractContainerMenu,Void> c){return e.layout();}
         };
@@ -47,8 +48,8 @@ public final class NativeProfileFiles {
     }
     private static void parse(JsonObject json,int basePriority,String source){
         if(json.has("minecraft")&&!json.get("minecraft").getAsString().equals(com.salts_inventory_update.VersionInfo.MINECRAFT_VERSION))return;
-        var id=new ResourceLocation(json.get("menu").getAsString());
-        if(!BuiltInRegistries.MENU.containsKey(id))return;
+        var id=ResourceIds.parse(json.get("menu").getAsString());
+        if(!GameRegistries.MENU.containsKey(id))return;
         var entry=new Entry(json.has("screenType")?json.get("screenType").getAsString():"",DesktopNativeProfiles.decode(json.getAsJsonObject("layout")),
             basePriority+(json.has("priority")?Math.max(-100,Math.min(100,json.get("priority").getAsInt())):0),source);
         var previous=PROFILES.get(id);

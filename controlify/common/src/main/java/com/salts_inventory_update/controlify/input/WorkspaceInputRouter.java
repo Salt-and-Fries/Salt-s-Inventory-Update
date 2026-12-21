@@ -1,84 +1,105 @@
 package com.salts_inventory_update.controlify.input;
 
 import java.util.Objects;
+import java.util.UUID;
 
-/** Routes only the inputs explicitly replaced by the controller workspace. */
+/** Owns controller navigation, immediate Back actions and the sort gesture for all versions. */
 public final class WorkspaceInputRouter {
+    public static final long DOUBLE_TAP_MILLIS = 350L;
+
     private final ControllerWorkspaceActions actions;
-    private boolean closing;
-    private boolean holdCompleted;
-    private long closeStartedMillis;
+    private UUID pendingSortWindow;
+    private long lastSortTapMillis;
+    private boolean inventoryOwned;
+    private boolean closePreviouslyDown;
+    private boolean sideCloseOwned;
+    private boolean triggerNeedsRelease;
 
     public WorkspaceInputRouter(ControllerWorkspaceActions actions) {
         this.actions = Objects.requireNonNull(actions, "actions");
     }
 
-    /** @return whether this tick belongs to radial selection rather than native UI input. */
-    public boolean update(ControllerInputFrame frame) {
-        if (!actions.workspaceActive() || actions.tuckedAway()) {
-            reset();
+    /** Returns true when the sample must not reach the native inventory processor. */
+    public boolean update(ControllerInputFrame frame, boolean inventoryDown, boolean inventoryPreviouslyDown) {
+        boolean closeOwnsButtons = frame.closeDown() || closePreviouslyDown;
+        boolean closePressed = frame.closeDown() && !closePreviouslyDown;
+        closePreviouslyDown = frame.closeDown();
+        if (sideCloseOwned || !actions.workspaceActive() || actions.tuckedAway()) {
+            if (!frame.closeDown()) sideCloseOwned = false;
+            resetSort();
             return true;
         }
 
-        boolean closeOwnsButtons = closing || frame.closeDown();
-        // Complete a short close press before committing an LT release in the same sample.
-        if (frame.closeDown()) {
-            if (!closing) {
-                closing = true;
-                holdCompleted = false;
-                closeStartedMillis = frame.nowMillis();
-            }
-            if (!holdCompleted && frame.nowMillis() - closeStartedMillis >= Math.max(1L, actions.closeHoldDurationMillis())) {
-                holdCompleted = true;
-                actions.closeWorkspace();
-                return true;
-            }
-        } else if (closing) {
-            boolean closeWindow = !holdCompleted && actions.radialActive();
-            reset();
-            if (closeWindow) {
-                actions.closeHighlighted();
-            }
+        // Back has priority over any overlapping binding. In side view it closes everything.
+        if (closePressed && !actions.radialActive()) {
+            sideCloseOwned = true;
+            resetSort();
+            actions.closeWorkspace();
+            return true;
         }
 
+        boolean wheel = frame.leftTrigger() && !triggerNeedsRelease;
         boolean radialAtStart = actions.radialActive();
-        if (frame.leftTrigger()) {
-            if (!actions.radialActive()) {
-                actions.enterRadial();
-            }
+        if (wheel) {
+            if (!radialAtStart) actions.enterRadial();
             actions.radialDirection(frame.leftStickX(), frame.leftStickY());
-            if (frame.southPressed() && !closeOwnsButtons) {
+        }
+        // A Back edge and wheel release can arrive together. Close the highlighted pane
+        // before committing the remaining selection.
+        if (closePressed) actions.closeHighlighted();
+        if (!wheel && radialAtStart) actions.releaseRadial();
+
+        if (wheel && !closeOwnsButtons) {
+            if (frame.southPressed()) {
                 actions.swapFocused();
+                pendingSortWindow = null;
             }
-            return true;
+            if (inventoryDown && !inventoryPreviouslyDown) {
+                long now = frame.nowMillis();
+                UUID focused = actions.focusedWindowId();
+                boolean force = focused.equals(pendingSortWindow) && now >= lastSortTapMillis
+                        && now - lastSortTapMillis <= DOUBLE_TAP_MILLIS;
+                // An ordinary sort can move nothing, yet a forced second tap can still move items.
+                actions.sortFocused(force);
+                pendingSortWindow = force ? null : focused;
+                lastSortTapMillis = now;
+                inventoryOwned = true;
+            }
+        } else {
+            pendingSortWindow = null;
+            if (!radialAtStart && !closeOwnsButtons) {
+                if (frame.leftBumperPressed()) actions.cycleSelected(-1);
+                if (frame.rightBumperPressed()) actions.cycleSelected(1);
+            }
         }
 
-        if (radialAtStart) {
-            actions.releaseRadial();
-            // Consume the release tick too, avoiding a click in the newly selected native UI.
-            return true;
-        }
-
-        if (frame.leftBumperPressed() && !closeOwnsButtons) {
-            actions.cycleSelected(-1);
-        }
-        if (frame.rightBumperPressed() && !closeOwnsButtons) {
-            actions.cycleSelected(1);
-        }
-        return false;
+        // Consume the release too. Native Controlify must never click through into a new pane.
+        boolean sortOwnsButtons = inventoryOwned;
+        if (!inventoryDown) inventoryOwned = false;
+        return wheel || radialAtStart || sortOwnsButtons || closeOwnsButtons;
     }
 
     public void reset() {
-        closing = false;
-        holdCompleted = false;
-        closeStartedMillis = 0L;
+        workspaceOpened(false, false);
     }
 
-    public float closeProgress(long nowMillis) {
-        if (!closing) {
-            return 0f;
-        }
-        return (float) Math.min(1d, Math.max(0d,
-                (nowMillis - closeStartedMillis) / (double) Math.max(1L, actions.closeHoldDurationMillis())));
+    /** The processor misses releases while the screen is closed, so sample both bindings afresh. */
+    public void workspaceOpened(boolean leftTriggerHeld, boolean closeHeld) {
+        resetSort();
+        triggerNeedsRelease = leftTriggerHeld;
+        closePreviouslyDown = closeHeld;
+        sideCloseOwned = closeHeld;
+    }
+
+    /** Read the physical opening trigger before contextual input masks the navigation frame. */
+    public void observeOpeningTrigger(boolean leftTriggerHeld) {
+        if (!leftTriggerHeld) triggerNeedsRelease = false;
+    }
+
+    public boolean awaitingOpeningTriggerRelease() { return triggerNeedsRelease; }
+
+    private void resetSort() {
+        pendingSortWindow = null;
+        inventoryOwned = false;
     }
 }

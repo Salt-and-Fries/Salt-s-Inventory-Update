@@ -38,7 +38,7 @@ public final class SmitherZIntegration {
         NativeWindowPolish.installTemplate("smitherz","smitherz:grinder",()->
             new TabbedGearTemplate(NativeBatchLayouts::unlinking,true,false,null,null,null));
     }
-    private static boolean factory;
+    private static volatile boolean factory;
     private static synchronized void registerFactory() {
         var type=NativeMenuSupport.type("smitherz:smither");if(factory||type==null)return;
         DesktopMenuFactories.register(type,(client,player,id,data)->{
@@ -53,7 +53,9 @@ public final class SmitherZIntegration {
                 ForeignMenuAccess.invoke(menu,"setPos",new Class<?>[]{net.minecraft.core.BlockPos.class},pos);return menu;
             }catch(ReflectiveOperationException e){throw new IllegalStateException("Native socket menu construction failed",e);}
             finally{b.release();}
-        });factory=true;
+        });
+        factory = true;
+        DesktopEnvironment.onRegistrationRollback(() -> factory = false);
     }
     private static void registerBindings() {
         NativeMenuSupport.bindNative(NativeMenuSupport.type("smitherz:grinder"),false);

@@ -98,8 +98,8 @@ class WorkspacePresentationLayoutTest {
         assertEquals(2, visible(layout.compute(mandatoryOnly, uniformSizes(mandatoryOnly), 320, 180, 1)).size());
         var workspace = workspace(2);
         workspace.open("window1");
-        assertEquals(List.of("window0", "character"), WorkspacePresentationLayout.neighbors(workspace, -1));
-        assertEquals(List.of("character", "window0"), WorkspacePresentationLayout.neighbors(workspace, 1));
+        assertEquals(List.of("character", "window0", "window1"), workspace.radialOrder());
+        assertEquals("window1", workspace.selected());
         var sizes = uniformSizes(workspace);
         var frame = layout.compute(workspace, sizes, 320, 180, 1);
         assertEquals(4, visible(frame).size());

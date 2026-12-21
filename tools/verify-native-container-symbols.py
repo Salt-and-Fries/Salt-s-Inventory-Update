@@ -4,7 +4,7 @@ This is a focused linkage/mixin check, not gameplay validation. In particular, j
 does not resolve the method descriptors embedded in mixin @At strings.
 """
 from pathlib import Path
-import argparse, importlib.util, json, re, zipfile
+import argparse, importlib.util, json, re
 from controlify_classfile import ClassIndex, read_class
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -21,11 +21,8 @@ def verify(row):
     index=ClassIndex([*row['outputs'],*row['libraries']]);count=selectors=accessors=0
     # javac may encode an inherited java.util/Object member with a Minecraft owner.
     # Resolve those ancestors against the same compiler's standard library.
-    base=zipfile.ZipFile(Path(row['jdk'])/'jmods/java.base.jmod');index.archives.append(base)
-    for name in base.namelist():
-        if name.startswith('classes/') and name.endswith('.class'):
-            index.locations.setdefault(name[8:-6],(base,name))
     try:
+        index.add_java_base(row['jdk'])
         for output in row['outputs']:
             for file in Path(output).rglob('*.class'):
                 relative=file.relative_to(output).as_posix()

@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
 import com.salts_inventory_update.api.server.desktop.DesktopSessions;
@@ -10,12 +11,13 @@ import net.minecraft.world.inventory.MenuType;
 
 /** The publisher's main/1 UTF name action, scoped to its owning Anvil session. */
 final class EasyAnvilsActions {
-    private static boolean initialized;
-    private static final java.util.Set<MenuType<?>> BOUND=java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+    private static volatile boolean initialized;
+    private static final RegistrationSet<MenuType<?>> BOUND = RegistrationSet.identity();
     private EasyAnvilsActions() { }
     static synchronized void initialize() {
         if(initialized||!DesktopEnvironment.isModLoaded("easyanvils"))return;
-        initialized=true;
+        initialized = true;
+        DesktopEnvironment.onRegistrationRollback(() -> initialized = false);
         install();
         DesktopEnvironment.onServerStarting(server->install());
     }

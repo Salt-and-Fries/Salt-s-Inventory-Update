@@ -663,7 +663,7 @@ public final class InWorldGameplayHarness {
             names = controls.stream().map(c -> call(c,"control").toString()).toList();
         }
         check("inner-sort-button-next-to-outer",names.indexOf("SORT_INVENTORY") == names.indexOf("SORT_WINDOWS")+1 && names.contains("SORT_WINDOWS"));
-        Object kind = enumValue("com.salts_inventory_update.client.InventoryDesktopScreen$WindowControl","SORT_INVENTORY");
+        Object kind = enumValue("com.salts_inventory_update.client.WindowControl","SORT_INVENTORY");
         check("inner-sort-old-minimize-texture",((Number)call(screen(),"controlTextureColumn",window,kind)).intValue()==1);
     }
 
@@ -1399,7 +1399,7 @@ public final class InWorldGameplayHarness {
             }catch(Exception e){SaltsInventoryUpdate.LOGGER.error("Manual inventory observation failed",e);}
         });
     }
-    private static DesktopHudApi.RegistrationHandle raisedQaRegistration;
+    private static com.salts_inventory_update.api.integration.DesktopSubscription raisedQaRegistration;
     private static String raisedOriginalConfig;
     private static final boolean RAISED_ABSENT = "true".equalsIgnoreCase(System.getenv("SIU_QA_RAISED_ABSENT"));
 
@@ -2262,7 +2262,7 @@ public final class InWorldGameplayHarness {
     }
 
     private static void checkInventoryHoldHelpBinding() {
-        Object line = call(ClassFor("com.salts_inventory_update.client.InventoryDesktopScreen$InstructionsLine"), "inventoryHold", "QA");
+        Object line = call(ClassFor("com.salts_inventory_update.client.InstructionsPage$InstructionsLine"), "inventoryHold", "QA");
         check("help-reflects-inventory-binding", call(line, "resolvedBinds").equals(
             List.of("Hold " + com.salts_inventory_update.client.WindowedInventoryClient.inventoryKeyName())));
     }
@@ -2352,7 +2352,7 @@ public final class InWorldGameplayHarness {
         },2);
         add("native-view-maximize-affordance",()->setNativeViewShift(true),
             ()->true,()->{
-                Object close=enumValue("com.salts_inventory_update.client.InventoryDesktopScreen$WindowControl","CLOSE");
+                Object close=enumValue("com.salts_inventory_update.client.WindowControl","CLOSE");
                 Object window=windowSession(activeSession.sessionId());
                 check("native-view-maximize-sprite-selected",((Number)call(screen(),"controlTextureColumn",window,close)).intValue()==12);
                 check("native-view-maximize-tooltip",((net.minecraft.network.chat.Component)call(screen(),"managementControlLabel",window,close)).getString().equals("Maximize"));
@@ -2675,7 +2675,8 @@ public final class InWorldGameplayHarness {
                         check(label + "-contents-preserved", snapshot.get(1) == 32);
                         capture(label + "-after-close");
                     }, 2);
-                if (persistent && !gesture.equals("hold-escape")) {
+                // Only a tap of Escape suspends persistent windows. Both long holds invoke Close All.
+                if (persistent && gesture.equals("tap-escape")) {
                     add(label + "-restore", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                         () -> nativeScreen() instanceof InventoryDesktopScreen && !sessions().isEmpty(), () -> {
                             check(label + "-window-restored", windowKind("CONTAINER") != null
@@ -2688,6 +2689,20 @@ public final class InWorldGameplayHarness {
                             record(label + "-restored-native-viewer", snapshot.get(0) == 1 ? "PASS" : "FAIL", snapshot.toString());
                             record(label + "-restored-native-lid", chestLidOpenness() > 0.9F ? "PASS" : "FAIL", "openness=" + chestLidOpenness());
                             check(label + "-restored-contents-preserved", snapshot.get(1) == 32);
+                        }, 5);
+                } else if (persistent) {
+                    add(label + "-reopen", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                        () -> nativeScreen() instanceof InventoryDesktopScreen, () -> {
+                            check(label + "-no-restored-session", sessions().isEmpty());
+                            check(label + "-no-restored-window", windowKind("CONTAINER") == null);
+                            capture(label + "-reopened");
+                        }, 20);
+                    add(label + "-permanent-native-state", () -> server(InWorldGameplayHarness::chestCloseSnapshot),
+                        InWorldGameplayHarness::taskDone, () -> {
+                            List<Integer> snapshot = (List<Integer>) task.join();
+                            check(label + "-no-restored-viewer", snapshot.get(0) == 0);
+                            check(label + "-lid-stays-closed", chestLidOpenness() <= 0.01F);
+                            check(label + "-reopened-contents-preserved", snapshot.get(1) == 32);
                         }, 5);
                 }
                 add(label + "-cleanup", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 15);
@@ -2828,9 +2843,9 @@ public final class InWorldGameplayHarness {
             if(label.startsWith("toms-")||label.startsWith("sophisticated-")||label.startsWith("ae2-"))check(label+"-api-definition",field(activeWindow,"apiDefinition")!=null);
             if(label.equals("toms-level_emitter")||label.equals("toms-inventory_cable_connector")) {
                 Object context=call(screen(),"apiContext",activeWindow,null,0,0);
-                int rightExtent=label.equals("toms-level_emitter")?132:164,bottomExtent=label.equals("toms-level_emitter")?60:130;
-                check(label+"-controls-inside-frame",((Number)call(context,"contentX")).doubleValue()+8+rightExtent<=number(activeWindow,"x")+number(activeWindow,"width")-4
-                    && ((Number)call(context,"contentY")).doubleValue()+8+bottomExtent<=number(activeWindow,"y")+number(activeWindow,"height")-4);
+                int rightExtent=label.equals("toms-level_emitter")?164:166,bottomExtent=label.equals("toms-level_emitter")?62:148;
+                check(label+"-controls-inside-frame",((Number)call(context,"contentX")).doubleValue()+rightExtent<=number(activeWindow,"x")+number(activeWindow,"width")-4
+                    && ((Number)call(context,"contentY")).doubleValue()+bottomExtent<=number(activeWindow,"y")+number(activeWindow,"height")-4);
                 if(label.equals("toms-level_emitter"))registerEmitterPixelChecks(context,label);
             }
             capture(label);
@@ -2840,6 +2855,20 @@ public final class InWorldGameplayHarness {
         if(label.equals("toms-storage_terminal") || TOMS_PICKUP_ONLY && label.equals("toms-crafting_terminal"))
             addTerminalInteractions(TOMS_PICKUP_ONLY ? label : "terminal");
         if(VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
+            if (label.equals("toms-inventory_cable_connector")) {
+                add("legacy-link-privacy-edge", () -> {
+                    Object win = windowSession(activeSession.sessionId());
+                    Object state = field(win, "apiState");
+                    Object context = call(screen(), "apiContext", win, null, 0, 0);
+                    boolean before = (Boolean) field(state, "publicChannel");
+                    double x = ((Number) call(context, "contentX")).doubleValue() + 157;
+                    double y = ((Number) call(context, "contentY")).doubleValue();
+                    clickAt(x, y + 14);
+                    check("legacy-link-first-privacy-row", (Boolean) field(state, "publicChannel") != before);
+                    clickAt(x, y + 15);
+                    check("legacy-link-second-privacy-row", (Boolean) field(state, "publicChannel") == before);
+                }, () -> true, () -> {}, 3);
+            }
             if(label.equals("toms-inventory_cable_connector_filtered"))addTomLegacyConnectorControls();
             if(label.equals("toms-level_emitter"))addTomLegacyEmitterControls();
         }
@@ -3020,8 +3049,8 @@ public final class InWorldGameplayHarness {
             check(label+"-api-definition",field(activeWindow,"apiDefinition")!=null);
             if(label.equals("toms-tag_item_filter")) {
                 Object context=call(screen(),"apiContext",activeWindow,null,0,0);
-                check("tag-filter-panels-inside-frame",((Number)call(context,"contentX")).doubleValue()+8+184<=number(activeWindow,"x")+number(activeWindow,"width")-4
-                    && ((Number)call(context,"contentY")).doubleValue()+8+64<=number(activeWindow,"y")+number(activeWindow,"height")-4);
+                check("tag-filter-panels-inside-frame",((Number)call(context,"contentX")).doubleValue()+164<=number(activeWindow,"x")+number(activeWindow,"width")-4
+                    && ((Number)call(context,"contentY")).doubleValue()+60<=number(activeWindow,"y")+number(activeWindow,"height")-4);
             }
             capture(label);
         },15);
@@ -3138,7 +3167,7 @@ public final class InWorldGameplayHarness {
         add("legacy-emitter-increase-click",()->{
             Object state=field(windowSession(activeSession.sessionId()),"apiState");expected.set(((Number)field(state,"count")).intValue()+1);
             Object context=call(screen(),"apiContext",windowSession(activeSession.sessionId()),null,0,0);
-            clickAt(((Number)call(context,"contentX")).doubleValue()+92,((Number)call(context,"contentY")).doubleValue()+59);
+            clickAt(((Number)call(context,"contentX")).doubleValue()+24,((Number)call(context,"contentY")).doubleValue()+12);
         },()->((Number)field(field(windowSession(activeSession.sessionId()),"apiState"),"count")).intValue()==expected.get(),()->{
             var actual=server(()->call(field(serverMenu(),"te"),"getCount"));
             addFirst("legacy-emitter-authoritative",()->{},actual::isDone,()->check("legacy-emitter-native-count-updated",actual.join().equals(expected.get())),3);
@@ -3270,13 +3299,13 @@ public final class InWorldGameplayHarness {
                     }
                     return result;
                 });
-            com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.install(tooltipProbeOriginal.source(),probe);
+            com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.install(probe);
         },()->TOOLTIP_PROBE_DRAWS.get()>0,()->{
             check("native-tooltip-invoker-resolves",TOOLTIP_PROBE_DRAWS.get()>0);
             capture("public-api-tooltip-probe");
         },4);
         add("public-tooltip-api-restore",()->
-            com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.install(tooltipProbeOriginal.source(),tooltipProbeOriginal),
+            com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.install(tooltipProbeOriginal),
             ()->true,()->{},2);
     }
 
@@ -3452,10 +3481,10 @@ public final class InWorldGameplayHarness {
                             record("ae2-atlas", "FAIL", Files.readString(atlas.resolve("failed.txt"))); finish();
                         } else if (Files.exists(atlas.resolve("completed.txt"))) {
                             if (System.getenv("SIU_AE2_ATLAS_FOCUS") != null) {
-                                check("ae2-atlas-focused-container", Files.readString(atlas.resolve("completed.txt")).contains("Registered containers: 1"));
+                                check("ae2-atlas-focused-container", Files.readString(atlas.resolve("completed.txt")).strip().equals("Registered containers: 1"));
                                 finish(); return;
                             }
-                            check("ae2-atlas-40-containers", Files.readString(atlas.resolve("completed.txt")).contains("Registered containers: 40"));
+                            check("ae2-atlas-40-containers", Files.readString(atlas.resolve("completed.txt")).strip().equals("Registered containers: 40"));
                             call(ClassFor("com.salts_inventory_update.compat.ae2.qa.NativeAtlasCoverage"),
                                     "verify", atlas, VersionInfo.MINECRAFT_VERSION);
                             check("ae2-atlas-native-presentations", true);
@@ -3656,15 +3685,17 @@ public final class InWorldGameplayHarness {
         Map<String,Object> result=new LinkedHashMap<>();result.put("name",label+"-framebuffer");result.put("status","CAPTURED");result.put("path",p.toString());RESULTS.add(result);
     }
     private static void registerEmitterPixelChecks(Object context,String label){
-        int x=((Number)call(context,"contentX")).intValue()+8,y=((Number)call(context,"contentY")).intValue()+8;
+        int x=((Number)call(context,"contentX")).intValue(),y=((Number)call(context,"contentY")).intValue();
+        int titleX=((Number)call(context,"windowX")).intValue()+5,titleY=((Number)call(context,"windowY")).intValue()+4;
         int guiWidth=((Number)call(mc.getWindow(),"getGuiScaledWidth")).intValue();
         CAPTURE_CHECKS.put(label,path->{
             try{
                 var image=javax.imageio.ImageIO.read(path.toFile());
                 double scale=image.getWidth()/(double)guiWidth;
-                assertTextPixels(image,scale,"toms-emitter-label-visible",x+28,y+10,84,9,false);
-                assertTextPixels(image,scale,"toms-emitter-count-visible",x+32,y+28,50,9,true);
-                for(int i=0;i<4;i++)assertTextPixels(image,scale,"toms-emitter-adjustment-"+i+"-visible",x+31+i*24,y+49,16,9,true);
+                assertTextPixels(image,scale,"toms-emitter-label-visible",titleX,titleY,84,9,false);
+                assertTextPixels(image,scale,"toms-emitter-count-visible",x+65,y+27,57,8,true);
+                int[] buttonX={14,39,69,104},buttonWidth={20,25,30,35};
+                for(int row=0;row<2;row++)for(int i=0;i<4;i++)assertTextPixels(image,scale,"toms-emitter-adjustment-"+(row*4+i)+"-visible",x+buttonX[i]+3,y+8+row*40,buttonWidth[i]-6,8,true);
             }catch(java.io.IOException failure){throw new IllegalStateException("Cannot inspect emitter framebuffer",failure);}
         });
     }

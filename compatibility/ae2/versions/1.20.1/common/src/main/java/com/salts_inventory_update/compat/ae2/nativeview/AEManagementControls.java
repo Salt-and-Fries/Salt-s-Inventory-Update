@@ -3,6 +3,7 @@ package com.salts_inventory_update.compat.ae2.nativeview;
 import java.util.List;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.client.desktop.DesktopControlState;
 import com.salts_inventory_update.api.client.desktop.DesktopInputContext;
 import com.salts_inventory_update.api.client.desktop.DesktopRenderContext;
@@ -20,7 +21,7 @@ import appeng.menu.AEBaseMenu;
 
 /** Shared SIU control artwork; permissions and input remain owned by the public manager. */
 final class AEManagementControls {
-    private static final ResourceLocation CONTROLS_TEXTURE = new ResourceLocation("salts_inventory_update", "textures/gui/window_controls_native_view.png");
+    private static final ResourceLocation CONTROLS_TEXTURE = ResourceIds.of("salts_inventory_update", "textures/gui/window_controls_native_view.png");
     private static final int TEXTURE_WIDTH = 143;
 
     static boolean keyPressed(DesktopInputContext<AEBaseMenu, AEWindow.State> context, KeyEvent event) {

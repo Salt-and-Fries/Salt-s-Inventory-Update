@@ -1,5 +1,6 @@
 package com.salts_inventory_update.server;
 
+import com.salts_inventory_update.functionaltest.HeadlessFixtures;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 
 import java.lang.reflect.*;
@@ -21,7 +22,6 @@ import org.junit.jupiter.api.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SortWindowsTest {
-    private static sun.misc.Unsafe unsafe;
     private ServerPlayer player;
     private Object sessions;
     @BeforeAll static void bootstrap() throws Exception {
@@ -33,14 +33,9 @@ class SortWindowsTest {
             item.builtInRegistryHolder().bindComponents(net.minecraft.core.component.DataComponentMap.builder()
                 .set(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE, 64).build());
         }
-        Field field = sun.misc.Unsafe.class.getDeclaredField("theUnsafe"); field.setAccessible(true);
-        unsafe = (sun.misc.Unsafe) field.get(null);
     }
     @BeforeEach void setup() throws Exception {
-        player = (ServerPlayer) unsafe.allocateInstance(ServerPlayer.class);
-        InventoryMenu inventory = (InventoryMenu) unsafe.allocateInstance(InventoryMenu.class);
-        inventory.setCarried(ItemStack.EMPTY);
-        Field field = Player.class.getDeclaredField("inventoryMenu"); field.setAccessible(true); field.set(player, inventory);
+        player = HeadlessFixtures.playerWithInventory();
         sessions = construct("PlayerSessions");
     }
     static Object construct(String name, Object... args) throws Exception {
@@ -174,15 +169,15 @@ class SortWindowsTest {
         assertEquals(0, source.total()); assertEquals(36 * 64, large.total());
     }
     @Test void storageAndProcessorRolesAreExplicit() throws Exception {
-        assertTrue(DesktopSortSlots.isStorage((ChestMenu) unsafe.allocateInstance(ChestMenu.class)));
-        assertFalse(DesktopSortSlots.isStorage((FurnaceMenu) unsafe.allocateInstance(FurnaceMenu.class)));
-        assertTrue(DesktopSortSlots.isSource((BrewingStandMenu) unsafe.allocateInstance(BrewingStandMenu.class)));
-        assertFalse(DesktopSortSlots.isSource((CraftingMenu) unsafe.allocateInstance(CraftingMenu.class)));
+        assertTrue(DesktopSortSlots.isStorage(HeadlessFixtures.uninitialized(ChestMenu.class)));
+        assertFalse(DesktopSortSlots.isStorage(HeadlessFixtures.uninitialized(FurnaceMenu.class)));
+        assertTrue(DesktopSortSlots.isSource(HeadlessFixtures.uninitialized(BrewingStandMenu.class)));
+        assertFalse(DesktopSortSlots.isSource(HeadlessFixtures.uninitialized(CraftingMenu.class)));
     }
     @Test void processorSlotsExcludeInputsAndFuel() throws Exception {
         Field slots = AbstractContainerMenu.class.getDeclaredField("slots"); slots.setAccessible(true);
-        FurnaceMenu furnace = (FurnaceMenu) unsafe.allocateInstance(FurnaceMenu.class);
-        BrewingStandMenu brewing = (BrewingStandMenu) unsafe.allocateInstance(BrewingStandMenu.class);
+        FurnaceMenu furnace = HeadlessFixtures.uninitialized(FurnaceMenu.class);
+        BrewingStandMenu brewing = HeadlessFixtures.uninitialized(BrewingStandMenu.class);
         TestMenu fixture = new TestMenu(5);
         slots.set(furnace, fixture.slots); slots.set(brewing, fixture.slots);
         for (int i = 0; i < 5; i++) {
@@ -191,8 +186,7 @@ class SortWindowsTest {
         }
     }
     @Test void mainInventoryExcludesHotbarAndEquipment() throws Exception {
-        var inventory = (net.minecraft.world.entity.player.Inventory) unsafe.allocateInstance(net.minecraft.world.entity.player.Inventory.class);
-        Field field = Player.class.getDeclaredField("inventory"); field.setAccessible(true); field.set(player, inventory);
+        var inventory = player.getInventory();
         var slots = net.minecraft.core.NonNullList.<Slot>create();
         for (int i = 0; i < 41; i++) slots.add(new Slot(inventory, i, 0, 0));
         Field menuSlots = AbstractContainerMenu.class.getDeclaredField("slots"); menuSlots.setAccessible(true);

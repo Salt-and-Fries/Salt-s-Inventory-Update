@@ -1,16 +1,16 @@
-# Salt Desktop API — 0.1.6
+# Salt Desktop API — 0.1.7
 
-Salt's Inventory Update hosts mod UIs as independent desktop windows. API version **6** supports menu-backed windows and client-only views. Salt remains an optional installation: your normal mod and UI run without it, while Salt discovers your integration providers when installed.
+Salt's Inventory Update hosts mod UIs as independent desktop windows. API version **7** supports menu-backed windows and client-only views. Salt remains an optional installation: your normal mod and UI run without it, while Salt discovers your integration providers when installed.
 
 There are no adapters for the earlier public API. Build your integration for the exact Minecraft version, loader and mappings you support. The supported matrix is Fabric on 1.20.1, 1.21.1, 1.21.11, 26.1.2, 26.2 and 26.3; Forge on 1.20.1; NeoForge on the other five versions.
 
 Core and the optional compatibility extension are independent JARs. The extension uses this same API as any other consumer. The [separation guide](jar-separation.md) documents recipe providers, native menu/session hooks, item-backed inventories, lifecycle callbacks and integration help pages. On legacy targets, the public graphics and input wrappers now live in `api.client.gui` and `api.client.input`; consumers must use these supported packages instead of the former implementation packages. Native Minecraft input/rendering types on newer targets remain unchanged.
 
-On **every supported version and loader**, Core 0.1.6's additive [native window template API](native-window-templates-1.20.1.md) can inherit automatic native artwork and controls, compose multiple regions/cutouts, and add ordinary API content. Its opt-in contracts, profiles and inspector preserve ordinary definitions' priority.
+On **every supported version and loader**, Core 0.1.7's additive [native window template API](native-window-templates-1.20.1.md) can inherit automatic native artwork and controls, compose multiple regions/cutouts, and add ordinary API content. Its opt-in contracts, profiles and inspector preserve ordinary definitions' priority.
 
 ## Mouse Tweaks input interoperability
 
-Core supplies optional Mouse Tweaks input support on every supported version and loader. Install the matching upstream Mouse Tweaks JAR with Core; the Compatibility extension is not needed. Core uses Mouse Tweaks' published `IMTModGuiContainer3Ex` interface and its own gesture algorithms/configuration. Existing API 6 consumers need no Mouse Tweaks imports or additional registration.
+Core supplies optional Mouse Tweaks input support on every supported version and loader. Install the matching upstream Mouse Tweaks JAR with Core; the Compatibility extension is not needed. Core uses Mouse Tweaks' published `IMTModGuiContainer3Ex` interface and its own gesture algorithms/configuration. API 7 consumers need no Mouse Tweaks imports or additional registration.
 
 For a menu-backed window, expose real slots with `DesktopWindowDefinition.slotAt` and `DesktopSlotContext.menuSlotHit`, using the same coordinates as rendering. Core resolves the topmost window and committed slot geometry, including custom layouts, and sends actions through its normal server-authorized inventory path. The player inventory remains an available wheel-transfer partner when its window is closed. Native result slots support output transfers; protected backing items remain protected.
 
@@ -18,17 +18,19 @@ Declare filter, phantom and other non-owning entries through `DesktopMenuBinding
 
 No supported public API signature or protocol version changes are required by this bridge. Minecraft 1.20.1 negotiates a new optional click-sequence capability; install the updated Core on both sides to enable its desktop gestures. Core remains usable with Mouse Tweaks absent. Focused runtime and artifact checks are recorded in [Mouse Tweaks validation](../../functional-tests/MOUSE-TWEAKS-VALIDATION.md).
 
-## Migrating to 0.1.5 / API 6
+## Migrating to API 7
 
-Minimize and ghost pins have been removed from implementation and API. Recompile integrations against API 6 and set `apiVersion=6` in provider descriptors. API 5 descriptors are rejected during discovery instead of running against removed members.
+Rebuild each consumer for the same Minecraft version and loader. Set `apiVersion=7` in optional integration descriptors. Core rejects earlier descriptors before loading their classes. The desktop wire protocol remains at version 5.
 
-`DesktopWindowOptions` now has five components `(movable, pinnable, closable, lockable, managementMenu)` and a three-argument convenience constructor. `DesktopWindowState` no longer has minimized or ghosted components. Window contexts no longer expose those states, definitions no longer have ghost/unghost callbacks, and server session contexts and handlers no longer expose ghost pin state or pin-change callbacks. The related actions, Restore action and Minimize control are gone. Normal pinning and Persistent Windows remain supported. Use a lifetime handle's `focus()` or workspace `restoreWindow()` to restore a hidden window.
+- `DesktopClientApi.onClientStarted`, `onClientTick`, `DesktopEnvironment.onServerStarting`, `DesktopHudApi.register` and `DesktopDiagnostics.listen` return a `DesktopSubscription`. Close it to remove that registration. Successful nested registrations commit with their parent. A failed registration rolls them back in reverse order, including workspace host changes. Call `DesktopEnvironment.onRegistrationRollback(action)` to undo associated local state such as a set of registered menu types.
+- Startup callbacks run after the corresponding provider discovery. Each callback has its own registration scope. A listener added during dispatch takes effect on the next event. Tick callbacks run after Core on the client thread. Failures are reported once per consecutive streak and the listener can recover.
+- Use `RecipeBrowserBridge.install(access)` and `RecipeBrowserBridge.uninstall(access)`. The provider declares its own stable `source()` at installation. A new runtime replaces the old one by source ID. Removing an older runtime leaves its replacement active.
+- Implement `DesktopTransferHandler<T,S>` to opt into server-authorized transfers. Ordinary `DesktopServerWindowHandler<T,S>` implementations have no transfer callback. The [transfer guide](recipe_transfer_api.md) describes the contract.
+- The controller closes on the button press. The keyboard hold preference belongs to Core and is no longer exposed through `DesktopWorkspace`.
 
-Legacy config keys are discarded when settings load and save. Previously ghost-pinned saved positions load as ordinary pins. Hiding a retained native chest menu suspends its physical viewer; restoring it reopens that same menu, and final disposal cannot stop the same viewer twice.
+## Public API packages
 
-## Public API and 0.1.4 changes
-
-All packages below begin with `com.salts_inventory_update`. The shared contracts have no native Minecraft dependency; the other contracts are compiled for each Minecraft target. Source links use 26.3 as the current reference. For an older target, read the same package under that version's `fabric/src/main/java` directory; Forge/NeoForge builds share those API sources.
+All packages below begin with `com.salts_inventory_update`. The shared contracts have no native Minecraft dependency; the other contracts are compiled for each Minecraft target. Native types common to all targets live in [native-shared](../../versions/native-shared/src/main/java/com/salts_inventory_update/api). The typed payload and recipe transfer contracts for 1.21.1 and newer live in [modern-shared](../../versions/modern-shared/src/main/java/com/salts_inventory_update/api). For version-specific declarations, consult the matching target under `fabric/src/main/java`. Forge and NeoForge compile the same API sources.
 
 | Package | Public entry points and purpose |
 | --- | --- |
@@ -85,8 +87,7 @@ reject the action. External presentations own window placement and management ch
 native content controls remain available. `cancelInput` ends local gestures and
 keyboard ownership before changing presentation.
 `forceInventoryHud` is an effective, presentation-scoped override and does not save
-the user's normal configuration. `closeAllHoldMillis` returns the existing Core hold
-duration, and `closeClosableWindows` disposes closable windows while preserving
+the user's normal configuration. `closeClosableWindows` disposes closable windows while preserving
 explicitly protected lifetimes. `isValid` detects owner/world/session replacement.
 
 All calls run on the client thread. Returning to gameplay or replacing the presentation
@@ -110,13 +111,13 @@ Run `./gradlew verifyApiExamples` to compile these integrations against all twel
 
 Use Salt as a **compile-only** mod dependency. Do not bundle its jar, copy its API classes into your mod, or list it as a required runtime dependency. The full matching Salt jar provides the public API; there is no separate runtime API mod.
 
-For a local build, use the matching artifact from `build/release/0.1.6`, or the matching project's development output. Keep Minecraft mappings consistent. Pre-26 Fabric consumers should let Loom remap the production mod dependency; ForgeGradle consumers should use their usual deobfuscated mod dependency configuration. Modern ModDev consumers must also use the appropriate development mappings. A plain unmapped production jar is not interchangeable with a development jar.
+For a local build, use the matching artifact from `build/release/0.1.7`, or the matching project's development output. Keep Minecraft mappings consistent. Pre-26 Fabric consumers should let Loom remap the production mod dependency; ForgeGradle consumers should use their usual deobfuscated mod dependency configuration. Modern ModDev consumers must also use the appropriate development mappings. A plain unmapped production jar is not interchangeable with a development jar.
 
 A Fabric project using Loom can use:
 
 ```kotlin
 dependencies {
-    modCompileOnly(files("libs/salts_inventory_update-<minecraft>-Fabric-0.1.6.jar"))
+    modCompileOnly(files("libs/salts_inventory_update-<minecraft>-Fabric-0.1.7.jar"))
     // Add the same matching jar to a local runtime only when testing Salt-present behavior.
 }
 ```
@@ -157,7 +158,7 @@ Ship a UTF-8 properties file at exactly:
 ```properties
 # META-INF/salts_inventory_update.integration.properties
 modId=my_mod
-apiVersion=6
+apiVersion=7
 common=my.mod.salt.MyCommonIntegration
 client=my.mod.salt.MyClientIntegration
 # Optional prerequisites, evaluated before resolving either provider class:
@@ -378,7 +379,11 @@ Within a window group the order is underlays, surface/chrome, content/slots/widg
 
 Use context helpers rather than sending another window's vanilla container packet. Menu buttons, slot clicks and custom payloads include Salt's connection/session authorization, state and ordered mutation handling. Each same-type menu has its own session and state. Salt checks capabilities, menu validity, visibility, state freshness, player state and rate/size bounds before dispatching authorized custom actions.
 
-Register a channel with `DesktopServerApi.registerPayload` and send using `DesktopInputContext.sendPayload`. Raw bytes work on every target. Newer targets also provide registry-aware typed codecs through `DesktopPayloadCodecs`; decoding rejects oversized/trailing input. Server payload contexts expose the authenticated player, menu, per-session state and source key, plus `sendToClient` and `broadcastChanges`.
+Register a channel with `DesktopServerApi.registerPayload` and send using `DesktopInputContext.sendPayload`. Raw bytes work on every target. On 1.21.1 and newer, `DesktopPayloadCodecs.encode` and `decode` enforce the 32 KiB custom message limit. A decoder must consume all bytes and return a value independent of the temporary buffer. Both helpers release their buffers even on failure. Server payload contexts expose the authenticated player, menu, per-session state and source key, plus `sendToClient` and `broadcastChanges`.
+
+For a detached native codec with its own packet limits, `DesktopPayloadCodecs.wrap(bytes, registries)` gives the supplied Netty buffer a loader-specific registry view. It shares the original reference count. Release one reference in a finally block and apply the limits of the enclosing protocol. Native packets that explicitly require negotiated NeoForge connection data still use the corresponding upstream codec context.
+
+For a menu backed by a movable inventory item, register a resolver with `DesktopItemSources.register`. Return null only when there is no item source. Return the actual inventory index, stable identity and fingerprint for an item-backed menu. A resolver exception aborts opening. If the identity matcher throws, the slot remains protected for that check and the first error is reported for the lease. Concurrent views of the same source share the lock until the last view closes. The lock follows the inventory instance, even when another player object has the same numeric entity ID.
 
 Client replies arrive in the definition's `customPayload(context, channel, data)` callback for that session. Server window handlers have `createState`, `opened`, `tick`, `closed` and `visibilityChanged` callbacks. Recipe-browser transfers stay disabled for custom menus until `validateTransfer` returns an allowed `DesktopTransferDecision` based on the server-resolved recipe and real destination slots. The [recipe-transfer reference](recipe_transfer_api.md) gives signatures, request/session fields, construction rules, limits and a consumer pattern.
 
@@ -511,7 +516,7 @@ A mod-owned surface supplies its own row selection and `DesktopSurfaceControl` b
 
 ### Versioning, threading and verification
 
-The public integration descriptor uses `apiVersion=6`. The wire protocol remains version 5, including authenticated whole-workspace cursor and crafting-grid cleanup. Recompile consumers against the matching game/loader API6 artifact and update the descriptor explicitly. No mixed-protocol compatibility layer is supplied. Salt remains compile-only and optional; common providers must not resolve client classes on a dedicated server, and ordinary loader entrypoints must not reference either Salt provider. The standalone jar has no required Salt dependency and includes no Salt classes.
+The public integration descriptor uses `apiVersion=7`. The wire protocol remains version 5, including authenticated whole-workspace cursor and crafting-grid cleanup. Recompile consumers against the matching game/loader API 7 artifact and update the descriptor explicitly. No mixed-protocol compatibility layer is supplied. Salt remains compile-only and optional; common providers must not resolve client classes on a dedicated server, and ordinary loader entrypoints must not reference either Salt provider. The standalone jar has no required Salt dependency and includes no Salt classes.
 
 Client layout, rendering, input, handles and widget mutation use the client main thread. Server acquisition, release, guards, menu creation and server callbacks use the server main thread. `DesktopWindowHandle.schedule` remains the thread-safe way to enqueue a lifetime-checked client update. Do asynchronous backend work using immutable inputs and marshal validated results onto the appropriate main thread before inventory mutation.
 
@@ -555,7 +560,7 @@ Run your own mod with Salt absent and present, and on a dedicated server, before
 
 ## HUD interoperability
 
-Core API 6 also provides public detached-HUD layout providers for whole-layout movement, independent slot placement/scaling, visibility and interaction. Rendering and pointer targets use the same resolved geometry. See [HUD interoperability](hud_interoperability.md) for the contract, registration lifecycle, example and optional Raised adapter.
+Core API 7 also provides public detached-HUD layout providers for whole-layout movement, independent slot placement/scaling, visibility and interaction. Rendering and pointer targets use the same resolved geometry. See [HUD interoperability](hud_interoperability.md) for the contract, registration lifecycle, example and optional Raised adapter.
 
 
 ### Built-in Character attachments (1.21.1)
@@ -635,7 +640,7 @@ sessions are disabled or unavailable. `DesktopMenuBindings.maxMenuSlots()` publi
 slot bound, including hidden/cosmetic slots. The [Curios adapters](curios.md) cover six
 native-loader releases using only these APIs and the existing menu/session registration contracts.
 
-## Native templates in Core 0.1.6
+## Native templates in Core 0.1.7
 
 ### Embedded built-in subviews and management policies
 

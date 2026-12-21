@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.alexsmobs;
 
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.client.input.*;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
@@ -22,15 +23,15 @@ import net.minecraft.world.item.ItemStack;
 /** The original machine panel is the window, including its native title row. */
 public final class TransmutationWindows {
     private static final String MENU="alexsmobs:transmutation_table";
-    private static final ResourceLocation CHOICE=new ResourceLocation("salts_inventory_compat","alexsmobs/transmute");
-    private static final ResourceLocation CHOICES=new ResourceLocation("salts_inventory_compat","alexsmobs/choices");
-    private static final ResourceLocation TEXTURE=new ResourceLocation("alexsmobs","textures/gui/transmutation_table.png");
-    private static final ResourceLocation CONTROLS=new ResourceLocation("salts_inventory_update","textures/gui/window_controls.png");
+    private static final ResourceLocation CHOICE=ResourceIds.of("salts_inventory_compat","alexsmobs/transmute");
+    private static final ResourceLocation CHOICES=ResourceIds.of("salts_inventory_compat","alexsmobs/choices");
+    private static final ResourceLocation TEXTURE=ResourceIds.of("alexsmobs","textures/gui/transmutation_table.png");
+    private static final ResourceLocation CONTROLS=ResourceIds.of("salts_inventory_update","textures/gui/window_controls.png");
     private static final int HEADER=16;
     private static final DesktopChromeMetrics CHROME=new DesktopChromeMetrics(HEADER,6,6,11,11,3,4,3,0);
     private static final Map<AbstractContainerMenu,WeakReference<AbstractContainerScreen<?>>> SCREENS=new WeakHashMap<>();
     private static final ThreadLocal<DesktopInputContext<?,?>> INPUT=new ThreadLocal<>();
-    private static boolean bound,installed;
+    private static volatile boolean bound, installed;
     private TransmutationWindows() { }
     public static void remember(AbstractContainerScreen<?> screen){SCREENS.put(screen.getMenu(),new WeakReference<>(screen));}
     private static AbstractContainerScreen<?> screen(AbstractContainerMenu menu){var ref=SCREENS.get(menu);return ref==null?null:ref.get();}
@@ -74,11 +75,15 @@ public final class TransmutationWindows {
             // Keep upstream XP validation, conversion counts, learning, rerolls,
             // advancements and sound. No player or world identity comes from input.
             ForeignMenuAccess.invoke(c.menu(),"transmute",new Class<?>[]{Player.class,int.class},c.player(),choice);c.broadcastChanges();
-        });bound=true;
+        });
+        bound = true;
+        DesktopEnvironment.onRegistrationRollback(() -> bound = false);
     }
     private static synchronized void install(){
         var type=NativeMenuSupport.type(MENU);if(type==null||installed)return;
-        DesktopClientApi.registerNativeMatcher(new ResourceLocation("salts_inventory_compat","alexsmobs/transmutation"),100,Set.of(type),lookup->true,lookup->new Template());installed=true;
+        DesktopClientApi.registerNativeMatcher(ResourceIds.of("salts_inventory_compat","alexsmobs/transmutation"),100,Set.of(type),lookup->true,lookup->new Template());
+        installed = true;
+        DesktopEnvironment.onRegistrationRollback(() -> installed = false);
     }
     static final class State {final transient ItemStack[] choices={ItemStack.EMPTY,ItemStack.EMPTY,ItemStack.EMPTY};}
     private static void restore(DesktopWindowContext<AbstractContainerMenu,State> c){

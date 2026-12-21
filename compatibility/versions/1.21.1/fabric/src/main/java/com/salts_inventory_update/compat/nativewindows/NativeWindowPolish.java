@@ -1,8 +1,8 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
-import java.util.HashSet;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -12,7 +12,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /** Optional 1.20.1 integrations reuse native artwork through the public template API. */
 public final class NativeWindowPolish {
-    private static final Set<ResourceLocation> REGISTERED = new HashSet<>();
+    private static final RegistrationSet<ResourceLocation> REGISTERED = new RegistrationSet<>();
 
     private NativeWindowPolish() { }
 

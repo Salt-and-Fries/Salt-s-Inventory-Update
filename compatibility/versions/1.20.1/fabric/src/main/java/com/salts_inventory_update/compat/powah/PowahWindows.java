@@ -1,5 +1,7 @@
 package com.salts_inventory_update.compat.powah;
 
+import com.salts_inventory_update.compat.ResourceIds;
+import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
@@ -39,9 +41,9 @@ public final class PowahWindows {
         }
         public int bodyWidth() { return this==CABLE?153:176; }
     }
-    private static final Set<Kind> BOUND=EnumSet.noneOf(Kind.class);
+    private static final RegistrationSet<Kind> BOUND = new RegistrationSet<>();
     private static final String[] PACKETS={"NextEnergyConfigPacket", "NextRedstoneModePacket", "SetChannelPacket", "SwitchGenModePacket"};
-    static final ResourceLocation ACTION=new ResourceLocation("powah", "packet");
+    static final ResourceLocation ACTION=ResourceIds.of("powah", "packet");
     private PowahWindows() { }
 
     public static void initializeCommon() { bind(); DesktopEnvironment.onServerStarting(server->bind()); }

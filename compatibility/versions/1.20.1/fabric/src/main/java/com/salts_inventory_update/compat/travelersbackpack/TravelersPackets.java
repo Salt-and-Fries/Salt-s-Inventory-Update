@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.travelersbackpack;
 
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.client.desktop.DesktopInputContext;
 import com.salts_inventory_update.api.server.desktop.*;
 import io.netty.buffer.Unpooled;
@@ -14,7 +15,7 @@ import net.minecraft.world.inventory.*;
 
 /** Preserve the mod's original decoded actions inside the owning native menu session. */
 public final class TravelersPackets {
-    static final ResourceLocation PRESENTATION=new ResourceLocation("salts_inventory_compat","travelers/presentation");
+    static final ResourceLocation PRESENTATION=ResourceIds.of("salts_inventory_compat","travelers/presentation");
     private static final Map<String,String> TYPES=Map.of("action_tag","ServerboundActionTagPacket","slots","ServerboundSlotPacket","filter_settings","ServerboundFilterSettingsPacket","filter_tags","ServerboundFilterTagsPacket");
     private static final ThreadLocal<DesktopInputContext<?,?>> INPUT=new ThreadLocal<>();
     private static Boolean supported;
@@ -41,7 +42,7 @@ public final class TravelersPackets {
         try{return (ResourceLocation)packet.getClass().getMethod("getPacketId").invoke(packet);}
         catch(NoSuchMethodException forge){
             return TYPES.entrySet().stream().filter(e->packet.getClass().getName().equals("com.tiviacz.travelersbackpack.network."+e.getValue()))
-                .map(e->new ResourceLocation("travelersbackpack",e.getKey())).findFirst().orElse(null);
+                .map(e->ResourceIds.of("travelersbackpack",e.getKey())).findFirst().orElse(null);
         }catch(ReflectiveOperationException failure){throw new IllegalStateException("Native backpack packet identity",failure);}
     }
     @SuppressWarnings({"unchecked","rawtypes"})
@@ -69,7 +70,7 @@ public final class TravelersPackets {
     }
     static void register(MenuType<AbstractContainerMenu> type){
         for(var entry:TYPES.entrySet()){
-            var channel=new ResourceLocation("travelersbackpack",entry.getKey());
+            var channel=ResourceIds.of("travelersbackpack",entry.getKey());
             DesktopServerPayloadHandler<AbstractContainerMenu> handler=c->{
                 Object packet;Method action;boolean cursor=false;var b=new FriendlyByteBuf(Unpooled.wrappedBuffer(c.data()));
                 try{

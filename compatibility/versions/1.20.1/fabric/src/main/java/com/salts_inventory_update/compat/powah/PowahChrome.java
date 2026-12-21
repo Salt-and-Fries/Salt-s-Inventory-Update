@@ -1,6 +1,7 @@
 package com.salts_inventory_update.compat.powah;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.client.desktop.*;
 import java.io.IOException;
 import java.util.*;
@@ -11,12 +12,12 @@ import net.minecraft.resources.ResourceLocation;
 /** SIU's exact frame silhouette with the approved native gray/teal palette. */
 final class PowahChrome implements AutoCloseable {
     private static final Set<PowahChrome> LIVE=Collections.newSetFromMap(new WeakHashMap<>());
-    private static final ResourceLocation CONTROLS=new ResourceLocation("salts_inventory_update","textures/gui/window_controls.png");
+    private static final ResourceLocation CONTROLS=ResourceIds.of("salts_inventory_update","textures/gui/window_controls.png");
     private ResourceLocation frame;
     PowahChrome(){LIVE.add(this);}
     static void reload(){for(var chrome:List.copyOf(LIVE))chrome.release();}
     private NativeImage image(String namespace,String path)throws IOException {
-        try(var stream=Minecraft.getInstance().getResourceManager().getResource(new ResourceLocation(namespace,path)).orElseThrow().open()){return NativeImage.read(stream);}
+        try(var stream=Minecraft.getInstance().getResourceManager().getResource(ResourceIds.of(namespace,path)).orElseThrow().open()){return NativeImage.read(stream);}
     }
     private void ensure(boolean ender) {
         if(frame!=null)return;

@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.create;
 
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.client.desktop.*;
 import java.util.List;
 import net.minecraft.network.chat.Component;
@@ -36,7 +37,7 @@ enum CreateNativeFrame {
         this("create",asset,u,v,width,TITLE_HEIGHT,color,4,false);
     }
     CreateNativeFrame(String namespace,String asset,int u,int v,int width,int height,int color,int textY,boolean shadow){
-        texture=new ResourceLocation(namespace,"textures/gui/"+asset+".png");
+        texture=ResourceIds.of(namespace,"textures/gui/"+asset+".png");
         this.u=u;this.v=v;this.width=width;this.height=height;this.color=color;this.textY=textY;this.shadow=shadow;
     }
     static CreateNativeFrame of(CreateWindows.Kind kind){return switch(kind){

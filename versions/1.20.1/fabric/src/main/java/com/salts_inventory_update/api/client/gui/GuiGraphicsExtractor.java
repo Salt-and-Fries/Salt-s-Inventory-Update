@@ -24,6 +24,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
+import com.salts_inventory_update.internal.ResourceIds;
 import com.salts_inventory_update.mixin.client.GuiGraphicsAccessor;
 import net.minecraft.client.model.BookModel;
 import net.minecraft.client.renderer.GameRenderer;
@@ -396,7 +397,7 @@ public final class GuiGraphicsExtractor {
             return;
         }
 
-        ResourceLocation guiSpriteTexture = new ResourceLocation(
+        ResourceLocation guiSpriteTexture = ResourceIds.of(
             id.getNamespace(),
             "textures/gui/sprites/" + id.getPath() + ".png"
         );
@@ -457,16 +458,16 @@ public final class GuiGraphicsExtractor {
     private static Map<ResourceLocation, LegacySprite> createLegacySprites() {
         Map<ResourceLocation, LegacySprite> sprites = new HashMap<>();
 
-        ResourceLocation widgets = new ResourceLocation("minecraft", "textures/gui/widgets.png");
-        ResourceLocation inventory = new ResourceLocation("minecraft", "textures/gui/container/inventory.png");
-        ResourceLocation stonecutter = new ResourceLocation("minecraft", "textures/gui/container/stonecutter.png");
-        ResourceLocation cartography = new ResourceLocation("minecraft", "textures/gui/container/cartography_table.png");
-        ResourceLocation anvil = new ResourceLocation("minecraft", "textures/gui/container/anvil.png");
-        ResourceLocation enchanting = new ResourceLocation("minecraft", "textures/gui/container/enchanting_table.png");
-        ResourceLocation beacon = new ResourceLocation("minecraft", "textures/gui/container/beacon.png");
-        ResourceLocation brewing = new ResourceLocation("minecraft", "textures/gui/container/brewing_stand.png");
-        ResourceLocation creativeTabs = new ResourceLocation("minecraft", "textures/gui/container/creative_inventory/tabs.png");
-        ResourceLocation merchant = new ResourceLocation("minecraft", "textures/gui/container/villager2.png");
+        ResourceLocation widgets = ResourceIds.of("minecraft", "textures/gui/widgets.png");
+        ResourceLocation inventory = ResourceIds.of("minecraft", "textures/gui/container/inventory.png");
+        ResourceLocation stonecutter = ResourceIds.of("minecraft", "textures/gui/container/stonecutter.png");
+        ResourceLocation cartography = ResourceIds.of("minecraft", "textures/gui/container/cartography_table.png");
+        ResourceLocation anvil = ResourceIds.of("minecraft", "textures/gui/container/anvil.png");
+        ResourceLocation enchanting = ResourceIds.of("minecraft", "textures/gui/container/enchanting_table.png");
+        ResourceLocation beacon = ResourceIds.of("minecraft", "textures/gui/container/beacon.png");
+        ResourceLocation brewing = ResourceIds.of("minecraft", "textures/gui/container/brewing_stand.png");
+        ResourceLocation creativeTabs = ResourceIds.of("minecraft", "textures/gui/container/creative_inventory/tabs.png");
+        ResourceLocation merchant = ResourceIds.of("minecraft", "textures/gui/container/villager2.png");
 
         add(sprites, "widget/button", widgets, 0, 66, 200, 20);
         add(sprites, "widget/button_highlighted", widgets, 0, 86, 200, 20);
@@ -532,10 +533,10 @@ public final class GuiGraphicsExtractor {
     }
 
     private static void add(Map<ResourceLocation, LegacySprite> sprites, String id, ResourceLocation texture, int u, int v, int width, int height) {
-        sprites.put(new ResourceLocation("minecraft", id), new LegacySprite(texture, u, v, width, height, 256, 256));
+        sprites.put(ResourceIds.of("minecraft", id), new LegacySprite(texture, u, v, width, height, 256, 256));
     }
     private static void add(Map<ResourceLocation, LegacySprite> sprites,String id,ResourceLocation texture,int u,int v,int width,int height,int textureWidth,int textureHeight) {
-        sprites.put(new ResourceLocation("minecraft",id),new LegacySprite(texture,u,v,width,height,textureWidth,textureHeight));
+        sprites.put(ResourceIds.of("minecraft",id),new LegacySprite(texture,u,v,width,height,textureWidth,textureHeight));
     }
 
     private record LegacySprite(ResourceLocation texture, int u, int v, int width, int height, int textureWidth, int textureHeight) {

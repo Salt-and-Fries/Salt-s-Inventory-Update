@@ -1,13 +1,13 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.salts_inventory_update.compat.GameRegistries;
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.*;
 import java.util.*;
 import net.minecraft.core.Registry;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.*;
 import net.minecraft.world.entity.Entity;
@@ -29,7 +29,7 @@ public final class SpawnInventoryBridge {
     public static void initializeCommon() {
         if(!DesktopEnvironment.isModLoaded("spawn")||type!=null||registration!=null)return;
         java.util.function.Supplier<MenuType<AbstractContainerMenu>> factory=()->new MenuType<>((id,inventory)->{throw new IllegalStateException("Hamster opening data required");},FeatureFlags.DEFAULT_FLAGS);
-        if(DesktopEnvironment.isModLoaded("fabricloader"))type=Registry.register(BuiltInRegistries.MENU,new ResourceLocation("salts_inventory_compat","hamster"),factory.get());
+        if(DesktopEnvironment.isModLoaded("fabricloader"))type=Registry.register(GameRegistries.MENU,ResourceIds.of("salts_inventory_compat","hamster"),factory.get());
         else if(DesktopEnvironment.isModLoaded("forge"))try{
             registration=(java.util.function.Supplier<MenuType<AbstractContainerMenu>>)Class.forName("com.salts_inventory_update.compat.forge.ReviewedEntityMenuRegistration")
                 .getMethod("register",String.class,java.util.function.Supplier.class).invoke(null,"hamster",factory);

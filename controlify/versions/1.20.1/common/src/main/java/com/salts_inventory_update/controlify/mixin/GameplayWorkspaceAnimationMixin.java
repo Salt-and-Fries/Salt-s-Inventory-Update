@@ -1,6 +1,6 @@
 package com.salts_inventory_update.controlify.mixin;
 
-import com.salts_inventory_update.controlify.SaltsControlifyClient;
+import com.salts_inventory_update.controlify.WorkspacePlatform;
 import com.salts_inventory_update.controlify.RadialInventoryScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
@@ -23,6 +23,6 @@ public abstract class GameplayWorkspaceAnimationMixin {
     }
     @Inject(method = "render", at = @At("TAIL"))
     private void saltsControlify$renderTuckedTransition(GuiGraphics graphics, float partialTick, CallbackInfo ci) {
-        SaltsControlifyClient.renderGameplayTransition(com.salts_inventory_update.api.client.gui.GuiGraphicsExtractor.wrap(graphics), partialTick);
+        WorkspacePlatform.renderGameplayTransition(com.salts_inventory_update.api.client.gui.GuiGraphicsExtractor.wrap(graphics), partialTick);
     }
 }

@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.powah;
 
+import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
@@ -39,7 +40,7 @@ public final class PowahWindows {
         }
         public int bodyWidth() { return this==CABLE?153:176; }
     }
-    private static final Set<Kind> BOUND=EnumSet.noneOf(Kind.class);
+    private static final RegistrationSet<Kind> BOUND = new RegistrationSet<>();
     static final ResourceLocation ACTION=ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", "powah/native_action");
     private PowahWindows() { }
 

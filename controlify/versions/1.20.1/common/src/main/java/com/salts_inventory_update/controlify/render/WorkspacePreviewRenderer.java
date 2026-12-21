@@ -1,6 +1,7 @@
 package com.salts_inventory_update.controlify.render;
 
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import com.salts_inventory_update.controlify.WorkspacePlatform;
 import com.salts_inventory_update.controlify.model.WindowPlacement;
 import com.salts_inventory_update.controlify.model.WindowSize;
 import com.salts_inventory_update.controlify.model.WorkspacePreviewGeometry;
@@ -12,8 +13,7 @@ import net.minecraft.world.item.ItemStack;
 
 /** Inactive surfaces use native item models; the tuck option uses an editable two-frame PNG. */
 public final class WorkspacePreviewRenderer {
-    public static final ResourceLocation TUCK_TEXTURE = new ResourceLocation(
-            "salts_inventory_controlify", "textures/gui/workspace/tuck_away.png");
+    public static final ResourceLocation TUCK_TEXTURE = WorkspacePlatform.id("textures/gui/workspace/tuck_away.png");
     private WorkspacePreviewRenderer() { }
 
     public static void renderWindowIcon(UUID windowId, ItemStack item, WindowPlacement placement,

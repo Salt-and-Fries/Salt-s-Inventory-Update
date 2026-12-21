@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.ironchests;
 
+import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.client.desktop.widget.DesktopWidgets;
 import com.salts_inventory_update.api.client.input.MouseButtonEvent;
@@ -11,26 +12,24 @@ import net.minecraft.world.inventory.MenuType;
 
 /** A storage view using only Salt's supported window, slot, input and theme APIs. */
 public final class IronChestsClientIntegration {
-    private static boolean initialized;
-    private static final java.util.Set<MenuType<?>> registered = new java.util.HashSet<>();
+    private static volatile boolean initialized;
+    private static final RegistrationSet<MenuType<?>> REGISTERED = new RegistrationSet<>();
     private IronChestsClientIntegration() { }
 
     public static synchronized void initialize() {
         if (initialized || !DesktopEnvironment.isModLoaded("ironchests")) return;
         initialized = true;
+        DesktopEnvironment.onRegistrationRollback(() -> initialized = false);
         register();
         DesktopClientApi.onClientStarted(client -> register());
     }
 
     private static void register() {
-        var pending = new java.util.ArrayList<MenuType<?>>();
         DesktopEnvironment.registerIntegration("ironchests", () -> IronChestsIntegration.forEachMenu((type, shape) -> {
             IronChestsIntegration.registerStorage(type, shape);
-            if (registered.contains(type)) return;
+            if (!REGISTERED.add(type)) return;
             DesktopClientApi.registerWindow(type, new StorageWindow(shape));
-            pending.add(type);
         }));
-        registered.addAll(pending);
     }
 
     static final class State { int row; boolean dragging; }

@@ -7,7 +7,7 @@ class RadialStickDirectionTest {
     @Test void everyIndividualRecipeRemainsReachableWithIndependentAxisDeadzones() {
         int count = 1249;
         var selection = new ContextualWheelSelection();
-        int sectors = selection.groupCount(count);
+        int sectors = count;
         for (int sector = 0; sector < sectors; sector++) {
             double angle = sector * Math.PI * 2 / sectors;
             float x = (float) Math.sin(angle), y = (float) -Math.cos(angle);

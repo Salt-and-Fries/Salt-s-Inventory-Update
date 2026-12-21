@@ -1,5 +1,9 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.salts_inventory_update.compat.GameRegistries;
+import com.salts_inventory_update.compat.ResourceIds;
+import com.salts_inventory_update.compat.CompatibilityRegistrations;
+import com.salts_inventory_update.compat.RegistrationSet;
 import com.google.gson.Gson;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
@@ -7,7 +11,6 @@ import com.salts_inventory_update.api.server.desktop.*;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
@@ -15,7 +18,7 @@ import net.minecraft.world.inventory.MenuType;
 /** Reviewed live compositions. Original menus, renderers and server actions remain authoritative. */
 public final class ReviewedNativeWindows {
     private static final String CATALOG = "/salts_inventory_compat/native-windows/project-everything.json";
-    private static final Set<String> REGISTERED = new HashSet<>();
+    private static final RegistrationSet<String> REGISTERED = new RegistrationSet<>();
     private static final Set<String> NATIVE_ONLY = Set.of("exposure:album", "exposure:lectern_album",
         "waystones:waystone_selection", "waystones:sharestone_selection",
         "waystones:warp_scroll_selection", "waystones:warp_stone_selection",
@@ -25,15 +28,15 @@ public final class ReviewedNativeWindows {
     private ReviewedNativeWindows() { }
 
     public static void initializeCommon() {
-        EasyAnvilsActions.initialize();
-        ExposureRenameActions.initialize();
-        GalleryItemSources.initialize();
-        SpawnInventoryBridge.initializeCommon();
+        CompatibilityRegistrations.register("easyanvils", EasyAnvilsActions::initialize);
+        CompatibilityRegistrations.register("exposure", ExposureRenameActions::initialize);
+        CompatibilityRegistrations.register("gallery", GalleryItemSources::initialize);
+        CompatibilityRegistrations.register("spawn", SpawnInventoryBridge::initializeCommon);
         ReviewedEntityInventories.initializeCommon();
-        SupplementariesTrading.initializeCommon();
-        MowzieInventories.initializeCommon();
-        MowzieTradeActions.initialize();
-        SmallShipsActions.initialize();
+        CompatibilityRegistrations.register("supplementaries", SupplementariesTrading::initializeCommon);
+        CompatibilityRegistrations.register("mowziesmobs", MowzieInventories::initializeCommon);
+        CompatibilityRegistrations.register("mowziesmobs", MowzieTradeActions::initialize);
+        CompatibilityRegistrations.register("smallships", SmallShipsActions::initialize);
         DesktopEnvironment.onServerStarting(server -> {
             var nativeTypes = new HashSet<>(NATIVE_ONLY);
             // Polymer's MicroUi presents category/action icons in chest cells;
@@ -45,7 +48,7 @@ public final class ReviewedNativeWindows {
                 if (type != null && DesktopServerApi.findWindowHandler(type) == null)
                     DesktopServerApi.registerWindow(type, new DesktopServerWindowHandler<AbstractContainerMenu,Void>() {
                         @Override public boolean supports(net.minecraft.server.level.ServerPlayer player, AbstractContainerMenu menu) {
-                            var key = BuiltInRegistries.MENU.getKey(menu.getType());
+                            var key = GameRegistries.MENU.getKey(menu.getType());
                             return key != null && !NATIVE_ONLY.contains(key.toString())
                                 && !menu.getClass().getName().equals("eu.pb4.polymer.core.impl.ui.MicroUi$InternalScreenHandler");
                         }
@@ -54,25 +57,37 @@ public final class ReviewedNativeWindows {
         });
     }
     public static void initializeClient() {
-        EasyAnvilsActions.install();
-        ExposureRenameActions.install();
-        DesktopClientApi.onClientStarted(client->{EasyAnvilsActions.install();ExposureRenameActions.install();});
-        SpawnInventoryBridge.initializeClient();
+        CompatibilityRegistrations.register("easyanvils", () -> {
+            EasyAnvilsActions.install();
+            DesktopClientApi.onClientStarted(client -> EasyAnvilsActions.install());
+        });
+        CompatibilityRegistrations.register("exposure", () -> {
+            ExposureRenameActions.install();
+            DesktopClientApi.onClientStarted(client -> ExposureRenameActions.install());
+        });
+        CompatibilityRegistrations.register("spawn", SpawnInventoryBridge::initializeClient);
         ReviewedEntityInventories.initializeClient();
-        SupplementariesTrading.initializeClient();
-        MowzieInventories.initializeClient();
+        CompatibilityRegistrations.register("supplementaries", SupplementariesTrading::initializeClient);
+        CompatibilityRegistrations.register("mowziesmobs", MowzieInventories::initializeClient);
         // Safe uses the vanilla chest screen with a custom menu type. Match
         // the exact menu, not Minecraft's mapping-dependent screen class name.
-        NativeWindowPolish.install("supplementaries","supplementaries:safe",NativeWindowPolish::slots);
+        CompatibilityRegistrations.register("supplementaries", () ->
+            NativeWindowPolish.install("supplementaries","supplementaries:safe",NativeWindowPolish::slots));
         // Visual Workbench owns a separate menu type even though its screen is
         // vanilla crafting. Give it an explicit composition rather than bars.
-        NativeWindowPolish.install("visualworkbench","visualworkbench:crafting",NativeBatchLayouts::visualWorkbench);
-        NativeWindowPolish.install("sophisticatedstorage","sophisticatedstorage:decoration_table",NativeMachineLayouts::decorationTable);
-        NativeWindowPolish.install("niftycarts","niftycarts:seed_drill",NativeWindowPolish::slots);
-        for(String menu:List.of("chest_four_rows","chest_eight_rows","chest_quad"))
-            NativeWindowPolish.install("niftycarts","niftycarts:"+menu,NativeWindowPolish::slots);
-        NativeWindowPolish.install("waystones","waystones:waystone_modifiers",NativeWindowPolish::waystoneModifiers);
-        install();
+        CompatibilityRegistrations.register("visualworkbench", () ->
+            NativeWindowPolish.install("visualworkbench","visualworkbench:crafting",NativeBatchLayouts::visualWorkbench));
+        CompatibilityRegistrations.register("sophisticatedstorage", () ->
+            NativeWindowPolish.install("sophisticatedstorage","sophisticatedstorage:decoration_table",NativeMachineLayouts::decorationTable));
+        CompatibilityRegistrations.register("niftycarts", () ->
+            NativeWindowPolish.install("niftycarts","niftycarts:seed_drill",NativeWindowPolish::slots));
+        CompatibilityRegistrations.register("niftycarts", () -> {
+            for (String menu : List.of("chest_four_rows", "chest_eight_rows", "chest_quad"))
+                NativeWindowPolish.install("niftycarts","niftycarts:"+menu,NativeWindowPolish::slots);
+        });
+        CompatibilityRegistrations.register("waystones", () ->
+            NativeWindowPolish.install("waystones","waystones:waystone_modifiers",NativeWindowPolish::waystoneModifiers));
+        CompatibilityRegistrations.register("salts_inventory_compat:catalog", ReviewedNativeWindows::install);
         DesktopClientApi.onClientStarted(client -> install());
     }
     private static synchronized Profile[] catalog() {
@@ -86,21 +101,23 @@ public final class ReviewedNativeWindows {
     }
     private static synchronized void install() {
         var selected = Arrays.stream(catalog()).filter(p -> Arrays.stream(p.mods).anyMatch(DesktopEnvironment::isModLoaded)).toList();
-        for (MenuType<?> type : BuiltInRegistries.MENU) {
-            var id = BuiltInRegistries.MENU.getKey(type);
+        boolean moonlight = DesktopEnvironment.isModLoaded("moonlight");
+        for (MenuType<?> type : GameRegistries.MENU) {
+            var id = GameRegistries.MENU.getKey(type);
             // Includes native vanilla-shaped inventories such as the Safe, which
             // need opening bytes but deliberately keep SIU's existing layout.
             if(id!=null&&!NATIVE_ONLY.contains(id.toString())&&!id.toString().equals("supplementaries:red_merchant")
-                &&DesktopEnvironment.isModLoaded("moonlight"))MoonlightMenuFactories.register(type);
+                && moonlight) CompatibilityRegistrations.register("moonlight", () -> MoonlightMenuFactories.register(type));
             if (id == null || REGISTERED.contains(id.toString()) || NATIVE_ONLY.contains(id.toString()) || id.toString().equals("supplementaries:red_merchant")) continue;
             var matching = selected.stream().filter(p -> accepts(p,id)).toList();
             if (matching.isEmpty()) continue;
             // Existing direct definitions (including AE2's authenticated native host) win.
-            DesktopEnvironment.registerIntegration(matching.get(0).mods[0], () -> {
-                DesktopClientApi.registerNativeMatcher(new ResourceLocation("salts_inventory_compat", "reviewed/"+id.getNamespace()+"/"+id.getPath()),
+            String owner = Arrays.stream(matching.get(0).mods).filter(DesktopEnvironment::isModLoaded).findFirst().orElseThrow();
+            CompatibilityRegistrations.register(owner, () -> {
+                DesktopClientApi.registerNativeMatcher(ResourceIds.of("salts_inventory_compat", "reviewed/"+id.getNamespace()+"/"+id.getPath()),
                     -100, Set.of(type), lookup -> true, lookup -> new Template(matching));
+                REGISTERED.add(id.toString());
             });
-            REGISTERED.add(id.toString());
         }
     }
 

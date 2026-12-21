@@ -1,6 +1,7 @@
 package com.salts_inventory_update.compat.ae2.nativeview;
 
 import appeng.menu.AEBaseMenu;
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.server.desktop.*;
 import com.salts_inventory_update.compat.ae2.menu.MenuPacketScope;
 import io.netty.buffer.Unpooled;
@@ -14,8 +15,8 @@ import net.minecraft.world.inventory.MenuType;
 
 /** Original addon codecs and handlers, addressed to one authenticated desktop lifetime. */
 public final class ExtendedAePackets {
-    public static final ResourceLocation ACTION=new ResourceLocation("salts_inventory_compat","extended_ae/action");
-    public static final ResourceLocation SYNC=new ResourceLocation("salts_inventory_compat","extended_ae/sync");
+    public static final ResourceLocation ACTION=ResourceIds.of("salts_inventory_compat","extended_ae/action");
+    public static final ResourceLocation SYNC=ResourceIds.of("salts_inventory_compat","extended_ae/sync");
     private record Route(ServerPlayer player,int session) { }
     private static final Map<AEBaseMenu,Route> ROUTES=Collections.synchronizedMap(new WeakHashMap<>());
     private static final ThreadLocal<AEBaseMenu> SENDER=new ThreadLocal<>();

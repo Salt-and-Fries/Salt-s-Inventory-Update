@@ -1,8 +1,8 @@
 package com.salts_inventory_update.compat.nativewindows.mixin;
 
+import com.salts_inventory_update.compat.GameRegistries;
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.server.desktop.DesktopSessions;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -25,7 +25,7 @@ public abstract class CreateStockRequestFactoryMixin {
     private static void salts$matchingRequestMenu(int id,Inventory inventory,@Coerce Object holder,CallbackInfoReturnable<AbstractContainerMenu> cir) {
         if(!(inventory.player instanceof ServerPlayer player)||!DesktopSessions.shouldCapture(player))return;
         try {
-            var type=BuiltInRegistries.MENU.get(new ResourceLocation("create","stock_keeper_request"));
+            var type=GameRegistries.MENU.get(ResourceIds.of("create","stock_keeper_request"));
             var menu=(AbstractContainerMenu)Class.forName("com.simibubi.create.content.logistics.stockTicker.StockKeeperRequestMenu")
                 .getConstructor(MenuType.class,int.class,Inventory.class,holder.getClass()).newInstance(type,id,inventory,holder);
             cir.setReturnValue(menu);

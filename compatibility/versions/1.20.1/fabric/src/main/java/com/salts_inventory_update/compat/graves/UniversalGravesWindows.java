@@ -1,11 +1,13 @@
 package com.salts_inventory_update.compat.graves;
 
+import com.salts_inventory_update.compat.GameRegistries;
+import com.salts_inventory_update.compat.ResourceIds;
+import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.server.desktop.*;
 import java.util.*;
 import net.minecraft.core.Registry;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -19,9 +21,9 @@ import static com.salts_inventory_update.compat.graves.GravesAccess.*;
 /** Explicit storage adapter; selection-only grave lists keep their native screen. */
 public final class UniversalGravesWindows {
     public static MenuType<ChestMenu> STORAGE,LIST;
-    static final ResourceLocation ACTION=new ResourceLocation("salts_inventory_compat","graves/action"),STATE=new ResourceLocation("salts_inventory_compat","graves/state");
+    static final ResourceLocation ACTION=ResourceIds.of("salts_inventory_compat","graves/action"),STATE=ResourceIds.of("salts_inventory_compat","graves/state");
     private static final Map<Object,Open> OPEN=new IdentityHashMap<>();
-    private static boolean installed;
+    private static volatile boolean installed;
     private static final class Open {AbstractContainerMenu menu;boolean closed;long real=-1,take=-1;}
     private UniversalGravesWindows() { }
     public static boolean storage(Object gui){return gui!=null&&gui.getClass().getName().equals("eu.pb4.graves.ui.GraveGui");}
@@ -33,8 +35,8 @@ public final class UniversalGravesWindows {
     public static MenuType<?> typeForMenu(AbstractContainerMenu m){return typeFor(gui(m));}
     public static synchronized void initializeCommon(){
         if(STORAGE!=null)return;
-        STORAGE=Registry.register(BuiltInRegistries.MENU,new ResourceLocation("salts_inventory_compat","universal_grave"),new MenuType<>((id,inv)->new GraveClientMenu(id,inv,0,0),FeatureFlags.DEFAULT_FLAGS));
-        LIST=Registry.register(BuiltInRegistries.MENU,new ResourceLocation("salts_inventory_compat","universal_grave_list"),new MenuType<>((id,inv)->new ChestMenu(LIST,id,inv,new SimpleContainer(45),5),FeatureFlags.DEFAULT_FLAGS));
+        STORAGE=Registry.register(GameRegistries.MENU,ResourceIds.of("salts_inventory_compat","universal_grave"),new MenuType<>((id,inv)->new GraveClientMenu(id,inv,0,0),FeatureFlags.DEFAULT_FLAGS));
+        LIST=Registry.register(GameRegistries.MENU,ResourceIds.of("salts_inventory_compat","universal_grave_list"),new MenuType<>((id,inv)->new ChestMenu(LIST,id,inv,new SimpleContainer(45),5),FeatureFlags.DEFAULT_FLAGS));
         var type=type();
         DesktopMenuBindings.register(type,new DesktopMenuBindings.SlotAccess(){
             @Override public int size(AbstractContainerMenu m){return m.slots.size();}
@@ -107,7 +109,9 @@ public final class UniversalGravesWindows {
     }
     static Component title(Component title){String s=title.getString();return Component.literal(s.startsWith("-1.")?s.substring(3):s);}
     public static void initializeClient(){
-        if(installed)return;installed=true;
+        if(installed)return;
+        installed = true;
+        DesktopEnvironment.onRegistrationRollback(() -> installed = false);
         DesktopMenuFactories.register(STORAGE,(mc,p,id,data)->{if(data.length!=16)throw new IllegalArgumentException("Invalid grave slot roles");var b=new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.wrappedBuffer(data));try{return new GraveClientMenu(id,p.getInventory(),b.readLong(),b.readLong());}finally{b.release();}});
         GravesNativeListScreen.register(LIST);
         DesktopClientApi.registerWindow(STORAGE,new GraveWindow());

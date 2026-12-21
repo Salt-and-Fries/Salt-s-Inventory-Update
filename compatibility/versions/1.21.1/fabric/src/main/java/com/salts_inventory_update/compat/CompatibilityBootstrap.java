@@ -1,7 +1,7 @@
 package com.salts_inventory_update.compat;
 
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
-import java.lang.reflect.InvocationTargetException;
+import com.salts_inventory_update.compat.nativewindows.ReviewedNativeWindows;
 
 /** Resolves optional implementations only after the owning mod is present. */
 public final class CompatibilityBootstrap {
@@ -27,7 +27,7 @@ public final class CompatibilityBootstrap {
         initialize("tradingpost", "com.salts_inventory_update.compat.tradingpost.TradingPostWindows", "initializeCommon");
         initialize("the_bumblezone", "com.salts_inventory_update.compat.bumblezone.BumblezoneWindows", "initializeCommon");
         initialize("create", "com.salts_inventory_update.compat.create.CreateWindows", "initializeCommon");
-        com.salts_inventory_update.compat.nativewindows.ReviewedNativeWindows.initializeCommon();
+        CompatibilityRegistrations.register("salts_inventory_compat", () -> ReviewedNativeWindows.initializeCommon());
         if (DesktopEnvironment.isModLoaded("fabricloader")) initialize("extendeddrawersaddon", "com.salts_inventory_update.compat.extendeddrawersaddon.ExtendedDrawersAddonIntegration", "initializeCommon");
         if (DesktopEnvironment.isModLoaded("fabricloader")) initialize("tiered", "com.salts_inventory_update.compat.tieredz.TieredZIntegration", "initializeCommon");
         if (DesktopEnvironment.isModLoaded("fabricloader")) initialize("smitherz", "com.salts_inventory_update.compat.smitherz.SmitherZIntegration", "initializeCommon");
@@ -64,7 +64,7 @@ public final class CompatibilityBootstrap {
         initialize("tradingpost", "com.salts_inventory_update.compat.tradingpost.TradingPostWindows", "initializeClient");
         initialize("the_bumblezone", "com.salts_inventory_update.compat.bumblezone.BumblezoneWindows", "initializeClient");
         initialize("create", "com.salts_inventory_update.compat.create.CreateWindows", "initializeClient");
-        com.salts_inventory_update.compat.nativewindows.ReviewedNativeWindows.initializeClient();
+        CompatibilityRegistrations.register("salts_inventory_compat", () -> ReviewedNativeWindows.initializeClient());
         initialize("graveyard", "com.salts_inventory_update.compat.graveyard.GraveyardNativeUi", "initialize");
         if (DesktopEnvironment.isModLoaded("fabricloader")) initialize("betterend", "com.salts_inventory_update.compat.betterend.BetterEndNativeUi", "initialize");
         initialize("runes", "com.salts_inventory_update.compat.runes.RunesNativeUi", "initialize");
@@ -106,20 +106,6 @@ public final class CompatibilityBootstrap {
         initialize("emi", "com.salts_inventory_update.compat.emi.EmiRecipeBrowserBootstrap", "initialize");
     }
     public static void initialize(String modId, String implementation, String method) {
-        initialize(modId, implementation, method, DesktopEnvironment::isModLoaded);
-    }
-    static void initialize(String modId, String implementation, String method, java.util.function.Predicate<String> loadedMods) {
-        if (!loadedMods.test(modId)) return;
-        try {
-            DesktopEnvironment.registerIntegration(modId, () -> {
-                try { Class.forName(implementation).getMethod(method).invoke(null); }
-                catch (ReflectiveOperationException failure) {
-                    Throwable cause = failure instanceof InvocationTargetException invocation ? invocation.getCause() : failure;
-                    throw new IllegalStateException("Integration initialization failed: " + implementation, cause);
-                }
-            });
-        } catch (RuntimeException | LinkageError failure) {
-            CompatibilityLog.LOGGER.error("Unable to initialize optional integration {}", modId, failure);
-        }
+        CompatibilityRegistrations.initialize(modId, implementation, method, DesktopEnvironment::isModLoaded);
     }
 }

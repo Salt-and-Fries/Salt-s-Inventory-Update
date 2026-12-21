@@ -4,6 +4,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.util.*;
 import java.util.function.Supplier;
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.client.input.*;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
@@ -23,8 +24,8 @@ import net.minecraft.world.item.ItemStack;
 public final class LibzCharacterTabs implements DesktopBuiltinAttachment {
     private static final List<LibzCharacterTabs> OWNERS = new ArrayList<>();
     private static LibzCharacterTabs invoking;
-    private static boolean initialized;
-    private static final ResourceLocation NUTRITION = new ResourceLocation("nutritionz", "textures/gui/icons.png");
+    private static volatile boolean initialized;
+    private static final ResourceLocation NUTRITION = ResourceIds.of("nutritionz", "textures/gui/icons.png");
     private DesktopWindowContext<AbstractContainerMenu, Void> context;
     private Screen page;
     private Object wantedTab;
@@ -37,7 +38,8 @@ public final class LibzCharacterTabs implements DesktopBuiltinAttachment {
     public static void initializeClient() {
         if (initialized) return;
         initialized = true;
-        DesktopClientApi.registerBuiltinAttachment(new ResourceLocation("salts_inventory_compat", "libz/character_tabs"),
+        DesktopEnvironment.onRegistrationRollback(() -> initialized = false);
+        DesktopClientApi.registerBuiltinAttachment(ResourceIds.of("salts_inventory_compat", "libz/character_tabs"),
             DesktopWorkspaceWindow.Kind.CHARACTER, LibzCharacterTabs::new);
         DesktopScreenInterceptors.registerNativeNavigation("salts_inventory_compat:inventory_pages", (root, incoming) -> {
             if (!(root instanceof InventoryScreen)) return false;

@@ -2,33 +2,40 @@ package com.salts_inventory_update.controlify.config;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Objects;
 import java.util.Properties;
 
 /** Configuration belonging exclusively to the standalone controller companion. */
 public final class ControlifyConfig {
     private final Path path;
+    private final Properties properties = new Properties();
     private boolean animationsEnabled = true;
     private boolean toggleWindowWheel;
     private boolean toggleRecipeWheel;
 
     private ControlifyConfig(Path path) {
-        this.path = path;
+        this.path = Objects.requireNonNull(path);
+    }
+
+    public static ControlifyConfig defaults(Path path) {
+        return new ControlifyConfig(path);
     }
 
     public static ControlifyConfig load(Path path) throws IOException {
         ControlifyConfig config = new ControlifyConfig(path);
         if (Files.isRegularFile(path)) {
-            Properties properties = new Properties();
+            Properties properties = config.properties;
             try (InputStream input = Files.newInputStream(path)) {
                 properties.load(input);
+            } catch (IllegalArgumentException malformed) {
+                throw new IOException("Invalid controller preferences", malformed);
             }
             // Only an explicit false disables animations; missing/invalid values keep the default.
             config.animationsEnabled = !"false".equalsIgnoreCase(properties.getProperty("animations", "true").trim());
-            config.toggleWindowWheel = Boolean.parseBoolean(properties.getProperty("toggleWindowWheel", "false"));
-            config.toggleRecipeWheel = Boolean.parseBoolean(properties.getProperty("toggleRecipeWheel", "false"));
+            config.toggleWindowWheel = Boolean.parseBoolean(properties.getProperty("toggleWindowWheel", "false").trim());
+            config.toggleRecipeWheel = Boolean.parseBoolean(properties.getProperty("toggleRecipeWheel", "false").trim());
         } else {
             config.save();
         }
@@ -45,17 +52,10 @@ public final class ControlifyConfig {
     }
 
     public void save() throws IOException {
-        Path parent = path.toAbsolutePath().getParent();
-        if (parent != null) {
-            Files.createDirectories(parent);
-        }
-        Properties properties = new Properties();
         properties.setProperty("animations", Boolean.toString(animationsEnabled));
         properties.setProperty("toggleWindowWheel", Boolean.toString(toggleWindowWheel));
         properties.setProperty("toggleRecipeWheel", Boolean.toString(toggleRecipeWheel));
-        try (OutputStream output = Files.newOutputStream(path)) {
-            properties.store(output, "Salt's Inventory Update - Controlify companion");
-        }
+        ControllerProperties.save(path, properties, "Salt's Inventory Update - Controlify companion");
     }
 
     public boolean toggleWindowWheel() { return toggleWindowWheel; }

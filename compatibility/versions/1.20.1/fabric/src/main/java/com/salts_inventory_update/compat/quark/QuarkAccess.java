@@ -1,9 +1,12 @@
 package com.salts_inventory_update.compat.quark;
 
 import java.lang.reflect.*;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /** Reflection is restricted to Quark's optional classes, never SIU internals. */
@@ -33,6 +36,13 @@ public final class QuarkAccess {
     static Object backpackInventory(ItemStack bag) {
         try { return type("base.util.InventoryIIH").getConstructor(ItemStack.class).newInstance(bag); }
         catch(ReflectiveOperationException e) { throw new IllegalStateException(e); }
+    }
+    static TagKey<Item> backpackBlockedTag() {
+        Object value = field(type("addons.oddities.module.BackpackModule"), "backpackBlockedTag");
+        if (value instanceof TagKey<?> tag) {
+            return tag.cast(Registries.ITEM).orElseThrow(() -> new IllegalStateException("Quark backpack tag must target items"));
+        }
+        throw new IllegalStateException("Expected Quark backpackBlockedTag to be a tag key");
     }
     static Slot backpackSlot(Object inventory,int index) {
         try {

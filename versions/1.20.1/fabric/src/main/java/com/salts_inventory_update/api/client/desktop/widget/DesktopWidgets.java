@@ -4,6 +4,8 @@ import java.util.List;
 
 import org.lwjgl.glfw.GLFW;
 
+import com.salts_inventory_update.internal.ResourceIds;
+import com.salts_inventory_update.api.client.desktop.DesktopThemeAssets;
 import com.salts_inventory_update.api.client.input.CharacterEvent;
 import com.salts_inventory_update.api.client.input.KeyEvent;
 import com.salts_inventory_update.api.client.input.MouseButtonEvent;
@@ -21,10 +23,10 @@ public final class DesktopWidgets {
     public static final int SCROLLBAR_BACKGROUND_WIDTH = 14;
     public static final int SCROLLBAR_THUMB_WIDTH = 12;
     public static final int SCROLLBAR_THUMB_HEIGHT = 15;
-    public static final ResourceLocation SEARCH_BAR_TEXTURE = new ResourceLocation("salts_inventory_update", "textures/gui/search_bar.png");
-    public static final ResourceLocation SCROLLBAR_BACKGROUND_TEXTURE = new ResourceLocation("salts_inventory_update", "textures/gui/scroll_bar_behind.png");
-    public static final ResourceLocation SCROLLER_SPRITE = new ResourceLocation("container/creative_inventory/scroller");
-    public static final ResourceLocation SCROLLER_DISABLED_SPRITE = new ResourceLocation("container/creative_inventory/scroller_disabled");
+    public static final ResourceLocation SEARCH_BAR_TEXTURE = DesktopThemeAssets.SEARCH_BAR;
+    public static final ResourceLocation SCROLLBAR_BACKGROUND_TEXTURE = DesktopThemeAssets.SCROLLBAR_BACKGROUND;
+    public static final ResourceLocation SCROLLER_SPRITE = ResourceIds.parse("container/creative_inventory/scroller");
+    public static final ResourceLocation SCROLLER_DISABLED_SPRITE = ResourceIds.parse("container/creative_inventory/scroller_disabled");
 
     private static final int SEARCH_TEXTURE_WIDTH = 3;
     private static final int SEARCH_TEXTURE_HEIGHT = 12;
@@ -236,7 +238,7 @@ public final class DesktopWidgets {
         int rowHeight = 18;
         int padding = 6;
         int height = padding * 2 + labels.size() * rowHeight;
-        context.windowNineSlice(new ResourceLocation("salts_inventory_update", "textures/gui/window.png"), x, y, width, height);
+        context.windowNineSlice(DesktopThemeAssets.WINDOW, x, y, width, height);
         for (int i = 0; i < labels.size(); i++) {
             int rowY = y + padding + i * rowHeight;
             if (i == hoveredIndex) {

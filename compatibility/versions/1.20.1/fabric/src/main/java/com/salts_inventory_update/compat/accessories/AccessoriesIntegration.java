@@ -1,11 +1,12 @@
 package com.salts_inventory_update.compat.accessories;
 
 import java.util.*;
+import com.salts_inventory_update.compat.GameRegistries;
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.server.desktop.*;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import net.minecraft.core.Registry;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -18,7 +19,7 @@ import static com.salts_inventory_update.compat.accessories.AccessoriesAccess.*;
 public final class AccessoriesIntegration {
     public static MenuType<AccessoriesDesktopMenu> MENU;
     static final ResourceLocation VISIBILITY=id("accessories/visibility"),STATE=id("accessories/state");
-    public static ResourceLocation id(String path){return new ResourceLocation("salts_inventory_compat",path);}
+    public static ResourceLocation id(String path){return ResourceIds.of("salts_inventory_compat",path);}
     private AccessoriesIntegration() { }
     public static void initializeCommon(){
         if(!AccessoriesTransport.supported())return;AccessoriesTransport.initialize();
@@ -45,7 +46,7 @@ public final class AccessoriesIntegration {
             catch(ReflectiveOperationException failure){throw new IllegalStateException(failure);}c.broadcastChanges();
         });
         // Native entity menus have ownership/permission semantics outside this self-equipment panel.
-        @SuppressWarnings("unchecked") var nativeType=(MenuType<AbstractContainerMenu>)BuiltInRegistries.MENU.get(new ResourceLocation("accessories","accessories_menu"));
+        @SuppressWarnings("unchecked") var nativeType=(MenuType<AbstractContainerMenu>)GameRegistries.MENU.get(ResourceIds.of("accessories","accessories_menu"));
         if(nativeType!=null)DesktopServerApi.registerWindow(nativeType,new DesktopServerWindowHandler<AbstractContainerMenu,Void>(){@Override public boolean supports(ServerPlayer p,AbstractContainerMenu m){return false;}});
     }
     static byte[] renderState(AccessoriesDesktopMenu menu){byte[] data=new byte[menu.cells.size()];for(int i=0;i<data.length;i++){var cell=menu.cells.get(i);data[i]=(byte)((Boolean)call(cell.backing,"shouldRender",cell.index)?1:0);}return data;}

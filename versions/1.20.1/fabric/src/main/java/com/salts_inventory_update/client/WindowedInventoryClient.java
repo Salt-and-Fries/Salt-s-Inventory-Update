@@ -2,6 +2,7 @@ package com.salts_inventory_update.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import java.lang.reflect.Field;
+import com.salts_inventory_update.internal.ResourceIds;
 import com.salts_inventory_update.platform.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import com.salts_inventory_update.platform.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import com.salts_inventory_update.platform.fabric.api.client.command.v2.ClientCommandManager;
@@ -55,6 +56,7 @@ public final class WindowedInventoryClient {
                 com.salts_inventory_update.api.integration.DesktopIntegrationContext.Phase.COMMON);
             com.salts_inventory_update.integration.DesktopIntegrationBootstrap.load(
                 com.salts_inventory_update.api.integration.DesktopIntegrationContext.Phase.CLIENT);
+            com.salts_inventory_update.integration.DesktopClientEvents.STARTED.fireStartup(client);
         });
         InventoryDesktopScreen.registerInternalApiDefinitions();
 
@@ -64,6 +66,7 @@ public final class WindowedInventoryClient {
         initializeFunctionalTests();
         ClientTickEvents.START_CLIENT_TICK.register(WindowedInventoryClient::syncDesktopMovementKeys);
         ClientTickEvents.END_CLIENT_TICK.register(WindowedInventoryClient::onClientTick);
+        ClientTickEvents.END_CLIENT_TICK.register(com.salts_inventory_update.integration.DesktopClientEvents.END_TICK::fire);
         DesktopDebug.log("WindowedInventoryClient.initialize complete");
     }
 
@@ -117,7 +120,7 @@ public final class WindowedInventoryClient {
     }
 
     public static ResourceLocation id(String path) {
-        return new ResourceLocation(SaltsInventoryUpdate.MOD_ID, path);
+        return ResourceIds.of(SaltsInventoryUpdate.MOD_ID, path);
     }
 
     private static void registerClientCommands() {

@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.client.desktop.*;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
@@ -9,7 +10,7 @@ import net.minecraft.world.inventory.AnvilMenu;
 /** Native text is a replacement value, so only its newest unsent value is retained. */
 public final class EasyAnvilsRenameClient {
     private static final java.util.Map<AbstractContainerMenu,Pending> OWNERS=new java.util.IdentityHashMap<>();
-    private static boolean initialized;
+    private static volatile boolean initialized;
     private static final class Pending {
         DesktopInputContext<?,?> input;
         String name;
@@ -18,7 +19,8 @@ public final class EasyAnvilsRenameClient {
     private EasyAnvilsRenameClient() { }
     static void initialize(){
         if(initialized)return;
-        initialized=true;
+        initialized = true;
+        DesktopEnvironment.onRegistrationRollback(() -> initialized = false);
         DesktopClientApi.onClientTick(client->flush());
     }
     static void bind(DesktopInputContext<?,?> input){

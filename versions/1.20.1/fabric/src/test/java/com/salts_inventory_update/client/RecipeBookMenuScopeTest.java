@@ -1,5 +1,6 @@
 package com.salts_inventory_update.client;
 
+import com.salts_inventory_update.functionaltest.HeadlessFixtures;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
@@ -13,15 +14,12 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class RecipeBookMenuScopeTest {
-    private static sun.misc.Unsafe unsafe;
-    @BeforeAll static void bootstrap() throws Exception {
+    @BeforeAll static void bootstrap() {
         SharedConstants.tryDetectVersion(); Bootstrap.bootStrap();
-        var field = sun.misc.Unsafe.class.getDeclaredField("theUnsafe"); field.setAccessible(true);
-        unsafe = (sun.misc.Unsafe) field.get(null);
     }
     private static Minecraft client() throws Exception {
-        var minecraft = (Minecraft) unsafe.allocateInstance(Minecraft.class);
-        minecraft.player = (LocalPlayer) unsafe.allocateInstance(LocalPlayer.class);
+        var minecraft = HeadlessFixtures.uninitialized(Minecraft.class);
+        minecraft.player = HeadlessFixtures.uninitialized(LocalPlayer.class);
         return minecraft;
     }
     private static CraftingMenu menu(Minecraft client, int id) { return new CraftingMenu(id, new Inventory(client.player)); }

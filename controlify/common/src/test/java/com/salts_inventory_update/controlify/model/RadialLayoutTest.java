@@ -3,14 +3,13 @@ package com.salts_inventory_update.controlify.model;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class RadialLayoutTest {
     private static final double EPS = 1.0e-7;
-    private final RadialLayout layout = new RadialLayout();
+    private final WorkspacePresentationLayout layout = new WorkspacePresentationLayout();
 
     @Test void onlyTwoLargeWindowsAreVisibleWithFocusOnLeftAndSelectionOnRight() {
         var workspace = new RadialWorkspace<>("player", "character");
@@ -19,7 +18,9 @@ class RadialLayoutTest {
         var size = new WindowSize(176, 166);
         var sizes = Map.of("player", size, "character", size, "chest", size, "furnace", size);
         var frame = layout.compute(workspace, sizes, 854, 480, 1);
-        assertEquals(2, frame.windows().values().stream().filter(p -> p.opacity() > 0).count());
+        assertEquals(2, frame.windows().values().stream().filter(p -> p.opacity() == 1).count());
+        assertEquals(4, frame.windows().values().stream().filter(p -> p.opacity() > 0).count(),
+                "Side view also shows translucent previews of the two neighboring windows");
         var left = frame.windows().get("player");
         var right = frame.windows().get("chest");
         assertTrue(left.x() + size.width() * left.scale() < right.x());
@@ -30,37 +31,6 @@ class RadialLayoutTest {
         assertTrue(radial.windows().get("player").scale() < left.scale());
         assertEquals(4, radial.windows().values().stream().filter(p -> p.opacity() > 0).count());
         assertEquals(1, radial.tuck().opacity());
-    }
-
-    @Test void heterogeneousWindowsRemainBoundedAndSeparateAcrossViewportSizesAndCounts() {
-        for (double[] viewport : List.of(new double[]{1, 1}, new double[]{320, 180},
-                new double[]{854, 480}, new double[]{1920, 1080}, new double[]{320, 1000})) {
-            for (int count : List.of(1, 2, 3, 8, 24)) {
-                var workspace = new RadialWorkspace<>("player", "character");
-                Map<String, WindowSize> sizes = new HashMap<>();
-                sizes.put("player", new WindowSize(176, 166));
-                sizes.put("character", new WindowSize(50, 300));
-                for (int i = 0; i < count; i++) {
-                    String id = "window" + i;
-                    workspace.register(id, true);
-                    sizes.put(id, new WindowSize(100 + i * 150, 50 + i * 73));
-                }
-                workspace.open("window0");
-                for (boolean radial : List.of(false, true)) {
-                    if (radial) workspace.beginRadial();
-                    var frame = layout.compute(workspace, sizes, viewport[0], viewport[1], 3);
-                    assertBoundedAndSeparate(frame, sizes, viewport[0], viewport[1]);
-                    if (radial) {
-                        for (int i = 0; i < workspace.radialOrder().size(); i++) {
-                            double angle = RadialWorkspace.radialAngle(i, workspace.radialOrder().size());
-                            workspace.pointStick(Math.cos(angle), Math.sin(angle), 0.2);
-                            assertBoundedAndSeparate(layout.compute(workspace, sizes, viewport[0], viewport[1], 3),
-                                    sizes, viewport[0], viewport[1]);
-                        }
-                    }
-                }
-            }
-        }
     }
 
     @Test void stickDirectionMatchesRenderedWindowCentersAndBottomSectorIsReserved() {

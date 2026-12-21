@@ -175,17 +175,22 @@ def generate(mc, loader, output):
             if mc == '1.20.1': source = source.replace('import net.minecraft.client.DeltaTracker;', '').replace('DeltaTracker tracker', 'float tracker')
         if name == 'SpatialGuiMixinPlugin.java' and loader != 'fabric':
             prefix = 'net.minecraftforge' if loader == 'forge' else 'net.neoforged'
-            source = source.replace('import net.fabricmc.api.EnvType;', '').replace('import net.fabricmc.loader.api.FabricLoader;', f'import {prefix}.fml.loading.LoadingModList;')
+            # Forge 47 and NeoForge 21.1 predate the per-loader FML instance.
+            api = 'LoadingModList' if legacy else 'FMLLoader'
+            mods = 'LoadingModList.get()' if legacy else 'FMLLoader.getCurrent().getLoadingModList()'
+            source = source.replace('import net.fabricmc.api.EnvType;', 'import org.spongepowered.asm.mixin.MixinEnvironment;')
+            source = source.replace('import net.fabricmc.loader.api.FabricLoader;', f'import {prefix}.fml.loading.{api};')
             begin = source.index('        var loader = FabricLoader.getInstance();')
             end = source.index('\n    }', begin)
-            source = source[:begin] + '''        if (org.spongepowered.asm.mixin.MixinEnvironment.getCurrentEnvironment().getSide() == org.spongepowered.asm.mixin.MixinEnvironment.Side.SERVER) return;
-        var list=LoadingModList.get();
-        if(list==null)return;
-        for(var mod:list.getMods())if(mod.getModId().equals("spatial_gui")) {
-            String version=mod.getVersion().toString();
-            supported=version.equals("1.8")||version.startsWith("1.8.")||version.startsWith("1.8+");
-            if(!supported)LoggerFactory.getLogger("salts_inventory_update").warn("Spatial GUI {} is outside the tested 1.8 integration; hooks disabled",version);
-        }''' + source[end:]
+            source = source[:begin] + f'''        if (MixinEnvironment.getCurrentEnvironment().getSide() == MixinEnvironment.Side.SERVER) return;
+        var list = {mods};
+        if (list == null) return;
+        for (var mod : list.getMods()) {{
+            if (mod.getModId().equals("spatial_gui")) {{
+                checkVersion(mod.getVersion().toString());
+                return;
+            }}
+        }}''' + source[end:]
         sources[str(path.relative_to(BASE / 'java'))] = source
     sources['com/salts_inventory_update/spatial/mixin/SpatialNativeHudMixin.java'] = native_hud(mc, loader)
     fov = f'(({PACKAGE}.SpatialFovAccess)net.minecraft.client.Minecraft.getInstance().gameRenderer).salts$fov()' if old_camera else f'net.minecraft.client.Minecraft.getInstance().gameRenderer.{"getMainCamera" if mc == "26.1.2" else "mainCamera"}().getFov()'
@@ -240,7 +245,7 @@ public class SpatialHudLayerMixin {{
     config['compatibilityLevel'] = 'JAVA_17' if mc == '1.20.1' else 'JAVA_21' if old_camera else 'JAVA_25'
     if old_camera: config['client'].append('SpatialFovMixin')
     if loader != 'fabric': config['client'].append('SpatialHudLayerMixin')
-    if legacy: config['refmap'] = 'salts_inventory_update.refmap.json'
+    if loader == 'forge': config['refmap'] = 'salts_inventory_update.refmap.json'
     # Gradle owns this generated source directory. Remove adapters no longer emitted
     # so an incremental build cannot retain a class from a previous generator version.
     java_output = output / 'java'

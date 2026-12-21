@@ -23,7 +23,7 @@ import net.minecraftforge.client.event.MovementInputUpdateEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
-import net.minecraftforge.fml.ModLoadingContext;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import org.lwjgl.glfw.GLFW;
 
 public final class ForgeClientPlatform {
@@ -44,7 +44,7 @@ public final class ForgeClientPlatform {
     private ForgeClientPlatform() {
     }
 
-    public static void initialize(IEventBus modBus) {
+    static void initialize(FMLJavaModLoadingContext context) {
         if (initialized) {
             DesktopDebug.log("Forge client platform already initialized");
             return;
@@ -52,6 +52,7 @@ public final class ForgeClientPlatform {
         initialized = true;
 
         DesktopDebug.log("Forge client platform initializing");
+        IEventBus modBus = context.getModEventBus();
         modBus.addListener(ForgeClientPlatform::onRegisterKeyMappings);
         modBus.addListener(ForgeClientPlatform::onClientSetup);
         modBus.addListener(ClientLifecycleEvents::onClientSetup);
@@ -60,7 +61,7 @@ public final class ForgeClientPlatform {
         MinecraftForge.EVENT_BUS.addListener(ClientCommandRegistrationCallback.EVENT::onRegisterClientCommands);
         MinecraftForge.EVENT_BUS.addListener(ForgeClientPlatform::onMovementInputUpdate);
         MinecraftForge.EVENT_BUS.addListener(ForgeClientPlatform::onHudOverlay);
-        registerConfigScreen();
+        registerConfigScreen(context);
         DesktopDebug.log("Forge client platform listeners registered");
     }
 
@@ -74,8 +75,8 @@ public final class ForgeClientPlatform {
         }
     }
 
-    private static void registerConfigScreen() {
-        ModLoadingContext.get().registerExtensionPoint(
+    private static void registerConfigScreen(FMLJavaModLoadingContext context) {
+        context.registerExtensionPoint(
             ConfigScreenHandler.ConfigScreenFactory.class,
             () -> new ConfigScreenHandler.ConfigScreenFactory(
                 (minecraft, modsScreen) -> WindowedInventoryClient.createConfigScreen(modsScreen)

@@ -23,7 +23,7 @@ plugins {
 }
 
 group = "com.salts_inventory_update"
-version = "0.1.6"
+version = "0.1.7"
 
 // A Minecraft-specific hotfix does not advance the other Core release targets.
 val coreVersionOverrides = mapOf("1.20.1" to providers.gradleProperty("coreVersion1_20_1").get())
@@ -539,21 +539,49 @@ subprojects {
 
     plugins.withId("java") {
         if (minecraftVersion != null && name in setOf("fabric", "forge", "neoforge")) {
+            if (coreModule) {
+                val main = extensions.getByType<SourceSetContainer>().named("main")
+                tasks.register<Jar>("publicApiJar") {
+                    group = "build"
+                    description = "Exports the named API for consumers on this Minecraft and loader target."
+                    dependsOn(tasks.named("classes"))
+                    archiveClassifier.set("api-dev")
+                    destinationDirectory.set(layout.buildDirectory.dir("api"))
+                    from(main.map { it.output }) { include("com/salts_inventory_update/api/**") }
+                }
+            }
             val artworkModule = if (compatibilityModule) "compatibility" else if (controlifyModule) "controlify" else "core"
             extensions.getByType<SourceSetContainer>().named("main") {
+                if (coreModule) {
+                    java.srcDir(rootProject.file("versions/native-shared/src/main/java"))
+                    if (minecraftVersion != "1.20.1") java.srcDir(rootProject.file("versions/modern-shared/src/main/java"))
+                }
                 // Real source roots keep normal resource processing, incremental builds and source JARs in sync.
                 resources.srcDir(rootProject.file("artwork/shared-resources/$artworkModule"))
                 resources.exclude("**/*.pdn", "**/.gitkeep")
             }
             tasks.named("check").configure { dependsOn(sharedTextureSources) }
         }
+        if (minecraftVersion == "1.20.1" && name == "fabric") {
+            // Shared 1.20.1 configs name the Forge annotation processor's refmap.
+            // Loom remaps Fabric selectors inline and does not produce that map.
+            tasks.named<ProcessResources>("processResources") {
+                // Gradle tracks file contents, but a changed line filter alone can leave stale outputs.
+                inputs.property("mixinRemapping", "inline")
+                filesMatching("*.mixins.json") {
+                    filter { line: String ->
+                        if (line.trimStart().startsWith("\"refmap\":")) null else line
+                    }
+                }
+            }
+        }
         dependencies.add("compileOnly", "org.jspecify:jspecify:1.0.0")
         if (path == ":common") {
             dependencies.add("testImplementation", "org.junit.jupiter:junit-jupiter:5.11.4")
             dependencies.add("testRuntimeOnly", "org.junit.platform:junit-platform-launcher:1.11.4")
             tasks.named<JavaCompile>("compileTestJava") {
-                // Exercise the 1.20.1 inference algorithm without bootstrapping Minecraft.
-                source(rootProject.file("versions/1.20.1/fabric/src/main/java/com/salts_inventory_update/client/automatic/AutomaticContainerLayout.java"))
+                // Exercise the shared inference algorithm without bootstrapping Minecraft.
+                source(rootProject.file("versions/native-shared/src/main/java/com/salts_inventory_update/client/automatic/AutomaticContainerLayout.java"))
             }
             tasks.withType<Test>().configureEach {
                 useJUnitPlatform()
@@ -637,8 +665,11 @@ subprojects {
     if (compatibilityModule && minecraftVersion != null && name in setOf("forge", "neoforge")) {
         afterEvaluate {
             val dependenciesForVersion = sophisticatedVersions[minecraftVersion].orEmpty()
+            // The Forge artifacts override Minecraft methods under their production SRG names.
+            // Give javac and the Mixin processor the same named classes as the development client.
+            val compileConfiguration = if (name == "forge") "modCompileOnly" else "compileOnly"
             dependenciesForVersion.forEach { dependency ->
-                dependencies.add("compileOnly", dependency)
+                dependencies.add(compileConfiguration, dependency)
             }
             if (!includeSophisticatedRuntime.get()) {
                 return@afterEvaluate
@@ -891,6 +922,17 @@ subprojects {
         afterEvaluate {
             reiVersions[minecraftVersion]?.let { reiVersion ->
                 val reiLoader = name
+                if (reiLoader != "fabric") {
+                    // REI's Forge and NeoForge APIs retain Fabric @Environment annotations.
+                    // javac needs their enum type, but the loader is never a runtime dependency.
+                    repositories.maven {
+                        url = uri("https://maven.fabricmc.net/")
+                        content { includeModule("net.fabricmc", "fabric-loader") }
+                    }
+                    dependencies.add("compileOnly", "net.fabricmc:fabric-loader:0.16.10") {
+                        isTransitive = false
+                    }
+                }
                 val apiConfiguration = if (name == "fabric" && !minecraftVersion.startsWith("26.") && configurations.findByName("modCompileOnly") != null) {
                     "modCompileOnly"
                 } else {
@@ -1022,7 +1064,7 @@ gradle.projectsEvaluated {
                 dependsOn(prepare, loaderProject.tasks.named("classes"))
                 source(generated)
                 val main = loaderProject.extensions.getByType<SourceSetContainer>().named("main").get()
-                classpath = main.compileClasspath + main.output
+                classpath = main.compileClasspath + files(loaderProject.tasks.named<Jar>("publicApiJar").flatMap { it.archiveFile })
                 destinationDirectory.set(loaderProject.layout.buildDirectory.dir("classes/api-examples"))
                 javaCompiler.set(loaderProject.tasks.named<JavaCompile>("compileJava").flatMap { it.javaCompiler })
                 options.encoding = "UTF-8"
@@ -1042,16 +1084,17 @@ gradle.projectsEvaluated {
         dependsOn(companionDemoProject.tasks.named("compileApiExamples"))
         source(rootProject.file("api-examples/companion-demo/src/main/java"))
         val main = companionDemoProject.extensions.getByType<SourceSetContainer>().named("main").get()
-        classpath = main.compileClasspath + main.output + files(companionDemoProject.layout.buildDirectory.dir("classes/api-examples"))
+        classpath = main.compileClasspath + files(companionDemoProject.tasks.named<Jar>("publicApiJar").flatMap { it.archiveFile }) +
+            files(companionDemoProject.layout.buildDirectory.dir("classes/api-examples"))
         destinationDirectory.set(companionDemoClasses)
         javaCompiler.set(companionDemoProject.tasks.named<JavaCompile>("compileJava").flatMap { it.javaCompiler })
         options.encoding = "UTF-8"
     }
     companionDemoProject.tasks.register<Jar>("companionDemoJar") {
         group = "verification"
-        description = "Packages the standalone API6 inventory companion demonstration for NeoForge 26.3."
+        description = "Packages the standalone API7 inventory companion demonstration for NeoForge 26.3."
         dependsOn(compileCompanionDemo)
-        archiveFileName.set("companion-example-26.3-NeoForge-api6.jar")
+        archiveFileName.set("companion-example-26.3-NeoForge-api7.jar")
         destinationDirectory.set(rootProject.layout.buildDirectory.dir("api-examples"))
         from(companionDemoClasses)
         from(companionDemoProject.layout.buildDirectory.dir("classes/api-examples")) {

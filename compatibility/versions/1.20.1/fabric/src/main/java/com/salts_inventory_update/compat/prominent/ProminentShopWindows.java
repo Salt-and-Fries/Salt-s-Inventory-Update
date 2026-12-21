@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.prominent;
 
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
@@ -21,13 +22,13 @@ import net.minecraft.world.inventory.*;
 public final class ProminentShopWindows {
     public static final String MENU="elocindev.prominentbase.client.gui.CinderTraderScreenHandler";
     private static final String SCREEN="elocindev.prominentbase.client.gui.CinderTradeScreen";
-    private static final ResourceLocation SYNC=new ResourceLocation("salts_inventory_compat","prominent/shop_properties");
-    private static final ResourceLocation ACTION=new ResourceLocation("owo","local_packet");
-    private static final ResourceLocation ART=new ResourceLocation("prominent","textures/gui/primordial_forge.png");
-    private static final ResourceLocation CONTROLS=new ResourceLocation("salts_inventory_update","textures/gui/window_controls.png");
+    private static final ResourceLocation SYNC=ResourceIds.of("salts_inventory_compat","prominent/shop_properties");
+    private static final ResourceLocation ACTION=ResourceIds.of("owo","local_packet");
+    private static final ResourceLocation ART=ResourceIds.of("prominent","textures/gui/primordial_forge.png");
+    private static final ResourceLocation CONTROLS=ResourceIds.of("salts_inventory_update","textures/gui/window_controls.png");
     private static final int WIDTH=242,HEIGHT=141;
     private static final Map<AbstractContainerMenu,Long> SIZES=new WeakHashMap<>();
-    private static boolean bound,client;
+    private static volatile boolean bound, client;
     private ProminentShopWindows() { }
     public static void initializeCommon(){bind();DesktopEnvironment.onServerStarting(server->bind());}
     private static synchronized void bind(){
@@ -59,7 +60,8 @@ public final class ProminentShopWindows {
             });
             c.broadcastChanges();
         });
-        bound=true;
+        bound = true;
+        DesktopEnvironment.onRegistrationRollback(() -> bound = false);
     }
     /** Owo's unaddressed property packet must not target a different active menu. */
     public static boolean ownsProperties(AbstractContainerMenu menu){
@@ -92,7 +94,9 @@ public final class ProminentShopWindows {
                 ProminentAccess.remember(menu,screen);return screen;
             }catch(ReflectiveOperationException failure){throw new IllegalStateException("Native shop screen",failure);}
         });
-        DesktopClientApi.registerNativeMatcher(new ResourceLocation("salts_inventory_compat","prominent/shop"),100,Set.of(type),lookup->true,lookup->new Template());client=true;
+        DesktopClientApi.registerNativeMatcher(ResourceIds.of("salts_inventory_compat","prominent/shop"),100,Set.of(type),lookup->true,lookup->new Template());
+        client = true;
+        DesktopEnvironment.onRegistrationRollback(() -> client = false);
     });}
     private static final class Template implements DesktopNativeTemplate<AbstractContainerMenu,Void> {
         @Override public Component title(DesktopWindowContext<AbstractContainerMenu,Void> c){return Component.literal("Cinder Shop");}

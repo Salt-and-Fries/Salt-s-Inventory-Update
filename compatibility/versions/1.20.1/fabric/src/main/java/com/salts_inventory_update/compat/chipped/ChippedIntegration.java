@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.chipped;
 
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.*;
@@ -13,9 +14,9 @@ import net.minecraft.world.item.ItemStack;
 
 /** Selection and crafting are authenticated against this window's original native menu. */
 public final class ChippedIntegration {
-    public static final ResourceLocation ACTION=new ResourceLocation("salts_inventory_compat","chipped/action");
-    public static final ResourceLocation STATE=new ResourceLocation("salts_inventory_compat","chipped/state");
-    private static boolean bindings;
+    public static final ResourceLocation ACTION=ResourceIds.of("salts_inventory_compat","chipped/action");
+    public static final ResourceLocation STATE=ResourceIds.of("salts_inventory_compat","chipped/state");
+    private static volatile boolean bindings;
     public static final class ServerState { int selected=-1;ItemStack expected=ItemStack.EMPTY; }
     private ChippedIntegration() { }
     static synchronized void bindings() {
@@ -28,7 +29,8 @@ public final class ChippedIntegration {
             @Override public boolean allowsPickupAll(AbstractContainerMenu m,ItemStack stack,net.minecraft.world.inventory.Slot s){return false;}
             @Override public boolean canQuickCraft(AbstractContainerMenu m,net.minecraft.world.inventory.Slot s,ItemStack stack){return false;}
         });
-        bindings=true;
+        bindings = true;
+        DesktopEnvironment.onRegistrationRollback(() -> bindings = false);
     }
     public static void initializeCommon() {
         DesktopEnvironment.onServerStarting(server->DesktopEnvironment.registerIntegration("chipped",()->{

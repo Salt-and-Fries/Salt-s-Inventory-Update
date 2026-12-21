@@ -1,5 +1,7 @@
 package com.salts_inventory_update.compat.prominent;
 
+import com.salts_inventory_update.compat.ResourceIds;
+import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
@@ -21,10 +23,11 @@ public final class ProminentWindows {
         final String id,screen,menu;final int width;final DesktopWindowBounds body;
         Kind(String id,String screen,int width,DesktopWindowBounds body){this.id="prominent:"+id;this.screen="elocindev.prominentbase.client.gui."+screen;this.menu=this.screen+"Handler";this.width=width;this.body=body;}
     }
-    private static final ResourceLocation ART=new ResourceLocation("prominent","textures/gui/primordial_forge.png");
-    private static final ResourceLocation CINDERS=new ResourceLocation("prominent","textures/gui/cinders.png");
-    private static final ResourceLocation CONTROLS=new ResourceLocation("salts_inventory_update","textures/gui/window_controls.png");
-    private static final Set<Kind> BOUND=EnumSet.noneOf(Kind.class),CLIENT=EnumSet.noneOf(Kind.class);
+    private static final ResourceLocation ART=ResourceIds.of("prominent","textures/gui/primordial_forge.png");
+    private static final ResourceLocation CINDERS=ResourceIds.of("prominent","textures/gui/cinders.png");
+    private static final ResourceLocation CONTROLS=ResourceIds.of("salts_inventory_update","textures/gui/window_controls.png");
+    private static final RegistrationSet<Kind> BOUND = new RegistrationSet<>();
+    private static final RegistrationSet<Kind> CLIENT = new RegistrationSet<>();
     private ProminentWindows() { }
     public static void initializeCommon(){bind();DesktopEnvironment.onServerStarting(server->bind());}
     private static synchronized void bind(){for(var kind:Kind.values()){
@@ -48,7 +51,7 @@ public final class ProminentWindows {
                 ProminentAccess.remember(menu,screen);return screen;
             }catch(ReflectiveOperationException failure){throw new IllegalStateException("Native forge screen",failure);}
         });
-        DesktopClientApi.registerNativeMatcher(new ResourceLocation("salts_inventory_compat","prominent/"+kind.name().toLowerCase(Locale.ROOT)),100,Set.of(type),lookup->true,lookup->new Template(kind));
+        DesktopClientApi.registerNativeMatcher(ResourceIds.of("salts_inventory_compat","prominent/"+kind.name().toLowerCase(Locale.ROOT)),100,Set.of(type),lookup->true,lookup->new Template(kind));
     }});}
     private static final class Template implements DesktopNativeTemplate<AbstractContainerMenu,Void> {
         private final Kind kind;Template(Kind kind){this.kind=kind;}

@@ -1,5 +1,6 @@
 package com.salts_inventory_update.server;
 
+import com.salts_inventory_update.functionaltest.HeadlessFixtures;
 import com.salts_inventory_update.inventory.InventoryExpansionSlot;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.inventory.PlayerExtraInventory;
@@ -40,7 +41,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Tests the real server destination selector and bounded transfer transaction for displayed pairs. */
 final class DesktopWorkspaceQuickMoveTest {
-    private static sun.misc.Unsafe unsafe;
     private static final java.util.concurrent.atomic.AtomicInteger FIXTURE_IDS = new java.util.concurrent.atomic.AtomicInteger(10000);
     private WorkspaceTestPlayer player;
     private Object sessions;
@@ -52,17 +52,13 @@ final class DesktopWorkspaceQuickMoveTest {
             item.builtInRegistryHolder().bindComponents(net.minecraft.core.component.DataComponentMap.builder()
                     .set(net.minecraft.core.component.DataComponents.MAX_STACK_SIZE, item == Items.BANNER.white() ? 16 : 64).build());
         }
-        Field access = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
-        access.setAccessible(true);
-        unsafe = (sun.misc.Unsafe) access.get(null);
     }
 
     @BeforeEach void setup() throws Exception {
-        player = (WorkspaceTestPlayer) unsafe.allocateInstance(WorkspaceTestPlayer.class);
+        player = HeadlessFixtures.uninitialized(WorkspaceTestPlayer.class);
         player.setId(FIXTURE_IDS.incrementAndGet());
         player.inventory = new Inventory(player, new net.minecraft.world.entity.EntityEquipment());
-        InventoryMenu menu = (InventoryMenu) unsafe.allocateInstance(InventoryMenu.class);
-        menu.setCarried(ItemStack.EMPTY);
+        InventoryMenu menu = new InventoryMenu(player.inventory, true, player);
         NonNullList<Slot> slots = NonNullList.create();
         SimpleContainer crafting = new SimpleContainer(5);
         slots.add(new Slot(crafting, 0, 0, 0)); // Output, never an insertion destination.
@@ -177,7 +173,7 @@ final class DesktopWorkspaceQuickMoveTest {
     }
 
     @Test void contextualSourcesUseBackingIdentityRatherThanSharedDummyContainers() throws Exception {
-        MenuType<?> type = (MenuType<?>) unsafe.allocateInstance(MenuType.class);
+        MenuType<?> type = HeadlessFixtures.menuType();
         SimpleContainer dummy = new SimpleContainer(1);
         dummy.setItem(0, new ItemStack(Items.DIRT));
         Slot first = new Slot(dummy, 0, 0, 0), distinct = new Slot(dummy, 0, 0, 0), alias = new Slot(dummy, 0, 0, 0);
@@ -201,7 +197,7 @@ final class DesktopWorkspaceQuickMoveTest {
     }
 
     @Test void registeredVirtualSlotsRemainNavigableWithoutOwningRecipeResources() throws Exception {
-        MenuType<?> type = (MenuType<?>) unsafe.allocateInstance(MenuType.class);
+        MenuType<?> type = HeadlessFixtures.menuType();
         TestMenu menu = new TestMenu(type);
         Slot phantom = menu.slots.getFirst();
         phantom.set(new ItemStack(Items.DIRT, 64));
@@ -217,7 +213,7 @@ final class DesktopWorkspaceQuickMoveTest {
     }
 
     @Test void exactSurfaceTargetsCannotBypassNativeOnlySourcePolicy() throws Exception {
-        MenuType<?> type = (MenuType<?>) unsafe.allocateInstance(MenuType.class);
+        MenuType<?> type = HeadlessFixtures.menuType();
         DesktopMenuBindings.register(type, menu -> menu.slots.size(), false, null, null,
                 new DesktopMenuBindings.GesturePolicy() {
                     @Override public boolean useNativeQuickMove(AbstractContainerMenu menu) { return true; }
@@ -319,12 +315,12 @@ final class DesktopWorkspaceQuickMoveTest {
         Slot target = new Slot(container,0,0,0), ingredient = new Slot(container,0,0,0);
         assertEquals(false,invoke("craftOutputFits",player,new ItemStack(Items.OAK_PLANKS,4),java.util.List.of(target)));
         assertEquals(java.util.List.of(target),invoke("contextualCraftTargets",player,player.inventoryMenu,new ItemStack(Items.OAK_PLANKS,4),
-            java.util.List.of(target),java.util.Map.of(construct("ContextualSourceKey",container,0),ItemStack.EMPTY)));
+            java.util.List.of(target),java.util.Map.of(new com.salts_inventory_update.internal.desktop.PhysicalSlotKey(container,0),ItemStack.EMPTY)));
         assertTrue(container.getItem(0).is(Items.OAK_LOG),"Capacity planning cannot mutate the ingredient");
     }
 
     @Test void contextualCraftTargetsUsePhysicalOwnersAndRejectVirtualDestinations() throws Exception {
-        MenuType<?> type = (MenuType<?>) unsafe.allocateInstance(MenuType.class);
+        MenuType<?> type = HeadlessFixtures.menuType();
         SimpleContainer dummy = new SimpleContainer(1), fullStorage = new SimpleContainer(1), inputStorage = new SimpleContainer(1);
         fullStorage.setItem(0, new ItemStack(Items.SAND, 64));
         inputStorage.setItem(0, new ItemStack(Items.OAK_LOG));
@@ -343,7 +339,7 @@ final class DesktopWorkspaceQuickMoveTest {
             @Override public int physicalIndex(AbstractContainerMenu menu, Slot slot) { return 0; }
         });
         TestMenu destination = new TestMenu(type);
-        var plannedSources = java.util.Map.of(construct("ContextualSourceKey", inputOwner, 0), ItemStack.EMPTY);
+        var plannedSources = java.util.Map.of(new com.salts_inventory_update.internal.desktop.PhysicalSlotKey(inputOwner, 0), ItemStack.EMPTY);
         assertEquals(List.of(free), invoke("contextualCraftTargets", player, destination, new ItemStack(Items.OAK_PLANKS, 4),
             List.of(full, phantom, free), plannedSources),
             "A consumed ingredient cannot create capacity in another dummy-container wrapper or a phantom entry");
@@ -453,9 +449,9 @@ final class DesktopWorkspaceQuickMoveTest {
         var recipe = new net.minecraft.world.item.crafting.SmeltingRecipe(new net.minecraft.world.item.crafting.Recipe.CommonInfo(false),
             new net.minecraft.world.item.crafting.AbstractCookingRecipe.CookingBookInfo(net.minecraft.world.item.crafting.CookingBookCategory.MISC, ""),
             net.minecraft.world.item.crafting.Ingredient.of(Items.DIRT), new net.minecraft.world.item.ItemStackTemplate(Items.IRON_INGOT), .5f, 200);
-        assertEquals(true, invoke("contextualCookingTypeMatches", unsafe.allocateInstance(FurnaceMenu.class), recipe));
-        assertEquals(false, invoke("contextualCookingTypeMatches", unsafe.allocateInstance(net.minecraft.world.inventory.BlastFurnaceMenu.class), recipe));
-        assertEquals(false, invoke("contextualCookingTypeMatches", unsafe.allocateInstance(net.minecraft.world.inventory.SmokerMenu.class), recipe));
+        assertEquals(true, invoke("contextualCookingTypeMatches", HeadlessFixtures.uninitialized(FurnaceMenu.class), recipe));
+        assertEquals(false, invoke("contextualCookingTypeMatches", HeadlessFixtures.uninitialized(net.minecraft.world.inventory.BlastFurnaceMenu.class), recipe));
+        assertEquals(false, invoke("contextualCookingTypeMatches", HeadlessFixtures.uninitialized(net.minecraft.world.inventory.SmokerMenu.class), recipe));
         Slot output = new Slot(new SimpleContainer(1), 0, 0, 0);
         output.set(new ItemStack(Items.IRON_INGOT, 63));
         assertEquals(true, invoke("contextualCookingOutputFits", new ItemStack(Items.IRON_INGOT), output));
@@ -625,14 +621,14 @@ final class DesktopWorkspaceQuickMoveTest {
         @SuppressWarnings("unchecked") var targets = (List<Slot>) invoke("quickMoveTargets", player, sessions, source,
             DesktopPackets.QUICK_TARGET_PLAYER_STORAGE, 0);
         assertEquals(player.inventoryMenu.slots.subList(36, 45), targets);
-        assertTrue((Boolean) invoke("moveSlotStack", player, sessions, source, player.inventoryMenu, targets, construct("QuickMoveWorkBudget", 100_000)));
+        assertTrue((Boolean) invoke("moveSlotStack", player, sessions, source, player.inventoryMenu, targets, new QuickMoveWorkBudget(100_000)));
         assertEquals(17, hotbar.getItem().getCount());
         assertTrue(main.getItem().isEmpty());
         source = construct("SlotSource", 0, player.inventoryMenu, hotbar, null);
         @SuppressWarnings("unchecked") var back = (List<Slot>) invoke("quickMoveTargets", player, sessions, source,
             DesktopPackets.QUICK_TARGET_PLAYER_STORAGE, 0);
         assertEquals(player.inventoryMenu.slots.subList(9, 36), back);
-        assertTrue((Boolean) invoke("moveSlotStack", player, sessions, source, player.inventoryMenu, back, construct("QuickMoveWorkBudget", 100_000)));
+        assertTrue((Boolean) invoke("moveSlotStack", player, sessions, source, player.inventoryMenu, back, new QuickMoveWorkBudget(100_000)));
         assertEquals(17, main.getItem().getCount());
         assertTrue(hotbar.getItem().isEmpty());
         assertEquals(0, count(targets(new TestMenu(), DesktopPackets.QUICK_TARGET_PLAYER_EQUIPMENT)));
@@ -689,7 +685,7 @@ final class DesktopWorkspaceQuickMoveTest {
 
     private boolean transfer(AbstractContainerMenu source, int kind) throws Exception {
         Object slotSource = construct("SlotSource", 11, source, resultSourceSlot(source), null);
-        Object budget = construct("QuickMoveWorkBudget", 100_000);
+        var budget = new QuickMoveWorkBudget(100_000);
         return (Boolean) invoke("moveSlotStack", player, sessions, slotSource, player.inventoryMenu, targets(source, kind), budget);
     }
 
@@ -699,7 +695,7 @@ final class DesktopWorkspaceQuickMoveTest {
 
     private static AbstractContainerMenu resultMenu(Class<? extends AbstractContainerMenu> type, int index, ItemStack result,
             int[] crafted, int[] taken, java.util.function.Supplier<ItemStack> nextRecipe) throws Exception {
-        AbstractContainerMenu menu = (AbstractContainerMenu) unsafe.allocateInstance(type);
+        AbstractContainerMenu menu = HeadlessFixtures.uninitialized(type);
         NonNullList<Slot> slots = NonNullList.create();
         SimpleContainer backing = new SimpleContainer(index + 1);
         for (int i = 0; i < index; i++) slots.add(new Slot(backing, i, 0, 0));

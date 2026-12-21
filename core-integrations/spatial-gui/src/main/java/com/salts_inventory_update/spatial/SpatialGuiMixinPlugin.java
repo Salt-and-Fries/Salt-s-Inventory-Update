@@ -15,12 +15,14 @@ public final class SpatialGuiMixinPlugin implements IMixinConfigPlugin {
     @Override public void onLoad(String pkg) {
         var loader = FabricLoader.getInstance();
         if (loader.getEnvironmentType() != EnvType.CLIENT) return;
-        loader.getModContainer("spatial-gui").ifPresent(mod -> {
-            String version = mod.getMetadata().getVersion().getFriendlyString();
-            supported = version.equals("1.8") || version.startsWith("1.8.") || version.startsWith("1.8+");
-            if (!supported) LoggerFactory.getLogger("salts_inventory_update").warn(
-                "Spatial GUI {} is outside the tested 1.8 integration. Salt's Spatial GUI hooks are disabled.", version);
-        });
+        loader.getModContainer("spatial-gui").ifPresent(mod ->
+            checkVersion(mod.getMetadata().getVersion().getFriendlyString()));
+    }
+
+    private void checkVersion(String version) {
+        supported = version.equals("1.8") || version.startsWith("1.8.") || version.startsWith("1.8+");
+        if (!supported) LoggerFactory.getLogger("salts_inventory_update").warn(
+            "Spatial GUI {} is outside the tested 1.8 integration. Salt's Spatial GUI hooks are disabled.", version);
     }
     @Override public boolean shouldApplyMixin(String target, String mixin) { return supported; }
     @Override public String getRefMapperConfig() { return null; }

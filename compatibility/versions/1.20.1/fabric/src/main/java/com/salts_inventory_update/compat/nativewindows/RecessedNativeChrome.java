@@ -1,6 +1,7 @@
 package com.salts_inventory_update.compat.nativewindows;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.client.desktop.*;
 import java.util.*;
 import net.minecraft.client.Minecraft;
@@ -11,8 +12,8 @@ import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 
 /** Salt's shell and model-preview bevel, with a genuine unpainted native aperture. */
 public final class RecessedNativeChrome implements AutoCloseable {
-    private static final ResourceLocation MODEL=new ResourceLocation("salts_inventory_update","textures/gui/3d_model_display.png");
-    private static final ResourceLocation CONTROLS=new ResourceLocation("salts_inventory_update","textures/gui/window_controls.png");
+    private static final ResourceLocation MODEL=ResourceIds.of("salts_inventory_update","textures/gui/3d_model_display.png");
+    private static final ResourceLocation CONTROLS=ResourceIds.of("salts_inventory_update","textures/gui/window_controls.png");
     private static final Set<RecessedNativeChrome> LIVE=Collections.newSetFromMap(new WeakHashMap<>());
     private static boolean listening;
     private final int red,green,blue;

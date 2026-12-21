@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.powah;
 
+import com.salts_inventory_update.compat.RegistrationSet;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.compat.nativewindows.NativeMenuSupport;
@@ -16,7 +17,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 public final class PowahClient {
     private static final DesktopInsets INSETS=new DesktopInsets(7,25,7,7);
     private static final DesktopChromeMetrics METRICS=new DesktopChromeMetrics(22,7,7,11,11,3,5,5,0);
-    private static final Set<Kind> INSTALLED=EnumSet.noneOf(Kind.class);
+    private static final RegistrationSet<Kind> INSTALLED = new RegistrationSet<>();
     private static final Map<String,List<DesktopWindowBounds>> MASKS=new HashMap<>();
     private static boolean listening;
     private static final Map<AbstractContainerMenu,DesktopInputContext<AbstractContainerMenu,State>> CONTEXTS=new IdentityHashMap<>();

@@ -67,6 +67,11 @@ import com.salts_inventory_update.protocol.DesktopProtocol;
 public final class DesktopContainerClient {
     private static boolean automaticNativeReady;
     private static final Map<ResourceLocation, ClientPlayNetworking.PlayChannelHandler> AUTOMATIC_RECEIVERS = new LinkedHashMap<>();
+    private static final MenuAdvertisement MENUS = new MenuAdvertisement(
+        DesktopContainerClient::forcedMenuIds,
+        () -> com.salts_inventory_update.client.automatic.AutomaticNativeWindow.advertisedMenuIds(
+            com.salts_inventory_update.api.client.desktop.DesktopClientApi.supportedMenuIds()));
+    private static MenuAdvertisement.Snapshot requestedMenus;
     private static Object lastDesktopLevel;
     private static final int MODE_REFRESH_INTERVAL_TICKS = 100;
     private static final long SUPPORTED_CAPABILITIES = DesktopProtocol.KNOWN_CAPABILITIES | DesktopPackets.CAP_MULTI_MENU_GESTURES | DesktopPackets.CAP_SORT_WINDOWS | DesktopPackets.CAP_CLICK_SEQUENCES | DesktopPackets.CAP_SORT_INVENTORY;
@@ -88,8 +93,6 @@ public final class DesktopContainerClient {
     private static long playerMenuToken;
     private static long modeSequence;
     private static Boolean lastModeSent;
-    private static List<String> lastForcedMenuIdsSent;
-    private static List<String> lastSupportedMenuIdsSent;
     private static int modeRefreshTicks;
     private static net.minecraft.world.entity.player.Player topologyPlayer;
     private static Object connectionIdentity;
@@ -147,6 +150,9 @@ public final class DesktopContainerClient {
                 return;
             }
             if (payload.sessionId() == DesktopPackets.PLAYER_MENU_SESSION) {
+                // Respawn rotates player credentials but does not restart the connection's sequence.
+                clearRecipeHover();
+                discardQueuedClicks();
                 playerMenuToken = payload.sessionToken();
                 return;
             }
@@ -265,8 +271,10 @@ public final class DesktopContainerClient {
             }
         });
         register(DesktopSessionClosedPayload.TYPE, DesktopSessionClosedPayload::new, payload -> {
+            if (recipeHoverSession == payload.sessionId()) clearRecipeHover();
             SESSION_TOKENS.remove(payload.sessionId());
             SESSION_SNAPSHOTS.remove(payload.sessionId());
+            PENDING_MENU_OPEN_DATA.remove(payload.sessionId());
             SESSION_STATE_IDS.remove(payload.sessionId());
             PENDING_SOURCE_GRANTS.remove(payload.sessionId());
             String sourceKey = SESSION_SOURCE_KEYS.remove(payload.sessionId());
@@ -431,7 +439,16 @@ public final class DesktopContainerClient {
         );
     }
 
+    private static void clearRecipeHover() {
+        recipeHoverSession = -1;
+        recipeHoverId = null;
+        recipeHoverHeartbeat = 0;
+        RECIPE_HOVER_STATES.clear();
+    }
+
     private static void resetConnection() {
+        MENUS.invalidate();
+        requestedMenus = null;
         automaticNativeReady = false;
         resetClickSequences();
         if (topologyPlayer != null) {
@@ -449,11 +466,9 @@ public final class DesktopContainerClient {
         SESSION_SOURCE_KEYS.clear();
         clientNonce = 0L;
         playerMenuToken = 0L;
-        recipeHoverSession=-1;recipeHoverId=null;RECIPE_HOVER_STATES.clear();
+        clearRecipeHover();
         modeSequence = 0L;
         lastModeSent = null;
-        lastForcedMenuIdsSent = null;
-        lastSupportedMenuIdsSent = null;
         modeRefreshTicks = 0;
         topologyPlayer = null;
         connectionIdentity = null;
@@ -470,9 +485,9 @@ public final class DesktopContainerClient {
     }
 
     public static void tick(Minecraft minecraft) {
-        tickClickSequences();
-        tickRecipeHover();
         if (lastDesktopLevel != null && lastDesktopLevel != minecraft.level) {
+            clearRecipeHover();
+            discardQueuedClicks();
             InventoryDesktopScreen.reset(minecraft);
             // Dimension travel ends window lifetimes, not the authenticated connection.
             // Keep the player token and monotonic mutation sequence, including any sent acknowledgement.
@@ -529,22 +544,19 @@ public final class DesktopContainerClient {
         if (clientNonce == 0L && channelsAvailable) {
             clientNonce = nextNonce();
             CONNECTION_STATE.begin(clientNonce, minecraft.level.getGameTime());
-            List<String> forcedMenuIds = configuredForcedMenuIds();
-            List<String> supportedMenuIds = com.salts_inventory_update.client.automatic.AutomaticNativeWindow.advertisedMenuIds(
-                com.salts_inventory_update.api.client.desktop.DesktopClientApi.supportedMenuIds());
+            var menus = MENUS.sample(SaltsInventoryConfig.get().forcedContainerWindows, false);
             boolean sent = sendRaw(new DesktopHelloPayload(
                 DesktopProtocol.VERSION,
                 clientNonce,
                 SUPPORTED_CAPABILITIES,
                 SaltsInventoryRuntime.isConfiguredEnabled(),
-                forcedMenuIds, supportedMenuIds
+                menus.forced(), menus.supported()
             ), "hello");
             if (!sent) {
                 CONNECTION_STATE.reset();
                 clientNonce = 0L;
             } else {
-                lastForcedMenuIdsSent = forcedMenuIds;
-                lastSupportedMenuIdsSent = supportedMenuIds;
+                requestedMenus = menus;
             }
         }
         boolean expired = CONNECTION_STATE.expireIfNecessary(minecraft.level.getGameTime(), channelsAvailable);
@@ -570,31 +582,32 @@ public final class DesktopContainerClient {
             boolean topologyEnabled = hasCapability(DesktopProtocol.CAP_INVENTORY_TOPOLOGY, false);
             InventoryExpansion.setTopologyEnabled(minecraft.player, topologyEnabled);
             boolean desiredMode = SaltsInventoryRuntime.isConfiguredEnabled();
-            List<String> forcedMenuIds = configuredForcedMenuIds();
-            List<String> supportedMenuIds = com.salts_inventory_update.client.automatic.AutomaticNativeWindow.advertisedMenuIds(
-                com.salts_inventory_update.api.client.desktop.DesktopClientApi.supportedMenuIds());
-            modeRefreshTicks++;
+            tickClickSequences();
+            if (desiredMode) tickRecipeHover();
+            boolean refresh = ++modeRefreshTicks >= MODE_REFRESH_INTERVAL_TICKS;
+            var menus = MENUS.sample(SaltsInventoryConfig.get().forcedContainerWindows, refresh);
             InventoryExpansion.setGameplayEnabled(
                 minecraft.player,
                 desiredMode && hasCapability(DesktopProtocol.CAP_INVENTORY_TOPOLOGY, true)
             );
             if (lastModeSent == null
                 || lastModeSent.booleanValue() != desiredMode
-                || !forcedMenuIds.equals(lastForcedMenuIdsSent)
-                || !supportedMenuIds.equals(lastSupportedMenuIdsSent)
-                || modeRefreshTicks >= MODE_REFRESH_INTERVAL_TICKS) {
+                || !menus.equals(requestedMenus) || refresh) {
                 long sequence = modeSequence++;
                 DesktopModePayload mode = new DesktopModePayload(
                     CONNECTION_STATE.connectionNonce(),
                     sequence,
                     desiredMode,
-                    forcedMenuIds, supportedMenuIds
+                    menus.forced(), menus.supported()
                 );
                 if (sendRaw(mode, desiredMode ? "mode-enabled" : "mode-disabled")
                     && CONNECTION_STATE.updateMode(CONNECTION_STATE.connectionNonce(), sequence, desiredMode)) {
                     lastModeSent = desiredMode;
-                    lastForcedMenuIdsSent = forcedMenuIds;
-                lastSupportedMenuIdsSent = supportedMenuIds;
+                    requestedMenus = menus;
+                    if (!desiredMode) {
+                        clearRecipeHover();
+                        discardQueuedClicks();
+                    }
                     modeRefreshTicks = 0;
                     InventoryExpansion.setGameplayEnabled(
                         minecraft.player,
@@ -608,8 +621,7 @@ public final class DesktopContainerClient {
         }
     }
 
-    private static List<String> configuredForcedMenuIds() {
-        List<String> configured = SaltsInventoryConfig.get().forcedContainerWindows;
+    private static List<String> forcedMenuIds(List<String> configured) {
         if (configured.isEmpty()) {
             return List.of();
         }
@@ -678,9 +690,16 @@ public final class DesktopContainerClient {
         if (collectedClicks != null && touchesPlayerMenu(collectedClicks)) { collectedClicks = null; discarded = true; }
         if (discarded) slotMutationDiscardEpoch++;
     }
+    private static void discardQueuedClicks() {
+        CLICK_SEQUENCES.clear();
+        collectedClicks = null;
+        slotMutationDiscardEpoch++;
+    }
     private static void resetClickSequences() {
-        CLICK_SEQUENCES.clear(); collectedClicks = null; inFlightClickSequence = 0;
-        nextClickSequence = 1; clickSequencesBlocked = false; slotMutationDiscardEpoch++;
+        discardQueuedClicks();
+        inFlightClickSequence = 0;
+        nextClickSequence = 1;
+        clickSequencesBlocked = false;
     }
     private static void tickClickSequences() {
         if (inFlightClickSequence != 0 && System.nanoTime() - clickSequenceSentAt > 10_000_000_000L && !clickSequencesBlocked) {
@@ -705,7 +724,10 @@ public final class DesktopContainerClient {
         }
     }
     private static void acknowledgeClickSequence(DesktopPackets.DesktopClickSequenceAckPayload ack) {
-        if (ack.connectionNonce() != CONNECTION_STATE.connectionNonce() || ack.sequence() != inFlightClickSequence) return;
+        if (inFlightClickSequence == 0 || ack.connectionNonce() != CONNECTION_STATE.connectionNonce()
+            || ack.sequence() != inFlightClickSequence) return;
+        // A late but matching acknowledgement resolves the timeout. Unsent work stays discarded.
+        clickSequencesBlocked = false;
         inFlightClickSequence = 0;
         if (!ack.accepted()) { CLICK_SEQUENCES.clear(); slotMutationDiscardEpoch++; }
         dispatchClickSequence();
@@ -1059,6 +1081,7 @@ public final class DesktopContainerClient {
     }
 
     public static void refreshNativeTemplates() {
+        MENUS.invalidate();
         if(!CONNECTION_STATE.isNegotiated()||!ClientPlayNetworking.canSend(com.salts_inventory_update.network.NativeTemplateCapabilities.TYPE))return;
         var ids=new java.util.LinkedHashSet<>(com.salts_inventory_update.api.client.desktop.DesktopClientApi.nativeTemplateMenuIds());
         ids.addAll(com.salts_inventory_update.client.automatic.NativeProfileFiles.menuIds());

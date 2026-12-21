@@ -1,5 +1,7 @@
 package com.salts_inventory_update.internal.desktop;
 
+import com.salts_inventory_update.internal.GameRegistries;
+import com.salts_inventory_update.internal.ResourceIds;
 import com.salts_inventory_update.api.client.desktop.DesktopContextualMenu;
 import java.util.*;
 import net.minecraft.core.NonNullList;
@@ -35,10 +37,10 @@ public final class ContextualRecipes {
             case FOOD -> "cooking_food"; case BLOCKS -> "cooking_blocks"; case MISC -> "cooking_misc";
         };
         else group = "crafting_misc";
-        return new ResourceLocation("minecraft", group);
+        return ResourceIds.of("minecraft", group);
     }
     private static DesktopContextualMenu.Category category(String id, String title, Item item) {
-        return new DesktopContextualMenu.Category(new ResourceLocation("minecraft", id), title, new ItemStack(item));
+        return new DesktopContextualMenu.Category(ResourceIds.of("minecraft", id), title, new ItemStack(item));
     }
     /** Slot order matches the native centered shaped-recipe placement. */
     public static List<Ingredient> grid(AbstractContainerMenu menu, Recipe<?> recipe) {
@@ -77,7 +79,7 @@ public final class ContextualRecipes {
         for (Slot slot : inputs(menu)) if (sourceSlots.stream().noneMatch(source -> source.container == slot.container && source.getContainerSlot() == slot.getContainerSlot()) && slot.hasItem()) available.add(slot.getItem());
         StackedContents contents = new StackedContents();
         for (ItemStack stack : available) contents.accountStack(stack);
-        List<ItemStack> fuels = cooking ? net.minecraft.core.registries.BuiltInRegistries.ITEM.stream()
+        List<ItemStack> fuels = cooking ? GameRegistries.ITEM.stream()
             .map(ItemStack::new).filter(ContextualRecipes::fuel).toList() : List.of();
         List<DesktopContextualMenu.Recipe> recipes = new ArrayList<>();
         for (Recipe<?> recipe : player.level().getRecipeManager().getRecipes()) {
@@ -108,7 +110,6 @@ public final class ContextualRecipes {
             }
             recipes.add(new DesktopContextualMenu.Recipe(recipe.getId(), category(recipe), output, width(menu), height(menu), grid.stream().map(ingredient -> ingredient(ingredient, ingredient.isEmpty()?0:1, available)).toList(), requirements, craftable));
         }
-        recipes.sort(Comparator.comparing((DesktopContextualMenu.Recipe recipe)->recipe.output().getHoverName().getString()).thenComparing(recipe->recipe.id().toString()));
         AbstractFurnaceMenu furnace=menu instanceof AbstractFurnaceMenu f?f:null;
         return new DesktopContextualMenu(cooking?DesktopContextualMenu.Kind.COOKING:DesktopContextualMenu.Kind.CRAFTING,categories,recipes,List.of(),new DesktopContextualMenu.Station(width(menu),height(menu),furnace==null?ItemStack.EMPTY:furnace.getSlot(0).getItem(),furnace==null?ItemStack.EMPTY:furnace.getSlot(1).getItem(),result(menu).getItem(),furnace==null?0:furnace.getBurnProgress(),furnace==null?0:furnace.getLitProgress()));
     }

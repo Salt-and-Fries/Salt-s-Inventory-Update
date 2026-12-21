@@ -14,14 +14,16 @@ def fixture(target='1.21.1/neoforge',creosote=True):
     mc=target.split('/')[0];unit=81000 if mc=='1.20.1'else 1000
     _,base=base_fixture.fixture(target);template=base[base_fixture.m.CASES[-1]]['frames'][0][1]
     blueprint=copy.deepcopy(base[base_fixture.m.CASES[-1]]['probes'][0][1]['blueprint'])
-    for row in blueprint:row['allows']=['modern_industrialization:'+h.lower()for h in m.HATCHES]
-    selected=m.select_hatches(blueprint);states={};checks=[]
+    states={};checks=[]
     def resource(item,number,kind):
         key=('item'if kind=='items'else'fluid')if mc=='1.20.1'else'id'
         return nbtlib.Compound(dict(amount=nbtlib.Long(number),key=nbtlib.parse_nbt('{'+key+':"'+item+'"}')if number else nbtlib.Compound()))
     for case in m.CASES:
         machine=case.removeprefix(m.PREFIX)
-        labels=['empty','native-shape-tray-opened','native-formed-idle','native-active-recipe']
+        for row in blueprint:
+            row['allows']=['modern_industrialization:'+h.lower() for h in m.hatch_kinds(case)]
+        selected=m.select_native_hatches(blueprint,case)
+        labels=['empty','native-controller-controls-observed','native-formed-idle','native-active-recipe']
         if machine!='steam_quarry':labels.append('native-recipe-completed')
         labels+=['native-structure-invalidated','native-invalid-controller-reopened']
         frames=[];probes=[];native_pieces=[]
@@ -32,7 +34,6 @@ def fixture(target='1.21.1/neoforge',creosote=True):
             window=frame['client']['windows'][0]
             window['template']['regions'][0]['id']='native-working-body'
             window['nativeValues']['miComponentBounds']=[dict(component='CraftingMultiblockGuiClient',reserved=True,x=4,y=16,width=166,height=80)]
-            if label=='native-shape-tray-opened':window['template']['regions'].append(dict(id='native-shape-tray',source=dict(x=5,y=100,width=60,height=30)))
             frames.append((label,frame))
             if label=='native-formed-idle':
                 native_pieces=[]
@@ -98,14 +99,23 @@ class MultiblockEvidence(unittest.TestCase):
         self.reject(lambda j,s:s[m.CASES[-1]]['probes'][-2][1]['client'].update(shapeValid=True))
         self.reject(lambda j,s:change_piece(s[m.CASES[0]]['probes'][-1][1],1,lambda t:t['items'][0].update(amount=nbtlib.Int(1))))
         self.reject(lambda j,s:change_piece(s[m.CASES[-1]]['probes'][-1][1],2,lambda t:t.update(added=nbtlib.Byte(1))))
-    def test_native_shape_tray_and_complete_status_geometry_required(self):
-        self.reject(lambda j,s:s[m.CASES[0]]['frames'][1][1]['client']['windows'][0]['template']['regions'][1]['source'].update(width=32))
+    def test_fixed_shape_rejects_invented_tray_and_requires_complete_status_geometry(self):
+        for width in (32,60):
+            self.reject(lambda j,s:s[m.CASES[0]]['frames'][1][1]['client']['windows'][0]['template']['regions'].append(
+                dict(id='native-shape-tray',source=dict(x=5,y=100,width=width,height=30))))
         self.reject(lambda j,s:s[m.CASES[0]]['frames'][2][1]['client']['windows'][0]['nativeValues'].update(miComponentBounds=[]))
         self.reject(lambda j,s:s[m.CASES[0]]['frames'][3][1]['client']['windows'][0]['template']['regions'][0]['source'].update(height=45))
     def test_quarry_cannot_inherit_a_completed_recipe_or_omit_its_reopen_states(self):
         self.reject(lambda j,s:s[m.CASES[-1]]['probes'].pop())
         self.reject(lambda j,s:s[m.CASES[-1]]['frames'].insert(4,copy.deepcopy(s[m.CASES[0]]['frames'][4])))
         self.reject(lambda j,s:j['checks'].insert(-1,dict(case=m.CASES[-1],name=m.NAMES[5],passed=True)))
+    def test_quarry_requires_turbo_output_without_a_fluid_output(self):
+        self.reject(lambda j,s:change_piece(s[m.CASES[-1]]['probes'][2][1],1,
+            lambda tag:tag.update(id=nbtlib.String('modern_industrialization:bronze_item_output_hatch'))))
+        def invent_fluid_output(j,s):
+            for _,probe in s[m.CASES[-1]]['probes']:
+                probe['blueprint'][0]['allows'].append('modern_industrialization:fluid_output')
+        self.reject(invent_fluid_output)
     def test_full_foreign_item_data_and_cursor_ownership_remain_conserved(self):
         self.reject(lambda j,s:s[m.CASES[0]]['frames'][3][1]['server']['inventory'][12].update(item=s[m.CASES[0]]['frames'][3][1]['server']['inventory'][12]['item'].replace('[B;','[I;')))
         self.reject(lambda j,s:s[m.CASES[1]]['frames'][4][1]['server']['menus'][0].update(carried=m.infra.physical_item('1.21.1','minecraft:stone',1)))

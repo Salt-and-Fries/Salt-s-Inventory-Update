@@ -1,5 +1,6 @@
 package com.salts_inventory_update.client;
 
+import com.salts_inventory_update.functionaltest.HeadlessFixtures;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.lang.reflect.Constructor;
@@ -37,7 +38,6 @@ import org.junit.jupiter.api.Test;
 
 /** Runs the actual desktop view contexts and routing without a game window or a network connection. */
 final class DesktopApiViewsTest {
-    private static sun.misc.Unsafe unsafe;
 
     @BeforeAll
     static void bootstrap() throws Exception {
@@ -51,9 +51,6 @@ final class DesktopApiViewsTest {
         configDir.set(loader, configPath);
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
-        Field field = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
-        field.setAccessible(true);
-        unsafe = (sun.misc.Unsafe) field.get(null);
     }
 
     @Test
@@ -303,7 +300,6 @@ final class DesktopApiViewsTest {
     }
 
     @Test
-    @SuppressWarnings({"rawtypes", "unchecked"})
     void managementControlFilterHidesOnlyItsRequestedControl() throws Exception {
         InventoryDesktopScreen screen = screen();
         var definition = new DesktopWindowDefinition<Object, Void>() {
@@ -313,9 +309,8 @@ final class DesktopApiViewsTest {
             }
         };
         Object window = view(screen, new Object(), definition);
-        Class<?> controls = Class.forName(InventoryDesktopScreen.class.getName() + "$WindowControl");
-        assertEquals(false, invoke(screen, "apiControlAllowed", window, Enum.valueOf((Class)controls, "CLOSE")));
-        assertEquals(true, invoke(screen, "apiControlAllowed", window, Enum.valueOf((Class)controls, "PIN")));
+        assertEquals(false, invoke(screen, "apiControlAllowed", window, WindowControl.CLOSE));
+        assertEquals(true, invoke(screen, "apiControlAllowed", window, WindowControl.PIN));
         assertTrue(new DesktopWindowDefinition<Object, Void>() {}.managementControlAllowed(null,
             com.salts_inventory_update.api.client.desktop.DesktopWindowControl.CLOSE), "Older consumers inherit the permissive default");
     }
@@ -340,9 +335,7 @@ final class DesktopApiViewsTest {
         assertEquals(34, context(screen, window).contentY());
         assertEquals(true, invoke(window, "isTopBar", 50.0, 25.0));
         assertEquals(false, invoke(window, "isTopBar", 50.0, 31.0));
-        Class<?> controls = Class.forName(InventoryDesktopScreen.class.getName() + "$WindowControl");
-        Object close = Enum.valueOf((Class) controls, "CLOSE");
-        List<?> rectangles = (List<?>) invoke(screen, "controlRects", window, List.of(close));
+        List<?> rectangles = (List<?>) invoke(screen, "controlRects", window, List.of(WindowControl.CLOSE));
         Object rectangle = rectangles.get(0);
         int x = (int) invoke(rectangle, "x");
         int y = (int) invoke(rectangle, "y");
@@ -373,7 +366,9 @@ final class DesktopApiViewsTest {
                 }
             });
         owner[0] = view(screen, new Object(), definition);
-        invoke(screen, "apiOpened", owner[0]);
+        assertEquals(false, invoke(screen, "apiOpened", owner[0]), "Opening must stop when the callback closed its owner");
+        invoke(screen, "setFocusedWindow", owner[0]);
+        assertNull(field(screen, "apiKeyboardFocusWindow"));
         assertEquals(List.of("disposed", "closed"), events);
         assertFalse(context(screen, owner[0]).windowHandle().isOpen());
     }
@@ -860,7 +855,8 @@ final class DesktopApiViewsTest {
     }
 
     private static InventoryDesktopScreen screen() throws Exception {
-        InventoryDesktopScreen screen = (InventoryDesktopScreen) unsafe.allocateInstance(InventoryDesktopScreen.class);
+        InventoryDesktopScreen screen = HeadlessFixtures.uninitialized(InventoryDesktopScreen.class);
+        set(screen, "workspaceProtectedWindows", new java.util.HashSet<java.util.UUID>());
         set(screen, "windows", new ArrayList<>());
         set(screen, "sharedCarried", ItemStack.EMPTY);
         return screen;

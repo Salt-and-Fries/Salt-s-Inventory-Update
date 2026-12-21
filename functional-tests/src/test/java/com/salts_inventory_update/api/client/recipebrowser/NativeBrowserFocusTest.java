@@ -12,7 +12,15 @@ class NativeBrowserFocusTest {
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();
     }
-    @AfterEach void resetProviders() { RecipeBrowserBridge.clear(); }
+    private final java.util.List<RecipeBrowserAccess> installed = new java.util.ArrayList<>();
+    private void install(RecipeBrowserAccess access) {
+        RecipeBrowserBridge.install(access);
+        installed.add(access);
+    }
+    @AfterEach void resetProviders() {
+        installed.forEach(RecipeBrowserBridge::uninstall);
+        installed.clear();
+    }
 
     private RecipeBrowserAccess provider(String id, int priority, boolean available, Boolean focused) {
         var source = new RecipeBrowserSource(id, id, priority);
@@ -28,26 +36,26 @@ class NativeBrowserFocusTest {
 
     @Test void legacyProvidersDefaultToNoNativeTextFocus() {
         var legacy = provider("legacy", 10, true, null);
-        RecipeBrowserBridge.install(legacy.source(), legacy);
+        install(legacy);
         assertFalse(RecipeBrowserBridge.isNativeTextInputActive());
     }
 
     @Test void lowerPriorityNativeOverlayCanOwnTypingWhileAnotherProviderIsSelected() {
         var selected = provider("desktop", 30, true, false);
         var nativeOverlay = provider("overlay", 10, true, true);
-        RecipeBrowserBridge.install(selected.source(), selected);
-        RecipeBrowserBridge.install(nativeOverlay.source(), nativeOverlay);
+        install(selected);
+        install(nativeOverlay);
         assertSame(selected, RecipeBrowserBridge.access());
         assertTrue(RecipeBrowserBridge.isNativeTextInputActive());
-        RecipeBrowserBridge.clear(nativeOverlay.source(), nativeOverlay);
+        RecipeBrowserBridge.uninstall(nativeOverlay);
         assertFalse(RecipeBrowserBridge.isNativeTextInputActive());
     }
 
     @Test void unavailableAndRemovedOverlaysDoNotBlockInventoryShortcut() {
         var inactive = provider("inactive", 30, false, true);
-        RecipeBrowserBridge.install(inactive.source(), inactive);
+        install(inactive);
         assertFalse(RecipeBrowserBridge.isNativeTextInputActive());
-        RecipeBrowserBridge.clear();
+        resetProviders();
         assertFalse(RecipeBrowserBridge.isNativeTextInputActive());
     }
 }

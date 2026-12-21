@@ -3,20 +3,25 @@ package com.salts_inventory_update.controlify.model;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
-/** Pins a wheel's membership until its category/filter changes, while refreshing recipe state. */
-public final class StableRecipeOrder<T> {
-    private Map<String, T> entries;
+/** Pin the initial selection, refresh ingredient state and discard recipes removed by the server. */
+public final class StableRecipeOrder<K, T> {
+    private Map<K, T> entries;
 
-    public List<T> update(List<T> available, List<T> initiallyVisible, Function<T, String> key) {
+    public List<T> update(List<T> available, Predicate<T> initiallyVisible, Function<T, K> key) {
         if (entries == null) {
             entries = new LinkedHashMap<>();
-            initiallyVisible.forEach(value -> entries.putIfAbsent(key.apply(value), value));
-        }
-        for (T value : available) {
-            String id = key.apply(value);
-            if (entries.containsKey(id)) entries.put(id, value);
+            for (T value : available) {
+                if (initiallyVisible.test(value)) entries.putIfAbsent(key.apply(value), value);
+            }
+        } else {
+            // An uncraftable recipe stays pinned. A missing ID must never retain an old result.
+            entries.replaceAll((id, value) -> null);
+            for (T value : available) entries.replace(key.apply(value), value);
+            entries.values().removeIf(Objects::isNull);
         }
         return List.copyOf(entries.values());
     }

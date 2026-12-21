@@ -1,6 +1,7 @@
 package com.salts_inventory_update.compat.kibe;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.compat.kibe.KibeWindows.Theme;
 import java.io.IOException;
@@ -12,7 +13,7 @@ import net.minecraft.resources.ResourceLocation;
 /** Exact approved SIU geometry with Kibe's native cyan, teal, gold and charcoal. */
 final class KibeChrome implements AutoCloseable {
     private static final Set<KibeChrome> LIVE=Collections.newSetFromMap(new WeakHashMap<>());
-    private static final ResourceLocation CONTROLS=new ResourceLocation("salts_inventory_update","textures/gui/window_controls.png");
+    private static final ResourceLocation CONTROLS=ResourceIds.of("salts_inventory_update","textures/gui/window_controls.png");
     private ResourceLocation frame;
     KibeChrome(){LIVE.add(this);}
     static void reload(){for(var chrome:List.copyOf(LIVE))chrome.release();}
@@ -25,7 +26,7 @@ final class KibeChrome implements AutoCloseable {
             case DRAWBRIDGE->new int[]{0x000000,0x4b3d0d,0x7c5e00,0xb99420,0x4c4c4c,0xffe000};
             case TRASH->new int[]{0x000000,0x232323,0x333333,0x464646,0x4c4c4c,0x7a7a7a};
         };
-        try(var stream=Minecraft.getInstance().getResourceManager().getResource(new ResourceLocation("salts_inventory_update","textures/gui/window.png")).orElseThrow().open();
+        try(var stream=Minecraft.getInstance().getResourceManager().getResource(DesktopThemeAssets.WINDOW).orElseThrow().open();
             var original=NativeImage.read(stream)){
             int[] levels={0,51,85,139,198,255};
             var result=new NativeImage(original.getWidth(),original.getHeight(),true);

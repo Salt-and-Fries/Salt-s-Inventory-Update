@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.create;
 
+import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
@@ -28,7 +29,8 @@ public final class CreateWindows {
         Map.entry("create:schedule",Kind.SCHEDULE),Map.entry("createbigcannons:autocannon_ammo_container",Kind.AMMO),
         Map.entry("createbigcannons:set_timed_fuze",Kind.TIMED_FUZE),Map.entry("createbigcannons:set_proximity_fuze",Kind.PROXIMITY_FUZE),
         Map.entry("createbigcannons:set_delayed_inertia_fuze",Kind.INERTIA_FUZE),Map.entry("createbigcannons:set_delayed_impact_fuze",Kind.IMPACT_FUZE));
-    private static final Set<String> BOUND=new HashSet<>(),INSTALLED=new HashSet<>();
+    private static final RegistrationSet<String> BOUND = new RegistrationSet<>();
+    private static final RegistrationSet<String> INSTALLED = new RegistrationSet<>();
     private CreateWindows() { }
     public static void initializeCommon(){bind();DesktopEnvironment.onServerStarting(server->bind());}
     public static void initializeClient(){install();DesktopClientApi.onClientStarted(mc->{bind();install();});}

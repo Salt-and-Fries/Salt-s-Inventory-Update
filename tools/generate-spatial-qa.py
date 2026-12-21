@@ -21,7 +21,7 @@ def generate(mc,loader,output):
         file=output/'java'/path.relative_to(base);file.parent.mkdir(parents=True,exist_ok=True);file.write_text(source,encoding='utf-8')
     config=json.loads((ROOT/'functional-tests/spatial-resources/salts_spatial_qa.mixins.json').read_text(encoding='utf-8'))
     config['compatibilityLevel']='JAVA_17' if mc=='1.20.1' else 'JAVA_21' if mc.startswith('1.') else 'JAVA_25'
-    if mc in ('1.20.1','1.21.1'):config['refmap']='salts_inventory_update.refmap.json'
+    if loader=='forge':config['refmap']='salts_inventory_update.refmap.json'
     file=output/'resources/salts_spatial_qa.mixins.json';file.parent.mkdir(parents=True,exist_ok=True);file.write_text(json.dumps(config,indent=2)+'\n',encoding='utf-8')
 
 if __name__=='__main__':

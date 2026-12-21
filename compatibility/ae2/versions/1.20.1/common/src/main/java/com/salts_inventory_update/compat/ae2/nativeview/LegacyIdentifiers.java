@@ -1,9 +1,10 @@
 package com.salts_inventory_update.compat.ae2.nativeview;
 
+import com.salts_inventory_update.compat.ResourceIds;
 import net.minecraft.resources.ResourceLocation;
 
-/** Minecraft 1.20's original identifier constructor for the desktop's vanilla art names. */
+/** Target of the AE2 desktop bytecode patches for vanilla artwork IDs. */
 public final class LegacyIdentifiers {
     private LegacyIdentifiers() { }
-    public static ResourceLocation withDefaultNamespace(String path) { return new ResourceLocation("minecraft", path); }
+    public static ResourceLocation withDefaultNamespace(String path) { return ResourceIds.of("minecraft", path); }
 }

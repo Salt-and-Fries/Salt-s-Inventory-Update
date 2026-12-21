@@ -1,5 +1,8 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.salts_inventory_update.compat.GameRegistries;
+import com.salts_inventory_update.compat.ResourceIds;
+import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
@@ -25,44 +28,49 @@ public final class ReviewedEntityInventories {
     private ReviewedEntityInventories() { }
     public static MenuType<?> typeFor(String menu){for(var kind:KINDS)if(kind.menu.equals(menu)){var type=TYPES.get(kind.id);return type==null?null:type.get();}return null;}
     public static Entity owner(AbstractContainerMenu menu){return ENTITIES.get(menu);}
-    @SuppressWarnings("unchecked")
     public static void initializeCommon(){
         boolean fabric=DesktopEnvironment.isModLoaded("fabricloader");
         if(!fabric&&!DesktopEnvironment.isModLoaded("forge")&&!DesktopEnvironment.isModLoaded("neoforge"))return;
-        for(var kind:KINDS)if(DesktopEnvironment.isModLoaded(kind.mod)&&nativeMenuPresent(kind)&&(!fabric||kind.id.equals("moa"))){
-            if(TYPES.containsKey(kind.id))continue;
-            final java.util.function.Supplier<MenuType<AbstractContainerMenu>> registration;
-            try{
-                java.util.function.Supplier<MenuType<AbstractContainerMenu>> factory=()->new MenuType<>((id,inventory)->{throw new IllegalStateException("Entity opening data required");},FeatureFlags.DEFAULT_FLAGS);
-                if(fabric){
-                    // The modern Fabric Moa port also uses an unregistered entity menu.
-                    var registered=net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.MENU,new net.minecraft.resources.ResourceLocation("salts_inventory_compat",kind.id),factory.get());
-                    registration=()->registered;
-                 }else {
-                    boolean neo=DesktopEnvironment.isModLoaded("neoforge");
-                    String registrar=neo?"com.salts_inventory_update.compat.platform.LoaderMenus":"com.salts_inventory_update.compat.forge.ReviewedEntityMenuRegistration";
-                    registration=(java.util.function.Supplier<MenuType<AbstractContainerMenu>>)Class.forName(registrar)
-                        .getMethod(neo?"registerEntity":"register",String.class,java.util.function.Supplier.class).invoke(null,kind.id,factory);
-                }
-            }catch(ReflectiveOperationException failure){throw new IllegalStateException("Forge entity menu registration failed",failure);}
-            TYPES.put(kind.id,registration);
-            DesktopEnvironment.onServerStarting(server->{
-                var type=registration.get();
-                if(DesktopServerApi.findWindowHandler(type)!=null)return;
-                NativeMenuSupport.bindNative(type,true);
-                if(kind.id.equals("ministrosity"))DesktopMenuBindings.registerStorage(type,(menu,slot)->!(slot.container instanceof Inventory));
-                DesktopServerApi.registerOpeningData(type,(player,menu,buffer)->{
-                    var entity=Objects.requireNonNull(ENTITIES.get(menu));buffer.writeInt(entity.getId());
-                    buffer.writeVarInt(kind.id.equals("ministrosity")?cargo(entity,"miniInventory").getContainerSize()
-                        :(int)menu.slots.stream().filter(s->s.container!=player.getInventory()).count());
-                });
-                DesktopServerApi.registerWindow(type,new DesktopServerWindowHandler<AbstractContainerMenu,Void>(){
-                    @Override public boolean supports(ServerPlayer player,AbstractContainerMenu menu){var e=ENTITIES.get(menu);return e!=null&&e.isAlive()&&e.level()==player.level()&&e.distanceToSqr(player)<=64&&menu.stillValid(player);}
-                    @Override public boolean usesNativePlayerInventoryQuickMove(AbstractContainerMenu menu){return true;}
-                    @Override public void closed(DesktopServerSessionContext<AbstractContainerMenu,Void> c){ENTITIES.remove(c.menu());}
-                });
-            });
+        for (var kind : KINDS) {
+            if (!DesktopEnvironment.isModLoaded(kind.mod) || fabric && !kind.id.equals("moa")) continue;
+            CompatibilityRegistrations.register(kind.mod, () -> registerCommon(kind, fabric));
         }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void registerCommon(Kind kind, boolean fabric) {
+        if (TYPES.containsKey(kind.id) || !nativeMenuPresent(kind)) return;
+        final java.util.function.Supplier<MenuType<AbstractContainerMenu>> registration;
+        try{
+            java.util.function.Supplier<MenuType<AbstractContainerMenu>> factory=()->new MenuType<>((id,inventory)->{throw new IllegalStateException("Entity opening data required");},FeatureFlags.DEFAULT_FLAGS);
+            if(fabric){
+                // The modern Fabric Moa port also uses an unregistered entity menu.
+                var registered=net.minecraft.core.Registry.register(GameRegistries.MENU,ResourceIds.of("salts_inventory_compat",kind.id),factory.get());
+                registration=()->registered;
+             }else {
+                boolean neo=DesktopEnvironment.isModLoaded("neoforge");
+                String registrar=neo?"com.salts_inventory_update.compat.platform.LoaderMenus":"com.salts_inventory_update.compat.forge.ReviewedEntityMenuRegistration";
+                registration=(java.util.function.Supplier<MenuType<AbstractContainerMenu>>)Class.forName(registrar)
+                    .getMethod(neo?"registerEntity":"register",String.class,java.util.function.Supplier.class).invoke(null,kind.id,factory);
+            }
+        }catch(ReflectiveOperationException failure){throw new IllegalStateException("Forge entity menu registration failed",failure);}
+        TYPES.put(kind.id,registration);
+        DesktopEnvironment.onServerStarting(server->{
+            var type=registration.get();
+            if(DesktopServerApi.findWindowHandler(type)!=null)return;
+            NativeMenuSupport.bindNative(type,true);
+            if(kind.id.equals("ministrosity"))DesktopMenuBindings.registerStorage(type,(menu,slot)->!(slot.container instanceof Inventory));
+            DesktopServerApi.registerOpeningData(type,(player,menu,buffer)->{
+                var entity=Objects.requireNonNull(ENTITIES.get(menu));buffer.writeInt(entity.getId());
+                buffer.writeVarInt(kind.id.equals("ministrosity")?cargo(entity,"miniInventory").getContainerSize()
+                    :(int)menu.slots.stream().filter(s->s.container!=player.getInventory()).count());
+            });
+            DesktopServerApi.registerWindow(type,new DesktopServerWindowHandler<AbstractContainerMenu,Void>(){
+                @Override public boolean supports(ServerPlayer player,AbstractContainerMenu menu){var e=ENTITIES.get(menu);return e!=null&&e.isAlive()&&e.level()==player.level()&&e.distanceToSqr(player)<=64&&menu.stillValid(player);}
+                @Override public boolean usesNativePlayerInventoryQuickMove(AbstractContainerMenu menu){return true;}
+                @Override public void closed(DesktopServerSessionContext<AbstractContainerMenu,Void> c){ENTITIES.remove(c.menu());}
+            });
+        });
     }
     private static boolean nativeMenuPresent(Kind kind){
         try{Class.forName(kind.menu,false,ReviewedEntityInventories.class.getClassLoader());return true;}
@@ -93,33 +101,39 @@ public final class ReviewedEntityInventories {
         }catch(ReflectiveOperationException failure){throw new IllegalStateException("Missing native entity inventory",failure);}
     }
     public static void initializeClient(){
-        DesktopClientApi.onClientStarted(mc->{for(var kind:KINDS){
-            var registration=TYPES.get(kind.id);if(registration==null)continue;var type=registration.get();
-            if(kind.id.equals("ministrosity")){
-                NativeMenuSupport.bindNative(type,true);
-                DesktopMenuBindings.registerStorage(type,(menu,slot)->!(slot.container instanceof Inventory));
-            }
-            DesktopMenuFactories.register(type,(minecraft,player,id,data)->{
-                var buffer=new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.wrappedBuffer(data));
-                try{
-                    int entityId=buffer.readInt(),size=buffer.readVarInt();
-                    if(size<1||size>256||buffer.isReadable()||minecraft.level==null)throw new IllegalArgumentException("Invalid entity inventory opening");
-                    var entity=minecraft.level.getEntity(entityId);
-                    if(entity==null||!Class.forName(kind.entity).isInstance(entity))throw new IllegalArgumentException("Missing native inventory owner");
-                    // These native validity contracts compare container identity.
-                    Container contents=kind.id.equals("wolf")?cargo(entity,"inventory")
-                        :kind.id.equals("ministrosity")?cargo(entity,"miniInventory"):new SimpleContainer(size);
-                    if(contents.getContainerSize()!=size)throw new IllegalArgumentException("Native entity inventory size changed");
-                    return menu(kind,id,player.getInventory(),contents,entity);
-                }catch(ClassNotFoundException failure){throw new IllegalStateException(failure);}finally{buffer.release();}
-            });
-            DesktopClientApi.registerNativeScreen(type,(menu,inventory,title)->{
-                var entity=Objects.requireNonNull(ENTITIES.get(menu));
-                try{
-                    var constructor=Arrays.stream(Class.forName(kind.screen).getConstructors()).filter(c->{var p=c.getParameterTypes();return p.length==3&&p[0].isInstance(menu)&&p[1]==Inventory.class&&p[2].isInstance(entity);}).findFirst().orElseThrow();
-                    return (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>)constructor.newInstance(menu,inventory,entity);
-                }catch(ReflectiveOperationException failure){throw new IllegalStateException("Native entity screen constructor changed",failure);}
-            });
-        }});
+        for (var kind : KINDS) {
+            var registration = TYPES.get(kind.id);
+            if (registration == null) continue;
+            CompatibilityRegistrations.register(kind.mod, () ->
+                DesktopClientApi.onClientStarted(mc -> registerClient(kind, registration.get())));
+        }
+    }
+
+    private static void registerClient(Kind kind, MenuType<AbstractContainerMenu> type) {
+        if(kind.id.equals("ministrosity")){
+            NativeMenuSupport.bindNative(type,true);
+            DesktopMenuBindings.registerStorage(type,(menu,slot)->!(slot.container instanceof Inventory));
+        }
+        DesktopMenuFactories.register(type,(minecraft,player,id,data)->{
+            var buffer=new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.wrappedBuffer(data));
+            try{
+                int entityId=buffer.readInt(),size=buffer.readVarInt();
+                if(size<1||size>256||buffer.isReadable()||minecraft.level==null)throw new IllegalArgumentException("Invalid entity inventory opening");
+                var entity=minecraft.level.getEntity(entityId);
+                if(entity==null||!Class.forName(kind.entity).isInstance(entity))throw new IllegalArgumentException("Missing native inventory owner");
+                // These native validity contracts compare container identity.
+                Container contents=kind.id.equals("wolf")?cargo(entity,"inventory")
+                    :kind.id.equals("ministrosity")?cargo(entity,"miniInventory"):new SimpleContainer(size);
+                if(contents.getContainerSize()!=size)throw new IllegalArgumentException("Native entity inventory size changed");
+                return menu(kind,id,player.getInventory(),contents,entity);
+            }catch(ClassNotFoundException failure){throw new IllegalStateException(failure);}finally{buffer.release();}
+        });
+        DesktopClientApi.registerNativeScreen(type,(menu,inventory,title)->{
+            var entity=Objects.requireNonNull(ENTITIES.get(menu));
+            try{
+                var constructor=Arrays.stream(Class.forName(kind.screen).getConstructors()).filter(c->{var p=c.getParameterTypes();return p.length==3&&p[0].isInstance(menu)&&p[1]==Inventory.class&&p[2].isInstance(entity);}).findFirst().orElseThrow();
+                return (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>)constructor.newInstance(menu,inventory,entity);
+            }catch(ReflectiveOperationException failure){throw new IllegalStateException("Native entity screen constructor changed",failure);}
+        });
     }
 }

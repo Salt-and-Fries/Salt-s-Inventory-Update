@@ -8,7 +8,11 @@ root = Path(__file__).resolve().parents[1]
 md_path = root / 'docs/markdown/desktop_window_api.md'
 html_path = root / 'docs/index.html'
 markdown = md_path.read_text(encoding='utf-8')
-old = html_path.read_text(encoding='utf-8').replace('0.1.5</title>', '0.1.6</title>').replace('Release 0.1.5', 'Release 0.1.6').replace('API 4', 'API 6')
+release = re.search(r'^# Salt Desktop API .*?([0-9]+[.][0-9]+[.][0-9]+)$', markdown, re.M)[1]
+api = re.search(r'API version [*][*]([0-9]+)[*][*]', markdown)[1]
+old = html_path.read_text(encoding='utf-8')
+old = re.sub(r'[0-9]+[.][0-9]+[.][0-9]+</title>', release + '</title>', old)
+old = re.sub(r'API [0-9]+ (.*?) Release [0-9]+[.][0-9]+[.][0-9]+', lambda m: f'API {api} {m[1]} Release {release}', old)
 lines = markdown.splitlines()
 source_links = []
 

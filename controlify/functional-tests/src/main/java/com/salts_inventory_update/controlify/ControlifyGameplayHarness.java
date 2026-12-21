@@ -16,7 +16,6 @@ import com.salts_inventory_update.client.SaltsInventoryConfig;
 import com.salts_inventory_update.SaltsInventoryRuntime;
 import com.salts_inventory_update.controlify.model.RadialWorkspace;
 import com.salts_inventory_update.controlify.model.WorkspaceLayout;
-import com.salts_inventory_update.controlify.model.RadialLayout;
 import com.salts_inventory_update.controlify.model.WindowSize;
 import com.salts_inventory_update.controlify.input.ControlifyInputBridge;
 import dev.isxander.controlify.Controlify;
@@ -395,7 +394,8 @@ public final class ControlifyGameplayHarness {
             heldAt=System.nanoTime();firstClosedAt=0;driver.buttons.add(GamepadInputs.SOUTH_BUTTON);
         }, ControlifyGameplayHarness::observeClosed, () -> {
             driver.buttons.clear();driver.trigger=0;driver.stick(0,0);
-            check("side-close-without-hold",(firstClosedAt-heldAt)/1_000_000 < owner.closeHoldDurationMillis());
+            // Even the shortest configurable keyboard hold would take 500 ms.
+            check("side-close-without-hold",(firstClosedAt-heldAt)/1_000_000 < 500L);
             check("close-all-keeps-only-permanent",owner.windows().values().stream().noneMatch(w -> w.kind()==DesktopWorkspaceWindow.Kind.OTHER));
             check("close-all-server-sessions-disposed",sessions().values().stream().noneMatch(i -> i.object().title().getString().equals("Chest")));
             capture("10-close-all-gameplay");
@@ -405,7 +405,7 @@ public final class ControlifyGameplayHarness {
             heldAt = System.nanoTime(); firstClosedAt = 0; driver.buttons.add(GamepadInputs.SOUTH_BUTTON);
         }, ControlifyGameplayHarness::observeClosed, () -> {
             driver.buttons.clear();
-            check("side-second-close-immediate", (firstClosedAt - heldAt) / 1_000_000 < owner.closeHoldDurationMillis());
+            check("side-second-close-immediate", (firstClosedAt - heldAt) / 1_000_000 < 500L);
             check("side-hold-returned-gameplay", mc.screen == null);
         }, 4);
         button("Y-opens-workspace-after-close-all", GamepadInputs.NORTH_BUTTON,

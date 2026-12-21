@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.tieredz;
 
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.compat.nativewindows.*;
@@ -7,7 +8,7 @@ import net.minecraft.resources.ResourceLocation;
 
 public final class TieredZIntegration {
     private TieredZIntegration() { }
-    private static final ResourceLocation TEXTURE=new ResourceLocation("tiered","textures/gui/reforging_screen.png");
+    private static final ResourceLocation TEXTURE=ResourceIds.of("tiered","textures/gui/reforging_screen.png");
     public static void initializeCommon() {
         DesktopEnvironment.onServerStarting(server->DesktopEnvironment.registerIntegration("tiered",()->
             GearMenuBridge.register(NativeMenuSupport.type("minecraft:anvil"),NativeMenuSupport.type("tiered:reforge"),

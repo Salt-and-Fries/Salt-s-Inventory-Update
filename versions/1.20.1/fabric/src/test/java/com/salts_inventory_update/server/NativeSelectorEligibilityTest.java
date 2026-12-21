@@ -1,4 +1,6 @@
 package com.salts_inventory_update.server;
+
+import com.salts_inventory_update.functionaltest.HeadlessFixtures;
 import com.salts_inventory_update.api.server.desktop.*;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
@@ -22,8 +24,7 @@ class NativeSelectorEligibilityTest {
         @Override public ItemStack quickMoveStack(Player player,int slot){return ItemStack.EMPTY;}
     }
     private static boolean eligible(Candidate menu)throws Exception{
-        var field=sun.misc.Unsafe.class.getDeclaredField("theUnsafe");field.setAccessible(true);
-        var player=(ServerPlayer)((sun.misc.Unsafe)field.get(null)).allocateInstance(ServerPlayer.class);
+        var player = HeadlessFixtures.uninitialized(ServerPlayer.class);
         var method=DesktopContainerSessions.class.getDeclaredMethod("isDesktopSupportedMenu",ServerPlayer.class,AbstractContainerMenu.class);
         method.setAccessible(true);return (boolean)method.invoke(null,player,menu);
     }

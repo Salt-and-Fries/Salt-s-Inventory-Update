@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.minecells;
 
+import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.client.input.KeyEvent;
 import com.salts_inventory_update.compat.nativewindows.ForeignMenuAccess;
@@ -20,7 +21,7 @@ public final class MineCellsClient {
     private static final String SCREEN="com.github.mim1q.minecells.screen.cellcrafter.CellCrafterScreen";
     private static final ResourceLocation CONTROLS=ResourceLocation.fromNamespaceAndPath("salts_inventory_update","textures/gui/window_controls.png");
     private static final Map<AbstractContainerMenu,WeakReference<AbstractContainerScreen<?>>> SCREENS=new WeakHashMap<>();
-    private static boolean registered;
+    private static volatile boolean registered;
     private MineCellsClient() { }
     public static void initializeClient(){DesktopClientApi.onClientStarted(mc->{
         var type=NativeMenuSupport.type("minecells:cell_forge");if(type==null||registered)return;
@@ -32,7 +33,8 @@ public final class MineCellsClient {
             }catch(ReflectiveOperationException failure){throw MineCellsWindows.upstream("Cell Crafter native screen",failure);}
         });
         DesktopClientApi.registerNativeMatcher(ResourceLocation.fromNamespaceAndPath("salts_inventory_compat","minecells/crafter"),100,Set.of(type),lookup->true,lookup->new Template());
-        registered=true;
+        registered = true;
+        DesktopEnvironment.onRegistrationRollback(() -> registered = false);
     });}
     public static AbstractContainerScreen<?> screen(AbstractContainerMenu menu){var ref=SCREENS.get(menu);return ref==null?null:ref.get();}
     public static boolean picker(AbstractContainerMenu menu){return Boolean.TRUE.equals(MineCellsWindows.field(screen(menu),"isRecipeListVisible"));}

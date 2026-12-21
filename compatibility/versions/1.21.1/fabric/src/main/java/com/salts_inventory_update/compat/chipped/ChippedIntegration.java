@@ -1,12 +1,13 @@
 package com.salts_inventory_update.compat.chipped;
 
+import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
+
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.*;
 import com.salts_inventory_update.compat.nativewindows.NativeMenuSupport;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -16,7 +17,7 @@ import net.minecraft.world.item.ItemStack;
 public final class ChippedIntegration {
     public static final ResourceLocation ACTION=ResourceLocation.fromNamespaceAndPath("salts_inventory_compat","chipped/action");
     public static final ResourceLocation STATE=ResourceLocation.fromNamespaceAndPath("salts_inventory_compat","chipped/state");
-    private static boolean bindings;
+    private static volatile boolean bindings;
     public static final class ServerState { int selected=-1;ItemStack expected=ItemStack.EMPTY; }
     private ChippedIntegration() { }
     static synchronized void bindings() {
@@ -29,7 +30,8 @@ public final class ChippedIntegration {
             @Override public boolean allowsPickupAll(AbstractContainerMenu m,ItemStack stack,net.minecraft.world.inventory.Slot s){return false;}
             @Override public boolean canQuickCraft(AbstractContainerMenu m,net.minecraft.world.inventory.Slot s,ItemStack stack){return false;}
         });
-        bindings=true;
+        bindings = true;
+        DesktopEnvironment.onRegistrationRollback(() -> bindings = false);
     }
     public static boolean open(ServerPlayer player,net.minecraft.core.BlockPos pos,net.minecraft.network.chat.Component title) {
         if(!DesktopSessions.shouldCapture(player))return false;
@@ -60,7 +62,7 @@ public final class ChippedIntegration {
             DesktopServerApi.registerPayload(type,ACTION,c->{
                 if(!(c.state() instanceof ServerState s)||c.data().length>8192||c.data().length<1)return;
                 var source=ChippedSources.get(c.menu());if(source==null||!source.valid(c.player()))return;
-                var b=new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(c.data()),c.player().registryAccess());
+                var b=DesktopPayloadCodecs.wrap(Unpooled.wrappedBuffer(c.data()),c.player().registryAccess());
                 try {
                     int op=b.readUnsignedByte();
                     if(op==0) {
@@ -87,7 +89,7 @@ public final class ChippedIntegration {
         var s=(ServerState)c.state();s.selected=-1;s.expected=ItemStack.EMPTY;ChippedNative.reset(c.menu());reply(c,status);
     }
     private static void reply(DesktopServerSessionContext<AbstractContainerMenu,?> c,int status) {
-        var s=(ServerState)c.state();var b=new RegistryFriendlyByteBuf(Unpooled.buffer(),c.player().registryAccess());
+        var s=(ServerState)c.state();var b=DesktopPayloadCodecs.wrap(Unpooled.buffer(),c.player().registryAccess());
         try { b.writeByte(status);b.writeVarInt(s.selected);ItemStack.OPTIONAL_STREAM_CODEC.encode(b,s.expected);byte[] data=new byte[b.readableBytes()];b.readBytes(data);c.sendToClient(STATE,data); }
         finally { b.release(); }
     }

@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.blueskies;
 
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.client.input.MouseButtonEvent;
 import java.util.List;
@@ -10,9 +11,9 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 /** Keep the original Arcs tab reachable beside Character, clear of Curios. */
 public final class BlueSkiesCharacterButton implements DesktopBuiltinAttachment {
     private static final int X=-25,Y=24,W=25,H=22;
-    private static final ResourceLocation ART=new ResourceLocation("blue_skies","textures/gui/inventory_tabs_simple.png");
+    private static final ResourceLocation ART=ResourceIds.of("blue_skies","textures/gui/inventory_tabs_simple.png");
     public static void initialize() {
-        DesktopClientApi.registerBuiltinAttachment(new ResourceLocation("blue_skies","arcs"),
+        DesktopClientApi.registerBuiltinAttachment(ResourceIds.of("blue_skies","arcs"),
             DesktopWorkspaceWindow.Kind.CHARACTER,BlueSkiesCharacterButton::new);
     }
     private static boolean contains(DesktopWindowContext<?,?> c,double x,double y) {

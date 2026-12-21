@@ -2,35 +2,37 @@ package com.salts_inventory_update.compat.sophisticated;
 
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
-import com.salts_inventory_update.compat.CompatibilityBootstrap;
+import com.salts_inventory_update.compat.CompatibilityRegistrations;
+import com.salts_inventory_update.compat.RegistrationSet;
 
 /** Waits for Fabric's native registry and screen initializers before installing each optional adapter. */
 public final class SophisticatedFabricBootstrap {
-    private static boolean commonScheduled, commonRegistered, clientScheduled, clientRegistered;
+    private static final RegistrationSet<String> SCHEDULED = new RegistrationSet<>();
+    private static final RegistrationSet<String> COMMON = new RegistrationSet<>();
+    private static final RegistrationSet<String> CLIENT = new RegistrationSet<>();
     private SophisticatedFabricBootstrap() { }
     public static synchronized void initializeCommon() {
-        if (commonScheduled) return;
-        commonScheduled = true;
+        if (!SCHEDULED.add("common")) return;
         DesktopEnvironment.onServerStarting(server -> registerCommon());
     }
     public static synchronized void initializeClient() {
-        if (clientScheduled) return;
-        clientScheduled = true;
+        if (!SCHEDULED.add("client")) return;
         DesktopClientApi.onClientStarted(client -> {
             registerCommon();
-            if (clientRegistered) return;
-            register("Client");
-            clientRegistered = true;
+            register(CLIENT, "sophisticatedcore", () -> SophisticatedCoreCompat.initializeClient());
+            register(CLIENT, "sophisticatedbackpacks", () -> SophisticatedBackpacksCompat.initializeClient());
+            register(CLIENT, "sophisticatedstorage", () -> SophisticatedStorageCompat.initializeClient());
         });
     }
     private static synchronized void registerCommon() {
-        if (commonRegistered) return;
-        register("Common");
-        commonRegistered = true;
+        register(COMMON, "sophisticatedcore", () -> SophisticatedCoreCompat.initializeCommon());
+        register(COMMON, "sophisticatedbackpacks", () -> SophisticatedBackpacksCompat.initializeCommon());
+        register(COMMON, "sophisticatedstorage", () -> SophisticatedStorageCompat.initializeCommon());
     }
-    private static void register(String side) {
-        CompatibilityBootstrap.initialize("sophisticatedcore", "com.salts_inventory_update.compat.sophisticated.SophisticatedCoreCompat", "initialize" + side);
-        CompatibilityBootstrap.initialize("sophisticatedbackpacks", "com.salts_inventory_update.compat.sophisticated.SophisticatedBackpacksCompat", "initialize" + side);
-        CompatibilityBootstrap.initialize("sophisticatedstorage", "com.salts_inventory_update.compat.sophisticated.SophisticatedStorageCompat", "initialize" + side);
+    private static void register(RegistrationSet<String> phase, String modId, Runnable action) {
+        if (!DesktopEnvironment.isModLoaded(modId)) return;
+        CompatibilityRegistrations.register(modId, () -> {
+            if (phase.add(modId)) action.run();
+        });
     }
 }

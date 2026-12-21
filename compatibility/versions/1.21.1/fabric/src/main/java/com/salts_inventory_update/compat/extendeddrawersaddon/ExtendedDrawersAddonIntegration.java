@@ -10,7 +10,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /** Upgrade controls retain the addon's native permissions, callbacks and extended opening data. */
 public final class ExtendedDrawersAddonIntegration {
-    private static boolean clientFactory;
+    private static volatile boolean clientFactory;
     private ExtendedDrawersAddonIntegration() { }
     public static void initializeCommon() {
         DesktopEnvironment.onServerStarting(server->DesktopEnvironment.registerIntegration("extendeddrawersaddon",()->{
@@ -39,6 +39,8 @@ public final class ExtendedDrawersAddonIntegration {
                     .getConstructor(int.class,Inventory.class,int.class).newInstance(id,player.getInventory(),count);
             }catch(ReflectiveOperationException failure){throw new IllegalStateException("Native drawer reconstruction failed",failure);}
             finally{buffer.release();}
-        });clientFactory=true;
+        });
+        clientFactory = true;
+        DesktopEnvironment.onRegistrationRollback(() -> clientFactory = false);
     }
 }

@@ -1,20 +1,10 @@
 package com.salts_inventory_update.platform.fabric.api.client.command.v2;
 
-import com.mojang.brigadier.CommandDispatcher;
+import net.fabricmc.fabric.api.event.Event;
 
-@FunctionalInterface
-public interface ClientCommandRegistrationCallback {
-    Event EVENT = new Event();
+public final class ClientCommandRegistrationCallback {
+    public static final Event<net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback> EVENT =
+            net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback.EVENT;
 
-    @SuppressWarnings("rawtypes")
-    void register(CommandDispatcher dispatcher, Object registryAccess);
-
-    final class Event {
-        @SuppressWarnings({"rawtypes", "unchecked"})
-        public void register(ClientCommandRegistrationCallback callback) {
-            net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback.EVENT.register(
-                (dispatcher, registryAccess) -> callback.register((CommandDispatcher) dispatcher, registryAccess)
-            );
-        }
-    }
+    private ClientCommandRegistrationCallback() { }
 }

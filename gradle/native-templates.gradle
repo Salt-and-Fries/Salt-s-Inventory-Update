@@ -10,25 +10,20 @@ gradle.projectsEvaluated {
         def extension=root.project(":compatibility:$mc:$loader")
         nativeCompiles.add(target.tasks.named('compileJava'))
         nativeInputs.add([minecraft:mc,loader:loader,target:target])
-        def generated=target.layout.buildDirectory.dir('generated/native-template-example')
-        def prepare=target.tasks.register('prepareNativeTemplateExample') {
-            inputs.dir(root.file('api-examples/native-template/src/main/java'))
+        // Resolve the consumer classpath in its owning project, including under --parallel.
+        def generated=extension.layout.buildDirectory.dir('generated/native-template-example')
+        def prepare=extension.tasks.register('prepareNativeTemplateExample', Sync) {
             inputs.property('minecraft',mc)
-            outputs.dir(generated)
-            doLast {
-                root.copy {
-                    from(root.file('api-examples/native-template/src/main/java'))
-                    into(generated)
-                    filter { line -> mc in ['1.20.1','1.21.1'] ? line : line.replace('com.salts_inventory_update.api.client.input.','net.minecraft.client.input.') }
-                }
-            }
+            from(root.file('api-examples/native-template/src/main/java'))
+            into(generated)
+            filter { line -> mc in ['1.20.1','1.21.1'] ? line : line.replace('com.salts_inventory_update.api.client.input.','net.minecraft.client.input.') }
         }
-        def compile=target.tasks.register('compileNativeTemplateExample', JavaCompile) {
+        def compile=extension.tasks.register('compileNativeTemplateExample', JavaCompile) {
             dependsOn(target.tasks.named('publicApiJar'),prepare)
             source(generated)
             classpath=extension.sourceSets.main.compileClasspath
-            destinationDirectory=target.layout.buildDirectory.dir('native-template-example')
-            javaCompiler=target.tasks.named('compileJava',JavaCompile).flatMap { it.javaCompiler }
+            destinationDirectory=extension.layout.buildDirectory.dir('native-template-example')
+            javaCompiler=extension.tasks.named('compileJava',JavaCompile).flatMap { it.javaCompiler }
         }
         compiles.add(compile)
       }

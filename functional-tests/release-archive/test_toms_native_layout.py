@@ -23,6 +23,15 @@ class TomNativeLayout(unittest.TestCase):
             target = root / name
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes((REPO / name).read_bytes())
+        # Reconstruct the archived input from the reviewed geometry delta. Today's
+        # shipping harness must equal the strictly validated post-amendment result.
+        current = (root / qa.JAVA).read_text(encoding="utf-8")
+        original = current
+        for before, after in reversed(qa.CHANGES):
+            self.assertEqual(original.count(after), 1)
+            original = original.replace(after, before)
+        self.assertEqual(qa.derive_java(original), current)
+        (root / qa.JAVA).write_bytes(original.encode())
         folder = root / 'build/release-readiness/toms-native-layout-137-01'
         java = folder / 'java/com/salts_inventory_update/functionaltest/InWorldGameplayHarness.java'
         java.parent.mkdir(parents=True)

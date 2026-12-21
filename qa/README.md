@@ -1,0 +1,59 @@
+# Focused gameplay checks
+
+Start with the affected unit tests. Use a live profile for changes that depend on native Minecraft, input, rendering, integration loading or real server state. The planner is a development aid. The release matrix and its evidence requirements are unchanged.
+
+## Plan before launching
+
+Run these commands from the repository root using Python 3.10 or later. Gameplay launchers use Windows, PowerShell 7 and the project's Gradle setup. The first three commands only inspect files.
+
+```powershell
+python qa/focused.py
+python qa/focused.py --list --target 26.3:neoforge
+python qa/timing.py
+```
+
+The default comparison includes staged, unstaged, added, deleted and untracked paths against HEAD. Renames cover both names. Use `--base master` or a commit for a whole branch, or repeat `--path` for a specific change. Paths are relative to the repository root. A plan prints the triggering path, selected cases and expected serial game time. Local history takes precedence over estimates. Narrow profiles without timing data use a labeled broader estimate. Builds and fixture downloads add time.
+
+* A shared feature normally gets one recent supported target. Version-specific files use that version. A Fabric Java source can also be compiled for a native loader. Repeat `--target` to check both. The project pins decide which integrations are available.
+* Exact `--case` arguments override file selection. Repeat them in the order to run. `--list` shows valid names. The selector merges repeated recommendations and avoids launching a smaller Core regression when the same target already needs complete Core.
+* Paths are hints. A generic desktop file contains many unrelated handlers. Inspect the changed methods before choosing cases. Unknown integrations, impossible targets and ambiguous tooling changes are reported for review. The runner will not launch a partially classified plan. Select the applicable cases explicitly and use the integration's own native driver where necessary.
+* Documentation and unit test edits do not start games. For example, a controller model change can first use `./gradlew :controlify:model:test --tests '*WorkspaceSortGestureTest'`. API examples use `./gradlew verifyApiExamples`.
+
+## Run the smallest relevant check
+
+Use source mode for Core and ordinary integration changes. It invokes the development client on current sources and requests pinned optional fixtures. It skips distribution assembly and never claims packaged coverage.
+
+```powershell
+python qa/focused.py --path versions/native-shared/src/main/java/com/salts_inventory_update/internal/desktop/DesktopSortSlots.java --source --run
+python qa/focused.py --case 26.3:fabric:window-controls --source --run
+python qa/focused.py --case 1.20.1:fabric:toms --source --run
+```
+
+Use packaged mode for actual shipping archives, controller profiles, server isolation and specialist launchers. These examples run independent checks.
+
+```powershell
+python qa/focused.py --case 26.1.2:neoforge:sophisticated --run --max-minutes 5
+python qa/focused.py --case 26.3:neoforge:ae2-drive --run
+python qa/focused.py --case 1.20.1:forge:server-sophisticated --run
+python qa/focused.py --case 26.3:neoforge:controller-mods --run
+```
+
+`--max-minutes` rejects plans above the estimated gameplay budget, including any case with no estimate. It does not interrupt a live game or hide skipped cases. The budget uses the total before potential reuse. Actual time can exceed the estimate.
+
+The runner batches just the selected Gradle assemblies into one invocation and compares their exact bytes with `dist`. Missing, ambiguous or stale packages fail before a game opens. To intentionally rebuild the entire distribution, add `--refresh-dist` to the packaged command. **Gradle clears generated dist contents first, even if rebuilding fails.** Source checks avoid this cost. Direct launchers run serially under the existing runtime lock because clients share game resources and some servers use a fixed port.
+
+The planner distinguishes Core, complete Core, sorting, key bindings, window controls, walls, Raised HUD movement and visibility, Mouse Tweaks, spatial transitions, scale and controls, settings, accessory integrations, browsers, Tom's pickup, Sophisticated, AE2 Drive, crafting CPU lifecycle, the full AE2 atlas and dedicated boots. `controller-standalone` omits Compatibility. `controller-baseline` includes it. `controller-mods` checks JEI and REI on the chosen 26.3 target. `controller-focused` is the existing target-specific group, which can run several profiles. Keep the native window uncovered for legacy mouse callback probes.
+
+## Recheck existing results
+
+```powershell
+python qa/focused.py --case 1.20.1:fabric:toms --reuse-full ovh7 --reuse-only --run
+```
+
+Replace `ovh7` with a locally available full-validation campaign ID. Reuse is opt-in and limited to ordinary gameplay reports with verifiable inner evidence. The case, launcher arguments, target, production digests and current QA input fingerprints must match. The original verifier checks the archived sources, log, report, runtime copies, loader transformations, QA binaries and dependencies. Keep Python assertions enabled. If the proof is incomplete, `--reuse-only` stops without launching. Omitting it permits a fresh launch. Previous passes are marked `REVERIFIED` separately.
+
+Every run writes a unique directory under `build/focused-qa`. Its `results.json` records source or packaged mode, commands, elapsed time and status. During execution create `stop.request` in that run's directory to halt at the next boundary. A failing case stops the run. Inspect its numbered log and the native fixture output. To continue, request only the cases that remain. A focused result cannot complete a release ledger.
+
+For multiplayer latency, specific third-party windows, or publisher qualification, consult the drivers in `functional-tests/release-multiplayer`, `functional-tests/project-everything-regression` and `functional-tests/release-specialized`. Explicit full release testing still uses `tools/Run-FullReleaseValidation.ps1`. The [overhaul audit](../docs/markdown/overhaul-audit.md) describes measured costs and coverage.
+
+Run the planner's own tests with `python -B -m unittest discover -s qa`. They do not launch Minecraft.

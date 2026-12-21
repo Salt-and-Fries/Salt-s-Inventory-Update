@@ -1,5 +1,7 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
+
 import java.lang.reflect.*;
 import java.util.concurrent.CompletableFuture;
 import io.netty.buffer.Unpooled;
@@ -16,10 +18,10 @@ import net.minecraft.server.level.ServerPlayer;
 public final class NativePayloads {
     private NativePayloads() { }
     public static RegistryFriendlyByteBuf buffer(byte[] bytes,RegistryAccess registries) {
-        return new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(bytes),registries);
+        return DesktopPayloadCodecs.wrap(Unpooled.wrappedBuffer(bytes),registries);
     }
     public static byte[] bytes(CustomPacketPayload payload,RegistryAccess registries) {
-        var buffer=new RegistryFriendlyByteBuf(Unpooled.buffer(),registries);
+        var buffer=DesktopPayloadCodecs.wrap(Unpooled.buffer(),registries);
         try {
             ServerboundCustomPayloadPacket.STREAM_CODEC.encode(buffer,new ServerboundCustomPayloadPacket(payload));
             buffer.readIdentifier();
@@ -27,7 +29,7 @@ public final class NativePayloads {
         } finally {buffer.release();}
     }
     public static void receive(ServerPlayer player,Identifier channel,byte[] bytes) {
-        var buffer=new RegistryFriendlyByteBuf(Unpooled.buffer(),player.registryAccess());
+        var buffer=DesktopPayloadCodecs.wrap(Unpooled.buffer(),player.registryAccess());
         try {
             buffer.writeIdentifier(channel);buffer.writeBytes(bytes);
             var packet=ServerboundCustomPayloadPacket.STREAM_CODEC.decode(buffer);

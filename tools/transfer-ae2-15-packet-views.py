@@ -35,7 +35,8 @@ def view_contract(target, fields):
         desc=field['desc'];opcode=176 if desc.startswith(('L','[')) else 173 if desc=='J' else 172
         method_name='siu$'+name
         if any(m['name']==method_name for m in result['methods']):raise ValueError('Packet view already exists: '+method_name)
-        result['methods'].append({'name':method_name,'desc':'()'+desc,'access':1,'signature':None,'exceptions':[],
+        signature = '()' + field['signature'] if field.get('signature') else None
+        result['methods'].append({'name':method_name,'desc':'()'+desc,'access':1,'signature':signature,'exceptions':[],
             'handlers':[],'maxStack':2 if desc=='J' else 1,'maxLocals':1,'visibleAnnotations':[],'invisibleAnnotations':[],
             'instructions':[{'type':2,'op':25,'var':0},{'type':4,'op':180,'owner':owner,'name':name,'desc':desc},
                             {'type':0,'op':opcode}]})
@@ -52,10 +53,16 @@ def main():
     manifest_file=args.output/'manifest.json';manifest=json.loads(manifest_file.read_text())
     for simple,fields in FIELDS.items():
         owner='appeng/core/sync/packets/'+simple
-        original=json.loads((named/(owner+'.json')).read_text());target=original;merged=view_contract(target,fields)
-        if args.namespace=='runtime':
-            target=json.loads((raw/(owner+'.json')).read_text())
+        source = raw if args.namespace == 'runtime' else named
+        target = json.loads((source / (owner + '.json')).read_text())
+        if args.namespace == 'runtime' and not fields:
+            # Only the recipe bounds patch injects calls written against named Minecraft methods.
+            original = json.loads((named / (owner + '.json')).read_text())
+            merged = view_contract(original, fields)
             merged=menus.remap_runtime(merged,raw,named,original,args.minecraft_mappings,args.minecraft_jar)
+        else:
+            # Read field descriptors and generic signatures directly in the target namespace.
+            merged = view_contract(target, fields)
         patch=g.generate(target,merged)
         output=args.output/(owner+'.json');output.parent.mkdir(parents=True,exist_ok=True)
         output.write_text(g.canonical(patch),encoding='utf-8')

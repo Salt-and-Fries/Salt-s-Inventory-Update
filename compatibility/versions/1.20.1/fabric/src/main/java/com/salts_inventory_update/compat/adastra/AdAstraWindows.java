@@ -1,5 +1,7 @@
 package com.salts_inventory_update.compat.adastra;
 
+import com.salts_inventory_update.compat.GameRegistries;
+import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.*;
@@ -7,7 +9,6 @@ import com.salts_inventory_update.compat.nativewindows.NativeMenuSupport;
 import java.util.*;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -16,7 +17,7 @@ import net.minecraft.world.inventory.*;
 
 /** Original menu factories, permissions and packets; only presentation changes. */
 public final class AdAstraWindows {
-    private static final Set<String> BOUND=new HashSet<>();
+    private static final RegistrationSet<String> BOUND = new RegistrationSet<>();
     private AdAstraWindows() { }
     /** Native block-addressed packets may act only on that player's live menu. */
     public static Optional<BlockEntity> machine(BlockPos pos,Player player,Level level){
@@ -25,7 +26,7 @@ public final class AdAstraWindows {
         DesktopSessions.hasOpenSessionMatching(player,menu->{
             String name=menu.getClass().getName();
             if(!name.startsWith("earth.terrarium.adastra.")&&!name.startsWith("ad_astra_giselle_addon."))return false;
-            String id=BuiltInRegistries.MENU.getKey(menu.getType()).toString();
+            String id=GameRegistries.MENU.getKey(menu.getType()).toString();
             if(AdAstraSpec.all().stream().noneMatch(s->s.menu.equals(id)&&!s.vehicle))return false;
             try{
                 Object owner=menu.getClass().getMethod("getEntity").invoke(menu);

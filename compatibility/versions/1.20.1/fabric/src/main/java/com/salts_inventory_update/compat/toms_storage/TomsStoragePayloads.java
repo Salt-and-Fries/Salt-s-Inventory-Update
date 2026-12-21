@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.toms_storage;
 
+import com.salts_inventory_update.compat.GameRegistries;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
@@ -34,11 +35,6 @@ public final class TomsStoragePayloads {
     private static final int MAX_TOMS_NODES = 4_096;
     private static final int MAX_TOMS_STRING_BYTES = 8 * 1024;
     private static final int MAX_TOMS_PRIMITIVE_ARRAY_BYTES = 128 * 1024;
-
-    private static int requireCount(String field, int value, int maximum) {
-        if (value < 0 || value > maximum) throw new IllegalArgumentException(field + " exceeds " + maximum);
-        return value;
-    }
 
     private static final int MAX_PACKET_BYTES = MAX_TOMS_COMPRESSED_BYTES;
     private static final int MAX_COMPRESSED_NBT_BYTES = MAX_TOMS_COMPRESSED_BYTES;
@@ -165,35 +161,12 @@ public final class TomsStoragePayloads {
     }
 
     public static byte[] writeTerminalSnapshot(RegistryAccess registryAccess, List<TerminalEntry> entries) {
-        int limit = Math.min(entries.size(), MAX_TERMINAL_ENTRIES);
-        while (true) {
-            try {
-                return writeTerminalSnapshot(registryAccess, entries, limit, limit < entries.size());
-            } catch (OversizedSnapshotException exception) {
-                if (limit == 0) {
-                    throw new IllegalArgumentException("Tom's Storage terminal snapshot header exceeds the packet limit", exception);
-                }
-                limit /= 2;
-            }
-        }
-    }
-
-    private static byte[] writeTerminalSnapshot(RegistryAccess registryAccess, List<TerminalEntry> entries, int limit, boolean truncated) {
-        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
-        try {
-            int count = Math.min(entries.size(), limit);
-            buf.writeBoolean(truncated || count < entries.size());
-            buf.writeVarInt(count);
-            for (int i = 0; i < count; i++) {
-                TerminalEntry entry = entries.get(i);
-                buf.writeItem(entry.stack().copyWithCount(1));
+        return TerminalPacket.encode(new FriendlyByteBuf(Unpooled.buffer()), entries,
+            MAX_TERMINAL_ENTRIES, MAX_PACKET_BYTES, (buf, entry) -> {
+                ItemStack one = entry.stack().getCount() == 1 ? entry.stack() : entry.stack().copyWithCount(1);
+                buf.writeItem(one);
                 buf.writeVarLong(entry.quantity());
-            }
-            return toSnapshotByteArray(buf);
-        } catch (RuntimeException | Error exception) {
-            releaseIfOwned(buf);
-            throw exception;
-        }
+            });
     }
 
     public static TerminalSnapshot readTerminalSnapshot(RegistryAccess registryAccess, byte[] data) {
@@ -465,6 +438,9 @@ public final class TomsStoragePayloads {
     }
 
     public record TerminalEntry(ItemStack stack, long quantity) {
+        public String itemId() {
+            return GameRegistries.ITEM.getKey(stack.getItem()).toString();
+        }
     }
 
     public record TerminalSnapshot(List<TerminalEntry> entries, boolean truncated) {

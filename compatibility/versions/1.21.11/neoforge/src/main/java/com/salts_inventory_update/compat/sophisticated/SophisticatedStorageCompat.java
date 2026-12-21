@@ -1,5 +1,7 @@
 package com.salts_inventory_update.compat.sophisticated;
 
+import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
+
 import io.netty.buffer.Unpooled;
 
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
@@ -153,7 +155,7 @@ public final class SophisticatedStorageCompat {
             byte[] data,
             java.util.function.Function<RegistryFriendlyByteBuf, AbstractContainerMenu> factory
         ) {
-            RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(data), minecraft.player.registryAccess());
+            RegistryFriendlyByteBuf buffer = DesktopPayloadCodecs.wrap(Unpooled.wrappedBuffer(data), minecraft.player.registryAccess());
             try {
                 // Match the native factory contract. Limited barrels intentionally leave
                 // optional storage fields unread; the authenticated payload remains intact.

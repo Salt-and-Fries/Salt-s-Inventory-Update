@@ -1,4 +1,4 @@
-# Public API signature reference — 0.1.6 / API 6
+# Public API signature reference — 0.1.7 / API 7
 
 This inventory lists public consumer declarations from the shared API and the 26.3 native API. Signatures are reference notation, not standalone implementations. Record components supply their corresponding accessors and canonical constructor; enum values are listed. Bodies and private implementation members are omitted. The [API guide](desktop_window_api.md) specifies defaults, lifecycle, geometry, threading and ownership; the [transfer reference](recipe_transfer_api.md) specifies transfer validation and bounds.
 
@@ -75,17 +75,14 @@ public enum DesktopHitRole {
 
 ```java
 import com.salts_inventory_update.api.integration.DesktopDiagnostics;
-import java.util.ArrayList;
+import com.salts_inventory_update.api.integration.DesktopSubscription;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 public final class DesktopHudApi {
-    public static synchronized RegistrationHandle register(String owner, int priority, DesktopHudLayoutProvider provider);
+    public static synchronized DesktopSubscription register(String owner, int priority, DesktopHudLayoutProvider provider);
     public static DesktopHudLayout resolve(DesktopHudContext context, DesktopHudLayout base);
-    @FunctionalInterface public interface RegistrationHandle extends AutoCloseable {
-        @Override void close();
-    }
 }
 ```
 
@@ -105,7 +102,7 @@ public record DesktopHudContext(int viewportWidth, int viewportHeight, double gu
 
 ```java
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.BitSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.UnaryOperator;
@@ -136,7 +133,7 @@ public interface DesktopHudLayoutProvider {
 import java.util.Objects;
 public record DesktopHudSlot(Kind kind, int index, DesktopTransform transform, boolean visible, boolean interactive) {
     public enum Kind {
-        HOTBAR, OFFHAND
+        HOTBAR, OFFHAND, PLAYER_INVENTORY
     }
     public DesktopHudSlot(Kind kind, int index, DesktopTransform transform, boolean visible, boolean interactive);
     public boolean contains(double screenX, double screenY);
@@ -365,11 +362,13 @@ public record DesktopWindowSurface(DesktopSurfaceMode mode, DesktopInsets insets
 `com.salts_inventory_update.api.client.desktop`. Shared; no native Minecraft types. [Source](../../versions/common/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopWindowTasks.java).
 
 ```java
+import com.salts_inventory_update.api.integration.DesktopSubscription;
+import java.util.HashSet;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.CompletionStage;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
@@ -377,8 +376,8 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 public final class DesktopWindowTasks implements AutoCloseable {
     public DesktopWindowTasks(DesktopWindowHandle owner);
-    public <T> AutoCloseable watch(CompletionStage<T> source, Consumer<T> success, Consumer<Throwable> failure);
-    public <T> AutoCloseable submit(Executor executor, Function<BooleanSupplier, T> work, Consumer<T> success, Consumer<Throwable> failure);
+    public <T> DesktopSubscription watch(CompletionStage<T> source, Consumer<T> success, Consumer<Throwable> failure);
+    public <T> DesktopSubscription submit(Executor executor, Function<BooleanSupplier, T> work, Consumer<T> success, Consumer<Throwable> failure);
     public boolean isClosed();
     @Override public void close();
 }
@@ -458,7 +457,7 @@ public final class DesktopDiagnostics {
     }
     public static void report(Level level, String owner, String operation, String message, Throwable cause);
     public static List<Event> snapshot();
-    public static AutoCloseable listen(Consumer<Event> listener);
+    public static DesktopSubscription listen(Consumer<Event> listener);
 }
 ```
 
@@ -480,13 +479,23 @@ public interface DesktopIntegration {
 import java.util.Objects;
 import java.util.function.Predicate;
 public record DesktopIntegrationContext(String modId, Phase phase, Predicate<String> loadedMods) {
-    public static final int API_VERSION = 6;
+    public static final int API_VERSION = 7;
     public static final String DESCRIPTOR_PATH = "META-INF/salts_inventory_update.integration.properties";
     public DesktopIntegrationContext(String modId, Phase phase, Predicate<String> loadedMods);
     public boolean isModLoaded(String id);
     public enum Phase {
         COMMON, CLIENT
     }
+}
+```
+
+## DesktopSubscription
+
+`com.salts_inventory_update.api.integration`. Shared; no native Minecraft types. [Source](../../versions/common/src/main/java/com/salts_inventory_update/api/integration/DesktopSubscription.java).
+
+```java
+public interface DesktopSubscription extends AutoCloseable {
+    @Override void close();
 }
 ```
 
@@ -512,8 +521,20 @@ import java.util.List;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.client.input.MouseButtonEvent;
 public interface DesktopBuiltinAttachment {
+    default boolean isolatesContent();
+    default java.util.Optional<DesktopWindowSize> windowSize();
+    default boolean mouseReleased(DesktopInputContext<AbstractContainerMenu, Void> c, MouseButtonEvent event);
+    default boolean mouseDragged(DesktopInputContext<AbstractContainerMenu, Void> c, MouseButtonEvent event, double dx, double dy);
+    default boolean mouseScrolled(DesktopInputContext<AbstractContainerMenu, Void> c, double x, double y, double dx, double dy);
+    default boolean keyPressed(DesktopInputContext<AbstractContainerMenu, Void> c, net.minecraft.client.input.KeyEvent event);
+    default boolean keyReleased(DesktopInputContext<AbstractContainerMenu, Void> c, net.minecraft.client.input.KeyEvent event);
+    default boolean charTyped(DesktopInputContext<AbstractContainerMenu, Void> c, net.minecraft.client.input.CharacterEvent event);
+    default boolean wantsTextInput(DesktopWindowContext<AbstractContainerMenu, Void> c);
+    default void cancelPointer(DesktopWindowContext<AbstractContainerMenu, Void> c);
+    default void keyboardFocusChanged(DesktopWindowContext<AbstractContainerMenu, Void> c, boolean focused);
     default boolean replacesContent(DesktopWindowContext<AbstractContainerMenu, Void> context);
     default void renderContent(DesktopRenderContext<AbstractContainerMenu, Void> context);
+    default boolean requestsBuiltinSlot(int menuSlotId);
     default java.util.Optional<DesktopWindowBounds> builtinSlotBounds(DesktopWindowContext<AbstractContainerMenu, Void> context, int menuSlotId);
     default java.util.Optional<DesktopWindowBounds> recipeBookButtonBounds(DesktopWindowContext<AbstractContainerMenu, Void> context);
     default @Nullable DesktopSessionSlotHit embeddedSlotAt(DesktopSlotContext<AbstractContainerMenu, Void> context, double x, double y);
@@ -543,13 +564,14 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import net.minecraft.core.registries.BuiltInRegistries;
+import com.salts_inventory_update.api.integration.DesktopSubscription;
 import org.jspecify.annotations.Nullable;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 public final class DesktopClientApi {
     public static synchronized <T extends AbstractContainerMenu> void registerNativeScreen(MenuType<T> type,NativeScreenFactory<T> factory);
-    ) public static synchronized net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> createNativeScreen( AbstractContainerMenu menu,net.minecraft.world.entity.player.Inventory inventory,net.minecraft.network.chat.Component title);
+    ) public static net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> createNativeScreen( AbstractContainerMenu menu,net.minecraft.world.entity.player.Inventory inventory,net.minecraft.network.chat.Component title);
     @FunctionalInterface public interface NativeScreenFactory<T extends AbstractContainerMenu> {
         net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> create(T menu,net.minecraft.world.entity.player.Inventory inventory, net.minecraft.network.chat.Component title);
     }
@@ -559,36 +581,27 @@ public final class DesktopClientApi {
     public static void setWorkspaceHost(DesktopWorkspaceHost host);
     public static DesktopWorkspaceHost workspaceHost();
     public static void openPlayerWorkspace();
-    public static void onClientTick(java.util.function.Consumer<net.minecraft.client.Minecraft> action);
+    public static DesktopSubscription onClientTick(java.util.function.Consumer<net.minecraft.client.Minecraft> action);
     public static java.util.Optional<DesktopWorkspace> currentWorkspace();
     public static synchronized void registerBuiltinAttachment(Identifier id, DesktopWorkspaceWindow.Kind kind, java.util.function.Supplier<? extends DesktopBuiltinAttachment> factory);
-    public static synchronized List<DesktopBuiltinAttachment> createBuiltinAttachments(DesktopWorkspaceWindow.Kind kind);
+    public static List<DesktopBuiltinAttachment> createBuiltinAttachments(DesktopWorkspaceWindow.Kind kind);
     public static boolean canDispatchOptimisticMutationNow();
     public static net.minecraft.client.gui.screens.Screen createConfigScreen(net.minecraft.client.gui.screens.Screen parent);
-    public static void onClientStarted(java.util.function.Consumer<net.minecraft.client.Minecraft> action);
+    public static DesktopSubscription onClientStarted(java.util.function.Consumer<net.minecraft.client.Minecraft> action);
     public static synchronized void registerHelpPage(Identifier id, DesktopHelpPage page);
     public static synchronized List<DesktopHelpPage> helpPages();
     public static synchronized <T extends AbstractContainerMenu> void registerEmbeddedSession( net.minecraft.world.inventory.MenuType<T> type, DesktopEmbeddedSessionHandler<T> handler);
     public static synchronized DesktopEmbeddedSessionHandler<?> embeddedSessionHandler(AbstractContainerMenu menu);
     public static synchronized void registerGeometryResetPolicy(Identifier id, java.util.function.Predicate<java.util.UUID> allowsReset);
-    public static synchronized boolean allowsGeometryReset(java.util.UUID instanceId);
+    public static boolean allowsGeometryReset(java.util.UUID instanceId);
     public static boolean isDesktopAvailable();
     public static synchronized <T extends AbstractContainerMenu, S> void registerWindow(MenuType<T> menuType, DesktopWindowDefinition<T, S> definition);
     public static synchronized <T extends AbstractContainerMenu, S> void replaceWindow(MenuType<T> menuType, DesktopWindowDefinition<T, S> definition);
     public static synchronized void registerMatcher( Identifier id, int priority, Set<MenuType<?>> menuTypes, DesktopWindowMatcher matcher, DesktopWindowDefinitionFactory factory );
-    public static synchronized @Nullable DesktopWindowDefinition<?, ?> findDefinition(DesktopWindowLookupContext context);
+    public static @Nullable DesktopWindowDefinition<?, ?> findDefinition(DesktopWindowLookupContext context);
     public static synchronized List<String> supportedMenuIds();
     public static synchronized <M, S> void registerView(Identifier id, Class<M> modelType, DesktopWindowDefinition<M, S> definition);
     ) public static java.util.Optional<DesktopWindowHandle> openView(Identifier id, String instanceKey, Object model, net.minecraft.network.chat.Component title);
-}
-```
-
-## DesktopContextualBookHint
-
-`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopContextualBookHint.java).
-
-```java
-public record DesktopContextualBookHint(DesktopContextualMenu.Kind kind, DesktopWindowBounds activationBounds, DesktopWindowBounds iconBounds) {
 }
 ```
 
@@ -634,16 +647,6 @@ public record DesktopContextualMenu(Kind kind, List<Category> categories, List<R
 }
 ```
 
-## DesktopControllerTarget
-
-`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopControllerTarget.java).
-
-```java
-public record DesktopControllerTarget(String group, int row, int column, int x, int y, int width, int height) {
-    public DesktopControllerTarget(String group, int row, int column, int x, int y, int width, int height);
-}
-```
-
 ## DesktopEmbeddedSession
 
 `com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopEmbeddedSession.java).
@@ -674,38 +677,6 @@ public interface DesktopEmbeddedSessionHandler<T extends AbstractContainerMenu> 
 }
 ```
 
-## DesktopGestureSnapshot
-
-`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopGestureSnapshot.java).
-
-```java
-import java.util.List;
-import java.util.UUID;
-import java.util.Objects;
-import org.jspecify.annotations.Nullable;
-import net.minecraft.world.item.ItemStack;
-public record DesktopGestureSnapshot(long id, DesktopGesturePhase phase, int button, int quickCraftType, @Nullable UUID ownerInstanceId, List<DesktopSlotPreview> slots, ItemStack carriedPreview, @Nullable String carriedCountText, boolean pointerCaptured) {
-    public DesktopGestureSnapshot(long id, DesktopGesturePhase phase, int button, int quickCraftType, @Nullable UUID ownerInstanceId, List<DesktopSlotPreview> slots, ItemStack carriedPreview, @Nullable String carriedCountText, boolean pointerCaptured);
-    @Override public ItemStack carriedPreview();
-    public @Nullable DesktopSlotPreview slot(int sessionId, int menuSlotId);
-}
-```
-
-## DesktopHelpPage
-
-`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopHelpPage.java).
-
-```java
-import java.util.List;
-import java.util.Objects;
-public record DesktopHelpPage(String title, String iconText, List<Section> sections) {
-    public DesktopHelpPage(String title, String iconText, List<Section> sections);
-    public record Section(String title, List<String> lines) {
-        public Section(String title, List<String> lines);
-    }
-}
-```
-
 ## DesktopInputContext
 
 `com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopInputContext.java).
@@ -732,29 +703,6 @@ public interface DesktopInputContext<T, S> extends DesktopWindowContext<T, S> {
 }
 ```
 
-## DesktopMenuFactories
-
-`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopMenuFactories.java).
-
-```java
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.Objects;
-import org.jspecify.annotations.Nullable;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.MenuType;
-public final class DesktopMenuFactories {
-    public static synchronized void register(MenuType<?> menuType, Factory factory);
-    public static synchronized @Nullable AbstractContainerMenu create( MenuType<?> menuType, Minecraft minecraft, LocalPlayer player, int containerId, byte[] openingData );
-    public static synchronized boolean hasFactory(MenuType<?> menuType);
-    @FunctionalInterface public interface Factory {
-        AbstractContainerMenu create(Minecraft minecraft, LocalPlayer player, int containerId, byte[] openingData);
-    }
-}
-```
-
 ## DesktopMouseButtons
 
 `com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopMouseButtons.java).
@@ -763,91 +711,6 @@ public final class DesktopMenuFactories {
 import com.mojang.blaze3d.platform.InputConstants;
 public final class DesktopMouseButtons {
     public static int menuButton(int mouseButton);
-}
-```
-
-## DesktopNativeContext
-
-`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativeContext.java).
-
-```java
-public interface DesktopNativeContext<T,S> extends DesktopWindowContext<T,S> {
-    DesktopNativeView nativeView();
-    default java.util.Optional<DesktopNativeLayout.Point> nativeSourceAt(double desktopX,double desktopY);
-}
-```
-
-## DesktopNativeLayout
-
-`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativeLayout.java).
-
-```java
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-public record DesktopNativeLayout(List<DesktopNativeRegion> regions, int padding, int minimumWidth, int minimumHeight, boolean scrollable) {
-    public DesktopNativeLayout(List<DesktopNativeRegion> regions, int padding, int minimumWidth, int minimumHeight, boolean scrollable);
-    public record Point(String regionId, double x, double y) {
-    }
-    public record Placement(String regionId, DesktopWindowBounds bounds, boolean interactive, boolean exterior) {
-        public Placement(String regionId, DesktopWindowBounds bounds, boolean interactive);
-    }
-    public int width();
-    public int height();
-    public Optional<Point> sourceAt(double x, double y);
-    public Optional<Point> exteriorSourceAt(double windowX,double windowY);
-    public List<Placement> placements(DesktopWindowBounds nativeBounds);
-    public static DesktopNativeLayout automatic(DesktopWindowBounds bounds);
-    public static Builder builder();
-    public Builder toBuilder();
-    public static final class Builder {
-        public Builder inherit(DesktopWindowBounds automaticBounds);
-        public Builder keep(String id, DesktopWindowBounds source, int x, int y);
-        public Builder exterior(String id, DesktopWindowBounds source, int windowX, int windowY);
-        public Builder region(DesktopNativeRegion region);
-        public Builder padding(int pixels);
-        public Builder canvas(int width,int height);
-        public Builder scrollable(boolean scroll);
-        public Builder hide(DesktopWindowBounds source);
-        public Builder move(String id, DesktopWindowBounds source,int x,int y);
-        public Builder moveRegion(String id,int x,int y);
-        public DesktopNativeLayout build();
-    }
-}
-```
-
-## DesktopNativeProfiles
-
-`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativeProfiles.java).
-
-```java
-import com.google.gson.JsonArray;
-import com.google.gson.JsonObject;
-public final class DesktopNativeProfiles {
-    public static JsonObject encode(DesktopNativeLayout layout);
-    public static DesktopNativeLayout decode(JsonObject json);
-}
-```
-
-## DesktopNativeRegion
-
-`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativeRegion.java).
-
-```java
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
-public record DesktopNativeRegion(String id, DesktopWindowBounds source, int x, int y, boolean interactive, List<DesktopWindowBounds> cutouts, boolean exterior) {
-    public DesktopNativeRegion(String id, DesktopWindowBounds source, int x, int y, boolean interactive, List<DesktopWindowBounds> cutouts, boolean exterior);
-    public DesktopNativeRegion(String id, DesktopWindowBounds source, int x, int y, boolean interactive, List<DesktopWindowBounds> cutouts);
-    public DesktopNativeRegion(String id, DesktopWindowBounds source, int x, int y);
-    public DesktopNativeRegion at(int x, int y);
-    public DesktopNativeRegion cut(DesktopWindowBounds bounds);
-    public boolean contains(double sourceX, double sourceY);
-    public boolean covers(DesktopWindowBounds bounds);
-    public List<DesktopWindowBounds> pieces();
-    public static boolean contains(DesktopWindowBounds b, double x, double y);
-    public static boolean intersects(DesktopWindowBounds a, DesktopWindowBounds b);
 }
 ```
 
@@ -862,73 +725,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.inventory.Slot;
 public interface DesktopNativeRenderContext {
     GuiGraphicsExtractor rawGraphics();
-}
-```
-
-## DesktopNativeRenderTarget
-
-`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativeRenderTarget.java).
-
-```java
-import java.util.Optional;
-public record DesktopNativeRenderTarget(int pixelWidth, int pixelHeight, double guiScale) {
-    public static Optional<DesktopNativeRenderTarget> current();
-}
-```
-
-## DesktopNativeTemplate
-
-`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativeTemplate.java).
-
-```java
-import net.minecraft.world.inventory.AbstractContainerMenu;
-public interface DesktopNativeTemplate<T extends AbstractContainerMenu,S> extends DesktopWindowDefinition<T,S> {
-    default DesktopNativeLayout nativeLayout(DesktopNativeContext<T,S> context);
-    default void renderNativeUnderlay(DesktopRenderContext<T,S> context);
-    default boolean nativeSlotBackground(DesktopNativeContext<T,S> context,int menuSlotId);
-    default boolean retainPlayerSlot(DesktopNativeContext<T,S> context,int menuSlotId);
-}
-```
-
-## DesktopNativeTextInput
-
-`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativeTextInput.java).
-
-```java
-public interface DesktopNativeTextInput {
-    boolean desktopNativeTextInputFocused();
-}
-```
-
-## DesktopNativeView
-
-`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativeView.java).
-
-```java
-import java.util.List;
-import java.util.Optional;
-import net.minecraft.network.chat.Component;
-public record DesktopNativeView(String screenType, DesktopWindowBounds imageBounds, DesktopWindowBounds automaticBounds, List<Slot> slots, List<Widget> widgets) {
-    public DesktopNativeView(String screenType, DesktopWindowBounds imageBounds, DesktopWindowBounds automaticBounds, List<Slot> slots, List<Widget> widgets);
-    public record Slot(int menuSlotId, DesktopWindowBounds bounds, boolean player, boolean active) {
-    }
-    public record Widget(String id, String type, Component label, DesktopWindowBounds bounds, boolean visible, boolean active) {
-    }
-    public Optional<DesktopWindowBounds> slotBounds(int... ids);
-    public Optional<DesktopWindowBounds> widgetBounds(String... ids);
-    public static Optional<DesktopWindowBounds> union(List<DesktopWindowBounds> bounds);
-}
-```
-
-## DesktopRecipeGhost
-
-`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopRecipeGhost.java).
-
-```java
-import net.minecraft.world.item.ItemStack;
-public record DesktopRecipeGhost(int slotIndex, ItemStack item) {
-    public DesktopRecipeGhost(int slotIndex, ItemStack item);
-    @Override public ItemStack item();
 }
 ```
 
@@ -974,75 +770,22 @@ public interface DesktopRenderContext<T, S> extends DesktopWindowContext<T, S>, 
 }
 ```
 
-## DesktopResizePolicy
+## DesktopScreenInterceptors
 
-`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopResizePolicy.java).
-
-```java
-public enum DesktopResizePolicy {
-    FIXED, FREE, STORAGE_GRID
-}
-```
-
-## DesktopScrollRegion
-
-`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopScrollRegion.java).
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopScreenInterceptors.java).
 
 ```java
-public record DesktopScrollRegion(int x, int y, int width, int height, int rowHeight, boolean canScrollUp, boolean canScrollDown, double nativeScrollStep) {
-    public DesktopScrollRegion(int x,int y,int width,int height,int rowHeight,boolean canScrollUp,boolean canScrollDown);
-    public DesktopScrollRegion(int x, int y, int width, int height, int rowHeight, boolean canScrollUp, boolean canScrollDown, double nativeScrollStep);
-    public boolean contains(double px, double py);
-    public boolean accepts(double px, double py, int direction, boolean edgeOnly);
-}
-```
-
-## DesktopSessionSlotHit
-
-`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopSessionSlotHit.java).
-
-```java
-import java.util.Objects;
-public record DesktopSessionSlotHit(int sessionId, DesktopSlotHit hit) {
-    public DesktopSessionSlotHit(int sessionId, DesktopSlotHit hit);
-}
-```
-
-## DesktopSlotContext
-
-`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopSlotContext.java).
-
-```java
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.function.BiPredicate;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import org.jspecify.annotations.Nullable;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-public interface DesktopSlotContext<T, S> extends DesktopWindowContext<T, S> {
-    boolean contains(double mouseX, double mouseY, int x, int y, int width, int height);
-    @Nullable DesktopSlotHit menuSlotHit(int menuSlotId, int x, int y, double mouseX, double mouseY);
-    @Nullable DesktopSlotHit containerSlotHit(int containerSlotIndex, int x, int y, double mouseX, double mouseY);
-}
-```
-
-## DesktopSlotHit
-
-`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopSlotHit.java).
-
-```java
-public record DesktopSlotHit(int menuSlotId, int x, int y) {
-    public DesktopSlotHit(int menuSlotId, int x, int y);
-    public static DesktopSlotHit of(int menuSlotId, int x, int y);
-}
-```
-
-## DesktopSlotPreview
-
-`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopSlotPreview.java).
-
-```java
-import org.jspecify.annotations.Nullable;
-import net.minecraft.world.item.ItemStack;
-public record DesktopSlotPreview(int sessionId, int menuSlotId, ItemStack displayStack, @Nullable String countText, boolean eligible, boolean selected, boolean hovered) {
-    public DesktopSlotPreview(int sessionId, int menuSlotId, ItemStack displayStack, @Nullable String countText, boolean eligible, boolean selected, boolean hovered);
-    @Override public ItemStack displayStack();
+public final class DesktopScreenInterceptors {
+    public static synchronized void register(String owner, BiPredicate<Minecraft, Screen> handler);
+    public static synchronized void registerNativeNavigation(String owner, BiPredicate<Screen, Screen> related);
+    public static boolean continuesNativeView(Screen root, Screen incoming);
+    public static boolean dispatch(Minecraft minecraft, @Nullable Screen incoming);
 }
 ```
 
@@ -1057,86 +800,6 @@ public final class DesktopThemeAssets {
     public static final Identifier CONTAINER_WIDGETS = texture("container_widgets.png");
     public static final Identifier SCROLLBAR_BACKGROUND = texture("scroll_bar_behind.png");
     public static final Identifier SEARCH_BAR = texture("search_bar.png");
-}
-```
-
-## DesktopWindowAttachment
-
-`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopWindowAttachment.java).
-
-```java
-import java.util.Objects;
-import java.util.UUID;
-public record DesktopWindowAttachment(UUID owner, int preferredHeight, int topProtrusion, int gap) {
-    public DesktopWindowAttachment(UUID owner, int preferredHeight, int topProtrusion, int gap);
-}
-```
-
-## DesktopWindowContext
-
-`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopWindowContext.java).
-
-```java
-import java.util.List;
-import org.jspecify.annotations.Nullable;
-import net.minecraft.client.Minecraft;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
-public interface DesktopWindowContext<T, S> {
-    Minecraft minecraft();
-    T model();
-    boolean inventoryAvailable();
-    boolean visible();
-    boolean companion();
-    java.util.List<Integer> companionOwnerSessionIds();
-    DesktopWindowHandle windowHandle();
-    DesktopWindowSurface surface();
-    DesktopWindowEnvironment environment();
-    DesktopGestureSnapshot gesture();
-    boolean pointerCaptured();
-    java.util.List<DesktopPopup> popups();
-    DesktopWindowTasks tasks();
-    default DesktopTransform surfaceTransform();
-    default DesktopTransform contentTransform();
-    Component originalTitle();
-    int sessionId();
-    String sourceKey();
-    S state();
-    List<Slot> containerSlots();
-    int windowX();
-    int windowY();
-    int windowWidth();
-    int windowHeight();
-    int contentX();
-    int contentY();
-    int contentWidth();
-    int contentHeight();
-    boolean focused();
-    boolean keyboardFocused();
-    ItemStack carriedStack();
-    boolean recipeBookVisible();
-    boolean refreshRecipeBook();
-    @Nullable Slot menuSlot(int menuSlotId);
-    @Nullable Slot containerSlot(int containerSlotIndex);
-    int menuSlotId(Slot slot);
-    default java.util.Optional<DesktopWindowBounds> builtinSlotBounds(int menuSlotId);
-    int fontWidth(String text);
-    int fontWidth(Component text);
-    String trimToWidth(String text, int maxWidth);
-}
-```
-
-## DesktopWindowDecoration
-
-`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopWindowDecoration.java).
-
-```java
-import java.util.List;
-public interface DesktopWindowDecoration<T, S> {
-    default DesktopChromeMetrics metrics();
-    void render(DesktopRenderContext<T, S> context, List<DesktopControlState> controls);
 }
 ```
 
@@ -1209,75 +872,6 @@ public interface DesktopWindowDefinition<T, S> {
 }
 ```
 
-## DesktopWindowDefinitionFactory
-
-`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopWindowDefinitionFactory.java).
-
-```java
-public interface DesktopWindowDefinitionFactory {
-    DesktopWindowDefinition<?, ?> create(DesktopWindowLookupContext context);
-}
-```
-
-## DesktopWindowLookupContext
-
-`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopWindowLookupContext.java).
-
-```java
-import java.util.List;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.MenuType;
-import net.minecraft.world.inventory.Slot;
-public record DesktopWindowLookupContext( AbstractContainerMenu menu, MenuType<?> menuType, Component title, int sessionId, String sourceKey, int specialKind, List<Slot> containerSlots, int defaultContentWidth, int defaultContentHeight ) {
-}
-```
-
-## DesktopWindowMatcher
-
-`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopWindowMatcher.java).
-
-```java
-public interface DesktopWindowMatcher {
-    boolean matches(DesktopWindowLookupContext context);
-}
-```
-
-## DesktopWindowPresentation
-
-`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopWindowPresentation.java).
-
-```java
-import java.util.List;
-import org.jspecify.annotations.Nullable;
-import com.salts_inventory_update.api.client.desktop.DesktopRenderContext;
-import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
-import com.salts_inventory_update.api.client.desktop.DesktopWindowSize;
-public interface DesktopWindowPresentation {
-    default void renderBehindFrame(DesktopRenderContext<?, ?> context);
-    default @Nullable DesktopWindowSize desiredWindowSize(DesktopWindowContext<?, ?> context);
-    default void updateTooltipState( DesktopWindowContext<?, ?> context, int mouseX, int mouseY, boolean active );
-    default void cancelPointer(DesktopWindowContext<?, ?> context);
-    default List<DesktopWindowRegion> externalRegions(DesktopWindowContext<?, ?> context);
-}
-```
-
-## DesktopWindowSetupContext
-
-`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopWindowSetupContext.java).
-
-```java
-import java.util.List;
-import net.minecraft.client.Minecraft;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.Slot;
-public record DesktopWindowSetupContext<T>( Minecraft minecraft, T model, Component originalTitle, int sessionId, String sourceKey, List<Slot> containerSlots, int defaultContentWidth, int defaultContentHeight, int defaultWindowWidth, int defaultWindowHeight ) {
-    public DesktopWindowSetupContext( Minecraft minecraft, T model, Component originalTitle, int sessionId, String sourceKey, List<Slot> containerSlots, int defaultContentWidth, int defaultContentHeight, int defaultWindowWidth, int defaultWindowHeight );
-    public boolean inventoryAvailable();
-}
-```
-
 ## DesktopWorkspace
 
 `com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopWorkspace.java).
@@ -1339,71 +933,12 @@ public interface DesktopWorkspace {
     boolean selectContextualTab(UUID id, net.minecraft.resources.Identifier tab);
     void protectWindow(UUID id);
     void forceInventoryHud(boolean enabled);
-    long closeAllHoldMillis();
     void closeClosableWindows();
     boolean isValid();
     boolean isNativeScreenActive();
     enum PointerAction {
         PRESS, RELEASE, MOVE, DRAG, SCROLL
     }
-}
-```
-
-## DesktopWorkspaceHost
-
-`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopWorkspaceHost.java).
-
-```java
-public interface DesktopWorkspaceHost {
-    boolean enabled();
-    void opened(DesktopWorkspace workspace);
-}
-```
-
-## DesktopTextBoxState
-
-`com.salts_inventory_update.api.client.desktop.widget`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/widget/DesktopTextBoxState.java).
-
-```java
-public final class DesktopTextBoxState {
-    public String text();
-    public void text(String text);
-    public boolean focused();
-    public void focused(boolean focused);
-    public int cursor();
-    public void cursor(int cursor);
-    public int selectionAnchor();
-    public int selectionStart();
-    public int selectionEnd();
-    public boolean hasSelection();
-    public String selectedText();
-    public int viewStart();
-    public void viewStart(int viewStart);
-    public void selectAll();
-    public void clearSelection();
-    public void moveToStart(boolean selecting);
-    public void moveToEnd(boolean selecting);
-    public void moveByCodePoints(int amount, boolean selecting);
-    public void moveByWords(int amount, boolean selecting);
-    public boolean insert(String value);
-    public boolean insert(String value, int maxLength);
-    public boolean deletePrevious();
-    public boolean deleteNext();
-    public boolean deletePreviousWord();
-    public boolean deleteNextWord();
-    public boolean deleteSelection();
-    public static String filterText(String text);
-    public static boolean isAllowedTextCodePoint(int codePoint);
-}
-```
-
-## DesktopVirtualItem
-
-`com.salts_inventory_update.api.client.desktop.widget`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/widget/DesktopVirtualItem.java).
-
-```java
-import net.minecraft.world.item.ItemStack;
-public record DesktopVirtualItem(ItemStack stack, long count) {
 }
 ```
 
@@ -1439,16 +974,6 @@ public final class DesktopWidgetHost {
     public boolean keyReleased(KeyEvent event);
     public boolean charTyped(CharacterEvent event);
     public void narrate(NarrationElementOutput output);
-}
-```
-
-## DesktopWidgetRect
-
-`com.salts_inventory_update.api.client.desktop.widget`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/widget/DesktopWidgetRect.java).
-
-```java
-public record DesktopWidgetRect(int x, int y, int width, int height) {
-    public boolean contains(double mouseX, double mouseY);
 }
 ```
 
@@ -1522,6 +1047,7 @@ import org.jspecify.annotations.Nullable;
 public interface RecipeBrowserAccess {
     RecipeBrowserSource source();
     boolean isAvailable();
+    default boolean isNativeTextInputActive();
     String filterText();
     void setFilterText(String text);
     List<RecipeBrowserTab> tabs();
@@ -1557,137 +1083,6 @@ public interface RecipeBrowserAccess {
 }
 ```
 
-## RecipeBrowserBridge
-
-`com.salts_inventory_update.api.client.recipebrowser`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/recipebrowser/RecipeBrowserBridge.java).
-
-```java
-import java.util.LinkedHashMap;
-import java.util.Map;
-public final class RecipeBrowserBridge {
-    public static synchronized RecipeBrowserAccess access();
-    public static synchronized void install(RecipeBrowserSource source, RecipeBrowserAccess nextAccess);
-    public static synchronized void clear(RecipeBrowserSource source, RecipeBrowserAccess currentAccess);
-    public static synchronized void clear(RecipeBrowserSource source);
-    public static synchronized void clear();
-}
-```
-
-## RecipeBrowserCategory
-
-`com.salts_inventory_update.api.client.recipebrowser`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/recipebrowser/RecipeBrowserCategory.java).
-
-```java
-import net.minecraft.network.chat.Component;
-public record RecipeBrowserCategory(String uid, Component title, int width, int height, Object category) {
-}
-```
-
-## RecipeBrowserEntry
-
-`com.salts_inventory_update.api.client.recipebrowser`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/recipebrowser/RecipeBrowserEntry.java).
-
-```java
-public record RecipeBrowserEntry(String typeUid, Object type, Object ingredient, Object opaque) {
-    public RecipeBrowserEntry(String typeUid, Object type, Object ingredient);
-}
-```
-
-## RecipeBrowserMode
-
-`com.salts_inventory_update.api.client.recipebrowser`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/recipebrowser/RecipeBrowserMode.java).
-
-```java
-public enum RecipeBrowserMode {
-    INGREDIENTS, RECIPES, USES
-}
-```
-
-## RecipeBrowserRecipe
-
-`com.salts_inventory_update.api.client.recipebrowser`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/recipebrowser/RecipeBrowserRecipe.java).
-
-```java
-import org.jspecify.annotations.Nullable;
-public record RecipeBrowserRecipe(String uid, String categoryUid, @Nullable String recipeId, int width, int height, Object recipe, Object layout) {
-}
-```
-
-## RecipeBrowserSortStage
-
-`com.salts_inventory_update.api.client.recipebrowser`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/recipebrowser/RecipeBrowserSortStage.java).
-
-```java
-public enum RecipeBrowserSortStage {
-    BOOKMARKED, CRAFTABLE
-}
-```
-
-## RecipeBrowserSource
-
-`com.salts_inventory_update.api.client.recipebrowser`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/recipebrowser/RecipeBrowserSource.java).
-
-```java
-import java.util.Objects;
-public record RecipeBrowserSource(String id, String displayName, int priority) {
-    public RecipeBrowserSource(String id, String displayName, int priority);
-}
-```
-
-## RecipeBrowserTab
-
-`com.salts_inventory_update.api.client.recipebrowser`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/recipebrowser/RecipeBrowserTab.java).
-
-```java
-import net.minecraft.network.chat.Component;
-import org.jspecify.annotations.Nullable;
-public record RecipeBrowserTab(String uid, Component title, @Nullable RecipeBrowserEntry icon, RecipeBrowserTabKind kind) {
-    public RecipeBrowserTab(String uid, Component title, @Nullable RecipeBrowserEntry icon);
-}
-```
-
-## RecipeBrowserTabKind
-
-`com.salts_inventory_update.api.client.recipebrowser`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/recipebrowser/RecipeBrowserTabKind.java).
-
-```java
-public enum RecipeBrowserTabKind {
-    INGREDIENTS, FAVORITES, RECENT
-}
-```
-
-## RecipeBrowserTransferPlan
-
-`com.salts_inventory_update.api.client.recipebrowser`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/recipebrowser/RecipeBrowserTransferPlan.java).
-
-```java
-import java.util.List;
-public record RecipeBrowserTransferPlan(RecipeBrowserTransferRect button, List<Integer> recipeSlotIds, List<RecipeBrowserTransferSlot> requirements) {
-    public RecipeBrowserTransferPlan(RecipeBrowserTransferRect button, List<Integer> recipeSlotIds, List<RecipeBrowserTransferSlot> requirements);
-}
-```
-
-## RecipeBrowserTransferRect
-
-`com.salts_inventory_update.api.client.recipebrowser`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/recipebrowser/RecipeBrowserTransferRect.java).
-
-```java
-public record RecipeBrowserTransferRect(int x, int y, int width, int height) {
-}
-```
-
-## RecipeBrowserTransferSlot
-
-`com.salts_inventory_update.api.client.recipebrowser`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/recipebrowser/RecipeBrowserTransferSlot.java).
-
-```java
-import java.util.List;
-import net.minecraft.world.item.ItemStack;
-public record RecipeBrowserTransferSlot(int inputIndex, int targetSlotId, List<ItemStack> alternatives) {
-    public RecipeBrowserTransferSlot(int inputIndex, int targetSlotId, List<ItemStack> alternatives);
-}
-```
-
 ## RecipeBrowserView
 
 `com.salts_inventory_update.api.client.recipebrowser`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/recipebrowser/RecipeBrowserView.java).
@@ -1718,6 +1113,7 @@ public interface RecipeBrowserView {
 ```java
 import java.util.function.Predicate;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerInput;
@@ -1818,90 +1214,6 @@ public final class DesktopMenuBindings {
 }
 ```
 
-## DesktopMerchantAccess
-
-`com.salts_inventory_update.api.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/desktop/DesktopMerchantAccess.java).
-
-```java
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.trading.MerchantOffers;
-public interface DesktopMerchantAccess {
-    MerchantOffers desktopOffers();
-    void desktopSetOffers(MerchantOffers offers);
-    void desktopSelect(int index);
-    void desktopMovePayment(int index);
-    int desktopLevel();
-    int desktopXp();
-    int desktopFutureXp();
-    boolean desktopShowProgress();
-    boolean desktopCanRestock();
-    void desktopSetLevel(int level);
-    void desktopSetXp(int xp);
-    void desktopSetProgress(boolean show);
-    void desktopSetRestock(boolean restock);
-    default Component desktopHeading();
-    default int desktopHeadingColor();
-}
-```
-
-## DesktopPayloadCodecs
-
-`com.salts_inventory_update.api.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/desktop/DesktopPayloadCodecs.java).
-
-```java
-import io.netty.buffer.Unpooled;
-import net.minecraft.core.RegistryAccess;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-public final class DesktopPayloadCodecs {
-    public static <P> byte[] encode(RegistryAccess registryAccess, StreamCodec<? super RegistryFriendlyByteBuf, P> codec, P payload);
-    public static <P> P decode(RegistryAccess registryAccess, StreamCodec<? super RegistryFriendlyByteBuf, P> codec, byte[] data);
-}
-```
-
-## DesktopSynchronization
-
-`com.salts_inventory_update.api.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/desktop/DesktopSynchronization.java).
-
-```java
-import net.minecraft.world.inventory.ContainerSynchronizer;
-public final class DesktopSynchronization {
-    public static ContainerSynchronizer preserveDesktop(ContainerSynchronizer proposed);
-    public static boolean isDesktopSynchronizer(ContainerSynchronizer synchronizer);
-}
-```
-
-## DesktopEnvironment
-
-`com.salts_inventory_update.api.integration`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/integration/DesktopEnvironment.java).
-
-```java
-import java.util.function.Consumer;
-import net.minecraft.server.MinecraftServer;
-public final class DesktopEnvironment {
-    public static boolean diagnosticsEnabled();
-    public static boolean traceDiagnosticsEnabled();
-    public static boolean isModLoaded(String id);
-    public static void onServerStarting(Consumer<MinecraftServer> action);
-    public static void registerIntegration(String owner, Runnable action);
-}
-```
-
-## DesktopCompanionSpec
-
-`com.salts_inventory_update.api.server.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/server/desktop/DesktopCompanionSpec.java).
-
-```java
-import java.util.Objects;
-import java.util.function.Predicate;
-import com.salts_inventory_update.api.desktop.DesktopInventoryIdentity;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.MenuProvider;
-public record DesktopCompanionSpec(DesktopInventoryIdentity identity, MenuProvider provider, Predicate<ServerPlayer> authorization) {
-    public DesktopCompanionSpec(DesktopInventoryIdentity identity, MenuProvider provider, Predicate<ServerPlayer> authorization);
-}
-```
-
 ## DesktopServerApi
 
 `com.salts_inventory_update.api.server.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/server/desktop/DesktopServerApi.java).
@@ -1949,17 +1261,6 @@ public interface DesktopServerPayloadContext<T extends AbstractContainerMenu> ex
 }
 ```
 
-## DesktopServerPayloadHandler
-
-`com.salts_inventory_update.api.server.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/server/desktop/DesktopServerPayloadHandler.java).
-
-```java
-import net.minecraft.world.inventory.AbstractContainerMenu;
-public interface DesktopServerPayloadHandler<T extends AbstractContainerMenu> {
-    void handle(DesktopServerPayloadContext<T> context);
-}
-```
-
 ## DesktopServerSessionContext
 
 `com.salts_inventory_update.api.server.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/server/desktop/DesktopServerSessionContext.java).
@@ -1983,25 +1284,6 @@ public interface DesktopServerSessionContext<T extends AbstractContainerMenu, S>
     default net.minecraft.world.item.ItemStack carriedStack();
     default void setCarriedStack(net.minecraft.world.item.ItemStack stack);
     void broadcastChanges();
-}
-```
-
-## DesktopServerWindowHandler
-
-`com.salts_inventory_update.api.server.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/server/desktop/DesktopServerWindowHandler.java).
-
-```java
-import org.jspecify.annotations.Nullable;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-public interface DesktopServerWindowHandler<T extends AbstractContainerMenu, S> {
-    default boolean supports(net.minecraft.server.level.ServerPlayer player, T menu);
-    default boolean usesNativePlayerInventoryQuickMove(T menu);
-    default @Nullable S createState(DesktopServerSessionContext<T, S> context);
-    default void opened(DesktopServerSessionContext<T, S> context);
-    default void tick(DesktopServerSessionContext<T, S> context);
-    default void closed(DesktopServerSessionContext<T, S> context);
-    default void visibilityChanged(DesktopServerSessionContext<T, S> context, boolean visible);
-    default DesktopTransferDecision validateTransfer(DesktopTransferRequest<T, S> request);
 }
 ```
 
@@ -2034,9 +1316,756 @@ public final class DesktopSessions {
 }
 ```
 
+## DesktopContextualBookHint
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopContextualBookHint.java).
+
+```java
+public record DesktopContextualBookHint(DesktopContextualMenu.Kind kind, DesktopWindowBounds activationBounds, DesktopWindowBounds iconBounds) {
+}
+```
+
+## DesktopControllerTarget
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopControllerTarget.java).
+
+```java
+public record DesktopControllerTarget(String group, int row, int column, int x, int y, int width, int height) {
+    public DesktopControllerTarget(String group, int row, int column, int x, int y, int width, int height);
+}
+```
+
+## DesktopGestureSnapshot
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopGestureSnapshot.java).
+
+```java
+import java.util.List;
+import java.util.UUID;
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
+import net.minecraft.world.item.ItemStack;
+public record DesktopGestureSnapshot(long id, DesktopGesturePhase phase, int button, int quickCraftType, @Nullable UUID ownerInstanceId, List<DesktopSlotPreview> slots, ItemStack carriedPreview, @Nullable String carriedCountText, boolean pointerCaptured) {
+    public DesktopGestureSnapshot(long id, DesktopGesturePhase phase, int button, int quickCraftType, @Nullable UUID ownerInstanceId, List<DesktopSlotPreview> slots, ItemStack carriedPreview, @Nullable String carriedCountText, boolean pointerCaptured);
+    @Override public ItemStack carriedPreview();
+    public @Nullable DesktopSlotPreview slot(int sessionId, int menuSlotId);
+}
+```
+
+## DesktopHelpPage
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopHelpPage.java).
+
+```java
+import java.util.List;
+import java.util.Objects;
+public record DesktopHelpPage(String title, String iconText, List<Section> sections) {
+    public DesktopHelpPage(String title, String iconText, List<Section> sections);
+    public record Section(String title, List<String> lines) {
+        public Section(String title, List<String> lines);
+    }
+}
+```
+
+## DesktopMenuFactories
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopMenuFactories.java).
+
+```java
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
+public final class DesktopMenuFactories {
+    public static synchronized void register(MenuType<?> menuType, Factory factory);
+    public static synchronized @Nullable AbstractContainerMenu create( MenuType<?> menuType, Minecraft minecraft, LocalPlayer player, int containerId, byte[] openingData );
+    public static synchronized boolean hasFactory(MenuType<?> menuType);
+    @FunctionalInterface public interface Factory {
+        AbstractContainerMenu create(Minecraft minecraft, LocalPlayer player, int containerId, byte[] openingData);
+    }
+}
+```
+
+## DesktopNativeContext
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativeContext.java).
+
+```java
+public interface DesktopNativeContext<T,S> extends DesktopWindowContext<T,S> {
+    DesktopNativeView nativeView();
+    default java.util.Optional<DesktopNativeLayout.Point> nativeSourceAt(double desktopX,double desktopY);
+}
+```
+
+## DesktopNativeLayout
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativeLayout.java).
+
+```java
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+public record DesktopNativeLayout(List<DesktopNativeRegion> regions, int padding, int minimumWidth, int minimumHeight, boolean scrollable) {
+    public DesktopNativeLayout(List<DesktopNativeRegion> regions, int padding, int minimumWidth, int minimumHeight, boolean scrollable);
+    public record Point(String regionId, double x, double y) {
+    }
+    public record Placement(String regionId, DesktopWindowBounds bounds, boolean interactive, boolean exterior) {
+        public Placement(String regionId, DesktopWindowBounds bounds, boolean interactive);
+    }
+    public int width();
+    public int height();
+    public Optional<Point> sourceAt(double x, double y);
+    public Optional<Point> exteriorSourceAt(double windowX,double windowY);
+    public List<Placement> placements(DesktopWindowBounds nativeBounds);
+    public static DesktopNativeLayout automatic(DesktopWindowBounds bounds);
+    public static Builder builder();
+    public Builder toBuilder();
+    public static final class Builder {
+        public Builder inherit(DesktopWindowBounds automaticBounds);
+        public Builder keep(String id, DesktopWindowBounds source, int x, int y);
+        public Builder exterior(String id, DesktopWindowBounds source, int windowX, int windowY);
+        public Builder region(DesktopNativeRegion region);
+        public Builder padding(int pixels);
+        public Builder canvas(int width,int height);
+        public Builder scrollable(boolean scroll);
+        public Builder hide(DesktopWindowBounds source);
+        public Builder move(String id, DesktopWindowBounds source,int x,int y);
+        public Builder moveRegion(String id,int x,int y);
+        public DesktopNativeLayout build();
+    }
+}
+```
+
+## DesktopNativeProfiles
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativeProfiles.java).
+
+```java
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+public final class DesktopNativeProfiles {
+    public static JsonObject encode(DesktopNativeLayout layout);
+    public static DesktopNativeLayout decode(JsonObject json);
+}
+```
+
+## DesktopNativeRegion
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativeRegion.java).
+
+```java
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+public record DesktopNativeRegion(String id, DesktopWindowBounds source, int x, int y, boolean interactive, List<DesktopWindowBounds> cutouts, boolean exterior) {
+    public DesktopNativeRegion(String id, DesktopWindowBounds source, int x, int y, boolean interactive, List<DesktopWindowBounds> cutouts, boolean exterior);
+    public DesktopNativeRegion(String id, DesktopWindowBounds source, int x, int y, boolean interactive, List<DesktopWindowBounds> cutouts);
+    public DesktopNativeRegion(String id, DesktopWindowBounds source, int x, int y);
+    public DesktopNativeRegion at(int x, int y);
+    public DesktopNativeRegion cut(DesktopWindowBounds bounds);
+    public boolean contains(double sourceX, double sourceY);
+    public boolean covers(DesktopWindowBounds bounds);
+    public List<DesktopWindowBounds> pieces();
+    public static boolean contains(DesktopWindowBounds b, double x, double y);
+    public static boolean intersects(DesktopWindowBounds a, DesktopWindowBounds b);
+}
+```
+
+## DesktopNativeRenderTarget
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativeRenderTarget.java).
+
+```java
+import java.util.Optional;
+public record DesktopNativeRenderTarget(int pixelWidth, int pixelHeight, double guiScale) {
+    public static Optional<DesktopNativeRenderTarget> current();
+}
+```
+
+## DesktopNativeTemplate
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativeTemplate.java).
+
+```java
+import net.minecraft.world.inventory.AbstractContainerMenu;
+public interface DesktopNativeTemplate<T extends AbstractContainerMenu,S> extends DesktopWindowDefinition<T,S> {
+    default DesktopNativeLayout nativeLayout(DesktopNativeContext<T,S> context);
+    default void renderNativeUnderlay(DesktopRenderContext<T,S> context);
+    default boolean nativeSlotBackground(DesktopNativeContext<T,S> context,int menuSlotId);
+    default boolean retainPlayerSlot(DesktopNativeContext<T,S> context,int menuSlotId);
+}
+```
+
+## DesktopNativeTextInput
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativeTextInput.java).
+
+```java
+public interface DesktopNativeTextInput {
+    boolean desktopNativeTextInputFocused();
+}
+```
+
+## DesktopNativeView
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativeView.java).
+
+```java
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.network.chat.Component;
+public record DesktopNativeView(String screenType, DesktopWindowBounds imageBounds, DesktopWindowBounds automaticBounds, List<Slot> slots, List<Widget> widgets) {
+    public DesktopNativeView(String screenType, DesktopWindowBounds imageBounds, DesktopWindowBounds automaticBounds, List<Slot> slots, List<Widget> widgets);
+    public record Slot(int menuSlotId, DesktopWindowBounds bounds, boolean player, boolean active) {
+    }
+    public record Widget(String id, String type, Component label, DesktopWindowBounds bounds, boolean visible, boolean active) {
+    }
+    public Optional<DesktopWindowBounds> slotBounds(int... ids);
+    public Optional<DesktopWindowBounds> widgetBounds(String... ids);
+    public static Optional<DesktopWindowBounds> union(List<DesktopWindowBounds> bounds);
+}
+```
+
+## DesktopRecipeGhost
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopRecipeGhost.java).
+
+```java
+import net.minecraft.world.item.ItemStack;
+public record DesktopRecipeGhost(int slotIndex, ItemStack item) {
+    public DesktopRecipeGhost(int slotIndex, ItemStack item);
+    @Override public ItemStack item();
+}
+```
+
+## DesktopResizePolicy
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopResizePolicy.java).
+
+```java
+public enum DesktopResizePolicy {
+    FIXED, FREE, STORAGE_GRID
+}
+```
+
+## DesktopScrollRegion
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopScrollRegion.java).
+
+```java
+public record DesktopScrollRegion(int x, int y, int width, int height, int rowHeight, boolean canScrollUp, boolean canScrollDown, double nativeScrollStep) {
+    public DesktopScrollRegion(int x,int y,int width,int height,int rowHeight,boolean canScrollUp,boolean canScrollDown);
+    public DesktopScrollRegion(int x, int y, int width, int height, int rowHeight, boolean canScrollUp, boolean canScrollDown, double nativeScrollStep);
+    public boolean contains(double px, double py);
+    public boolean accepts(double px, double py, int direction, boolean edgeOnly);
+}
+```
+
+## DesktopSessionSlotHit
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopSessionSlotHit.java).
+
+```java
+import java.util.Objects;
+public record DesktopSessionSlotHit(int sessionId, DesktopSlotHit hit) {
+    public DesktopSessionSlotHit(int sessionId, DesktopSlotHit hit);
+}
+```
+
+## DesktopSlotContext
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopSlotContext.java).
+
+```java
+import org.jspecify.annotations.Nullable;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+public interface DesktopSlotContext<T, S> extends DesktopWindowContext<T, S> {
+    boolean contains(double mouseX, double mouseY, int x, int y, int width, int height);
+    @Nullable DesktopSlotHit menuSlotHit(int menuSlotId, int x, int y, double mouseX, double mouseY);
+    @Nullable DesktopSlotHit containerSlotHit(int containerSlotIndex, int x, int y, double mouseX, double mouseY);
+}
+```
+
+## DesktopSlotHit
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopSlotHit.java).
+
+```java
+public record DesktopSlotHit(int menuSlotId, int x, int y) {
+    public DesktopSlotHit(int menuSlotId, int x, int y);
+    public static DesktopSlotHit of(int menuSlotId, int x, int y);
+}
+```
+
+## DesktopSlotPreview
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopSlotPreview.java).
+
+```java
+import org.jspecify.annotations.Nullable;
+import net.minecraft.world.item.ItemStack;
+public record DesktopSlotPreview(int sessionId, int menuSlotId, ItemStack displayStack, @Nullable String countText, boolean eligible, boolean selected, boolean hovered) {
+    public DesktopSlotPreview(int sessionId, int menuSlotId, ItemStack displayStack, @Nullable String countText, boolean eligible, boolean selected, boolean hovered);
+    @Override public ItemStack displayStack();
+}
+```
+
+## DesktopWindowAttachment
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopWindowAttachment.java).
+
+```java
+import java.util.Objects;
+import java.util.UUID;
+public record DesktopWindowAttachment(UUID owner, int preferredHeight, int topProtrusion, int gap) {
+    public DesktopWindowAttachment(UUID owner, int preferredHeight, int topProtrusion, int gap);
+}
+```
+
+## DesktopWindowContext
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopWindowContext.java).
+
+```java
+import java.util.List;
+import org.jspecify.annotations.Nullable;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+public interface DesktopWindowContext<T, S> {
+    Minecraft minecraft();
+    T model();
+    boolean inventoryAvailable();
+    boolean visible();
+    boolean companion();
+    java.util.List<Integer> companionOwnerSessionIds();
+    DesktopWindowHandle windowHandle();
+    DesktopWindowSurface surface();
+    DesktopWindowEnvironment environment();
+    DesktopGestureSnapshot gesture();
+    boolean pointerCaptured();
+    java.util.List<DesktopPopup> popups();
+    DesktopWindowTasks tasks();
+    default DesktopTransform surfaceTransform();
+    default DesktopTransform contentTransform();
+    Component originalTitle();
+    int sessionId();
+    String sourceKey();
+    S state();
+    List<Slot> containerSlots();
+    int windowX();
+    int windowY();
+    int windowWidth();
+    int windowHeight();
+    int contentX();
+    int contentY();
+    int contentWidth();
+    int contentHeight();
+    boolean focused();
+    boolean keyboardFocused();
+    ItemStack carriedStack();
+    boolean recipeBookVisible();
+    boolean refreshRecipeBook();
+    @Nullable Slot menuSlot(int menuSlotId);
+    @Nullable Slot containerSlot(int containerSlotIndex);
+    int menuSlotId(Slot slot);
+    default java.util.Optional<DesktopWindowBounds> builtinSlotBounds(int menuSlotId);
+    int fontWidth(String text);
+    int fontWidth(Component text);
+    String trimToWidth(String text, int maxWidth);
+}
+```
+
+## DesktopWindowDecoration
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopWindowDecoration.java).
+
+```java
+import java.util.List;
+public interface DesktopWindowDecoration<T, S> {
+    default DesktopChromeMetrics metrics();
+    void render(DesktopRenderContext<T, S> context, List<DesktopControlState> controls);
+}
+```
+
+## DesktopWindowDefinitionFactory
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopWindowDefinitionFactory.java).
+
+```java
+public interface DesktopWindowDefinitionFactory {
+    DesktopWindowDefinition<?, ?> create(DesktopWindowLookupContext context);
+}
+```
+
+## DesktopWindowLookupContext
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopWindowLookupContext.java).
+
+```java
+import java.util.List;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.Slot;
+public record DesktopWindowLookupContext( AbstractContainerMenu menu, MenuType<?> menuType, Component title, int sessionId, String sourceKey, int specialKind, List<Slot> containerSlots, int defaultContentWidth, int defaultContentHeight ) {
+}
+```
+
+## DesktopWindowMatcher
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopWindowMatcher.java).
+
+```java
+public interface DesktopWindowMatcher {
+    boolean matches(DesktopWindowLookupContext context);
+}
+```
+
+## DesktopWindowPresentation
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopWindowPresentation.java).
+
+```java
+import java.util.List;
+import org.jspecify.annotations.Nullable;
+import com.salts_inventory_update.api.client.desktop.DesktopRenderContext;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowSize;
+public interface DesktopWindowPresentation {
+    default void renderBehindFrame(DesktopRenderContext<?, ?> context);
+    default @Nullable DesktopWindowSize desiredWindowSize(DesktopWindowContext<?, ?> context);
+    default void updateTooltipState( DesktopWindowContext<?, ?> context, int mouseX, int mouseY, boolean active );
+    default void cancelPointer(DesktopWindowContext<?, ?> context);
+    default List<DesktopWindowRegion> externalRegions(DesktopWindowContext<?, ?> context);
+}
+```
+
+## DesktopWindowSetupContext
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopWindowSetupContext.java).
+
+```java
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
+public record DesktopWindowSetupContext<T>( Minecraft minecraft, T model, Component originalTitle, int sessionId, String sourceKey, List<Slot> containerSlots, int defaultContentWidth, int defaultContentHeight, int defaultWindowWidth, int defaultWindowHeight ) {
+    public DesktopWindowSetupContext( Minecraft minecraft, T model, Component originalTitle, int sessionId, String sourceKey, List<Slot> containerSlots, int defaultContentWidth, int defaultContentHeight, int defaultWindowWidth, int defaultWindowHeight );
+    public boolean inventoryAvailable();
+}
+```
+
+## DesktopWorkspaceHost
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopWorkspaceHost.java).
+
+```java
+public interface DesktopWorkspaceHost {
+    boolean enabled();
+    void opened(DesktopWorkspace workspace);
+}
+```
+
+## DesktopTextBoxState
+
+`com.salts_inventory_update.api.client.desktop.widget`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/widget/DesktopTextBoxState.java).
+
+```java
+public final class DesktopTextBoxState {
+    public String text();
+    public void text(String text);
+    public boolean focused();
+    public void focused(boolean focused);
+    public int cursor();
+    public void cursor(int cursor);
+    public int selectionAnchor();
+    public int selectionStart();
+    public int selectionEnd();
+    public boolean hasSelection();
+    public String selectedText();
+    public int viewStart();
+    public void viewStart(int viewStart);
+    public void selectAll();
+    public void clearSelection();
+    public void moveToStart(boolean selecting);
+    public void moveToEnd(boolean selecting);
+    public void moveByCodePoints(int amount, boolean selecting);
+    public void moveByWords(int amount, boolean selecting);
+    public boolean insert(String value);
+    public boolean insert(String value, int maxLength);
+    public boolean deletePrevious();
+    public boolean deleteNext();
+    public boolean deletePreviousWord();
+    public boolean deleteNextWord();
+    public boolean deleteSelection();
+    public static String filterText(String text);
+    public static boolean isAllowedTextCodePoint(int codePoint);
+}
+```
+
+## DesktopVirtualItem
+
+`com.salts_inventory_update.api.client.desktop.widget`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/widget/DesktopVirtualItem.java).
+
+```java
+import net.minecraft.world.item.ItemStack;
+public record DesktopVirtualItem(ItemStack stack, long count) {
+}
+```
+
+## DesktopWidgetRect
+
+`com.salts_inventory_update.api.client.desktop.widget`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/widget/DesktopWidgetRect.java).
+
+```java
+public record DesktopWidgetRect(int x, int y, int width, int height) {
+    public boolean contains(double mouseX, double mouseY);
+}
+```
+
+## DesktopRecipeBrowserScreen
+
+`com.salts_inventory_update.api.client.recipebrowser`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/recipebrowser/DesktopRecipeBrowserScreen.java).
+
+```java
+public interface DesktopRecipeBrowserScreen {
+}
+```
+
+## RecipeBrowserBridge
+
+`com.salts_inventory_update.api.client.recipebrowser`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/recipebrowser/RecipeBrowserBridge.java).
+
+```java
+import com.salts_inventory_update.api.integration.DesktopDiagnostics;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+public final class RecipeBrowserBridge {
+    public static RecipeBrowserAccess access();
+    public static boolean isNativeTextInputActive();
+    public static void install(RecipeBrowserAccess access);
+    public static synchronized void uninstall(RecipeBrowserAccess access);
+}
+```
+
+## RecipeBrowserCategory
+
+`com.salts_inventory_update.api.client.recipebrowser`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/recipebrowser/RecipeBrowserCategory.java).
+
+```java
+import net.minecraft.network.chat.Component;
+public record RecipeBrowserCategory(String uid, Component title, int width, int height, Object category) {
+}
+```
+
+## RecipeBrowserEntry
+
+`com.salts_inventory_update.api.client.recipebrowser`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/recipebrowser/RecipeBrowserEntry.java).
+
+```java
+public record RecipeBrowserEntry(String typeUid, Object type, Object ingredient, Object opaque) {
+    public RecipeBrowserEntry(String typeUid, Object type, Object ingredient);
+}
+```
+
+## RecipeBrowserMode
+
+`com.salts_inventory_update.api.client.recipebrowser`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/recipebrowser/RecipeBrowserMode.java).
+
+```java
+public enum RecipeBrowserMode {
+    INGREDIENTS, RECIPES, USES
+}
+```
+
+## RecipeBrowserRecipe
+
+`com.salts_inventory_update.api.client.recipebrowser`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/recipebrowser/RecipeBrowserRecipe.java).
+
+```java
+import org.jspecify.annotations.Nullable;
+public record RecipeBrowserRecipe(String uid, String categoryUid, @Nullable String recipeId, int width, int height, Object recipe, Object layout) {
+}
+```
+
+## RecipeBrowserSortStage
+
+`com.salts_inventory_update.api.client.recipebrowser`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/recipebrowser/RecipeBrowserSortStage.java).
+
+```java
+public enum RecipeBrowserSortStage {
+    BOOKMARKED, CRAFTABLE
+}
+```
+
+## RecipeBrowserSource
+
+`com.salts_inventory_update.api.client.recipebrowser`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/recipebrowser/RecipeBrowserSource.java).
+
+```java
+import java.util.Objects;
+public record RecipeBrowserSource(String id, String displayName, int priority) {
+    public RecipeBrowserSource(String id, String displayName, int priority);
+}
+```
+
+## RecipeBrowserTab
+
+`com.salts_inventory_update.api.client.recipebrowser`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/recipebrowser/RecipeBrowserTab.java).
+
+```java
+import net.minecraft.network.chat.Component;
+import org.jspecify.annotations.Nullable;
+public record RecipeBrowserTab(String uid, Component title, @Nullable RecipeBrowserEntry icon, RecipeBrowserTabKind kind) {
+    public RecipeBrowserTab(String uid, Component title, @Nullable RecipeBrowserEntry icon);
+}
+```
+
+## RecipeBrowserTabKind
+
+`com.salts_inventory_update.api.client.recipebrowser`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/recipebrowser/RecipeBrowserTabKind.java).
+
+```java
+public enum RecipeBrowserTabKind {
+    INGREDIENTS, FAVORITES, RECENT
+}
+```
+
+## RecipeBrowserTransferPlan
+
+`com.salts_inventory_update.api.client.recipebrowser`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/recipebrowser/RecipeBrowserTransferPlan.java).
+
+```java
+import java.util.List;
+import net.minecraft.world.item.ItemStack;
+public record RecipeBrowserTransferPlan(RecipeBrowserTransferRect button, List<Integer> recipeSlotIds, List<RecipeBrowserTransferSlot> requirements) {
+    public RecipeBrowserTransferPlan(RecipeBrowserTransferRect button, List<Integer> recipeSlotIds, List<RecipeBrowserTransferSlot> requirements);
+    public List<Integer> missingInputIndexes(List<ItemStack> available);
+    public static boolean canSupplyInputs(List<ItemStack> available, List<List<ItemStack>> inputs);
+}
+```
+
+## RecipeBrowserTransferRect
+
+`com.salts_inventory_update.api.client.recipebrowser`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/recipebrowser/RecipeBrowserTransferRect.java).
+
+```java
+public record RecipeBrowserTransferRect(int x, int y, int width, int height) {
+}
+```
+
+## DesktopMerchantAccess
+
+`com.salts_inventory_update.api.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/desktop/DesktopMerchantAccess.java).
+
+```java
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.trading.MerchantOffers;
+public interface DesktopMerchantAccess {
+    MerchantOffers desktopOffers();
+    void desktopSetOffers(MerchantOffers offers);
+    void desktopSelect(int index);
+    void desktopMovePayment(int index);
+    int desktopLevel();
+    int desktopXp();
+    int desktopFutureXp();
+    boolean desktopShowProgress();
+    boolean desktopCanRestock();
+    void desktopSetLevel(int level);
+    void desktopSetXp(int xp);
+    void desktopSetProgress(boolean show);
+    void desktopSetRestock(boolean restock);
+    default Component desktopHeading();
+    default int desktopHeadingColor();
+}
+```
+
+## DesktopSynchronization
+
+`com.salts_inventory_update.api.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/desktop/DesktopSynchronization.java).
+
+```java
+import net.minecraft.world.inventory.ContainerSynchronizer;
+public final class DesktopSynchronization {
+    public static ContainerSynchronizer preserveDesktop(ContainerSynchronizer proposed);
+    public static boolean isDesktopSynchronizer(ContainerSynchronizer synchronizer);
+}
+```
+
+## DesktopEnvironment
+
+`com.salts_inventory_update.api.integration`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/integration/DesktopEnvironment.java).
+
+```java
+import java.util.function.Consumer;
+import net.minecraft.server.MinecraftServer;
+public final class DesktopEnvironment {
+    public static boolean diagnosticsEnabled();
+    public static boolean traceDiagnosticsEnabled();
+    public static boolean isModLoaded(String id);
+    public static DesktopSubscription onServerStarting(Consumer<MinecraftServer> action);
+    public static void onRegistrationRollback(Runnable action);
+    public static void registerIntegration(String owner, Runnable action);
+}
+```
+
+## DesktopCompanionSpec
+
+`com.salts_inventory_update.api.server.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/server/desktop/DesktopCompanionSpec.java).
+
+```java
+import java.util.Objects;
+import java.util.function.Predicate;
+import com.salts_inventory_update.api.desktop.DesktopInventoryIdentity;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.MenuProvider;
+public record DesktopCompanionSpec(DesktopInventoryIdentity identity, MenuProvider provider, Predicate<ServerPlayer> authorization) {
+    public DesktopCompanionSpec(DesktopInventoryIdentity identity, MenuProvider provider, Predicate<ServerPlayer> authorization);
+}
+```
+
+## DesktopServerPayloadHandler
+
+`com.salts_inventory_update.api.server.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/server/desktop/DesktopServerPayloadHandler.java).
+
+```java
+import net.minecraft.world.inventory.AbstractContainerMenu;
+public interface DesktopServerPayloadHandler<T extends AbstractContainerMenu> {
+    void handle(DesktopServerPayloadContext<T> context);
+}
+```
+
+## DesktopServerWindowHandler
+
+`com.salts_inventory_update.api.server.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/server/desktop/DesktopServerWindowHandler.java).
+
+```java
+import org.jspecify.annotations.Nullable;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+public interface DesktopServerWindowHandler<T extends AbstractContainerMenu, S> {
+    default boolean supports(net.minecraft.server.level.ServerPlayer player, T menu);
+    default boolean usesNativePlayerInventoryQuickMove(T menu);
+    default @Nullable S createState(DesktopServerSessionContext<T, S> context);
+    default void opened(DesktopServerSessionContext<T, S> context);
+    default void tick(DesktopServerSessionContext<T, S> context);
+    default void closed(DesktopServerSessionContext<T, S> context);
+    default void visibilityChanged(DesktopServerSessionContext<T, S> context, boolean visible);
+}
+```
+
 ## DesktopTransferDecision
 
-`com.salts_inventory_update.api.server.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/server/desktop/DesktopTransferDecision.java).
+`com.salts_inventory_update.api.server.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/server/desktop/DesktopTransferDecision.java).
 
 ```java
 import java.util.HashSet;
@@ -2060,9 +2089,20 @@ public final class DesktopTransferDecision {
 }
 ```
 
+## DesktopTransferHandler
+
+`com.salts_inventory_update.api.server.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/server/desktop/DesktopTransferHandler.java).
+
+```java
+import net.minecraft.world.inventory.AbstractContainerMenu;
+public interface DesktopTransferHandler<T extends AbstractContainerMenu, S> extends DesktopServerWindowHandler<T, S> {
+    DesktopTransferDecision validateTransfer(DesktopTransferRequest<T, S> request);
+}
+```
+
 ## DesktopTransferRequest
 
-`com.salts_inventory_update.api.server.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/server/desktop/DesktopTransferRequest.java).
+`com.salts_inventory_update.api.server.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/server/desktop/DesktopTransferRequest.java).
 
 ```java
 import java.util.Objects;
@@ -2075,7 +2115,7 @@ public record DesktopTransferRequest<T extends AbstractContainerMenu, S>( Deskto
 
 ## DesktopTransferRequirement
 
-`com.salts_inventory_update.api.server.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/server/desktop/DesktopTransferRequirement.java).
+`com.salts_inventory_update.api.server.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/server/desktop/DesktopTransferRequirement.java).
 
 ```java
 import java.util.List;
@@ -2086,22 +2126,9 @@ public record DesktopTransferRequirement(int targetSlotId, int count, List<ItemS
 }
 ```
 
-## DesktopTransferValidators
-
-`com.salts_inventory_update.api.server.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/server/desktop/DesktopTransferValidators.java).
-
-```java
-import java.lang.reflect.Method;
-import java.util.Objects;
-public final class DesktopTransferValidators {
-    public static boolean supports(DesktopServerWindowHandler<?, ?> handler);
-    public static DesktopTransferDecision validate( DesktopServerWindowHandler<?, ?> handler, DesktopTransferRequest<?, ?> request );
-}
-```
-
 ## DesktopTypedServerPayloadHandler
 
-`com.salts_inventory_update.api.server.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/server/desktop/DesktopTypedServerPayloadHandler.java).
+`com.salts_inventory_update.api.server.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/server/desktop/DesktopTypedServerPayloadHandler.java).
 
 ```java
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -2110,7 +2137,31 @@ public interface DesktopTypedServerPayloadHandler<T extends AbstractContainerMen
 }
 ```
 
+## RecipeBrowserTransferSlot
 
-### Screens that provide their own recipe browser
+`com.salts_inventory_update.api.client.recipebrowser`. Native 26.3; available with the version-specific types described above. [Source](../../versions/modern-shared/src/main/java/com/salts_inventory_update/api/client/recipebrowser/RecipeBrowserTransferSlot.java).
 
-`DesktopRecipeBrowserScreen` is an additive public marker in `api.client.recipebrowser`. Implement it on a screen that already supplies its own recipe-browser presentation. The REI adapter suppresses its automatic overlay for that screen while keeping recipe and search access available through the ordinary browser bridge. The marker has no methods and does not transfer inventory or session ownership. It removes the need for integrations to name a private Controlify screen. Existing consumers remain binary compatible.
+```java
+import java.util.List;
+import net.minecraft.world.item.ItemStack;
+public record RecipeBrowserTransferSlot(int inputIndex, int targetSlotId, List<ItemStack> alternatives) {
+    public RecipeBrowserTransferSlot(int inputIndex, int targetSlotId, List<ItemStack> alternatives);
+}
+```
+
+## DesktopPayloadCodecs
+
+`com.salts_inventory_update.api.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/modern-shared/src/main/java/com/salts_inventory_update/api/desktop/DesktopPayloadCodecs.java).
+
+```java
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+public final class DesktopPayloadCodecs {
+    public static RegistryFriendlyByteBuf wrap(ByteBuf bytes, RegistryAccess registries);
+    public static <P> byte[] encode(RegistryAccess registryAccess, StreamCodec<? super RegistryFriendlyByteBuf, P> codec, P payload);
+    public static <P> P decode(RegistryAccess registryAccess, StreamCodec<? super RegistryFriendlyByteBuf, P> codec, byte[] data);
+}
+```

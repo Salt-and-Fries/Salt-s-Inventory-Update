@@ -1,6 +1,7 @@
 package com.salts_inventory_update.compat.aircraft;
 
 import java.util.*;
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.client.desktop.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -9,8 +10,8 @@ import static com.salts_inventory_update.compat.aircraft.AircraftAccess.*;
 /** Native 22-pixel equipment art, complete boiler, and original cargo ordering. */
 final class AircraftPanel implements DesktopWindowDefinition<AircraftDesktopMenu,AircraftPanel.State> {
     static final class State {int orphanTicks;}
-    private static final ResourceLocation TEXTURE=new ResourceLocation("immersive_aircraft","textures/gui/container/inventory.png");
-    private static final ResourceLocation CONTROLS=new ResourceLocation("salts_inventory_update","textures/gui/window_controls.png");
+    private static final ResourceLocation TEXTURE=ResourceIds.of("immersive_aircraft","textures/gui/container/inventory.png");
+    private static final ResourceLocation CONTROLS=ResourceIds.of("salts_inventory_update","textures/gui/window_controls.png");
     private static final DesktopChromeMetrics WING_CHROME=new DesktopChromeMetrics(16,6,5,11,11,1,4,4,0);
     @Override public State createState(DesktopWindowSetupContext<AircraftDesktopMenu> c){return new State();}
     @Override public DesktopWindowSize defaultSize(DesktopWindowSetupContext<AircraftDesktopMenu> c){return DesktopWindowSize.of(c.model().cargoWing()?Math.max(c.model().width,c.minecraft().font.width("Starboard")+52):c.model().width,c.model().height);}

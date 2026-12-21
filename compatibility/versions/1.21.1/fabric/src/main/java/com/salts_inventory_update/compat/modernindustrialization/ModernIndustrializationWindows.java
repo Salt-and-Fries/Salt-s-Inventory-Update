@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.modernindustrialization;
 
+import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
@@ -11,7 +12,8 @@ import net.minecraft.world.inventory.Slot;
 
 /** Native MI machines and pipe editors, inside the approved SIU frames. */
 public final class ModernIndustrializationWindows {
-    private static final Set<String> BOUND=new HashSet<>(),INSTALLED=new HashSet<>();
+    private static final RegistrationSet<String> BOUND = new RegistrationSet<>();
+    private static final RegistrationSet<String> INSTALLED = new RegistrationSet<>();
     private ModernIndustrializationWindows() { }
     public static void initializeCommon(){bind();DesktopEnvironment.onServerStarting(server->bind());}
     public static void initializeClient(){install();DesktopClientApi.onClientStarted(client->{bind();install();});}

@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.client.input.*;
 import java.util.List;
@@ -111,7 +112,7 @@ public class TabbedGearTemplate extends MockupNativeTemplate<TabbedGearTemplate.
         // The native selected LibZ tab is 27px tall: its last five rows join the
         // container's top bevel. Exterior fragments paint behind Salt's frame,
         // so restore this small native connector above that frame, below later windows.
-        c.texture(new ResourceLocation("libz","textures/gui/icons.png"),
+        c.texture(ResourceIds.of("libz","textures/gui/icons.png"),
             c.windowX()+tabs.x()+(second?25:0),c.windowY()-1,second?48:0,22,
             24,5,24,5,256,256);
     }

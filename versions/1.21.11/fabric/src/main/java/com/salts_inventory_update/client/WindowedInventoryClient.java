@@ -46,6 +46,7 @@ public final class WindowedInventoryClient {
                 com.salts_inventory_update.api.integration.DesktopIntegrationContext.Phase.COMMON);
             com.salts_inventory_update.integration.DesktopIntegrationBootstrap.load(
                 com.salts_inventory_update.api.integration.DesktopIntegrationContext.Phase.CLIENT);
+            com.salts_inventory_update.integration.DesktopClientEvents.STARTED.fireStartup(client);
         });
         InventoryDesktopScreen.registerInternalApiDefinitions();
 
@@ -55,6 +56,7 @@ public final class WindowedInventoryClient {
         initializeFunctionalTests();
         ClientTickEvents.START_CLIENT_TICK.register(WindowedInventoryClient::syncDesktopMovementKeys);
         ClientTickEvents.END_CLIENT_TICK.register(WindowedInventoryClient::onClientTick);
+        ClientTickEvents.END_CLIENT_TICK.register(com.salts_inventory_update.integration.DesktopClientEvents.END_TICK::fire);
     }
 
     /** Create bindings before the loader collects them for Minecraft Options. */

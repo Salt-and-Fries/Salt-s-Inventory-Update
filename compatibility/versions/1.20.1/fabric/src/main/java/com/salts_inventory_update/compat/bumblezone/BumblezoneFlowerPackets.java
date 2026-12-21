@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.bumblezone;
 
+import com.salts_inventory_update.compat.ResourceIds;
 import java.lang.ref.WeakReference;
 import java.util.*;
 import net.minecraft.client.Minecraft;
@@ -42,11 +43,11 @@ public final class BumblezoneFlowerPackets {
         try {
             var map=new HashMap<ResourceLocation,Object>();
             for(var skeleton:(List<?>)packet.getClass().getMethod("enchantmentSkeletons").invoke(packet)) {
-                var t=skeleton.getClass();map.put(new ResourceLocation((String)t.getField("namespace").get(skeleton),(String)t.getField("path").get(skeleton)),skeleton);
+                var t=skeleton.getClass();map.put(ResourceIds.of((String)t.getField("namespace").get(skeleton),(String)t.getField("path").get(skeleton)),skeleton);
             }
             LISTS.put(menu,map);
             var selected=(ResourceLocation)packet.getClass().getMethod("selectedResourceLocation").invoke(packet);
-            if(selected.equals(new ResourceLocation("minecraft","empty"))||!map.containsKey(selected))selected=map.keySet().stream().findFirst().orElse(null);
+            if(selected.equals(ResourceIds.of("minecraft","empty"))||!map.containsKey(selected))selected=map.keySet().stream().findFirst().orElse(null);
             menu.getClass().getField("selectedEnchantment").set(menu,selected);restore(menu);
         }catch(ReflectiveOperationException failure){throw new IllegalStateException("Bumblezone enchantment contents",failure);}
     }

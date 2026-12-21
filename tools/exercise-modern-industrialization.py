@@ -5,8 +5,11 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'functional-tests/all-target-rollout'))
 from evidence import send
 sys.path.insert(0,str(ROOT/'tools'))
-from importlib.machinery import SourceFileLoader
-geometry=SourceFileLoader('mi_geometry',str(ROOT/'tools/check-modern-industrialization-windows.py')).load_module()
+from importlib.util import module_from_spec, spec_from_file_location
+_geometry_spec=spec_from_file_location('mi_geometry', ROOT/'tools/check-modern-industrialization-windows.py')
+geometry=module_from_spec(_geometry_spec)
+_geometry_spec.loader.exec_module(geometry)
+
 class Ui:
     def __init__(self,run):
         self.run=ROOT/'build/remaining-ui-audit/gameplay'/run

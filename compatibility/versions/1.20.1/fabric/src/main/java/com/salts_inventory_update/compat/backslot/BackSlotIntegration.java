@@ -2,9 +2,9 @@ package com.salts_inventory_update.compat.backslot;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.client.desktop.*;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
@@ -13,7 +13,7 @@ import net.minecraft.world.inventory.Slot;
 public final class BackSlotIntegration {
     private BackSlotIntegration() { }
     public static void initializeClient() {
-        DesktopClientApi.registerBuiltinAttachment(new ResourceLocation("salts_inventory_compat", "backslot/character"),
+        DesktopClientApi.registerBuiltinAttachment(ResourceIds.of("salts_inventory_compat", "backslot/character"),
             DesktopWorkspaceWindow.Kind.CHARACTER, Character::new);
         // BackSlot's callback draws at its own configured coordinates, independently of Raised's hotbar.
         DesktopHudApi.register("salts_inventory_compat:backslot", 100, (c, layout) -> {

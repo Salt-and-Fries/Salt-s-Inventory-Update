@@ -2,6 +2,7 @@ package com.salts_inventory_update.compat.curios;
 
 import java.util.UUID;
 import java.util.function.Supplier;
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.server.desktop.*;
 import net.minecraft.core.registries.Registries;
@@ -31,7 +32,7 @@ public final class CuriosIntegration {
     public static final ResourceLocation COSMETICS = id("curios_cosmetics");
     public static final ResourceLocation VISIBILITY = id("curios_visibility");
     private CuriosIntegration() { }
-    static ResourceLocation id(String path) { return new ResourceLocation("salts_inventory_compat", path); }
+    static ResourceLocation id(String path) { return ResourceIds.of("salts_inventory_compat", path); }
 
     static SimpleChannel network;
     public static void register(IEventBus bus) {

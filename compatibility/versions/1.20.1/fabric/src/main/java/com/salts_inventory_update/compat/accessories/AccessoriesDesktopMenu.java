@@ -2,6 +2,7 @@ package com.salts_inventory_update.compat.accessories;
 
 import java.util.*;
 import com.mojang.datafixers.util.Pair;
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
@@ -37,7 +38,7 @@ public final class AccessoriesDesktopMenu extends AbstractContainerMenu {
                         @Override public boolean mayPlace(ItemStack s){return insert(player,group.name,cell.index,s);}
                         @Override public boolean mayPickup(Player p){return cosmetic||AccessoriesAccess.remove(player,group.name,cell.index,getItem());}
                         @Override public int getMaxStackSize(ItemStack s){return maximum(s);}
-                        @Override public Pair<ResourceLocation,ResourceLocation> getNoItemIcon(){return Pair.of(InventoryMenu.BLOCK_ATLAS,cosmetic?new ResourceLocation("accessories","gui/slot/cosmetic"):group.icon);}
+                        @Override public Pair<ResourceLocation,ResourceLocation> getNoItemIcon(){return Pair.of(InventoryMenu.BLOCK_ATLAS,cosmetic?ResourceIds.of("accessories","gui/slot/cosmetic"):group.icon);}
                     };
                 }else{
                     if(ownerContainer==null)throw new IllegalStateException("Missing accessory container "+group.name);

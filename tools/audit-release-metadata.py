@@ -5,19 +5,18 @@ gates. NeoForge 1.21.11 deliberately synthesizes per-type pack metadata.
 """
 from pathlib import Path
 import argparse, collections, datetime, hashlib, json, re, struct, tomllib, zipfile
+from project_versions import MODULES, filename, version as project_version
 
 ROOT = Path(__file__).resolve().parents[1]
 JAVA = {'1.20.1': 17, '1.21.1': 21, '1.21.11': 21,
         '26.1.2': 25, '26.2': 25, '26.3': 25}
 PACK = dict(zip(JAVA, [15, 34, 75, 84, 88, 97]))
-MODULES = {'core': ('salts_inventory_update', '0.1.6'),
-           'compatibility': ('salts_inventory_compat', '0.1.3'),
-           'controlify': ('salts_inventory_controlify', '0.1.1')}
 
 
 def inspect(path, row):
     minecraft, loader, family = row['minecraft'], row['loader'], row['family']
-    module, version = MODULES[family]
+    module, version = MODULES[family], project_version(family, minecraft)
+    core_version = project_version('core', minecraft)
     with zipfile.ZipFile(path) as archive:
         names = set(archive.namelist())
         assert archive.testzip() is None
@@ -35,7 +34,7 @@ def inspect(path, row):
             assert dependencies['java'] == '>=' + str(JAVA[minecraft])
             assert dependencies['fabricloader'].startswith('>=')
             if family != 'core':
-                assert dependencies['salts_inventory_update'] == '=0.1.6'
+                assert dependencies['salts_inventory_update'] == f'={core_version}'
             if family == 'controlify':
                 assert metadata['environment'] == 'client'
                 assert 'controlify' in dependencies
@@ -60,7 +59,7 @@ def inspect(path, row):
             assert by_id['minecraft']['versionRange'] == '[' + minecraft + ']'
             assert loader in by_id and metadata['loaderVersion']
             if family != 'core':
-                assert by_id['salts_inventory_update']['versionRange'] == '[0.1.6]'
+                assert by_id['salts_inventory_update']['versionRange'] == f'[{core_version}]'
             if family == 'controlify':
                 assert 'controlify' in by_id
                 assert all(v['side'] == 'CLIENT' for v in dependencies)
@@ -74,8 +73,7 @@ def inspect(path, row):
         if icon is None:
             icon_provider = None  # The descriptor's logo/icon is optional.
         elif icon not in names and family != 'core':
-            label = {'fabric': 'Fabric', 'forge': 'Forge', 'neoforge': 'NeoForge'}[loader]
-            core = ROOT / 'dist/core' / f'salts_inventory_update-{minecraft}-{label}-0.1.6.jar'
+            core = ROOT / 'dist/core' / filename('core', minecraft, loader)
             with zipfile.ZipFile(core) as required_core:
                 assert icon and icon in required_core.namelist(), (path, 'Icon missing from companion and required Core')
             icon_provider = str(core.relative_to(ROOT))
@@ -102,21 +100,12 @@ def inspect(path, row):
                     references.append(dict(kind=kind, name=name))
             if data.get('plugin'):
                 assert data['plugin'].replace('.', '/') + '.class' in names
-            refmap_present = data.get('refmap') in names
-            if data.get('refmap') and refmap_present:
-                json.loads(archive.read(data['refmap']))
-            if data.get('refmap') and not refmap_present:
-                # Legacy Forge's production namespaces require its generated
-                # AP map. Loom remaps Fabric annotations inline; named NeoForge
-                # paths have no runtime map. Retain their stale declarations as
-                # explicit diagnostic notes, never claim the map was packaged.
-                assert loader != 'forge', (path, config, data['refmap'])
+            refmap = data.get('refmap')
+            if refmap is not None:
+                assert refmap in names, (path, config, refmap)
+                json.loads(archive.read(refmap))
             mixes.append(dict(config=config, minimum_version=minimum, plugin=data.get('plugin'),
-                              refmap=data.get('refmap'), refmap_present=refmap_present,
-                              reference_map_note=(
-                                  'Declared map absent: non-Forge inline-remapped/named path. Loader may log a missing-map warning. Actual selectors require the separate production-symbol and live gates.'
-                                  if data.get('refmap') and not refmap_present else None),
-                              classes=references))
+                              refmap=refmap, refmap_present=refmap is not None, classes=references))
         assert set(declared_mixins).issubset(names)
         assert declared_mixins, (path, 'No loader-declared mixin configurations')
         class_versions = collections.Counter()
@@ -132,7 +121,7 @@ def inspect(path, row):
         if synthesized:
             assert 'pack.mcmeta' not in names
             pack = dict(mode='NeoForge per-type synthesized metadata',
-                        source='build.gradle.kts:561')
+                        source='build.gradle.kts')
         else:
             pack = json.loads(archive.read('pack.mcmeta'))['pack']
             assert pack['pack_format'] == PACK[minecraft]
@@ -147,24 +136,22 @@ def inspect(path, row):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--id', required=True)
+    parser.add_argument('--integrity', type=Path, default=ROOT / 'output/release-readiness/candidate-integrity.json')
     args = parser.parse_args()
     assert args.id and all(c in 'abcdefghijklmnopqrstuvwxyz0123456789-' for c in args.id)
     out = ROOT / 'output/release-readiness' / ('metadata-' + args.id + '.json')
     assert not out.exists(), 'Preserve earlier audits'
-    integrity = json.loads((out.parent / 'candidate-integrity.json').read_text())
+    integrity = json.loads(args.integrity.read_text())
     assert integrity['status'] == 'passed' and len(integrity['artifacts']) == 36
     results = []
     for row in integrity['artifacts']:
         path = ROOT / row['file']
         assert hashlib.sha256(path.read_bytes()).hexdigest() == row['sha256']
         results.append(inspect(path, row))
-    notes = [dict(file=v['file'], config=m['config'], note=m['reference_map_note'])
-             for v in results for m in v['mixin_references'] if m['reference_map_note']]
-    out.write_text(json.dumps(dict(status='passed-with-explicit-refmap-notes', artifacts=results,
-        reference_map_notes=notes,
+    out.write_text(json.dumps(dict(status='passed', artifacts=results,
         timestamp=datetime.datetime.now(datetime.timezone.utc).isoformat(),
         limits='Packaged descriptor/resource/class-reference inspection. Native symbol mappings, conditional class loading and actual interactions require their separate normal-build and live acceptance gates.'), indent=2) + '\n')
-    print('All 36 packaged descriptors, dependency boundaries, entrypoints, mixin classes/plugins, icons, class versions and pack metadata passed;', len(notes), 'absent non-Forge refmap declarations explicitly recorded for selector/live qualification.')
+    print('All 36 packaged descriptors, dependency boundaries, entrypoints, mixin classes/plugins, declared reference maps, icons, class versions and pack metadata passed.')
 
 
 if __name__ == '__main__':

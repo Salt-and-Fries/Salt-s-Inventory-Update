@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.tomstrading;
 
+import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.api.client.desktop.*;
 import net.minecraft.client.input.*;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
@@ -26,7 +27,8 @@ public final class TomsTradingWindows {
     private static final Identifier POPUP_DATA=Identifier.fromNamespaceAndPath("salts_inventory_compat","toms-trading/popup");
     private static final Map<AbstractContainerMenu,WeakReference<AbstractContainerScreen<?>>> SCREENS=new WeakHashMap<>();
     private static final ThreadLocal<Pointer> POINTER=new ThreadLocal<>();
-    private static final Set<String> BOUND=new HashSet<>(),INSTALLED=new HashSet<>();
+    private static final RegistrationSet<String> BOUND = new RegistrationSet<>();
+    private static final RegistrationSet<String> INSTALLED = new RegistrationSet<>();
     private record Pointer(Object screen,Slot slot,DesktopInputContext<AbstractContainerMenu,Void> input) { }
     private TomsTradingWindows() { }
     public static void remember(AbstractContainerScreen<?> s){SCREENS.put(s.getMenu(),new WeakReference<>(s));}

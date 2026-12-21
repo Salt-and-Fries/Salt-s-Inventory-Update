@@ -68,6 +68,11 @@ import com.salts_inventory_update.protocol.DesktopConnectionState;
 import com.salts_inventory_update.protocol.DesktopProtocol;
 
 public final class DesktopContainerClient {
+    private static final MenuAdvertisement MENUS = new MenuAdvertisement(
+        DesktopContainerClient::forcedMenuIds,
+        () -> com.salts_inventory_update.client.automatic.AutomaticNativeWindow.advertisedMenuIds(
+            com.salts_inventory_update.api.client.desktop.DesktopClientApi.supportedMenuIds()));
+    private static MenuAdvertisement.Snapshot requestedMenus;
     private static Object lastDesktopLevel;
     private static final int MODE_RESEND_INTERVAL_TICKS = 100;
     private static final int MAX_QUEUED_MUTATIONS = 256;
@@ -96,8 +101,6 @@ public final class DesktopContainerClient {
     private static long nextMutationId = 1L;
     private static @Nullable InFlightMutation inFlightMutation;
     private static boolean mutationQueueBlocked;
-    private static java.util.List<String> requestedForcedMenuIds = java.util.List.of();
-    private static java.util.List<String> requestedSupportedMenuIds = java.util.List.of();
 
     private static boolean automaticNativeReady;
     private static int nativeReadyRetry;
@@ -107,6 +110,7 @@ public final class DesktopContainerClient {
         if(token!=0)ClientPlayNetworking.send(new com.salts_inventory_update.network.AutomaticNativeFallback(CONNECTION.connectionNonce(),sessionId,token));
     }
     public static void refreshNativeTemplates() {
+        MENUS.invalidate();
         if(!CONNECTION.isNegotiated()||!ClientPlayNetworking.canSend(com.salts_inventory_update.network.NativeTemplateCapabilities.TYPE))return;
         var ids=new java.util.LinkedHashSet<>(com.salts_inventory_update.api.client.desktop.DesktopClientApi.nativeTemplateMenuIds());
         ids.addAll(com.salts_inventory_update.client.automatic.NativeProfileFiles.menuIds());
@@ -150,6 +154,7 @@ public final class DesktopContainerClient {
         ClientPlayNetworking.registerGlobalReceiver(DesktopPlayerSessionPayload.TYPE, (payload, context) -> {
             if (payload.playerSessionToken() != 0L
                 && CONNECTION.authorizes(payload.connectionNonce(), DesktopProtocol.CAP_INVENTORY_TOPOLOGY, false)) {
+                clearRecipeHover();
                 playerSessionToken = payload.playerSessionToken();
                 SESSION_TOKENS.clear();
                 SESSION_SNAPSHOTS.clear();
@@ -309,6 +314,7 @@ public final class DesktopContainerClient {
             acceptMutationAck(payload)
         );
         ClientPlayNetworking.registerGlobalReceiver(DesktopSessionClosedPayload.TYPE, (payload, context) -> {
+            if (recipeHoverSession == payload.sessionId()) clearRecipeHover();
             SESSION_TOKENS.remove(payload.sessionId());
             SESSION_SNAPSHOTS.remove(payload.sessionId());
             PENDING_MENU_OPEN_DATA.remove(payload.sessionId());
@@ -374,11 +380,8 @@ public final class DesktopContainerClient {
     }
 
     public static void tick(Minecraft minecraft) {
-        if(CONNECTION.isNegotiated()&&!automaticNativeReady&&++nativeReadyRetry%20==1
-            &&ClientPlayNetworking.canSend(com.salts_inventory_update.network.AutomaticNativeReady.TYPE))
-            ClientPlayNetworking.send(new com.salts_inventory_update.network.AutomaticNativeReady(CONNECTION.connectionNonce(),false));
-
         if (lastDesktopLevel != null && lastDesktopLevel != minecraft.level) {
+            clearRecipeHover();
             InventoryDesktopScreen.reset(minecraft);
             // Dimension travel ends window lifetimes, not the authenticated connection.
             // Keep the player token and monotonic mutation sequence, including any sent acknowledgement.
@@ -389,18 +392,13 @@ public final class DesktopContainerClient {
         }
         lastDesktopLevel = minecraft.level;
         Object currentConnection = minecraft.getConnection();
-        if (minecraft.player == null || minecraft.level == null) {
-            if (currentConnection == null) {
-                resetConnection();
-                connectionIdentity = null;
-            }
-            SaltsInventoryRuntime.setServerDesktopAvailable(true);
-            return;
-        }
-
         if (connectionIdentity != currentConnection) {
             resetConnection();
             connectionIdentity = currentConnection;
+        }
+        if (currentConnection == null || minecraft.player == null || minecraft.level == null) {
+            SaltsInventoryRuntime.setServerDesktopAvailable(true);
+            return;
         }
 
         boolean remoteServer = minecraft.getCurrentServer() != null && minecraft.getSingleplayerServer() == null;
@@ -424,10 +422,9 @@ public final class DesktopContainerClient {
             long clientNonce = nextToken();
             CONNECTION.begin(clientNonce, minecraft.level.getGameTime());
             requestedUiEnabled = SaltsInventoryRuntime.isConfiguredEnabled();
-            requestedForcedMenuIds = forcedMenuIds();
-            requestedSupportedMenuIds = com.salts_inventory_update.client.automatic.AutomaticNativeWindow.advertisedMenuIds(com.salts_inventory_update.api.client.desktop.DesktopClientApi.supportedMenuIds());
+            requestedMenus = MENUS.sample(SaltsInventoryConfig.get().forcedContainerWindows, false);
             helloSent = send(
-                new DesktopHelloPayload(DesktopProtocol.VERSION, clientNonce, SUPPORTED_CAPABILITIES, requestedUiEnabled, requestedForcedMenuIds, requestedSupportedMenuIds),
+                new DesktopHelloPayload(DesktopProtocol.VERSION, clientNonce, SUPPORTED_CAPABILITIES, requestedUiEnabled, requestedMenus.forced(), requestedMenus.supported()),
                 "hello"
             );
             if (helloSent) {
@@ -445,26 +442,31 @@ public final class DesktopContainerClient {
             return;
         }
 
+        if (!automaticNativeReady && ++nativeReadyRetry % 20 == 1
+            && ClientPlayNetworking.canSend(com.salts_inventory_update.network.AutomaticNativeReady.TYPE)) {
+            send(new com.salts_inventory_update.network.AutomaticNativeReady(CONNECTION.connectionNonce(), false),
+                "automatic-native-ready");
+        }
         tickMutationQueue();
-        tickRecipeHover();
-
         boolean desiredUi = SaltsInventoryRuntime.isConfiguredEnabled();
-        java.util.List<String> desiredForcedMenuIds = forcedMenuIds();
-        java.util.List<String> desiredSupportedMenuIds = com.salts_inventory_update.client.automatic.AutomaticNativeWindow.advertisedMenuIds(com.salts_inventory_update.api.client.desktop.DesktopClientApi.supportedMenuIds());
+        if (desiredUi) tickRecipeHover();
         boolean periodicResend = ++modeResendTicks >= MODE_RESEND_INTERVAL_TICKS;
-        if (desiredUi != requestedUiEnabled || !desiredForcedMenuIds.equals(requestedForcedMenuIds) || !desiredSupportedMenuIds.equals(requestedSupportedMenuIds) || periodicResend) {
+        var menus = MENUS.sample(SaltsInventoryConfig.get().forcedContainerWindows, periodicResend);
+        if (desiredUi != requestedUiEnabled || !menus.equals(requestedMenus) || periodicResend) {
             long nextSequence = ++modeSequence;
             long nonce = CONNECTION.connectionNonce();
-            if (send(new DesktopModePayload(nonce, nextSequence, desiredUi, desiredForcedMenuIds, desiredSupportedMenuIds), "mode")) {
+            if (send(new DesktopModePayload(nonce, nextSequence, desiredUi, menus.forced(), menus.supported()), "mode")) {
                 CONNECTION.updateMode(nonce, nextSequence, desiredUi);
                 requestedUiEnabled = desiredUi;
-                requestedForcedMenuIds = desiredForcedMenuIds;
-                requestedSupportedMenuIds = desiredSupportedMenuIds;
+                requestedMenus = menus;
+                if (!desiredUi) {
+                    clearRecipeHover();
+                    discardPendingMutations("desktop-disabled");
+                }
                 modeResendTicks = 0;
             }
         }
         if (!desiredUi && minecraft.screen instanceof InventoryDesktopScreen) {
-            discardPendingMutations("desktop-disabled");
             minecraft.setScreen(null);
         }
     }
@@ -728,22 +730,38 @@ public final class DesktopContainerClient {
         if (sessionAuth(sessionId) == null || !canDispatchOptimisticMutationNow()) {
             return false;
         }
-        boolean queued = queueMutation("bundle-select", Set.of(sessionId), mutationId -> {
-            SessionAuth auth = sessionAuth(sessionId);
-            if (auth == null) {
-                return null;
-            }
-            DesktopDebug.trace(
-                "client dispatch mutation={} bundle select session={} slot={} selected={}",
-                mutationId, sessionId, slotIndex, selectedItemIndex
-            );
-            return new DesktopBundleSelectPayload(
-                CONNECTION.connectionNonce(), mutationId, playerSessionToken,
-                new DesktopSlotReference(sessionId, auth.token(), auth.stateId(), slotIndex),
-                selectedItemIndex
-            );
-        });
+        boolean queued = queueMutation("bundle-select", Set.of(sessionId), mutationId ->
+            bundleSelection(mutationId, sessionId, slotIndex, selectedItemIndex, null));
         return immediateMutationDispatched("bundle-select", queued);
+    }
+
+    /** A hover exit may precede the scroll ACK. Clear that bundle before subsequent clicks. */
+    static boolean queueBundleDeselect(int sessionId, int slotIndex, ItemStack stack) {
+        if (slotIndex < 0 || slotIndex >= DesktopProtocol.MAX_OPEN_SESSION_ITEMS
+            || !canAcceptMutationIntent() || sessionAuth(sessionId) == null) return false;
+        ItemStack expected = stack.copy();
+        return queueMutation("bundle-deselect", Set.of(sessionId), mutationId ->
+            bundleSelection(mutationId, sessionId, slotIndex, -1, expected));
+    }
+
+    private static @Nullable DesktopBundleSelectPayload bundleSelection(
+        long mutationId, int sessionId, int slotIndex, int selectedItemIndex, @Nullable ItemStack expected
+    ) {
+        SessionAuth auth = sessionAuth(sessionId);
+        if (auth == null) return null;
+        if (expected != null) {
+            Slot slot = DesktopMenuBindings.slot(auth.menu(), slotIndex);
+            if (slot == null || !ItemStack.matches(expected, slot.getItem())) return null;
+        }
+        DesktopDebug.trace(
+            "client dispatch mutation={} bundle select session={} slot={} selected={}",
+            mutationId, sessionId, slotIndex, selectedItemIndex
+        );
+        return new DesktopBundleSelectPayload(
+            CONNECTION.connectionNonce(), mutationId, playerSessionToken,
+            new DesktopSlotReference(sessionId, auth.token(), auth.stateId(), slotIndex),
+            selectedItemIndex
+        );
     }
 
     public static boolean quickMoveSlot(int sourceSessionId, int sourceSlotIndex, int targetKind, int targetSessionId) {
@@ -873,18 +891,30 @@ public final class DesktopContainerClient {
         long outgoingEpoch = recipeHoverEpoch;
         recipeHoverSession = -1; recipeHoverIndex = -1; recipeHoverHeartbeat = 0;
         RECIPE_HOVER_STATES.remove(sourceSession);
-        MUTATION_QUEUE.removeIf(queued -> queued.label().equals("recipe-hover-update") && queued.sessionIds().contains(sourceSession));
+        MUTATION_QUEUE.removeIf(queued -> queued.sessionIds().contains(sourceSession)
+            && (queued.label().equals("recipe-hover-begin") || queued.label().equals("recipe-hover-update")));
         queueRecipeHover(sourceSession, outgoingEpoch, DesktopPackets.RECIPE_HOVER_END, -1);
     }
 
     private static boolean queueRecipeHover(int session, long epoch, int action, int recipeIndex) {
         String label = action == DesktopPackets.RECIPE_HOVER_UPDATE ? "recipe-hover-update"
             : action == DesktopPackets.RECIPE_HOVER_END ? "recipe-hover-end" : "recipe-hover-begin";
-        if (action == DesktopPackets.RECIPE_HOVER_UPDATE)
+        if (action == DesktopPackets.RECIPE_HOVER_BEGIN) {
+            // Keep the first BEGIN ahead of its UPDATE even if acknowledgements stall.
+            for (QueuedMutation queued : MUTATION_QUEUE) {
+                if (queued.label().equals(label) && queued.sessionIds().contains(session)) return true;
+            }
+        } else if (action == DesktopPackets.RECIPE_HOVER_UPDATE) {
             MUTATION_QUEUE.removeIf(queued -> queued.label().equals(label) && queued.sessionIds().contains(session));
+        }
         return queueMutation(label, Set.of(session), mutationId -> {
             SessionAuth auth = sessionAuth(session);
-            if (auth == null || action != DesktopPackets.RECIPE_HOVER_END && (recipeHoverSession != session || recipeHoverEpoch != epoch)) return null;
+            if (auth == null) return null;
+            if (action != DesktopPackets.RECIPE_HOVER_END) {
+                if (recipeHoverSession != session || recipeHoverEpoch != epoch) return null;
+                var state = RECIPE_HOVER_STATES.get(session);
+                if (state != null && (!state.active() || action == DesktopPackets.RECIPE_HOVER_BEGIN)) return null;
+            }
             return new DesktopPackets.DesktopRecipeHoverPayload(CONNECTION.connectionNonce(), mutationId, playerSessionToken,
                 session, auth.token(), auth.stateId(), epoch, action, recipeIndex);
         });
@@ -1086,12 +1116,14 @@ public final class DesktopContainerClient {
     }
 
     public static void closeSession(int sessionId) {
-        SessionAuth auth = sessionAuth(sessionId);
-        if (auth == null) {
-            return;
-        }
+        if (!isGameplayActive()) return;
+        // A rejected opening (duplicate source, refused embedded handler, failed transition)
+        // has an announced token but no attached local menu or state revision.
+        long token = sessionId == DesktopPackets.PLAYER_MENU_SESSION
+            ? playerSessionToken : SESSION_TOKENS.getOrDefault(sessionId, 0L);
+        if (token == 0L) return;
         DesktopDebug.log("client send close session={}", sessionId);
-        send(new DesktopCloseSessionPayload(CONNECTION.connectionNonce(), sessionId, auth.token()), "close");
+        send(new DesktopCloseSessionPayload(CONNECTION.connectionNonce(), sessionId, token), "close");
     }
 
     public static void finishWorkspace() {
@@ -1345,14 +1377,14 @@ public final class DesktopContainerClient {
         if (sessionId == DesktopPackets.PLAYER_MENU_SESSION) {
             return playerSessionToken == 0L
                 ? null
-                : new SessionAuth(playerSessionToken, minecraft.player.inventoryMenu.getStateId());
+                : new SessionAuth(playerSessionToken, minecraft.player.inventoryMenu);
         }
         DesktopContainerSession session = InventoryDesktopScreen.sessionForNetworking(minecraft, sessionId);
         Long token = SESSION_TOKENS.get(sessionId);
         if (session == null || token == null || token == 0L || token != session.sessionToken()) {
             return null;
         }
-        return new SessionAuth(token, session.menu().getStateId());
+        return new SessionAuth(token, session.menu());
     }
 
     private static @Nullable List<DesktopSlotReference> authenticatedSlotReferences(List<SlotTarget> targets, int minimum, int maximum) {
@@ -1438,9 +1470,18 @@ public final class DesktopContainerClient {
         return token;
     }
 
+    private static void clearRecipeHover() {
+        recipeHoverSession = -1;
+        recipeHoverIndex = -1;
+        recipeHoverHeartbeat = 0;
+        RECIPE_HOVER_STATES.clear();
+    }
+
     private static void resetConnection() {
+        MENUS.invalidate();
+        requestedMenus = null;
         automaticNativeReady=false;nativeReadyRetry=0;
-        recipeHoverSession = -1; recipeHoverIndex = -1; RECIPE_HOVER_STATES.clear();
+        clearRecipeHover();
         resetMutationQueue("connection-reset");
         CONNECTION.reset();
         SESSION_TOKENS.clear();
@@ -1449,8 +1490,6 @@ public final class DesktopContainerClient {
         helloSent = false;
         incompatibilityShown = false;
         requestedUiEnabled = false;
-        requestedForcedMenuIds = java.util.List.of();
-        requestedSupportedMenuIds = java.util.List.of();
         playerSessionToken = 0L;
         modeSequence = -1L;
         modeResendTicks = 0;
@@ -1471,9 +1510,9 @@ public final class DesktopContainerClient {
         DesktopDebug.warn("client desktop protocol rejected reason={}", reason);
     }
 
-    private static java.util.List<String> forcedMenuIds() {
+    private static List<String> forcedMenuIds(List<String> configured) {
         LinkedHashSet<String> normalized = new LinkedHashSet<>();
-        for (String raw : SaltsInventoryConfig.get().forcedContainerWindows) {
+        for (String raw : configured) {
             if (raw == null || raw.isBlank() || normalized.size() >= DesktopProtocol.MAX_FORCED_MENU_IDS) {
                 continue;
             }
@@ -1511,7 +1550,8 @@ public final class DesktopContainerClient {
         }
     }
 
-    private record SessionAuth(long token, int stateId) {
+    private record SessionAuth(long token, AbstractContainerMenu menu) {
+        int stateId() { return menu.getStateId(); }
     }
 
     @FunctionalInterface

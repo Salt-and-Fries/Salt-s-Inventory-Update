@@ -1,5 +1,7 @@
 package com.salts_inventory_update.compat.create;
 
+import com.salts_inventory_update.compat.GameRegistries;
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.server.desktop.*;
 import io.netty.buffer.Unpooled;
 import java.util.Set;
@@ -18,7 +20,7 @@ public final class CreatePackets {
     public static void afterMenuRemoved(AbstractContainerMenu menu) {var apply=REQUESTER_FINAL.remove(menu);if(apply!=null)apply.run();}
     static <T extends AbstractContainerMenu> void register(MenuType<T> type,String menu) {
         if(menu.startsWith("createbigcannons:")) {
-            DesktopServerApi.registerNativePayload(type,new ResourceLocation("createbigcannons","network"),c->{
+            DesktopServerApi.registerNativePayload(type,ResourceIds.of("createbigcannons","network"),c->{
                 final Object packet;
                 try {packet=decodeCannon(c.data());}
                 catch(ReflectiveOperationException|RuntimeException failure){c.reject("Invalid native cannon configuration");return;}
@@ -36,7 +38,7 @@ public final class CreatePackets {
             return;
         }
         if(menu.equals("railways:mounted_toolbox"))
-            register(type,new ResourceLocation("railways","c2s"),data->{
+            register(type,ResourceIds.of("railways","c2s"),data->{
                 var b=buffer(data);try {int id=b.readVarInt();return id==0||id==1;}finally{b.release();}
             });
         Set<String> allowed=switch(menu) {
@@ -55,7 +57,7 @@ public final class CreatePackets {
             case "create:factory_panel_set_item"->Set.of("SUBMIT_GHOST_ITEM");
             default->Set.of();
         };
-        if(!allowed.isEmpty())register(type,new ResourceLocation("create","main"),data->{
+        if(!allowed.isEmpty())register(type,ResourceIds.of("create","main"),data->{
             var b=buffer(data);try {
                 int id=b.readVarInt();Object[] packets=Class.forName("com.simibubi.create.AllPackets").getEnumConstants();
                 return id>=0&&id<packets.length&&allowed.contains(((Enum<?>)packets[id]).name());
@@ -86,7 +88,7 @@ public final class CreatePackets {
                 }finally{if(b.refCnt()>0)b.release();}
             });
             boolean requesterFinal=false;
-            if(type==net.minecraft.core.registries.BuiltInRegistries.MENU.get(new ResourceLocation("create","redstone_requester"))) {
+            if(type==GameRegistries.MENU.get(ResourceIds.of("create","redstone_requester"))) {
                 var bytes=buffer(c.data());try {
                     int id=bytes.readVarInt();Object[] packets=Class.forName("com.simibubi.create.AllPackets").getEnumConstants();
                     requesterFinal=id>=0&&id<packets.length&&((Enum<?>)packets[id]).name().equals("CONFIGURE_REDSTONE_REQUESTER");

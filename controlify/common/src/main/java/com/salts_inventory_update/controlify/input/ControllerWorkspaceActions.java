@@ -1,5 +1,7 @@
 package com.salts_inventory_update.controlify.input;
 
+import java.util.UUID;
+
 /** The controller adapter's small, loader-independent boundary to the workspace. */
 public interface ControllerWorkspaceActions {
     boolean workspaceActive();
@@ -27,6 +29,15 @@ public interface ControllerWorkspaceActions {
     /** Restores a tucked workspace, or opens the player workspace for an ordinary inventory press. */
     void restoreWorkspace();
 
-    /** The value of Salt's existing inventory-key hold-to-close duration. */
-    long closeHoldDurationMillis();
+    /** Clears a pending choice on controller loss, without selecting it or tucking. */
+    void cancelRadial();
+
+    boolean toggleWindowWheel();
+    boolean toggleRecipeWheel();
+
+    /** The focused window can disappear between controller samples. */
+    UUID focusedWindowId();
+
+    /** Uses Core's ordinary all-open-window sort, with its Shift modifier when forced. */
+    boolean sortFocused(boolean force);
 }

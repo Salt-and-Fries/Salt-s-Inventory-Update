@@ -23,15 +23,16 @@ public final class RadialWorkspace<K> {
     private final K playerInventory;
     private final K character;
     private final Map<K, Boolean> windows = new LinkedHashMap<>();
-    private List<K> radialPresentationOrder = List.of();
+    // Slot order is independent of registration order after a center swap. Rendering and
+    // stick input share the same immutable ring until the center or membership changes.
+    private final List<K> presentationOrder = new ArrayList<>();
+    private List<K> ring;
     private Mode mode = Mode.SIDE_BY_SIDE;
     private boolean active;
     private K focused;
     private K selected;
     private K highlighted;
     private boolean tuckHighlighted;
-    private long closeHeldMillis;
-    private boolean closeHoldFired;
 
     public RadialWorkspace(K playerInventory, K character) {
         this.playerInventory = Objects.requireNonNull(playerInventory, "playerInventory");
@@ -39,8 +40,8 @@ public final class RadialWorkspace<K> {
         if (playerInventory.equals(character)) {
             throw new IllegalArgumentException("Player inventory and character must be different windows");
         }
-        windows.put(playerInventory, false);
-        windows.put(character, false);
+        register(playerInventory, false);
+        register(character, false);
         focused = playerInventory;
         selected = character;
     }
@@ -48,7 +49,10 @@ public final class RadialWorkspace<K> {
     /** Adds an already existing core window without changing the current presentation. */
     public void register(K id, boolean closable) {
         Objects.requireNonNull(id, "id");
-        windows.put(id, !isPermanent(id) && closable);
+        if (windows.put(id, !isPermanent(id) && closable) == null) {
+            presentationOrder.add(id);
+            ring = null;
+        }
     }
 
     public void addAndOpen(K id, boolean closable) {
@@ -64,11 +68,11 @@ public final class RadialWorkspace<K> {
         }
         active = true;
         mode = Mode.SIDE_BY_SIDE;
+        if (!playerInventory.equals(focused)) ring = null;
         focused = playerInventory;
         selected = id.equals(focused) ? firstOther(focused) : id;
         highlighted = null;
         tuckHighlighted = false;
-        resetCloseHold();
     }
 
     public boolean beginRadial() {
@@ -121,7 +125,6 @@ public final class RadialWorkspace<K> {
         }
         if (tuckHighlighted) {
             mode = Mode.TUCKED_AWAY;
-            resetCloseHold();
         } else {
             if (highlighted != null && windows.containsKey(highlighted) && !focused.equals(highlighted)) {
                 selected = highlighted;
@@ -133,12 +136,19 @@ public final class RadialWorkspace<K> {
         return true;
     }
 
+    /** Controller loss must not commit an in-progress selection. */
+    public void cancelRadial() {
+        if (mode != Mode.RADIAL) return;
+        mode = Mode.SIDE_BY_SIDE;
+        highlighted = null;
+        tuckHighlighted = false;
+    }
+
     public boolean restore() {
         if (!active || mode != Mode.TUCKED_AWAY) {
             return false;
         }
         mode = Mode.SIDE_BY_SIDE;
-        resetCloseHold();
         return true;
     }
 
@@ -161,9 +171,8 @@ public final class RadialWorkspace<K> {
         K previous = focused;
         // Exchange the two visual positions as well as their roles. Otherwise the
         // unchanged stick points at a different icon on the very next input sample.
-        List<K> order = presentationOrder();
-        Collections.swap(order, order.indexOf(previous), order.indexOf(highlighted));
-        radialPresentationOrder = List.copyOf(order);
+        Collections.swap(presentationOrder, presentationOrder.indexOf(previous), presentationOrder.indexOf(highlighted));
+        ring = null;
         focused = highlighted;
         selected = previous;
         highlighted = previous;
@@ -186,6 +195,8 @@ public final class RadialWorkspace<K> {
         if (isPermanent(id) || windows.remove(id) == null) {
             return false;
         }
+        presentationOrder.remove(id);
+        ring = null;
         repairSelection();
         return true;
     }
@@ -193,32 +204,11 @@ public final class RadialWorkspace<K> {
     /** Reconciles external closures without reordering or reopening any surviving windows. */
     public void retain(Collection<K> available) {
         Objects.requireNonNull(available, "available");
-        windows.keySet().removeIf(id -> !isPermanent(id) && !available.contains(id));
-        repairSelection();
-    }
-
-    /**
-     * Accumulates input-frame elapsed time. Supply the regular mod's hold threshold, in milliseconds.
-     * The action fires once per press, in either inventory mode, and never during tucked gameplay.
-     */
-    public List<K> updateCloseHold(boolean held, long elapsedMillis, long thresholdMillis) {
-        if (elapsedMillis < 0 || thresholdMillis <= 0) {
-            throw new IllegalArgumentException("Elapsed time must be nonnegative and threshold positive");
+        if (windows.keySet().removeIf(id -> !isPermanent(id) && !available.contains(id))) {
+            presentationOrder.retainAll(windows.keySet());
+            ring = null;
+            repairSelection();
         }
-        if (!held || !active || mode == Mode.TUCKED_AWAY) {
-            resetCloseHold();
-            return List.of();
-        }
-        if (closeHoldFired) {
-            return List.of();
-        }
-        closeHeldMillis = elapsedMillis >= thresholdMillis - Math.min(closeHeldMillis, thresholdMillis)
-                ? thresholdMillis : closeHeldMillis + elapsedMillis;
-        if (closeHeldMillis < thresholdMillis) {
-            return List.of();
-        }
-        closeHoldFired = true;
-        return closeAll();
     }
 
     /** Leaves permanent windows registered but deactivates the UI and returns control to gameplay. */
@@ -226,6 +216,8 @@ public final class RadialWorkspace<K> {
         List<K> closed = new ArrayList<>();
         windows.forEach((id, closable) -> { if (closable) closed.add(id); });
         closed.forEach(windows::remove);
+        presentationOrder.retainAll(windows.keySet());
+        ring = null;
         active = false;
         mode = Mode.SIDE_BY_SIDE;
         focused = playerInventory;
@@ -241,7 +233,6 @@ public final class RadialWorkspace<K> {
         mode = Mode.SIDE_BY_SIDE;
         highlighted = null;
         tuckHighlighted = false;
-        resetCloseHold();
     }
 
     public Mode mode() { return mode; }
@@ -258,16 +249,12 @@ public final class RadialWorkspace<K> {
     public List<K> windows() { return List.copyOf(windows.keySet()); }
 
     public List<K> radialOrder() {
-        List<K> order = presentationOrder();
-        order.remove(focused);
-        return Collections.unmodifiableList(order);
-    }
-
-    private List<K> presentationOrder() {
-        List<K> order = new ArrayList<>(windows.size());
-        for (K id : radialPresentationOrder) if (windows.containsKey(id)) order.add(id);
-        for (K id : windows.keySet()) if (!order.contains(id)) order.add(id);
-        return order;
+        if (ring == null) {
+            List<K> order = new ArrayList<>(presentationOrder);
+            order.remove(focused);
+            ring = Collections.unmodifiableList(order);
+        }
+        return ring;
     }
 
     /** Angle in screen coordinates, shared with the renderer to avoid visual/navigation drift. */
@@ -300,10 +287,5 @@ public final class RadialWorkspace<K> {
         if (!windows.containsKey(id)) {
             throw new IllegalArgumentException("Window must be registered before opening: " + id);
         }
-    }
-
-    private void resetCloseHold() {
-        closeHeldMillis = 0;
-        closeHoldFired = false;
     }
 }

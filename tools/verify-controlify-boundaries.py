@@ -75,10 +75,14 @@ def compiler_target(path):
 
 
 def matrix_sources(targets):
+    shared = ROOT / 'controlify/common/src/runtime/java/com/salts_inventory_update/controlify'
+    for name in ('SaltsControlifyClient', 'input/ControlifyInputBridge', 'WorkspaceCraftFeedback',
+                 'ContextualRecipeBinding', 'CreativeSearchBinding'):
+        assert (shared / (name + '.java')).is_file(), f'{shared}: missing runtime {name}'
     for game, loader in targets:
         folder = ROOT / f"controlify/versions/{game}"
         runtime = folder / "common/src/main/java/com/salts_inventory_update/controlify"
-        assert (runtime / "SaltsControlifyClient.java").is_file(), f"{folder}: missing actual runtime"
+        assert (runtime / "WorkspacePlatform.java").is_file(), f"{folder}: missing native runtime adapter"
         bootstrap = folder / f"{loader}/src/main/java/com/salts_inventory_update/controlify/{BOOTSTRAPS[loader]}.java"
         assert bootstrap.is_file(), f"{bootstrap}: missing loader entrypoint"
         resource = "fabric.mod.json" if loader == "fabric" else \

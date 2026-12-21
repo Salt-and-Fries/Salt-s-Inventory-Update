@@ -28,7 +28,7 @@ def fixture(target='1.21.1/neoforge'):
         items=[copy.deepcopy(pattern if i in full else air)]+[copy.deepcopy(air)for _ in range(8)]
         slot=dict(type='appeng.menu.slot.RestrictedInputSlot'if provider else'appeng.client.gui.me.patternaccess.PatternSlot',
             containerIndex=0,visible=True,item=copy.deepcopy(items[0]),serverId=71)
-        search='diamond'if i==4 else'release_no_matching_pattern_985'if i==5 else''
+        search='diamond'if i==4 else'siu_no_pattern_985'if i==5 else''
         meta=dict(session=sid,menu=menu,slots=[]if i==5 else[slot],settings=[dict(currentValue=shown,visible=True,active=True)])
         server=dict(session=sid,menu=menu)
         if not provider:
@@ -45,8 +45,21 @@ def fixture(target='1.21.1/neoforge'):
         data=dict(inventory=inv,cursor=cursor,physical=physical,menus=[dict(session=sid,type=menu,slots=[])])
         native=dict(client=[meta],server=[]if provider else[server],provider=items,providerVisible=True)
         frames.append((label,dict(native=native,widgets=dict(client=[c],server=[dict(session=sid,menu=menu)]),ledger=data)))
+    names=list(m.NAMES)
+    if mc=='1.20.1':
+        # Vintage processing patterns have no output-name match. Preserve both
+        # that result and the successful provider-name search in the archive.
+        names[5:6]=['vintage output-name search agrees with the unchanged native upstream filter',
+                    'original provider-name search retains the same complete native pattern']
+        positive=frames[4][1]
+        baseline=copy.deepcopy(positive)
+        baseline['native']['client'][0].update(rows=0, slots=[],
+            nativeOutputSearchContract=dict(query='diamond',matches=False))
+        positive['native']['client'][0]['search']='pattern provider'
+        positive['widgets']['client'][0]['widgets'][0]['value']='pattern provider'
+        frames[4:5]=[('native-output-search-baseline',baseline),('provider-name-search',positive)]
     journal=dict(complete=True,cases=['pattern-access'],driver_sha256=DRIVER,
-        checks=[dict(case='pattern-access',name=name,passed=True)for name in m.NAMES],
+        checks=[dict(case='pattern-access',name=name,passed=True)for name in names],
         original_entries=[dict(original=dict(minecraft=mc,loader=loader,expected_native_menu=m.MENU,expected_native_screen=m.SCREEN),
             executed_world_actions=[dict(type='fixture',block='ae2:controller')])])
     closed=dict(inventory=copy.deepcopy(inventory),cursor=copy.deepcopy(air),physical={},menus=[])
@@ -57,11 +70,22 @@ class PatternEvidence(unittest.TestCase):
     def reject(self,change):
         j,s,seed,end=fixture();change(j,s,seed,end)
         with self.assertRaises((AssertionError,KeyError,ValueError,TypeError)):m.validate('1.21.1/neoforge',j,s,seed,end,DRIVER)
-    def test_six_targets_require_nineteen_checks_eighteen_states_and_native_seed(self):
+    def test_six_targets_require_every_search_state_and_native_seed(self):
         for target in m.TARGETS:
             j,s,seed,end=fixture(target);v,classes=m.validate(target,j,s,seed,end,DRIVER)
-            self.assertEqual(v,dict(assertions=19,states=18,native_seed=1,native_variants=1,contract='native-provider-remote-input-and-search-not-processing-production'))
+            legacy=target.startswith('1.20.1/')
+            self.assertEqual(v,dict(assertions=20 if legacy else 19,states=19 if legacy else 18,native_seed=1,native_variants=1,contract='native-provider-remote-input-and-search-not-processing-production'))
             self.assertIn(m.PROVIDER_MENU,classes)
+    def test_vintage_requires_native_no_match_then_positive_provider_search(self):
+        for change in [lambda frames:frames.pop(4),
+                       lambda frames:frames[4][1]['native']['client'][0]['nativeOutputSearchContract'].update(matches=True),
+                       lambda frames:frames[4][1]['ledger']['inventory'][12].update(count=0),
+                       lambda frames:frames[5][1]['native']['client'][0].update(search='diamond')]:
+            target='1.20.1/fabric'
+            journal,frames,seed,end=fixture(target)
+            change(frames)
+            with self.assertRaises(AssertionError):
+                m.validate(target,journal,frames,seed,end,DRIVER)
     def test_exact_order_original_driver_complete_and_frame_set(self):
         for change in [lambda j,s,k,e:j.update(complete=1),lambda j,s,k,e:j.update(driver_sha256='b'*64),
             lambda j,s,k,e:j['checks'].pop(),lambda j,s,k,e:j['checks'][0].update(passed=1),

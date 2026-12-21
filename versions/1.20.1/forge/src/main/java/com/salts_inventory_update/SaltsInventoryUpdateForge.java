@@ -10,26 +10,21 @@ import com.salts_inventory_update.network.DesktopPackets;
 import com.salts_inventory_update.platform.ForgePlatform;
 import com.salts_inventory_update.server.DesktopContainerSessions;
 
-import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
 
 @Mod(SaltsInventoryUpdate.MOD_ID)
 public final class SaltsInventoryUpdateForge {
-    public SaltsInventoryUpdateForge() {
+    public SaltsInventoryUpdateForge(FMLJavaModLoadingContext context) {
         logForgeDiagnostics();
-
-        IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
-        ForgePlatform.initialize(modBus);
+        ForgePlatform.initialize();
 
         SaltsInventoryUpdate.init("Forge " + VersionInfo.MINECRAFT_VERSION);
         DesktopPackets.registerPayloadTypes();
         DesktopContainerSessions.initialize();
         com.salts_inventory_update.integration.DesktopIntegrationBootstrap.initialize();
 
-
-
-        ForgePlatform.initializeClient(modBus);
+        ForgePlatform.initializeClient(context);
     }
 
     private static void logForgeDiagnostics() {

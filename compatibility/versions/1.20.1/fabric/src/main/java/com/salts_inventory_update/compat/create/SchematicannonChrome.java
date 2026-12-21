@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.create;
 
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.client.desktop.*;
 import java.util.List;
 import net.minecraft.network.chat.Component;
@@ -12,7 +13,7 @@ final class SchematicannonChrome {
     static final DesktopWindowSurface SURFACE=new DesktopWindowSurface(DesktopSurfaceMode.SALT,
         new DesktopInsets(0,TITLE_HEIGHT,0,0),true,List.of(),DesktopViewportPolicy.CLAMP);
     static final DesktopChromeMetrics METRICS=new DesktopChromeMetrics(TITLE_HEIGHT,6,4,11,11,3,10,2,0);
-    private static final ResourceLocation TEXTURE=new ResourceLocation("create","textures/gui/schematics_2.png");
+    private static final ResourceLocation TEXTURE=ResourceIds.of("create","textures/gui/schematics_2.png");
     private SchematicannonChrome() { }
 
     static void paint(DesktopRenderContext<?,?> c,List<DesktopControlState> controls,Component title) {

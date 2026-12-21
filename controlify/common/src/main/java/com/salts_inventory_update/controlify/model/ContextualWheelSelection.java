@@ -3,8 +3,6 @@ package com.salts_inventory_update.controlify.model;
 /** Continuous recipe carousel; individual cards enter and leave through its bottom opening. */
 public final class ContextualWheelSelection {
     public static final int VISIBLE_RECIPES = 10;
-    /** Compatibility constant for the former ten-card page size. Recipes are no longer grouped. */
-    public static final int GROUP_SIZE = VISIBLE_RECIPES;
     public static final double RECIPES_PER_SECOND = 5.0;
     public static final double STICK_ACTIVATION = .78, STICK_RELEASE = .64;
     public static final double ARC_START = Math.toRadians(210), ARC_SWEEP = Math.toRadians(300);
@@ -22,6 +20,23 @@ public final class ContextualWheelSelection {
         previousRightMagnitude = previousLeftMagnitude = 0;
         updatedAt = renderedAt = Long.MIN_VALUE;
     }
+    /** False when a refresh removed the selected recipe. The same input must not craft its neighbor. */
+    public <T, K> boolean retainSelection(java.util.List<T> previous, java.util.List<T> current,
+            java.util.function.Function<T, K> key) {
+        int index = displayedSelected(previous.size());
+        if (index < 0) return true;
+        K selected = key.apply(previous.get(index));
+        if (previous.size() == current.size() && selected.equals(key.apply(current.get(index)))) return true;
+        for (int i = 0; i < current.size(); i++) {
+            if (selected.equals(key.apply(current.get(i)))) {
+                reanchor(i, current.size());
+                return true;
+            }
+        }
+        reset();
+        return false;
+    }
+
     /** Keep the chosen recipe when localized names or available entries reorder the catalog. */
     public void reanchor(int recipeIndex, int count) {
         if (count <= 0) { reset(); return; }
@@ -48,10 +63,6 @@ public final class ContextualWheelSelection {
         return Math.floorMod(displayedStart(count) + slot, count);
     }
     public double displayedCardAngle(int slot, int count) { return cardAngle(slot, visibleSize(count), renderedPosition); }
-    /** Legacy observations now refer to the rolling visible range, never a fixed group. */
-    public int groupStart(int count) { return visibleStart(count); }
-    public int groupSize(int count) { return visibleSize(count); }
-    public int groupCount(int count) { return Math.max(0, count); }
     public static double outerMarkerAngle(int index, int count) {
         if (index < 0 || index >= count) throw new IndexOutOfBoundsException(index);
         return index * TAU / count;

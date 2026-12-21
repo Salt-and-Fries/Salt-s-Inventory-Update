@@ -1,5 +1,6 @@
 package com.salts_inventory_update.client;
 
+import com.salts_inventory_update.functionaltest.HeadlessFixtures;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 
@@ -26,15 +27,11 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 final class DesktopCursorRevisionTest {
-    private static sun.misc.Unsafe unsafe;
 
     @BeforeAll
-    static void bootstrap() throws Exception {
+    static void bootstrap() {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
-        Field field = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
-        field.setAccessible(true);
-        unsafe = (sun.misc.Unsafe) field.get(null);
     }
 
     @Test
@@ -47,21 +44,21 @@ final class DesktopCursorRevisionTest {
         InventoryMenu serverMenu = menu(), clientMenu = menu();
         serverMenu.setItem(9, initialRevision, ItemStack.EMPTY);
         clientMenu.setItem(9, initialRevision, new ItemStack(Items.SAND, 7));
-        ServerPlayer server = (ServerPlayer) unsafe.allocateInstance(ServerPlayer.class);
-        RecordingListener recorder = (RecordingListener) unsafe.allocateInstance(RecordingListener.class);
+        ServerPlayer server = HeadlessFixtures.uninitialized(ServerPlayer.class);
+        RecordingListener recorder = HeadlessFixtures.uninitialized(RecordingListener.class);
         server.connection = recorder;
         Constructor<?> constructor = Class.forName("net.minecraft.server.level.ServerPlayer$1")
             .getDeclaredConstructor(ServerPlayer.class);
         constructor.setAccessible(true);
         ContainerSynchronizer synchronizer = (ContainerSynchronizer) constructor.newInstance(server);
 
-        HeadlessMinecraft minecraft = (HeadlessMinecraft) unsafe.allocateInstance(HeadlessMinecraft.class);
-        minecraft.tutorial = (QuietTutorial) unsafe.allocateInstance(QuietTutorial.class);
-        LocalPlayer player = (LocalPlayer) unsafe.allocateInstance(LocalPlayer.class);
+        HeadlessMinecraft minecraft = HeadlessFixtures.uninitialized(HeadlessMinecraft.class);
+        minecraft.tutorial = HeadlessFixtures.uninitialized(QuietTutorial.class);
+        LocalPlayer player = HeadlessFixtures.uninitialized(LocalPlayer.class);
         set(player, "inventoryMenu", clientMenu);
         player.containerMenu = clientMenu;
         minecraft.player = player;
-        ClientPacketListener receiver = (ClientPacketListener) unsafe.allocateInstance(ClientPacketListener.class);
+        ClientPacketListener receiver = HeadlessFixtures.uninitialized(ClientPacketListener.class);
         set(receiver, "minecraft", minecraft);
 
         synchronizer.sendSlotChange(serverMenu, 10, ItemStack.EMPTY);
@@ -87,7 +84,7 @@ final class DesktopCursorRevisionTest {
     }
 
     private static InventoryMenu menu() throws Exception {
-        InventoryMenu menu = (InventoryMenu) unsafe.allocateInstance(InventoryMenu.class);
+        InventoryMenu menu = HeadlessFixtures.uninitialized(InventoryMenu.class);
         NonNullList<Slot> slots = NonNullList.create();
         SimpleContainer container = new SimpleContainer(46);
         for (int i = 0; i < 46; i++) slots.add(new Slot(container, i, 0, 0));

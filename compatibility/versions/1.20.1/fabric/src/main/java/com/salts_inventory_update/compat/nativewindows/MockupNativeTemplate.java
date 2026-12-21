@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.client.desktop.*;
 import java.util.List;
 import java.util.function.Function;
@@ -23,12 +24,12 @@ public class MockupNativeTemplate<S> extends CompactNativeTemplate<S> {
         return emblem==null?null:this::paintChrome;
     }
     private void paintChrome(DesktopRenderContext<AbstractContainerMenu,S> c,List<DesktopControlState> controls) {
-        c.windowNineSlice(new ResourceLocation("salts_inventory_update","textures/gui/window.png"),c.windowX(),c.windowY(),c.windowWidth(),c.windowHeight());
+        c.windowNineSlice(DesktopThemeAssets.WINDOW,c.windowX(),c.windowY(),c.windowWidth(),c.windowHeight());
         c.texture(emblem.texture(),c.windowX()+6,c.windowY()+3,emblem.x(),emblem.y(),12,12,emblem.width(),emblem.height(),256,256);
         int right=controls.stream().filter(s->s.control()!=DesktopWindowControl.RESIZE_GRIP).mapToInt(s->s.bounds().x()-3)
             .min().orElse(c.windowX()+c.windowWidth()-6);
         c.text(c.trimToWidth(c.originalTitle().getString(),Math.max(0,right-c.windowX()-20)),c.windowX()+20,c.windowY()+5,0xFF404040,false);
-        var texture=new ResourceLocation("salts_inventory_update","textures/gui/window_controls.png");
+        var texture=ResourceIds.of("salts_inventory_update","textures/gui/window_controls.png");
         for(var state:controls) {
             int column=switch(state.control()) {
                 case FOCUS->0;case SORT_INVENTORY->1;case CLOSE->2;case ELLIPSIS->3;

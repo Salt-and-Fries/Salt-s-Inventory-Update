@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.simplyswords;
 
+import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import io.netty.buffer.Unpooled;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.compat.nativewindows.NativeMenuSupport;
@@ -8,7 +9,7 @@ import net.minecraft.server.packs.resources.ReloadableResourceManager;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 
 public final class SimplySwordsClient {
-    private static boolean registered;
+    private static volatile boolean registered;
     private SimplySwordsClient() { }
     public static void initialize(){
         register();DesktopClientApi.onClientStarted(client->{
@@ -25,6 +26,8 @@ public final class SimplySwordsClient {
             var buffer=new FriendlyByteBuf(Unpooled.wrappedBuffer(data));
             try{return SimplySwordsIntegration.create(id,player.getInventory(),buffer.readBlockPos());}finally{buffer.release();}
         });
-        DesktopClientApi.registerWindow(type,new SimplySwordsWindow());registered=true;
+        DesktopClientApi.registerWindow(type,new SimplySwordsWindow());
+        registered = true;
+        DesktopEnvironment.onRegistrationRollback(() -> registered = false);
     }
 }

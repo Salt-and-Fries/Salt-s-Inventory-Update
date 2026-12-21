@@ -302,10 +302,7 @@ final class RuntimeReiRecipeBrowserAccess implements RecipeBrowserAccess {
     @Override
     public void renderRecipe(GuiGraphicsExtractor graphics, RecipeBrowserRecipe recipe, int x, int y, int mouseX, int mouseY) {
         for (Widget widget : this.widgets(recipe, x, y)) {
-            Rectangle bounds = widget instanceof WidgetWithBounds bounded
-                ? bounded.getBounds()
-                : new Rectangle(x, y, Math.max(1, recipe.width()), Math.max(1, recipe.height()));
-            widget.render(graphics.unwrap(), bounds, mouseX, mouseY, 0.0F);
+            widget.render(graphics.unwrap(), mouseX, mouseY, 0.0F);
         }
     }
 
@@ -904,7 +901,7 @@ final class RuntimeReiRecipeBrowserAccess implements RecipeBrowserAccess {
             this.ensureWidget();
             if (this.widget != null) {
                 this.clampPan();
-                this.widget.render(graphics.unwrap(), this.widget.getBounds(), mouseX, mouseY, tickProgress);
+                this.widget.render(graphics.unwrap(), mouseX, mouseY, tickProgress);
             } else {
                 Component message = this.error == null ? Component.literal("Loading tree...") : this.error;
                 graphics.text(Minecraft.getInstance().font, message, x + 4, y + 4, 0xFFAAAAAA, false);

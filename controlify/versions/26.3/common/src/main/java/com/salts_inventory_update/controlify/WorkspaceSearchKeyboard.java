@@ -111,7 +111,20 @@ public final class WorkspaceSearchKeyboard extends KeyboardOverlayScreen impleme
         return active() && owner.parent == parent;
     }
 
-    /** Drops only this parent's retained modal input state during workspace teardown. */
+    static void reconcile(Screen parent) {
+        var keyboard = owner;
+        if (keyboard == null || keyboard.parent != parent) return;
+        if (keyboard.closed) {
+            if (!waitingNeutral()) owner = null;
+            return;
+        }
+        // A vanished target or unplugged controller can no longer deliver Back to this overlay.
+        if (active() && (!keyboard.ownsTarget() || keyboard.openingController == null
+                || ControlifyApi.get().getCurrentController().orElse(null) != keyboard.openingController)) {
+            keyboard.onClose();
+        }
+    }
+
     public static void resetFor(Screen parent) {
         WorkspaceSearchKeyboard keyboard = owner;
         if (keyboard == null || keyboard.parent != parent) return;

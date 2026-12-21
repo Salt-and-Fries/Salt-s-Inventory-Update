@@ -16,7 +16,7 @@ import net.minecraft.world.inventory.Slot;
 /** The original upstream handler owns acceptance, preview synchronization, editing and commit/refund behavior. */
 public final class SimplySwordsIntegration {
     public static final String MENU="net.sweenus.simplyswords.screen.RunicForgeScreenHandler";
-    private static boolean bound;
+    private static volatile boolean bound;
     private static Field forgePos;
     private SimplySwordsIntegration() { }
     public static AbstractContainerMenu create(int id,Inventory inventory,BlockPos pos) {
@@ -37,7 +37,9 @@ public final class SimplySwordsIntegration {
         },true,(player,menu,data)->DesktopSessions.blockSourceKey(player,position(menu)),null,new DesktopMenuBindings.GesturePolicy(){
             @Override public boolean useNativeQuickMove(AbstractContainerMenu menu){return true;}
             @Override public boolean allowsTargetedQuickMoveSource(AbstractContainerMenu menu,Slot slot){return false;}
-        });bound=true;
+        });
+        bound = true;
+        DesktopEnvironment.onRegistrationRollback(() -> bound = false);
     }
     public static void initializeCommon() {
         DesktopEnvironment.onServerStarting(server->DesktopEnvironment.registerIntegration("simplyswords",()->{

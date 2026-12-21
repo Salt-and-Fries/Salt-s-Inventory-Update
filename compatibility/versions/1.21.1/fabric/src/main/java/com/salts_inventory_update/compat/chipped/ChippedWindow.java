@@ -1,5 +1,7 @@
 package com.salts_inventory_update.compat.chipped;
 
+import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
+
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.client.input.*;
 import io.netty.buffer.Unpooled;
@@ -9,7 +11,6 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
@@ -88,7 +89,7 @@ public final class ChippedWindow implements DesktopWindowDefinition<AbstractCont
     }
     @Override public void customPayload(DesktopWindowContext<AbstractContainerMenu,State> c,ResourceLocation channel,byte[] data){
         if(!channel.equals(ChippedIntegration.STATE)||data.length>8192)return;
-        var b=new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(data),c.minecraft().player.registryAccess());
+        var b=DesktopPayloadCodecs.wrap(Unpooled.wrappedBuffer(data),c.minecraft().player.registryAccess());
         try {
             int status=b.readUnsignedByte(),index=b.readVarInt();var stack=ItemStack.OPTIONAL_STREAM_CODEC.decode(b);
             if(b.isReadable()||index< -1||index>=36)return;
@@ -206,7 +207,7 @@ public final class ChippedWindow implements DesktopWindowDefinition<AbstractCont
             int row=(int)(e.y()-p.y-22)/20;
             if(inside(e.x(),e.y(),p.x+7,p.y+22,p.width-14,p.rows*20)&&row>=0&&row<p.rows){
                 int n=s.pickerScroll+row;if(n<s.eligible.size()){
-                    int index=s.eligible.get(n);var b=new RegistryFriendlyByteBuf(Unpooled.buffer(),c.minecraft().player.registryAccess());
+                    int index=s.eligible.get(n);var b=DesktopPayloadCodecs.wrap(Unpooled.buffer(),c.minecraft().player.registryAccess());
                     try{b.writeByte(0);b.writeVarInt(index);ItemStack.OPTIONAL_STREAM_CODEC.encode(b,c.minecraft().player.getInventory().getItem(index));s.pending=c.sendPayload(ChippedIntegration.ACTION,bytes(b));}
                     finally{b.release();}
                     s.picker=false;
@@ -218,7 +219,7 @@ public final class ChippedWindow implements DesktopWindowDefinition<AbstractCont
         if(s.search.mouseClicked(e.x(),e.y(),e.button())){s.search.setFocused(true);return true;}s.search.setFocused(false);
         if(inside(x,y,10,127,72,18)){
             if(s.selected>=0&&!s.pending&&!ChippedNative.chosen(c.model()).isEmpty()){
-                var b=new RegistryFriendlyByteBuf(Unpooled.buffer(),c.minecraft().player.registryAccess());try{b.writeByte(1);b.writeBoolean(c.shiftDown());ItemStack.OPTIONAL_STREAM_CODEC.encode(b,ChippedNative.chosen(c.model()));s.pending=c.sendPayload(ChippedIntegration.ACTION,bytes(b));}finally{b.release();}
+                var b=DesktopPayloadCodecs.wrap(Unpooled.buffer(),c.minecraft().player.registryAccess());try{b.writeByte(1);b.writeBoolean(c.shiftDown());ItemStack.OPTIONAL_STREAM_CODEC.encode(b,ChippedNative.chosen(c.model()));s.pending=c.sendPayload(ChippedIntegration.ACTION,bytes(b));}finally{b.release();}
             }return true;
         }
         if(inside(x,y,10,147,72,18)){s.mode=(int)(x-10)/18;return true;}

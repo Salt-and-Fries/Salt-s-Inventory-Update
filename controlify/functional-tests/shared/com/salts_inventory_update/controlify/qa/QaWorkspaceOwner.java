@@ -24,7 +24,6 @@ public final class QaWorkspaceOwner {
     public boolean workspaceActive() { return value.workspaceActive(); }
     public boolean radialActive() { return value.radialActive(); }
     public boolean tuckedAway() { return value.tuckedAway(); }
-    public long closeHoldDurationMillis() { return value.closeHoldDurationMillis(); }
     private <T> T invoke(String name) { return invoke(name, new Class<?>[0]); }
     @SuppressWarnings("unchecked")
     private <T> T invoke(String name, Class<?>[] parameterTypes, Object... arguments) {

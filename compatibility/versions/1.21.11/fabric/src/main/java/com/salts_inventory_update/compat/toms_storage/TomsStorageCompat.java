@@ -6,12 +6,20 @@ import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import java.lang.reflect.Method;
+import java.util.List;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.item.ItemStack;
 
-import com.salts_inventory_update.compat.CompatibilityLog;
 import com.salts_inventory_update.compat.CompatibilityLog;
 
 public final class TomsStorageCompat {
     public static final String MOD_ID = "toms_storage";
+    public static final boolean LEGACY = false;
 
     public static final Identifier NBT_CHANNEL = Identifier.fromNamespaceAndPath("salts_inventory_update", "toms_storage_nbt");
     public static final Identifier TERMINAL_ACTION_CHANNEL = Identifier.fromNamespaceAndPath("salts_inventory_update", "toms_storage_terminal_action");
@@ -35,19 +43,12 @@ public final class TomsStorageCompat {
         return DesktopEnvironment.isModLoaded(MOD_ID);
     }
 
-    public static void info(String message, Object... args) {
-        CompatibilityLog.LOGGER.info("[desktop-toms] " + message, args);
-    }
-
-    public static void warn(String message, Object... args) {
-        CompatibilityLog.LOGGER.warn("[desktop-toms] " + message, args);
-    }
-
     public static Identifier id(String path) {
         return Identifier.fromNamespaceAndPath(MOD_ID, path);
     }
 
-    public static @Nullable MenuType<?> menu(String path) {
+    @SuppressWarnings("unchecked")
+    public static @Nullable MenuType<AbstractContainerMenu> menu(String path) {
         if (!loaded()) {
             return null;
         }
@@ -56,9 +57,8 @@ public final class TomsStorageCompat {
         MenuType<?> menuType = BuiltInRegistries.MENU.getValue(id);
         if (menuType == null) {
             CompatibilityLog.warn("Tom's Storage compat missing menu id={}", id);
-            warn("missing menu id={}", id);
         }
-        return menuType;
+        return (MenuType<AbstractContainerMenu>) menuType;
     }
 
     public static boolean isMenu(MenuType<?> menuType, String path) {
@@ -68,5 +68,23 @@ public final class TomsStorageCompat {
 
     public static boolean isTerminal(MenuType<?> menuType) {
         return isMenu(menuType, STORAGE_TERMINAL) || isMenu(menuType, CRAFTING_TERMINAL);
+    }
+
+    public static boolean sameVariant(ItemStack left, ItemStack right) {
+        return ItemStack.isSameItemSameComponents(left, right);
+    }
+
+    static final String TERMINAL_CLASS = "com.tom.storagemod.inventory.StoredItemStack";
+
+    static void receive(Class<?> receiver, AbstractContainerMenu menu, ServerPlayer player, CompoundTag tag)
+            throws ReflectiveOperationException {
+        Method receive = receiver.getMethod("receive", net.minecraft.world.level.storage.ValueInput.class);
+        receive.invoke(menu, TagValueInput.create(ProblemReporter.DISCARDING, player.registryAccess(), tag));
+    }
+
+    static List<TomsStoragePayloads.LinkChannel> readChannels(Class<?> type, Object connections, ServerPlayer player)
+            throws ReflectiveOperationException {
+        var method = type.getMethod("streamChannels", net.minecraft.world.entity.player.Player.class);
+        return TomsStorageReflect.streamChannels((java.util.stream.Stream<?>) method.invoke(connections, player));
     }
 }

@@ -1,5 +1,7 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.salts_inventory_update.compat.ResourceIds;
+import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
 import com.salts_inventory_update.api.server.desktop.DesktopSessions;
@@ -10,12 +12,13 @@ import net.minecraft.world.inventory.MenuType;
 
 /** Preserve Exposure's native name setter inside its authenticated window. */
 final class ExposureRenameActions {
-    private static boolean initialized;
-    private static final java.util.Set<MenuType<?>> BOUND=java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+    private static volatile boolean initialized;
+    private static final RegistrationSet<MenuType<?>> BOUND = RegistrationSet.identity();
     private ExposureRenameActions() { }
     static synchronized void initialize() {
         if(initialized||!DesktopEnvironment.isModLoaded("exposure"))return;
-        initialized=true;
+        initialized = true;
+        DesktopEnvironment.onRegistrationRollback(() -> initialized = false);
         install();
         DesktopEnvironment.onServerStarting(server->install());
     }
@@ -23,7 +26,7 @@ final class ExposureRenameActions {
         if(!DesktopEnvironment.isModLoaded("exposure"))return;
         var type=NativeMenuSupport.type("exposure:item_rename");
         if(type==null||!BOUND.add(type))return;
-        DesktopServerApi.registerNativePayload(type,new net.minecraft.resources.ResourceLocation("minecraft","rename_item"),c->{
+        DesktopServerApi.registerNativePayload(type,ResourceIds.of("minecraft","rename_item"),c->{
             var menu=c.menu();
             if(!menu.getClass().getName().equals("io.github.mortuusars.exposure.world.inventory.ItemRenameMenu")
                 ||!menu.stillValid(c.player()))return;

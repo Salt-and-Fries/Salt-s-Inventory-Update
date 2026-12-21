@@ -9,7 +9,7 @@ $env:CI = 'true'
 ./gradlew :26.3:neoforge:companionDemoJar
 ```
 
-The artifact is `build/api-examples/companion-example-26.3-NeoForge-api6.jar`. Install that same jar on a matching client/server. Test Salt present by adding the matching API6 Salt jar to both sides; test absence by removing Salt. The consumer's metadata does not make Salt required.
+The artifact is `build/api-examples/companion-example-26.3-NeoForge-api7.jar`. Install that same jar on a matching client/server. Test Salt present by adding the matching API7 Salt jar to both sides; test absence by removing Salt. The consumer's metadata does not make Salt required.
 
 Use a disposable demonstration world: the first command puts test tool items in hotbar slots 0 and 1. These own two distinct, real nine-slot inventories. Main windows contain no copies or proxies of those tool slots.
 
@@ -31,7 +31,7 @@ The original main artwork is 176×64 GUI pixels and the companion artwork is 176
 
 Without Salt, normal main/tool screens use the same textures, ordinary menu synchronization and vanilla input. Use `tool1`/`tool2` to open the tool inventory directly in this mode. Dedicated servers register common menus/commands and never resolve the ordinary client screen initializer. Salt's common provider contains no client imports.
 
-For automated native acceptance, start a matching NeoForge client with the JVM argument `-Dcompanion.demo.qa=true`. This creates a disposable `CompanionAPI6QA` world and shuts the client down when the assertions finish. Use a fresh game directory for each run and set `guiScale:2`, `guiScale:3` or `guiScale:4` in `options.txt`; the native evidence includes all three. Enable unlocked windows in Salt's configuration and dismiss its first-run instructions before the run. Successful Salt-present runs print `COMPANION NATIVE ACCEPTANCE COMPLETE`; absent runs print `COMPANION ABSENT CLIENT COMPLETE`. A `COMPANION NATIVE FAILED` line or a nonzero process exit is a failure.
+For automated native acceptance, start a matching NeoForge client with the JVM argument `-Dcompanion.demo.qa=true`. This creates a disposable `CompanionAPI7QA` world and shuts the client down when the assertions finish. Use a fresh game directory for each run and set `guiScale:2`, `guiScale:3` or `guiScale:4` in `options.txt`; the native evidence includes all three. Enable unlocked windows in Salt's configuration and dismiss its first-run instructions before the run. Successful Salt-present runs print `COMPANION NATIVE ACCEPTANCE COMPLETE`; absent runs print `COMPANION ABSENT CLIENT COMPLETE`. A `COMPANION NATIVE FAILED` line or a nonzero process exit is a failure.
 
 The native suite checks real server inventory counts and cursor conservation, restrictions, Shift-click, dragging/cancellation, both parent closing orders, separate sources, position retention, management controls, keyboard access, foreground and modal blocking, resource reload, smaller viewports, source invalidation/replacement, dimension travel and disconnect. It invokes ordinary Minecraft input and public Salt handles; it does not call Salt implementation classes.
 

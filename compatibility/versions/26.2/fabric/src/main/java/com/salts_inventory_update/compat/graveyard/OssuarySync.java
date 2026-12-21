@@ -1,10 +1,11 @@
 package com.salts_inventory_update.compat.graveyard;
+
+import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.*;
 import com.salts_inventory_update.compat.nativewindows.*;
 import java.util.List;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
@@ -34,7 +35,7 @@ public final class OssuarySync {
                     @Override public State createState(DesktopServerSessionContext<AbstractContainerMenu,State> c){return new State();}
                     @Override public void tick(DesktopServerSessionContext<AbstractContainerMenu,State> c){
                         var list=results(c.menu());if(equal(c.state().sent,list))return;
-                        var b=new RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(),c.player().registryAccess());
+                        var b=DesktopPayloadCodecs.wrap(io.netty.buffer.Unpooled.buffer(),c.player().registryAccess());
                         try {
                             b.writeVarInt(list.size());for(var stack:list)ItemStack.STREAM_CODEC.encode(b,stack);
                             byte[] data=new byte[b.readableBytes()];b.readBytes(data);c.sendToClient(RECIPES,data);
@@ -49,7 +50,7 @@ public final class OssuarySync {
         public Template(){super(NativeBatchLayouts::ossuary);}
         @Override public void customPayload(DesktopWindowContext<AbstractContainerMenu,Void> c,Identifier channel,byte[] data){
             if(!channel.equals(RECIPES))return;
-            var b=new RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.wrappedBuffer(data),c.minecraft().player.registryAccess());
+            var b=DesktopPayloadCodecs.wrap(io.netty.buffer.Unpooled.wrappedBuffer(data),c.minecraft().player.registryAccess());
             try {
                 int count=b.readVarInt();if(count<0||count>4096)throw new IllegalArgumentException("Invalid ossuary recipe count");
                 var list=new java.util.ArrayList<ItemStack>();for(int i=0;i<count;i++)list.add(ItemStack.STREAM_CODEC.decode(b));

@@ -4,6 +4,7 @@
   "package": "com.salts_inventory_update.controlify.qa.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
+    "QaCompletedFrameMixin",
     "FeatureTabsProbeMixin",
     "FeatureTooltipProbeMixin",
     "FeatureCursorProbeMixin",

@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import struct
 from artifact_lineage import core_description_match
+from project_versions import version, filename
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -20,7 +21,8 @@ def verify(folder, minecraft, loader, dist, allow_description_correction=False):
     assert report["scope"] == staging["scope"] == "chest-close-issue-15"
     failures = [result for result in report["results"] if result["status"] == "FAIL"]
     assert report["failures"] == 0 and not failures, (folder, failures)
-    assert report["loadedMods"]["salts_inventory_update"] == "0.1.5"
+    assert report["loadedMods"]["salts_inventory_update"] == version('core', minecraft)
+    assert Path(staging["artifact"]).name == filename('core', minecraft, loader)
     assert "salts_inventory_compat" not in report["loadedMods"]
     assert "salts_inventory_controlify" not in report["loadedMods"]
     assert ".jar" in report["coreCodeSource"], "Core must load from an actual production mod"
@@ -54,16 +56,19 @@ def verify(folder, minecraft, loader, dist, allow_description_correction=False):
                 "native-openers-zero", "native-lid-closed", "contents-preserved"))
             if gesture.startswith("hold"):
                 required.add(prefix + "closed-before-key-release")
-            if state == "persistent" and gesture != "hold-escape":
+            if state == "persistent" and gesture == "tap-escape":
                 required.update(prefix + check for check in ("window-restored", "restored-native-viewer",
                     "restored-native-lid", "restored-contents-preserved"))
+            elif state == "persistent":
+                required.update(prefix + check for check in ("no-restored-session", "no-restored-window",
+                    "no-restored-viewer", "lid-stays-closed", "reopened-contents-preserved"))
     assert required <= passed, (folder, "Missing checks", sorted(required - passed))
     captures = list((folder / "screenshots").glob("*.png"))
     assert len(captures) >= 15
     for capture in captures:
         data = capture.read_bytes()
         assert data[:8] == b"\x89PNG\r\n\x1a\n" and min(struct.unpack_from(">II", data, 16)) > 0
-    return {"minecraft": minecraft, "loader": loader, "status": "PASS", "coreVersion": "0.1.5", "sha256": digest(artifact),
+    return {"minecraft": minecraft, "loader": loader, "status": "PASS", "coreVersion": version("core", minecraft), "sha256": digest(artifact),
         "runtimeSha256": staging["sha256"],
         "artifact": str(artifact), "report": str(folder / "results.json"), "scenarios": 6,
         "records": len(report["results"]), "requiredChecks": len(required), "screenshots": len(captures),

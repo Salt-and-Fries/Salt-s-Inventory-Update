@@ -1,6 +1,6 @@
 # Compatibility coverage audit
 
-Original upstream availability reviewed 2026-10-20; Raised additions reviewed 2026-10-21 and Curios additions reviewed 2026-10-23. Current release labels are Core 0.1.5, Compatibility 0.1.2 and the optional Controlify companion 0.1.1 on every target. The historical integration gameplay evidence below records the preceding Core 0.1.4 / Compatibility 0.1.0 builds; it is not a claim of rerunning the complete integration matrix for the newer artifacts. Curios has a separate [rollout validation record](../../functional-tests/CURIOS-ROLLOUT-VALIDATION.md). The controller release has its own [validation record](../../controlify/VALIDATION.md).
+Original upstream availability reviewed 2026-10-20; Raised additions reviewed 2026-10-21 and Curios additions reviewed 2026-10-23. Current development labels are Core 0.1.7, Compatibility 0.1.4 and the optional Controlify companion 0.1.3 on every target. The historical integration gameplay evidence below records the preceding Core 0.1.4 / Compatibility 0.1.0 builds; it is not a claim of rerunning the complete integration matrix for the newer artifacts. Curios has a separate [rollout validation record](../../functional-tests/CURIOS-ROLLOUT-VALIDATION.md). The controller release has its own [validation record](../../controlify/VALIDATION.md).
 
 Use the rebuilt Core and Compatibility pair from this checkout. The new 1.20.1 EMI adapter relies on the additive Core rendering hooks described below.
 
@@ -120,16 +120,16 @@ These launches remove project implementation directories from the game classpath
 
 Release outputs:
 
-- [Core JARs](../../dist/core): twelve `salts_inventory_update-<Minecraft>-<Loader>-0.1.5.jar` files.
-- [Compatibility JARs](../../dist/compatibility): twelve `salts_inventory_compat-<Minecraft>-<Loader>-0.1.2.jar` files.
-- [Controller companion JARs](../../dist/controlify): twelve independent 0.1.1 files retained by the normal root build.
+- [Core JARs](../../dist/core): twelve `salts_inventory_update-<Minecraft>-<Loader>-0.1.7.jar` files.
+- [Compatibility JARs](../../dist/compatibility): twelve `salts_inventory_compat-<Minecraft>-<Loader>-0.1.4.jar` files.
+- [Controller companion JARs](../../dist/controlify): twelve independent 0.1.3 files retained by the normal root build.
 - [Combined latest archive](../../dist/salts-inventory-all-latest.zip): all 36 JARs grouped by Minecraft version and loader.
 
 Every directory's `SHA256SUMS.txt` matches its twelve production JARs. The combined archive's 36 JAR entries match the distribution files byte for byte and pass ZIP integrity checks. The [original artifact inventory](../../build/compatibility-coverage/2026-10-20/artifact-summary.json) records the pre-update paths, sizes and hashes. None of the produced artifacts are development, sources or intermediate JARs.
 
 The earlier release-number update passed the normal root build in [its rebuild log](../../build/release-version-bump-build.log), with its [artifact verification](../../build/release-version-bump-verification.json) preserving that historical state: Compatibility 0.1.1, two Core 0.1.4.1 hotfixes, ten Core 0.1.4 files and Controlify 0.1.0. No gameplay was rerun for that metadata-only update.
 
-The subsequent Core 0.1.4.2 patch suppresses automatic regular-window onboarding while any alternative workspace host is registered. The current builds consolidate that change into Core 0.1.5; Compatibility 0.1.2 and Controlify 0.1.1 both require Core 0.1.5 on every target. The controller release's fresh gameplay and final-artifact checks are recorded separately in [Controlify validation](../../controlify/VALIDATION.md); they do not replace the older 76-cell upstream availability audit.
+The subsequent Core 0.1.4.2 patch suppresses automatic regular-window onboarding while any alternative workspace host is registered. The next builds consolidated that change into Core 0.1.5. Compatibility 0.1.2 and Controlify 0.1.1 both require Core 0.1.5 on every target. The controller release's fresh gameplay and final-artifact checks are recorded separately in [Controlify validation](../../controlify/VALIDATION.md); they do not replace the older 76-cell upstream availability audit.
 
 ### Validation scope
 

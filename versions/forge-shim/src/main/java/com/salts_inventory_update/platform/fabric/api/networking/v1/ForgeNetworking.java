@@ -28,7 +28,7 @@ public final class ForgeNetworking {
     private static final Set<ResourceLocation> SERVERBOUND_IDS = ConcurrentHashMap.newKeySet();
     private static final Set<ResourceLocation> CLIENTBOUND_IDS = ConcurrentHashMap.newKeySet();
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-        new ResourceLocation(SaltsInventoryUpdate.MOD_ID, "main"),
+        ResourceLocation.fromNamespaceAndPath(SaltsInventoryUpdate.MOD_ID, "main"),
         () -> TRANSPORT_VERSION,
         NetworkRegistry.acceptMissingOr(TRANSPORT_VERSION),
         NetworkRegistry.acceptMissingOr(TRANSPORT_VERSION)
@@ -187,7 +187,7 @@ public final class ForgeNetworking {
 
         private static NetworkMessage decode(FriendlyByteBuf buf) {
             try {
-                ResourceLocation id = new ResourceLocation(buf.readUtf(MAX_ID_LENGTH));
+                ResourceLocation id = ResourceLocation.parse(buf.readUtf(MAX_ID_LENGTH));
                 byte[] data = buf.readByteArray(MAX_ENVELOPE_BYTES);
                 if (buf.isReadable()) {
                     throw new IllegalArgumentException("Trailing bytes in Forge network envelope");

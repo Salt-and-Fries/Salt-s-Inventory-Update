@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-/** 26.3 presentation: readable primary panes, subdued neighbors, and an enlarged radial choice. */
+/** Readable primary panes, subdued neighbors, and an enlarged radial choice. */
 public final class WorkspacePresentationLayout {
     private static final WindowSize FALLBACK_SIZE = new WindowSize(176, 166);
 
@@ -111,17 +111,6 @@ public final class WorkspacePresentationLayout {
         return new WorkspaceLayout<>(placements, frame.tuck());
     }
 
-    /** Negative cycle steps appear above the selection; positive steps appear below it. */
-    public static <K> List<K> neighbors(RadialWorkspace<K> workspace, int direction) {
-        List<K> order = workspace.radialOrder();
-        if (direction == 0 || order.size() < 2) return List.of();
-        int index = order.indexOf(workspace.selected());
-        int limit = Math.min(2, order.size() - 1);
-        return java.util.stream.IntStream.rangeClosed(1, limit)
-                .mapToObj(depth -> order.get(Math.floorMod(index + depth * Integer.signum(direction), order.size())))
-                .toList();
-    }
-
     private static <K> void sideBySide(Map<K, WindowPlacement> result, RadialWorkspace<K> workspace,
                                        Map<K, WindowSize> sizes, double width, double height,
                                        double margin, double multiplier) {
@@ -135,7 +124,8 @@ public final class WorkspacePresentationLayout {
         result.put(workspace.focused(), centered(leftCx, cy, focus,
                 fit(focus, columnWidth, availableHeight, multiplier * 2.4), 1, 0));
 
-        boolean hasNeighbors = workspace.radialOrder().size() > 1;
+        List<K> order = workspace.radialOrder();
+        boolean hasNeighbors = order.size() > 1;
         double selectedBand = availableHeight * (hasNeighbors ? 0.59 : 1.0);
         double selectedScale = fit(selected, columnWidth, selectedBand, multiplier * 2.4);
         result.put(workspace.selected(), centered(rightCx, cy, selected, selectedScale, 1, 0));
@@ -147,11 +137,10 @@ public final class WorkspacePresentationLayout {
         assigned.add(workspace.selected());
         // First assign the nearest choice on each side. Sparse cycles never duplicate a container
         // or misrepresent a further neighbor as the immediate bumper destination.
-        for (int depth = 1; depth <= 2; depth++) {
-            for (int direction : new int[]{-1, 1}) {
-                List<K> neighbors = neighbors(workspace, direction);
-                if (neighbors.size() < depth) continue;
-                K id = neighbors.get(depth - 1);
+        int index = order.indexOf(workspace.selected());
+        for (int depth = 1; depth <= 2 && depth < order.size(); depth++) {
+            for (int direction = -1; direction <= 1; direction += 2) {
+                K id = order.get(Math.floorMod(index + direction * depth, order.size()));
                 if (!assigned.add(id)) continue;
                 WindowSize size = sizes.getOrDefault(id, FALLBACK_SIZE);
                 double band = depth == 1 ? firstBand : secondBand;

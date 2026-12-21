@@ -1,9 +1,9 @@
 package com.salts_inventory_update.compat.zenith.mixin;
 
+import com.salts_inventory_update.compat.GameRegistries;
 import com.salts_inventory_update.compat.zenith.ZenithWindows;
 import io.netty.buffer.Unpooled;
 import java.util.List;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
@@ -20,7 +20,7 @@ public abstract class ZenithCluesMixin {
         var data=new FriendlyByteBuf(Unpooled.buffer());
         try{
             data.writeByte(clues.size());
-            for(var clue:clues){data.writeShort(BuiltInRegistries.ENCHANTMENT.getId(clue.enchantment));data.writeByte(clue.level);}
+            for(var clue:clues){data.writeShort(GameRegistries.ENCHANTMENT.getId(clue.enchantment));data.writeByte(clue.level);}
             data.writeByte(offer);data.writeBoolean(all);byte[] bytes=new byte[data.readableBytes()];data.getBytes(data.readerIndex(),bytes);
             if(ZenithWindows.sendEnchanting(player,ZenithWindows.CLUES,bytes))ci.cancel();
         }finally{data.release();}

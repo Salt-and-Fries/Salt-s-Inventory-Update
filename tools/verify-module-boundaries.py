@@ -201,6 +201,10 @@ def jars():
                         assert json.loads(z.read('pack.mcmeta'))['pack']['pack_format'] == 15, \
                             f'{p}: Forge cannot discover the extension resource pack'
                         refmap = json.loads(z.read('salts_inventory_compat.refmap.json'))['mappings']
+                        screen = refmap.get(PREFIX + 'compat/sophisticated/mixin/StorageScreenBaseMixin', {})
+                        slot_descriptor = '(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/world/inventory/Slot;)V'
+                        assert screen.get('renderSlot' + slot_descriptor, '').endswith('m_280092_' + slot_descriptor), \
+                            f'{p}: missing production Sophisticated slot rendering mapping'
                         for mixin in ['StorageContainerSynchronizerMixin', 'SettingsContainerSynchronizerMixin']:
                             mappings = refmap.get(PREFIX + 'compat/sophisticated/mixin/' + mixin, {})
                             assert mappings.get('setSynchronizer(Lnet/minecraft/world/inventory/ContainerSynchronizer;)V', '').endswith('m_150416_(Lnet/minecraft/world/inventory/ContainerSynchronizer;)V'), \
@@ -242,8 +246,14 @@ def jars():
                             verify_native_sync_schema(patch, f'{p}!{resource}')
                             assert not forbidden_references(patch_text), f'{p}!{resource}: encoded core implementation access'
                     assert not any(name.startswith(PREFIX) and not name.startswith(PREFIX+'compat/') for name in classes), f'{p}: bundled core code'
+                    native_loader = '-Fabric-' not in p.name
+                    if native_loader:
+                        assert not any(name.startswith('net/fabricmc/') for name in classes), f'{p}: bundled Fabric classes'
                     for name in classes:
                         for value in utf8_constants(z.read(name)):
+                            if native_loader:
+                                assert 'net/fabricmc/api/' not in value and 'net/fabricmc/loader/' not in value, \
+                                    f'{p.name}!{name}: compile-only Fabric Loader became a runtime dependency'
                             bad = forbidden_references(value)
                             assert not bad, f'{p.name}!{name}: forbidden core bytecode references {bad}'
                     nested = {name for name in names if name.endswith('.jar')}

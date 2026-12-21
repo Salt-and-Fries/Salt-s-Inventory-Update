@@ -1,5 +1,7 @@
 package com.salts_inventory_update.compat.ae2.nativeview;
 
+import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
+
 import appeng.menu.AEBaseMenu;
 import com.salts_inventory_update.api.server.desktop.*;
 import com.salts_inventory_update.compat.ae2.menu.MenuPacketScope;
@@ -42,7 +44,7 @@ public final class ExtendedAePackets {
                 client?(kind==1?"SExPatternInfo":"SAssemblerMatrixUpdate"):"CUpdatePage");
     }
     private static net.minecraft.network.RegistryFriendlyByteBuf buffer(io.netty.buffer.ByteBuf bytes,net.minecraft.core.RegistryAccess registry){
-        return new net.minecraft.network.RegistryFriendlyByteBuf(bytes,registry);
+        return DesktopPayloadCodecs.wrap(bytes,registry);
     }
     public static void register(MenuType<AEBaseMenu> type){
         // AE2 owns the registry namespace, so eligibility is checked per live

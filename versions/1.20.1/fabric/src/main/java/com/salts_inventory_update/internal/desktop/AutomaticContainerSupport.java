@@ -4,13 +4,13 @@ import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.function.Consumer;
 import io.netty.buffer.Unpooled;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
+import com.salts_inventory_update.internal.GameRegistries;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
 
 /** Structural, loader-independent bridges. No per-mod/menu registration or name matching. */
@@ -81,7 +81,7 @@ public final class AutomaticContainerSupport {
     public static boolean candidate(ServerPlayer player, AbstractContainerMenu menu, boolean described) {
         MenuType<?> type = menu.getType();
         if (type == null || DesktopServerApi.hasWindowSupport(type)) return false;
-        var id = BuiltInRegistries.MENU.getKey(type);
+        var id = GameRegistries.MENU.getKey(type);
         // Some upstream mods register their own menus in the default namespace. Only an
         // explicit native-template capability may opt those menus into automatic transport.
         if (id == null || id.getNamespace().equals("minecraft") && !described) return false;

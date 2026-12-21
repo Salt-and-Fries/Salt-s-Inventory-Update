@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.bumblezone;
 
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.client.desktop.*;
 import java.util.List;
 import net.minecraft.network.chat.Component;
@@ -7,9 +8,9 @@ import net.minecraft.resources.ResourceLocation;
 
 /** SIU frame pixels recolored to the original honey/wood materials. */
 final class BumblezoneChrome {
-    private static final ResourceLocation HONEY=new ResourceLocation("salts_inventory_compat","textures/gui/bumblezone/honey_window.png");
-    private static final ResourceLocation WOOD=new ResourceLocation("salts_inventory_compat","textures/gui/bumblezone/wood_window.png");
-    private static final ResourceLocation CONTROLS=new ResourceLocation("salts_inventory_update","textures/gui/window_controls.png");
+    private static final ResourceLocation HONEY=ResourceIds.of("salts_inventory_compat","textures/gui/bumblezone/honey_window.png");
+    private static final ResourceLocation WOOD=ResourceIds.of("salts_inventory_compat","textures/gui/bumblezone/wood_window.png");
+    private static final ResourceLocation CONTROLS=ResourceIds.of("salts_inventory_update","textures/gui/window_controls.png");
     private BumblezoneChrome() { }
     static void paint(DesktopRenderContext<?,?> c,List<DesktopControlState> controls,Component title,boolean briefcase) {
         int x=c.windowX(),y=c.windowY(),w=c.windowWidth();

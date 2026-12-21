@@ -1,5 +1,8 @@
 package com.salts_inventory_update.client;
 
+import com.salts_inventory_update.functionaltest.HeadlessFixtures;
+import com.salts_inventory_update.api.client.desktop.DesktopBuiltinAttachment;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowHandle;
 import com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks;
 import com.salts_inventory_update.network.DesktopPackets.DesktopOpenSessionPayload;
@@ -21,13 +24,11 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Native snapshot recovery must preserve a real API window only within its authenticated lifetime. */
 final class DesktopSessionResynchronizationTest {
-    private static sun.misc.Unsafe unsafe;
     private static Class<?> identityType,openingType,windowType;
     private Object previousSingleton;
     private final List<Integer> snapshots=new ArrayList<>();
     @BeforeAll static void bootstrap() throws Exception {
         SharedConstants.tryDetectVersion();Bootstrap.bootStrap();
-        Field access=sun.misc.Unsafe.class.getDeclaredField("theUnsafe");access.setAccessible(true);unsafe=(sun.misc.Unsafe)access.get(null);
         identityType=Class.forName(DesktopContainerClient.class.getName()+"$SessionSnapshotIdentity");
         openingType=Class.forName(DesktopContainerClient.class.getName()+"$MenuOpenData");
         windowType=Class.forName(InventoryDesktopScreen.class.getName()+"$InventoryWindow");
@@ -71,6 +72,75 @@ final class DesktopSessionResynchronizationTest {
         assertFalse(resynchronize(fixture,update,771L,new byte[0],-1));
         assertEquals(0,fixture.menu.getStateId());assertTrue(original.getItem().is(Items.COBBLESTONE));
     }
+    @Test void serverClosingAnEmbeddedSessionReleasesItEvenWithoutAWindow() throws Exception {
+        Fixture fixture = fixture();
+        ((List<?>) field(fixture.screen, "windows")).clear();
+        fixture.minecraft.screen = null;
+        fixture.screen.removeSession(1);
+        assertTrue((Boolean) field(fixture.session, "closed"));
+        assertNull(InventoryDesktopScreen.sessionForNetworking(fixture.minecraft, 1));
+        fixture.screen.removeSession(1);
+        assertTrue(((List<?>) field(fixture.screen, "sessions")).isEmpty());
+    }
+
+    @Test void openingAfterPlayerDepartureReleasesUnattachedSession() throws Exception {
+        Fixture fixture = fixture();
+        ((List<?>) field(fixture.screen, "sessions")).clear();
+        fixture.minecraft.player = null;
+        InventoryDesktopScreen.openOrAddSession(fixture.minecraft, fixture.session, true);
+        assertTrue((Boolean) field(fixture.session, "closed"));
+        assertTrue(((List<?>) field(fixture.screen, "sessions")).isEmpty());
+    }
+
+    @Test void serverCloseReleasesAttachmentInputBeforeDeliveringClosed() throws Exception {
+        Fixture fixture = fixture();
+        List<String> calls = new ArrayList<>();
+        DesktopBuiltinAttachment attachment = new DesktopBuiltinAttachment() {
+            @Override public void cancelPointer(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+                calls.add("cancel");
+                throw new IllegalStateException("failed provider");
+            }
+            @Override public void keyboardFocusChanged(DesktopWindowContext<AbstractContainerMenu, Void> context, boolean focused) {
+                assertFalse(focused);
+                calls.add("blur");
+            }
+            @Override public void closed(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+                calls.add("closed");
+            }
+        };
+        set(fixture.window, "builtinAttachments", List.of(attachment));
+        set(fixture.screen, "workspaceLastPointerWindow", fixture.window);
+        set(fixture.screen, "workspaceProtectedWindows", new HashSet<>(Set.of(fixture.id)));
+        set(fixture.screen, "apiPointerCaptureWindow", fixture.window);
+        set(fixture.screen, "apiKeyboardFocusWindow", fixture.window);
+        Method close = InventoryDesktopScreen.class.getDeclaredMethod("apiClosed", windowType);
+        close.setAccessible(true);
+        close.invoke(fixture.screen, fixture.window);
+        assertEquals(List.of("cancel", "blur", "closed"), calls);
+        assertNull(field(fixture.screen, "apiPointerCaptureWindow"));
+        assertNull(field(fixture.screen, "workspaceLastPointerWindow"));
+        assertTrue(((Set<?>) field(fixture.screen, "workspaceProtectedWindows")).isEmpty());
+        assertNull(field(fixture.screen, "apiKeyboardFocusWindow"));
+        fixture.session.close();
+    }
+
+    @Test void attachmentCannotReviveTasksOrReenterDisposal() throws Exception {
+        Fixture fixture = fixture();
+        List<Boolean> callbacks = new ArrayList<>();
+        Method close = InventoryDesktopScreen.class.getDeclaredMethod("apiClosed", windowType);
+        close.setAccessible(true);
+        DesktopBuiltinAttachment attachment = new DesktopBuiltinAttachment() {
+            @Override public void closed(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+                callbacks.add(context.tasks().isClosed());
+                assertFalse(fixture.handle.isOpen());
+                if (callbacks.size() == 1) assertDoesNotThrow(() -> { close.invoke(fixture.screen, fixture.window); });
+            }
+        };
+        set(fixture.window, "builtinAttachments", List.of(attachment));
+        close.invoke(fixture.screen, fixture.window);
+        assertEquals(List.of(true), callbacks);
+        fixture.session.close();
+    }
     @Test void changedNativeMetadataAndZeroTokenNeverBecomeSameLifetimeSnapshots() throws Exception {
         Fixture fixture=fixture();var original=payload(2,new ItemStack(Items.STICK,2),1);
         assertFalse(resynchronize(fixture,original,0L,new byte[0],-1));
@@ -86,18 +156,19 @@ final class DesktopSessionResynchronizationTest {
     }
     private Fixture fixture() throws Exception {
         Menu menu=new Menu();menu.getSlot(0).set(new ItemStack(Items.COBBLESTONE,3));
-        DesktopContainerSession session=(DesktopContainerSession)unsafe.allocateInstance(DesktopContainerSession.class);
+        DesktopContainerSession session = HeadlessFixtures.uninitialized(DesktopContainerSession.class);
         set(session,"sessionId",1);set(session,"menu",menu);set(session,"companionOwnerIds",new int[0]);
         set(session,"sourceLock",DesktopItemSourceLocks.acquire(null,menu));
-        Minecraft minecraft=(Minecraft)unsafe.allocateInstance(Minecraft.class);
-        LocalPlayer player=(LocalPlayer)unsafe.allocateInstance(LocalPlayer.class);
-        InventoryMenu playerMenu=(InventoryMenu)unsafe.allocateInstance(InventoryMenu.class);
+        Minecraft minecraft = HeadlessFixtures.uninitialized(Minecraft.class);
+        LocalPlayer player = HeadlessFixtures.uninitialized(LocalPlayer.class);
+        InventoryMenu playerMenu = HeadlessFixtures.uninitialized(InventoryMenu.class);
         set(playerMenu,"slots",NonNullList.create());playerMenu.setCarried(ItemStack.EMPTY);set(player,"inventoryMenu",playerMenu);minecraft.player=player;
-        InventoryDesktopScreen screen=(InventoryDesktopScreen)unsafe.allocateInstance(InventoryDesktopScreen.class);
+        InventoryDesktopScreen screen = HeadlessFixtures.uninitialized(InventoryDesktopScreen.class);
+        set(screen,"workspaceProtectedWindows",new HashSet<UUID>());
         set(screen,"minecraft",minecraft);set(screen,"owner",player);set(screen,"sharedCarried",ItemStack.EMPTY);
         set(screen,"sessions",new ArrayList<>(List.of(session)));set(screen,"windows",new ArrayList<>());
         minecraft.screen=screen;set(InventoryDesktopScreen.class,"singleton",screen);
-        Object window=unsafe.allocateInstance(windowType);UUID id=UUID.randomUUID();
+        Object window = HeadlessFixtures.uninitialized(windowType);UUID id=UUID.randomUUID();
         // Match the normal constructor's invariant when allocating a headless fixture.
         set(window,"builtinAttachments",List.of());
         set(window,"apiInstanceId",id);set(window,"session",session);set(window,"legacyContainerSlots",List.of());

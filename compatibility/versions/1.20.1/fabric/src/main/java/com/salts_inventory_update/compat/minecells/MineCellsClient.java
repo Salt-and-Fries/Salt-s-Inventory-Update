@@ -1,5 +1,7 @@
 package com.salts_inventory_update.compat.minecells;
 
+import com.salts_inventory_update.compat.ResourceIds;
+import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.client.input.KeyEvent;
 import com.salts_inventory_update.compat.nativewindows.ForeignMenuAccess;
@@ -18,9 +20,9 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 /** Native blue crafter and complete transparent parchment, matching the approved mockup. */
 public final class MineCellsClient {
     private static final String SCREEN="com.github.mim1q.minecells.screen.cellcrafter.CellCrafterScreen";
-    private static final ResourceLocation CONTROLS=new ResourceLocation("salts_inventory_update","textures/gui/window_controls.png");
+    private static final ResourceLocation CONTROLS=ResourceIds.of("salts_inventory_update","textures/gui/window_controls.png");
     private static final Map<AbstractContainerMenu,WeakReference<AbstractContainerScreen<?>>> SCREENS=new WeakHashMap<>();
-    private static boolean registered;
+    private static volatile boolean registered;
     private MineCellsClient() { }
     public static void initializeClient(){DesktopClientApi.onClientStarted(mc->{
         var type=NativeMenuSupport.type("minecells:cell_forge");if(type==null||registered)return;
@@ -31,8 +33,9 @@ public final class MineCellsClient {
                 SCREENS.put(menu,new WeakReference<>(screen));return screen;
             }catch(ReflectiveOperationException failure){throw MineCellsWindows.upstream("Cell Crafter native screen",failure);}
         });
-        DesktopClientApi.registerNativeMatcher(new ResourceLocation("salts_inventory_compat","minecells/crafter"),100,Set.of(type),lookup->true,lookup->new Template());
-        registered=true;
+        DesktopClientApi.registerNativeMatcher(ResourceIds.of("salts_inventory_compat","minecells/crafter"),100,Set.of(type),lookup->true,lookup->new Template());
+        registered = true;
+        DesktopEnvironment.onRegistrationRollback(() -> registered = false);
     });}
     public static AbstractContainerScreen<?> screen(AbstractContainerMenu menu){var ref=SCREENS.get(menu);return ref==null?null:ref.get();}
     public static boolean picker(AbstractContainerMenu menu){return Boolean.TRUE.equals(MineCellsWindows.field(screen(menu),"isRecipeListVisible"));}

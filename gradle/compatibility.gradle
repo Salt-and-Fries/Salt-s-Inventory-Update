@@ -31,9 +31,11 @@ gradle.projectsEvaluated {
     coreTargets.findAll { it.name == 'fabric' }.each { target ->
         target.sourceSets.test.java.srcDir(root.file("versions/${target.parent.name}/tests"))
         target.sourceSets.test.java.srcDir(root.file('functional-tests/src/test/java'))
+        if (target.parent.name != "1.20.1") target.sourceSets.test.java.srcDir(root.file("versions/modern-shared/src/test/java"))
         target.sourceSets.test.compileClasspath += target.sourceSets.main.compileClasspath
         target.sourceSets.test.runtimeClasspath += target.sourceSets.main.runtimeClasspath
         target.dependencies.add('testImplementation', 'org.junit.jupiter:junit-jupiter:5.11.4')
+        target.dependencies.add('testImplementation', 'org.objenesis:objenesis:3.4')
         target.dependencies.add('testRuntimeOnly', 'org.junit.platform:junit-platform-launcher:1.11.4')
         target.tasks.withType(Test).configureEach {
             useJUnitPlatform()
@@ -53,13 +55,14 @@ gradle.projectsEvaluated {
     ]
 
     extensionTargets.each { extension ->
+        extension.sourceSets.main.java.srcDir(root.file('compatibility/shared/src/main/java'))
         def curiosTarget = curiosTargets["${extension.parent.name}:${extension.name}".toString()]
         if (curiosTarget != null) {
             extension.repositories.maven { url = 'https://maven.theillusivec4.top' }
             extension.dependencies.add('compileOnly', "top.theillusivec4.curios:${curiosTarget.artifact}:${curiosTarget.version}")
             def layoutClasses = extension.layout.buildDirectory.dir('curios-layout-checks')
             def compileLayout = extension.tasks.register('compileCuriosLayoutChecks', JavaCompile) {
-                source(root.file("versions/${extension.parent.name}/fabric/src/main/java/com/salts_inventory_update/client/AttachedWindowLayout.java"))
+                source(root.file("versions/native-shared/src/main/java/com/salts_inventory_update/client/AttachedWindowLayout.java"))
                 source(root.file("compatibility/versions/${extension.parent.name}/${extension.name}/src/main/java/com/salts_inventory_update/compat/curios/CuriosPanelLayout.java"))
                 source(root.file('functional-tests/curios-26.3-neoforge/JoinedWindowLayoutChecks.java'))
                 classpath = extension.files()
@@ -273,12 +276,7 @@ gradle.projectsEvaluated {
             }
         }
         def core = root.project(":${extension.parent.name}:${extension.name}")
-        def apiJar = core.tasks.register('publicApiJar', Jar) {
-            dependsOn(core.tasks.named('classes'))
-            archiveClassifier = 'api-dev'
-            destinationDirectory = core.layout.buildDirectory.dir('api')
-            from(core.sourceSets.main.output) { include('com/salts_inventory_update/api/**') }
-        }
+        def apiJar = core.tasks.named('publicApiJar', Jar)
         extension.sourceSets.main.compileClasspath += extension.files(apiJar.flatMap { it.archiveFile }).builtBy(apiJar)
         // Separate mod on the development runtime; never added to include, shadow or jar inputs.
         extension.sourceSets.main.runtimeClasspath += core.sourceSets.main.output
@@ -410,6 +408,13 @@ gradle.projectsEvaluated {
         dependsOn(distribute)
         commandLine('python', root.file('tools/verify-module-boundaries.py'), '--jars')
     }
+    def verifyConsumers = root.tasks.register('verifyApiConsumers', Exec) {
+        group = 'verification'
+        description = 'Resolves both remapped companion APIs against their matching production Core.'
+        dependsOn(distribute)
+        environment('JAVA_HOME', System.getProperty('java.home'))
+        commandLine('python', root.file('tools/verify-api-consumers.py'))
+    }
     def verifyCoverageJars = root.tasks.register('verifyCompatibilityCoverageJars', Exec) {
         group = 'verification'
         dependsOn(verifyJars)
@@ -417,7 +422,7 @@ gradle.projectsEvaluated {
     }
     def checksums = root.tasks.register('writeModuleChecksums') {
         group = 'build'
-        dependsOn(verifyCoverageJars)
+        dependsOn(verifyCoverageJars, verifyConsumers)
         doLast {
             ['core', 'compatibility', 'controlify'].each { kind ->
                 def folder = root.file("dist/$kind")

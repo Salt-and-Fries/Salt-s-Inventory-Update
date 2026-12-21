@@ -1,5 +1,7 @@
 package com.salts_inventory_update.compat.sophisticated.server;
 
+import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
+
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 
@@ -75,7 +77,7 @@ public final class SophisticatedServerPayloadBridge {
     }
 
     public static <P> byte[] encode(ServerPlayer player, P payload, StreamCodec<? super RegistryFriendlyByteBuf, P> codec) {
-        RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), player.registryAccess());
+        RegistryFriendlyByteBuf buffer = DesktopPayloadCodecs.wrap(Unpooled.buffer(), player.registryAccess());
         try {
             codec.encode(buffer, payload);
             byte[] data = new byte[buffer.readableBytes()];

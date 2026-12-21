@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.client.input.MouseButtonEvent;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
@@ -11,7 +12,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /** Window-addressed transport; the original handler still owns payment and eligibility. */
 public final class MowzieTradeActions {
-    private static final ResourceLocation ACTION=new ResourceLocation("salts_inventory_compat","mowzie/trade");
+    private static final ResourceLocation ACTION=ResourceIds.of("salts_inventory_compat","mowzie/trade");
     private MowzieTradeActions() { }
     private static final java.util.Map<AbstractContainerMenu,DesktopInputContext<AbstractContainerMenu,Void>> SENDERS=new java.util.IdentityHashMap<>();
     public static void forget(AbstractContainerMenu menu){SENDERS.remove(menu);}

@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.quark;
 
+import com.salts_inventory_update.compat.RegistrationSet;
 import java.nio.ByteBuffer;
 import java.util.*;
 import com.salts_inventory_update.api.client.desktop.*;
@@ -12,7 +13,7 @@ import net.minecraft.world.inventory.*;
 
 /** Explicit compositions of the original Quark artwork, with complete native slot rims. */
 public final class QuarkClient {
-    private static final Set<String> INSTALLED=new HashSet<>();
+    private static final RegistrationSet<String> INSTALLED = new RegistrationSet<>();
     private static final Map<AbstractContainerMenu,DesktopInputContext<AbstractContainerMenu,State>> SENDERS=new IdentityHashMap<>();
     private static final Set<AbstractContainerMenu> HOSTED=Collections.newSetFromMap(new IdentityHashMap<>());
     private QuarkClient() { }

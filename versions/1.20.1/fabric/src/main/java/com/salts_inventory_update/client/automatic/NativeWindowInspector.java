@@ -4,9 +4,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.List;
 import com.google.gson.GsonBuilder;
+import com.salts_inventory_update.internal.GameRegistries;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.client.input.*;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
@@ -90,7 +90,7 @@ final class NativeWindowInspector {
     private void export(DesktopWindowContext<?,?> c){
         if(!owner.layoutError.isEmpty()){status="Correct the highlighted layout error before exporting.";return;}
         try{
-            var menu=BuiltInRegistries.MENU.getKey(owner.initial.screen.getMenu().getType());
+            var menu=GameRegistries.MENU.getKey(owner.initial.screen.getMenu().getType());
             var json=new com.google.gson.JsonObject();json.addProperty("menu",menu.toString());json.addProperty("screenType",owner.view.screenType());
             json.addProperty("minecraft",com.salts_inventory_update.VersionInfo.MINECRAFT_VERSION);json.add("layout",DesktopNativeProfiles.encode(edited==null?owner.layout():edited));
             var folder=c.minecraft().gameDirectory.toPath().resolve("config/salts_inventory_update/native-windows");Files.createDirectories(folder);

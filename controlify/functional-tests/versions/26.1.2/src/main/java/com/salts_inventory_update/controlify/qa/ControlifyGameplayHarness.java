@@ -22,7 +22,6 @@ import com.salts_inventory_update.client.InventoryDesktopScreen;
 import com.salts_inventory_update.client.SaltsInventoryConfig;
 import com.salts_inventory_update.controlify.model.RadialWorkspace;
 import com.salts_inventory_update.controlify.model.WorkspaceLayout;
-import com.salts_inventory_update.controlify.model.RadialLayout;
 import com.salts_inventory_update.controlify.model.WorkspacePresentationLayout;
 import com.salts_inventory_update.controlify.model.WindowSize;
 import com.salts_inventory_update.controlify.input.ControlifyInputBridge;
@@ -4999,8 +4998,22 @@ public final class ControlifyGameplayHarness {
                 System.out.println("CONTROLIFY_QA_STEP " + active.name()); active.start().run();
             }
             if (active.ready().getAsBoolean()) {
-                if (settle < 0) settle = active.settleTicks();
+                if (settle < 0) {
+                    settle = active.settleTicks();
+                    // The model can become ready several ticks after input, before the next render.
+                    QaNativeFrames.ready(active.name());
+                }
+                // Catch-up ticks can exhaust the original delay before a single frame has rendered.
+                if (settle == 0 && QaNativeFrames.waiting()) {
+                    if (System.currentTimeMillis() - stepStarted > 45_000)
+                        throw new IllegalStateException("Native frame observation timeout; " + controllerState());
+                    return;
+                }
                 if (settle-- == 0) {
+                    if (QaNativeFrames.observing()) {
+                        check(active.name() + "-completed-native-frame",
+                            QaNativeFrames.observe(QaFeatureProbe.tabFrames, System.currentTimeMillis() - stepStarted));
+                    }
                     active.verify().run(); record(active.name(), "PASS", "actual controller and integrated-server stage"); active = null;
                 }
             } else if (System.currentTimeMillis() - stepStarted > 45_000) {
@@ -5058,6 +5071,7 @@ public final class ControlifyGameplayHarness {
         report.put("loadedMods", QaRuntime.loadedMods());
         report.put("queuedOpacityProbe", WorkspaceOpacityProbe.snapshot());
         report.put("feature26Probe", QaFeatureProbe.snapshot());
+        report.put("qaNativeFrameObservations", QaNativeFrames.observations());
         report.put("javaRuntime", Map.of("version", System.getProperty("java.runtime.version"),
                 "vendor", System.getProperty("java.vendor"), "home", System.getProperty("java.home"),
                 "vmArguments", java.lang.management.ManagementFactory.getRuntimeMXBean().getInputArguments()));

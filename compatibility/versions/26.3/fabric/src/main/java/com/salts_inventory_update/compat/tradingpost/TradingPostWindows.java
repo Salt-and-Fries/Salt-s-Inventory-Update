@@ -23,7 +23,7 @@ import net.minecraft.world.inventory.InventoryMenu;
 public final class TradingPostWindows {
     private static final Map<AbstractContainerMenu,WeakReference<AbstractContainerScreen<?>>> SCREENS=new WeakHashMap<>();
     private static final Set<Object> HOSTED=Collections.newSetFromMap(new WeakHashMap<>());
-    private static boolean bound,installed;
+    private static volatile boolean bound, installed;
     private static final int ROWS=4,LIST_Y=30,LIST_HEIGHT=80,SCROLL_X=92,THUMB_HEIGHT=27;
     private static final Identifier VILLAGER=Identifier.fromNamespaceAndPath("minecraft","textures/gui/container/villager2.png");
     private static final Identifier SEARCH_ICON=Identifier.fromNamespaceAndPath("tradingpost","item/magnifying_glass");
@@ -67,12 +67,14 @@ public final class TradingPostWindows {
                 ForeignMenuAccess.invoke(c.menu(),"clearPaymentSlots");c.broadcastChanges();
             });
         }catch(ReflectiveOperationException failure){throw new IllegalStateException("Trading Post clear-payment transport",failure);}
-        bound=true;
+        bound = true;
+        DesktopEnvironment.onRegistrationRollback(() -> bound = false);
     }
     private static synchronized void install(){
         var type=NativeMenuSupport.type("tradingpost:trading_post");if(type==null||installed)return;
         DesktopClientApi.registerNativeMatcher(Identifier.fromNamespaceAndPath("salts_inventory_compat","trading-post"),100,Set.of(type),lookup->true,lookup->new Template());
-        installed=true;
+        installed = true;
+        DesktopEnvironment.onRegistrationRollback(() -> installed = false);
     }
     private static com.salts_inventory_update.compat.nativewindows.mixin.NativeMerchantScreenAccess merchantScreen(AbstractContainerMenu menu){return (com.salts_inventory_update.compat.nativewindows.mixin.NativeMerchantScreenAccess)screen(menu);}
     private static int scroll(AbstractContainerMenu menu){return merchantScreen(menu).salts_inventory_compat$scrollOffset();}

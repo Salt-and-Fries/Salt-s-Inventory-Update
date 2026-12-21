@@ -35,7 +35,10 @@ def main():
         inputs += list((ROOT/('functional-tests/all-target-rollout/java-'+mc)).rglob('*.java'))
     inputs += [Path(__file__).with_name('native_item_serialization.py')]
     own=ROOT/'versions'/mc/'fabric/src/main/java/com/salts_inventory_update'
-    inputs += [own/v for v in ['server/DesktopContainerSessions.java','server/PlayerMenuClickSnapshots.java','internal/desktop/DesktopItemSourceLocks.java','internal/desktop/AutomaticContainerSources.java']]
+    shared=ROOT/'versions/native-shared/src/main/java/com/salts_inventory_update'
+    inputs += [own/v for v in ['server/DesktopContainerSessions.java','api/desktop/DesktopItemSources.java']]
+    inputs += [shared/v for v in ['server/PlayerMenuClickSnapshots.java','internal/desktop/DesktopItemSourceLocks.java','internal/desktop/AutomaticContainerSources.java','server/NativePacketContext.java',
+        'server/SlotMutationPlan.java','server/SlotRollback.java','server/QuickMoveWorkBudget.java']]
     hashes={str(p.relative_to(ROOT)):sha(p)for p in inputs}
     record=dict(status='running',target=args.target,fixture=fixture,subjects=current_subjects(args.target),qa_inputs=hashes,
         scope='Thirty-six actual crafting cycles and native transient Loom input through death/Respawn, dimension change and source invalidation, full typed ledgers and bounded ownership; original publisher cohort retained.',

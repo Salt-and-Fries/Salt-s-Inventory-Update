@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.techreborn;
 
+import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.api.client.desktop.*;
 import io.netty.buffer.Unpooled;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -12,7 +13,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /** Native Tech Reborn work areas with attached left controls and right upgrades. */
 public final class TechRebornClient {
-    private static final Set<String> INSTALLED=new HashSet<>();
+    private static final RegistrationSet<String> INSTALLED = new RegistrationSet<>();
     private static final Identifier FRAME=Identifier.fromNamespaceAndPath("salts_inventory_update","textures/gui/window.png");
     private TechRebornClient() { }
     public static void initializeClient(){install();DesktopClientApi.onClientStarted(c->install());}

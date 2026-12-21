@@ -3,6 +3,7 @@ package com.salts_inventory_update.controlify;
 import com.salts_inventory_update.api.client.desktop.DesktopContextualMenu;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import com.salts_inventory_update.controlify.model.ContextualWheelSelection;
+import com.salts_inventory_update.controlify.model.StableRecipeOrder;
 import com.salts_inventory_update.controlify.model.AlphabeticalRecipeIndex;
 import com.salts_inventory_update.controlify.model.AlphabeticalRecipeCache;
 import com.salts_inventory_update.controlify.model.AlphabeticalMarkerLayout;
@@ -27,7 +28,7 @@ import net.minecraft.world.item.ItemStack;
 public final class ContextualRadialOverlay {
     private final SaltsControlifyClient owner;
     private final ContextualWheelSelection selection = new ContextualWheelSelection();
-    private final com.salts_inventory_update.controlify.model.StableRecipeOrder<DesktopContextualMenu.Recipe> recipeOrder = new com.salts_inventory_update.controlify.model.StableRecipeOrder<>();
+    private final StableRecipeOrder<RecipeDisplayId, DesktopContextualMenu.Recipe> recipeOrder = new StableRecipeOrder<>();
     private UUID source, destination;
     private DesktopContextualMenu snapshot = DesktopContextualMenu.NONE;
     private int category, creativeIndex;
@@ -190,7 +191,15 @@ public final class ContextualRadialOverlay {
             if (next != category) { category = next; selection.reset(); status = ""; sound = Action.CATEGORY; }
         }
         if (toggleCraftable) { filter = owner.cycleRecipeFilter(); selection.reset(); status = ""; sound = Action.FILTER; }
+        boolean sameFilter = indexedCategory == category && indexedFilter == filter;
+        var previousEntries = indexedEntries;
         List<DesktopContextualMenu.Recipe> entries = filtered();
+        if (sameFilter && entries != previousEntries
+                && !selection.retainSelection(previousEntries, entries, DesktopContextualMenu.Recipe::id)) {
+            confirm = false;
+            craftStack = false;
+            status = "";
+        }
         int before = selection.selected(entries.size());
         selection.update(entries.size(), rightX, rightY, leftX, leftY, rotateLeftHeld, rotateRightHeld, now);
         selection.advancePresentation(now, owner.config().animationsEnabled());
@@ -239,16 +248,12 @@ public final class ContextualRadialOverlay {
                 && indexedLanguage.equals(language) && indexedLanguageInstance == languageInstance)
             return indexedEntries;
         var id = snapshot.categories().get(category).id();
-        var available = snapshot.recipes().stream()
-            .filter(recipe -> category == 0 || id.equals(recipe.category())).toList();
-        var eligible = available.stream().filter(recipe -> filter.includes(recipe.craftable(),
-            recipe.grid().stream().anyMatch(ingredient -> ingredient.available() > 0))).toList();
-        boolean sameContext = indexedCategory == category && indexedFilter == filter
-            && indexedLanguage.equals(language) && indexedLanguageInstance == languageInstance;
-        if (!sameContext) recipeOrder.reset();
-        // Refresh availability and counts without moving cards when crafting consumes ingredients.
-        // A new opening, category or filter takes a fresh membership snapshot.
-        var pinned = recipeOrder.update(available, eligible, recipe -> recipe.id().toString());
+        if (indexedCategory != category || indexedFilter != filter) recipeOrder.reset();
+        var pinned = recipeOrder.update(snapshot.recipes(),
+            recipe -> (category == 0 || id.equals(recipe.category()))
+                    && filter.includes(recipe.craftable(), filter == RecipeFilter.CONTAINS_PARTS
+                    && recipe.grid().stream().anyMatch(ingredient -> ingredient.available() > 0)),
+            DesktopContextualMenu.Recipe::id);
         alphabetCatalog = alphabetCache.index(pinned.stream().map(recipe -> new AlphabeticalRecipeIndex.Entry<>(
             recipe, recipe.output().getHoverName().getString(), recipe.id().toString())).toList(), language, languageInstance);
         var entries = alphabetCatalog.entries();

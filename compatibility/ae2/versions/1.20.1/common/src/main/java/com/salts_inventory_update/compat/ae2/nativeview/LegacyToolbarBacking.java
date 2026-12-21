@@ -1,6 +1,7 @@
 package com.salts_inventory_update.compat.ae2.nativeview;
 
 import appeng.client.gui.style.Blitter;
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.client.gui.GuiGraphicsExtractor;
 import com.salts_inventory_update.compat.ae2.client.DesktopChrome;
 import net.minecraft.client.Minecraft;
@@ -8,12 +9,12 @@ import net.minecraft.resources.ResourceLocation;
 
 /** Fork-used border regions for the toolbar sprite absent from AE2 15; resource-pack art can override them. */
 public final class LegacyToolbarBacking {
-    private static final ResourceLocation TEXTURE = new ResourceLocation("ae2", "textures/gui/sprites/vertical_buttons_bg.png");
+    private static final ResourceLocation TEXTURE = ResourceIds.of("ae2", "textures/gui/sprites/vertical_buttons_bg.png");
     private static final int EDGE = 0xFF413F54, LIGHT = 0xFFF2F2F2, SHADE = 0xFF878FA5, FACE = 0xFFCBCCD4;
     private LegacyToolbarBacking() { }
 
     public static Blitter sprite(ResourceLocation id) {
-        if (!id.equals(new ResourceLocation("ae2", "vertical_buttons_bg"))) throw new IllegalArgumentException("Unknown legacy desktop sprite: " + id);
+        if (!id.equals(ResourceIds.of("ae2", "vertical_buttons_bg"))) throw new IllegalArgumentException("Unknown legacy desktop sprite: " + id);
         return Blitter.texture(TEXTURE, 21, 26).src(0, 0, 21, 26);
     }
 

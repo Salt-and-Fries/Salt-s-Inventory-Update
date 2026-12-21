@@ -1,22 +1,20 @@
 package com.salts_inventory_update.controlify.model;
 
+import com.salts_inventory_update.controlify.config.ControllerProperties;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Properties;
 
-/** A small mixer belonging exclusively to the 26.3 controller companion. */
+/** A small mixer belonging exclusively to the controller companion. */
 public final class WorkspaceSoundSettings {
     public enum Preset { OFF, STANDARD, QUIET, MINIMAL, CUSTOM }
 
     private final Path path;
-    private final Properties preserved = new Properties();
+    private final Properties properties = new Properties();
     private Preset preset;
     private double masterVolume;
     private double navigationVolume;
@@ -43,21 +41,21 @@ public final class WorkspaceSoundSettings {
             return settings;
         }
         try (InputStream input = Files.newInputStream(path)) {
-            try { settings.preserved.load(input); }
+            try { settings.properties.load(input); }
             catch (IllegalArgumentException invalid) { throw new IOException("Invalid controller sound settings", invalid); }
         }
         Preset selected;
-        try { selected = Preset.valueOf(settings.preserved.getProperty("preset", "off").trim().toUpperCase(Locale.ROOT)); }
+        try { selected = Preset.valueOf(settings.properties.getProperty("preset", "off").trim().toUpperCase(Locale.ROOT)); }
         catch (IllegalArgumentException invalid) { selected = Preset.OFF; }
         settings.applyPreset(selected);
         // Off (including an absent/unknown preset) must stay silent even if a stale
         // volume remains in the file. Valid saved audible/custom mixes are opt-ins.
         if (selected != Preset.OFF)
-            settings.setMasterVolume(readVolume(settings.preserved, "volume", settings.masterVolume));
-        settings.setNavigationVolume(readVolume(settings.preserved, "navigation", settings.navigationVolume));
-        settings.setTransitionsVolume(readVolume(settings.preserved, "transitions", settings.transitionsVolume));
-        settings.setActionsVolume(readVolume(settings.preserved, "actions", settings.actionsVolume));
-        String hover = settings.preserved.getProperty("hover", "false").trim();
+            settings.setMasterVolume(readVolume(settings.properties, "volume", settings.masterVolume));
+        settings.setNavigationVolume(readVolume(settings.properties, "navigation", settings.navigationVolume));
+        settings.setTransitionsVolume(readVolume(settings.properties, "transitions", settings.transitionsVolume));
+        settings.setActionsVolume(readVolume(settings.properties, "actions", settings.actionsVolume));
+        String hover = settings.properties.getProperty("hover", "false").trim();
         settings.setHoverEnabled("true".equalsIgnoreCase(hover));
         return settings;
     }
@@ -115,26 +113,13 @@ public final class WorkspaceSoundSettings {
     /** Replacing the complete file prevents a partial slider save from corrupting the mix. */
     public void save() throws IOException {
         if (path == null) return;
-        Properties properties = new Properties();
-        properties.putAll(preserved);
         properties.setProperty("preset", preset.name().toLowerCase(Locale.ROOT));
         properties.setProperty("volume", Double.toString(masterVolume));
         properties.setProperty("navigation", Double.toString(navigationVolume));
         properties.setProperty("transitions", Double.toString(transitionsVolume));
         properties.setProperty("actions", Double.toString(actionsVolume));
         properties.setProperty("hover", Boolean.toString(hoverEnabled));
-        Path destination = path.toAbsolutePath();
-        Path parent = destination.getParent();
-        Files.createDirectories(parent);
-        Path temporary = Files.createTempFile(parent, ".salts-controlify-sounds-", ".properties");
-        try {
-            try (OutputStream output = Files.newOutputStream(temporary)) {
-                properties.store(output, "Salt's Inventory Update - Controller inventory sounds (native UI and Master volumes still apply)");
-            }
-            try { Files.move(temporary, destination, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE); }
-            catch (AtomicMoveNotSupportedException unsupported) { Files.move(temporary, destination, StandardCopyOption.REPLACE_EXISTING); }
-            preserved.clear();
-            preserved.putAll(properties);
-        } finally { Files.deleteIfExists(temporary); }
+        ControllerProperties.save(path, properties,
+            "Salt's Inventory Update - Controller inventory sounds (native UI and Master volumes still apply)");
     }
 }

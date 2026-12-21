@@ -1,5 +1,6 @@
 package com.salts_inventory_update.client;
 
+import com.salts_inventory_update.functionaltest.HeadlessFixtures;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.integration.DesktopRegistrationScope;
 import com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks;
@@ -7,7 +8,6 @@ import java.lang.reflect.*;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.SharedConstants;
-import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.entity.player.Player;
@@ -20,27 +20,20 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises real public registration and Core-owned lifecycle without a game client. */
 final class DesktopEmbeddedSessionTest {
-    private static sun.misc.Unsafe unsafe;
-    @BeforeAll static void bootstrap() throws Exception {
+    @BeforeAll static void bootstrap() {
         SharedConstants.tryDetectVersion(); Bootstrap.bootStrap();
-        Field f=sun.misc.Unsafe.class.getDeclaredField("theUnsafe");f.setAccessible(true);unsafe=(sun.misc.Unsafe)f.get(null);
     }
-    @SuppressWarnings({"unchecked","rawtypes"})
     private static MenuType<TestMenu> type() throws Exception {
-        MenuType<TestMenu> type=(MenuType<TestMenu>)unsafe.allocateInstance(MenuType.class);
-        Field frozen=BuiltInRegistries.MENU.getClass().getDeclaredField("frozen");frozen.setAccessible(true);
-        boolean old=frozen.getBoolean(BuiltInRegistries.MENU);frozen.setBoolean(BuiltInRegistries.MENU,false);
-        try {Registry.register((Registry)BuiltInRegistries.MENU,"embedded_fixture:t"+UUID.randomUUID().toString().replace("-",""),type);}
-        finally {frozen.setBoolean(BuiltInRegistries.MENU,old);}
-        return type;
+        return HeadlessFixtures.registerMenuType("embedded_fixture:t" + UUID.randomUUID().toString().replace("-", ""));
     }
     private static DesktopContainerSession session(TestMenu menu,int id,AtomicInteger released) throws Exception {
-        var s=(DesktopContainerSession)unsafe.allocateInstance(DesktopContainerSession.class);
+        var s = HeadlessFixtures.uninitialized(DesktopContainerSession.class);
         set(s,"menu",menu);set(s,"sessionId",id);set(s,"sourceKey","embedded_fixture:"+id);
         set(s,"sourceLock",(DesktopItemSourceLocks.Lease)released::incrementAndGet);return s;
     }
     private static InventoryDesktopScreen screen(DesktopContainerSession... sessions) throws Exception {
-        var s=(InventoryDesktopScreen)unsafe.allocateInstance(InventoryDesktopScreen.class);
+        var s = HeadlessFixtures.uninitialized(InventoryDesktopScreen.class);
+        set(s, "workspaceProtectedWindows", new java.util.HashSet<java.util.UUID>());
         set(s,"sessions",new ArrayList<>(List.of(sessions)));return s;
     }
     private static void set(Object target,String name,Object value) throws Exception {
@@ -50,6 +43,36 @@ final class DesktopEmbeddedSessionTest {
         Method m=InventoryDesktopScreen.class.getDeclaredMethod("bindEmbeddedSession",DesktopContainerSession.class,DesktopContainerSession.class);
         m.setAccessible(true);return (boolean)m.invoke(screen,session,null);
     }
+    @Test void replacementIsAlreadyAddressableDuringOpenAndIsReleasedOnRejection() throws Exception {
+        var type = type();
+        var releaseCount = new AtomicInteger();
+        var previous = session(new TestMenu(type), 11, new AtomicInteger());
+        var incoming = session(new TestMenu(type), 12, releaseCount);
+        set(incoming, "replacesSessionId", previous.sessionId());
+        set(incoming, "sourceKey", previous.sourceKey());
+        set(incoming, "companionOwnerIds", new int[0]);
+        var screen = screen();
+        var live = new ArrayList<>(List.of(previous));
+        set(screen, "sessions", live);
+        set(screen, "windows", new ArrayList<>());
+        set(screen, "sharedCarried", ItemStack.EMPTY);
+        var calls = new AtomicInteger();
+        DesktopClientApi.registerEmbeddedSession(type, view -> {
+            calls.incrementAndGet();
+            assertEquals(List.of(previous, incoming), live);
+            assertSame(incoming.menu(), view.menu());
+            return false;
+        });
+        Method open = InventoryDesktopScreen.class.getDeclaredMethod("addOrReplaceSession",
+            DesktopContainerSession.class, boolean.class);
+        open.setAccessible(true);
+        open.invoke(screen, incoming, true);
+        assertEquals(1, calls.get());
+        assertEquals(1, releaseCount.get());
+        assertEquals(List.of(previous), live);
+        previous.close();
+    }
+
     @Test void registeredEmbeddedMenusAdvertiseTheirCapabilityWithoutAStandaloneRenderer() throws Exception {
         var type=type();DesktopClientApi.registerEmbeddedSession(type,s->true);
         assertTrue(DesktopClientApi.supportedMenuIds().contains(BuiltInRegistries.MENU.getKey(type).toString()));

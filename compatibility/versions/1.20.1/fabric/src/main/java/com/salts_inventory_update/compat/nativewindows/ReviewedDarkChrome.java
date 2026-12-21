@@ -1,9 +1,9 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.client.desktop.*;
 import java.util.List;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 
 /** Native palettes, sampled from the original container textures.
  * Uses the existing decoration API; window input and management stay with SIU. */
@@ -23,7 +23,7 @@ final class ReviewedDarkChrome {
         int right=controls.stream().filter(s->s.control()!=DesktopWindowControl.RESIZE_GRIP)
             .mapToInt(s->s.bounds().x()-3).min().orElse(x+w-6);
         c.text(c.trimToWidth(title.getString(),Math.max(0,right-x-6)),x+6,y+5,magicBag?0xFF202020:0xFFE8E6E9,false);
-        var texture=new ResourceLocation("salts_inventory_update","textures/gui/window_controls.png");
+        var texture=ResourceIds.of("salts_inventory_update","textures/gui/window_controls.png");
         for(var state:controls) {
             int column=switch(state.control()) {
                 case FOCUS->0;case SORT_INVENTORY->1;case CLOSE->2;case ELLIPSIS->3;

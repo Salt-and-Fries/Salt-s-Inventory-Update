@@ -114,10 +114,6 @@ public final class AetherEquipmentClient {
         for(int i=0;i<b.menu.cells.size();i++){var cell=b.menu.cells.get(i);if(cell.toggle()&&inside(x,y,c.contentX()+88+cell.x(),c.contentY()+5+cell.y(),5,5))return i;}return -1;
     }
     private static boolean inside(double x,double y,int bx,int by,int w,int h){return x>=bx&&x<bx+w&&y>=by&&y<by+h;}
-    private static boolean customization(){
-        Object user=AetherAccess.call(AetherAccess.type("com.aetherteam.nitrogen.api.users.UserData$Client"),"getClientUser");if(user==null)return false;var perk=AetherAccess.type("com.aetherteam.aether.perk.PerkUtil");
-        return ((java.util.function.Predicate<Object>)AetherAccess.call(perk,"hasDeveloperGlow")).test(user)||((java.util.function.Predicate<Object>)AetherAccess.call(perk,"hasHalo")).test(user);
-    }
     private static final class Cloud implements DesktopBuiltinAttachment {
         @Override public boolean replacesContent(DesktopWindowContext<AbstractContainerMenu,Void> c){return active(c.windowHandle().instanceId());}
         @Override public void renderContent(DesktopRenderContext<AbstractContainerMenu,Void> c){renderCharacter(c);}
@@ -142,12 +138,19 @@ public final class AetherEquipmentClient {
         private boolean cloud(DesktopWindowContext<?,?> c,double x,double y){return inside(x,y,x(c),y(c),12,8);}
         private int iconX(DesktopWindowContext<?,?> c,boolean custom){return c.windowX()>=22?c.windowX()-22:c.windowX()+(custom?24:2);}
         private int iconY(DesktopWindowContext<?,?> c,boolean custom){return c.windowX()>=22?c.contentY()+(custom?24:2):c.windowY()-22;}
-        private boolean perk(DesktopWindowContext<?,?> c,double x,double y,boolean custom){return active(c.windowHandle().instanceId())&&(!custom||customization())&&inside(x,y,iconX(c,custom),iconY(c,custom),20,20);}
+        private boolean perk(DesktopWindowContext<?,?> c,double x,double y,boolean custom){
+            return active(c.windowHandle().instanceId()) && inside(x,y,iconX(c,custom),iconY(c,custom),20,20)
+                && (!custom || AetherAccess.Perks.customization());
+        }
         @Override public void render(DesktopRenderContext<AbstractContainerMenu,Void> c){
             c.sprite(ResourceLocation.fromNamespaceAndPath("aether","inventory/accessories_button"+(cloud(c,c.mouseX(),c.mouseY())?"_highlighted":"")),x(c),y(c),12,8);
             if(active(c.windowHandle().instanceId())){
                 c.sprite(ResourceLocation.fromNamespaceAndPath("aether","skins/skins_button"+(perk(c,c.mouseX(),c.mouseY(),false)?"_highlighted":"")),iconX(c,false),iconY(c,false),20,20);
-                if(customization())c.sprite(ResourceLocation.fromNamespaceAndPath("aether","customization/customization_button"+(perk(c,c.mouseX(),c.mouseY(),true)?"_highlighted":"")),iconX(c,true),iconY(c,true),20,20);
+                if (AetherAccess.Perks.customization()) {
+                    int left = iconX(c,true), top = iconY(c,true);
+                    String suffix = inside(c.mouseX(),c.mouseY(),left,top,20,20) ? "_highlighted" : "";
+                    c.sprite(ResourceLocation.fromNamespaceAndPath("aether","customization/customization_button"+suffix),left,top,20,20);
+                }
             }
         }
         @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu,Void> c,MouseButtonEvent e,boolean twice){
@@ -170,7 +173,7 @@ public final class AetherEquipmentClient {
                 for(var cell:binding.menu.cells)if(cell.toggle())r.add(DesktopWindowRegion.interactive(
                     c.contentX()+88+cell.x()-c.windowX(),c.contentY()+5+cell.y()-c.windowY(),5,5).withRole(DesktopHitRole.CONTROL));
                 r.add(DesktopWindowRegion.visualAndInteractive(iconX(c,false)-c.windowX(),iconY(c,false)-c.windowY(),20,20).withRole(DesktopHitRole.CONTROL));
-                if(customization())r.add(DesktopWindowRegion.visualAndInteractive(iconX(c,true)-c.windowX(),iconY(c,true)-c.windowY(),20,20).withRole(DesktopHitRole.CONTROL));
+                if(AetherAccess.Perks.customization())r.add(DesktopWindowRegion.visualAndInteractive(iconX(c,true)-c.windowX(),iconY(c,true)-c.windowY(),20,20).withRole(DesktopHitRole.CONTROL));
             }return List.copyOf(r);
         }
     }

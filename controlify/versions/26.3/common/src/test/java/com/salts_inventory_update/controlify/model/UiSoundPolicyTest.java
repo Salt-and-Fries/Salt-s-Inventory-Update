@@ -16,6 +16,18 @@ final class UiSoundPolicyTest {
     private static final UiSoundPolicy.Cue CONFIRM = cue("confirm", RESULT, 120);
     private static final UiSoundPolicy.Cue REJECT = cue("reject", RESULT, 220);
 
+    @Test void rejectedRepeatsDoNotPostponeTheNextUsefulCue() {
+        var policy = new UiSoundPolicy();
+        emit(policy, NAVIGATE, 0);
+        for (long now = 1; now < UiSoundPolicy.NAVIGATION_INTERVAL_MILLIS; now++) {
+            policy.submit(NAVIGATE, now);
+            assertTrue(policy.drain(now).isEmpty());
+        }
+        emit(policy, NAVIGATE, UiSoundPolicy.NAVIGATION_INTERVAL_MILLIS);
+        emit(policy, NAVIGATE, 500);
+        emit(policy, NAVIGATE, 1000);
+    }
+
     @Test void outcomeWinsOverNavigationAndStructureInEitherOrder() {
         var policy = new UiSoundPolicy();
         assertTrue(policy.submit(NAVIGATE, 1000));

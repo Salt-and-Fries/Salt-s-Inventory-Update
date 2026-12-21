@@ -1,24 +1,26 @@
 package com.salts_inventory_update.compat.modernindustrialization;
 
+import com.salts_inventory_update.compat.GameRegistries;
+import com.salts_inventory_update.compat.ResourceIds;
+import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import java.util.*;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 
 /** Native MI machines and pipe editors, inside the approved SIU frames. */
 public final class ModernIndustrializationWindows {
-    private static final Set<String> BOUND=new HashSet<>(),INSTALLED=new HashSet<>();
+    private static final RegistrationSet<String> BOUND = new RegistrationSet<>();
+    private static final RegistrationSet<String> INSTALLED = new RegistrationSet<>();
     private ModernIndustrializationWindows() { }
     public static void initializeCommon(){bind();DesktopEnvironment.onServerStarting(server->bind());}
     public static void initializeClient(){install();DesktopClientApi.onClientStarted(client->{bind();install();});}
     private static boolean supported(String path){return Set.of("machine","forge_hammer","item_pipe","fluid_pipe").contains(path);}
     @SuppressWarnings({"unchecked","rawtypes"}) private static synchronized void bind(){
-        for(var type:BuiltInRegistries.MENU){
-            var id=BuiltInRegistries.MENU.getKey(type);
+        for(var type:GameRegistries.MENU){
+            var id=GameRegistries.MENU.getKey(type);
             if(id==null||!id.getNamespace().equals("modern_industrialization")||!supported(id.getPath())||!BOUND.add(id.toString()))continue;
             DesktopMenuBindings.register(type,new DesktopMenuBindings.SlotAccess(){
                 @Override public int size(AbstractContainerMenu menu){return menu.slots.size();}
@@ -37,10 +39,10 @@ public final class ModernIndustrializationWindows {
         }
     }
     private static synchronized void install(){
-        for(var type:BuiltInRegistries.MENU){
-            var id=BuiltInRegistries.MENU.getKey(type);
+        for(var type:GameRegistries.MENU){
+            var id=GameRegistries.MENU.getKey(type);
             if(id==null||!id.getNamespace().equals("modern_industrialization")||!supported(id.getPath())||!INSTALLED.add(id.toString()))continue;
-            DesktopClientApi.registerNativeMatcher(new ResourceLocation("salts_inventory_compat","modern-industrialization/"+id.getPath()),
+            DesktopClientApi.registerNativeMatcher(ResourceIds.of("salts_inventory_compat","modern-industrialization/"+id.getPath()),
                 100,Set.of(type),lookup->true,lookup->new Template());
         }
     }

@@ -8,7 +8,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /** Red Merchant uses the same offers, scrolling, slots and authenticated selection as vanilla trading. */
 public final class SupplementariesTrading {
-    private static boolean serverInstalled,clientInstalled;
+    private static volatile boolean serverInstalled, clientInstalled;
     private SupplementariesTrading() { }
     public static void initializeCommon() {
         if(!DesktopEnvironment.isModLoaded("supplementaries"))return;
@@ -25,7 +25,8 @@ public final class SupplementariesTrading {
                 }
                 @Override public boolean usesNativePlayerInventoryQuickMove(AbstractContainerMenu menu){return true;}
             });
-            serverInstalled=true;
+            serverInstalled = true;
+            DesktopEnvironment.onRegistrationRollback(() -> serverInstalled = false);
         }));
     }
     public static void initializeClient() {
@@ -40,7 +41,8 @@ public final class SupplementariesTrading {
                     .getConstructor(int.class,Inventory.class).newInstance(id,player.getInventory());}
                 catch(ReflectiveOperationException error){throw new IllegalStateException("Unsupported Red Merchant constructor",error);}
             });
-            clientInstalled=true;
+            clientInstalled = true;
+            DesktopEnvironment.onRegistrationRollback(() -> clientInstalled = false);
         }));
     }
 }

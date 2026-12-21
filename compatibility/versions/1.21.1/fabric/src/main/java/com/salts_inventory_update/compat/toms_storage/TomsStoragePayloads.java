@@ -1,5 +1,7 @@
 package com.salts_inventory_update.compat.toms_storage;
 
+import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
+
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
@@ -15,6 +17,7 @@ import io.netty.handler.codec.DecoderException;
 import io.netty.handler.codec.EncoderException;
 
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ByteArrayTag;
 import net.minecraft.nbt.IntArrayTag;
@@ -35,11 +38,6 @@ public final class TomsStoragePayloads {
     private static final int MAX_TOMS_NODES = 4_096;
     private static final int MAX_TOMS_STRING_BYTES = 8 * 1024;
     private static final int MAX_TOMS_PRIMITIVE_ARRAY_BYTES = 128 * 1024;
-
-    private static int requireCount(String field, int value, int maximum) {
-        if (value < 0 || value > maximum) throw new IllegalArgumentException(field + " exceeds " + maximum);
-        return value;
-    }
 
     private static final int MAX_PACKET_BYTES = MAX_TOMS_COMPRESSED_BYTES;
     private static final int MAX_DECOMPRESSED_NBT_BYTES = MAX_TOMS_DECOMPRESSED_BYTES;
@@ -83,21 +81,24 @@ public final class TomsStoragePayloads {
         ItemStack stack,
         long quantity
     ) {
-        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), registryAccess);
-        buf.writeUtf(action, MAX_UTF);
-        buf.writeBoolean(modifier);
-        buf.writeBoolean(!stack.isEmpty());
-        if (!stack.isEmpty()) {
-            ItemStack one = stack.copyWithCount(1);
-            ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, one);
-            buf.writeVarLong(quantity);
+        RegistryFriendlyByteBuf buf = boundedBuffer(registryAccess);
+        try {
+            buf.writeUtf(action, MAX_UTF);
+            buf.writeBoolean(modifier);
+            buf.writeBoolean(!stack.isEmpty());
+            if (!stack.isEmpty()) {
+                ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, stack.copyWithCount(1));
+                buf.writeVarLong(quantity);
+            }
+            return copyByteArray(buf);
+        } finally {
+            buf.release();
         }
-        return requireEncodedSize(toByteArray(buf), "terminal action");
     }
 
     public static TerminalAction readTerminalAction(RegistryAccess registryAccess, byte[] data) {
         requireInputSize(data, "terminal action");
-        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(data), registryAccess);
+        RegistryFriendlyByteBuf buf = DesktopPayloadCodecs.wrap(Unpooled.wrappedBuffer(data), registryAccess);
         try {
             String action = buf.readUtf(MAX_UTF);
             boolean modifier = buf.readBoolean();
@@ -107,6 +108,9 @@ public final class TomsStoragePayloads {
             if (hasStack) {
                 stack = ItemStack.OPTIONAL_STREAM_CODEC.decode(buf);
                 quantity = buf.readVarLong();
+                if (stack.isEmpty() || quantity <= 0L) {
+                    throw new DecoderException("Invalid Tom's Storage terminal action stack");
+                }
             }
             requireFullyRead(buf, "terminal action");
             return new TerminalAction(action, modifier, stack, quantity);
@@ -116,36 +120,17 @@ public final class TomsStoragePayloads {
     }
 
     public static byte[] writeTerminalSnapshot(RegistryAccess registryAccess, List<TerminalEntry> entries) {
-        List<byte[]> encodedEntries = new ArrayList<>();
-        int encodedBytes = 0;
-        int limit = Math.min(entries.size(), MAX_TERMINAL_ENTRIES);
-        for (int i = 0; i < limit; i++) {
-            TerminalEntry entry = entries.get(i);
-            byte[] encoded = tryEncode(registryAccess, buf -> {
-                ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, entry.stack().copyWithCount(1));
+        return TerminalPacket.encode(DesktopPayloadCodecs.wrap(Unpooled.buffer(), registryAccess), entries,
+            MAX_TERMINAL_ENTRIES, MAX_PACKET_BYTES, (buf, entry) -> {
+                ItemStack one = entry.stack().getCount() == 1 ? entry.stack() : entry.stack().copyWithCount(1);
+                ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, one);
                 buf.writeVarLong(entry.quantity());
             });
-            int nextCount = encodedEntries.size() + 1;
-            if (encoded == null || 1 + varIntSize(nextCount) + encodedBytes + encoded.length > MAX_PACKET_BYTES) {
-                break;
-            }
-            encodedEntries.add(encoded);
-            encodedBytes += encoded.length;
-        }
-        RegistryFriendlyByteBuf buf = boundedBuffer(registryAccess);
-        try {
-            buf.writeBoolean(encodedEntries.size() < entries.size());
-            buf.writeVarInt(encodedEntries.size());
-            encodedEntries.forEach(buf::writeBytes);
-            return copyByteArray(buf);
-        } finally {
-            buf.release();
-        }
     }
 
     public static TerminalSnapshot readTerminalSnapshot(RegistryAccess registryAccess, byte[] data) {
         requireInputSize(data, "terminal snapshot");
-        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(data), registryAccess);
+        RegistryFriendlyByteBuf buf = DesktopPayloadCodecs.wrap(Unpooled.wrappedBuffer(data), registryAccess);
         try {
             boolean truncated = buf.readBoolean();
             int count = readBoundedCount(buf, MAX_TERMINAL_ENTRIES, 2, "terminal snapshot");
@@ -153,6 +138,9 @@ public final class TomsStoragePayloads {
             for (int i = 0; i < count; i++) {
                 ItemStack stack = ItemStack.OPTIONAL_STREAM_CODEC.decode(buf);
                 long quantity = buf.readVarLong();
+                if (stack.isEmpty() || quantity <= 0L) {
+                    throw new DecoderException("Invalid Tom's Storage terminal snapshot entry");
+                }
                 entries.add(new TerminalEntry(stack, quantity));
             }
             requireFullyRead(buf, "terminal snapshot");
@@ -201,7 +189,7 @@ public final class TomsStoragePayloads {
 
     public static LinkSnapshot readLinkSnapshot(RegistryAccess registryAccess, byte[] data) {
         requireInputSize(data, "link snapshot");
-        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(data), registryAccess);
+        RegistryFriendlyByteBuf buf = DesktopPayloadCodecs.wrap(Unpooled.wrappedBuffer(data), registryAccess);
         try {
             UUID selected = buf.readBoolean() ? buf.readUUID() : null;
             int count = readBoundedCount(buf, MAX_LINK_CHANNELS, 19, "link snapshot");
@@ -246,7 +234,7 @@ public final class TomsStoragePayloads {
 
     public static List<String> readTagSnapshot(byte[] data) {
         requireInputSize(data, "tag snapshot");
-        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(data), RegistryAccess.EMPTY);
+        RegistryFriendlyByteBuf buf = DesktopPayloadCodecs.wrap(Unpooled.wrappedBuffer(data), RegistryAccess.EMPTY);
         try {
             int count = readBoundedCount(buf, MAX_TAGS, 1, "tag snapshot");
             List<String> tags = new ArrayList<>(count);
@@ -333,7 +321,7 @@ public final class TomsStoragePayloads {
     }
 
     private static RegistryFriendlyByteBuf boundedBuffer(RegistryAccess registryAccess) {
-        return new RegistryFriendlyByteBuf(Unpooled.buffer(256, MAX_PACKET_BYTES), registryAccess);
+        return DesktopPayloadCodecs.wrap(Unpooled.buffer(256, MAX_PACKET_BYTES), registryAccess);
     }
 
     private static byte[] tryEncode(RegistryAccess registryAccess, BufferWriter writer) {
@@ -360,13 +348,6 @@ public final class TomsStoragePayloads {
     private static byte[] copyByteArray(RegistryFriendlyByteBuf buf) {
         byte[] data = new byte[buf.readableBytes()];
         buf.getBytes(buf.readerIndex(), data);
-        return data;
-    }
-
-    private static byte[] toByteArray(RegistryFriendlyByteBuf buf) {
-        byte[] data = new byte[buf.readableBytes()];
-        buf.readBytes(data);
-        buf.release();
         return data;
     }
 
@@ -406,6 +387,9 @@ public final class TomsStoragePayloads {
     }
 
     public record TerminalEntry(ItemStack stack, long quantity) {
+        public String itemId() {
+            return BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+        }
     }
 
     public record TerminalSnapshot(List<TerminalEntry> entries, boolean truncated) {

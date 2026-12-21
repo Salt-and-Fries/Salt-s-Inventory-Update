@@ -23,7 +23,7 @@ import net.minecraft.world.item.ItemStack;
 public final class LibzCharacterTabs implements DesktopBuiltinAttachment {
     private static final List<LibzCharacterTabs> OWNERS = new ArrayList<>();
     private static LibzCharacterTabs invoking;
-    private static boolean initialized;
+    private static volatile boolean initialized;
     private static final ResourceLocation NUTRITION = ResourceLocation.fromNamespaceAndPath("nutritionz", "textures/gui/icons.png");
     private DesktopWindowContext<AbstractContainerMenu, Void> context;
     private Screen page;
@@ -38,6 +38,7 @@ public final class LibzCharacterTabs implements DesktopBuiltinAttachment {
     public static void initializeClient() {
         if (initialized) return;
         initialized = true;
+        DesktopEnvironment.onRegistrationRollback(() -> initialized = false);
         DesktopClientApi.registerBuiltinAttachment(ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", "libz/character_tabs"),
             DesktopWorkspaceWindow.Kind.CHARACTER, LibzCharacterTabs::new);
         DesktopScreenInterceptors.registerNativeNavigation("salts_inventory_compat:inventory_pages", (root, incoming) -> {

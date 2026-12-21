@@ -251,6 +251,8 @@ public final class DesktopMenuBindings {
     }
 
     private static synchronized @Nullable Access access(AbstractContainerMenu menu) {
+        // The vanilla player menu has no MenuType. Custom subclasses may supply one.
+        if (menu.getClass() == net.minecraft.world.inventory.InventoryMenu.class) return null;
         MenuType<?> menuType;
         try {
             menuType = menu.getType();

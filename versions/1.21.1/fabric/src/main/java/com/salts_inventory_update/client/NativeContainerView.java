@@ -3,7 +3,7 @@ package com.salts_inventory_update.client;
 import com.salts_inventory_update.api.client.desktop.DesktopInputContext;
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.client.automatic.AutomaticNativeScope;
-import com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks;
+import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.internal.desktop.PhysicalPlayerInventory;
 import com.salts_inventory_update.network.DesktopPackets;
 import net.minecraft.client.Minecraft;
@@ -158,7 +158,7 @@ public final class NativeContainerView {
         AbstractContainerMenu menu = active.screen.getMenu();
         var target = input();
         if (target == null) return false; // Legacy menus already use the ordinary native wire protocol.
-        if (!DesktopItemSourceLocks.shouldRejectClick(mc.player, menu, slotId, button, input, menu.getCarried()))
+        if (!DesktopItemSources.shouldRejectClick(mc.player, menu, slotId, button, input, menu.getCarried()))
             DesktopContainerClient.clickSlot(0, target.sessionId(), slotId, button, input, menu.getCarried());
         return true;
     }

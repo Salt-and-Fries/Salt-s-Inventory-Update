@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.minecells;
 
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.*;
@@ -22,9 +23,9 @@ public final class MineCellsWindows {
     static final ResourceLocation SYNC=id("salts_inventory_compat","minecells/crafter_state");
     private static final ResourceLocation CRAFT=id("minecells","cell_crafter_craft_request");
     private static final ResourceLocation REQUEST=id("minecells","request_unlocked_cell_crafter_recipes");
-    private static boolean bound;
+    private static volatile boolean bound;
     private MineCellsWindows() { }
-    static ResourceLocation id(String namespace,String path){return new ResourceLocation(namespace,path);}
+    static ResourceLocation id(String namespace,String path){return ResourceIds.of(namespace,path);}
     public static void initializeCommon(){bind();DesktopEnvironment.onServerStarting(server->bind());}
     private static synchronized void bind(){
         var type=NativeMenuSupport.type("minecells:cell_forge");if(type==null||bound)return;
@@ -62,7 +63,8 @@ public final class MineCellsWindows {
             }catch(ReflectiveOperationException failure){throw upstream("Cell Crafter crafting",failure);}
             c.broadcastChanges();
         });
-        bound=true;
+        bound = true;
+        DesktopEnvironment.onRegistrationRollback(() -> bound = false);
     }
     private static void sync(DesktopServerSessionContext<AbstractContainerMenu,?> c){
         if(!valid(c.menu(),c.player()))return;

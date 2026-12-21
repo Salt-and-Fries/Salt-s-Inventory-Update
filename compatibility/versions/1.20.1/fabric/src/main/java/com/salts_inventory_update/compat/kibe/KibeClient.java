@@ -1,13 +1,14 @@
 package com.salts_inventory_update.compat.kibe;
 
+import com.salts_inventory_update.compat.GameRegistries;
+import com.salts_inventory_update.compat.ResourceIds;
+import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.compat.kibe.KibeWindows.Kind;
 import com.salts_inventory_update.compat.nativewindows.NativeMenuSupport;
 import java.util.*;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ReloadableResourceManager;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -18,7 +19,7 @@ import net.minecraft.world.item.ItemStack;
 public final class KibeClient {
     private static final DesktopInsets INSETS=new DesktopInsets(7,26,7,7);
     private static final DesktopChromeMetrics METRICS=new DesktopChromeMetrics(22,7,7,11,11,3,5,5,0);
-    private static final Set<String> INSTALLED=new HashSet<>();
+    private static final RegistrationSet<String> INSTALLED = new RegistrationSet<>();
     private static final Set<State> HELD_COOLERS=Collections.newSetFromMap(new WeakHashMap<>());
     private static boolean listening;
     private KibeClient() { }
@@ -30,7 +31,7 @@ public final class KibeClient {
             if(type==null||!INSTALLED.add(path))continue;
             // Native transport reconstructs the original ExtendedScreenHandlerType
             // from its unchanged position, or hand + tag opening payload.
-            DesktopClientApi.registerNativeMatcher(new ResourceLocation("salts_inventory_compat","kibe/"+path),100,
+            DesktopClientApi.registerNativeMatcher(ResourceIds.of("salts_inventory_compat","kibe/"+path),100,
                 Set.of(type),lookup->true,lookup->new Template(kind,path));
         }
     }
@@ -61,7 +62,7 @@ public final class KibeClient {
         for(int i=1;i<=8;i++){
             DyeColor color=kind==Kind.CHEST?(DyeColor)colors.get(i):DyeColor.byName(tag.getString("rune"+i),DyeColor.WHITE);
             if(color==null)color=DyeColor.WHITE;
-            c.item(new ItemStack(BuiltInRegistries.ITEM.get(new ResourceLocation("kibe",color.getName()+"_rune"))),x+(i-1)*10,y);
+            c.item(new ItemStack(GameRegistries.ITEM.get(ResourceIds.of("kibe",color.getName()+"_rune"))),x+(i-1)*10,y);
         }
     }
     public static final class State {final KibeChrome chrome=new KibeChrome();}

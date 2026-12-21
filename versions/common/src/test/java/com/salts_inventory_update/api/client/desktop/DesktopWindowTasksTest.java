@@ -77,6 +77,39 @@ final class DesktopWindowTasksTest {
         assertSame(expected, failure.get());
     }
 
+    @Test void cancellingOwnedWorkDoesNotDeliverCancellationAsAnError() {
+        var owner = new Owner();
+        var scope = new DesktopWindowTasks(owner);
+        var queue = new ArrayList<Runnable>();
+        var attempts = new AtomicInteger();
+        var task = scope.submit(queue::add, stop -> attempts.incrementAndGet(), v -> fail(), error -> fail(error));
+        task.close();
+        queue.forEach(Runnable::run);
+        assertEquals(0, attempts.get());
+        assertTrue(owner.queued.isEmpty());
+        owner.drain();
+    }
+
+    @Test void aClosedScopeNeverSubscribesToAnUnfinishedStage() {
+        var scope = new DesktopWindowTasks(new Owner());
+        scope.close();
+        var source = new CompletableFuture<Integer>();
+        scope.watch(source, v -> fail(), error -> fail(error));
+        assertEquals(0, source.getNumberOfDependents());
+    }
+
+    @Test void rejectedSubmissionLeavesScopeUsable() {
+        var owner = new Owner();
+        var scope = new DesktopWindowTasks(owner);
+        assertThrows(java.util.concurrent.RejectedExecutionException.class, () ->
+            scope.submit(task -> { throw new java.util.concurrent.RejectedExecutionException(); },
+                stop -> 1, v -> fail(), error -> fail(error)));
+        var value = new AtomicInteger();
+        scope.submit(Runnable::run, stop -> 3, value::set, error -> fail(error));
+        owner.drain();
+        assertEquals(3, value.get());
+    }
+
     private static final class Owner implements DesktopWindowHandle {
         @Override public boolean cancelInput() { return isOpen(); }
         private final UUID id = UUID.randomUUID();

@@ -1,14 +1,15 @@
 package com.salts_inventory_update.compat.create;
 
+import com.salts_inventory_update.compat.GameRegistries;
+import com.salts_inventory_update.compat.ResourceIds;
+import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
 import java.util.*;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
@@ -28,7 +29,8 @@ public final class CreateWindows {
         Map.entry("create:schedule",Kind.SCHEDULE),Map.entry("createbigcannons:autocannon_ammo_container",Kind.AMMO),
         Map.entry("createbigcannons:set_timed_fuze",Kind.TIMED_FUZE),Map.entry("createbigcannons:set_proximity_fuze",Kind.PROXIMITY_FUZE),
         Map.entry("createbigcannons:set_delayed_inertia_fuze",Kind.INERTIA_FUZE),Map.entry("createbigcannons:set_delayed_impact_fuze",Kind.IMPACT_FUZE));
-    private static final Set<String> BOUND=new HashSet<>(),INSTALLED=new HashSet<>();
+    private static final RegistrationSet<String> BOUND = new RegistrationSet<>();
+    private static final RegistrationSet<String> INSTALLED = new RegistrationSet<>();
     private CreateWindows() { }
     public static void initializeCommon(){bind();DesktopEnvironment.onServerStarting(server->bind());}
     public static void initializeClient(){install();DesktopClientApi.onClientStarted(mc->{bind();install();});}
@@ -36,8 +38,8 @@ public final class CreateWindows {
     @SuppressWarnings({"rawtypes","unchecked"})
     private static synchronized void bind(){
         for(var entry:MENUS.entrySet()){
-            var id=new ResourceLocation(entry.getKey());if(BOUND.contains(entry.getKey())||!BuiltInRegistries.MENU.containsKey(id))continue;
-            var type=BuiltInRegistries.MENU.get(id);var kind=entry.getValue();
+            var id=ResourceIds.parse(entry.getKey());if(BOUND.contains(entry.getKey())||!GameRegistries.MENU.containsKey(id))continue;
+            var type=GameRegistries.MENU.get(id);var kind=entry.getValue();
             DesktopEnvironment.registerIntegration(id.getNamespace(),()->{
                 DesktopMenuBindings.register(type,new DesktopMenuBindings.SlotAccess(){
                     @Override public int size(AbstractContainerMenu menu){return menu.slots.size();}
@@ -59,10 +61,10 @@ public final class CreateWindows {
     }
     private static synchronized void install(){
         for(var entry:MENUS.entrySet()){
-            var id=new ResourceLocation(entry.getKey());if(INSTALLED.contains(entry.getKey())||!BuiltInRegistries.MENU.containsKey(id))continue;
-            var type=BuiltInRegistries.MENU.get(id);
+            var id=ResourceIds.parse(entry.getKey());if(INSTALLED.contains(entry.getKey())||!GameRegistries.MENU.containsKey(id))continue;
+            var type=GameRegistries.MENU.get(id);
             DesktopEnvironment.registerIntegration(id.getNamespace(),()->DesktopClientApi.registerNativeMatcher(
-                new ResourceLocation("salts_inventory_compat","create-overhaul/"+id.getNamespace()+"/"+id.getPath()),100,
+                ResourceIds.of("salts_inventory_compat","create-overhaul/"+id.getNamespace()+"/"+id.getPath()),100,
                 Set.of(type),lookup->true,lookup->new Template(entry.getValue())));
             INSTALLED.add(entry.getKey());
         }
@@ -83,7 +85,7 @@ public final class CreateWindows {
             if(kind==Kind.CATEGORIES&&c.state() instanceof State state&&state.editing){
                 // Same native item, scale and anchor as Create's renderForeground,
                 // without capturing its full-screen modal gradient around it.
-                var stack=BuiltInRegistries.ITEM.get(new ResourceLocation("create","stock_ticker")).getDefaultInstance();
+                var stack=GameRegistries.ITEM.get(ResourceIds.of("create","stock_ticker")).getDefaultInstance();
                 c.withTransform(c.windowX()+204,c.windowY()+97,3f,()->c.item(stack,0,0));
             }
         }
@@ -114,9 +116,9 @@ public final class CreateWindows {
             var body=c.state().layout.regions().stream().filter(r->r.id().equals("native-panel")).findFirst().orElseThrow();
             int x=c.contentX()+body.x(),y=c.contentY()+body.y();
             if(kind==Kind.TOOLBOX||kind==Kind.MOUNTED_TOOLBOX)
-                c.texture(new ResourceLocation("create","textures/gui/toolbox.png"),x,y+133,0,147,188,24,188,24,256,256);
+                c.texture(ResourceIds.of("create","textures/gui/toolbox.png"),x,y+133,0,147,188,24,188,24,256,256);
             if(kind==Kind.SCHEDULE&&c.state().editing)
-                c.texture(new ResourceLocation("create","textures/gui/schedule_2.png"),x,y+68,0,82,256,7,256,7,256,256);
+                c.texture(ResourceIds.of("create","textures/gui/schedule_2.png"),x,y+68,0,82,256,7,256,7,256,256);
         }
         @Override public Component title(DesktopWindowContext<AbstractContainerMenu,State> c){
             Component original=c.originalTitle();var screen=CreateNativeAccess.screen(c.model());
