@@ -78,7 +78,8 @@ gradle.projectsEvaluated {
                 path.contains(File.separator + '.gradle' + File.separator) ||
                     (isolatedCache != null && path.startsWith(isolatedCache + File.separator))
             }
-            classpath = run.classpath.filter { f ->
+            def runtime = run.hasProperty('classpathProvider') ? run.classpathProvider : run.classpath
+            classpath = runtime.filter { f ->
                 def path = f.canonicalPath
                 // Retain mapped Minecraft/loader caches; omit all project source outputs and API dev jars.
                 !path.startsWith(projectPrefix) || mappedCache(path)
@@ -95,6 +96,9 @@ gradle.projectsEvaluated {
             }
             jvmArgs = (run.jvmArgs + run.jvmArgumentProviders.collectMany { it.asArguments().toList() })
                 .findAll { !it.startsWith('-Dfabric.classPathGroups=') }
+            // Loom writes this development classpath only in the original task's action.
+            def loomClasspath = core.layout.buildDirectory.file('loom-cache/argFiles/' + run.name).get().asFile.canonicalFile
+            jvmArgs = jvmArgs.findAll { arg -> !arg.startsWith('@') || new File(arg.substring(1)).canonicalFile != loomClasspath }
             systemProperties(run.systemProperties.findAll { k,v -> k != 'fabric.classPathGroups' })
             systemProperty('fabric.classPathGroups', qa.output.files.collect { it.absolutePath }.join(File.pathSeparator))
             def mods = new File(folder, 'mods')

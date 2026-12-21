@@ -143,7 +143,12 @@ try {
             ('-PcontrolifyQaRunId=' + $RunId),
             '--no-parallel','--max-workers=2','--console=plain')
         if (!$IsLinux) { $arguments += '-PcontrolifyQaJvmVendor=Microsoft' }
-        if ($case.browser) { $arguments += '-PcontrolifyQaFixtures=' + $case.browser }
+        if ($case.browser) {
+            # A fresh runner has no optional-mod manifest. The preparer reuses only hash-matched files.
+            & python controlify/functional-tests/prepare-mod-fixtures.py --loader $case.loader --browser $case.browser
+            if ($LASTEXITCODE -ne 0) { throw ('Could not prepare pinned browser fixtures for ' + $case.key) }
+            $arguments += '-PcontrolifyQaFixtures=' + $case.browser
+        }
         $savedErrorPreference = $ErrorActionPreference
         try {
             $ErrorActionPreference = 'Continue'

@@ -2139,6 +2139,14 @@ public final class DesktopContainerSessions {
         List<DesktopPackets.RecipeHoverGhost> ghosts=List.of();final List<HoverPlacement> placements=new ArrayList<>();
         RecipeHover(int sessionId,long epoch,AbstractContainerMenu menu,long tick){this.sessionId=sessionId;this.epoch=epoch;this.menu=menu;this.touchedTick=tick;}
     }
+    /** Isolate preview grid notifications from the player's real crafting menu. */
+    private static final class RecipePreviewMenu extends AbstractContainerMenu {
+        RecipePreviewMenu() { super(null, -1); }
+
+        @Override public boolean stillValid(Player player) { return true; }
+        @Override public ItemStack quickMoveStack(Player player, int index) { return ItemStack.EMPTY; }
+    }
+
     private static void contextualCraft(ServerPlayer player,DesktopPackets.DesktopCraftToWindowPayload payload) {
         PlayerSessions sessions=existingSessions(player);if(sessions==null||player.isSpectator()||!player.inventoryMenu.getCarried().isEmpty())return;
         AbstractContainerMenu sourceMenu=contextualMenu(player,sessions,payload.sourceSessionId()),targetMenu=contextualMenu(player,sessions,payload.targetSessionId());
@@ -2164,7 +2172,8 @@ public final class DesktopContainerSessions {
                 requirements.add(new Requirement(slot, variants));
             }
             Simulation simulation=RecipeTransfer.simulate(player,grid,requirements,sources,false,1);if(simulation==null)break;
-            net.minecraft.world.inventory.TransientCraftingContainer simulated=new net.minecraft.world.inventory.TransientCraftingContainer(new AbstractContainerMenu(null,-1){@Override public boolean stillValid(Player ignored){return true;}@Override public ItemStack quickMoveStack(Player ignored,int slot){return ItemStack.EMPTY;}},ContextualRecipes.width(sourceMenu),ContextualRecipes.height(sourceMenu));
+            var simulated = new net.minecraft.world.inventory.TransientCraftingContainer(
+                new RecipePreviewMenu(), ContextualRecipes.width(sourceMenu), ContextualRecipes.height(sourceMenu));
             for(int i=0;i<grid.size();i++)simulated.setItem(i,simulation.targetStacks().getOrDefault(grid.get(i),ItemStack.EMPTY));
             if(!recipe.matches(simulated,player.level()))break;
             ItemStack preview=recipe.assemble(simulated,player.level().registryAccess());if(preview.isEmpty())break;

@@ -189,11 +189,10 @@ public final class ChestCloseQaMod { public ChestCloseQaMod() {} }
             }
             jvmArgs = (run.jvmArgs + run.jvmArgumentProviders.collectMany { it.asArguments().toList() })
                 .findAll { !it.startsWith('-Dfabric.classPathGroups=') && !it.startsWith('-Dfml.modFolders=') }
-            if (loader == 'fabric' && dedicatedServer) {
-                // Loom writes this @argfile in runServer's own task action, which
-                // this cloned launch does not execute. Keep the resolved runtime
-                // classpath and system properties, as the isolated server QA does.
-                jvmArgs = jvmArgs.findAll { !it.startsWith('@') }
+            if (loader == 'fabric') {
+                // Loom writes this development classpath only in the original task's action.
+                def loomClasspath = target.layout.buildDirectory.file('loom-cache/argFiles/' + run.name).get().asFile.canonicalFile
+                jvmArgs = jvmArgs.findAll { arg -> !arg.startsWith('@') || new File(arg.substring(1)).canonicalFile != loomClasspath }
             }
             systemProperties(run.systemProperties.findAll { name, value -> !(name in ['fabric.classPathGroups', 'fml.modFolders']) })
             systemProperty('max.bg.threads', '2')

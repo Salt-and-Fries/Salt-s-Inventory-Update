@@ -156,6 +156,8 @@ displayName="Salt Controller QA"
             timeout.set(java.time.Duration.ofMinutes(8))
             dependsOn(target.tasks.named(qa.classesTaskName), productionJar(target), productionJar(core))
             if (withExtension) dependsOn(productionJar(extension))
+            // The legacy Fabric verifier reproduces the loader's remapping from the exact compiler classpath.
+            if (pin.loader == 'fabric' && !featurePass26) dependsOn(target.tasks.named('writeControlifyClasspath'))
             if (pin.loader != 'fabric') dependsOn(qaJar)
             if (pin.loader == 'forge') dependsOn(target.extensions.getByName('obfuscation').srgToNamedMappings)
             dependsOn(run.taskDependencies.getDependencies(run).findAll { it.name != 'runClient' })
@@ -222,6 +224,12 @@ displayName="Salt Controller QA"
                 args = run.args + run.argumentProviders.collectMany { it.asArguments().toList() }
                 jvmArgs = (run.jvmArgs + run.jvmArgumentProviders.collectMany { it.asArguments().toList() })
                         .findAll { !it.startsWith('-Dfabric.classPathGroups=') && !it.startsWith('-Dfml.modFolders=') }
+                if (pin.loader == 'fabric') {
+                    // Only runClient's own action writes Loom's development classpath file.
+                    // This launch supplies the filtered runtime and QA outputs directly.
+                    def loomClasspath = target.layout.buildDirectory.file("loom-cache/argFiles/${run.name}").get().asFile.canonicalFile
+                    jvmArgs = jvmArgs.findAll { arg -> !arg.startsWith('@') || new File(arg.substring(1)).canonicalFile != loomClasspath }
+                }
                 systemProperties(run.systemProperties.findAll { name, value -> !(name in ['fabric.classPathGroups', 'fml.modFolders']) })
                 if (featurePass26) systemProperty('max.bg.threads', '2')
                 if (pin.loader == 'fabric') systemProperty('fabric.classPathGroups', qa.output.files.collect { it.absolutePath }.join(File.pathSeparator))

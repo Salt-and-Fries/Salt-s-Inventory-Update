@@ -18,7 +18,7 @@ public final class HeadlessItemDefaults {
                 .filter(m -> m.getName().equals("set") && m.getParameterCount() == 2).findFirst().orElseThrow();
             set.invoke(builder, key, 64);
             Object components = builder.getClass().getMethod("build").invoke(builder);
-            for (var item : List.of(Items.DIRT, Items.SAND)) {
+            for (var item : List.of(Items.DIRT, Items.SAND, Items.OAK_LOG, Items.COAL)) {
                 Object holder = item.builtInRegistryHolder();
                 try {
                     holder.getClass().getMethod("bindComponents", mapType).invoke(holder, components);

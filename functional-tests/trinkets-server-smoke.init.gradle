@@ -23,6 +23,9 @@ max-players=1
             classpath = nativeRun.hasProperty('classpathProvider') ? nativeRun.classpathProvider : nativeRun.classpath
             args = nativeRun.args + nativeRun.argumentProviders.collectMany { it.asArguments().toList() } + ['nogui']
             jvmArgs = nativeRun.jvmArgs + nativeRun.jvmArgumentProviders.collectMany { it.asArguments().toList() }
+            // Loom writes this development classpath only in the original task's action.
+            def loomClasspath = target.layout.buildDirectory.file('loom-cache/argFiles/' + nativeRun.name).get().asFile.canonicalFile
+            jvmArgs = jvmArgs.findAll { arg -> !arg.startsWith('@') || new File(arg.substring(1)).canonicalFile != loomClasspath }
             systemProperties(nativeRun.systemProperties)
         }
     }

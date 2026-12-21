@@ -427,19 +427,20 @@ subprojects {
     }
 
     if (minecraftVersion == "1.21.1" && name == "fabric") {
-        // A transitive pin on the generated remapped coordinate cannot make Loom
-        // produce it on a clean checkout. Request the module bundled by Fabric API
-        // directly as well, so every launcher has the same 1.21.1 resource-loader ABI.
-        val resourceLoader = "1.3.1+5b5275af19"
-        afterEvaluate {
-            dependencies.add("modImplementation", "net.fabricmc.fabric-api:fabric-resource-loader-v0:$resourceLoader")
-        }
-        configurations.configureEach {
-            resolutionStrategy.eachDependency {
-                if ((requested.group == "net.fabricmc.fabric-api" && requested.name == "fabric-resource-loader-v0")
-                    || (requested.group == "remapped.net.fabricmc.fabric-api" && requested.name.startsWith("fabric-resource-loader-v0-")))
-                    useVersion(resourceLoader)
+        // Loom resolves copies of the mod configurations before publishing local
+        // remapped artifacts. Select Fabric API's loader at the source. Optional
+        // integrations can otherwise pull an incompatible version into another scope.
+        val apiGroup = "net.fabricmc.fabric-api"
+        val resourceLoader = "fabric-resource-loader-v0"
+        configurations.matching { name.startsWith("mod") }.configureEach {
+            dependencies.withType<org.gradle.api.artifacts.ExternalModuleDependency>().configureEach {
+                if (group != apiGroup || name != resourceLoader) {
+                    exclude(mapOf("group" to apiGroup, "module" to resourceLoader))
+                }
             }
+        }
+        afterEvaluate {
+            dependencies.add("modImplementation", "$apiGroup:$resourceLoader:1.3.1+5b5275af19!!")
         }
     }
     if (compatibilityModule && minecraftVersion == "1.21.1" && name == "fabric") {
