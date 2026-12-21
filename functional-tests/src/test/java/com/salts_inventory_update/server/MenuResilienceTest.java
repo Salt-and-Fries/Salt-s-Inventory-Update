@@ -73,7 +73,11 @@ final class MenuResilienceTest {
         // 1.20.1 sends network authorization before installing a synchronizer.
         // Start its teardown scenarios with the session and lease already acquired.
         ExternalMenu opened(int id) throws Exception {
-            var menu = new ExternalMenu(type, id);
+            return opened(new ExternalMenu(type, id));
+        }
+
+        ExternalMenu opened(ExternalMenu menu) throws Exception {
+            int id = menu.containerId;
             var session = HeadlessFixtures.serverSession(id, menu);
             var lock = session.getClass().getDeclaredField("sourceLock");
             lock.setAccessible(true);
@@ -133,5 +137,53 @@ final class MenuResilienceTest {
         assertTrue(ItemStack.matches(cursor, sessions.player.inventoryMenu.getCarried()));
         assertEquals(0, refusing.removals);
         assertEquals(1, other.removals);
+    }
+
+    @Test void discardingAnUnopenedMenuAlsoRejectsARetainedCursorMirror() throws Exception {
+        var sessions = new Sessions();
+        var menu = new ExternalMenu(sessions.type, 1);
+        var cursor = new ItemStack(Items.SAND, 11);
+        sessions.player.inventoryMenu.setCarried(cursor.copy());
+        menu.setCarried(cursor.copy());
+        menu.ignoreCursorClear = true;
+
+        assertThrows(IllegalStateException.class, () -> SessionCleanup.discardUnopened(sessions.player, menu, false));
+        assertEquals(0, menu.removals);
+        assertTrue(ItemStack.matches(cursor, sessions.player.inventoryMenu.getCarried()));
+        sessions.verifyClosed();
+    }
+
+    @Test void removalCannotRegisterAnotherSessionDuringBulkTeardown() throws Exception {
+        var sessions = new Sessions();
+        var cursor = new ItemStack(Items.DIRT, 5);
+        sessions.player.inventoryMenu.setCarried(cursor.copy());
+        var incoming = new ExternalMenu(sessions.type, 3) {
+            @Override public void removed(Player player) {
+                assertFalse(sessions.registered.containsKey(3));
+                assertFalse(DesktopItemSources.isInventorySlotLocked(player, 3));
+                super.removed(player);
+            }
+        };
+        incoming.setCarried(cursor.copy());
+        var session = HeadlessFixtures.serverSession(3, incoming);
+        var initialize = sessions.owner.getClass().getDeclaredMethod("initialize", ServerPlayer.class, session.getClass());
+        initialize.setAccessible(true);
+        var original = sessions.opened(new ExternalMenu(sessions.type, 1) {
+            @Override public void removed(Player player) {
+                super.removed(player);
+                assertTrue(DesktopItemSources.isInventorySlotLocked(player, 1));
+                assertDoesNotThrow(() -> initialize.invoke(sessions.owner, player, session));
+                assertEquals(1, incoming.removals);
+            }
+        });
+        var sibling = sessions.opened(2);
+
+        sessions.closeAll();
+        sessions.verifyClosed();
+        sessions.closeAll();
+        assertEquals(1, original.removals);
+        assertEquals(1, sibling.removals);
+        assertEquals(1, incoming.removals);
+        assertTrue(ItemStack.matches(cursor, sessions.player.inventoryMenu.getCarried()));
     }
 }

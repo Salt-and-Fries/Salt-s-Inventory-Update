@@ -527,6 +527,7 @@ public final class DesktopContainerSessions {
         }
 
         PlayerSessions sessions = PLAYERS.get(player);
+        if (sessions != null && sessions.closingAll) return OptionalInt.empty();
         if (sessions == null || !sessions.isActive() || !sessions.hasCapability(DesktopProtocol.CAP_CUSTOM_WINDOWS)) {
             return null;
         }
@@ -615,9 +616,7 @@ public final class DesktopContainerSessions {
             sourceKey = DesktopMenuBindings.sourceKey(player, menu, openingData);
         }
         if (toggleExisting && sessions.closeBySourceKey(player, sourceKey, true)) {
-            menu.setCarried(ItemStack.EMPTY);
-            com.salts_inventory_update.internal.desktop.AutomaticContainerSources.release(menu);
-            menu.removed(player);
+            SessionCleanup.discardUnopened(player, menu, false);
             DesktopDebug.log("server toggle close player={} source={} title={}", player.getName().getString(), sourceKey, provider.getDisplayName().getString());
             return OptionalInt.empty();
         }
@@ -676,7 +675,7 @@ public final class DesktopContainerSessions {
         requireCompanionThread(player);
         java.util.Objects.requireNonNull(spec, "spec");
         if (PLAYERS.get(player) != sessions || sessions.sessions.get(owner.sessionId) != owner
-            || sessions.sessionWorld != player.level() || owner.companion != null || !owner.initialSnapshotSent || !sessions.isActive() || !owner.stillValid(player)
+            || sessions.closingAll || sessions.sessionWorld != player.level() || owner.companion != null || !owner.initialSnapshotSent || !sessions.isActive() || !owner.stillValid(player)
             || !companionAuthorized(player, spec)) return java.util.Optional.empty();
         Companion entry = sessions.companions.get(spec.identity());
         if (entry != null && (!validCompanion(player, sessions, entry.session) || !entry.session.stillValid(player))) {
@@ -716,14 +715,14 @@ public final class DesktopContainerSessions {
             }
         } catch (RuntimeException | Error failure) {
             try {
-                discardUnopened(player, menu, false);
+                SessionCleanup.discardUnopened(player, menu, false);
             } catch (RuntimeException | Error cleanup) {
                 if (failure != cleanup) failure.addSuppressed(cleanup);
             }
             throw failure;
         }
         if (session == null) {
-            discardUnopened(player, menu, false);
+            SessionCleanup.discardUnopened(player, menu, false);
             return java.util.Optional.empty();
         }
         entry = new Companion(spec.identity(), session, player.level());
@@ -733,15 +732,6 @@ public final class DesktopContainerSessions {
         sessions.initialize(player, session);
         if (sessions.sessions.get(session.sessionId) != session) return java.util.Optional.empty();
         return java.util.Optional.of(ownership);
-    }
-
-    private static void discardUnopened(ServerPlayer player, AbstractContainerMenu menu, boolean nativeLoaderEvents) {
-        com.salts_inventory_update.internal.desktop.AutomaticContainerSources.release(menu);
-        menu.setCarried(ItemStack.EMPTY);
-        if (nativeLoaderEvents) {
-            com.salts_inventory_update.internal.desktop.AutomaticContainerSupport.notifyNativeClosed(player, menu);
-        }
-        menu.removed(player);
     }
 
     private static void requireCompanionThread(ServerPlayer player) {
@@ -965,6 +955,7 @@ public final class DesktopContainerSessions {
 
     public static void openHorseSession(ServerPlayer player, AbstractHorse horse, Container container) {
         PlayerSessions sessions = PLAYERS.get(player);
+        if (sessions != null && sessions.closingAll) return;
         if (sessions == null || !sessions.isActive() || !sessions.hasCapability(DesktopProtocol.CAP_CUSTOM_WINDOWS)) {
             return;
         }
@@ -1049,6 +1040,7 @@ public final class DesktopContainerSessions {
 
     public static void openNautilusSession(ServerPlayer player, AbstractNautilus nautilus, Container container) {
         PlayerSessions sessions = PLAYERS.get(player);
+        if (sessions != null && sessions.closingAll) return;
         if (sessions == null || !sessions.isActive() || !sessions.hasCapability(DesktopProtocol.CAP_CUSTOM_WINDOWS)) {
             return;
         }
@@ -4805,6 +4797,7 @@ public final class DesktopContainerSessions {
     }
 
     private static final class PlayerSessions {
+        private boolean closingAll;
         private final PlayerMenuClickSnapshots playerClickSnapshots = new PlayerMenuClickSnapshots();
         private int publishedPlayerRevision = -1;
         private boolean automaticNativeReady;
@@ -4934,7 +4927,7 @@ public final class DesktopContainerSessions {
         private boolean replace(ServerPlayer player, Session oldSession, Session replacement) {
             if (this.sessions.get(oldSession.sessionId) != oldSession
                 || !oldSession.sourceKey.equals(replacement.sourceKey)) {
-                discardUnopened(player, replacement.menu, replacement.nativeLoaderEvents);
+                SessionCleanup.discardUnopened(player, replacement.menu, replacement.nativeLoaderEvents);
                 return false;
             }
             this.initialize(player, replacement);
@@ -4951,6 +4944,10 @@ public final class DesktopContainerSessions {
         }
 
         private void initialize(ServerPlayer player, Session session) {
+            if (this.closingAll) {
+                SessionCleanup.discardUnopened(player, session.menu, session.nativeLoaderEvents);
+                return;
+            }
             boolean registered = false;
             try {
                 if (this.sessionWorld != null && this.sessionWorld != player.level()) this.closeAll(player, true);
@@ -4969,7 +4966,7 @@ public final class DesktopContainerSessions {
                 try {
                     if (!registered) {
                         try {
-                            discardUnopened(player, session.menu, session.nativeLoaderEvents);
+                            SessionCleanup.discardUnopened(player, session.menu, session.nativeLoaderEvents);
                         } finally {
                             session.releaseSourceLock();
                         }
@@ -5095,12 +5092,17 @@ public final class DesktopContainerSessions {
         }
 
         private void closeAll(ServerPlayer player, boolean notifyClient) {
+            // Removal callbacks can call back into the opener or request a nested teardown.
+            if (this.closingAll) return;
+            this.closingAll = true;
             try (SessionCleanup cleanup = new SessionCleanup()) {
                 cleanup.attempt(() -> endRecipeHover(player, this));
                 for (int sessionId : List.copyOf(this.sessions.keySet())) {
                     cleanup.attempt(() -> this.close(player, sessionId, notifyClient));
                 }
                 this.sourceIdentities.clear();
+            } finally {
+                this.closingAll = false;
             }
         }
 

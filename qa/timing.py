@@ -19,11 +19,14 @@ _SECONDS = {
     "curios": 91, "server-core": 51, "server-extension-empty": 55, "server-ae2": 64,
     "server-toms": 49, "server-sophisticated": 57, "server-trinkets": 65,
     "server-curios": 54, "startup": 671,
+    # Hosted source launch, including Gradle setup inside the launcher.
+    "desktop-lifecycle": 387,
 }
 _CONTROLLER_SECONDS = {
     "feature-parity": 115, "all": 385, "playtest-adapters": 118, "public-api": 118,
     "wheel-polish": 132, "playtest-fixes": 154, "status-tray": 105, "crafting-qol": 149,
     "wheel-stability": 113, "mod-compat-jei": 126, "mod-compat-rei": 126,
+    "handoff": 86,  # Hosted 26.3 Fabric, excluding assembly.
 }
 
 # A narrower launch has no entry in the full campaign. Budget its parent
@@ -50,6 +53,8 @@ def _scopes(version, phase):
             return ("playtest-adapters",)
         extra = ("playtest-fixes", "status-tray", "crafting-qol", "wheel-stability")
         return ("public-api", "wheel-polish") + (extra if version == "26.3" else ())
+    if phase == "handoff" and version == "26.3":
+        return ("handoff",)
     if phase == "mods" and version == "26.3":
         return ("mod-compat-jei", "mod-compat-rei")
     return ()
@@ -162,7 +167,7 @@ def main():
         keys = [row["key"] for row in rows]
         if phase == "controller":
             keys = [f"{t['minecraft']}:{t['loader']}:controller-{p}" for t in targets
-                    for p in ("standalone", "baseline", "focused", "mods") if _scopes(t["minecraft"], p)]
+                    for p in ("standalone", "baseline", "focused", "mods", "handoff") if _scopes(t["minecraft"], p)]
         values = [times.get(k, fallback_seconds(k)) for k in keys]
         measured = sum(k in times for k in keys)
         minutes = sum(x for x in values if x is not None) / 60

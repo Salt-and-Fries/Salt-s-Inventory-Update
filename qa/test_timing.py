@@ -59,11 +59,13 @@ class TimingTests(unittest.TestCase):
         self.manifest("controlify-release-local/b-all", profiles=[
             profile(20, "jei"), profile(40, "rei"), profile(31, phase="standalone", scope="all"),
             profile(32, phase="baseline", scope="all"),
+            profile(27, phase="handoff", scope="handoff"),
         ])
         self.assertEqual(read_timings(self.root), {
             "26.3:neoforge:controller-mods": 55,
             "26.3:neoforge:controller-standalone": 31,
             "26.3:neoforge:controller-baseline": 32,
+            "26.3:neoforge:controller-handoff": 27,
         })
 
     def test_bad_intervals_are_never_free_passes(self):
@@ -79,6 +81,9 @@ class TimingTests(unittest.TestCase):
         self.assertGreater(fallback_seconds("26.3:fabric:controller-focused"),
                            fallback_seconds("26.2:fabric:controller-focused"))
         self.assertIsNone(fallback_seconds("26.2:fabric:controller-mods"))
+        self.assertIsNone(fallback_seconds("26.2:fabric:controller-handoff"))
+        self.assertGreater(fallback_seconds("26.3:fabric:controller-handoff"), 0)
+        self.assertGreater(fallback_seconds("26.3:fabric:desktop-lifecycle"), 0)
         self.assertIsNone(fallback_seconds("26.3:neoforge:unrecognized"))
 
     def test_narrow_cases_budget_their_documented_parents(self):

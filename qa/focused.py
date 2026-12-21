@@ -68,6 +68,16 @@ def subjects(row, *, check_build=True):
     return result
 
 
+def missing_interactions(row, report):
+    if row["name"] == "sophisticated":
+        required = {"backpack-return-source-locked", "backpack-return-client-stock", "backpack-return-authoritative-stock"}
+    elif row["key"] == "1.20.1:fabric:toms":
+        required = {"terminal-search-reload-verified", "terminal-search-stock-preserved", "terminal-search-translated-rows"}
+    else:
+        return set()
+    return required - {r["name"] for r in report["results"] if r["status"] == "PASS"}
+
+
 def verify_previous(row, prior, artifacts):
     """Only the ordinary launcher has an independently verifiable inner report and runtime copies."""
     if not __debug__:
@@ -83,7 +93,10 @@ def verify_previous(row, prior, artifacts):
         return False
     if attempt.get("qa_inputs") != provenance.sources(ROOT, row):
         return False
-    return provenance.verify_attempt(ROOT, attempt, prior)
+    if not provenance.verify_attempt(ROOT, attempt, prior):
+        return False
+    report = ROOT / attempt["runtime_evidence"]["report"]["file"]
+    return not missing_interactions(row, json.loads(report.read_text(encoding="utf-8")))
 
 
 def evidence(folder, row, artifacts):
@@ -135,6 +148,9 @@ def check_feature(row, run_id):
             if [item["menu"] for item in csv.DictReader(stream)] != ["ae2:drive"]:
                 raise RuntimeError("AE2 Drive was not the sole captured menu")
         return
+    missing = missing_interactions(row, report)
+    if missing:
+        raise RuntimeError(f"Missing interaction evidence for {row['key']}: {sorted(missing)}")
     if "check" not in row:
         return
     if not any(r["name"] == row["check"] and r["status"] == "PASS" for r in report["results"]):

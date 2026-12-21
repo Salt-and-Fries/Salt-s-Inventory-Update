@@ -4,7 +4,11 @@ profile=$(jq -er '.inputs.profile | select(type == "string" and length > 0)' "$G
 mkdir -p build/ci-reports
 if [[ $profile =~ ^(qa|tools|functional-tests/[a-z0-9-]+|controlify/versions/26\.3/common/art-source/wheel)/test_[a-zA-Z0-9_]+\.py$ ]]; then
   git ls-files --error-unmatch -- "$profile" >/dev/null
-  if [[ $profile == controlify/* ]]; then python -m pip install --only-binary=:all: Pillow==11.3.0; fi
+  case "$profile" in
+    controlify/*) python -m pip install --only-binary=:all: Pillow==11.3.0 ;;
+    functional-tests/release-specialized/*|functional-tests/release-multiplayer/*)
+      python -m pip install --only-binary=:all: nbtlib==2.0.4 Pillow==11.3.0 ;;
+  esac
   python -B -m unittest discover -v -s "$(dirname "$profile")" -p "$(basename "$profile")" 2>&1 | tee build/ci-reports/unit.txt
   grep -Eq '^Ran [1-9][0-9]* tests? in ' build/ci-reports/unit.txt
 elif [[ $profile =~ ^(common|controlify:model|((compatibility|controlify):)?[0-9.]+:(fabric|forge|neoforge)):([A-Za-z0-9_.$]+)$ ]]; then

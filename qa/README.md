@@ -25,9 +25,22 @@ gh run watch RUN_ID --exit-status
 | `startup` | Launch the functional startup harness for one Minecraft and loader pair. A successful compiler exit alone cannot pass the job. |
 | `gameplay` | One exact source profile in Minecraft using Xvfb and software rendering |
 | `packaged` | One exact case using production assemblies, including controller and server cases |
-| `regression` | Common and controller models plus targeted legacy and modern inventory regressions |
+| `regression` | Portable release fixtures, common and controller models, and legacy and modern inventory regressions including seeded transfers, previews, locks and callback failures |
 | `benchmarks` | Headless allocation and algorithm probes |
 | `build` | All Gradle build and check tasks and release archive verification |
+
+For a state or lifecycle change, choose a profile below in the same workflow. Each row runs independently on a GitHub-hosted Linux runner. The multiplayer profiles are workflow inputs handled directly by the packaged script. The other profiles are also entries in the planner.
+
+| Suite | Profile | Evidence required |
+| --- | --- | --- |
+| gameplay | `26.3:fabric:desktop-lifecycle` | Repeated chest transfers under 150 ms outbound delay, language reloads, scale changes, interrupted drag, dimension round trip, death and respawn |
+| gameplay | `26.3:fabric:desktop-load` | Six filled barrels, repeated GUI exchanges and sorts for at least 210 seconds, stock checks and idle cleanup |
+| packaged | `26.3:fabric:controller-handoff` | Two simulated Controlify devices, disconnect during a pending action and fresh input after switching |
+| packaged | `multiplayer` | Two real clients and a dedicated 26.3 Fabric server, competing clicks, delayed input, reconnect, death, travel and shared recipe access |
+| packaged | `multiplayer-client-only` | Modded client and server without SIU retain native menu behavior |
+| packaged | `multiplayer-server-only` | Modded server and client without SIU retain native menu behavior |
+
+The two desktop cases require source mode. Their end markers and scope are checked in addition to the process exit code. For the load profile, read the `desktop-load-cost` and `desktop-load-idle` entries in the gameplay report. Times and heap samples are diagnostics. A different runner can produce different values.
 
 Supply the profile for unit, startup, gameplay and packaged jobs. Native window switching and the player inventory heartbeat have separate cases named `native-view` and `native-player`. A fresh packaged job stages selected assemblies into an empty distribution and compares them with the loaded artifacts where supported. Select cases from the catalog. Unsupported combinations fail. There is no automatic full campaign. Each shared-ci runner has a 40-minute job limit and a 33-minute project step. Gameplay jobs time out at 30 minutes so a stalled launch can still produce diagnostics. Use the job summary to verify the exact checkout. Download the evidence artifact within five days for redacted diagnostics and reports. A PR may test a merge revision.
 

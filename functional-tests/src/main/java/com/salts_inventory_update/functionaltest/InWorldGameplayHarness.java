@@ -3744,6 +3744,9 @@ public final class InWorldGameplayHarness {
     private static void addTerminalInteractions(String prefix){
         add(prefix+"-network-snapshot",()->{},()->!((List<?>)field(field(windowSession(activeSession.sessionId()),"apiState"),"entries")).isEmpty(),
             ()->{check(prefix+"-two-item-types",((List<?>)field(field(windowSession(activeSession.sessionId()),"apiState"),"entries")).size()==2);capture(TOMS_PICKUP_ONLY?prefix+"-connected":"toms-connected-terminal");},5);
+        if (!TOMS_PICKUP_ONLY && VersionInfo.MINECRAFT_VERSION.equals("1.20.1")
+            && "fabric".equalsIgnoreCase(System.getenv("SIU_FUNCTIONAL_TEST_LOADER")))
+            new TerminalSearchReload().schedule();
         add(prefix+"-withdraw-click",()->{
             Object w=windowSession(activeSession.sessionId());Object c=call(screen(),"apiContext",w,null,0,0);
             clickAt(((Number)call(c,"contentX")).doubleValue()+8,((Number)call(c,"contentY")).doubleValue()+27);
@@ -3769,6 +3772,84 @@ public final class InWorldGameplayHarness {
             capture(TOMS_PICKUP_ONLY?prefix+"-deposit":"toms-terminal-deposit");
         },8);
     }
+    /** Keep the query untouched through both reloads. Inspect the rows the renderer
+     * used rather than asking the view to recompute them during the assertion. */
+    private static final class TerminalSearchReload {
+        private String originalLanguage, originalQuery, translatedQuery;
+
+        void schedule() {
+            add("terminal-search-original", () -> {
+                originalLanguage = mc.getLanguageManager().getSelected();
+                originalQuery = dirtName();
+                search(originalQuery);
+            }, () -> true, () -> verifyRows("original", originalQuery, 1), 10);
+            reload(false);
+            add("terminal-search-translated", () -> {
+                translatedQuery = dirtName();
+                check("terminal-dirt-label-translated", !translatedQuery.equals(originalQuery));
+                search(translatedQuery);
+            }, () -> true, () -> {
+                verifyRows("translated", translatedQuery, 1);
+                capture("terminal-search-translated");
+            }, 10);
+            reload(true);
+            add("terminal-search-clear", () -> search(""), () -> true,
+                () -> verifyRows("cleared", "", 2), 10);
+            add("terminal-search-reload-verified", () -> server(() -> {
+                Container storage = (Container)serverLevel().getBlockEntity(networkStoragePos);
+                boolean intact = storage.getItem(0).is(Items.DIRT) && storage.getItem(0).getCount() == 32
+                    && storage.getItem(1).is(Items.OAK_PLANKS) && storage.getItem(1).getCount() == 32;
+                for (int i = 2; i < storage.getContainerSize(); i++) intact &= storage.getItem(i).isEmpty();
+                return intact && player().inventoryMenu.getCarried().isEmpty();
+            }), InWorldGameplayHarness::taskDone, () -> {
+                check("terminal-search-stock-preserved", Boolean.TRUE.equals(task.join()));
+                check("terminal-search-language-restored", originalLanguage.equals(mc.getLanguageManager().getSelected())
+                    && originalQuery.equals(dirtName()));
+            }, 2);
+        }
+
+        private static String dirtName() {
+            return new ItemStack(Items.DIRT).getHoverName().getString().toUpperCase(Locale.ROOT);
+        }
+
+        private void reload(boolean restore) {
+            String phase = restore ? "restore" : "switch";
+            add("terminal-search-" + phase, () -> {
+                String alternate = "de_de".equals(originalLanguage) ? "en_us" : "de_de";
+                mc.getLanguageManager().setSelected(restore ? originalLanguage : alternate);
+                task = (CompletableFuture<?>)call(mc, "reloadResourcePacks");
+            }, () -> taskDone() && overlay() == null,
+                () -> verifyRows(phase, restore ? translatedQuery : originalQuery, 0), 15);
+        }
+
+        private void search(String query) {
+            var context = call(screen(), "apiContext", activeWindow, null, 0, 0);
+            double x = ((Number)call(context, "contentX")).doubleValue() + 8;
+            double y = ((Number)call(context, "contentY")).doubleValue() + 7;
+            // Tom's right-click gesture clears the existing query and focuses the box.
+            mouse("mouseClicked", x, y, right(), 0, 0);
+            mouse("mouseReleased", x, y, right(), 0, 0);
+            for (char letter : query.toCharArray()) call(screen(), "charTyped", letter, 0);
+        }
+
+        private void verifyRows(String phase, String query, int count) {
+            String name = "terminal-search-" + phase;
+            check(name + "-session", currentSession() == activeSession && windowSession(activeSession.sessionId()) == activeWindow
+                && nativeScreen() == screen() && carried() == 0);
+            Object state = field(activeWindow, "apiState"), view = field(state, "view");
+            check(name + "-query", query.equals(field(state, "search")) && query.equals(field(view, "search")));
+            List<?> rows = (List<?>)field(view, "visible");
+            Set<Object> items = new HashSet<>();
+            boolean quantities = true;
+            for (Object row : rows) {
+                items.add(((ItemStack)call(row, "stack")).getItem());
+                quantities &= ((Number)call(row, "quantity")).longValue() == 32;
+            }
+            check(name + "-rows", ((List<?>)field(state, "entries")).size() == 2 && rows.size() == count && quantities
+                && (count == 0 || items.contains(Items.DIRT)) && (count < 2 || items.contains(Items.OAK_PLANKS)));
+        }
+    }
+
     private static void addSophisticatedSettings(){
         add("backpack-source-lock",()->{},()->true,()->{
             var menu=currentSession().menu();
@@ -3793,6 +3874,36 @@ public final class InWorldGameplayHarness {
             ()->sessions().stream().anyMatch(s->s.menu().getClass().getSimpleName().equals("BackpackContainer")),()->{
                 activeSession=sessions().get(sessions().size()-1);check("settings-back-session-preserved",windowSession(activeSession.sessionId())!=null);capture("backpack-returned");
             },10);
+        // Reuse the exact contents left by the right drag. A replacement menu can
+        // look correct while its slot bindings still refer to the settings session.
+        add("backpack-return-stock", () -> {}, () -> DesktopContainerClient.canDispatchOptimisticMutationNow(), () -> {
+            check("backpack-return-restored-items", backpackStock(currentSession().menu(), false) && carried() == 0);
+            check("backpack-return-source-locked", currentSession().menu().slots.stream()
+                .anyMatch(s -> s.getItem().getItem() == registryValue("ITEM", "sophisticatedbackpacks:backpack")
+                    && !s.mayPickup(mc.player)));
+        }, 4);
+        add("backpack-return-pickup", () -> clickSlot(1, left()),
+            () -> carried() == 1 && DesktopContainerClient.canDispatchOptimisticMutationNow(),
+            () -> check("backpack-return-picked-one", !currentSession().menu().getSlot(1).hasItem()), 3);
+        add("backpack-return-deposit", () -> clickSlot(0, left()),
+            () -> carried() == 0 && DesktopContainerClient.canDispatchOptimisticMutationNow(), () -> {
+                check("backpack-return-client-stock", backpackStock(currentSession().menu(), true));
+                var stored = server(() -> backpackStock(serverMenu(), true) && player().inventoryMenu.getCarried().isEmpty()
+                    && player().getItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND).getItem()
+                        == registryValue("ITEM", "sophisticatedbackpacks:backpack"));
+                addFirst("backpack-return-server", () -> {}, stored::isDone,
+                    () -> check("backpack-return-authoritative-stock", stored.join()), 3);
+            }, 3);
+    }
+
+    private static boolean backpackStock(AbstractContainerMenu menu, boolean moved) {
+        for (int i = 0; i < 4; ++i) {
+            var stack = menu.getSlot(i).getItem();
+            int expected = i == 0 ? 27 : 1;
+            if (moved && i < 2) expected += i == 0 ? 1 : -1;
+            if (stack.getCount() != expected || (expected > 0 && !stack.is(Items.DIRT))) return false;
+        }
+        return true;
     }
     private static void addRecipeBrowser(){
         addInstructionsChecks();

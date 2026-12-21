@@ -198,11 +198,29 @@ class EvidenceTests(unittest.TestCase):
                           attempts=[dict(command=focused.command(self.row, "fixture"),
                                          run_id="fixture", qa_inputs={"file": "hash"})])
 
+    def test_missing_compatibility_interactions_fail_even_if_the_process_succeeded(self):
+        for key in ("1.20.1:fabric:toms", "1.21.1:neoforge:sophisticated"):
+            with self.subTest(key=key), tempfile.TemporaryDirectory() as tmp, \
+                    patch.object(focused.provenance, "ordinary_report", return_value=(Path(tmp), None)), \
+                    patch.object(focused, "artifact_paths", return_value=[]):
+                Path(tmp, "results.json").write_text(json.dumps(dict(
+                    failures=0, results=[dict(name="desktop-handshake", status="PASS")])))
+                with self.assertRaisesRegex(RuntimeError, "Missing interaction evidence"):
+                    focused.check_feature(catalog()[key], "fixture")
+
     def test_matching_pass_requires_provenance_check(self):
         with patch.object(focused.provenance, "sources", return_value={"file": "hash"}), \
                 patch.object(focused.provenance, "verify_attempt", return_value=True) as verify:
-            self.assertTrue(focused.verify_previous(self.row, self.prior, self.artifacts))
-            verify.assert_called_once()
+            with tempfile.TemporaryDirectory() as tmp:
+                report = Path(tmp, "results.json")
+                self.prior["attempts"][0]["runtime_evidence"] = dict(report=dict(file=str(report)))
+                passes = [dict(name=n, status="PASS") for n in (
+                    "terminal-search-reload-verified", "terminal-search-stock-preserved", "terminal-search-translated-rows")]
+                report.write_text(json.dumps(dict(results=passes)))
+                self.assertTrue(focused.verify_previous(self.row, self.prior, self.artifacts))
+                verify.assert_called_once()
+                report.write_text(json.dumps(dict(results=passes[:-1])))
+                self.assertFalse(focused.verify_previous(self.row, self.prior, self.artifacts))
 
     def test_rejects_stale_inputs_and_scope_even_on_pass(self):
         with patch.object(focused.provenance, "sources", return_value={"file": "hash"}), \
