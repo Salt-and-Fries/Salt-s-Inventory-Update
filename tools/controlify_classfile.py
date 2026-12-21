@@ -1,10 +1,14 @@
 """Small class-file reader for linking controller adapters to their real libraries."""
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
+import atexit
 import os
 import re
 import shutil
 import struct
+import subprocess
+import tempfile
 import zipfile
 
 
@@ -156,6 +160,23 @@ def read_class(data):
                      mixin_targets, injections)
 
 
+@cache
+def java_base_archive(jdk):
+    """Expose the selected JDK's base classes once per verifier process."""
+    jmod = jdk / "jmods/java.base.jmod"
+    if jmod.is_file():
+        return jmod
+
+    # Some compiler distributions ship only a linked runtime image. Ask the
+    # matching Java launcher for the module instead of guessing its signatures.
+    folder = tempfile.TemporaryDirectory(prefix="siu-java-base-")
+    atexit.register(folder.cleanup)
+    output = Path(folder.name) / "java.base.jar"
+    java = jdk / "bin" / ("java.exe" if os.name == "nt" else "java")
+    subprocess.run([java, Path(__file__).with_name("ExportJavaBase.java"), output], check=True)
+    return output
+
+
 class ClassIndex:
     """Reads only referenced classes; Minecraft/library archives can be large."""
     def __init__(self, paths):
@@ -181,7 +202,7 @@ class ClassIndex:
                 if not javac:
                     raise RuntimeError('Set JAVA_HOME or put the compiler JDK on PATH to resolve Java members')
                 jdk = Path(javac).resolve().parents[1]
-        archive = zipfile.ZipFile(Path(jdk) / 'jmods/java.base.jmod')
+        archive = zipfile.ZipFile(java_base_archive(Path(jdk).resolve()))
         self.archives.append(archive)
         for name in archive.namelist():
             if name.startswith('classes/') and name.endswith('.class'):
