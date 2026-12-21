@@ -2,6 +2,10 @@
 
 This is a development audit of the `overhaul` branch against `7dd81030`. It covers Core 0.1.7, its public API 7, Compatibility 0.1.4 and Controlify 0.1.3. Install the matching version and loader of each selected component. Core runs alone. Either companion may be omitted. Controlify integration requires the upstream controller mod when installed. No change to the multiplayer wire generation was intended.
 
+## Automated recovery, load and multiplayer follow-up
+
+See the [automated gameplay and recovery report](overhaul-automation.md) for the later session fixes, coverage, limitations, measurements and per-revision run links. The dedicated server, two-client recipe access loss, resource reloads, simulated controller handoff, callback failures and repeated load cases below now have automated coverage. The manual steps at the end of this audit remain useful for particular hardware and mod packs.
+
 ## Live Minecraft follow-up after the hosted runner migration
 
 The [hosted results and run links](overhaul-hosted-results.md) cover the clean 36-JAR build, 12 complete Core profiles, companion combinations, controller follow-ups and benchmarks. All 44 selected jobs have a successful run. The results identify which revision ran each job and retain the failed and cancelled attempts separately.
