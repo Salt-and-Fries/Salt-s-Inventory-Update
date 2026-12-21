@@ -22,8 +22,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 public final class MineCellsWindows {
     public static final String MENU="com.github.mim1q.minecells.screen.cellcrafter.CellCrafterScreenHandler";
     static final ResourceLocation SYNC=id("salts_inventory_compat","minecells/crafter_state");
-    private static final ResourceLocation CRAFT=id("minecells","cell_crafter_craft_request");
-    private static final ResourceLocation REQUEST=id("minecells","request_unlocked_cell_crafter_recipes");
     private static volatile boolean bound;
     private MineCellsWindows() { }
     static ResourceLocation id(String namespace,String path){return ResourceLocation.fromNamespaceAndPath(namespace,path);}

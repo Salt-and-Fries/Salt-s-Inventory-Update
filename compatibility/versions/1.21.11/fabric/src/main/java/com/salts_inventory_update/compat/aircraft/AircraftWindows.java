@@ -2,12 +2,8 @@ package com.salts_inventory_update.compat.aircraft;
 
 import java.util.*;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
-import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.*;
-import net.minecraft.core.Registry;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.Entity;

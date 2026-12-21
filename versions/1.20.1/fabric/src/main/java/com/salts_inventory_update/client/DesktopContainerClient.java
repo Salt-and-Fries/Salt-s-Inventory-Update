@@ -57,6 +57,7 @@ import com.salts_inventory_update.network.DesktopPackets.DesktopSessionAuthoriza
 import com.salts_inventory_update.network.DesktopPackets.DesktopRenamePayload;
 import com.salts_inventory_update.network.DesktopPackets.DesktopSessionClosedPayload;
 import com.salts_inventory_update.network.DesktopPackets.DesktopSessionVisibilityPayload;
+import com.salts_inventory_update.network.DesktopPackets.DesktopDetachSourcePayload;
 import com.salts_inventory_update.network.DesktopPackets.DesktopSourceLinkPayload;
 import com.salts_inventory_update.network.DesktopPackets.DesktopSlotPayload;
 import com.salts_inventory_update.network.DesktopPackets.InventoryExpansionSyncPayload;
@@ -74,7 +75,6 @@ public final class DesktopContainerClient {
     private static MenuAdvertisement.Snapshot requestedMenus;
     private static Object lastDesktopLevel;
     private static final int MODE_REFRESH_INTERVAL_TICKS = 100;
-    private static final long SUPPORTED_CAPABILITIES = DesktopProtocol.KNOWN_CAPABILITIES | DesktopPackets.CAP_MULTI_MENU_GESTURES | DesktopPackets.CAP_SORT_WINDOWS | DesktopPackets.CAP_CLICK_SEQUENCES | DesktopPackets.CAP_SORT_INVENTORY;
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     private static final DesktopConnectionState CONNECTION_STATE = new DesktopConnectionState();
     private static final Map<Integer, Long> SESSION_TOKENS = new LinkedHashMap<>();
@@ -327,10 +327,9 @@ public final class DesktopContainerClient {
             if (client.player != null && hasCapability(DesktopProtocol.CAP_INVENTORY_TOPOLOGY, false)) {
                 InventoryExpansion.setTopologyEnabled(client.player, true);
                 InventoryExpansion.setGameplayEnabled(client.player, CONNECTION_STATE.isUiEnabled());
-                int slotCount = InventoryExpansion.clampSlotCount(payload.slotCount());
-                InventoryExpansion.access(client.player).salts_inventory_update$setExtraSlotCount(slotCount);
-                InventoryExpansion.access(client.player).salts_inventory_update$getExtraInventory().loadSnapshot(slotCount, payload.items());
-                InventoryExpansion.appendMissingMenuSlots(client.player.inventoryMenu, client.player);
+                var expansion = InventoryExpansion.access(client.player);
+                expansion.salts_inventory_update$setExtraSlotCount(payload.slotCount());
+                expansion.salts_inventory_update$getExtraInventory().loadSnapshot(payload.items());
                 InventoryDesktopScreen screen = InventoryDesktopScreen.current(client);
                 if (screen != null) {
                     screen.refreshInventoryWindowLayout();
@@ -398,7 +397,7 @@ public final class DesktopContainerClient {
                 payload.connectionNonce(),
                 payload.capabilities(),
                 payload.uiEnabled(),
-                SUPPORTED_CAPABILITIES
+                DesktopPackets.SUPPORTED_CAPABILITIES
             );
         if (!accepted) {
             CONNECTION_STATE.markIncompatible();
@@ -548,7 +547,7 @@ public final class DesktopContainerClient {
             boolean sent = sendRaw(new DesktopHelloPayload(
                 DesktopProtocol.VERSION,
                 clientNonce,
-                SUPPORTED_CAPABILITIES,
+                DesktopPackets.SUPPORTED_CAPABILITIES,
                 SaltsInventoryRuntime.isConfiguredEnabled(),
                 menus.forced(), menus.supported()
             ), "hello");
@@ -1055,6 +1054,13 @@ public final class DesktopContainerClient {
         send(new DesktopOpenLinkedSourcesPayload(originGrant), "open-linked-sources");
     }
 
+    static boolean detachSource(String key) {
+        if (!hasCapability(DesktopPackets.CAP_DETACH_SOURCE, true)) return false;
+        int session = SOURCE_SESSIONS.getOrDefault(key, NO_SESSION);
+        long grant = SOURCE_GRANTS.getOrDefault(key, 0L);
+        return session > 0 && grant != 0L && send(new DesktopDetachSourcePayload(session, grant), "source-detach");
+    }
+
     public static void setSourcesLinked(String firstSourceKey, String secondSourceKey, boolean linked) {
         long firstGrant = SOURCE_GRANTS.getOrDefault(firstSourceKey, 0L);
         long secondGrant = SOURCE_GRANTS.getOrDefault(secondSourceKey, 0L);
@@ -1171,6 +1177,9 @@ public final class DesktopContainerClient {
         if (payload instanceof DesktopPackets.DesktopCraftToWindowPayload || payload instanceof DesktopPackets.DesktopCookingRecipePayload || payload instanceof DesktopPackets.DesktopRecipeHoverPayload || payload instanceof DesktopPlaceRecipePayload || payload instanceof DesktopJeiTransferPayload) {
             required |= DesktopProtocol.CAP_RECIPE_TRANSFER;
         }
+        if (payload instanceof DesktopDetachSourcePayload) {
+            required |= DesktopProtocol.CAP_LINK_GRAPH | DesktopPackets.CAP_DETACH_SOURCE;
+        }
         if (payload instanceof DesktopSessionVisibilityPayload
             || payload instanceof DesktopSourceLinkPayload
             || payload instanceof DesktopOpenLinkedSourcesPayload) {
@@ -1229,6 +1238,8 @@ public final class DesktopContainerClient {
         } else if (payload instanceof DesktopFinishWorkspacePayload value) {
             primary = value.sessionId();
         } else if (payload instanceof DesktopSessionVisibilityPayload value) {
+            primary = value.sessionId();
+        } else if (payload instanceof DesktopDetachSourcePayload value) {
             primary = value.sessionId();
         } else if (payload instanceof DesktopSourceLinkPayload value) {
             primary = value.firstSessionId();

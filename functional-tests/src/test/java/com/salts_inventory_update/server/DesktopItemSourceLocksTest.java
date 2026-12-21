@@ -16,6 +16,7 @@ import com.salts_inventory_update.api.integration.DesktopDiagnostics;
 import com.salts_inventory_update.functionaltest.HeadlessFixtures;
 import com.salts_inventory_update.functionaltest.HeadlessItemDefaults;
 import com.salts_inventory_update.integration.DesktopRegistrationScope;
+import com.salts_inventory_update.internal.desktop.AutomaticContainerSources;
 import com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -94,5 +95,76 @@ final class DesktopItemSourceLocksTest {
             assertEquals(1, DesktopDiagnostics.snapshot().stream().filter(event -> event.cause() == failure).count());
         }
         assertFalse(DesktopItemSources.isInventorySlotLocked(owner, 1));
+    }
+
+    @Test
+    void nativeItemHostsAreProtectedDuringPickupAndRecipeMatchingUntilReplaced() throws Exception {
+        var owner = player();
+        var other = player();
+        var backing = owner.getInventory().getItem(1);
+        var menu = new AbstractContainerMenu(HeadlessFixtures.menuType(), 2) {
+            final ItemStack host = backing;
+            @Override public boolean stillValid(Player player) { return true; }
+            @Override public ItemStack quickMoveStack(Player player, int slot) { return ItemStack.EMPTY; }
+        };
+        try {
+            assertNotNull(AutomaticContainerSources.bind(owner, menu, null));
+            assertTrue(DesktopItemSources.isInventorySlotLocked(owner, 1));
+            assertTrue(DesktopItemSources.hasLockedSourceInRange(owner, 1, 2));
+            assertFalse(DesktopItemSources.hasLockedSourceInRange(owner, 0, 1));
+            assertFalse(DesktopItemSources.hasLockedSourceInRange(other, 1, 2));
+            assertTrue(DesktopItemSources.matchesLockedSource(owner, backing.copyWithCount(12)));
+            assertFalse(DesktopItemSources.matchesLockedSource(owner, new ItemStack(Items.SAND)));
+            assertTrue(DesktopItemSources.anyLockedSourceMatches(owner, candidate -> {
+                assertTrue(candidate.is(Items.DIRT));
+                candidate.shrink(1);
+                return true;
+            }));
+            assertEquals(1, backing.getCount(), "Recipe predicates must receive copies");
+            owner.getInventory().setItem(1, backing.copy());
+            assertFalse(AutomaticContainerSources.valid(menu));
+            assertFalse(DesktopItemSources.anyLockedSourceMatches(owner, candidate -> true));
+            owner.getInventory().setItem(1, backing);
+        } finally {
+            AutomaticContainerSources.release(menu);
+        }
+        assertFalse(DesktopItemSources.hasLockedSourceInRange(owner, 1, 2));
+        assertFalse(DesktopItemSources.matchesLockedSource(owner, backing));
+    }
+
+    @Test
+    void extensionMatchersRunOutsideTheLeaseMonitor() throws Exception {
+        var owner = player();
+        var type = HeadlessFixtures.menuType();
+        DesktopItemSources.register(type, (p, m) -> new DesktopItemSources.Source(1, "bag", p.getInventory().getItem(1),
+            stack -> {
+                assertFalse(Thread.holdsLock(DesktopItemSourceLocks.class));
+                return stack.is(Items.DIRT);
+            }));
+        try (var lease = DesktopItemSourceLocks.acquire(owner, menu(type))) {
+            assertTrue(DesktopItemSources.isInventorySlotLocked(owner, 1));
+            assertTrue(DesktopItemSources.matchesLockedSource(owner, new ItemStack(Items.DIRT)));
+            assertTrue(DesktopItemSources.anyLockedSourceMatches(owner, item -> item.is(Items.DIRT)));
+        }
+    }
+
+    @Test
+    void recipePredicateCanReleaseLeasesWithoutInvalidatingItsIteration() throws Exception {
+        var owner = player();
+        owner.getInventory().setItem(2, new ItemStack(Items.SAND));
+        var a = HeadlessFixtures.menuType();
+        var b = HeadlessFixtures.menuType();
+        DesktopItemSources.register(a, (p, m) -> new DesktopItemSources.Source(1, "one", p.getInventory().getItem(1)));
+        DesktopItemSources.register(b, (p, m) -> new DesktopItemSources.Source(2, "two", p.getInventory().getItem(2)));
+        try (var first = DesktopItemSourceLocks.acquire(owner, menu(a));
+             var second = DesktopItemSourceLocks.acquire(owner, menu(b))) {
+            assertFalse(DesktopItemSources.anyLockedSourceMatches(owner, candidate -> {
+                assertFalse(Thread.holdsLock(DesktopItemSourceLocks.class));
+                first.close();
+                second.close();
+                return false;
+            }));
+        }
+        assertFalse(DesktopItemSources.hasLockedSourceInRange(owner, 1, 3));
     }
 }

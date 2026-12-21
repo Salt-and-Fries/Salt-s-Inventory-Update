@@ -5,7 +5,6 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.tastytrash.spatialGUI.SpatialGUI;
-import org.tastytrash.spatialGUI.client.SpatialGUIClient;
 
 /** Uniformly fits the entire surface. Window geometry and the upstream configuration are untouched. */
 public final class SpatialPanelPresentation {

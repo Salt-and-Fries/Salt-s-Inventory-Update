@@ -10,6 +10,47 @@ import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
 class DesktopEventTest {
+    @Test void nestedDiagnosticsAndObserverFailuresStayInHistoryWithoutReenteringListeners() {
+        var calls = new ArrayList<String>();
+        var failure = new AssertionError("observer");
+        try (var recursive = DesktopDiagnostics.listen(event -> {
+                if (!event.owner().equals("observer-test")) return;
+                calls.add(event.operation());
+                if (calls.size() < 4) DesktopDiagnostics.report(DesktopDiagnostics.Level.INFO,
+                    "observer-test", "nested", "listener follow-up", null);
+            });
+            var broken = DesktopDiagnostics.listen(event -> {
+                if (event.owner().equals("observer-test")) throw failure;
+            });
+            var last = DesktopDiagnostics.listen(event -> {
+                if (event.owner().equals("observer-test")) calls.add("last");
+            })) {
+            DesktopDiagnostics.report(DesktopDiagnostics.Level.WARNING, "observer-test", "one", "first", null);
+            DesktopDiagnostics.report(DesktopDiagnostics.Level.WARNING, "observer-test", "two", "second", null);
+        }
+        assertEquals(List.of("one", "last", "two", "last"), calls);
+        var history = DesktopDiagnostics.snapshot();
+        assertTrue(history.stream().anyMatch(e -> e.owner().equals("observer-test") && e.operation().equals("nested")));
+        assertTrue(history.stream().anyMatch(e -> e.operation().equals("diagnostics-observer") && e.cause() == failure));
+    }
+
+    @Test void startupAssertionRollsBackAndDoesNotPreventLaterProvidersStarting() {
+        var startup = new DesktopEvent<String>("test-assertion");
+        var tick = new DesktopEvent<String>("tick");
+        var calls = new ArrayList<String>();
+        var failure = new AssertionError("invalid integration state");
+        DesktopRegistrationScope.run("startup-test", () -> startup.subscribe(value -> {
+            tick.subscribe(calls::add);
+            throw failure;
+        }));
+        startup.subscribe(calls::add);
+        startup.fireStartup("started");
+        tick.fire("leaked");
+        assertEquals(List.of("started"), calls);
+        assertTrue(DesktopDiagnostics.snapshot().stream()
+            .anyMatch(e -> e.owner().equals("startup-test") && e.cause() == failure));
+    }
+
     @Test void nestedSuccessRollsBackWithItsParentButAnIndependentListenerSurvives() {
         var event = new DesktopEvent<String>("test-rollback");
         var calls = new ArrayList<String>();

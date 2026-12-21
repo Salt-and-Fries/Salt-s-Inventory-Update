@@ -281,7 +281,7 @@ foreach ($version in $versions) {
     $config = Join-Path $fabricRoot 'client\SaltsInventoryConfig.java'
     $configScreen = Join-Path $fabricRoot 'client\SaltsInventoryConfigScreen.java'
     $containerClient = Join-Path $fabricRoot 'client\DesktopContainerClient.java'
-    $stateStore = Join-Path $fabricRoot 'client\DesktopWindowStateStore.java'
+    $stateStore = Join-Path $RepoRoot 'versions\native-shared\src\main\java\com\salts_inventory_update\client\DesktopWindowStateStore.java'
     $inventoryMixin = Join-Path $fabricRoot 'mixin\InventoryExpansionInventoryMixin.java'
     $inventorySlot = Join-Path $fabricRoot 'inventory\InventoryExpansionSlot.java'
     $craftingMenuMixin = Join-Path $fabricRoot 'mixin\server\CraftingMenuMixin.java'
@@ -455,7 +455,7 @@ Assert-Contains -Path $hotbarClient -Text 'usesInventoryWindowHotbar()' -Label "
 Assert-Matches -Path $hotbarClient -Pattern '(?s)private void renderInventoryWindow\([^)]*\).{0,1600}renderInventoryHotbar\(' -Label "$version inventory window renders embedded hotbar"
 Assert-Matches -Path $hotbarClient -Pattern '(?s)this\.kind == WindowKind\.INVENTORY.{0,2200}inventoryHotbarSlotAt\(' -Label "$version inventory window hits embedded hotbar"
 Assert-Matches -Path $hotbarClient -Pattern '(?s)private int minResizableWidth\(InventoryWindow window\).{0,1200}INVENTORY_HOTBAR_WIDTH' -Label "$version inventory minimum width reserves hotbar"
-Assert-Contains -Path $hotbarClient -Text 'int reservedHeight = inventoryHotbarReservedHeight(window);' -Label "$version inventory grid layout reserves hotbar row"
+Assert-Matches -Path $hotbarClient -Pattern '(?s)private SlotGridLayout storageLayout\([^)]*\)\s*\{\s*return SlotGridLayout\.fit\([^,]+,\s*window\.height - TOP_BAR_HEIGHT - WINDOW_CONTENT_PADDING \* 2 - inventoryHotbarReservedHeight\(window\),' -Label "$version inventory grid layout reserves hotbar row"
 
 Assert-JavaMethodMatches -Path $hotbarClient -SignaturePattern 'private static boolean workspaceInventoryHud\(\)' -Pattern 'return\s+singleton\s*!=\s*null\s*&&\s*singleton\.workspaceHud\s*&&\s*singleton\.externallyPresented\(\)\s*\|\|\s*SaltsInventoryConfig\.get\(\)\.returnHotbarToInventory\s*;' -Label "$version workspace inventory HUD retains the return-hotbar config fallback"
 Assert-Contains -Path (Join-Path $hotbarFabricRoot 'client\InventoryKeyHoldController.java') -Text 'RecipeBrowserBridge.isNativeTextInputActive()' -Label "$version native recipe search keeps keyboard focus"
@@ -611,7 +611,7 @@ $desktopContainerSession = Join-Path $sophisticatedFabricRoot 'src\main\java\com
 $desktopInventoryScreen = Join-Path $sophisticatedFabricRoot 'src\main\java\com\salts_inventory_update\client\InventoryDesktopScreen.java'
 $internalDesktopWindowDefinition = Join-Path $RepoRoot 'versions\native-shared\src\main\java\com\salts_inventory_update\api\client\desktop\DesktopWindowPresentation.java'
 $internalDesktopWindowRegion = Join-Path $RepoRoot 'versions\common\src\main\java\com\salts_inventory_update\api\client\desktop\DesktopWindowRegion.java'
-$desktopMenuSlots = Join-Path $sophisticatedFabricRoot 'src\main\java\com\salts_inventory_update\api\desktop\DesktopMenuBindings.java'
+$desktopMenuSlots = Join-Path $RepoRoot 'versions\native-shared\src\main\java\com\salts_inventory_update\api\desktop\DesktopMenuBindings.java'
 $desktopContainerSessions = Join-Path $sophisticatedFabricRoot 'src\main\java\com\salts_inventory_update\server\DesktopContainerSessions.java'
 $legacyDesktopContainerSessions = Join-Path $RepoRoot 'versions\1.20.1\fabric\src\main\java\com\salts_inventory_update\server\DesktopContainerSessions.java'
 $desktopPackets = Join-Path $sophisticatedFabricRoot 'src\main\java\com\salts_inventory_update\network\DesktopPackets.java'
@@ -791,7 +791,9 @@ Assert-Matches -Path $desktopContainerSessions -Pattern '(?s)private static void
 Assert-Matches -Path $desktopContainerSessions -Pattern '(?s)private static void transferJeiRecipe\((?:(?!\r?\n    private static).)*target\.menu\(\) instanceof AbstractCraftingMenu.{0,2600}catch \(RuntimeException exception\).{0,200}throw exception;' -Label '26.2 JEI crafting callback failures escape to full mutation recovery'
 Assert-Matches -Path $desktopContainerSessions -Pattern '(?s)private static void customPayload\((?:(?!\r?\n    private static).)*catch \(RuntimeException exception\).{0,200}throw exception;' -Label '26.2 custom callback failures escape to full mutation recovery'
 
-Assert-Matches -Path $desktopItemSourceLocks -Pattern '(?s)resolver = RESOLVERS\.get\(menuType\(menu\)\);.{0,200}if \(resolver == null\) \{\s*return NOOP_LEASE;' -Label 'item-source locking remains an opt-in no-op without a loader resolver'
+Assert-Matches -Path $desktopItemSourceLocks -Pattern '(?s)type = menuType\(menu\);.{0,150}resolver = RESOLVERS\.get\(type\);.{0,200}if \(resolver == null\) \{\s*return NOOP_LEASE;' -Label 'explicit leases remain optional without a loader resolver'
+Assert-Contains -Path $desktopItemSourceLocks -Text 'AutomaticContainerSources.locksInRange(' -Label 'inferred native hosts participate in slot and range checks'
+Assert-Contains -Path $desktopItemSourceLocks -Text 'AutomaticContainerSources.anyLockedSourceMatches(player, predicate)' -Label 'inferred native hosts participate in recipe matching'
 Assert-Matches -Path $desktopItemSourceLocks -Pattern '(?s)new SourceKey\(source\.inventorySlot\(\), source\.identity\(\)\).{0,500}new ActiveLock\(source\.identityMatcher\(\)\).{0,300}active\.references\+\+.{0,400}return new ActiveLease\(inventory, key\)' -Label 'item-source locks are identity-keyed and reference counted across sessions'
 Assert-Matches -Path $desktopItemSourceLocks -Pattern '(?s)isCurrentSource\(Player player, SourceKey key, ActiveLock active\).{0,500}active\.matches\(current\).{0,1400}if \(--active\.references <= 0\).{0,200}playerLocks\.remove\(key\)' -Label 'item-source validity uses its stable matcher and releases only after the last lease'
 Assert-Matches -Path $desktopItemSourceLocks -Pattern '(?s)hasLockedSourceInRange\((?:(?!\r?\n    public static).)*inventorySlot >= fromInclusive(?:(?!\r?\n    public static).)*inventorySlot < toExclusive(?:(?!\r?\n    public static).)*isCurrentSource\(' -Label 'item-source range checks accept only current identity-matched locks'
@@ -966,11 +968,26 @@ foreach ($version in $versions) {
             $registeredMixins += @($fabricHudConfig.client)
             Assert-Contains -Path (Join-Path $RepoRoot "versions\$version\fabric\src\main\resources\fabric.mod.json") -Text '${mod_id}.fabric-hud.mixins.json' -Label "$version Fabric metadata registers its separate HUD hooks"
         }
-        $declaredMixins = Get-ChildItem -LiteralPath $mixinRoot -Recurse -Filter '*.java' -File |
-            Where-Object { (Get-Content -LiteralPath $_.FullName -Raw).Contains('@Mixin') } |
-            ForEach-Object {
-                Get-MixinClassName -Root $mixinRoot -Source $_.FullName
+        # Match the shared Java roots selected for this target in build.gradle.kts.
+        $mixinRoots = @($mixinRoot)
+        $sharedSources = @('native-shared')
+        if ($version -ne '1.20.1') { $sharedSources += 'modern-shared' }
+        if ($version -notin @('1.20.1', '1.21.1')) { $sharedSources += 'identifier-shared' }
+        foreach ($source in $sharedSources) {
+            $sharedRoot = Join-Path $RepoRoot "versions\$source\src\main\java\com\salts_inventory_update\mixin"
+            if (Test-Path -LiteralPath $sharedRoot -PathType Container) { $mixinRoots += $sharedRoot }
+        }
+        $declaredMixins = foreach ($root in $mixinRoots) {
+            foreach ($file in Get-ChildItem -LiteralPath $root -Recurse -Filter '*.java' -File) {
+                if ((Get-Content -LiteralPath $file.FullName -Raw).Contains('@Mixin')) {
+                    Get-MixinClassName -Root $root -Source $file.FullName
+                }
             }
+        }
+        $duplicateClasses = @($declaredMixins | Group-Object | Where-Object { $_.Count -gt 1 } | ForEach-Object { $_.Name })
+        if ($duplicateClasses.Count -gt 0) {
+            Add-Failure "$version duplicate mixin sources: $($duplicateClasses -join ', ')"
+        }
         $missingMixins = @($declaredMixins | Where-Object { $_ -notin $registeredMixins })
         $staleMixins = @($registeredMixins | Where-Object { $_ -notin $declaredMixins })
         $duplicateMixins = @($registeredMixins | Group-Object | Where-Object { $_.Count -ne 1 } | ForEach-Object { $_.Name })

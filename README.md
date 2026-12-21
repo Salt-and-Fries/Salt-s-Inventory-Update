@@ -26,7 +26,7 @@ These ten integrations also have [matching later-version ports](compatibility/th
 
 Fabric's Mod Menu **Config** button is provided by Core itself and works without the Compatibility extension. Forge and NeoForge expose Core settings through their native mod-list Config buttons. Mod Menu remains optional.
 
-The [API 7 development audit](docs/markdown/overhaul-audit.md) covers this branch, including implementation changes, verification, performance measurements and remaining limits.
+The [runtime and lifecycle audit](docs/markdown/runtime-and-lifecycle-audit.md) covers the latest Core and companion changes, focused local results and gameplay checks still needed. The earlier [API 7 development audit](docs/markdown/overhaul-audit.md) records the preceding revision and its separate test evidence.
 
 The [full validation report](functional-tests/FULL-VALIDATION-20261023.md) records the fixes, executed gameplay and server coverage, artifact checks, evidence paths and remaining limits for Core 0.1.5, Compatibility 0.1.2 and Controlify 0.1.1.
 
@@ -63,6 +63,7 @@ versions/
   common/              Loader-neutral Java with no native Minecraft types
   native-shared/       Shared source compiled against each target’s Minecraft classes
   modern-shared/       Shared 1.21.1 and newer sources and mapped regression fixtures
+  identifier-shared/   Shared sources for targets using Identifier from 1.21.11 onward
   1.20.1/
     common/            Code/resources shared by Fabric and Forge on 1.20.1
     fabric/            Fabric entrypoint and fabric.mod.json

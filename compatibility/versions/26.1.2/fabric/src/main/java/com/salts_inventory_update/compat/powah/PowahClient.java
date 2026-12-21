@@ -9,8 +9,6 @@ import java.io.IOException;
 import java.util.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.packs.resources.ReloadableResourceManager;
-import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /** Approved working panels, native ghost icons and complete attached controls. */
@@ -19,7 +17,6 @@ public final class PowahClient {
     private static final DesktopChromeMetrics METRICS=new DesktopChromeMetrics(22,7,7,11,11,3,5,5,0);
     private static final RegistrationSet<Kind> INSTALLED = new RegistrationSet<>();
     private static final Map<String,List<DesktopWindowBounds>> MASKS=new HashMap<>();
-    private static boolean listening;
     private static final Map<AbstractContainerMenu,DesktopInputContext<AbstractContainerMenu,State>> CONTEXTS=new IdentityHashMap<>();
     /** Positional publisher actions can only originate from their matching live
      * native working panel. No unrelated full-screen UI is intercepted. */
@@ -42,7 +39,7 @@ public final class PowahClient {
         }catch(ReflectiveOperationException failure){throw new IllegalStateException("Powah tank action",failure);}
     }
     private PowahClient() { }
-    public static void initializeClient(){install();DesktopClientApi.onClientStarted(mc->{install();listen(mc);});}
+    public static void initializeClient(){install();DesktopClientApi.onClientStarted(mc -> install());}
 
     private static synchronized void install() {
         PowahWindows.bind();
@@ -54,7 +51,6 @@ public final class PowahClient {
                 Set.of(type),lookup->true,lookup->new Template(kind));
         }
     }
-    private static void listen(Minecraft mc) { }
     public static void reloadResources(){Minecraft.getInstance().execute(()->{MASKS.clear();PowahChrome.reload();});}
     static int width(Kind kind,int titleWidth){return Math.max(kind.width,titleWidth+48);}
     static DesktopWindowBounds box(int x,int y,int w,int h){return new DesktopWindowBounds(x,y,w,h);}

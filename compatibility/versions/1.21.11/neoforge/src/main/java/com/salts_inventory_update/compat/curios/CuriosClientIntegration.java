@@ -2,8 +2,8 @@ package com.salts_inventory_update.compat.curios;
 
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 
-import java.util.HashMap;
-import java.util.Map;
+import com.salts_inventory_update.compat.equipment.EquipmentPanelSelection;
+import static com.salts_inventory_update.compat.equipment.EquipmentPanelSelection.Kind.CURIOS;
 import java.util.UUID;
 import io.netty.buffer.Unpooled;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -21,8 +21,6 @@ import top.theillusivec4.curios.client.CuriosKeyMappings;
 
 public final class CuriosClientIntegration {
     static final Identifier ART = Identifier.fromNamespaceAndPath("curios", "textures/gui/curios/inventory.png");
-    private static final Map<UUID, DesktopWindowHandle> PANELS = new HashMap<>();
-    private static final Map<UUID, Long> PENDING = new HashMap<>();
     private static int heldDesktopKey = -1;
     private CuriosClientIntegration() { }
     public static void initialize() {
@@ -59,6 +57,7 @@ public final class CuriosClientIntegration {
         });
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (ClientTickEvent.Post event) -> {
             var mc = Minecraft.getInstance();
+            if (mc.player == null) EquipmentPanelSelection.DESKTOP.clear();
             if (mc.player == null || !mc.isWindowActive()) { heldDesktopKey = -1; return; }
             if (!DesktopClientApi.isDesktopAvailable() || mc.screen != null) return;
             var workspace = DesktopClientApi.currentWorkspace().orElse(null);
@@ -71,15 +70,13 @@ public final class CuriosClientIntegration {
         });
     }
     static void toggle(DesktopWindowHandle owner) {
-        var panel = PANELS.get(owner.instanceId());
-        if (panel != null && panel.isOpen()) { panel.close(); return; }
         if (!owner.isOpen() || !DesktopClientApi.isDesktopAvailable()) return;
-        long now = System.nanoTime();
-        Long pending = PENDING.get(owner.instanceId());
-        if (pending != null && now - pending < 2_000_000_000L) return;
-        PENDING.put(owner.instanceId(), now);
+        if (!EquipmentPanelSelection.DESKTOP.request(owner.instanceId(), CURIOS, System.nanoTime())) return;
         ClientPacketDistributor.sendToServer(new CuriosIntegration.Open(owner.instanceId()));
     }
-    static void opened(UUID owner, DesktopWindowHandle panel) { PENDING.remove(owner); PANELS.put(owner, panel); }
-    static void closed(UUID owner, DesktopWindowHandle panel) { PANELS.remove(owner, panel); }
+    static void opened(UUID owner, DesktopWindowHandle panel) {
+        if (!EquipmentPanelSelection.DESKTOP.accept(owner, CURIOS, panel)) panel.close();
+    }
+    static void closeAttached(UUID owner) { EquipmentPanelSelection.DESKTOP.close(owner, CURIOS); }
+    static void closed(UUID owner, DesktopWindowHandle panel) { EquipmentPanelSelection.DESKTOP.closed(owner, CURIOS, panel); }
 }

@@ -8,7 +8,6 @@ import com.salts_inventory_update.compat.ae2.menu.MenuPacketScope;
 import io.netty.buffer.Unpooled;
 import java.util.*;
 import java.util.function.Consumer;
-import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;

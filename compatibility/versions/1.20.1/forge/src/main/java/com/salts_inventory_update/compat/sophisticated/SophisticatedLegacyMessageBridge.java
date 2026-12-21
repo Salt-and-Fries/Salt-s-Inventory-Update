@@ -21,7 +21,6 @@ import net.minecraftforge.network.NetworkEvent;
 import net.p3pp3rf1y.sophisticatedcore.network.PacketHandler;
 
 import com.salts_inventory_update.compat.ResourceIds;
-import com.salts_inventory_update.compat.CompatibilityLog;
 import com.salts_inventory_update.api.client.desktop.DesktopInputContext;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadContext;

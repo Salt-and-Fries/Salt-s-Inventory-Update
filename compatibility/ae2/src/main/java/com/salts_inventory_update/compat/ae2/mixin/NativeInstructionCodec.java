@@ -3,7 +3,6 @@ package com.salts_inventory_update.compat.ae2.mixin;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import org.objectweb.asm.ConstantDynamic;

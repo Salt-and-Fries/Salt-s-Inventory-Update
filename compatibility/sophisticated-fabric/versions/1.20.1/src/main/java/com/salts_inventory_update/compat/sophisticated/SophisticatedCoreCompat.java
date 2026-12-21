@@ -2,14 +2,12 @@ package com.salts_inventory_update.compat.sophisticated;
 
 import java.util.List;
 
-import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.compat.sophisticated.mixin.SlotSuppliedHandlerAccessor;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
 import net.p3pp3rf1y.sophisticatedcore.common.gui.SlotItemHandler;
-import net.p3pp3rf1y.sophisticatedcore.common.gui.SettingsContainerMenu;
 import net.p3pp3rf1y.sophisticatedcore.common.gui.SlotSuppliedHandler;
 import net.p3pp3rf1y.sophisticatedcore.common.gui.StorageContainerMenuBase;
 import net.p3pp3rf1y.sophisticatedcore.common.gui.StorageContainerMenuBase.StorageUpgradeSlot;

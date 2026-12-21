@@ -9,7 +9,6 @@ import com.salts_inventory_update.api.client.desktop.DesktopChromeMetrics;
 import com.salts_inventory_update.api.client.desktop.DesktopControlState;
 import com.salts_inventory_update.api.client.desktop.DesktopHitRole;
 import com.salts_inventory_update.api.client.desktop.DesktopInputContext;
-import com.salts_inventory_update.api.client.desktop.DesktopInsets;
 import com.salts_inventory_update.api.client.desktop.DesktopRenderContext;
 import com.salts_inventory_update.api.client.desktop.DesktopResizePolicy;
 import com.salts_inventory_update.api.client.desktop.DesktopSlotContext;

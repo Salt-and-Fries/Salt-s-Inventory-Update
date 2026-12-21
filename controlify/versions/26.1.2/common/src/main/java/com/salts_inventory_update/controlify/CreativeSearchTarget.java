@@ -1,6 +1,5 @@
 package com.salts_inventory_update.controlify;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import com.salts_inventory_update.api.client.desktop.DesktopContextualMenu;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import com.salts_inventory_update.api.client.desktop.DesktopWorkspace;

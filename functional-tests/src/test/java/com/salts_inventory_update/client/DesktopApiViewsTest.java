@@ -134,12 +134,29 @@ final class DesktopApiViewsTest {
     }
 
     @Test
+    void spatialProjectionIgnoresHiddenAndClosedSurfaces() throws Exception {
+        InventoryDesktopScreen screen = screen();
+        assertFalse(screen.hasVisibleContainerWorkspace());
+        Object window = view(screen, new Object(), definition(false, new AtomicInteger(), new AtomicInteger()));
+        assertTrue(screen.hasVisibleContainerWorkspace());
+        set(window, "persistentHidden", true);
+        assertFalse(screen.hasVisibleContainerWorkspace());
+        set(window, "persistentHidden", false);
+        set(window, "companionHidden", true);
+        assertFalse(screen.hasVisibleContainerWorkspace());
+        set(window, "companionHidden", false);
+        invoke(screen, "apiClosed", window);
+        assertFalse(screen.hasVisibleContainerWorkspace());
+    }
+
+    @Test
     void eachViewInstanceHasAnIndependentHandle() throws Exception {
         InventoryDesktopScreen screen = screen();
         Object first = view(screen, new Object(), definition(false, new AtomicInteger(), new AtomicInteger()));
         Object second = view(screen, new Object(), definition(false, new AtomicInteger(), new AtomicInteger()));
         var firstHandle = context(screen, first).windowHandle();
         var secondHandle = context(screen, second).windowHandle();
+        assertSame(firstHandle, context(screen, first).windowHandle());
         assertNotEquals(firstHandle.instanceId(), secondHandle.instanceId());
         windows(screen).remove(first);
         assertFalse(firstHandle.isOpen());
@@ -162,7 +179,9 @@ final class DesktopApiViewsTest {
                 return defaultMockValue(method);
             });
         Object window = view(screen, new Object(), definition);
+        var handle = context(screen, window).windowHandle();
         invoke(screen, "apiClosed", window);
+        assertSame(handle, context(screen, window).windowHandle());
         invoke(screen, "apiClosed", window);
         assertEquals(1, closes.get());
         assertFalse(context(screen, window).windowHandle().isOpen());

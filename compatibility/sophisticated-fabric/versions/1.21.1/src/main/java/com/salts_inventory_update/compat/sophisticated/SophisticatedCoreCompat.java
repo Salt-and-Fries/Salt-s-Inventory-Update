@@ -4,7 +4,6 @@ import java.lang.reflect.Proxy;
 import java.util.List;
 
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadContext;
-import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.compat.sophisticated.mixin.SlotSuppliedHandlerAccessor;
 import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
@@ -25,14 +24,12 @@ import net.p3pp3rf1y.sophisticatedcore.common.gui.SlotSuppliedHandler;
 import net.p3pp3rf1y.sophisticatedcore.common.gui.StorageContainerMenuBase;
 import net.p3pp3rf1y.sophisticatedcore.common.gui.StorageContainerMenuBase.StorageUpgradeSlot;
 import net.p3pp3rf1y.sophisticatedcore.common.gui.StorageInventorySlot;
-import net.p3pp3rf1y.sophisticatedcore.common.gui.UpgradeContainerBase;
 import net.p3pp3rf1y.sophisticatedcore.compat.jei.SetGhostSlotPayload;
 import net.p3pp3rf1y.sophisticatedcore.compat.jei.SetMemorySlotPayload;
 import net.p3pp3rf1y.sophisticatedcore.network.SyncContainerClientDataPayload;
 import net.p3pp3rf1y.sophisticatedcore.network.TransferFullSlotPayload;
 import net.p3pp3rf1y.sophisticatedcore.network.TransferItemsPayload;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.tank.TankClickPayload;
-import net.p3pp3rf1y.sophisticatedcore.upgrades.tank.TankUpgradeContainer;
 
 /** Shared Core adapters installed only after at least one supported Sophisticated mod is present. */
 public final class SophisticatedCoreCompat {

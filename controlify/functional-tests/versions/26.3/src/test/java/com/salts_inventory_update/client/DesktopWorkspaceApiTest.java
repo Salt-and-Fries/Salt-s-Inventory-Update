@@ -249,13 +249,17 @@ final class DesktopWorkspaceApiTest {
                     "Controller presentation must discard blank rows in a previously tall keyboard window");
                 var visibleSlots = workspace.visibleSlots(id(playerWindow));
                 assertEquals(36, visibleSlots.size());
+                for (var target : visibleSlots) {
+                    assertSame(slots.get(target.menuSlotId()), workspace.hoveredSlot(id(playerWindow),
+                        target.x() + 8, target.y() + 8), "Controller targets must match native pointer hits");
+                }
                 int lastInventoryRow = visibleSlots.stream().filter(slot -> slot.menuSlotId() >= 9 && slot.menuSlotId() < 36)
                     .mapToInt(DesktopSlotHit::y).max().orElseThrow();
                 int hotbar = visibleSlots.stream().filter(slot -> slot.menuSlotId() >= 36)
                     .mapToInt(DesktopSlotHit::y).min().orElseThrow();
                 assertEquals(22, hotbar - lastInventoryRow, "Hotbar follows the occupied row with the normal 4px gap");
-                invoke(screen, "saveWindowState", playerWindow, false);
-                assertEquals(314, DesktopWindowStateStore.load(null, "local:inventory").orElseThrow().height,
+                invoke(screen, "saveWindowState", playerWindow);
+                assertEquals(314, DesktopWindowStateStore.client().load(null, "local:inventory").orElseThrow().height,
                     "Saving during controller use must retain the keyboard user's height");
 
                 enabled.set(false); // Actual host ordering: input mode changes before the addon releases ownership.
@@ -553,8 +557,13 @@ final class DesktopWorkspaceApiTest {
         assertSame(menu.slots.getFirst(), workspace.hoveredSlot(id(view), -5, 25));
         set(view, "persistentHidden", true);
         assertTrue(workspace.visibleSlots(id(view)).isEmpty());
+        assertNull(workspace.hoveredSlot(id(view), -5, 25));
+        assertFalse(workspace.pointer(id(view), DesktopWorkspace.PointerAction.PRESS, -5, 25, 0, 0, 0));
+        workspace.clickAt(id(view), -5, 25, 0, net.minecraft.world.inventory.ContainerInput.PICKUP);
+        assertNull(field(screen, "workspaceLastPointerWindow"));
         set(view, "persistentHidden", false);
         workspace.transferPair(id(other), UUID.randomUUID());
+        assertNull(workspace.hoveredSlot(id(view), -5, 25));
         assertTrue(workspace.visibleSlots(id(view)).isEmpty(), "Undisplayed native slots must not appear as snap targets");
     }
 

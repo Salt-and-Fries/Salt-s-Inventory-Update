@@ -76,7 +76,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
-import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.level.block.ChestBlock;
@@ -147,6 +146,7 @@ import com.salts_inventory_update.network.DesktopPackets.DesktopRenamePayload;
 import com.salts_inventory_update.network.DesktopPackets.DesktopSessionClosedPayload;
 import com.salts_inventory_update.network.DesktopPackets.DesktopSessionVisibilityPayload;
 import com.salts_inventory_update.network.DesktopPackets.DesktopSlotPayload;
+import com.salts_inventory_update.network.DesktopPackets.DesktopDetachSourcePayload;
 import com.salts_inventory_update.network.DesktopPackets.DesktopSourceLinkPayload;
 import com.salts_inventory_update.network.DesktopPackets.InventorySlotPurchasePayload;
 import com.salts_inventory_update.protocol.DesktopProtocol;
@@ -157,7 +157,6 @@ import com.salts_inventory_update.protocol.BoundedLinkGraph;
 import com.salts_inventory_update.protocol.TokenBucket;
 
 public final class DesktopContainerSessions {
-    private static final long SUPPORTED_CAPABILITIES = DesktopProtocol.KNOWN_CAPABILITIES | DesktopPackets.CAP_MULTI_MENU_GESTURES | DesktopPackets.CAP_SORT_WINDOWS | DesktopPackets.CAP_CLICK_SEQUENCES | DesktopPackets.CAP_SORT_INVENTORY;
     private static final int MAX_SESSIONS = DesktopProtocol.MAX_DESKTOP_SESSIONS;
     private static final int MAX_SOURCE_GRANTS = DesktopProtocol.MAX_LINK_NODES;
 
@@ -287,6 +286,9 @@ public final class DesktopContainerSessions {
         registerMutation(DesktopFinishWorkspacePayload.TYPE, DesktopFinishWorkspacePayload::new, 0L, DesktopFinishWorkspacePayload::sessionId, null, DesktopContainerSessions::finishWorkspace);
 
         registerMutation(DesktopSessionVisibilityPayload.TYPE, DesktopSessionVisibilityPayload::new, DesktopProtocol.CAP_LINK_GRAPH, DesktopSessionVisibilityPayload::sessionId, null, DesktopContainerSessions::setSessionVisibility);
+        registerMutation(DesktopDetachSourcePayload.TYPE, DesktopDetachSourcePayload::new,
+            DesktopProtocol.CAP_LINK_GRAPH | DesktopPackets.CAP_DETACH_SOURCE,
+            DesktopDetachSourcePayload::sessionId, null, DesktopContainerSessions::detachSource);
         registerMutation(DesktopSourceLinkPayload.TYPE, DesktopSourceLinkPayload::new, DesktopProtocol.CAP_LINK_GRAPH, DesktopSourceLinkPayload::firstSessionId, DesktopSourceLinkPayload::secondSessionId, DesktopContainerSessions::setSourceLink);
         registerMutation(DesktopOpenLinkedSourcesPayload.TYPE, DesktopOpenLinkedSourcesPayload::new, DesktopProtocol.CAP_LINK_GRAPH | DesktopProtocol.CAP_CUSTOM_WINDOWS, null, null, DesktopContainerSessions::openLinkedSources);
         registerMutation(DesktopCustomPayload.TYPE, DesktopCustomPayload::new, DesktopProtocol.CAP_CUSTOM_WINDOWS, DesktopCustomPayload::sessionId, null, DesktopContainerSessions::customPayload);
@@ -392,7 +394,7 @@ public final class DesktopContainerSessions {
         }
         PlayerSessions sessions = sessions(player);
         sessions.resetForHello(player);
-        long selectedCapabilities = payload.capabilities() & SUPPORTED_CAPABILITIES;
+        long selectedCapabilities = payload.capabilities() & DesktopPackets.SUPPORTED_CAPABILITIES;
         boolean compatible = payload.protocolVersion() == DesktopProtocol.VERSION
             && payload.clientNonce() != 0L;
         if (!compatible) {
@@ -428,7 +430,7 @@ public final class DesktopContainerSessions {
             connectionNonce,
             selectedCapabilities,
             uiEnabled,
-            SUPPORTED_CAPABILITIES
+            DesktopPackets.SUPPORTED_CAPABILITIES
         );
         if (!accepted) {
             sessions.connectionState.markIncompatible();
@@ -551,30 +553,6 @@ public final class DesktopContainerSessions {
             if (previous == null) PENDING_USE_TARGETS.remove(identity);
             else PENDING_USE_TARGETS.put(identity, previous);
         }
-    }
-
-    public static void captureUseTarget(ServerPlayer player, BlockHitResult hitResult) {
-        PlayerSessions sessions = existingSessions(player);
-        if (sessions == null || !sessions.canOpenSessions()) {
-            PENDING_USE_TARGETS.remove(player.connection);
-            return;
-        }
-        if (hitResult.getType() != HitResult.Type.BLOCK) {
-            return;
-        }
-
-        BlockPos position = hitResult.getBlockPos();
-        if (!player.serverLevel().isInWorldBounds(position) || !player.serverLevel().isLoaded(position)) {
-            PENDING_USE_TARGETS.remove(player.connection);
-            return;
-        }
-        String sourceKey = sourceKeyForBlock(player, position);
-        PENDING_USE_TARGETS.put(player.connection, sourceKey);
-        DesktopDebug.trace("server use target player={} key={}", player.getName().getString(), sourceKey);
-    }
-
-    public static void clearUseTarget(ServerPlayer player) {
-        PENDING_USE_TARGETS.remove(player.connection);
     }
 
     public static boolean hasOpenSessionForContainer(Player player, Container container) {
@@ -942,7 +920,7 @@ public final class DesktopContainerSessions {
                 sessions.close(player, entry.session.sessionId, true);
             }
             // Closing a companion can re-enter the desktop or release its requesting owner.
-            if (PLAYERS.get(player) != sessions || sessions.sessions.get(owner.sessionId) != owner
+            if (existingSessions(player) != sessions || sessions.sessions.get(owner.sessionId) != owner
                 || sessions.companions.containsKey(spec.identity()) || sessions.sessionWorld != player.level()
                 || !owner.stillValid(player) || !companionAuthorized(player, spec)) return java.util.Optional.empty();
             entry = null;
@@ -1239,8 +1217,10 @@ public final class DesktopContainerSessions {
                         // Native publication can advance the revision before this
                         // tick, and retaining an immutable snapshot can allocate
                         // one too. Acknowledge either before the next cursor action.
-                        syncCarried(player, sessions);
+                        sendPublishedCarried(player, sessions);
                     }
+                } else {
+                    sessions.playerClickSnapshots.expireIdle();
                 }
                 if (sessions.playerMenuRebuilt && sessions.isReady()) {
                     sessions.playerMenuRebuilt = false;
@@ -1691,7 +1671,7 @@ public final class DesktopContainerSessions {
         }
         Session session = sessions.sessions.get(sessionId);
         return session != null && session.sessionToken == token && session.menu.getStateId() == stateId
-            && session.visibleToClient && validCompanion(player, sessions, session) && session.stillValid(player) ? session.menu : null;
+            && session.visibleToClient && sessions.validForAction(player, session) && session.visibleToClient ? session.menu : null;
     }
 
     private record GestureSlot(AbstractContainerMenu menu, Slot slot) {
@@ -1733,7 +1713,7 @@ public final class DesktopContainerSessions {
                 );
                 return;
             }
-            if (!targetSession.stillValid(player)) {
+            if (!sessions.validForAction(player, targetSession)) {
                 DesktopDebug.log(
                     "server quick move invalid target player={} sourceSession={} targetSession={} title={}",
                     player.getName().getString(),
@@ -1741,7 +1721,7 @@ public final class DesktopContainerSessions {
                     payload.targetSessionId(),
                     targetSession.title.getString()
                 );
-                sessions.close(player, targetSession.sessionId, true);
+                if (sessions.owns(targetSession)) sessions.close(player, targetSession.sessionId, true);
                 return;
             }
         }
@@ -1869,7 +1849,7 @@ public final class DesktopContainerSessions {
         @Nullable MenuType<?> targetMenuType = targetSession == null ? null : targetSession.menuType();
         if (targetSession == null
             || !targetSession.visibleToClient
-            || !targetSession.stillValid(player)
+            || !sessions.validForAction(player, targetSession)
             || targetMenuType == null
             || !usesNativeInventoryQuickMove(targetSession.menu)
             || !isPlayerInventorySlot(player, source.slot)
@@ -1969,9 +1949,9 @@ public final class DesktopContainerSessions {
             return;
         }
 
-        if (!validCompanion(player, sessions, session) || !session.stillValid(player)) {
+        if (!sessions.validForAction(player, session)) {
             DesktopDebug.log("server button invalid player={} session={} title={}", player.getName().getString(), session.sessionId, session.title.getString());
-            sessions.close(player, session.sessionId, true);
+            if (sessions.owns(session)) sessions.close(player, session.sessionId, true);
             return;
         }
 
@@ -2007,7 +1987,8 @@ public final class DesktopContainerSessions {
     private static AbstractContainerMenu contextualMenu(ServerPlayer player,PlayerSessions sessions,int id) {
         if(id==DesktopPackets.PLAYER_MENU_SESSION)return player.inventoryMenu;
         Session session=sessions.sessions.get(id);
-        return session!=null&&session.visibleToClient&&validCompanion(player,sessions,session)&&session.stillValid(player)?session.menu:null;
+        return session != null && session.visibleToClient && sessions.validForAction(player, session)
+            && session.visibleToClient ? session.menu : null;
     }
     private static List<Slot> contextualSources(ServerPlayer player,PlayerSessions sessions,AbstractContainerMenu excludedMenu,List<Slot> excluded) {
         return new ArrayList<>(contextualSourcePool(player,sessions,excludedMenu,excluded).values());
@@ -2035,6 +2016,7 @@ public final class DesktopContainerSessions {
     private static boolean clearContextualInputs(ServerPlayer player,PlayerSessions sessions,AbstractContainerMenu menu,boolean output) {
         List<Slot> owned=new ArrayList<>(ContextualRecipes.inputs(menu));
         if(output&&menu instanceof AbstractFurnaceMenu)owned.add(menu.getSlot(2));
+        if (owned.stream().allMatch(slot -> slot.getItem().isEmpty())) return true;
         List<Slot> excluded=new ArrayList<>(owned);
         if(menu instanceof AbstractFurnaceMenu){excluded.add(menu.getSlot(1));excluded.add(menu.getSlot(2));}
         List<Slot> storage=contextualSources(player,sessions,menu,excluded);
@@ -2080,12 +2062,20 @@ public final class DesktopContainerSessions {
         if(hover.menu instanceof AbstractFurnaceMenu){excluded.add(hover.menu.getSlot(1));excluded.add(hover.menu.getSlot(2));}
         List<Slot> sources=contextualSources(player,sessions,hover.menu,excluded);List<Integer> indices=new ArrayList<>();
         for(int i=0;i<shape.size();i++)if(!shape.get(i).isEmpty())indices.add(i);
-        boolean[][] accepts=new boolean[indices.size()][sources.size()];int[] counts=sources.stream().mapToInt(slot->slot.getItem().getCount()).toArray();
-        for(int r=0;r<indices.size();r++)for(int s=0;s<sources.size();s++) {
-            Slot target=inputs.get(indices.get(r));ItemStack stack=sources.get(s).getItem();
-            accepts[r][s]=com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(target)&&target.mayPickup(player)&&!DesktopItemSourceLocks.isSlotLocked(player,target)&&shape.get(indices.get(r)).test(stack)&&target.mayPlace(stack);
+        boolean[] available = new boolean[indices.size()];
+        for (int row = 0; row < indices.size(); row++) {
+            Slot target = inputs.get(indices.get(row));
+            available[row] = com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(target)
+                && target.mayPickup(player) && !DesktopItemSourceLocks.isSlotLocked(player, target);
         }
-        int[] allocation=com.salts_inventory_update.internal.desktop.PartialRecipeAllocation.allocate(accepts,counts);
+        int[] counts = sources.stream().mapToInt(slot -> slot.getItem().getCount()).toArray();
+        int[] allocation = com.salts_inventory_update.internal.desktop.PartialRecipeAllocation.allocate(
+            indices.size(), counts, (row, source) -> {
+                if (!available[row]) return false;
+                int index = indices.get(row);
+                ItemStack stack = sources.get(source).getItem();
+                return shape.get(index).test(stack) && inputs.get(index).mayPlace(stack);
+            });
         Map<Slot,ItemStack> changes=new LinkedHashMap<>();List<HoverPlacement> placements=new ArrayList<>();List<DesktopPackets.RecipeHoverGhost> ghosts=new ArrayList<>();
         for(int r=0;r<indices.size();r++){
             Slot target=inputs.get(indices.get(r));
@@ -2285,9 +2275,9 @@ public final class DesktopContainerSessions {
             DesktopDebug.trace("server recipe place dropped player={} session={} recipe={} reason=spectator", player.getName().getString(), payload.sessionId(), payload.recipeId());
             return;
         }
-        if (!validCompanion(player, sessions, session) || !session.stillValid(player)) {
+        if (!sessions.validForAction(player, session)) {
             DesktopDebug.log("server recipe place invalid player={} session={} title={}", player.getName().getString(), session.sessionId, session.title.getString());
-            sessions.close(player, session.sessionId, true);
+            if (sessions.owns(session)) sessions.close(player, session.sessionId, true);
             return;
         }
         if (!(session.menu instanceof RecipeBookMenu<?> recipeBookMenu)) {
@@ -2434,9 +2424,9 @@ public final class DesktopContainerSessions {
             DesktopDebug.trace("server JEI transfer dropped player={} targetSession={} reason=hidden", player.getName().getString(), targetSessionId);
             return null;
         }
-        if (!validCompanion(player, sessions, session) || !session.stillValid(player)) {
+        if (!sessions.validForAction(player, session)) {
             DesktopDebug.log("server JEI transfer invalid player={} session={} title={}", player.getName().getString(), session.sessionId, session.title.getString());
-            sessions.close(player, session.sessionId, true);
+            if (sessions.owns(session)) sessions.close(player, session.sessionId, true);
             return null;
         }
         return new JeiTransferTarget(session.menu, session);
@@ -2660,9 +2650,9 @@ public final class DesktopContainerSessions {
             return;
         }
 
-        if (!validCompanion(player, sessions, session) || !session.stillValid(player)) {
+        if (!sessions.validForAction(player, session)) {
             DesktopDebug.log("server rename invalid player={} session={} title={}", player.getName().getString(), session.sessionId, session.title.getString());
-            sessions.close(player, session.sessionId, true);
+            if (sessions.owns(session)) sessions.close(player, session.sessionId, true);
             return;
         }
 
@@ -2697,9 +2687,9 @@ public final class DesktopContainerSessions {
             return;
         }
 
-        if (!validCompanion(player, sessions, session) || !session.stillValid(player)) {
+        if (!sessions.validForAction(player, session)) {
             DesktopDebug.log("server custom invalid player={} session={} title={}", player.getName().getString(), session.sessionId, session.title.getString());
-            sessions.close(player, session.sessionId, true);
+            if (sessions.owns(session)) sessions.close(player, session.sessionId, true);
             return;
         }
 
@@ -2814,9 +2804,9 @@ public final class DesktopContainerSessions {
                 DesktopDebug.trace("server quick move dropped player={} session={} reason=hidden", player.getName().getString(), sessionId);
                 return null;
             }
-            if (!validCompanion(player, sessions, session) || !session.stillValid(player)) {
+            if (!sessions.validForAction(player, session)) {
                 DesktopDebug.log("server quick move invalid player={} session={} title={}", player.getName().getString(), session.sessionId, session.title.getString());
-                sessions.close(player, session.sessionId, true);
+                if (sessions.owns(session)) sessions.close(player, session.sessionId, true);
                 return null;
             }
             menu = session.menu;
@@ -2854,7 +2844,7 @@ public final class DesktopContainerSessions {
                 return List.of();
             }
             Session targetSession = sessions.sessions.get(payload.targetSessionId());
-            if (targetSession != null && targetSession.visibleToClient && targetSession.stillValid(player)) {
+            if (targetSession != null && targetSession.visibleToClient && sessions.validForAction(player, targetSession)) {
                 if (targetSession.menu instanceof net.minecraft.world.inventory.AbstractFurnaceMenu
                         && targetSession.menu.slots.size() > 1) {
                     Slot fuel = targetSession.menu.slots.get(1);
@@ -3321,6 +3311,7 @@ public final class DesktopContainerSessions {
     }
 
     private static void clickMenu(int debugId, ServerPlayer player, PlayerSessions sessions, AbstractContainerMenu menu, int slotIndex, int button, ClickType input, ItemStack clientCarried) {
+        if (!player.isAlive() || player.isSpectator() || !sessions.canClick(player, menu)) return;
         if (slotIndex != AbstractContainerMenu.SLOT_CLICKED_OUTSIDE
             && DesktopMenuBindings.slot(menu, slotIndex) == null) {
             DesktopDebug.trace("server click ignored id={} player={} menu={} slot={} reason=out-of-range", debugId, player.getName().getString(), menu.containerId, slotIndex);
@@ -3413,21 +3404,24 @@ public final class DesktopContainerSessions {
     }
 
     private static void syncCarried(ServerPlayer player, PlayerSessions sessions) {
+        sessions.playerClickSnapshots.rememberPublished(player.inventoryMenu, System.nanoTime());
+        sendPublishedCarried(player, sessions);
+    }
+
+    private static void sendPublishedCarried(ServerPlayer player, PlayerSessions sessions) {
+        syncPlayerMenuState(player);
         ItemStack canonical = player.inventoryMenu.getCarried().copy();
         for (Session session : sessions.sessions.values()) {
             if (!ItemStack.matches(canonical, session.menu.getCarried())) {
                 session.menu.setCarried(canonical.copy());
             }
         }
-        syncPlayerMenuState(player);
         sessions.publishedPlayerRevision = player.inventoryMenu.getStateId();
         DesktopDebug.trace("server sync carried player={} stack={}", player.getName().getString(), canonical);
         send(player, new DesktopCarriedPayload(canonical));
     }
 
     private static void syncPlayerMenuState(ServerPlayer player) {
-        PlayerSessions snapshotOwner = PLAYERS.get(player);
-        if (snapshotOwner != null) snapshotOwner.playerClickSnapshots.rememberPublished(player.inventoryMenu, System.nanoTime());
         if (player.inventoryMenu.slots.isEmpty()) {
             return;
         }
@@ -3445,7 +3439,7 @@ public final class DesktopContainerSessions {
 
     private static void syncPlayerMenu(ServerPlayer player) {
         InventoryExpansion.appendMissingMenuSlots(player.inventoryMenu, player);
-        PlayerSessions snapshotOwner = PLAYERS.get(player);
+        PlayerSessions snapshotOwner = existingSessions(player);
         if (snapshotOwner != null) snapshotOwner.playerClickSnapshots.rememberPublished(player.inventoryMenu, System.nanoTime());
         int stateId = player.inventoryMenu.getStateId();
         for (int slotIndex = 0; slotIndex < player.inventoryMenu.slots.size(); slotIndex++) {
@@ -3470,7 +3464,7 @@ public final class DesktopContainerSessions {
         var level = player.level();
         var server = level == null ? null : level.getServer();
         if (server == null || !server.isSameThread() || existingSessions(player) != sessions
-            || sessions.sessions.get(session.sessionId) != session || !session.stillValid(player)) {
+            || !sessions.validForAction(player, session)) {
             throw new IllegalStateException("Shared cursor access requires a live server-thread session");
         }
     }
@@ -3617,14 +3611,25 @@ public final class DesktopContainerSessions {
             return;
         }
 
-        if (!validCompanion(player, sessions, session) || !session.stillValid(player)) {
+        if (!sessions.validForAction(player, session)) {
             DesktopDebug.log("server visibility invalid player={} session={} title={}", player.getName().getString(), session.sessionId, session.title.getString());
 
-            sessions.close(player, session.sessionId, true);
+            if (sessions.owns(session)) sessions.close(player, session.sessionId, true);
             return;
         }
 
         sessions.setVisible(player, session, payload.visible(), true);
+    }
+
+    private static void detachSource(ServerPlayer player, DesktopDetachSourcePayload payload) {
+        PlayerSessions sessions = existingSessions(player);
+        if (sessions == null || !sessions.isReady() || player.isSpectator()
+            || !sessions.controlRate.tryConsume(System.nanoTime())) return;
+        SourceGrant grant = sessions.sourceGrant(player, payload.sourceGrantToken());
+        Session session = sessions.sessions.get(payload.sessionId());
+        if (grant != null && session != null && session.sourceKey.equals(grant.sourceKey())) {
+            sessions.sourceLinks.detach(payload.sourceGrantToken());
+        }
     }
 
     private static void setSourceLink(ServerPlayer player, DesktopSourceLinkPayload payload) {
@@ -3649,7 +3654,8 @@ public final class DesktopContainerSessions {
         }
         if (payload.linked()) {
             if (!firstSession.visibleToClient || !secondSession.visibleToClient
-                || !firstSession.stillValid(player) || !secondSession.stillValid(player)) {
+                || !sessions.validForAction(player, firstSession) || !sessions.validForAction(player, secondSession)
+                || !sessions.owns(firstSession)) {
                 DesktopDebug.warn("server source link rejected player={} reason=sources-not-open", player.getName().getString());
                 return;
             }
@@ -3700,9 +3706,8 @@ public final class DesktopContainerSessions {
 
             Session existing = sessions.sessionForSourceKey(sourceKey);
             if (existing != null) {
-                if (!existing.stillValid(player)) {
-
-                    sessions.close(player, existing.sessionId, true);
+                if (!sessions.validForAction(player, existing)) {
+                    if (sessions.owns(existing)) sessions.close(player, existing.sessionId, true);
                     continue;
                 }
                 if (!existing.visibleToClient) {
@@ -3740,17 +3745,6 @@ public final class DesktopContainerSessions {
 
     private static @Nullable PlayerSessions existingSessions(ServerPlayer player) {
         return PLAYERS.get(player.connection);
-    }
-
-    private static <K, V> void trimOldest(LinkedHashMap<K, V> values, int maximumSize) {
-        while (values.size() > maximumSize) {
-            Iterator<K> iterator = values.keySet().iterator();
-            if (!iterator.hasNext()) {
-                return;
-            }
-            iterator.next();
-            iterator.remove();
-        }
     }
 
     private static void send(ServerPlayer player, DesktopPacket payload) {
@@ -3859,7 +3853,6 @@ public final class DesktopContainerSessions {
         }
 
         private void resetForHello(ServerPlayer player) {
-            this.playerClickSnapshots.clear();
             this.lastClickSequence = 0;
             this.automaticNativeReady = false;
             this.nativeTemplateMenuIds=Set.of();
@@ -3926,6 +3919,23 @@ public final class DesktopContainerSessions {
             return true;
         }
 
+        // Native menu hooks and integration handlers can close or replace sessions synchronously.
+        private boolean owns(Session session) {
+            return this.sessions.get(session.sessionId) == session;
+        }
+
+        private boolean validForAction(ServerPlayer player, Session session) {
+            return owns(session) && validCompanion(player, this, session) && owns(session)
+                && session.stillValid(player) && owns(session);
+        }
+
+        private boolean canClick(ServerPlayer player, AbstractContainerMenu menu) {
+            if (menu == player.inventoryMenu) return menu.stillValid(player);
+            Session session = this.sessions.get(menu.containerId);
+            return session != null && session.menu == menu && session.visibleToClient
+                && validForAction(player, session) && session.visibleToClient;
+        }
+
         private void initialize(ServerPlayer player, Session session) {
             if (this.closingAll) {
                 SessionCleanup.discardUnopened(player, session.menu, session.nativeLoaderEvents);
@@ -3951,7 +3961,7 @@ public final class DesktopContainerSessions {
                         } finally {
                             session.releaseSourceLock();
                         }
-                    } else if (this.sessions.get(session.sessionId) == session) {
+                    } else if (owns(session)) {
                         // Authorization and opening data can precede the first snapshot.
                         this.close(player, session.sessionId, true);
                     }
@@ -3964,15 +3974,16 @@ public final class DesktopContainerSessions {
 
         private void startSession(ServerPlayer player, Session session) {
             session.initializeServerHandler(player, this);
-            if (this.sessions.get(session.sessionId) != session) return;
+            if (!owns(session)) return;
             session.menu.setCarried(player.inventoryMenu.getCarried().copy());
+            if (!owns(session)) return;
             SessionSynchronizer synchronizer = new SessionSynchronizer(player, session);
             send(player, new DesktopSessionAuthorizationPayload(session.sessionId, session.sessionToken, session.sourceGrantToken));
             withNetworkSession(player, session, () -> DesktopSynchronizerOverride.run(
                 synchronizer,
                 () -> session.menu.setSynchronizer(synchronizer)
             ));
-            if (this.sessions.get(session.sessionId) != session) return;
+            if (!owns(session)) return;
             // Some menus replace the normal synchronizer setter with their own protocol.
             // Only automatic sessions may use this vanilla snapshot fallback; API windows
             // retain their existing, explicitly registered synchronization lifecycle.
@@ -3983,7 +3994,7 @@ public final class DesktopContainerSessions {
             }
             DesktopDebug.log("server session initial sync requested player={} session={} state={} slots={}", player.getName().getString(), session.sessionId, session.menu.getStateId(), session.menu.slots.size());
             DesktopDebug.log("server session add player={} session={} title={} count={}", player.getName().getString(), session.sessionId, session.title.getString(), this.sessions.size());
-            session.dispatchOpened(player, this);
+            if (owns(session)) session.dispatchOpened(player, this);
         }
 
         private boolean closeBySourceKey(ServerPlayer player, @Nullable String sourceKey, boolean notifyClient) {
@@ -3993,10 +4004,8 @@ public final class DesktopContainerSessions {
 
             boolean handled = false;
             for (Session session : List.copyOf(this.sessions.values())) {
-                if (sourceKey.equals(session.sourceKey)) {
-                    {
-                        this.close(player, session.sessionId, notifyClient);
-                    }
+                if (owns(session) && sourceKey.equals(session.sourceKey)) {
+                    this.close(player, session.sessionId, notifyClient);
                     handled = true;
                 }
             }
@@ -4005,13 +4014,14 @@ public final class DesktopContainerSessions {
         }
 
         private void setVisible(ServerPlayer player, Session session, boolean visible, boolean notifyClient) {
-            if (session.visibleToClient == visible) {
+            if (!owns(session) || session.visibleToClient == visible) {
                 return;
             }
 
             session.visibleToClient = visible;
             if (session.menu instanceof DesktopContainerOpener opener) {
                 opener.salts_inventory_update$setOpenerVisible(player, visible);
+                if (!owns(session) || session.visibleToClient != visible) return;
             }
             DesktopDebug.log("server session visibility player={} session={} title={} visible={} notify={}", player.getName().getString(), session.sessionId, session.title.getString(), visible, notifyClient);
             if (notifyClient) {
@@ -4019,9 +4029,10 @@ public final class DesktopContainerSessions {
             }
             if (visible) {
                 session.menu.sendAllDataToRemote();
+                if (!owns(session)) return;
                 syncCarried(player, this);
             }
-            session.dispatchVisibilityChanged(player, this);
+            if (owns(session) && session.visibleToClient == visible) session.dispatchVisibilityChanged(player, this);
         }
 
         private void close(ServerPlayer player, int sessionId, boolean notifyClient) {
@@ -4034,7 +4045,6 @@ public final class DesktopContainerSessions {
                     return;
                 }
                 try {
-                    cleanup.attempt(() -> com.salts_inventory_update.internal.desktop.AutomaticContainerSources.release(session.menu));
                     if (session.companion != null) {
                         this.companions.remove(session.companion.identity, session.companion);
                         for (CompanionOwnership ownership : session.companion.owners.values()) ownership.released = true;
@@ -4054,6 +4064,7 @@ public final class DesktopContainerSessions {
                     }
                 } finally {
                     cleanup.attempt(session::releaseSourceLock);
+                    cleanup.attempt(() -> com.salts_inventory_update.internal.desktop.AutomaticContainerSources.release(session.menu));
                     if (notifyClient) cleanup.attempt(() -> send(player, new DesktopSessionClosedPayload(sessionId)));
                 }
             }
@@ -4073,6 +4084,9 @@ public final class DesktopContainerSessions {
                 this.sourceGrantTokensByKey.clear();
                 this.sourceLinks.clear();
             } finally {
+                this.playerClickSnapshots.clear();
+                this.publishedPlayerRevision = -1;
+                this.sessionWorld = null;
                 this.closingAll = false;
             }
         }
@@ -4081,19 +4095,21 @@ public final class DesktopContainerSessions {
             if(recipeHover!=null&&(player.level().getGameTime()-recipeHover.touchedTick>60||!isReady()||player.isSpectator()||!recipeHover.menu.stillValid(player)))endRecipeHover(player,this);
             if (this.sessionWorld != null && this.sessionWorld != player.level()) {
                 this.closeAll(player, true);
-                this.sessionWorld = player.level();
                 return;
             }
             for (Session session : List.copyOf(this.sessions.values())) {
-                if (this.sessions.get(session.sessionId) != session) continue;
-                if (!validCompanion(player, this, session) || !session.stillValid(player)) {
+                if (!owns(session)) continue;
+                boolean valid = validForAction(player, session);
+                if (!owns(session)) continue;
+                if (!valid) {
                     DesktopDebug.log("server session invalid player={} session={} title={}", player.getName().getString(), session.sessionId, session.title.getString());
 
                     this.close(player, session.sessionId, true);
                 } else {
                     session.menu.broadcastChanges();
+                    if (!owns(session)) continue;
                     session.dispatchTick(player, this);
-                    syncMerchantOffers(player, session, false);
+                    if (owns(session)) syncMerchantOffers(player, session, false);
                 }
             }
 
@@ -4101,6 +4117,7 @@ public final class DesktopContainerSessions {
 
         private void broadcastAll(ServerPlayer player) {
             for (Session session : List.copyOf(this.sessions.values())) {
+                if (!owns(session)) continue;
                 session.menu.broadcastChanges();
             }
             player.inventoryMenu.broadcastChanges();
@@ -4132,10 +4149,6 @@ public final class DesktopContainerSessions {
             this.serverHandlerBroadcastPending = false;
             this.broadcastAll(player);
         }
-
-
-
-
 
         private boolean allowLinkedOpen(ServerPlayer player) {
             return this.linkedOpenRate.tryConsume(System.nanoTime());
@@ -4189,25 +4202,15 @@ public final class DesktopContainerSessions {
                 Map.Entry<Long, SourceGrant> oldest = iterator.next();
                 iterator.remove();
                 this.sourceGrantTokensByKey.remove(oldest.getValue().sourceKey(), oldest.getKey());
-                this.removeSourceLinkNode(oldest.getKey());
+                this.sourceLinks.detach(oldest.getKey());
             }
         }
 
         private void removeSourceGrant(long token, @Nullable SourceGrant grant) {
             this.sourceGrants.remove(token);
-            this.removeSourceLinkNode(token);
+            this.sourceLinks.detach(token);
             if (grant != null) {
                 this.sourceGrantTokensByKey.remove(grant.sourceKey(), token);
-            }
-        }
-
-        private void removeSourceLinkNode(long token) {
-            Set<Long> neighbors = this.sourceLinks.snapshot().get(token);
-            if (neighbors == null) {
-                return;
-            }
-            for (long neighbor : List.copyOf(neighbors)) {
-                this.sourceLinks.unlink(token, neighbor);
             }
         }
 

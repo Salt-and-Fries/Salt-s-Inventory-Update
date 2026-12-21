@@ -32,6 +32,18 @@ class RadialWorkspaceTest {
         assertEquals(4, workspace.windows().size());
     }
 
+    @Test void cyclingWithoutAnotherCandidateIsNotASelectionChange() {
+        var workspace = workspace();
+        workspace.open("character");
+        assertFalse(workspace.cycleSelected(1));
+        assertFalse(workspace.cycleSelected(-1));
+        workspace.addAndOpen("chest", true);
+        assertTrue(workspace.cycleSelected(1));
+        assertEquals("character", workspace.selected());
+        workspace.remove("chest");
+        assertFalse(workspace.cycleSelected(-1));
+    }
+
     @Test void bumpersWrapClockwiseAndCounterclockwiseWithoutSelectingCenter() {
         var workspace = workspace();
         workspace.register("furnace", true);

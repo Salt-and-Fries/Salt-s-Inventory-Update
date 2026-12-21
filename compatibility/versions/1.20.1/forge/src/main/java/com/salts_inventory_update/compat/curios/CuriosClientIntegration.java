@@ -76,9 +76,8 @@ public final class CuriosClientIntegration {
         CuriosIntegration.network.sendToServer(new CuriosIntegration.Open(owner.instanceId()));
     }
     static void opened(UUID owner, DesktopWindowHandle panel) {
-        if (!com.salts_inventory_update.compat.aether.AetherEquipmentClient.generalOpened(owner,panel)
-            || !EquipmentPanelSelection.DESKTOP.accept(owner, CURIOS, panel)) panel.close();
+        if (!EquipmentPanelSelection.DESKTOP.accept(owner, CURIOS, panel)) panel.close();
     }
     static void closed(UUID owner, DesktopWindowHandle panel) { EquipmentPanelSelection.DESKTOP.closed(owner, CURIOS, panel); }
-    public static void closeAttached(UUID owner) { EquipmentPanelSelection.DESKTOP.close(owner, CURIOS); }
+    static void closeAttached(UUID owner) { EquipmentPanelSelection.DESKTOP.close(owner, CURIOS); }
 }

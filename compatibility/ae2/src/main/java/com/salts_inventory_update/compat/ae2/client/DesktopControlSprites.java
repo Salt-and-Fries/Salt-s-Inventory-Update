@@ -1,7 +1,6 @@
 package com.salts_inventory_update.compat.ae2.client;
 
 import com.salts_inventory_update.api.client.desktop.DesktopControlState;
-import com.salts_inventory_update.api.client.desktop.DesktopWindowControl;
 
 /** Coordinates in Core's shared window_controls sprite sheet, not AE2 artwork. */
 public final class DesktopControlSprites {

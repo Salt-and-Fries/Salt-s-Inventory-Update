@@ -39,7 +39,7 @@ public final class AccessoriesClient {
         com.salts_inventory_update.compat.aether.AetherEquipmentClient.closeAttached(owner.instanceId());
         try{Class.forName("com.salts_inventory_update.compat.accessories.AccessoriesTransport").getMethod("open",UUID.class).invoke(null,owner.instanceId());}catch(ReflectiveOperationException failure){throw new IllegalStateException(failure);}
     }
-    static void opened(UUID owner,DesktopWindowHandle panel){if(!com.salts_inventory_update.compat.aether.AetherEquipmentClient.generalOpened(owner,panel)||!EquipmentPanelSelection.DESKTOP.accept(owner,ACCESSORIES,panel))panel.close();}
+    static void opened(UUID owner,DesktopWindowHandle panel){if(!EquipmentPanelSelection.DESKTOP.accept(owner,ACCESSORIES,panel))panel.close();}
     static void closed(UUID owner,DesktopWindowHandle panel){EquipmentPanelSelection.DESKTOP.closed(owner,ACCESSORIES,panel);}
     public static void closeAttached(UUID owner){EquipmentPanelSelection.DESKTOP.close(owner,ACCESSORIES);}
     private static final class Button implements DesktopBuiltinAttachment {
@@ -47,6 +47,9 @@ public final class AccessoriesClient {
         private int x(DesktopWindowContext<?,?> c){return c.contentX()+(com.salts_inventory_update.compat.aether.AetherEquipmentClient.active(c.windowHandle().instanceId())?45:64);}
         private boolean contains(DesktopWindowContext<?,?> c,double x,double y){return x>=x(c)&&x<x(c)+SIZE&&y>=c.contentY()+Y&&y<c.contentY()+Y+SIZE;}
         @Override public void render(DesktopRenderContext<AbstractContainerMenu,Void> c){String suffix=contains(c,c.mouseX(),c.mouseY())?"_highlighted":"";c.texture(ResourceIds.of("accessories","textures/gui/sprites/widget/8x8/button"+suffix+".png"),x(c),c.contentY()+Y,0,0,SIZE,SIZE,8,8,8,8);}
+        @Override public void closed(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+            closeAttached(context.windowHandle().instanceId());
+        }
         @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu,Void> c,MouseButtonEvent e,boolean twice){if(!contains(c,e.x(),e.y()))return false;if(e.button()==0)toggle(c.windowHandle());return true;}
         @Override public boolean appendTooltip(DesktopRenderContext<AbstractContainerMenu,Void> c,int x,int y){if(!contains(c,x,y))return false;c.tooltip(Component.translatable("accessories.open.screen"),x,y);return true;}
         @Override public List<DesktopWindowRegion> regions(DesktopWindowContext<AbstractContainerMenu,Void> c){return List.of(DesktopWindowRegion.interactive(x(c)-c.windowX(),c.contentY()-c.windowY()+Y,SIZE,SIZE).withRole(DesktopHitRole.CONTROL));}

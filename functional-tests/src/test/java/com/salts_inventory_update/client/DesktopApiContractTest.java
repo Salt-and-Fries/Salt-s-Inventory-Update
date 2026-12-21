@@ -13,7 +13,11 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
+import com.salts_inventory_update.api.client.desktop.DesktopMenuFactories;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeTemplate;
+import com.salts_inventory_update.api.client.desktop.DesktopSlotHit;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowDefinition;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowLookupContext;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
 import com.salts_inventory_update.api.server.desktop.DesktopTransferDecision;
@@ -70,6 +74,117 @@ final class DesktopApiContractTest {
                 throw rollback;
             })));
         assertTrue(DesktopClientApi.allowsGeometryReset(id));
+    }
+
+    @Test void matcherPrioritySnapshotsAndAdvertisementsTrackDirectOverridesAndRollback() throws Exception {
+        var type = menuType("matcher");
+        var second = menuType("matcher_other");
+        var menu = new TestMenu(type);
+        var context = new DesktopWindowLookupContext(menu, type, net.minecraft.network.chat.Component.empty(),
+            1, "fixture", 0, List.copyOf(menu.slots), 90, 90);
+        var id = BuiltInRegistries.MENU.getKey(type);
+        var otherId = BuiltInRegistries.MENU.getKey(second);
+        var first = new DesktopNativeTemplate<TestMenu, Void>() { };
+        var next = new DesktopNativeTemplate<TestMenu, Void>() { };
+        var direct = new DesktopWindowDefinition<TestMenu, Void>() { };
+        var once = new AtomicBoolean();
+        var rollback = new IllegalStateException("rollback");
+        assertSame(rollback, assertThrows(IllegalStateException.class, () ->
+            DesktopRegistrationScope.run("matcher-test", () -> {
+                var declared = new java.util.HashSet<MenuType<?>>(Set.of(type, second));
+                DesktopClientApi.registerNativeMatcher(id, 5, declared, candidate -> {
+                    if (once.compareAndSet(false, true)) DesktopClientApi.registerNativeMatcher(
+                        BuiltInRegistries.MENU.getKey(MenuType.GENERIC_9x5), 10, Set.of(type), c -> true, c -> next);
+                    return true;
+                }, c -> first);
+                declared.clear();
+                DesktopClientApi.registerMatcher(otherId, 5, Set.of(type), c -> true, c -> fail("tie order"));
+                assertThrows(IllegalStateException.class, () ->
+                    DesktopClientApi.registerMatcher(id, 0, Set.of(second), c -> true, c -> direct));
+                assertSame(first, DesktopClientApi.findDefinition(context));
+                assertSame(next, DesktopClientApi.findDefinition(context));
+                assertTrue(DesktopClientApi.nativeTemplateMenuIds().containsAll(List.of(id.toString(), otherId.toString())));
+                assertSame(rollback, assertThrows(IllegalStateException.class, () ->
+                    DesktopRegistrationScope.run("override", () -> {
+                        DesktopClientApi.registerWindow(type, direct);
+                        assertSame(direct, DesktopClientApi.findDefinition(context));
+                        assertFalse(DesktopClientApi.nativeTemplateMenuIds().contains(id.toString()));
+                        assertTrue(DesktopClientApi.supportedMenuIds().contains(id.toString()));
+                        throw rollback;
+                    })));
+                assertSame(next, DesktopClientApi.findDefinition(context));
+                assertTrue(DesktopClientApi.nativeTemplateMenuIds().contains(id.toString()));
+                throw rollback;
+            })));
+        assertNull(DesktopClientApi.findDefinition(context));
+        assertFalse(DesktopClientApi.supportedMenuIds().contains(id.toString()));
+        assertFalse(DesktopClientApi.nativeTemplateMenuIds().contains(otherId.toString()));
+        assertSame(rollback, assertThrows(IllegalStateException.class, () ->
+            DesktopRegistrationScope.run("retry", () -> {
+                DesktopClientApi.registerMatcher(id, 5, Set.of(type), c -> true, c -> direct);
+                assertSame(direct, DesktopClientApi.findDefinition(context));
+                throw rollback;
+            })));
+    }
+
+    @Test void menuConstructionReleasesTheRegistryLockAndKeepsOpeningBytesPrivate() throws Exception {
+        var type = menuType("factory");
+        var menu = new TestMenu(type);
+        var bytes = new byte[]{42};
+        var rollback = new IllegalStateException("cleanup");
+        assertSame(rollback, assertThrows(IllegalStateException.class, () ->
+            DesktopRegistrationScope.run("factory", () -> {
+                DesktopMenuFactories.register(type, (minecraft, player, id, data) -> {
+                    assertFalse(Thread.holdsLock(DesktopMenuFactories.class));
+                    data[0] = 0;
+                    return menu;
+                });
+                assertSame(menu, DesktopMenuFactories.create(type, null, null, 1, bytes));
+                assertEquals(42, bytes[0]);
+                throw rollback;
+            })));
+        assertFalse(DesktopMenuFactories.hasFactory(type));
+    }
+
+    @Test void logicalSlotTraversalResolvesSizeOnceAndPreservesSparseAdapterOrder() throws Exception {
+        var type = menuType("sparse");
+        var menu = new TestMenu(type);
+        Slot left = menu.slots.get(0), right = menu.slots.get(1);
+        assertEquals(1, DesktopMenuBindings.indexOf(menu, right));
+        right.index = 0;
+        assertEquals(1, DesktopMenuBindings.indexOf(menu, right), "Stale vanilla slot index");
+        right.index = 1;
+        var counts = new java.util.concurrent.atomic.AtomicInteger();
+        DesktopMenuBindings.register(type, new DesktopMenuBindings.SlotAccess() {
+            @Override public int size(AbstractContainerMenu value) { counts.incrementAndGet(); return 3; }
+            @Override public Slot slot(AbstractContainerMenu value, int id) {
+                return switch (id) { case 0 -> right; case 2 -> left; default -> null; };
+            }
+        }, false);
+        var snapshot = DesktopMenuBindings.all(menu);
+        assertEquals(List.of(right, left), snapshot);
+        assertEquals(1, counts.getAndSet(0));
+        assertThrows(UnsupportedOperationException.class, snapshot::clear);
+        assertEquals(2, DesktopMenuBindings.indexOf(menu, left));
+        assertEquals(1, counts.get());
+        assertEquals(-1, DesktopMenuBindings.indexOf(menu, null));
+
+        Slot filtered = new Slot(new SimpleContainer(1), 0, 0, 0);
+        var grid = SlotGridLayout.fit(54, 18, 3, 6);
+        assertEquals(List.of(new DesktopSlotHit(2, 0, 0), new DesktopSlotHit(0, 36, 0)),
+            grid.inventoryTargets(menu, List.of(left, filtered, right), 0, 0, 0, List.of(), 0, 0));
+        assertEquals(2, InventoryDesktopScreen.SlotHit.resolve(left, 0, 0, menu, 1).slotId());
+        assertNull(InventoryDesktopScreen.SlotHit.resolve(filtered, 18, 0, menu, 1));
+    }
+
+    @Test void vanillaQuickCraftUsesLogicalTargetCountOnEveryGameVersion() throws Exception {
+        var menu = new TestMenu(menuType("quick_craft"));
+        var carried = new ItemStack(net.minecraft.world.item.Items.SAND, 17);
+        var slot = menu.slots.get(0);
+        assertEquals(5, DesktopMenuBindings.quickCraftPlaceCount(menu, slot, 3, AbstractContainerMenu.QUICKCRAFT_TYPE_CHARITABLE, carried));
+        assertEquals(1, DesktopMenuBindings.quickCraftPlaceCount(menu, slot, 3, AbstractContainerMenu.QUICKCRAFT_TYPE_GREEDY, carried));
+        assertEquals(carried.getMaxStackSize(), DesktopMenuBindings.quickCraftPlaceCount(menu, slot, 3, AbstractContainerMenu.QUICKCRAFT_TYPE_CLONE, carried));
+        assertEquals(0, DesktopMenuBindings.quickCraftPlaceCount(menu, slot, 0, AbstractContainerMenu.QUICKCRAFT_TYPE_CHARITABLE, carried));
     }
 
     @Test void adapterSortChecksOnlyTheCurrentRealSlot() throws Exception {

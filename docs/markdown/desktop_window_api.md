@@ -24,20 +24,22 @@ Rebuild each consumer for the same Minecraft version and loader. Set `apiVersion
 
 - `DesktopClientApi.onClientStarted`, `onClientTick`, `DesktopEnvironment.onServerStarting`, `DesktopHudApi.register` and `DesktopDiagnostics.listen` return a `DesktopSubscription`. Close it to remove that registration. Successful nested registrations commit with their parent. A failed registration rolls them back in reverse order, including workspace host changes. Call `DesktopEnvironment.onRegistrationRollback(action)` to undo associated local state such as a set of registered menu types.
 - Startup callbacks run after the corresponding provider discovery. Each callback has its own registration scope. A listener added during dispatch takes effect on the next event. Tick callbacks run after Core on the client thread. Failures are reported once per consecutive streak and the listener can recover.
+- Diagnostics observers run on the reporting thread. Nested reports and observer failures enter the bounded history available through `DesktopDiagnostics.snapshot()` without recursively notifying observers.
+- Core supplies the complete `DesktopWorkspace` and `DesktopServerSessionContext` contracts. Workspace queries and actions, including controller scrolling and recipe previews, require explicit implementations. Both server session and payload contexts must implement shared cursor reads and writes. Companion mods receive these objects from Core. Any test doubles that implement either interface must supply these methods too.
 - Use `RecipeBrowserBridge.install(access)` and `RecipeBrowserBridge.uninstall(access)`. The provider declares its own stable `source()` at installation. A new runtime replaces the old one by source ID. Removing an older runtime leaves its replacement active.
 - Implement `DesktopTransferHandler<T,S>` to opt into server-authorized transfers. Ordinary `DesktopServerWindowHandler<T,S>` implementations have no transfer callback. The [transfer guide](recipe_transfer_api.md) describes the contract.
 - The controller closes on the button press. The keyboard hold preference belongs to Core and is no longer exposed through `DesktopWorkspace`.
 
 ## Public API packages
 
-All packages below begin with `com.salts_inventory_update`. The shared contracts have no native Minecraft dependency; the other contracts are compiled for each Minecraft target. Native types common to all targets live in [native-shared](../../versions/native-shared/src/main/java/com/salts_inventory_update/api). The typed payload and recipe transfer contracts for 1.21.1 and newer live in [modern-shared](../../versions/modern-shared/src/main/java/com/salts_inventory_update/api). For version-specific declarations, consult the matching target under `fabric/src/main/java`. Forge and NeoForge compile the same API sources.
+All packages below begin with `com.salts_inventory_update`. Loader-neutral contracts have no Minecraft dependency. Native types common to all targets live in [native-shared](../../versions/native-shared/src/main/java/com/salts_inventory_update/api). Typed payload and recipe transfer contracts for 1.21.1 and newer live in [modern-shared](../../versions/modern-shared/src/main/java/com/salts_inventory_update/api). The client and server APIs that use Minecraft’s `Identifier` from 1.21.11 onward live in [identifier-shared](../../versions/identifier-shared/src/main/java/com/salts_inventory_update/api). For version-specific declarations, consult the matching target under `fabric/src/main/java`. Forge and NeoForge compile the same API sources.
 
 | Package | Public entry points and purpose |
 | --- | --- |
 | [`api.integration`](../../versions/common/src/main/java/com/salts_inventory_update/api/integration) | `DesktopIntegration`, `DesktopIntegrationContext`, `DesktopDiagnostics`: optional discovery, phase selection and structured diagnostics. |
-| [`api.desktop`](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/desktop) | `DesktopMenuBindings`: common slot/source/gesture registration. `DesktopPayloadCodecs`: typed payload encoding/decoding on 1.21.1 and newer. |
-| [`api.server.desktop`](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/server/desktop) | `DesktopServerApi`, session/payload contexts and handlers, and recipe-transfer requests/decisions/validators. Safe to reference from the common provider. |
-| [`api.client.desktop`](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop) | `DesktopClientApi`, `DesktopMenuFactories`, window definitions/contexts, native rendering, presentation regions, resizing and matcher contracts. Load through the client provider. |
+| [`api.desktop`](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/desktop) | `DesktopMenuBindings` registers slots, sources and gesture policies. `DesktopPayloadCodecs` provides typed payload encoding and decoding on 1.21.1 and newer. |
+| [`api.server.desktop`](../../versions/identifier-shared/src/main/java/com/salts_inventory_update/api/server/desktop) | `DesktopServerApi`, session and payload contexts, handlers and recipe transfers. Safe to reference from the common provider. |
+| [`api.client.desktop`](../../versions/identifier-shared/src/main/java/com/salts_inventory_update/api/client/desktop) | `DesktopClientApi`, `DesktopMenuFactories`, window definitions and contexts, native rendering, presentation regions, resizing and matcher contracts. Load through the client provider. |
 | [`api.client.desktop.widget`](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/widget) | Text editing, buttons, grids, virtual items and scrollbar helpers. Shared `DesktopScrollState` supplies scrolling/virtualization calculations. |
 | [Shared window contracts](../../versions/common/src/main/java/com/salts_inventory_update/api/client/desktop) | `DesktopWindowHandle` and `DesktopWindowOptions`: instance lifetime and permitted window controls. Keep their use inside the optional integration even though these two contracts have no native GUI dependency. |
 
@@ -202,7 +204,9 @@ Duplicate `registerWindow` calls are errors with diagnostics. Use `replaceWindow
 
 A registered renderer is announced to the server in the bounded handshake/mode capability list. Automatic capture of a modded menu requires common support and client renderer support. If a provider is missing, fails or has incompatible metadata, the menu stays on its normal UI. Vanilla desktop menus keep their existing handling. An explicit user force-enable override remains an intentional generic capture override.
 
-For conditional support, override the server handler's pure `supports(player, menu)` query. Returning false preserves the original UI for that instance. The client can use `registerMatcher(id, priority, menuTypes, matcher, factory)` for families of layouts. Declare the exact menu types; the matcher/factory must cover every automatically captured instance of those types. Mirror unsupported variants in the server eligibility check. Direct definitions take precedence; higher-priority matchers run first.
+For conditional support, override the server handler's pure `supports(player, menu)` query. Returning false preserves the original UI for that instance. The client can use `registerMatcher(id, priority, menuTypes, matcher, factory)` for families of layouts. Declare the exact menu types and cover every automatically captured instance of those types. Mirror unsupported variants in the server eligibility check.
+
+Direct definitions take precedence over matchers, including when advertising native template support. Matchers run in descending priority order, with ties resolved in registration order. Registering a matcher during lookup affects the next lookup. Use `registerNativeMatcher` when a family requires native geometry.
 
 ### Menus with opening data
 
@@ -222,7 +226,7 @@ The opening-data transport works on Fabric, Forge and NeoForge. Data is session-
 
 ### Nonstandard slots and storage
 
-`DesktopMenuBindings` is a common registration contract for menus with dynamic slots, transfer-backed slots or custom storage ownership. Its `SlotAccess` identifies logical slot ids and can override `isPlayerInventorySlot(menu, slot, inventory)` for inventory wrappers. Salt can then identify container content without assuming player inventory coordinates or a 4x9 rectangle.
+`DesktopMenuBindings` is a common registration contract for menus with dynamic slots, transfer-backed slots or custom storage ownership. Its `SlotAccess` identifies logical slot ids and can override `isPlayerInventorySlot(menu, slot, inventory)` for inventory wrappers. Keep the logical size and mapping stable for each traversal. `all(menu)` returns an immutable snapshot omitting absent slots, while `indexOf(menu, slot)` returns the logical ID including any gaps.
 
 For an otherwise conventional menu that requires opening data, register this once from the common provider:
 

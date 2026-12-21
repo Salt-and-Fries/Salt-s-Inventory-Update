@@ -4,7 +4,6 @@ import java.lang.reflect.Proxy;
 import java.util.List;
 
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadContext;
-import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.server.desktop.DesktopSessions;

@@ -71,7 +71,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import org.joml.Matrix3x2f;
 import org.jspecify.annotations.Nullable;
-import com.mojang.blaze3d.platform.InputConstants;
 
 final class RuntimeReiRecipeBrowserAccess implements RecipeBrowserAccess {
     private static final String FAVORITES_TAB_UID = "salts_inventory_update:rei_favorites";

@@ -30,6 +30,7 @@ public abstract class ServerPlayerInventoryExpansionMixin {
         boolean keepContents = keepEverything
             || Boolean.TRUE.equals(player.level().getGameRules().get(GameRules.KEEP_INVENTORY))
             || oldPlayer.isSpectator();
+        DesktopContainerSessions.transferPlayerState(player, oldPlayer);
         InventoryExpansion.copyFrom(player, oldPlayer, keepContents);
         InventoryExpansion.syncToClient(player);
     }

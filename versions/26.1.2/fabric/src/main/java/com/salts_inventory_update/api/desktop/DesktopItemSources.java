@@ -12,9 +12,9 @@ import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 import com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks;
 
-/** Opt-in protection for items backing detached inventory sessions.
+/** Protection for items backing detached inventory sessions, including inferred native hosts.
  * Core acquires and releases reference-counted locks with each session.
- * Resolvers must be pure. Return null for menus without an item backing.
+ * Resolvers and identity matchers must be pure. A resolver returns null for menus without an item backing.
  * A resolver failure aborts opening. A failing identity matcher keeps the slot protected.
  */
 public final class DesktopItemSources {

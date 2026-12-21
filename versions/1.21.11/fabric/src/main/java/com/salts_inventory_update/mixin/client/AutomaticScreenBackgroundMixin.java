@@ -1,7 +1,6 @@
 package com.salts_inventory_update.mixin.client;
 
 import com.salts_inventory_update.client.automatic.AutomaticNativeScope;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;

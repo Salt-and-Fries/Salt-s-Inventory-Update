@@ -2,7 +2,6 @@ package com.salts_inventory_update.compat.ssn.mixin;
 import com.salts_inventory_update.compat.ssn.*;
 import java.util.*;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.*;

@@ -20,7 +20,7 @@ public interface DesktopWorkspace {
     /** Draws Salt's ordinary resizable window frame and title without creating a window or session. */
     void renderWindowFrame(GuiGraphicsExtractor graphics, DesktopWindowBounds bounds, Component title);
     /** Read-only item representation of a window's source for inactive external previews. */
-    default ItemStack previewIcon(UUID id) { return ItemStack.EMPTY; }
+    ItemStack previewIcon(UUID id);
     void renderCarried(GuiGraphicsExtractor graphics, int mouseX, int mouseY);
     /** Tests a displayed window's native interactive extent, including external regions and popups.
      * Coordinates are before presentation transforms. A modal owner also receives outside presses
@@ -38,9 +38,9 @@ public interface DesktopWorkspace {
     /** Preserves the native Unicode code point on modern text-input events. */
     boolean charTyped(int codepoint, int modifiers);
     /** True only while this window owns an editable text field, rather than a modal dialog or button. */
-    default boolean textInputActive(UUID id) { return false; }
+    boolean textInputActive(UUID id);
     /** Current editable field rectangles, before presentation transforms; empty when an owner supplies focus only. */
-    default List<DesktopWindowBounds> textInputBounds(UUID id) { return List.of(); }
+    List<DesktopWindowBounds> textInputBounds(UUID id);
     net.minecraft.world.inventory.Slot hoveredSlot(UUID id, double x, double y);
     /** Visible native slot geometry for cursor snapping; coordinates are before presentation transforms. */
     List<DesktopSlotHit> visibleSlots(UUID id);
@@ -57,23 +57,23 @@ public interface DesktopWorkspace {
     /** Read-only test for a hovered native list with more rows in at least one direction.
      * Coordinates are before presentation transforms; custom handlers are not invoked as probes.
      */
-    default boolean controllerScrollAvailable(UUID id, double x, double y) { return false; }
+    boolean controllerScrollAvailable(UUID id, double x, double y);
     /** Clears an occupied creative cursor, otherwise adds a catalog item to a compatible or empty hotbar slot.
      * Returns true when the pointer belongs to the catalog, including a full-hotbar rejection.
      */
     boolean creativeHotbarAt(UUID id, double x, double y, boolean stack);
     /** Read-only creative catalog hit test, without adding an item or changing the selected tab. */
-    default boolean creativeCatalogAt(UUID id, double x, double y) { return false; }
+    boolean creativeCatalogAt(UUID id, double x, double y);
     /** Read-only test for quick-move deleting an unlocked hotbar stack in a regular creative tab.
      * Other windows and the creative Inventory tab retain normal quick-move behavior.
      */
-    default boolean creativeHotbarDeleteAt(UUID id, double x, double y) { return false; }
+    boolean creativeHotbarDeleteAt(UUID id, double x, double y);
     /** Native visual extent of the window and attached panels, before presentation transforms. */
     DesktopWindowBounds presentationBounds(UUID id);
     void clickAt(UUID id, double x, double y, int button, net.minecraft.world.inventory.ClickType type);
     void dropCarried(int button);
     /** A defensive copy of the shared cursor stack, or empty when no item is carried. */
-    default ItemStack carriedStack() { return ItemStack.EMPTY; }
+    ItemStack carriedStack();
     void cancelInput();
     /** Route quick-move to the other member of this pair; an inventory-less destination rejects it. */
     void transferPair(UUID first, UUID second);
@@ -82,13 +82,13 @@ public interface DesktopWorkspace {
      */
     boolean sortWindow(UUID source, boolean force);
     /** Read-only eligibility for the normal sort action, including its empty-cursor requirement. */
-    default boolean canSortWindow(UUID source) { return false; }
+    boolean canSortWindow(UUID source);
     /** Native unlocked crafting recipes or available creative tabs for this displayed window. */
     DesktopContextualMenu contextualMenu(UUID id);
     /** Crafts one native recipe operation and routes its complete result to the opposite window. */
     boolean craftToWindow(UUID source, UUID destination, net.minecraft.world.item.crafting.display.RecipeDisplayId recipe);
     /** Crafts complete native batches up to one output stack, stopping at supply/destination limits. */
-    default boolean craftStackToWindow(UUID source, UUID destination, net.minecraft.world.item.crafting.display.RecipeDisplayId recipe) { return false; }
+    boolean craftStackToWindow(UUID source, UUID destination, net.minecraft.world.item.crafting.display.RecipeDisplayId recipe);
     /** Places one cooking input and fuel when needed; native furnace timing and output remain untouched. */
     boolean prepareCookingRecipe(UUID source, net.minecraft.world.item.crafting.display.RecipeDisplayId recipe);
     /** Starts a server-owned reversible recipe preview, safely clearing native inputs/output. */
@@ -100,11 +100,11 @@ public interface DesktopWorkspace {
     /** Defensive copies of missing ingredient previews in native menu slot coordinates. */
     List<DesktopRecipeGhost> recipeHoverGhosts(UUID source);
     /** True when a server rejected or safely interrupted this active wheel's preview. */
-    default boolean recipeHoverRejected(UUID source) { return false; }
+    boolean recipeHoverRejected(UUID source);
     /** Replaces the normal guide button/panel only while an external host opts in. */
     void setContextualRecipePresentation(boolean enabled);
     /** Lets an external presentation draw Character effects separately; native desktop rendering stays unchanged. */
-    default void setCharacterEffectsPresentation(boolean enabled) {}
+    void setCharacterEffectsPresentation(boolean enabled);
     /** Null for unsupported windows. Bounds are native coordinates, before host transforms. */
     DesktopContextualBookHint contextualBookHint(UUID id);
     boolean selectContextualTab(UUID id, net.minecraft.resources.Identifier tab);

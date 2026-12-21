@@ -1,7 +1,5 @@
 package com.salts_inventory_update.compat.sophisticated;
 
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
 
 import com.salts_inventory_update.compat.CompatibilityLog;
 

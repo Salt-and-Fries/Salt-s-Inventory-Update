@@ -1,7 +1,6 @@
 package com.salts_inventory_update.api.client.desktop;
 
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ClickType;
 
 public interface DesktopInputContext<T, S> extends DesktopWindowContext<T, S> {

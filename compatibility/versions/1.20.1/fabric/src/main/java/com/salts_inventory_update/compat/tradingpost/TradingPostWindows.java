@@ -11,7 +11,9 @@ import com.salts_inventory_update.compat.nativewindows.ForeignMenuAccess;
 import com.salts_inventory_update.compat.nativewindows.NativeMenuSupport;
 import java.lang.ref.WeakReference;
 import java.util.*;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundCustomPayloadPacket;
@@ -39,7 +41,17 @@ public final class TradingPostWindows {
         return screen instanceof AbstractContainerScreen<?> s&&s.children().stream().anyMatch(w->w instanceof EditBox b&&b.isFocused());
     }
     public static void initializeCommon(){bind();DesktopEnvironment.onServerStarting(server->bind());}
-    public static void initializeClient(){install();DesktopClientApi.onClientStarted(mc->{bind();install();});}
+    public static void initializeClient() {
+        install();
+        DesktopClientApi.onClientStarted(client -> { bind(); install(); });
+        DesktopClientApi.onClientTick(TradingPostPackets::tick);
+    }
+
+    // A publisher callback needs to see its detached screen without triggering screen lifecycle events.
+    static Screen currentScreen(Minecraft client) { return client.screen; }
+    static void temporaryScreen(Minecraft client, Screen screen) {
+        client.screen = screen;
+    }
     private static synchronized void bind(){
         var type=NativeMenuSupport.type("tradingpost:trading_post");if(type==null||bound)return;
         NativeMenuSupport.bindNative(type,false);
@@ -47,8 +59,8 @@ public final class TradingPostWindows {
             @Override public List<Object> createState(DesktopServerSessionContext<AbstractContainerMenu,List<Object>> c){return new ArrayList<>(((MerchantMenu)c.menu()).getOffers());}
             @Override public boolean usesNativePlayerInventoryQuickMove(AbstractContainerMenu menu){return true;}
             @Override public void tick(DesktopServerSessionContext<AbstractContainerMenu,List<Object>> c){
-                var offers=new ArrayList<Object>(((MerchantMenu)c.menu()).getOffers());
-                if(!offers.equals(c.state())){
+                var offers = ((MerchantMenu) c.menu()).getOffers();
+                if (!c.state().equals(offers)) {
                     // An upstream rebuild resets native selection/search. Return
                     // payment in the owning server menu at that same transition.
                     ForeignMenuAccess.invoke(c.menu(),"clearPaymentSlots");

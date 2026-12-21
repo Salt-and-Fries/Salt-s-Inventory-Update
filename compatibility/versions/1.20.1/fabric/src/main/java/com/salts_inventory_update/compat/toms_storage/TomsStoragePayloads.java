@@ -36,15 +36,7 @@ public final class TomsStoragePayloads {
     private static final int MAX_TOMS_STRING_BYTES = 8 * 1024;
     private static final int MAX_TOMS_PRIMITIVE_ARRAY_BYTES = 128 * 1024;
 
-    private static final int MAX_PACKET_BYTES = MAX_TOMS_COMPRESSED_BYTES;
-    private static final int MAX_COMPRESSED_NBT_BYTES = MAX_TOMS_COMPRESSED_BYTES;
-    private static final int MAX_DECOMPRESSED_NBT_BYTES = MAX_TOMS_DECOMPRESSED_BYTES;
-    private static final int MAX_NBT_ACCOUNTED_BYTES = MAX_TOMS_DECOMPRESSED_BYTES;
-    private static final int MAX_NBT_DEPTH = 64;
-    private static final int MAX_NBT_NODES = MAX_TOMS_NODES;
     private static final int MAX_NBT_COLLECTION_SIZE = 8192;
-    private static final int MAX_NBT_STRING_BYTES = MAX_TOMS_STRING_BYTES;
-    private static final int MAX_NBT_ARRAY_BYTES = MAX_TOMS_PRIMITIVE_ARRAY_BYTES;
     private static final int MAX_ACTION_LENGTH = 64;
     private static final int MAX_NAME_LENGTH = 256;
     private static final int MAX_TAG_LENGTH = 256;
@@ -57,7 +49,7 @@ public final class TomsStoragePayloads {
 
     public static byte[] writeNbt(CompoundTag tag) {
         validateNbt(tag);
-        try (DataOutputStream measured = new DataOutputStream(new LimitedOutputStream(MAX_DECOMPRESSED_NBT_BYTES))) {
+        try (DataOutputStream measured = new DataOutputStream(new LimitedOutputStream(MAX_TOMS_DECOMPRESSED_BYTES))) {
             NbtIo.write(tag, measured);
         } catch (PayloadTooLargeIOException exception) {
             throw new IllegalArgumentException("Tom's Storage uncompressed NBT payload is too large", exception);
@@ -68,7 +60,7 @@ public final class TomsStoragePayloads {
             ByteArrayOutputStream output = new ByteArrayOutputStream();
             NbtIo.writeCompressed(tag, output);
             byte[] encoded = output.toByteArray();
-            if (encoded.length > MAX_COMPRESSED_NBT_BYTES) {
+            if (encoded.length > MAX_TOMS_COMPRESSED_BYTES) {
                 throw new IllegalArgumentException("Tom's Storage NBT payload is too large: " + encoded.length);
             }
             return encoded;
@@ -81,23 +73,23 @@ public final class TomsStoragePayloads {
         if (data == null) {
             throw new IllegalArgumentException("Tom's Storage compressed NBT payload is required");
         }
-        if (data.length > MAX_COMPRESSED_NBT_BYTES) {
+        if (data.length > MAX_TOMS_COMPRESSED_BYTES) {
             throw new IllegalArgumentException("Tom's Storage compressed NBT payload is too large: " + data.length);
         }
         try (GZIPInputStream gzip = new GZIPInputStream(new ByteArrayInputStream(data));
-             ByteArrayOutputStream output = new ByteArrayOutputStream(Math.min(data.length * 4, MAX_DECOMPRESSED_NBT_BYTES))) {
+             ByteArrayOutputStream output = new ByteArrayOutputStream(Math.min(data.length * 4, MAX_TOMS_DECOMPRESSED_BYTES))) {
             byte[] buffer = new byte[8192];
             int total = 0;
             int read;
             while ((read = gzip.read(buffer)) >= 0) {
                 total += read;
-                if (total > MAX_DECOMPRESSED_NBT_BYTES) {
+                if (total > MAX_TOMS_DECOMPRESSED_BYTES) {
                     throw new IllegalArgumentException("Tom's Storage decompressed NBT payload is too large: " + total);
                 }
                 output.write(buffer, 0, read);
             }
             try (DataInputStream input = new DataInputStream(new ByteArrayInputStream(output.toByteArray()))) {
-                CompoundTag tag = NbtIo.read(input, new NbtAccounter(MAX_NBT_ACCOUNTED_BYTES));
+                CompoundTag tag = NbtIo.read(input, new NbtAccounter(MAX_TOMS_DECOMPRESSED_BYTES));
                 if (tag == null) {
                     throw new IllegalArgumentException("Tom's Storage NBT payload has no compound root");
                 }
@@ -162,7 +154,7 @@ public final class TomsStoragePayloads {
 
     public static byte[] writeTerminalSnapshot(RegistryAccess registryAccess, List<TerminalEntry> entries) {
         return TerminalPacket.encode(new FriendlyByteBuf(Unpooled.buffer()), entries,
-            MAX_TERMINAL_ENTRIES, MAX_PACKET_BYTES, (buf, entry) -> {
+            MAX_TERMINAL_ENTRIES, MAX_TOMS_COMPRESSED_BYTES, (buf, entry) -> {
                 ItemStack one = entry.stack().getCount() == 1 ? entry.stack() : entry.stack().copyWithCount(1);
                 buf.writeItem(one);
                 buf.writeVarLong(entry.quantity());
@@ -298,7 +290,7 @@ public final class TomsStoragePayloads {
         if (data == null) {
             throw new IllegalArgumentException("Tom's Storage payload is required");
         }
-        if (data.length > MAX_PACKET_BYTES) {
+        if (data.length > MAX_TOMS_COMPRESSED_BYTES) {
             throw new IllegalArgumentException("Tom's Storage payload is too large: " + data.length);
         }
         return new FriendlyByteBuf(Unpooled.wrappedBuffer(data));
@@ -322,12 +314,12 @@ public final class TomsStoragePayloads {
         if (tag == null) {
             throw new IllegalArgumentException("Tom's Storage NBT compound is required");
         }
-        int[] remainingNodes = {MAX_NBT_NODES};
+        int[] remainingNodes = {MAX_TOMS_NODES};
         validateNbt(tag, 0, remainingNodes);
     }
 
     private static void validateNbt(Tag tag, int depth, int[] remainingNodes) {
-        if (depth > MAX_NBT_DEPTH || --remainingNodes[0] < 0) {
+        if (depth > MAX_TOMS_DEPTH || --remainingNodes[0] < 0) {
             throw new IllegalArgumentException("Tom's Storage NBT exceeds structural limits");
         }
         if (tag instanceof CompoundTag compound) {
@@ -336,7 +328,7 @@ public final class TomsStoragePayloads {
             }
             for (String key : compound.getAllKeys()) {
                 int keyBytes = key.getBytes(StandardCharsets.UTF_8).length;
-                if (keyBytes > MAX_NBT_STRING_BYTES) {
+                if (keyBytes > MAX_TOMS_STRING_BYTES) {
                     throw new IllegalArgumentException("Tom's Storage NBT key is too long: " + keyBytes);
                 }
                 Tag child = compound.get(key);
@@ -352,18 +344,18 @@ public final class TomsStoragePayloads {
                 validateNbt(child, depth + 1, remainingNodes);
             }
         } else if (tag instanceof StringTag string
-            && string.getAsString().getBytes(StandardCharsets.UTF_8).length > MAX_NBT_STRING_BYTES) {
+            && string.getAsString().getBytes(StandardCharsets.UTF_8).length > MAX_TOMS_STRING_BYTES) {
             throw new IllegalArgumentException("Tom's Storage NBT string is too long");
-        } else if (tag instanceof ByteArrayTag bytes && bytes.getAsByteArray().length > MAX_NBT_ARRAY_BYTES
-            || tag instanceof IntArrayTag ints && ints.getAsIntArray().length > MAX_NBT_ARRAY_BYTES / Integer.BYTES
-            || tag instanceof LongArrayTag longs && longs.getAsLongArray().length > MAX_NBT_ARRAY_BYTES / Long.BYTES) {
+        } else if (tag instanceof ByteArrayTag bytes && bytes.getAsByteArray().length > MAX_TOMS_PRIMITIVE_ARRAY_BYTES
+            || tag instanceof IntArrayTag ints && ints.getAsIntArray().length > MAX_TOMS_PRIMITIVE_ARRAY_BYTES / Integer.BYTES
+            || tag instanceof LongArrayTag longs && longs.getAsLongArray().length > MAX_TOMS_PRIMITIVE_ARRAY_BYTES / Long.BYTES) {
             throw new IllegalArgumentException("Tom's Storage NBT array is too large");
         }
     }
 
     private static byte[] toByteArray(FriendlyByteBuf buf) {
         try {
-            if (buf.readableBytes() > MAX_PACKET_BYTES) {
+            if (buf.readableBytes() > MAX_TOMS_COMPRESSED_BYTES) {
                 throw new IllegalArgumentException("Tom's Storage payload is too large: " + buf.readableBytes());
             }
             byte[] data = new byte[buf.readableBytes()];
@@ -376,7 +368,7 @@ public final class TomsStoragePayloads {
 
     private static byte[] toSnapshotByteArray(FriendlyByteBuf buf) {
         try {
-            if (buf.readableBytes() > MAX_PACKET_BYTES) {
+            if (buf.readableBytes() > MAX_TOMS_COMPRESSED_BYTES) {
                 throw new OversizedSnapshotException(buf.readableBytes());
             }
             byte[] data = new byte[buf.readableBytes()];

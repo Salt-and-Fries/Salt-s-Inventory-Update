@@ -1,7 +1,6 @@
 package com.salts_inventory_update.spatial;
 
 import com.salts_inventory_update.SaltsInventoryRuntime;
-import com.salts_inventory_update.api.client.desktop.DesktopWorkspaceWindow;
 import com.salts_inventory_update.client.InventoryDesktopScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -25,7 +24,7 @@ public final class SpatialGuiIntegration {
         return mc.gui != null && mc.gui.screen() instanceof InventoryDesktopScreen d ? d : null;
     }
     public static boolean containerWorkspace(InventoryDesktopScreen d) {
-        return d.workspaceAccess().windows().stream().anyMatch(w -> w.kind() == DesktopWorkspaceWindow.Kind.OTHER);
+        return d.hasVisibleContainerWorkspace();
     }
     public static boolean eligible(Screen screen) {
         if (!(screen instanceof InventoryDesktopScreen d) || d.isHotbarOnly()

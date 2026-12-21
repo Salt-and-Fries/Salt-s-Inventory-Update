@@ -1,11 +1,9 @@
 package com.salts_inventory_update.platform.loader.api;
 
 import java.nio.file.Path;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.salts_inventory_update.api.integration.DesktopIntegrationContext;
 import com.salts_inventory_update.integration.DesktopIntegrationLoader.Source;
 
 import net.neoforged.fml.ModList;

@@ -3,7 +3,6 @@ package com.salts_inventory_update.api.client.desktop;
 import net.minecraft.resources.Identifier;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerInput;
 
 public interface DesktopInputContext<T, S> extends DesktopWindowContext<T, S> {

@@ -1,6 +1,5 @@
 package com.salts_inventory_update.compat.ae2.nativeview;
 
-import appeng.client.gui.style.Blitter;
 import com.salts_inventory_update.compat.ae2.client.DesktopChrome;
 import com.salts_inventory_update.api.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.Rect2i;

@@ -10,14 +10,14 @@ import com.salts_inventory_update.compat.nativewindows.ForeignMenuAccess;
 import com.salts_inventory_update.compat.nativewindows.NativeMenuSupport;
 import java.lang.ref.WeakReference;
 import java.util.*;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MerchantMenu;
-import net.minecraft.world.inventory.InventoryMenu;
 
 /** Native Trading Post search/aggregation and transactions in the compact merchant layout. */
 public final class TradingPostWindows {
@@ -25,8 +25,6 @@ public final class TradingPostWindows {
     private static final Set<Object> HOSTED=Collections.newSetFromMap(new WeakHashMap<>());
     private static volatile boolean bound, installed;
     private static final int ROWS=4,LIST_Y=30,LIST_HEIGHT=80,SCROLL_X=92,THUMB_HEIGHT=27;
-    private static final Identifier VILLAGER=Identifier.fromNamespaceAndPath("minecraft","textures/gui/container/villager2.png");
-    private static final Identifier SEARCH_ICON=Identifier.fromNamespaceAndPath("tradingpost","item/magnifying_glass");
     private TradingPostWindows() { }
     public static void remember(AbstractContainerScreen<?> screen){SCREENS.put(screen.getMenu(),new WeakReference<>(screen));}
     public static boolean hosted(Object screen){return HOSTED.contains(screen);}
@@ -38,7 +36,17 @@ public final class TradingPostWindows {
         return screen instanceof AbstractContainerScreen<?> s&&s.children().stream().anyMatch(w->w instanceof EditBox b&&b.isFocused());
     }
     public static void initializeCommon(){bind();DesktopEnvironment.onServerStarting(server->bind());}
-    public static void initializeClient(){install();DesktopClientApi.onClientStarted(mc->{bind();install();});}
+    public static void initializeClient() {
+        install();
+        DesktopClientApi.onClientStarted(client -> { bind(); install(); });
+        DesktopClientApi.onClientTick(TradingPostPackets::tick);
+    }
+
+    // A publisher callback needs to see its detached screen without triggering screen lifecycle events.
+    static Screen currentScreen(Minecraft client) { return client.screen; }
+    static void temporaryScreen(Minecraft client, Screen screen) {
+        client.screen = screen;
+    }
     private static synchronized void bind(){
         var type=NativeMenuSupport.type("tradingpost:trading_post");if(type==null||bound)return;
         NativeMenuSupport.bindNative(type,false);
@@ -46,8 +54,8 @@ public final class TradingPostWindows {
             @Override public List<Object> createState(DesktopServerSessionContext<AbstractContainerMenu,List<Object>> c){return new ArrayList<>(((MerchantMenu)c.menu()).getOffers());}
             @Override public boolean usesNativePlayerInventoryQuickMove(AbstractContainerMenu menu){return true;}
             @Override public void tick(DesktopServerSessionContext<AbstractContainerMenu,List<Object>> c){
-                var offers=new ArrayList<Object>(((MerchantMenu)c.menu()).getOffers());
-                if(!offers.equals(c.state())){
+                var offers = ((MerchantMenu) c.menu()).getOffers();
+                if (!c.state().equals(offers)) {
                     // An upstream rebuild resets native selection/search. Return
                     // payment in the owning server menu at that same transition.
                     ForeignMenuAccess.invoke(c.menu(),"clearPaymentSlots");

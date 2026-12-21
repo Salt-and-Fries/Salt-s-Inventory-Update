@@ -46,6 +46,7 @@ public final class BumblezoneWindows {
         bind();DesktopEnvironment.onServerStarting(server->bind());
     }
     public static void initializeClient() {
+        DesktopClientApi.onClientTick(BumblezoneFlowerPackets::tick);
         bind();install();DesktopClientApi.onClientStarted(client->{bind();install();});
     }
     private static synchronized void bind() {

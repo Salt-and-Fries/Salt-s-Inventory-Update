@@ -13,6 +13,30 @@ final class OptionalIntegrationBootstrapTest {
         public static void initialize() { throw new LinkageError("unsupported optional target"); }
     }
 
+    public static final class ClientOnlyScreen { }
+    public static final class MixedProvider {
+        public static boolean initialized;
+        public static void initializeCommon() { initialized = true; }
+        public static void remember(ClientOnlyScreen screen) { }
+    }
+
+    @Test void dedicatedServerRegistrationDoesNotResolveUnrelatedClientSignatures() throws Throwable {
+        // Expose only the provider bytecode and the JDK, with no client classes in the loader.
+        var server = new ClassLoader(null) {
+            Class<?> provider() throws java.io.IOException {
+                String name = MixedProvider.class.getName();
+                try (var resource = MixedProvider.class.getResourceAsStream("/" + name.replace('.', '/') + ".class")) {
+                    byte[] bytes = resource.readAllBytes();
+                    return defineClass(name, bytes, 0, bytes.length);
+                }
+            }
+        };
+        var provider = server.provider();
+        assertThrows(ClassNotFoundException.class, () -> server.loadClass(ClientOnlyScreen.class.getName()));
+        CompatibilityRegistrations.invokeRegistration(provider, "initializeCommon");
+        assertTrue(provider.getField("initialized").getBoolean(null));
+    }
+
     @Test void absentTargetNeverResolvesItsMissingClasses() {
         assertDoesNotThrow(() -> CompatibilityRegistrations.initialize("absent", "missing.OptionalProvider", "initialize", id -> false));
     }

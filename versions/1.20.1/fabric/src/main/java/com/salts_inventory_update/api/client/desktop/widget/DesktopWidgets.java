@@ -13,9 +13,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
-import com.salts_inventory_update.api.client.desktop.DesktopInputContext;
 import com.salts_inventory_update.api.client.desktop.DesktopRenderContext;
-import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
 
 public final class DesktopWidgets {
     public static final int SLOT_SIZE = 18;

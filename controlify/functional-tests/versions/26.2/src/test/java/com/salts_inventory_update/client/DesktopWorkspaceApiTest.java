@@ -254,8 +254,8 @@ final class DesktopWorkspaceApiTest {
                 int hotbar = visibleSlots.stream().filter(slot -> slot.menuSlotId() >= 36)
                     .mapToInt(DesktopSlotHit::y).min().orElseThrow();
                 assertEquals(22, hotbar - lastInventoryRow, "Hotbar follows the occupied row with the normal 4px gap");
-                invoke(screen, "saveWindowState", playerWindow, false);
-                assertEquals(314, DesktopWindowStateStore.load(null, "local:inventory").orElseThrow().height,
+                invoke(screen, "saveWindowState", playerWindow);
+                assertEquals(314, DesktopWindowStateStore.client().load(null, "local:inventory").orElseThrow().height,
                     "Saving during controller use must retain the keyboard user's height");
 
                 enabled.set(false); // Actual host ordering: input mode changes before the addon releases ownership.

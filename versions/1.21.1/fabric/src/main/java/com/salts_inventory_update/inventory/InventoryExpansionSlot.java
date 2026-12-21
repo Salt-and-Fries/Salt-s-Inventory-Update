@@ -14,12 +14,12 @@ public final class InventoryExpansionSlot extends Slot {
 
     @Override
     public boolean isActive() {
-        return InventoryExpansion.isGameplayActive(this.inventory.owner());
+        return getContainerSlot() < inventory.getContainerSize() && InventoryExpansion.isGameplayActive(inventory.owner());
     }
 
     @Override
     public boolean mayPickup(Player player) {
-        return this.isActive() && super.mayPickup(player);
+        return player == inventory.owner() && this.isActive() && super.mayPickup(player);
     }
 
     @Override
@@ -29,6 +29,6 @@ public final class InventoryExpansionSlot extends Slot {
 
     @Override
     public boolean allowModification(Player player) {
-        return this.isActive() && super.allowModification(player);
+        return player == inventory.owner() && this.isActive() && super.allowModification(player);
     }
 }

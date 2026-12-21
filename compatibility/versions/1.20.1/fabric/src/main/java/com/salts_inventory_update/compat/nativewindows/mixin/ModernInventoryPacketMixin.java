@@ -1,9 +1,7 @@
 package com.salts_inventory_update.compat.nativewindows.mixin;
 import com.salts_inventory_update.compat.modernindustrialization.ModernIndustrializationClient;
 import net.minecraft.client.Minecraft;
-import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;

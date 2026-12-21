@@ -1,7 +1,6 @@
 package com.salts_inventory_update.controlify;
 
 import java.io.IOException;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;

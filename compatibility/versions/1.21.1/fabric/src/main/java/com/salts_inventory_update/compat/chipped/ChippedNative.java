@@ -1,9 +1,7 @@
 package com.salts_inventory_update.compat.chipped;
 
 import com.salts_inventory_update.compat.nativewindows.ForeignMenuAccess;
-import java.lang.reflect.Field;
 import java.util.List;
-import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -12,7 +10,6 @@ import net.minecraft.world.level.Level;
 /** Optional upstream access only; Salt communication uses its public API. */
 public final class ChippedNative {
     static final String MENU="earth.terrarium.chipped.common.menus.WorkbenchMenu";
-    private static Field recipeField;
     private ChippedNative() { }
     public static int menuSlot(int inventoryIndex) {
         if(inventoryIndex<0||inventoryIndex>=36)throw new IllegalArgumentException("Invalid material inventory index");

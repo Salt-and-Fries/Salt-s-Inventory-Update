@@ -1,6 +1,5 @@
 package com.salts_inventory_update.controlify.mixin;
 
-import com.salts_inventory_update.controlify.WorkspaceUiSounds;
 import com.salts_inventory_update.controlify.input.WorkspaceContainerScreen;
 import dev.isxander.controlify.screenop.ScreenProcessor;
 import net.minecraft.client.Minecraft;

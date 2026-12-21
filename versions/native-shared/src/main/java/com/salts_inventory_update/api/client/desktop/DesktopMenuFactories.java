@@ -29,14 +29,15 @@ public final class DesktopMenuFactories {
         });
     }
 
-    public static synchronized @Nullable AbstractContainerMenu create(
+    public static @Nullable AbstractContainerMenu create(
         MenuType<?> menuType,
         Minecraft minecraft,
         LocalPlayer player,
         int containerId,
         byte[] openingData
     ) {
-        Factory factory = FACTORIES.get(menuType);
+        Factory factory;
+        synchronized (DesktopMenuFactories.class) { factory = FACTORIES.get(menuType); }
         return factory == null ? null : factory.create(minecraft, player, containerId, openingData.clone());
     }
 

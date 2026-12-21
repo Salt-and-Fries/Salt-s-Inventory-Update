@@ -1,6 +1,5 @@
 package com.salts_inventory_update.spatial;
 
-import com.salts_inventory_update.client.InventoryDesktopScreen;
 import com.salts_inventory_update.api.client.desktop.DesktopHudLayout;
 import net.minecraft.client.Minecraft;
 

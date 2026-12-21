@@ -19,6 +19,9 @@ public final class CuriosCharacterButton implements DesktopBuiltinAttachment {
         c.sprite(Identifier.fromNamespaceAndPath("curios", hover ? "button_highlighted" : "button"),
             c.contentX() + X, c.contentY() + Y, SIZE, SIZE);
     }
+    @Override public void closed(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+        CuriosClientIntegration.closeAttached(context.windowHandle().instanceId());
+    }
     @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu, Void> c, MouseButtonEvent event, boolean doubleClick) {
         if (!contains(c, event.x(), event.y())) return false;
         if (event.button() == 1) CuriosClientIntegration.toggle(c.windowHandle());

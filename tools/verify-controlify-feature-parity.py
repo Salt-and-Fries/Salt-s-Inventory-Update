@@ -53,6 +53,7 @@ def validate(artifacts=None):
     rows = []
     runtime = ROOT/'controlify/common/src/runtime/java/com/salts_inventory_update/controlify'
     shared_api = ROOT/'versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop'
+    identifier_api = ROOT/'versions/identifier-shared/src/main/java/com/salts_inventory_update/api/client/desktop'
     for game in VERSIONS:
         native = ROOT/f'controlify/versions/{game}/common/src/main/java/com/salts_inventory_update/controlify'
         missing = [name for name in NATIVE_CLASSES if not
@@ -63,12 +64,20 @@ def validate(artifacts=None):
             assert not any(broken in text for broken in ('\u00e2\u20ac\u00a2', '\u00e2\u20ac\u00a6', '\ufffd')), \
                 (game, path.name, 'corrupted UTF-8 UI text')
         api = ROOT/f'versions/{game}/fabric/src/main/java/com/salts_inventory_update/api/client/desktop'
-        source = (api/'DesktopWorkspace.java').read_text()
+        roots = [api, shared_api]
+        if game not in ('1.20.1', '1.21.1'):
+            roots.append(identifier_api)
+
+        def source_for(name):
+            sources = [path for folder in roots if (path := folder / (name + '.java')).is_file()]
+            assert len(sources) == 1, (game, 'require exactly one API implementation', name)
+            return sources[0].read_text(encoding='utf-8-sig')
+
+        source = source_for('DesktopWorkspace')
         assert all(name+'(' in source for name in WORKSPACE_METHODS), (game, 'workspace feature inventory')
         for name in API_TYPES:
-            assert sum((folder/(name+'.java')).is_file() for folder in (api, shared_api)) == 1, \
-                (game, 'require exactly one contextual/editor API type', name)
-        definition = (api/'DesktopWindowDefinition.java').read_text()
+            source_for(name)
+        definition = source_for('DesktopWindowDefinition')
         assert all(name+'(' in definition for name in ['textInputBounds','controllerScrollRegions']), game
         for loader in ['fabric', 'forge' if game == '1.20.1' else 'neoforge']:
             row = {'minecraft':game, 'loader':loader, 'native_classes':len(NATIVE_CLASSES),

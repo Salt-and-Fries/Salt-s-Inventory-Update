@@ -25,9 +25,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
-import com.salts_inventory_update.platform.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
 import com.salts_inventory_update.api.client.gui.GuiGraphicsExtractor;
 import com.salts_inventory_update.api.client.input.CharacterEvent;
@@ -53,7 +51,6 @@ import com.salts_inventory_update.api.client.input.MouseButtonEvent;
 import net.minecraft.client.player.LocalPlayer;
 import com.salts_inventory_update.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.Sheets;
-import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -75,7 +72,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.Unit;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HasCustomInventoryScreen;
@@ -95,7 +91,6 @@ import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.CrafterMenu;
 import net.minecraft.world.inventory.EnchantmentMenu;
-import net.minecraft.world.inventory.FurnaceMenu;
 import net.minecraft.world.inventory.GrindstoneMenu;
 import net.minecraft.world.inventory.LoomMenu;
 import com.salts_inventory_update.api.desktop.DesktopMerchantAccess;
@@ -109,7 +104,6 @@ import net.minecraft.world.item.BannerItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.DyeColor;
-import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.MapItem;
@@ -943,6 +937,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     private @Nullable CreativeModeTab rememberedCreativeTab;
     private @Nullable CreativeTabLayout<CreativeModeTab> cachedCreativeTabs;
     private @Nullable String linkOriginKey;
+    private Set<String> linkGroup = Set.of();
     private boolean syncingLinkedWindows;
     private int rememberedCreativeScrollRow;
     private String rememberedCreativeSearch = "";
@@ -999,8 +994,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     private boolean usingWorld;
     private int recipePlacementSessionId = Integer.MIN_VALUE;
 
-    private InventoryDesktopScreen() {
+    private final @Nullable String stateWorldKey;
+
+    private InventoryDesktopScreen(Minecraft client) {
         super(TITLE);
+        this.stateWorldKey = DesktopWindowStateStore.client().worldKey(client);
         this.desktopId = nextDesktopId++;
         DesktopDebug.log("client singleton created id={}", this.desktopId);
     }
@@ -1058,11 +1056,25 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         return singleton != null && singleton.workspaceHud && singleton.externallyPresented() || SaltsInventoryConfig.get().returnHotbarToInventory;
     }
 
+    /** Spatial GUI chooses its projection from the currently visible surfaces. */
+    public boolean hasVisibleContainerWorkspace() {
+        for (int index = 0; index < this.windows.size(); index++) {
+            InventoryWindow window = this.windows.get(index);
+            if (!window.apiDisposed && !window.companionHidden && !window.persistentHidden
+                && window.kind != WindowKind.INVENTORY && window.kind != WindowKind.CREATIVE
+                && window.kind != WindowKind.CHARACTER) return true;
+        }
+        return false;
+    }
+
     /** Generic public-API adapter. Models, menus and session lifetimes stay owned by this desktop. */
     public com.salts_inventory_update.api.client.desktop.DesktopWorkspace workspaceAccess() {
         return new com.salts_inventory_update.api.client.desktop.DesktopWorkspace() {
             private InventoryWindow find(UUID id) {
-                return InventoryDesktopScreen.this.windows.stream().filter(w -> w.apiInstanceId.equals(id)).findFirst().orElse(null);
+                for (InventoryWindow window : InventoryDesktopScreen.this.windows) {
+                    if (window.apiInstanceId.equals(id)) return window;
+                }
+                return null;
             }
             private boolean interactive(InventoryWindow window) {
                 if (window == null || window.apiDisposed || window.companionHidden || window.persistentHidden) return false;
@@ -1172,7 +1184,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             }
             @Override public boolean pointer(UUID id, PointerAction action, double x, double y, int button, double dx, double dy) {
                 InventoryWindow window = find(id);
-                if (window == null) return false;
+                if (!interactive(window) || !Double.isFinite(x) || !Double.isFinite(y)
+                    || !Double.isFinite(dx) || !Double.isFinite(dy)) return false;
                 workspacePointerWindow = window; workspaceLastPointerWindow = window;
                 try {
                     return switch (action) {
@@ -1212,12 +1225,22 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             }
             @Override public Slot hoveredSlot(UUID id, double x, double y) {
                 InventoryWindow window = find(id);
-                SlotHit hit = window == null ? null : window.slotAt(InventoryDesktopScreen.this, x, y);
+                SlotHit hit = interactive(window) && Double.isFinite(x) && Double.isFinite(y)
+                    ? window.slotAt(InventoryDesktopScreen.this, x, y) : null;
                 return hit == null ? null : hit.slot();
             }
             @Override public List<DesktopSlotHit> visibleSlots(UUID id) {
                 InventoryWindow window = find(id);
                 if (!interactive(window)) return List.of();
+                if (window.kind == WindowKind.INVENTORY && window.apiDefinition == null
+                        && window.builtinAttachments.isEmpty() && window.apiSurface.regions().isEmpty()) {
+                    List<Slot> slots = mainInventorySlots();
+                    SlotGridLayout layout = storageLayout(window, virtualSlotCount(slots.size()));
+                    window.scrollRow = clamp(window.scrollRow, 0, layout.maxScrollRow());
+                    return layout.inventoryTargets(playerMenu(), slots, window.contentX(), window.contentY(),
+                        window.scrollRow, usesInventoryWindowHotbar() ? hotbarSlots() : List.of(),
+                        inventoryHotbarX(window), inventoryHotbarY(window));
+                }
                 Set<DesktopSlotHit> result = new LinkedHashSet<>();
                 // Native slots expose a sixteen-pixel hit area. Sampling every half-slot finds
                 // custom/native layouts through their existing hit tester, including scroll offsets.
@@ -1246,7 +1269,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             }
             @Override public boolean creativeHotbarAt(UUID id, double x, double y, boolean stack) {
                 InventoryWindow window = find(id);
-                if (!interactive(window) || window.kind != WindowKind.CREATIVE) return false;
+                if (!interactive(window) || window.kind != WindowKind.CREATIVE
+                        || !Double.isFinite(x) || !Double.isFinite(y)) return false;
                 CreativeItemHit hit = creativeItemAt(window, x, y);
                 if (hit == null) return false;
                 workspaceCreativeHotbar(hit.stack(), stack);
@@ -1309,7 +1333,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             }
             @Override public void clickAt(UUID id, double x, double y, int button, ClickType type) {
                 InventoryWindow window = find(id);
-                SlotHit hit = window == null ? null : window.slotAt(InventoryDesktopScreen.this, x, y);
+                SlotHit hit = interactive(window) && Double.isFinite(x) && Double.isFinite(y)
+                    ? window.slotAt(InventoryDesktopScreen.this, x, y) : null;
                 if (hit == null) return;
                 workspaceLastPointerWindow = window;
                 if (type == ClickType.QUICK_MOVE) {
@@ -1636,7 +1661,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         }
 
         if (singleton == null) {
-            singleton = new InventoryDesktopScreen();
+            singleton = new InventoryDesktopScreen(minecraft);
         } else {
             DesktopDebug.trace("client singleton reused id={}", singleton.desktopId);
         }
@@ -2170,7 +2195,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     }
 
     private DesktopWindowHandle apiWindowHandle(InventoryWindow window) {
-        return new DesktopWindowHandle() {
+        if (window.apiHandle != null) return window.apiHandle;
+        window.apiHandle = new DesktopWindowHandle() {
             @Override public UUID instanceId() { return window.apiInstanceId; }
             @Override public boolean isOpen() { return !window.apiDisposed && InventoryDesktopScreen.this.windows.contains(window); }
             private void requireThread() {
@@ -2249,6 +2275,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
                 return true;
             }
         };
+        return window.apiHandle;
     }
 
     public static boolean isSingleton(InventoryDesktopScreen screen) {
@@ -2829,7 +2856,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             if (window.session != session || window.apiDisposed) continue;
             this.closeLinkedWindows(window, "session-remove", false);
             this.exitLinkMode("session-remove");
-            this.saveWindowState(window, false);
+            this.saveWindowState(window);
             this.closeRecipeBrowserView(window);
             this.apiClosed(window);
         }
@@ -3019,18 +3046,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         }
         this.stopWorldAttack();
         this.stopWorldUse();
-        this.movingWindow = null;
-        this.resizingWindow = null;
-        this.editingAnvilWindow = null;
-        this.editingCreativeSearchWindow = null;
-        this.editingJeiSearchWindow = null;
-        this.scrollingCreativeWindow = null;
-        this.scrollingJeiWindow = null;
-        this.clearJeiRecipeLayoutDrag();
-        this.clearRecipeBrowserViewDrag();
-        this.scrollingStorageWindow = null;
-        this.cancelApiPointerCapture(null);
-        this.clearSlotInteractionState("screen-removed");
+        this.clearTransientInteractionState("screen-removed");
         this.lastClickedSlotKey = null;
         this.clearLastQuickMoved();
         DesktopDebug.trace("client removed from active screen desktop={} windows={} sessions={}", this.desktopId, this.windows.size(), this.sessions.size());
@@ -5781,8 +5797,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
                 if (window.persistentHidden) {
                     this.promotePersistentWindow(window);
                     this.setFocusedWindow(window);
-                } else {
-
                 }
                 this.hotbarOnly = false;
                 return;
@@ -6172,7 +6186,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         if (transitionReplacedSession != null) {
             for (InventoryWindow transitionWindow : List.copyOf(this.windows)) {
                 if (transitionWindow.session == transitionReplacedSession) {
-                    this.saveWindowState(transitionWindow, false);
+                    this.saveWindowState(transitionWindow);
                     this.clearPopupStateFor(transitionWindow);
                     this.apiClosed(transitionWindow);
                     this.windows.remove(transitionWindow);
@@ -6613,9 +6627,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
     private List<Slot> mainInventorySlots() {
         AbstractContainerMenu menu = this.playerMenu();
+        LocalPlayer player = this.player();
         List<Slot> slots = new ArrayList<>();
         for (Slot slot : menu.slots) {
-            if (InventoryExpansion.isMainInventorySlot(this.player(), slot)) {
+            if (InventoryExpansion.isMainInventorySlot(player, slot)) {
                 slots.add(slot);
             }
         }
@@ -6623,8 +6638,21 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         return slots;
     }
 
+    private int mainInventorySlotCount() {
+        LocalPlayer player = this.player();
+        int count = 0;
+        for (Slot slot : this.playerMenu().slots) {
+            if (InventoryExpansion.isMainInventorySlot(player, slot)) count++;
+        }
+        return count;
+    }
+
+    private static int virtualSlotCount(int slots) {
+        return slots + (SaltsInventoryConfig.get().expandableInventory ? 1 : 0);
+    }
+
     private int inventoryVirtualSlotCount() {
-        return this.mainInventorySlots().size() + (SaltsInventoryConfig.get().expandableInventory ? 1 : 0);
+        return virtualSlotCount(this.mainInventorySlotCount());
     }
 
     private List<Slot> hotbarSlots() {
@@ -6681,8 +6709,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             window.workspaceKeyboardHeight = window.height
                 - (SaltsInventoryConfig.get().returnHotbarToInventory ? 0 : INVENTORY_HOTBAR_RESERVED_HEIGHT);
         }
-        SlotGridLayout layout = this.storageLayout(window, this.inventoryVirtualSlotCount());
-        window.height = WorkspaceSurfaceGeometry.compactInventoryHeight(this.inventoryVirtualSlotCount(),
+        int slotCount = this.inventoryVirtualSlotCount();
+        SlotGridLayout layout = this.storageLayout(window, slotCount);
+        window.height = WorkspaceSurfaceGeometry.compactInventoryHeight(slotCount,
             layout.columns(), INVENTORY_MAX_AUTO_VISIBLE_ROWS, TOP_BAR_HEIGHT, WINDOW_CONTENT_PADDING,
             SLOT_SIZE, inventoryHotbarReservedHeight(window));
         this.clampInventoryWindowSize(window);
@@ -6698,20 +6727,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     }
 
     private SlotGridLayout storageLayout(InventoryWindow window, int slotCount) {
-        int reservedHeight = inventoryHotbarReservedHeight(window);
-        int visibleRows = Math.max(1, (window.height - TOP_BAR_HEIGHT - WINDOW_CONTENT_PADDING * 2 - reservedHeight) / SLOT_SIZE);
-        int availableWidth = Math.max(SLOT_SIZE, window.width - WINDOW_CONTENT_PADDING * 2);
-        int columns = Math.max(1, availableWidth / SLOT_SIZE);
-        int totalRows = rowsForSlots(slotCount, columns);
-        boolean scrollable = totalRows > visibleRows;
-        if (scrollable) {
-            int availableWithScrollbar = Math.max(SLOT_SIZE, availableWidth - SCROLLBAR_RESERVED_WIDTH);
-            columns = Math.max(1, availableWithScrollbar / SLOT_SIZE);
-            totalRows = rowsForSlots(slotCount, columns);
-            scrollable = totalRows > visibleRows;
-        }
-
-        return new SlotGridLayout(columns, visibleRows, totalRows, Math.max(0, totalRows - visibleRows), scrollable);
+        return SlotGridLayout.fit(window.width - WINDOW_CONTENT_PADDING * 2,
+            window.height - TOP_BAR_HEIGHT - WINDOW_CONTENT_PADDING * 2 - inventoryHotbarReservedHeight(window),
+            slotCount, SCROLLBAR_RESERVED_WIDTH);
     }
 
     private void clampStorageScroll(InventoryWindow window) {
@@ -7389,7 +7407,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
         window.locked = state.locked;
         window.pinMode = this.effectivePinMode(state.pinMode());
-        this.apiLoadLocalState(window, state.localState());
+        this.apiLoadLocalState(window, state.localState(net.minecraft.nbt.TagParser::parseTag));
         if (state.width > 0 && state.height > 0) {
             window.width = state.width;
             window.height = state.height;
@@ -7425,46 +7443,29 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             return null;
         }
 
-        Minecraft client = this.minecraft == null ? Minecraft.getInstance() : this.minecraft;
-        var saved = DesktopWindowStateStore.load(client, key).orElse(null);
+        var saved = DesktopWindowStateStore.client().load(this.stateWorldKey, key).orElse(null);
         if (saved != null) return saved;
         String legacyKey = window.genericLegacyStateKey();
         if (legacyKey == null) return null;
-        var legacy = DesktopWindowStateStore.load(client, legacyKey).orElse(null);
+        var legacy = DesktopWindowStateStore.client().load(this.stateWorldKey, legacyKey).orElse(null);
         if (legacy == null) return null;
         // Old source-only entries may belong to a different block/menu at the same position.
         // Carry over placement/pins, but let this menu choose its own initial grid dimensions.
         var migrated = new DesktopWindowStateStore.WindowState(legacy.x, legacy.y, 0, 0, legacy.locked, legacy.pinMode());
-        migrated.localState(legacy.localState());
+        migrated.localState = legacy.localState;
         return migrated;
     }
 
     private void saveWindowState(InventoryWindow window) {
-        this.saveWindowState(window, true);
-    }
-
-    private void saveWindowState(InventoryWindow window, boolean syncSession) {
         String key = window.stateKey();
-        if (key == null) {
-            if (syncSession) {
-
-            }
-            return;
-        }
+        if (key == null) return;
 
         int rememberedHeight = window.workspaceKeyboardHeight >= 0
             ? window.workspaceKeyboardHeight
             : window.height;
         DesktopWindowStateStore.WindowState state = new DesktopWindowStateStore.WindowState(window.x, window.y, window.width, rememberedHeight, window.locked, window.pinMode);
         state.localState(this.apiSaveLocalState(window));
-        DesktopWindowStateStore.save(
-            this.minecraft == null ? Minecraft.getInstance() : this.minecraft,
-            key,
-            state
-        );
-        if (syncSession) {
-
-        }
+        DesktopWindowStateStore.client().save(this.stateWorldKey, key, state);
         DesktopDebug.trace(
             "client window state save desktop={} key={} window={} pin={} locked={} x={} y={} size={}x{}",
             this.desktopId,
@@ -7778,8 +7779,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         }
 
         DesktopWindowSize defaultSize = this.defaultInventoryPlacementAnchorSize(inventoryKind);
-        DesktopWindowStateStore.WindowState state = DesktopWindowStateStore
-            .load(this.minecraft == null ? Minecraft.getInstance() : this.minecraft, this.inventoryPlacementStateKey(inventoryKind))
+        DesktopWindowStateStore.WindowState state = DesktopWindowStateStore.client().load(this.stateWorldKey, this.inventoryPlacementStateKey(inventoryKind))
             .orElse(null);
         if (state != null && state.pinMode() != PinMode.UNPINNED) {
             int width = inventoryKind == WindowKind.CREATIVE ? defaultSize.width() : state.width > 0 ? state.width : defaultSize.width();
@@ -8194,6 +8194,15 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         return key == null || key.isBlank() ? null : key;
     }
 
+    private int serverLinkSessionId(InventoryWindow window) {
+        if (window.session != null) return window.session.sessionId();
+        if (window.legacyMenu == null && (window.kind == WindowKind.INVENTORY || window.kind == WindowKind.CREATIVE)) {
+            return DesktopPackets.PLAYER_MENU_SESSION;
+        }
+        return window.legacyMenu != null && window.legacyMenu == this.playerMenu()
+            ? DesktopPackets.PLAYER_MENU_SESSION : Integer.MIN_VALUE;
+    }
+
     private @Nullable InventoryWindow windowForStateKey(String key) {
         for (InventoryWindow window : List.copyOf(this.windows)) {
             String windowKey = this.linkKey(window);
@@ -8216,7 +8225,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         String key = this.linkKey(window);
         return key != null
             && !key.equals(this.linkOriginKey)
-            && DesktopWindowStateStore.linkedWindowKeys(this.minecraftInstance(), this.linkOriginKey).contains(key);
+            && this.linkGroup.contains(key);
     }
 
     private void beginLinkMode(InventoryWindow window) {
@@ -8228,6 +8237,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
         this.clearLinkInteractionState();
         this.linkOriginKey = key;
+        this.linkGroup = DesktopWindowStateStore.client().linkedWindowKeys(this.stateWorldKey, key);
         this.popupWindow = null;
         DesktopDebug.log("client link mode begin desktop={} origin={} window={}", this.desktopId, key, window.debugName());
     }
@@ -8239,6 +8249,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
         DesktopDebug.log("client link mode end desktop={} origin={} reason={}", this.desktopId, this.linkOriginKey, reason);
         this.linkOriginKey = null;
+        this.linkGroup = Set.of();
     }
 
     private void clearLinkInteractionState() {
@@ -8271,34 +8282,25 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         if (originKey == null || targetKey == null) {
             return true;
         }
-        InventoryWindow originWindow = this.windowForStateKey(originKey);
 
-        if (targetKey.equals(originKey)) {
-            DesktopWindowStateStore.unlinkWindowKey(this.minecraftInstance(), originKey);
-            if (originWindow != null && originWindow.session != null) {
-                DesktopContainerClient.detachSession(originWindow.session.sessionId());
+        if (targetKey.equals(originKey) || this.linkGroup.contains(targetKey)) {
+            DesktopWindowStateStore.client().unlinkWindowKey(this.stateWorldKey, targetKey);
+            int target = this.serverLinkSessionId(window);
+            if (target != Integer.MIN_VALUE) DesktopContainerClient.detachSession(target);
+            if (targetKey.equals(originKey)) {
+                this.exitLinkMode("unlink-origin");
+                return true;
             }
-            this.exitLinkMode("unlink-origin");
-            DesktopDebug.log("client window unlink desktop={} origin={} window={}", this.desktopId, originKey, window.debugName());
+        } else if (DesktopWindowStateStore.client().linkWindowKeys(this.stateWorldKey, originKey, targetKey)) {
+            InventoryWindow originWindow = this.windowForStateKey(originKey);
+            int origin = originWindow == null ? Integer.MIN_VALUE : this.serverLinkSessionId(originWindow);
+            int target = this.serverLinkSessionId(window);
+            if (origin != Integer.MIN_VALUE && target != Integer.MIN_VALUE) DesktopContainerClient.linkSessions(origin, target);
+        } else {
+            DesktopDebug.warn("Window link rejected: no world or link limit reached");
             return true;
         }
-
-        Set<String> linked = DesktopWindowStateStore.linkedWindowKeys(this.minecraftInstance(), originKey);
-        boolean wasLinked = linked.contains(targetKey);
-        if (wasLinked) {
-            DesktopWindowStateStore.unlinkWindowKeyFromGroup(this.minecraftInstance(), originKey, targetKey);
-            DesktopDebug.log("client window unlink target desktop={} origin={} target={} window={}", this.desktopId, originKey, targetKey, window.debugName());
-        } else {
-            DesktopWindowStateStore.linkWindowKeys(this.minecraftInstance(), originKey, targetKey);
-            DesktopDebug.log("client window link desktop={} origin={} target={} window={}", this.desktopId, originKey, targetKey, window.debugName());
-        }
-        if (originWindow != null && originWindow.session != null && window.session != null) {
-            if (wasLinked) {
-                DesktopContainerClient.unlinkSessions(originWindow.session.sessionId(), window.session.sessionId());
-            } else {
-                DesktopContainerClient.linkSessions(originWindow.session.sessionId(), window.session.sessionId());
-            }
-        }
+        this.linkGroup = DesktopWindowStateStore.client().linkedWindowKeys(this.stateWorldKey, originKey);
         return true;
     }
 
@@ -8321,14 +8323,14 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             return;
         }
 
-        Set<String> linkedKeys = DesktopWindowStateStore.linkedWindowKeys(this.minecraftInstance(), originKey);
+        Set<String> linkedKeys = DesktopWindowStateStore.client().linkedWindowKeys(this.stateWorldKey, originKey);
         if (linkedKeys.isEmpty()) {
             return;
         }
 
         this.syncingLinkedWindows = true;
         try {
-            Set<String> sourceKeys = new LinkedHashSet<>();
+            boolean needsServerSources = false;
             for (String linkedKey : linkedKeys) {
                 if (linkedKey.equals(originKey)) {
                     continue;
@@ -8344,17 +8346,16 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
                     continue;
                 }
 
-                String sourceKey = rawSourceKey(linkedKey);
+                String sourceKey = DesktopWindowStateStore.rawSourceKey(linkedKey);
                 if (sourceKey != null && isBlockBackedLinkedSourceKey(sourceKey)) {
-                    sourceKeys.add(sourceKey);
+                    needsServerSources = true;
                 }
             }
 
-            if (!sourceKeys.isEmpty()) {
-                DesktopDebug.log("client linked source request desktop={} origin={} reason={} sources={}", this.desktopId, originKey, reason, sourceKeys);
-                DesktopContainerClient.openLinkedSources(
-                    origin.session == null ? DesktopPackets.PLAYER_MENU_SESSION : origin.session.sessionId()
-                );
+            int originSessionId = this.serverLinkSessionId(origin);
+            if (needsServerSources && originSessionId != Integer.MIN_VALUE) {
+                DesktopDebug.log("client linked source request desktop={} origin={} reason={}", this.desktopId, originKey, reason);
+                DesktopContainerClient.openLinkedSources(originSessionId);
             }
         } finally {
             this.syncingLinkedWindows = false;
@@ -8369,7 +8370,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
                 this.promotePersistentWindow(window);
                 this.setFocusedWindow(window);
             }
-        } else {}
+        }
     }
 
     private boolean openLocalLinkedWindow(String linkedKey) {
@@ -8395,7 +8396,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         String originKey = this.linkKey(origin);
         Set<String> linkedKeys = originKey == null
             ? Set.of()
-            : DesktopWindowStateStore.linkedWindowKeys(this.minecraftInstance(), originKey);
+            : DesktopWindowStateStore.client().linkedWindowKeys(this.stateWorldKey, originKey);
         boolean mountedOrigin = this.isRidingEntityWindow(origin);
         boolean inventoryOrigin = this.isStandaloneInventoryWindow(origin);
         if (linkedKeys.isEmpty() && !mountedOrigin && !inventoryOrigin) {
@@ -8437,10 +8438,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         };
     }
 
-    private static @Nullable String rawSourceKey(String linkedKey) {
-        return linkedKey.startsWith("source:") ? linkedKey.substring("source:".length()) : null;
-    }
-
     private static boolean isBlockBackedLinkedSourceKey(String sourceKey) {
         return sourceKey.startsWith("block:") || sourceKey.startsWith("chest:");
     }
@@ -8459,9 +8456,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
     private void closeAllWindowsAndHide(boolean forcePermanent) {
         DesktopDebug.log("client close all desktop={} windows={} sessions={}", this.desktopId, this.windows.size(), this.sessions.size());
-        for (InventoryWindow window : List.copyOf(this.windows)) {
-            this.closeWindow(window, "close-all", forcePermanent);
-        }
+        DesktopWindowStateStore.client().batch(() -> {
+            for (InventoryWindow window : List.copyOf(this.windows)) {
+                this.closeWindow(window, "close-all", forcePermanent);
+            }
+        });
         this.clearTransientInteractionState("close-all");
         this.hotbarOnly = false;
         this.stopWorldUse();
@@ -8470,16 +8469,18 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
     private void clearScreenPersistently(String reason) {
         DesktopDebug.log("client persistent clear desktop={} reason={} windows={} sessions={}", this.desktopId, reason, this.windows.size(), this.sessions.size());
-        for (InventoryWindow window : List.copyOf(this.windows)) {
-            if (window.persistentHidden) {
-                continue;
+        DesktopWindowStateStore.client().batch(() -> {
+            for (InventoryWindow window : List.copyOf(this.windows)) {
+                if (window.persistentHidden) {
+                    continue;
+                }
+                if (window.legacyMenu != null) {
+                    this.closeWindow(window, "persistent-clear-legacy", true);
+                } else {
+                    this.hideWindowPersistently(window, reason);
+                }
             }
-            if (window.legacyMenu != null) {
-                this.closeWindow(window, "persistent-clear-legacy", true);
-            } else {
-                this.hideWindowPersistently(window, reason);
-            }
-        }
+        });
         this.clearTransientInteractionState("persistent-clear");
         this.hotbarOnly = false;
         this.stopWorldUse();
@@ -8491,7 +8492,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         if (window.kind == WindowKind.CHARACTER) DesktopContainerClient.closeSession(DesktopPackets.PLAYER_MENU_SESSION);
         if (window == this.apiKeyboardFocusWindow) this.setApiKeyboardFocus(null);
         this.rememberCreativeWindow(window);
-        this.saveWindowState(window, false);
+        this.saveWindowState(window);
         this.clearPopupStateFor(window);
         window.persistentHidden = true;
         window.focused = false;
@@ -8553,10 +8554,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
     private void promotePersistentWindow(InventoryWindow window) {
         window.persistentHidden = false;
-
-        {
-
-        }
         this.bringToFront(window);
         this.hotbarOnly = false;
         this.saveWindowState(window);
@@ -8591,13 +8588,16 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         this.setApiKeyboardFocus(null);
         this.apiLastModalWindow = null;
         DesktopDebug.log("client clear desktop={} reason={} windows={} sessions={}", this.desktopId, reason, this.windows.size(), this.sessions.size());
-        this.exitLinkMode(reason);
-        for (InventoryWindow window : List.copyOf(this.windows)) {
-            this.rememberCreativeWindow(window);
-            this.saveWindowState(window);
-            this.closeRecipeBrowserView(window);
-            this.apiClosed(window);
-        }
+        this.clearTransientInteractionState(reason);
+        DesktopWindowStateStore.client().batch(() -> {
+            for (InventoryWindow window : List.copyOf(this.windows)) {
+                if (window.apiDisposed) continue;
+                this.rememberCreativeWindow(window);
+                this.saveWindowState(window);
+                this.closeRecipeBrowserView(window);
+                this.apiClosed(window);
+            }
+        });
         this.windows.clear();
         for (DesktopContainerSession session : this.sessions) {
             session.close();
@@ -8606,25 +8606,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         this.owner = null;
         this.hotbarOnly = false;
         this.cameraControl = false;
-        this.movingWindow = null;
-        this.resizingWindow = null;
-        this.pressedControlWindow = null;
-        this.pressedControl = null;
-        this.pressedControlInPopup = false;
-        this.popupWindow = null;
-        this.editingAnvilWindow = null;
-        this.editingCreativeSearchWindow = null;
-        this.editingJeiSearchWindow = null;
-        this.scrollingCreativeWindow = null;
-        this.scrollingJeiWindow = null;
-        this.clearJeiRecipeLayoutDrag();
-        this.clearRecipeBrowserViewDrag();
-        this.scrollingStorageWindow = null;
-        this.cancelApiPointerCapture(null);
         this.rememberedCreativeTab = null;
         this.rememberedCreativeScrollRow = 0;
         this.rememberedCreativeSearch = "";
-        this.clearSlotInteractionState("owner-change");
         this.lastClickedSlotKey = null;
         this.clearLastQuickMoved();
         this.usingWorld = false;
@@ -9036,7 +9020,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         for (Slot slot : this.hotbarSlots()) {
             int x = startX + slot.getContainerSlot() * SLOT_SIZE;
             if (contains(mouseX, mouseY, x - 1, y - 1, SLOT_SIZE, SLOT_SIZE)) {
-                return new SlotHit(slot, playerMenu.slots.indexOf(slot), x, y, playerMenu, DesktopPackets.PLAYER_MENU_SESSION);
+                return SlotHit.resolve(slot, x, y, playerMenu, DesktopPackets.PLAYER_MENU_SESSION);
             }
         }
 
@@ -9054,7 +9038,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         for (Slot slot : this.hotbarSlots()) {
             int x = startX + slot.getContainerSlot() * SLOT_SIZE;
             if (contains(mouseX, mouseY, x - 1, y - 1, SLOT_SIZE, SLOT_SIZE)) {
-                return new SlotHit(slot, playerMenu.slots.indexOf(slot), x, y, playerMenu, DesktopPackets.PLAYER_MENU_SESSION);
+                return SlotHit.resolve(slot, x, y, playerMenu, DesktopPackets.PLAYER_MENU_SESSION);
             }
         }
 
@@ -9075,7 +9059,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         int x = characterContentX(window) + CHARACTER_OFFHAND_X;
         int y = characterContentY(window) + CHARACTER_OFFHAND_Y;
         return slot != null && contains(mouseX, mouseY, x - 1, y - 1, SLOT_SIZE, SLOT_SIZE)
-            ? new SlotHit(slot, playerMenu.slots.indexOf(slot), x, y, playerMenu, DesktopPackets.PLAYER_MENU_SESSION)
+            ? SlotHit.resolve(slot, x, y, playerMenu, DesktopPackets.PLAYER_MENU_SESSION)
             : null;
     }
 
@@ -11059,8 +11043,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
     private void renderInventoryWindow(GuiGraphicsExtractor graphics, InventoryWindow window, int mouseX, int mouseY) {
         List<Slot> inventorySlots = this.mainInventorySlots();
-        SlotGridLayout layout = this.storageLayout(window, this.inventoryVirtualSlotCount());
-        this.clampStorageScroll(window);
+        SlotGridLayout layout = this.storageLayout(window, virtualSlotCount(inventorySlots.size()));
+        window.scrollRow = clamp(window.scrollRow, 0, layout.maxScrollRow());
         this.renderCompactSlots(graphics, window, inventorySlots, layout, mouseX, mouseY);
         this.renderIncreaseInventoryButton(graphics, window, layout, mouseX, mouseY);
         this.renderScrollbar(graphics, window, layout);
@@ -11828,7 +11812,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             int y = gridY + visibleIndex / CREATIVE_GRID_COLUMNS * SLOT_SIZE;
             if (contains(mouseX, mouseY, x - 1, y - 1, SLOT_SIZE, SLOT_SIZE)) {
                 Slot slot = slots.get(slotIndex);
-                return new SlotHit(slot, playerMenu.slots.indexOf(slot), x, y, playerMenu, DesktopPackets.PLAYER_MENU_SESSION);
+                return SlotHit.resolve(slot, x, y, playerMenu, DesktopPackets.PLAYER_MENU_SESSION);
             }
         }
 
@@ -14802,7 +14786,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             return null;
         }
 
-        return new SlotHit(slot, menu.slots.indexOf(slot), slotX, slotY, menu, window.sessionId());
+        return SlotHit.resolve(slot, slotX, slotY, menu, window.sessionId());
     }
 
     private void renderFurnaceWindow(
@@ -14963,7 +14947,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
             Slot slot = furnaceSlot(slots, containerSlots[i]);
             if (slot != null) {
-                return new SlotHit(slot, menu.slots.indexOf(slot), slotXs[i], slotYs[i], menu, window.sessionId());
+                return SlotHit.resolve(slot, slotXs[i], slotYs[i], menu, window.sessionId());
             }
         }
 
@@ -15023,7 +15007,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
                 int slotY = contentY + CRAFTING_TABLE_GRID_Y + row * SLOT_SIZE;
                 if (contains(mouseX, mouseY, slotX - 1, slotY - 1, SLOT_SIZE, SLOT_SIZE)) {
                     Slot slot = inputSlots.get(slotIndex);
-                    return new SlotHit(slot, menu.slots.indexOf(slot), slotX, slotY, menu, window.sessionId());
+                    return SlotHit.resolve(slot, slotX, slotY, menu, window.sessionId());
                 }
             }
         }
@@ -15035,7 +15019,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             if (slot == null) {
                 return null;
             }
-            return new SlotHit(slot, menu.slots.indexOf(slot), resultX, resultY, menu, window.sessionId());
+            return SlotHit.resolve(slot, resultX, resultY, menu, window.sessionId());
         }
 
         return null;
@@ -15175,7 +15159,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
             Slot slot = containerSlot(slots, containerSlots[i]);
             if (slot != null) {
-                return new SlotHit(slot, menu.slots.indexOf(slot), slotXs[i], slotYs[i], menu, window.sessionId());
+                return SlotHit.resolve(slot, slotXs[i], slotYs[i], menu, window.sessionId());
             }
         }
 
@@ -15443,7 +15427,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
                 int slotY = contentY + CRAFTER_GRID_Y + row * SLOT_SIZE;
                 if (contains(mouseX, mouseY, slotX - 1, slotY - 1, SLOT_SIZE, SLOT_SIZE)) {
                     Slot slot = slots.get(slotId);
-                    return new SlotHit(slot, menu.slots.indexOf(slot), slotX, slotY, menu, window.sessionId());
+                    return SlotHit.resolve(slot, slotX, slotY, menu, window.sessionId());
                 }
             }
         }
@@ -15657,7 +15641,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         }
 
         Slot slot = containerSlot(slots, BEACON_PAYMENT_SLOT);
-        return slot == null ? null : new SlotHit(slot, menu.slots.indexOf(slot), x, y, menu, window.sessionId());
+        return slot == null ? null : SlotHit.resolve(slot, x, y, menu, window.sessionId());
     }
 
     private @Nullable BeaconButtonHit beaconButtonAt(InventoryWindow window, double mouseX, double mouseY) {
@@ -15891,7 +15875,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
             Slot slot = containerSlot(slots, containerSlots[i]);
             if (slot != null) {
-                return new SlotHit(slot, menu.slots.indexOf(slot), slotXs[i], slotYs[i], menu, window.sessionId());
+                return SlotHit.resolve(slot, slotXs[i], slotYs[i], menu, window.sessionId());
             }
         }
 
@@ -16036,7 +16020,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
             Slot slot = containerSlot(slots, containerSlots[i]);
             if (slot != null) {
-                return new SlotHit(slot, menu.slots.indexOf(slot), slotXs[i], slotYs[i], menu, window.sessionId());
+                return SlotHit.resolve(slot, slotXs[i], slotYs[i], menu, window.sessionId());
             }
         }
 
@@ -16142,7 +16126,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
             Slot slot = containerSlot(slots, containerSlots[i]);
             if (slot != null) {
-                return new SlotHit(slot, menu.slots.indexOf(slot), slotXs[i], slotYs[i], menu, window.sessionId());
+                return SlotHit.resolve(slot, slotXs[i], slotYs[i], menu, window.sessionId());
             }
         }
 
@@ -16194,7 +16178,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
             Slot slot = containerSlot(slots, containerSlots[i]);
             if (slot != null) {
-                return new SlotHit(slot, menu.slots.indexOf(slot), slotXs[i], slotYs[i], menu, window.sessionId());
+                return SlotHit.resolve(slot, slotXs[i], slotYs[i], menu, window.sessionId());
             }
         }
 
@@ -16285,7 +16269,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         if (contains(mouseX, mouseY, inputX - 1, inputY - 1, SLOT_SIZE, SLOT_SIZE)) {
             Slot slot = containerSlot(slots, STONECUTTER_INPUT_SLOT);
             if (slot != null) {
-                return new SlotHit(slot, menu.slots.indexOf(slot), inputX, inputY, menu, window.sessionId());
+                return SlotHit.resolve(slot, inputX, inputY, menu, window.sessionId());
             }
         }
 
@@ -16294,7 +16278,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         if (contains(mouseX, mouseY, resultX - 1, resultY - 1, SLOT_SIZE, SLOT_SIZE)) {
             Slot slot = containerSlot(slots, STONECUTTER_RESULT_SLOT);
             if (slot != null) {
-                return new SlotHit(slot, menu.slots.indexOf(slot), resultX, resultY, menu, window.sessionId());
+                return SlotHit.resolve(slot, resultX, resultY, menu, window.sessionId());
             }
         }
 
@@ -16547,7 +16531,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
             Slot slot = containerSlot(slots, containerSlots[i]);
             if (slot != null) {
-                return new SlotHit(slot, menu.slots.indexOf(slot), slotXs[i], slotYs[i], menu, window.sessionId());
+                return SlotHit.resolve(slot, slotXs[i], slotYs[i], menu, window.sessionId());
             }
         }
 
@@ -16556,7 +16540,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         if (contains(mouseX, mouseY, resultX - 1, resultY - 1, SLOT_SIZE, SLOT_SIZE)) {
             Slot slot = containerSlot(slots, LOOM_RESULT_SLOT);
             if (slot != null) {
-                return new SlotHit(slot, menu.slots.indexOf(slot), resultX, resultY, menu, window.sessionId());
+                return SlotHit.resolve(slot, resultX, resultY, menu, window.sessionId());
             }
         }
 
@@ -16775,7 +16759,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
             Slot slot = containerSlot(slots, containerSlots[i]);
             if (slot != null) {
-                return new SlotHit(slot, menu.slots.indexOf(slot), slotXs[i], slotYs[i], menu, window.sessionId());
+                return SlotHit.resolve(slot, slotXs[i], slotYs[i], menu, window.sessionId());
             }
         }
 
@@ -16985,7 +16969,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
             Slot slot = containerSlot(slots, containerSlots[i]);
             if (slot != null) {
-                return new SlotHit(slot, menu.slots.indexOf(slot), slotXs[i], slotYs[i], menu, window.sessionId());
+                return SlotHit.resolve(slot, slotXs[i], slotYs[i], menu, window.sessionId());
             }
         }
 
@@ -17222,18 +17206,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     }
 
     private void renderCompactSlots(GuiGraphicsExtractor graphics, InventoryWindow window, List<Slot> slots, SlotGridLayout layout, int mouseX, int mouseY) {
-        int firstVisibleSlot = window.scrollRow * layout.columns();
-        for (int row = 0; row < layout.visibleRows(); row++) {
-            for (int column = 0; column < layout.columns(); column++) {
-                int visibleIndex = firstVisibleSlot + row * layout.columns() + column;
-                if (visibleIndex >= slots.size()) {
-                    continue;
-                }
-
-                int x = window.contentX() + column * SLOT_SIZE;
-                int y = window.contentY() + row * SLOT_SIZE;
-                this.renderSlot(graphics, slots.get(visibleIndex), x, y, mouseX, mouseY);
-            }
+        int end = layout.end(window.scrollRow, slots.size());
+        for (int i = layout.first(window.scrollRow); i < end; i++) {
+            this.renderSlot(graphics, slots.get(i), window.contentX() + layout.x(i),
+                window.contentY() + layout.y(i, window.scrollRow), mouseX, mouseY);
         }
     }
 
@@ -17291,7 +17267,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             return null;
         }
 
-        int buttonIndex = this.mainInventorySlots().size();
+        int buttonIndex = layout.slotCount() - 1;
         window.scrollRow = clamp(window.scrollRow, 0, layout.maxScrollRow());
         int firstVisibleSlot = window.scrollRow * layout.columns();
         int visibleIndex = buttonIndex - firstVisibleSlot;
@@ -17314,7 +17290,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             return null;
         }
 
-        int buttonIndex = this.mainInventorySlots().size();
+        int buttonIndex = this.mainInventorySlotCount();
         CreativeGridLayout layout = this.creativeInventoryGridLayout();
         window.creativeScrollRow = clamp(window.creativeScrollRow, 0, layout.maxScrollRow());
         int visibleIndex = buttonIndex - window.creativeScrollRow * CREATIVE_GRID_COLUMNS;
@@ -17889,7 +17865,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             DesktopHudSlot geometry = layout.slots().get(index);
             if (!geometry.contains(mouseX, mouseY)) continue;
             Slot slot = this.detachedHudSlot(geometry);
-            if (slot != null) return new SlotHit(slot, this.playerMenu().slots.indexOf(slot),
+            if (slot != null) return SlotHit.resolve(slot,
                 geometry.transform().pixelX(0), geometry.transform().pixelY(0),
                 this.playerMenu(), DesktopPackets.PLAYER_MENU_SESSION);
         }
@@ -18762,7 +18738,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         }
     }
 
-    private record SlotHit(Slot slot, int slotId, int x, int y, AbstractContainerMenu menu, int sessionId) {
+    record SlotHit(Slot slot, int slotId, int x, int y, AbstractContainerMenu menu, int sessionId) {
+        /** Physical menu order can differ from the slots exposed by an integration. */
+        static @Nullable SlotHit resolve(Slot slot, int x, int y, AbstractContainerMenu menu, int sessionId) {
+            int id = DesktopMenuBindings.indexOf(menu, slot);
+            return id < 0 ? null : new SlotHit(slot, id, x, y, menu, sessionId);
+        }
     }
 
     private record RecipeBookPosition(int x, int y) {
@@ -18924,9 +18905,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         boolean glassPane,
         boolean error
     ) {
-    }
-
-    private record SlotGridLayout(int columns, int visibleRows, int totalRows, int maxScrollRow, boolean scrollable) {
     }
 
     private record StorageGridSize(int columns, int rows) {
@@ -19861,6 +19839,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         private @Nullable Object apiModel;
         private @Nullable String apiViewKey;
         private final UUID apiInstanceId = UUID.randomUUID();
+        private @Nullable DesktopWindowHandle apiHandle;
         private volatile boolean apiDisposed;
         private boolean apiClosedDelivered;
         private DesktopWindowState apiLastState;
@@ -20074,6 +20053,16 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             return this.smithingState;
         }
 
+        private @Nullable SlotHit gridSlotAt(SlotGridLayout layout, List<Slot> slots, AbstractContainerMenu menu,
+                                             int sessionId, double mouseX, double mouseY) {
+            this.scrollRow = clamp(this.scrollRow, 0, layout.maxScrollRow());
+            int index = layout.indexAt(mouseX - this.contentX(), mouseY - this.contentY(), this.scrollRow, slots.size());
+            if (index < 0) return null;
+            Slot slot = slots.get(index);
+            return SlotHit.resolve(slot, this.contentX() + layout.x(index),
+                this.contentY() + layout.y(index, this.scrollRow), menu, sessionId);
+        }
+
         private @Nullable SlotHit slotAt(InventoryDesktopScreen screen, double mouseX, double mouseY) {
             if (!this.builtinAttachments.isEmpty() && screen.attachedRecipeBookContains(this, mouseX, mouseY)) return null;
             var activeAttachments = screen.builtinAttachments(this);
@@ -20097,27 +20086,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
                 if (attachment.occludes(context, mouseX, mouseY)) return null;
             }
             if (this.kind == WindowKind.INVENTORY) {
-                List<Slot> inventorySlots = screen.mainInventorySlots();
-                AbstractContainerMenu playerMenu = screen.playerMenu();
-                SlotGridLayout layout = screen.storageLayout(this, screen.inventoryVirtualSlotCount());
-                this.scrollRow = clamp(this.scrollRow, 0, layout.maxScrollRow());
-                for (int row = 0; row < layout.visibleRows(); row++) {
-                    for (int column = 0; column < layout.columns(); column++) {
-                        int visibleIndex = this.scrollRow * layout.columns() + row * layout.columns() + column;
-                        if (visibleIndex >= inventorySlots.size()) {
-                            continue;
-                        }
-
-                        int slotX = this.contentX() + column * SLOT_SIZE;
-                        int slotY = this.contentY() + row * SLOT_SIZE;
-                        if (InventoryDesktopScreen.contains(mouseX, mouseY, slotX - 1, slotY - 1, SLOT_SIZE, SLOT_SIZE)) {
-                            Slot slot = inventorySlots.get(visibleIndex);
-                            return new SlotHit(slot, playerMenu.slots.indexOf(slot), slotX, slotY, playerMenu, DesktopPackets.PLAYER_MENU_SESSION);
-                        }
-                    }
-                }
-
-                return screen.inventoryHotbarSlotAt(this, mouseX, mouseY);
+                List<Slot> slots = screen.mainInventorySlots();
+                SlotGridLayout layout = screen.storageLayout(this, virtualSlotCount(slots.size()));
+                SlotHit hit = this.gridSlotAt(layout, slots, screen.playerMenu(), DesktopPackets.PLAYER_MENU_SESSION, mouseX, mouseY);
+                return hit != null ? hit : screen.inventoryHotbarSlotAt(this, mouseX, mouseY);
             } else if (this.kind == WindowKind.CONTAINER) {
                 AbstractContainerMenu menu = this.containerMenu();
                 if (menu == null) {
@@ -20172,25 +20144,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
                 }
 
                 if (screen.isResizableStorageWindow(this)) {
-                    SlotGridLayout layout = screen.storageLayout(this, slots.size());
-                    this.scrollRow = clamp(this.scrollRow, 0, layout.maxScrollRow());
-                    for (int row = 0; row < layout.visibleRows(); row++) {
-                        for (int column = 0; column < layout.columns(); column++) {
-                            int visibleIndex = this.scrollRow * layout.columns() + row * layout.columns() + column;
-                            if (visibleIndex >= slots.size()) {
-                                continue;
-                            }
-
-                            int slotX = this.contentX() + column * SLOT_SIZE;
-                            int slotY = this.contentY() + row * SLOT_SIZE;
-                            if (InventoryDesktopScreen.contains(mouseX, mouseY, slotX - 1, slotY - 1, SLOT_SIZE, SLOT_SIZE)) {
-                                Slot slot = slots.get(visibleIndex);
-                                return new SlotHit(slot, menu.slots.indexOf(slot), slotX, slotY, menu, this.sessionId());
-                            }
-                        }
-                    }
-
-                    return null;
+                    return this.gridSlotAt(screen.storageLayout(this, slots.size()), slots, menu, this.sessionId(), mouseX, mouseY);
                 }
 
                 int minX = this.containerMinSlotX();
@@ -20199,7 +20153,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
                     int slotX = this.contentX() + slot.x - minX;
                     int slotY = this.contentY() + slot.y - minY;
                     if (InventoryDesktopScreen.contains(mouseX, mouseY, slotX - 1, slotY - 1, SLOT_SIZE, SLOT_SIZE)) {
-                        return new SlotHit(slot, menu.slots.indexOf(slot), slotX, slotY, menu, this.sessionId());
+                        return SlotHit.resolve(slot, slotX, slotY, menu, this.sessionId());
                     }
                 }
             } else if (this.kind == WindowKind.CREATIVE) {

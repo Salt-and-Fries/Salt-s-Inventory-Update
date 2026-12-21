@@ -1,7 +1,6 @@
 package com.salts_inventory_update.compat.ae2.extended.mixin;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.*;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import com.salts_inventory_update.compat.ae2.nativeview.ExtendedAePackets;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;

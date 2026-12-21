@@ -25,7 +25,6 @@ public final class ChippedWindow implements DesktopWindowDefinition<AbstractCont
     private static final ResourceLocation ATLAS=ResourceIds.of("chipped","textures/gui/container/workbench.png");
     private static final ResourceLocation BUTTON=ResourceIds.of("chipped","textures/gui/sprites/button.png");
     private static final ResourceLocation SLOT=ResourceIds.of("chipped","textures/gui/sprites/slot.png");
-    private static final String[] MODE_NAMES={"SINGLE_BLOCK","HORIZONTAL_BLOCK","VERTICAL_BLOCK","TWO_BY_TWO"};
     private static final String[] MODE_ICONS={"single_block_button","horizontal_blocks_button","vertical_blocks_button","two_by_two_button"};
     private static final String[] MODE_LABELS={"single","horizontal","vertical","two_by_two"};
     private static final DesktopWindowSurface SURFACE=new DesktopWindowSurface(DesktopSurfaceMode.SALT,

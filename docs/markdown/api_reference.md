@@ -551,132 +551,6 @@ public interface DesktopBuiltinAttachment {
 }
 ```
 
-## DesktopClientApi
-
-`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopClientApi.java).
-
-```java
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
-import net.minecraft.core.registries.BuiltInRegistries;
-import com.salts_inventory_update.api.integration.DesktopSubscription;
-import org.jspecify.annotations.Nullable;
-import net.minecraft.resources.Identifier;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.MenuType;
-public final class DesktopClientApi {
-    public static synchronized <T extends AbstractContainerMenu> void registerNativeScreen(MenuType<T> type,NativeScreenFactory<T> factory);
-    ) public static net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> createNativeScreen( AbstractContainerMenu menu,net.minecraft.world.entity.player.Inventory inventory,net.minecraft.network.chat.Component title);
-    @FunctionalInterface public interface NativeScreenFactory<T extends AbstractContainerMenu> {
-        net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> create(T menu,net.minecraft.world.entity.player.Inventory inventory, net.minecraft.network.chat.Component title);
-    }
-    public static synchronized void registerBuiltinMerchant(MenuType<?> type);
-    public static synchronized void registerNativeMatcher(Identifier id,int priority,Set<MenuType<?>> menuTypes, DesktopWindowMatcher matcher,java.util.function.Function<DesktopWindowLookupContext,DesktopNativeTemplate<?,?>> factory);
-    public static synchronized List<String> nativeTemplateMenuIds();
-    public static void setWorkspaceHost(DesktopWorkspaceHost host);
-    public static DesktopWorkspaceHost workspaceHost();
-    public static void openPlayerWorkspace();
-    public static DesktopSubscription onClientTick(java.util.function.Consumer<net.minecraft.client.Minecraft> action);
-    public static java.util.Optional<DesktopWorkspace> currentWorkspace();
-    public static synchronized void registerBuiltinAttachment(Identifier id, DesktopWorkspaceWindow.Kind kind, java.util.function.Supplier<? extends DesktopBuiltinAttachment> factory);
-    public static List<DesktopBuiltinAttachment> createBuiltinAttachments(DesktopWorkspaceWindow.Kind kind);
-    public static boolean canDispatchOptimisticMutationNow();
-    public static net.minecraft.client.gui.screens.Screen createConfigScreen(net.minecraft.client.gui.screens.Screen parent);
-    public static DesktopSubscription onClientStarted(java.util.function.Consumer<net.minecraft.client.Minecraft> action);
-    public static synchronized void registerHelpPage(Identifier id, DesktopHelpPage page);
-    public static synchronized List<DesktopHelpPage> helpPages();
-    public static synchronized <T extends AbstractContainerMenu> void registerEmbeddedSession( net.minecraft.world.inventory.MenuType<T> type, DesktopEmbeddedSessionHandler<T> handler);
-    public static synchronized DesktopEmbeddedSessionHandler<?> embeddedSessionHandler(AbstractContainerMenu menu);
-    public static synchronized void registerGeometryResetPolicy(Identifier id, java.util.function.Predicate<java.util.UUID> allowsReset);
-    public static boolean allowsGeometryReset(java.util.UUID instanceId);
-    public static boolean isDesktopAvailable();
-    public static synchronized <T extends AbstractContainerMenu, S> void registerWindow(MenuType<T> menuType, DesktopWindowDefinition<T, S> definition);
-    public static synchronized <T extends AbstractContainerMenu, S> void replaceWindow(MenuType<T> menuType, DesktopWindowDefinition<T, S> definition);
-    public static synchronized void registerMatcher( Identifier id, int priority, Set<MenuType<?>> menuTypes, DesktopWindowMatcher matcher, DesktopWindowDefinitionFactory factory );
-    public static @Nullable DesktopWindowDefinition<?, ?> findDefinition(DesktopWindowLookupContext context);
-    public static synchronized List<String> supportedMenuIds();
-    public static synchronized <M, S> void registerView(Identifier id, Class<M> modelType, DesktopWindowDefinition<M, S> definition);
-    ) public static java.util.Optional<DesktopWindowHandle> openView(Identifier id, String instanceKey, Object model, net.minecraft.network.chat.Component title);
-}
-```
-
-## DesktopContextualMenu
-
-`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopContextualMenu.java).
-
-```java
-import java.util.List;
-import net.minecraft.resources.Identifier;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.display.RecipeDisplayId;
-public record DesktopContextualMenu(Kind kind, List<Category> categories, List<Recipe> recipes, List<Tab> tabs, Station station) {
-    public static final DesktopContextualMenu NONE = new DesktopContextualMenu(Kind.NONE, List.of(), List.of(), List.of());
-    public DesktopContextualMenu(Kind kind, List<Category> categories, List<Recipe> recipes, List<Tab> tabs);
-    public DesktopContextualMenu(Kind kind, List<Category> categories, List<Recipe> recipes, List<Tab> tabs, Station station);
-    public enum Kind {
-        NONE, CRAFTING, COOKING, CREATIVE
-    }
-    public record Station(int gridWidth, int gridHeight, ItemStack input, ItemStack fuel, ItemStack output, float burnProgress, float litProgress) {
-        public static final Station NONE = new Station(0, 0, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, 0, 0);
-        public Station(int gridWidth, int gridHeight, ItemStack input, ItemStack fuel, ItemStack output, float burnProgress, float litProgress);
-        @Override public ItemStack input();
-        @Override public ItemStack fuel();
-        @Override public ItemStack output();
-    }
-    public record Category(Identifier id, String title, ItemStack icon) {
-        public Category(Identifier id, String title, ItemStack icon);
-        @Override public ItemStack icon();
-    }
-    public record Ingredient(List<ItemStack> alternatives, int required, int available) {
-        public Ingredient(List<ItemStack> alternatives, int required, int available);
-        @Override public List<ItemStack> alternatives();
-    }
-    public record Recipe(RecipeDisplayId id, Identifier category, ItemStack output, int gridWidth, int gridHeight, List<Ingredient> grid, List<Ingredient> requirements, boolean craftable) {
-        public Recipe(RecipeDisplayId id, Identifier category, ItemStack output, int gridWidth, int gridHeight, List<Ingredient> grid, List<Ingredient> requirements, boolean craftable);
-        @Override public ItemStack output();
-    }
-    public record Tab(Identifier id, String title, ItemStack icon, boolean selected) {
-        public Tab(Identifier id, String title, ItemStack icon, boolean selected);
-        @Override public ItemStack icon();
-    }
-}
-```
-
-## DesktopEmbeddedSession
-
-`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopEmbeddedSession.java).
-
-```java
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.resources.Identifier;
-public interface DesktopEmbeddedSession<T extends AbstractContainerMenu> {
-    T menu();
-    int sessionId();
-    boolean isOpen();
-    void close();
-    boolean sendPayload(Identifier channel, byte[] data);
-}
-```
-
-## DesktopEmbeddedSessionHandler
-
-`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopEmbeddedSessionHandler.java).
-
-```java
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.resources.Identifier;
-public interface DesktopEmbeddedSessionHandler<T extends AbstractContainerMenu> {
-    boolean opened(DesktopEmbeddedSession<T> session);
-    default void closed(int sessionId);
-    default void customPayload(DesktopEmbeddedSession<T> session, Identifier channel, byte[] data);
-}
-```
-
 ## DesktopInputContext
 
 `com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopInputContext.java).
@@ -685,7 +559,6 @@ public interface DesktopEmbeddedSessionHandler<T extends AbstractContainerMenu> 
 import net.minecraft.resources.Identifier;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerInput;
 public interface DesktopInputContext<T, S> extends DesktopWindowContext<T, S> {
     boolean shiftDown();
@@ -719,10 +592,7 @@ public final class DesktopMouseButtons {
 `com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativeRenderContext.java).
 
 ```java
-import java.util.List;
-import org.jspecify.annotations.Nullable;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.world.inventory.Slot;
 public interface DesktopNativeRenderContext {
     GuiGraphicsExtractor rawGraphics();
 }
@@ -737,7 +607,6 @@ import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 public interface DesktopRenderContext<T, S> extends DesktopWindowContext<T, S>, DesktopNativeRenderContext {
@@ -789,89 +658,6 @@ public final class DesktopScreenInterceptors {
 }
 ```
 
-## DesktopThemeAssets
-
-`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopThemeAssets.java).
-
-```java
-import net.minecraft.resources.Identifier;
-public final class DesktopThemeAssets {
-    public static final Identifier WINDOW = texture("window.png");
-    public static final Identifier CONTAINER_WIDGETS = texture("container_widgets.png");
-    public static final Identifier SCROLLBAR_BACKGROUND = texture("scroll_bar_behind.png");
-    public static final Identifier SEARCH_BAR = texture("search_bar.png");
-}
-```
-
-## DesktopWindowDefinition
-
-`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopWindowDefinition.java).
-
-```java
-import org.jspecify.annotations.Nullable;
-import net.minecraft.client.input.CharacterEvent;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-public interface DesktopWindowDefinition<T, S> {
-    default boolean managementControlAllowed(DesktopWindowContext<T,S> context, DesktopWindowControl control);
-    default @Nullable DesktopWindowAttachment attachment(DesktopWindowContext<T, S> context);
-    default java.util.List<DesktopScrollRegion> controllerScrollRegions(DesktopWindowContext<T, S> context);
-    default java.util.List<DesktopWindowBounds> textInputBounds(DesktopWindowContext<T,S> context);
-    default java.util.List<DesktopSurfaceControl> managementControls(DesktopWindowContext<T, S> context);
-    default void renderManagementControls(DesktopRenderContext<T, S> context, java.util.List<DesktopControlState> controls);
-    default java.util.List<DesktopPopup> popups(DesktopWindowContext<T, S> context);
-    default boolean dismissPopup(DesktopWindowContext<T, S> context, String id, DesktopPopup.Dismissal reason);
-    default void gestureChanged(DesktopWindowContext<T, S> context, DesktopGestureEvent event);
-    default boolean focusNext(DesktopWindowContext<T, S> context, boolean forward);
-    default void narrate(DesktopWindowContext<T, S> context, net.minecraft.client.gui.narration.NarrationElementOutput output);
-    default @Nullable DesktopWindowDecoration<T, S> decoration(DesktopWindowContext<T, S> context);
-    default DesktopWindowSurface surface(DesktopWindowContext<T, S> context);
-    default void prepareLayout(DesktopWindowContext<T, S> context);
-    default void windowStateChanged(DesktopWindowContext<T, S> context, DesktopWindowState state);
-    default String layoutRevision(DesktopWindowContext<T, S> context);
-    default void environmentChanged(DesktopWindowContext<T, S> context, DesktopWindowEnvironment environment);
-    default void surfaceUnavailable(DesktopWindowContext<T, S> context);
-    default @Nullable S createState(DesktopWindowSetupContext<T> context);
-    default void loadLocalState(DesktopWindowContext<T, S> context, CompoundTag tag);
-    default void saveLocalState(DesktopWindowContext<T, S> context, CompoundTag tag);
-    default Component title(DesktopWindowContext<T, S> context);
-    default DesktopWindowSize defaultSize(DesktopWindowSetupContext<T> context);
-    default DesktopWindowSize minSize(DesktopWindowContext<T, S> context);
-    default @Nullable DesktopWindowSize maxSize(DesktopWindowContext<T, S> context);
-    default DesktopResizePolicy resizePolicy(DesktopWindowContext<T, S> context);
-    default @Nullable DesktopWindowSize snapSize(DesktopWindowContext<T, S> context);
-    default void opened(DesktopWindowContext<T, S> context);
-    default void closed(DesktopWindowContext<T, S> context);
-    default void moved(DesktopWindowContext<T, S> context);
-    default void resized(DesktopWindowContext<T, S> context);
-    default void keyboardFocusChanged(DesktopWindowContext<T, S> context, boolean focused);
-    default DesktopWindowOptions options(DesktopWindowContext<T, S> context);
-    default boolean modal(DesktopWindowContext<T, S> context);
-    default void renderOverlay(DesktopRenderContext<T, S> context);
-    default void focusChanged(DesktopWindowContext<T, S> context, boolean focused);
-    default void tick(DesktopWindowContext<T, S> context);
-    default void render(DesktopRenderContext<T, S> context);
-    default @Nullable RecipeBookComponent<?> createRecipeBook(DesktopWindowContext<T, S> context);
-    default @Nullable DesktopSlotHit slotAt(DesktopSlotContext<T, S> context, double mouseX, double mouseY);
-    default void mouseMoved(DesktopInputContext<T, S> context, double mouseX, double mouseY);
-    default boolean mouseClicked(DesktopInputContext<T, S> context, MouseButtonEvent event, boolean doubleClick);
-    default boolean mouseReleased(DesktopInputContext<T, S> context, MouseButtonEvent event);
-    default boolean mouseDragged(DesktopInputContext<T, S> context, MouseButtonEvent event, double dx, double dy);
-    default boolean mouseScrolled(DesktopInputContext<T, S> context, double mouseX, double mouseY, double scrollX, double scrollY);
-    default boolean keyPressed(DesktopInputContext<T, S> context, KeyEvent event);
-    default boolean keyReleased(DesktopInputContext<T, S> context, KeyEvent event);
-    default boolean charTyped(DesktopInputContext<T, S> context, CharacterEvent event);
-    default boolean wantsTextInput(DesktopWindowContext<T, S> context);
-    default boolean appendTooltip(DesktopRenderContext<T, S> context, int mouseX, int mouseY);
-    default void customPayload(DesktopWindowContext<T, S> context, Identifier channel, byte[] data);
-}
-```
-
 ## DesktopWorkspace
 
 `com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopWorkspace.java).
@@ -890,7 +676,7 @@ public interface DesktopWorkspace {
     void tick();
     void renderWindow(UUID id, GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick);
     void renderWindowFrame(GuiGraphicsExtractor graphics, DesktopWindowBounds bounds, Component title);
-    default ItemStack previewIcon(UUID id);
+    ItemStack previewIcon(UUID id);
     void renderCarried(GuiGraphicsExtractor graphics, int mouseX, int mouseY);
     boolean containsPointer(UUID id, double x, double y);
     boolean dismissOutsidePointer(UUID id, double x, double y);
@@ -899,36 +685,36 @@ public interface DesktopWorkspace {
     boolean keyReleased(int key, int scanCode, int modifiers);
     boolean charTyped(char character, int modifiers);
     boolean charTyped(int codepoint, int modifiers);
-    default boolean textInputActive(UUID id);
-    default List<DesktopWindowBounds> textInputBounds(UUID id);
+    boolean textInputActive(UUID id);
+    List<DesktopWindowBounds> textInputBounds(UUID id);
     net.minecraft.world.inventory.Slot hoveredSlot(UUID id, double x, double y);
     List<DesktopSlotHit> visibleSlots(UUID id);
     List<DesktopWindowBounds> visibleControls(UUID id);
     List<DesktopControllerTarget> controllerTargets(UUID id);
     boolean scrollController(UUID id, double x, double y, int direction, boolean edgeOnly);
-    default boolean controllerScrollAvailable(UUID id, double x, double y);
+    boolean controllerScrollAvailable(UUID id, double x, double y);
     boolean creativeHotbarAt(UUID id, double x, double y, boolean stack);
-    default boolean creativeCatalogAt(UUID id, double x, double y);
-    default boolean creativeHotbarDeleteAt(UUID id, double x, double y);
+    boolean creativeCatalogAt(UUID id, double x, double y);
+    boolean creativeHotbarDeleteAt(UUID id, double x, double y);
     DesktopWindowBounds presentationBounds(UUID id);
     void clickAt(UUID id, double x, double y, int button, net.minecraft.world.inventory.ContainerInput type);
     void dropCarried(int button);
-    default ItemStack carriedStack();
+    ItemStack carriedStack();
     void cancelInput();
     void transferPair(UUID first, UUID second);
     boolean sortWindow(UUID source, boolean force);
-    default boolean canSortWindow(UUID source);
+    boolean canSortWindow(UUID source);
     DesktopContextualMenu contextualMenu(UUID id);
     boolean craftToWindow(UUID source, UUID destination, net.minecraft.world.item.crafting.display.RecipeDisplayId recipe);
-    default boolean craftStackToWindow(UUID source, UUID destination, net.minecraft.world.item.crafting.display.RecipeDisplayId recipe);
+    boolean craftStackToWindow(UUID source, UUID destination, net.minecraft.world.item.crafting.display.RecipeDisplayId recipe);
     boolean prepareCookingRecipe(UUID source, net.minecraft.world.item.crafting.display.RecipeDisplayId recipe);
     boolean beginRecipeHover(UUID source);
     boolean updateRecipeHover(UUID source, net.minecraft.world.item.crafting.display.RecipeDisplayId recipe);
     void endRecipeHover(UUID source);
     List<DesktopRecipeGhost> recipeHoverGhosts(UUID source);
-    default boolean recipeHoverRejected(UUID source);
+    boolean recipeHoverRejected(UUID source);
     void setContextualRecipePresentation(boolean enabled);
-    default void setCharacterEffectsPresentation(boolean enabled);
+    void setCharacterEffectsPresentation(boolean enabled);
     DesktopContextualBookHint contextualBookHint(UUID id);
     boolean selectContextualTab(UUID id, net.minecraft.resources.Identifier tab);
     void protectWindow(UUID id);
@@ -990,9 +776,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import com.salts_inventory_update.api.client.desktop.DesktopInputContext;
 import com.salts_inventory_update.api.client.desktop.DesktopRenderContext;
-import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
 public final class DesktopWidgets {
     public static final int SLOT_SIZE = 18;
     public static final int SEARCH_BAR_HEIGHT = 12;
@@ -1143,179 +927,6 @@ public final class DesktopItemSources {
 }
 ```
 
-## DesktopMenuBindings
-
-`com.salts_inventory_update.api.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/desktop/DesktopMenuBindings.java).
-
-```java
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import org.jspecify.annotations.Nullable;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.MenuType;
-import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
-public final class DesktopMenuBindings {
-    public static int maxMenuSlots();
-    public static void registerStorage(MenuType<?> type, java.util.function.BiPredicate<AbstractContainerMenu, Slot> slots);
-    public static synchronized void register(MenuType<?> menuType, SlotAccess slotAccess, boolean requiresOpeningData);
-    public static synchronized void register( MenuType<?> menuType, SlotAccess slotAccess, boolean requiresOpeningData, @Nullable SourceKeyResolver sourceKeyResolver );
-    public static synchronized void register( MenuType<?> menuType, SlotAccess slotAccess, boolean requiresOpeningData, @Nullable SourceKeyResolver sourceKeyResolver, @Nullable SnapshotPreparer snapshotPreparer );
-    public static synchronized void register( MenuType<?> menuType, SlotAccess slotAccess, boolean requiresOpeningData, @Nullable SourceKeyResolver sourceKeyResolver, @Nullable SnapshotPreparer snapshotPreparer, @Nullable GesturePolicy gesturePolicy );
-    public static void prepareSnapshot(AbstractContainerMenu menu, List<ItemStack> items);
-    public static int size(AbstractContainerMenu menu);
-    public static @Nullable Slot slot(AbstractContainerMenu menu, int slotId);
-    public static int indexOf(AbstractContainerMenu menu, Slot slot);
-    public static List<Slot> all(AbstractContainerMenu menu);
-    public static boolean isVirtualSlot(AbstractContainerMenu menu, Slot slot);
-    public static boolean isPlayerInventorySlot(AbstractContainerMenu menu, Slot slot, net.minecraft.world.entity.player.Inventory inventory);
-    public static boolean requiresOpeningData(AbstractContainerMenu menu);
-    public static @Nullable String sourceKey(ServerPlayer player, AbstractContainerMenu menu, byte[] openingData);
-    public static boolean canQuickCraft(AbstractContainerMenu menu, Slot slot, ItemStack carried);
-    public static int quickCraftPlaceCount( AbstractContainerMenu menu, Slot slot, int targetCount, int quickCraftType, ItemStack carried );
-    public static int quickCraftMaxStackSize(AbstractContainerMenu menu, Slot slot, ItemStack carried);
-    public static boolean allowsPickupAll(AbstractContainerMenu menu, ItemStack carried, Slot slot);
-    public static boolean allowsPickupAllAnchor(AbstractContainerMenu menu, ItemStack carried, Slot slot);
-    public static int repeatedQuickMoveLimit(AbstractContainerMenu menu, Slot slot, ItemStack stack);
-    public static boolean useNativeQuickMove(AbstractContainerMenu menu);
-    public static boolean allowsTargetedQuickMoveSource(AbstractContainerMenu menu, Slot slot);
-    public static Object physicalOwner(AbstractContainerMenu menu, Slot slot);
-    public static int physicalIndex(AbstractContainerMenu menu, Slot slot);
-    public static boolean isSamePhysicalInventory( AbstractContainerMenu firstMenu, Slot first, AbstractContainerMenu secondMenu, Slot second );
-    public static boolean isSamePhysicalSlot( AbstractContainerMenu firstMenu, Slot first, AbstractContainerMenu secondMenu, Slot second );
-    @FunctionalInterface public interface SlotAccess {
-        int size(AbstractContainerMenu menu);
-        default boolean isVirtualSlot(AbstractContainerMenu menu, Slot slot);
-        default boolean isPlayerInventorySlot(AbstractContainerMenu menu, Slot slot, net.minecraft.world.entity.player.Inventory inventory);
-        default Slot slot(AbstractContainerMenu menu, int slotId);
-    }
-    @FunctionalInterface public interface SourceKeyResolver {
-        @Nullable String resolve(ServerPlayer player, AbstractContainerMenu menu, byte[] openingData);
-    }
-    @FunctionalInterface public interface SnapshotPreparer {
-        void prepare(AbstractContainerMenu menu, List<ItemStack> items);
-    }
-    public interface GesturePolicy {
-        default boolean canQuickCraft(AbstractContainerMenu menu, Slot slot, ItemStack carried);
-        default int quickCraftPlaceCount( AbstractContainerMenu menu, Slot slot, int targetCount, int quickCraftType, ItemStack carried );
-        default int quickCraftMaxStackSize(AbstractContainerMenu menu, Slot slot, ItemStack carried);
-        default boolean allowsPickupAll(AbstractContainerMenu menu, ItemStack carried, Slot slot);
-        default boolean allowsPickupAllAnchor(AbstractContainerMenu menu, ItemStack carried, Slot slot);
-        default int repeatedQuickMoveLimit(AbstractContainerMenu menu, Slot slot, ItemStack stack);
-        default boolean useNativeQuickMove(AbstractContainerMenu menu);
-        default boolean allowsTargetedQuickMoveSource(AbstractContainerMenu menu, Slot slot);
-        default Object physicalOwner(AbstractContainerMenu menu, Slot slot);
-        default int physicalIndex(AbstractContainerMenu menu, Slot slot);
-    }
-}
-```
-
-## DesktopServerApi
-
-`com.salts_inventory_update.api.server.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/server/desktop/DesktopServerApi.java).
-
-```java
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.Objects;
-import org.jspecify.annotations.Nullable;
-import net.minecraft.resources.Identifier;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.MenuType;
-import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
-public final class DesktopServerApi {
-    public static synchronized <T extends AbstractContainerMenu, S> void registerWindow( MenuType<T> menuType, DesktopServerWindowHandler<T, S> handler );
-    public static synchronized <T extends AbstractContainerMenu, S> void replaceWindow( MenuType<T> menuType, DesktopServerWindowHandler<T, S> handler );
-    public static synchronized <T extends AbstractContainerMenu> void registerPayload( MenuType<T> menuType, Identifier channel, DesktopServerPayloadHandler<T> handler );
-    public static synchronized <T extends AbstractContainerMenu> void registerNativePayload( MenuType<T> menuType, Identifier channel, DesktopServerPayloadHandler<T> handler );
-    public static synchronized <T extends AbstractContainerMenu, P> void registerPayload( MenuType<T> menuType, Identifier channel, StreamCodec<? super RegistryFriendlyByteBuf, P> codec, DesktopTypedServerPayloadHandler<T, P> handler );
-    @SuppressWarnings("unchecked") public static synchronized @Nullable DesktopServerPayloadHandler<AbstractContainerMenu> findPayloadHandler(MenuType<?> menuType, Identifier channel);
-    @SuppressWarnings("unchecked") public static synchronized @Nullable DesktopServerWindowHandler<AbstractContainerMenu, Object> findWindowHandler(MenuType<?> menuType);
-    public static synchronized <T extends AbstractContainerMenu> void registerOpeningData(MenuType<T> type, OpeningDataWriter<T> writer);
-    @SuppressWarnings("unchecked") public static synchronized @Nullable OpeningDataWriter<AbstractContainerMenu> findOpeningDataWriter(MenuType<?> type);
-    @FunctionalInterface public interface OpeningDataWriter<T extends AbstractContainerMenu> {
-        void write(net.minecraft.server.level.ServerPlayer player, T menu, net.minecraft.network.RegistryFriendlyByteBuf buffer);
-    }
-    public static boolean supportsWindow(net.minecraft.server.level.ServerPlayer player, AbstractContainerMenu menu);
-    public static synchronized boolean hasWindowSupport(MenuType<?> menuType);
-}
-```
-
-## DesktopServerPayloadContext
-
-`com.salts_inventory_update.api.server.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/server/desktop/DesktopServerPayloadContext.java).
-
-```java
-import net.minecraft.resources.Identifier;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-public interface DesktopServerPayloadContext<T extends AbstractContainerMenu> extends DesktopServerSessionContext<T, Object> {
-    Identifier channel();
-    byte[] data();
-    default void reject(String reason);
-}
-```
-
-## DesktopServerSessionContext
-
-`com.salts_inventory_update.api.server.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/server/desktop/DesktopServerSessionContext.java).
-
-```java
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.Identifier;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-public interface DesktopServerSessionContext<T extends AbstractContainerMenu, S> {
-    ServerPlayer player();
-    T menu();
-    int sessionId();
-    String sourceKey();
-    boolean visible();
-    S state();
-    void sendToClient(Identifier channel, byte[] data);
-    default <P> void sendToClient(Identifier channel, P payload, StreamCodec<? super RegistryFriendlyByteBuf, P> codec);
-    java.util.Optional<DesktopCompanionLease> acquireCompanion(DesktopCompanionSpec spec);
-    default net.minecraft.world.item.ItemStack carriedStack();
-    default void setCarriedStack(net.minecraft.world.item.ItemStack stack);
-    void broadcastChanges();
-}
-```
-
-## DesktopSessions
-
-`com.salts_inventory_update.api.server.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/server/desktop/DesktopSessions.java).
-
-```java
-import java.util.OptionalInt;
-import java.util.function.Consumer;
-import java.util.function.Predicate;
-import org.jspecify.annotations.Nullable;
-import net.minecraft.core.BlockPos;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.resources.Identifier;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.MenuProvider;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-public final class DesktopSessions {
-    public static boolean shouldCapture(ServerPlayer player);
-    public static @Nullable OptionalInt openMenuSession(ServerPlayer player, MenuProvider provider, Consumer<RegistryFriendlyByteBuf> openingData);
-    public static void withSessionTransition(ServerPlayer player, int sessionId, Runnable action);
-    public static java.util.Optional<AbstractContainerMenu> activeNetworkMenu(ServerPlayer player);
-    public static int activeNetworkSessionId(ServerPlayer player);
-    public static boolean hasActiveSessionTransition(ServerPlayer player);
-    public static boolean hasOpenSessionMatching(Player player, Predicate<AbstractContainerMenu> predicate);
-    public static String blockSourceKey(ServerPlayer player, BlockPos position);
-    public static boolean sendSessionPayload(ServerPlayer player, int sessionId, Identifier channel, byte[] data);
-}
-```
-
 ## DesktopContextualBookHint
 
 `com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopContextualBookHint.java).
@@ -1382,7 +993,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 public final class DesktopMenuFactories {
     public static synchronized void register(MenuType<?> menuType, Factory factory);
-    public static synchronized @Nullable AbstractContainerMenu create( MenuType<?> menuType, Minecraft minecraft, LocalPlayer player, int containerId, byte[] openingData );
+    public static @Nullable AbstractContainerMenu create( MenuType<?> menuType, Minecraft minecraft, LocalPlayer player, int containerId, byte[] openingData );
     public static synchronized boolean hasFactory(MenuType<?> menuType);
     @FunctionalInterface public interface Factory {
         AbstractContainerMenu create(Minecraft minecraft, LocalPlayer player, int containerId, byte[] openingData);
@@ -1582,7 +1193,6 @@ public record DesktopSessionSlotHit(int sessionId, DesktopSlotHit hit) {
 
 ```java
 import org.jspecify.annotations.Nullable;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 public interface DesktopSlotContext<T, S> extends DesktopWindowContext<T, S> {
     boolean contains(double mouseX, double mouseY, int x, int y, int width, int height);
     @Nullable DesktopSlotHit menuSlotHit(int menuSlotId, int x, int y, double mouseX, double mouseY);
@@ -1635,7 +1245,6 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 public interface DesktopWindowContext<T, S> {
@@ -1964,6 +1573,77 @@ public record RecipeBrowserTransferRect(int x, int y, int width, int height) {
 }
 ```
 
+## DesktopMenuBindings
+
+`com.salts_inventory_update.api.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/desktop/DesktopMenuBindings.java).
+
+```java
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
+import org.jspecify.annotations.Nullable;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+public final class DesktopMenuBindings {
+    public static int maxMenuSlots();
+    public static void registerStorage(MenuType<?> type, java.util.function.BiPredicate<AbstractContainerMenu, Slot> slots);
+    public static void register(MenuType<?> menuType, SlotAccess slotAccess, boolean requiresOpeningData);
+    public static void register( MenuType<?> menuType, SlotAccess slotAccess, boolean requiresOpeningData, @Nullable SourceKeyResolver sourceKeyResolver );
+    public static void register( MenuType<?> menuType, SlotAccess slotAccess, boolean requiresOpeningData, @Nullable SourceKeyResolver sourceKeyResolver, @Nullable SnapshotPreparer snapshotPreparer );
+    public static void register( MenuType<?> menuType, SlotAccess slotAccess, boolean requiresOpeningData, @Nullable SourceKeyResolver sourceKeyResolver, @Nullable SnapshotPreparer snapshotPreparer, @Nullable GesturePolicy gesturePolicy );
+    public static void prepareSnapshot(AbstractContainerMenu menu, List<ItemStack> items);
+    public static int size(AbstractContainerMenu menu);
+    public static @Nullable Slot slot(AbstractContainerMenu menu, int slotId);
+    public static int indexOf(AbstractContainerMenu menu, Slot slot);
+    public static List<Slot> all(AbstractContainerMenu menu);
+    public static boolean isVirtualSlot(AbstractContainerMenu menu, Slot slot);
+    public static boolean isPlayerInventorySlot(AbstractContainerMenu menu, Slot slot, net.minecraft.world.entity.player.Inventory inventory);
+    public static boolean requiresOpeningData(AbstractContainerMenu menu);
+    public static @Nullable String sourceKey(ServerPlayer player, AbstractContainerMenu menu, byte[] openingData);
+    public static boolean canQuickCraft(AbstractContainerMenu menu, Slot slot, ItemStack carried);
+    public static int quickCraftPlaceCount( AbstractContainerMenu menu, Slot slot, int targetCount, int quickCraftType, ItemStack carried );
+    public static int quickCraftMaxStackSize(AbstractContainerMenu menu, Slot slot, ItemStack carried);
+    public static boolean allowsPickupAll(AbstractContainerMenu menu, ItemStack carried, Slot slot);
+    public static boolean allowsPickupAllAnchor(AbstractContainerMenu menu, ItemStack carried, Slot slot);
+    public static int repeatedQuickMoveLimit(AbstractContainerMenu menu, Slot slot, ItemStack stack);
+    public static boolean useNativeQuickMove(AbstractContainerMenu menu);
+    public static boolean allowsTargetedQuickMoveSource(AbstractContainerMenu menu, Slot slot);
+    public static Object physicalOwner(AbstractContainerMenu menu, Slot slot);
+    public static int physicalIndex(AbstractContainerMenu menu, Slot slot);
+    public static boolean isSamePhysicalInventory( AbstractContainerMenu firstMenu, Slot first, AbstractContainerMenu secondMenu, Slot second );
+    public static boolean isSamePhysicalSlot( AbstractContainerMenu firstMenu, Slot first, AbstractContainerMenu secondMenu, Slot second );
+    @FunctionalInterface public interface SlotAccess {
+        int size(AbstractContainerMenu menu);
+        default boolean isVirtualSlot(AbstractContainerMenu menu, Slot slot);
+        default boolean isPlayerInventorySlot(AbstractContainerMenu menu, Slot slot, net.minecraft.world.entity.player.Inventory inventory);
+        default Slot slot(AbstractContainerMenu menu, int slotId);
+    }
+    @FunctionalInterface public interface SourceKeyResolver {
+        @Nullable String resolve(ServerPlayer player, AbstractContainerMenu menu, byte[] openingData);
+    }
+    @FunctionalInterface public interface SnapshotPreparer {
+        void prepare(AbstractContainerMenu menu, List<ItemStack> items);
+    }
+    public interface GesturePolicy {
+        default boolean canQuickCraft(AbstractContainerMenu menu, Slot slot, ItemStack carried);
+        default int quickCraftPlaceCount( AbstractContainerMenu menu, Slot slot, int targetCount, int quickCraftType, ItemStack carried );
+        default int quickCraftMaxStackSize(AbstractContainerMenu menu, Slot slot, ItemStack carried);
+        default boolean allowsPickupAll(AbstractContainerMenu menu, ItemStack carried, Slot slot);
+        default boolean allowsPickupAllAnchor(AbstractContainerMenu menu, ItemStack carried, Slot slot);
+        default int repeatedQuickMoveLimit(AbstractContainerMenu menu, Slot slot, ItemStack stack);
+        default boolean useNativeQuickMove(AbstractContainerMenu menu);
+        default boolean allowsTargetedQuickMoveSource(AbstractContainerMenu menu, Slot slot);
+        default Object physicalOwner(AbstractContainerMenu menu, Slot slot);
+        default int physicalIndex(AbstractContainerMenu menu, Slot slot);
+    }
+}
+```
+
 ## DesktopMerchantAccess
 
 `com.salts_inventory_update.api.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/desktop/DesktopMerchantAccess.java).
@@ -2134,6 +1814,314 @@ public record DesktopTransferRequirement(int targetSlotId, int count, List<ItemS
 import net.minecraft.world.inventory.AbstractContainerMenu;
 public interface DesktopTypedServerPayloadHandler<T extends AbstractContainerMenu, P> {
     void handle(DesktopServerPayloadContext<T> context, P payload);
+}
+```
+
+## DesktopClientApi
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/identifier-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopClientApi.java).
+
+```java
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import net.minecraft.core.registries.BuiltInRegistries;
+import com.salts_inventory_update.api.integration.DesktopSubscription;
+import org.jspecify.annotations.Nullable;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
+public final class DesktopClientApi {
+    public static synchronized <T extends AbstractContainerMenu> void registerNativeScreen(MenuType<T> type,NativeScreenFactory<T> factory);
+    ) public static net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> createNativeScreen( AbstractContainerMenu menu,net.minecraft.world.entity.player.Inventory inventory,net.minecraft.network.chat.Component title);
+    @FunctionalInterface public interface NativeScreenFactory<T extends AbstractContainerMenu> {
+        net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> create(T menu,net.minecraft.world.entity.player.Inventory inventory, net.minecraft.network.chat.Component title);
+    }
+    public static synchronized void registerBuiltinMerchant(MenuType<?> type);
+    public static void registerNativeMatcher(Identifier id, int priority, Set<MenuType<?>> menuTypes, DesktopWindowMatcher matcher, java.util.function.Function<DesktopWindowLookupContext, DesktopNativeTemplate<?, ?>> factory);
+    public static List<String> nativeTemplateMenuIds();
+    public static void setWorkspaceHost(DesktopWorkspaceHost host);
+    public static DesktopWorkspaceHost workspaceHost();
+    public static void openPlayerWorkspace();
+    public static DesktopSubscription onClientTick(java.util.function.Consumer<net.minecraft.client.Minecraft> action);
+    public static java.util.Optional<DesktopWorkspace> currentWorkspace();
+    public static synchronized void registerBuiltinAttachment(Identifier id, DesktopWorkspaceWindow.Kind kind, java.util.function.Supplier<? extends DesktopBuiltinAttachment> factory);
+    public static List<DesktopBuiltinAttachment> createBuiltinAttachments(DesktopWorkspaceWindow.Kind kind);
+    public static boolean canDispatchOptimisticMutationNow();
+    public static net.minecraft.client.gui.screens.Screen createConfigScreen(net.minecraft.client.gui.screens.Screen parent);
+    public static DesktopSubscription onClientStarted(java.util.function.Consumer<net.minecraft.client.Minecraft> action);
+    public static synchronized void registerHelpPage(Identifier id, DesktopHelpPage page);
+    public static synchronized List<DesktopHelpPage> helpPages();
+    public static synchronized <T extends AbstractContainerMenu> void registerEmbeddedSession( net.minecraft.world.inventory.MenuType<T> type, DesktopEmbeddedSessionHandler<T> handler);
+    public static synchronized DesktopEmbeddedSessionHandler<?> embeddedSessionHandler(AbstractContainerMenu menu);
+    public static synchronized void registerGeometryResetPolicy(Identifier id, java.util.function.Predicate<java.util.UUID> allowsReset);
+    public static boolean allowsGeometryReset(java.util.UUID instanceId);
+    public static boolean isDesktopAvailable();
+    public static <T extends AbstractContainerMenu, S> void registerWindow(MenuType<T> menuType, DesktopWindowDefinition<T, S> definition);
+    public static <T extends AbstractContainerMenu, S> void replaceWindow(MenuType<T> menuType, DesktopWindowDefinition<T, S> definition);
+    public static void registerMatcher(Identifier id, int priority, Set<MenuType<?>> menuTypes, DesktopWindowMatcher matcher, DesktopWindowDefinitionFactory factory);
+    public static @Nullable DesktopWindowDefinition<?, ?> findDefinition(DesktopWindowLookupContext context);
+    public static List<String> supportedMenuIds();
+    public static synchronized <M, S> void registerView(Identifier id, Class<M> modelType, DesktopWindowDefinition<M, S> definition);
+    ) public static java.util.Optional<DesktopWindowHandle> openView(Identifier id, String instanceKey, Object model, net.minecraft.network.chat.Component title);
+}
+```
+
+## DesktopContextualMenu
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/identifier-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopContextualMenu.java).
+
+```java
+import java.util.List;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.display.RecipeDisplayId;
+public record DesktopContextualMenu(Kind kind, List<Category> categories, List<Recipe> recipes, List<Tab> tabs, Station station) {
+    public static final DesktopContextualMenu NONE = new DesktopContextualMenu(Kind.NONE, List.of(), List.of(), List.of());
+    public DesktopContextualMenu(Kind kind, List<Category> categories, List<Recipe> recipes, List<Tab> tabs);
+    public DesktopContextualMenu(Kind kind, List<Category> categories, List<Recipe> recipes, List<Tab> tabs, Station station);
+    public enum Kind {
+        NONE, CRAFTING, COOKING, CREATIVE
+    }
+    public record Station(int gridWidth, int gridHeight, ItemStack input, ItemStack fuel, ItemStack output, float burnProgress, float litProgress) {
+        public static final Station NONE = new Station(0, 0, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, 0, 0);
+        public Station(int gridWidth, int gridHeight, ItemStack input, ItemStack fuel, ItemStack output, float burnProgress, float litProgress);
+        @Override public ItemStack input();
+        @Override public ItemStack fuel();
+        @Override public ItemStack output();
+    }
+    public record Category(Identifier id, String title, ItemStack icon) {
+        public Category(Identifier id, String title, ItemStack icon);
+        @Override public ItemStack icon();
+    }
+    public record Ingredient(List<ItemStack> alternatives, int required, int available) {
+        public Ingredient(List<ItemStack> alternatives, int required, int available);
+        @Override public List<ItemStack> alternatives();
+    }
+    public record Recipe(RecipeDisplayId id, Identifier category, ItemStack output, int gridWidth, int gridHeight, List<Ingredient> grid, List<Ingredient> requirements, boolean craftable) {
+        public Recipe(RecipeDisplayId id, Identifier category, ItemStack output, int gridWidth, int gridHeight, List<Ingredient> grid, List<Ingredient> requirements, boolean craftable);
+        @Override public ItemStack output();
+    }
+    public record Tab(Identifier id, String title, ItemStack icon, boolean selected) {
+        public Tab(Identifier id, String title, ItemStack icon, boolean selected);
+        @Override public ItemStack icon();
+    }
+}
+```
+
+## DesktopEmbeddedSession
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/identifier-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopEmbeddedSession.java).
+
+```java
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.resources.Identifier;
+public interface DesktopEmbeddedSession<T extends AbstractContainerMenu> {
+    T menu();
+    int sessionId();
+    boolean isOpen();
+    void close();
+    boolean sendPayload(Identifier channel, byte[] data);
+}
+```
+
+## DesktopEmbeddedSessionHandler
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/identifier-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopEmbeddedSessionHandler.java).
+
+```java
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.resources.Identifier;
+public interface DesktopEmbeddedSessionHandler<T extends AbstractContainerMenu> {
+    boolean opened(DesktopEmbeddedSession<T> session);
+    default void closed(int sessionId);
+    default void customPayload(DesktopEmbeddedSession<T> session, Identifier channel, byte[] data);
+}
+```
+
+## DesktopThemeAssets
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/identifier-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopThemeAssets.java).
+
+```java
+import net.minecraft.resources.Identifier;
+public final class DesktopThemeAssets {
+    public static final Identifier WINDOW = texture("window.png");
+    public static final Identifier CONTAINER_WIDGETS = texture("container_widgets.png");
+    public static final Identifier SCROLLBAR_BACKGROUND = texture("scroll_bar_behind.png");
+    public static final Identifier SEARCH_BAR = texture("search_bar.png");
+}
+```
+
+## DesktopWindowDefinition
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/identifier-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopWindowDefinition.java).
+
+```java
+import org.jspecify.annotations.Nullable;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+public interface DesktopWindowDefinition<T, S> {
+    default boolean managementControlAllowed(DesktopWindowContext<T,S> context, DesktopWindowControl control);
+    default @Nullable DesktopWindowAttachment attachment(DesktopWindowContext<T, S> context);
+    default java.util.List<DesktopScrollRegion> controllerScrollRegions(DesktopWindowContext<T, S> context);
+    default java.util.List<DesktopWindowBounds> textInputBounds(DesktopWindowContext<T,S> context);
+    default java.util.List<DesktopSurfaceControl> managementControls(DesktopWindowContext<T, S> context);
+    default void renderManagementControls(DesktopRenderContext<T, S> context, java.util.List<DesktopControlState> controls);
+    default java.util.List<DesktopPopup> popups(DesktopWindowContext<T, S> context);
+    default boolean dismissPopup(DesktopWindowContext<T, S> context, String id, DesktopPopup.Dismissal reason);
+    default void gestureChanged(DesktopWindowContext<T, S> context, DesktopGestureEvent event);
+    default boolean focusNext(DesktopWindowContext<T, S> context, boolean forward);
+    default void narrate(DesktopWindowContext<T, S> context, net.minecraft.client.gui.narration.NarrationElementOutput output);
+    default @Nullable DesktopWindowDecoration<T, S> decoration(DesktopWindowContext<T, S> context);
+    default DesktopWindowSurface surface(DesktopWindowContext<T, S> context);
+    default void prepareLayout(DesktopWindowContext<T, S> context);
+    default void windowStateChanged(DesktopWindowContext<T, S> context, DesktopWindowState state);
+    default String layoutRevision(DesktopWindowContext<T, S> context);
+    default void environmentChanged(DesktopWindowContext<T, S> context, DesktopWindowEnvironment environment);
+    default void surfaceUnavailable(DesktopWindowContext<T, S> context);
+    default @Nullable S createState(DesktopWindowSetupContext<T> context);
+    default void loadLocalState(DesktopWindowContext<T, S> context, CompoundTag tag);
+    default void saveLocalState(DesktopWindowContext<T, S> context, CompoundTag tag);
+    default Component title(DesktopWindowContext<T, S> context);
+    default DesktopWindowSize defaultSize(DesktopWindowSetupContext<T> context);
+    default DesktopWindowSize minSize(DesktopWindowContext<T, S> context);
+    default @Nullable DesktopWindowSize maxSize(DesktopWindowContext<T, S> context);
+    default DesktopResizePolicy resizePolicy(DesktopWindowContext<T, S> context);
+    default @Nullable DesktopWindowSize snapSize(DesktopWindowContext<T, S> context);
+    default void opened(DesktopWindowContext<T, S> context);
+    default void closed(DesktopWindowContext<T, S> context);
+    default void moved(DesktopWindowContext<T, S> context);
+    default void resized(DesktopWindowContext<T, S> context);
+    default void keyboardFocusChanged(DesktopWindowContext<T, S> context, boolean focused);
+    default DesktopWindowOptions options(DesktopWindowContext<T, S> context);
+    default boolean modal(DesktopWindowContext<T, S> context);
+    default void renderOverlay(DesktopRenderContext<T, S> context);
+    default void focusChanged(DesktopWindowContext<T, S> context, boolean focused);
+    default void tick(DesktopWindowContext<T, S> context);
+    default void render(DesktopRenderContext<T, S> context);
+    default @Nullable RecipeBookComponent<?> createRecipeBook(DesktopWindowContext<T, S> context);
+    default @Nullable DesktopSlotHit slotAt(DesktopSlotContext<T, S> context, double mouseX, double mouseY);
+    default void mouseMoved(DesktopInputContext<T, S> context, double mouseX, double mouseY);
+    default boolean mouseClicked(DesktopInputContext<T, S> context, MouseButtonEvent event, boolean doubleClick);
+    default boolean mouseReleased(DesktopInputContext<T, S> context, MouseButtonEvent event);
+    default boolean mouseDragged(DesktopInputContext<T, S> context, MouseButtonEvent event, double dx, double dy);
+    default boolean mouseScrolled(DesktopInputContext<T, S> context, double mouseX, double mouseY, double scrollX, double scrollY);
+    default boolean keyPressed(DesktopInputContext<T, S> context, KeyEvent event);
+    default boolean keyReleased(DesktopInputContext<T, S> context, KeyEvent event);
+    default boolean charTyped(DesktopInputContext<T, S> context, CharacterEvent event);
+    default boolean wantsTextInput(DesktopWindowContext<T, S> context);
+    default boolean appendTooltip(DesktopRenderContext<T, S> context, int mouseX, int mouseY);
+    default void customPayload(DesktopWindowContext<T, S> context, Identifier channel, byte[] data);
+}
+```
+
+## DesktopServerApi
+
+`com.salts_inventory_update.api.server.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/identifier-shared/src/main/java/com/salts_inventory_update/api/server/desktop/DesktopServerApi.java).
+
+```java
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
+import net.minecraft.resources.Identifier;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
+import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
+public final class DesktopServerApi {
+    public static synchronized <T extends AbstractContainerMenu, S> void registerWindow( MenuType<T> menuType, DesktopServerWindowHandler<T, S> handler );
+    public static synchronized <T extends AbstractContainerMenu, S> void replaceWindow( MenuType<T> menuType, DesktopServerWindowHandler<T, S> handler );
+    public static synchronized <T extends AbstractContainerMenu> void registerPayload( MenuType<T> menuType, Identifier channel, DesktopServerPayloadHandler<T> handler );
+    public static synchronized <T extends AbstractContainerMenu> void registerNativePayload( MenuType<T> menuType, Identifier channel, DesktopServerPayloadHandler<T> handler );
+    public static synchronized <T extends AbstractContainerMenu, P> void registerPayload( MenuType<T> menuType, Identifier channel, StreamCodec<? super RegistryFriendlyByteBuf, P> codec, DesktopTypedServerPayloadHandler<T, P> handler );
+    @SuppressWarnings("unchecked") public static synchronized @Nullable DesktopServerPayloadHandler<AbstractContainerMenu> findPayloadHandler(MenuType<?> menuType, Identifier channel);
+    @SuppressWarnings("unchecked") public static synchronized @Nullable DesktopServerWindowHandler<AbstractContainerMenu, Object> findWindowHandler(MenuType<?> menuType);
+    public static synchronized <T extends AbstractContainerMenu> void registerOpeningData(MenuType<T> type, OpeningDataWriter<T> writer);
+    @SuppressWarnings("unchecked") public static synchronized @Nullable OpeningDataWriter<AbstractContainerMenu> findOpeningDataWriter(MenuType<?> type);
+    @FunctionalInterface public interface OpeningDataWriter<T extends AbstractContainerMenu> {
+        void write(net.minecraft.server.level.ServerPlayer player, T menu, net.minecraft.network.RegistryFriendlyByteBuf buffer);
+    }
+    public static boolean supportsWindow(net.minecraft.server.level.ServerPlayer player, AbstractContainerMenu menu);
+    public static synchronized boolean hasWindowSupport(MenuType<?> menuType);
+}
+```
+
+## DesktopServerPayloadContext
+
+`com.salts_inventory_update.api.server.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/identifier-shared/src/main/java/com/salts_inventory_update/api/server/desktop/DesktopServerPayloadContext.java).
+
+```java
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+public interface DesktopServerPayloadContext<T extends AbstractContainerMenu> extends DesktopServerSessionContext<T, Object> {
+    Identifier channel();
+    byte[] data();
+    default void reject(String reason);
+}
+```
+
+## DesktopServerSessionContext
+
+`com.salts_inventory_update.api.server.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/identifier-shared/src/main/java/com/salts_inventory_update/api/server/desktop/DesktopServerSessionContext.java).
+
+```java
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+public interface DesktopServerSessionContext<T extends AbstractContainerMenu, S> {
+    ServerPlayer player();
+    T menu();
+    int sessionId();
+    String sourceKey();
+    boolean visible();
+    S state();
+    void sendToClient(Identifier channel, byte[] data);
+    default <P> void sendToClient(Identifier channel, P payload, StreamCodec<? super RegistryFriendlyByteBuf, P> codec);
+    java.util.Optional<DesktopCompanionLease> acquireCompanion(DesktopCompanionSpec spec);
+    net.minecraft.world.item.ItemStack carriedStack();
+    void setCarriedStack(net.minecraft.world.item.ItemStack stack);
+    void broadcastChanges();
+}
+```
+
+## DesktopSessions
+
+`com.salts_inventory_update.api.server.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/identifier-shared/src/main/java/com/salts_inventory_update/api/server/desktop/DesktopSessions.java).
+
+```java
+import java.util.OptionalInt;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
+import org.jspecify.annotations.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+public final class DesktopSessions {
+    public static boolean shouldCapture(ServerPlayer player);
+    public static @Nullable OptionalInt openMenuSession(ServerPlayer player, MenuProvider provider, Consumer<RegistryFriendlyByteBuf> openingData);
+    public static void withSessionTransition(ServerPlayer player, int sessionId, Runnable action);
+    public static java.util.Optional<AbstractContainerMenu> activeNetworkMenu(ServerPlayer player);
+    public static int activeNetworkSessionId(ServerPlayer player);
+    public static boolean hasActiveSessionTransition(ServerPlayer player);
+    public static boolean hasOpenSessionMatching(Player player, Predicate<AbstractContainerMenu> predicate);
+    public static String blockSourceKey(ServerPlayer player, BlockPos position);
+    public static boolean sendSessionPayload(ServerPlayer player, int sessionId, Identifier channel, byte[] data);
 }
 ```
 

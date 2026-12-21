@@ -2,7 +2,6 @@ package com.salts_inventory_update.spatial.mixin;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.salts_inventory_update.spatial.SpatialGuiIntegration;
-import com.salts_inventory_update.spatial.SpatialOptionsAccess;
 import com.salts_inventory_update.spatial.SpatialMovementTransition;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;

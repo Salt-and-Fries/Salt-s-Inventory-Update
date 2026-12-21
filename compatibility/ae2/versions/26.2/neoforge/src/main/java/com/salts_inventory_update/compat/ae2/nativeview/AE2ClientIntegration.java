@@ -2,16 +2,10 @@ package com.salts_inventory_update.compat.ae2.nativeview;
 
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.desktop.DesktopMenuFactories;
-import com.salts_inventory_update.api.client.desktop.DesktopRenderContext;
-import com.salts_inventory_update.api.client.desktop.DesktopWindowDefinition;
-import com.salts_inventory_update.api.client.desktop.DesktopWindowSetupContext;
-import com.salts_inventory_update.api.client.desktop.DesktopWindowSize;
 
 import io.netty.buffer.Unpooled;
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.MenuType;
 import net.neoforged.neoforge.network.connection.ConnectionType;
 

@@ -16,7 +16,6 @@ import com.salts_inventory_update.controlify.model.RecipeFilter;
 import com.salts_inventory_update.controlify.WorkspaceUiSounds.Action;
 import com.salts_inventory_update.controlify.render.ContextualRadialAssets;
 import com.salts_inventory_update.controlify.render.ContextualRadialAssets.Element;
-import com.salts_inventory_update.controlify.render.WorkspaceOpacity;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.client.Minecraft;

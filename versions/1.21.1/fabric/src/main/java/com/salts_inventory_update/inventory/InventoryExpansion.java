@@ -3,8 +3,6 @@ package com.salts_inventory_update.inventory;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.salts_inventory_update.platform.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
@@ -27,7 +25,7 @@ public final class InventoryExpansion {
     public static final int HOTBAR_START = 0;
     public static final int HOTBAR_END = 9;
     public static final int VANILLA_PLAYER_MENU_SLOTS = 46;
-    public static final int HARD_MAX_EXTRA_SLOTS = 4096;
+    public static final int HARD_MAX_EXTRA_SLOTS = DesktopProtocol.MAX_EXPANSION_SLOTS;
 
     private static final String EXTRA_SLOT_COUNT_KEY = "salts_inventory_update_extra_slot_count";
     private static final String EXTRA_INVENTORY_KEY = "salts_inventory_update_extra_inventory";
@@ -62,7 +60,7 @@ public final class InventoryExpansion {
         return (slot.container == com.salts_inventory_update.internal.desktop.PhysicalPlayerInventory.get(player)
             && slot.getContainerSlot() >= VANILLA_MAIN_START
             && slot.getContainerSlot() < VANILLA_MAIN_END)
-            || isExtraSlot(slot);
+            || (isExtraSlot(slot) && slot.container instanceof PlayerExtraInventory extra && extra.owner() == player);
     }
 
     public static int storageOrder(Slot slot) {
@@ -180,7 +178,11 @@ public final class InventoryExpansion {
         // from an unknown accessory index while another mod's slot data is still arriving.
         if (com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.hasDynamicEquipment()) return;
 
-        int expectedExtraSlots = clampSlotCount(packetSlotCount - VANILLA_PLAYER_MENU_SLOTS);
+        // Installed equipment may extend the native menu. Count only slots
+        // absent from this menu, preserving the expansion slots already attached.
+        int nativeSlots = 0;
+        for (Slot slot : player.inventoryMenu.slots) if (!isExtraSlot(slot)) nativeSlots++;
+        int expectedExtraSlots = clampSlotCount(packetSlotCount - nativeSlots);
         InventoryExpansionAccess access = access(player);
         if (expectedExtraSlots > access.salts_inventory_update$getExtraSlotCount()) {
             access.salts_inventory_update$setExtraSlotCount(expectedExtraSlots);
@@ -191,7 +193,7 @@ public final class InventoryExpansion {
 
     public static void save(net.minecraft.world.entity.player.Player player, CompoundTag output) {
         InventoryExpansionAccess access = access(player);
-        int extraSlotCount = clampSlotCount(access.salts_inventory_update$getExtraSlotCount());
+        int extraSlotCount = access.salts_inventory_update$getExtraSlotCount();
         output.putInt(EXTRA_SLOT_COUNT_KEY, extraSlotCount);
 
         ListTag outputList = new ListTag();
@@ -217,14 +219,13 @@ public final class InventoryExpansion {
             int slot = savedSlot.getInt("Slot");
             ItemStack stack = ItemStack.parseOptional(player.registryAccess(), savedSlot.getCompound("Item"));
             if (slot >= 0 && slot < extraSlotCount && !stack.isEmpty()) {
-                stacks.set(slot, stack.copy());
+                stacks.set(slot, stack);
             }
         }
 
         InventoryExpansionAccess access = access(player);
         access.salts_inventory_update$setExtraSlotCount(extraSlotCount);
-        access.salts_inventory_update$getExtraInventory().loadSnapshot(extraSlotCount, stacks);
-        appendMissingMenuSlots(player.inventoryMenu, player);
+        access.salts_inventory_update$getExtraInventory().loadSnapshot(stacks);
     }
 
     public static void copyFrom(
@@ -236,7 +237,6 @@ public final class InventoryExpansion {
         InventoryExpansionAccess targetAccess = access(target);
         targetAccess.salts_inventory_update$setExtraSlotCount(sourceAccess.salts_inventory_update$getExtraSlotCount());
         targetAccess.salts_inventory_update$getExtraInventory().copyFrom(sourceAccess.salts_inventory_update$getExtraInventory(), copyContents);
-        appendMissingMenuSlots(target.inventoryMenu, target);
     }
 
     public static void syncToClient(ServerPlayer player) {
@@ -268,7 +268,6 @@ public final class InventoryExpansion {
 
         player.giveExperienceLevels(-cost);
         access.salts_inventory_update$setExtraSlotCount(currentCount + 1);
-        appendMissingMenuSlots(player.inventoryMenu, player);
         syncToClient(player);
         player.inventoryMenu.broadcastFullState();
         return true;
@@ -286,12 +285,5 @@ public final class InventoryExpansion {
             ? DesktopContainerSessions.isTopologyNegotiated(serverPlayer)
             : SaltsInventoryRuntime.isServerDesktopAvailable()
                 && SaltsInventoryRuntime.hasServerDesktopCapability(DesktopProtocol.CAP_INVENTORY_TOPOLOGY);
-    }
-
-    public record SavedExtraSlot(int slot, ItemStack stack) {
-        public static final Codec<SavedExtraSlot> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            Codec.INT.fieldOf("Slot").forGetter(SavedExtraSlot::slot),
-            ItemStack.CODEC.fieldOf("Item").forGetter(SavedExtraSlot::stack)
-        ).apply(instance, SavedExtraSlot::new));
     }
 }

@@ -2,7 +2,6 @@ package com.salts_inventory_update.compat.nativewindows.mixin;
 
 import com.salts_inventory_update.api.server.desktop.DesktopSessions;
 import java.util.function.Consumer;
-import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
 import org.spongepowered.asm.mixin.Mixin;

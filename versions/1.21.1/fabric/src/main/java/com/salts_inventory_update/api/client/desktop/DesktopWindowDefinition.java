@@ -9,7 +9,6 @@ import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 
 public interface DesktopWindowDefinition<T, S> {
     /** Filters manager controls without transferring their routing or server authority. */

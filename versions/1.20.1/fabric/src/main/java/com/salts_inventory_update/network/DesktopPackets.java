@@ -48,6 +48,9 @@ public final class DesktopPackets {
     public static final long CAP_SORT_WINDOWS = 1L << 5;
     public static final long CAP_CLICK_SEQUENCES = 1L << 6;
     public static final long CAP_SORT_INVENTORY = 1L << 7;
+    public static final long CAP_DETACH_SOURCE = 1L << 8;
+    public static final long SUPPORTED_CAPABILITIES = DesktopProtocol.KNOWN_CAPABILITIES
+        | CAP_MULTI_MENU_GESTURES | CAP_SORT_WINDOWS | CAP_CLICK_SEQUENCES | CAP_SORT_INVENTORY | CAP_DETACH_SOURCE;
 
     private DesktopPackets() {
     }
@@ -784,6 +787,28 @@ public final class DesktopPackets {
             buf.writeVarInt(this.secondSessionId);
             buf.writeLong(this.secondSourceGrantToken);
             buf.writeBoolean(this.linked);
+        }
+    }
+
+    /** One live grant suffices to remove all its edges, including links to dormant neighbors. */
+    public record DesktopDetachSourcePayload(int sessionId, long sourceGrantToken) implements DesktopPacket {
+        public static final ResourceLocation TYPE = DesktopPackets.id("desktop_detach_source");
+
+        public DesktopDetachSourcePayload(FriendlyByteBuf buf) {
+            this(buf.readVarInt(), buf.readLong());
+        }
+
+        public DesktopDetachSourcePayload {
+            if (sessionId <= 0 || sourceGrantToken == 0L) {
+                throw new IllegalArgumentException("Desktop source detach requires an active session and grant");
+            }
+        }
+
+        @Override public ResourceLocation id() { return TYPE; }
+
+        @Override public void write(FriendlyByteBuf buf) {
+            buf.writeVarInt(sessionId);
+            buf.writeLong(sourceGrantToken);
         }
     }
 

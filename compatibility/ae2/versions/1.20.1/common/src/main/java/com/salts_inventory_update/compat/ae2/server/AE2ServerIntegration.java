@@ -24,7 +24,6 @@ import net.minecraft.world.inventory.Slot;
 import appeng.menu.AEBaseMenu;
 import com.salts_inventory_update.compat.ae2.menu.DesktopMenuPackets;
 import com.salts_inventory_update.api.server.desktop.DesktopSessions;
-import appeng.menu.implementations.MenuTypeBuilder;
 import appeng.menu.slot.AppEngSlot;
 import appeng.util.ConfigMenuInventory;
 

@@ -128,6 +128,16 @@ class SelectionTests(unittest.TestCase):
         self.assertTrue(all(key.startswith("26.3:neoforge:") for key in rows))
         self.assertFalse(review)
 
+    def test_identifier_sources_start_at_1_21_11(self):
+        path = "versions/identifier-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopClientApi.java"
+        old = ["1.20.1:fabric", "1.20.1:forge", "1.21.1:fabric", "1.21.1:neoforge"]
+        self.assertEqual(select([path], self.cases, old), ({}, [(path, "outside selected targets")]))
+        for target in ("1.21.11:fabric", "26.3:neoforge"):
+            rows, review = select([path], self.cases, old + [target])
+            self.assertTrue(rows)
+            self.assertTrue(all(key.startswith(target + ":") for key in rows))
+            self.assertFalse(review)
+
     def test_shared_locks_and_guide_follow_their_affected_profiles(self):
         base = "versions/native-shared/src/main/java/com/salts_inventory_update/"
         rows, review = select([base + "internal/desktop/DesktopItemSourceLocks.java",

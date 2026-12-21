@@ -8,6 +8,7 @@ TARGET = ROOT / 'docs/markdown/api_reference.md'
 SOURCES = [ROOT / 'versions/common/src/main/java/com/salts_inventory_update/api',
            ROOT / 'versions/26.3/fabric/src/main/java/com/salts_inventory_update/api',
            ROOT / 'versions/native-shared/src/main/java/com/salts_inventory_update/api',
+           ROOT / 'versions/identifier-shared/src/main/java/com/salts_inventory_update/api',
            ROOT / 'versions/modern-shared/src/main/java/com/salts_inventory_update/api']
 
 def mask(source):

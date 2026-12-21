@@ -2,7 +2,10 @@ package com.salts_inventory_update.api.client.desktop;
 
 import java.util.UUID;
 
-/** A specific window lifetime. Operations use the client thread, except thread-safe schedule. */
+/**
+ * One stable handle per window lifetime, including the final close callback.
+ * Release references on close. Operations use the client thread, except thread-safe schedule.
+ */
 public interface DesktopWindowHandle {
     UUID instanceId();
     boolean isOpen();

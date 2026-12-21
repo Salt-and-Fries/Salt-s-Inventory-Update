@@ -1,11 +1,9 @@
 package com.salts_inventory_update.compat.ae2;
 
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
-import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.compat.ae2.menu.MenuOpeningData;
 import com.salts_inventory_update.compat.ae2.mixin.NativeDesktopPatchPlugin;
 import com.salts_inventory_update.compat.ae2.nativeview.AE2ClientIntegration;
-import com.salts_inventory_update.compat.ae2.nativeview.NativeContentRegistry;
 import com.salts_inventory_update.compat.ae2.server.AE2ServerIntegration;
 
 /** Defers optional AE2 contracts until native registry and screen registration has finished. */

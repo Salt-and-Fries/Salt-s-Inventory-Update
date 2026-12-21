@@ -68,9 +68,8 @@ public final class WorkspaceInputRouter {
             }
         } else {
             pendingSortWindow = null;
-            if (!radialAtStart && !closeOwnsButtons) {
-                if (frame.leftBumperPressed()) actions.cycleSelected(-1);
-                if (frame.rightBumperPressed()) actions.cycleSelected(1);
+            if (!radialAtStart && !closeOwnsButtons && frame.leftBumperPressed() != frame.rightBumperPressed()) {
+                actions.cycleSelected(frame.leftBumperPressed() ? -1 : 1);
             }
         }
 

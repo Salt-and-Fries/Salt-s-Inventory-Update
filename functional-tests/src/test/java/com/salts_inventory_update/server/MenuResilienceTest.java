@@ -2,6 +2,8 @@ package com.salts_inventory_update.server;
 
 import com.mojang.authlib.GameProfile;
 import com.salts_inventory_update.api.desktop.DesktopItemSources;
+import com.salts_inventory_update.api.server.desktop.DesktopServerSessionContext;
+import com.salts_inventory_update.api.server.desktop.DesktopServerWindowHandler;
 import com.salts_inventory_update.functionaltest.HeadlessFixtures;
 import com.salts_inventory_update.functionaltest.HeadlessItemDefaults;
 import com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks;
@@ -185,5 +187,67 @@ final class MenuResilienceTest {
         assertEquals(1, sibling.removals);
         assertEquals(1, incoming.removals);
         assertTrue(ItemStack.matches(cursor, sessions.player.inventoryMenu.getCarried()));
+    }
+
+    @Test void validationCannotAuthorizeAClosedOrReplacedMenuWithTheSameId() throws Exception {
+        var sessions = new Sessions();
+        var menu = sessions.opened(new ExternalMenu(sessions.type, 1) {
+            @Override public boolean stillValid(Player player) {
+                assertDoesNotThrow(sessions::closeAll);
+                assertDoesNotThrow(() -> { sessions.opened(1); });
+                return true;
+            }
+        });
+        var canClick = sessions.owner.getClass().getDeclaredMethod("canClick", ServerPlayer.class, AbstractContainerMenu.class);
+        canClick.setAccessible(true);
+        assertEquals(false, canClick.invoke(sessions.owner, sessions.player, menu));
+        assertEquals(1, menu.removals);
+        assertEquals(false, canClick.invoke(sessions.owner, sessions.player, menu));
+        assertEquals(1, sessions.registered.size());
+        sessions.closeAll();
+        sessions.verifyClosed();
+    }
+
+    @Test void retiringDuringValidationOrBroadcastEndsThatMenusTick() throws Exception {
+        for (boolean closeDuringValidation : new boolean[] { true, false }) {
+            var sessions = new Sessions();
+            var menu = sessions.opened(new ExternalMenu(sessions.type, 1) {
+                @Override public boolean stillValid(Player player) {
+                    if (closeDuringValidation) assertDoesNotThrow(sessions::closeAll);
+                    return true;
+                }
+                @Override public void broadcastChanges() {
+                    assertFalse(closeDuringValidation, "Cannot broadcast after validation closed the menu");
+                    assertDoesNotThrow(sessions::closeAll);
+                }
+            });
+            Object session = sessions.registered.get(1);
+            var handler = session.getClass().getDeclaredField("serverHandler");
+            handler.setAccessible(true);
+            handler.set(session, new DesktopServerWindowHandler<ExternalMenu, Object>() {
+                @Override public void tick(DesktopServerSessionContext<ExternalMenu, Object> context) {
+                    fail("Cannot deliver a tick after closing the menu");
+                }
+            });
+            var tick = sessions.owner.getClass().getDeclaredMethod("tick", ServerPlayer.class);
+            tick.setAccessible(true);
+            tick.invoke(sessions.owner, sessions.player);
+            sessions.verifyClosed();
+            assertEquals(1, menu.removals);
+        }
+    }
+
+    @Test void fullTeardownRetiresPlayerClickHistoryEvenWhenRemovalFails() throws Exception {
+        var sessions = new Sessions();
+        sessions.opened(1).removalFailure = new IllegalStateException("failed close");
+        var field = sessions.owner.getClass().getDeclaredField("playerClickSnapshots");
+        field.setAccessible(true);
+        var snapshots = (PlayerMenuClickSnapshots) field.get(sessions.owner);
+        var slots = sessions.player.inventoryMenu.slots;
+        snapshots.remember(6, slots, ItemStack.EMPTY, 100);
+        assertTrue(snapshots.permits(6, 0, slots, ItemStack.EMPTY, ItemStack.EMPTY, slot -> false, 101));
+        assertThrows(InvocationTargetException.class, sessions::closeAll);
+        assertFalse(snapshots.permits(6, 0, slots, ItemStack.EMPTY, ItemStack.EMPTY, slot -> false, 102));
+        sessions.verifyClosed();
     }
 }

@@ -23,10 +23,10 @@ final class SessionCleanup implements AutoCloseable {
 
     static void discardUnopened(ServerPlayer player, AbstractContainerMenu menu, boolean nativeLoaderEvents) {
         try (SessionCleanup cleanup = new SessionCleanup()) {
-            cleanup.attempt(() -> AutomaticContainerSources.release(menu));
             boolean cleared = cleanup.attempt(() -> menu.setCarried(ItemStack.EMPTY));
             if (nativeLoaderEvents) cleanup.attempt(() -> AutomaticContainerSupport.notifyNativeClosed(player, menu));
             if (cleared) cleanup.removeMenu(menu, player);
+            cleanup.attempt(() -> AutomaticContainerSources.release(menu));
         }
     }
 

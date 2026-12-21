@@ -9,7 +9,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /** Native Curios launcher at the vanilla player-preview anchor in Character. */
 public final class CuriosCharacterButton implements DesktopBuiltinAttachment {
-    private static final int X = 27, Y = 9, SIZE = 10;
+    private static final int Y = 9, SIZE = 10;
     private static int x(DesktopWindowContext<?,?> c){return com.salts_inventory_update.compat.aether.AetherEquipmentClient.generalButtonX(c);}
     private static boolean contains(DesktopWindowContext<?, ?> c, double x, double y) {
         return x >= x(c) && x < x(c) + SIZE
@@ -19,6 +19,9 @@ public final class CuriosCharacterButton implements DesktopBuiltinAttachment {
         boolean hover = contains(c, c.mouseX(), c.mouseY());
         c.sprite(ResourceLocation.fromNamespaceAndPath("curios", hover ? "button_highlighted" : "button"),
             x(c), c.contentY() + Y, SIZE, SIZE);
+    }
+    @Override public void closed(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+        CuriosClientIntegration.closeAttached(context.windowHandle().instanceId());
     }
     @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu, Void> c, MouseButtonEvent event, boolean doubleClick) {
         if (!contains(c, event.x(), event.y())) return false;

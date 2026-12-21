@@ -572,6 +572,9 @@ subprojects {
                 if (coreModule) {
                     java.srcDir(rootProject.file("versions/native-shared/src/main/java"))
                     if (minecraftVersion != "1.20.1") java.srcDir(rootProject.file("versions/modern-shared/src/main/java"))
+                    if (minecraftVersion !in setOf("1.20.1", "1.21.1")) {
+                        java.srcDir(rootProject.file("versions/identifier-shared/src/main/java"))
+                    }
                 }
                 // Real source roots keep normal resource processing, incremental builds and source JARs in sync.
                 resources.srcDir(rootProject.file("artwork/shared-resources/$artworkModule"))

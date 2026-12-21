@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-/** Bounded undirected graph for server-authorized persistent window links. */
+/** Bounded undirected graph used for both persisted window links and live server links. */
 public final class BoundedLinkGraph<K> {
     private final int maximumNodes;
     private final int maximumEdges;
@@ -61,6 +61,18 @@ public final class BoundedLinkGraph<K> {
         return true;
     }
 
+    /** Detach a window from its group, preserving all links between the other windows. */
+    public synchronized boolean detach(K node) {
+        Set<K> neighbors = adjacency.remove(node);
+        if (neighbors == null) return false;
+        for (K neighbor : neighbors) {
+            adjacency.get(neighbor).remove(node);
+            removeIfIsolated(neighbor);
+        }
+        edgeCount -= neighbors.size();
+        return true;
+    }
+
     public synchronized List<K> connectedComponent(K origin, int maximumResults) {
         if (maximumResults <= 0 || !adjacency.containsKey(origin)) {
             return List.of();
@@ -71,7 +83,7 @@ public final class BoundedLinkGraph<K> {
         queue.add(origin);
         while (!queue.isEmpty() && visited.size() < maximumResults) {
             K current = queue.removeFirst();
-            for (K neighbor : adjacency.getOrDefault(current, new LinkedHashSet<>())) {
+            for (K neighbor : adjacency.get(current)) {
                 if (visited.add(neighbor)) {
                     queue.addLast(neighbor);
                     if (visited.size() == maximumResults) {

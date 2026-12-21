@@ -9,7 +9,6 @@ import net.minecraft.client.CameraType;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.injection.*;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(value = Options.class, priority = 1500)
 public abstract class SpatialOptionsMixin implements SpatialOptionsAccess {

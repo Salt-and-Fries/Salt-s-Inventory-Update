@@ -113,7 +113,6 @@ public final class SaltsControlifyClient implements DesktopWorkspaceHost, Contro
             if (!tuckedAway()) {
                 model.open(newest);
                 if (screen != null && (!focused.equals(model.focused()) || !selected.equals(model.selected()))) cancelInput();
-                ControlifyInputBridge.workspaceOpened();
                 if (WorkspacePlatform.screen() != screen) WorkspaceUiSounds.play(WorkspaceUiSounds.Action.OPEN);
                 show();
             }
@@ -189,6 +188,8 @@ public final class SaltsControlifyClient implements DesktopWorkspaceHost, Contro
     private void show() {
         Minecraft minecraft = Minecraft.getInstance();
         if (screen == null) screen = new RadialInventoryScreen(this, minecraft.player.inventoryMenu, minecraft.player.getInventory());
+        // A temporary native screen may have consumed Back or trigger releases.
+        ControlifyInputBridge.workspaceOpened();
         if (WorkspacePlatform.screen() != screen) WorkspacePlatform.setScreen(screen);
     }
 
@@ -259,6 +260,14 @@ public final class SaltsControlifyClient implements DesktopWorkspaceHost, Contro
 
     DesktopWorkspace desktop() { return desktop; }
     boolean ownsScreen(RadialInventoryScreen candidate) { return screen == candidate; }
+
+    /** An interrupted wheel must not commit its last highlight when the workspace returns. */
+    void screenRemoved(RadialInventoryScreen candidate) {
+        if (!ownsScreen(candidate)) return;
+        model.cancelRadial();
+        desktop.cancelInput();
+        candidate.resetControllerState();
+    }
 
     /** A drag belongs to both the desktop and the screen that captured the press. */
     void cancelInput() {
@@ -331,7 +340,7 @@ public final class SaltsControlifyClient implements DesktopWorkspaceHost, Contro
     }
     @Override public void restoreWorkspace() {
         if (model != null && model.restore()) {
-            cancelInput(); ControlifyInputBridge.workspaceOpened(); show();
+            cancelInput(); show();
             WorkspaceUiSounds.play(WorkspaceUiSounds.Action.RESTORE);
         }
         else DesktopClientApi.openPlayerWorkspace();

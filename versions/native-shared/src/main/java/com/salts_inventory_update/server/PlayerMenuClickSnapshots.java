@@ -24,11 +24,16 @@ final class PlayerMenuClickSnapshots {
                 && !previous.matches(menu.slots, menu.getCarried())) {
             menu.incrementStateId();
         }
+        if (previous != null && now - previous.publishedAt > MAX_AGE_NANOS) {
+            // An unchanged, freshly published revision can reuse the immutable stacks.
+            snapshots.remove(menu.getStateId());
+            snapshots.put(menu.getStateId(), new Snapshot(previous.slots, previous.contents, previous.carried, now));
+        }
         remember(menu.getStateId(), menu.slots, menu.getCarried(), now);
     }
 
     void remember(int revision, List<Slot> slots, ItemStack carried, long now) {
-        snapshots.entrySet().removeIf(entry -> now - entry.getValue().publishedAt > MAX_AGE_NANOS);
+        expire(now);
         // A revision identifies one immutable published state, even if an
         // upstream item has changed again before its next native broadcast.
         if (snapshots.containsKey(revision)) return;
@@ -57,6 +62,19 @@ final class PlayerMenuClickSnapshots {
                     || before.getItem() != current.getItem() || before.getCount() != current.getCount()) return false;
         }
         return true;
+    }
+
+    void expireIdle() {
+        if (!snapshots.isEmpty()) expire(System.nanoTime());
+    }
+
+    // Insertions follow publication order. Once the oldest live entry is
+    // reached, every later entry is still within the same replay window.
+    void expire(long now) {
+        var entries = snapshots.values().iterator();
+        while (entries.hasNext() && now - entries.next().publishedAt > MAX_AGE_NANOS) {
+            entries.remove();
+        }
     }
 
     void clear() { snapshots.clear(); }

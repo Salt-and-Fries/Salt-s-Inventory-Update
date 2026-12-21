@@ -47,7 +47,7 @@ public final class DesktopEvent<T> {
                 if (startup) DesktopRegistrationScope.run(owner, () -> action.accept(value));
                 else action.accept(value);
                 failed = false;
-            } catch (RuntimeException | LinkageError failure) {
+            } catch (RuntimeException | LinkageError | AssertionError failure) {
                 if (!failed) {
                     failed = true;
                     DesktopDiagnostics.report(DesktopDiagnostics.Level.ERROR, owner, operation,

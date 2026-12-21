@@ -47,7 +47,6 @@ public final class TomsTradingWindows {
     private static void integer(Object owner,String name,int value){
         try{var f=owner.getClass().getDeclaredField(name);f.setAccessible(true);f.setInt(owner,value);}catch(ReflectiveOperationException failure){throw new IllegalStateException(name,failure);}
     }
-    private static int number(Object o,String method){return ((Number)ForeignMenuAccess.invoke(o,method)).intValue();}
     private static <R> R input(DesktopInputContext<AbstractContainerMenu,Void> c,Slot slot,Supplier<R> action){
         var before=POINTER.get();var screen=screen(c.model());
         var access=(com.salts_inventory_update.compat.nativewindows.mixin.TomsTradingHoverAccess)screen;

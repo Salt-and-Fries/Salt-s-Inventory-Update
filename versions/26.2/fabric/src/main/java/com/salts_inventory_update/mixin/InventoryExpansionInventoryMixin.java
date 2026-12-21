@@ -45,11 +45,7 @@ public abstract class InventoryExpansionInventoryMixin {
 
     @Inject(method = "replaceWith", at = @At("RETURN"))
     private void salts_inventory_update$replaceExpansionInventory(Inventory other, CallbackInfo ci) {
-        var source = InventoryExpansion.access(other.player);
-        var target = InventoryExpansion.access(this.player);
-        target.salts_inventory_update$setExtraSlotCount(source.salts_inventory_update$getExtraSlotCount());
-        target.salts_inventory_update$getExtraInventory().copyFrom(source.salts_inventory_update$getExtraInventory(), true);
-        InventoryExpansion.appendMissingMenuSlots(this.player.inventoryMenu, this.player);
+        InventoryExpansion.copyFrom(this.player, other.player, true);
     }
 
     @Redirect(

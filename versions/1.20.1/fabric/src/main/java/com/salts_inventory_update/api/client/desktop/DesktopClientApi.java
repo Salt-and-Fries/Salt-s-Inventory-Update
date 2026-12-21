@@ -1,7 +1,5 @@
 package com.salts_inventory_update.api.client.desktop;
 
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,7 +21,6 @@ import net.minecraft.world.inventory.MenuType;
 public final class DesktopClientApi {
 
     private static DesktopWorkspaceHost workspaceHost;
-    private static final Map<ResourceLocation,Set<MenuType<?>>> NATIVE_MATCHER_TYPES = new LinkedHashMap<>();
     private static final Set<MenuType<?>> BUILTIN_MERCHANT_TYPES = new java.util.HashSet<>();
     private static final Map<MenuType<?>,NativeScreenFactory<?>> NATIVE_SCREENS=new LinkedHashMap<>();
 
@@ -54,19 +51,14 @@ public final class DesktopClientApi {
     }
 
     /** Explicit native-template families; the original native factory and menu remain in charge. */
-    public static synchronized void registerNativeMatcher(ResourceLocation id,int priority,Set<MenuType<?>> menuTypes,
-            DesktopWindowMatcher matcher,java.util.function.Function<DesktopWindowLookupContext,DesktopNativeTemplate<?,?>> factory) {
-        registerMatcher(id,priority,menuTypes,matcher,factory::apply);
-        NATIVE_MATCHER_TYPES.put(id,Set.copyOf(menuTypes));
-        DesktopRegistrationScope.onRollback(()->{synchronized(DesktopClientApi.class){NATIVE_MATCHER_TYPES.remove(id);}});
+    public static void registerNativeMatcher(ResourceLocation id, int priority, Set<MenuType<?>> menuTypes,
+            DesktopWindowMatcher matcher, java.util.function.Function<DesktopWindowLookupContext, DesktopNativeTemplate<?, ?>> factory) {
+        DesktopWindowRegistry.registerMatcher(id.toString(), priority, menuTypes, matcher, factory::apply, true);
     }
 
     /** Menu types explicitly opting into native geometry; ordinary API definitions are excluded. */
-    public static synchronized List<String> nativeTemplateMenuIds() {
-        Set<MenuType<?>> types=new java.util.HashSet<>();
-        DEFINITIONS.forEach((type,definition)->{if(definition instanceof DesktopNativeTemplate<?,?>)types.add(type);});
-        NATIVE_MATCHER_TYPES.values().forEach(types::addAll);
-        return types.stream().map(GameRegistries.MENU::getKey).filter(Objects::nonNull).map(Object::toString).sorted().toList();
+    public static List<String> nativeTemplateMenuIds() {
+        return DesktopWindowRegistry.nativeTypes().stream().map(GameRegistries.MENU::getKey).filter(Objects::nonNull).map(Object::toString).sorted().toList();
     }
 
     /** Installs one client-thread presentation owner. Pass null to release it. */
@@ -94,9 +86,7 @@ public final class DesktopClientApi {
         return screen == null ? java.util.Optional.empty() : java.util.Optional.of(screen.workspaceAccess());
     }
 
-    private static final Map<MenuType<?>, DesktopWindowDefinition<?, ?>> DEFINITIONS = new LinkedHashMap<>();
     private static final Map<ResourceLocation, ViewRegistration<?, ?>> VIEWS = new LinkedHashMap<>();
-    private static final List<PredicateRegistration> PREDICATES = new ArrayList<>();
 
     public static boolean isDesktopAvailable() {
         return com.salts_inventory_update.SaltsInventoryRuntime.isEnabled()
@@ -197,73 +187,30 @@ public final class DesktopClientApi {
     private DesktopClientApi() {
     }
 
-    public static synchronized <T extends AbstractContainerMenu, S> void registerWindow(MenuType<T> menuType, DesktopWindowDefinition<T, S> definition) {
-        Objects.requireNonNull(menuType, "menuType");
-        Objects.requireNonNull(definition, "definition");
-        if (DEFINITIONS.containsKey(menuType)) {
-            throw DesktopRegistrationScope.conflict("Desktop window definition already registered for " + menuType);
-        }
-        replaceWindow(menuType, definition);
+    public static <T extends AbstractContainerMenu, S> void registerWindow(MenuType<T> menuType, DesktopWindowDefinition<T, S> definition) {
+        DesktopWindowRegistry.register(menuType, definition, false);
     }
 
-    public static synchronized <T extends AbstractContainerMenu, S> void replaceWindow(MenuType<T> menuType, DesktopWindowDefinition<T, S> definition) {
-        Objects.requireNonNull(menuType, "menuType");
-        Objects.requireNonNull(definition, "definition");
-        DesktopWindowDefinition<?, ?> previous = DEFINITIONS.put(menuType, definition);
-        DesktopRegistrationScope.onRollback(() -> {
-            synchronized (DesktopClientApi.class) {
-                if (DEFINITIONS.get(menuType) != definition) return;
-                if (previous == null) DEFINITIONS.remove(menuType);
-                else DEFINITIONS.put(menuType, previous);
-            }
-        });
+    public static <T extends AbstractContainerMenu, S> void replaceWindow(MenuType<T> menuType, DesktopWindowDefinition<T, S> definition) {
+        DesktopWindowRegistry.register(menuType, definition, true);
     }
 
-    public static synchronized void registerMatcher(
-        ResourceLocation id,
-        int priority,
-        Set<MenuType<?>> menuTypes,
-        DesktopWindowMatcher matcher,
-        DesktopWindowDefinitionFactory factory
-    ) {
-        Objects.requireNonNull(id, "id");
-        menuTypes = Set.copyOf(menuTypes);
-        if (menuTypes.isEmpty()) throw new IllegalArgumentException("A matcher must declare its supported menu types");
-        Objects.requireNonNull(matcher, "matcher");
-        Objects.requireNonNull(factory, "factory");
-        if (PREDICATES.stream().anyMatch(existing -> existing.id.equals(id))) {
-            throw DesktopRegistrationScope.conflict("Desktop matcher already registered for " + id);
-        }
-        PredicateRegistration registration = new PredicateRegistration(id, priority, menuTypes, matcher, factory);
-        PREDICATES.add(registration);
-        DesktopRegistrationScope.onRollback(() -> {
-            synchronized (DesktopClientApi.class) { PREDICATES.remove(registration); }
-        });
-        PREDICATES.sort(Comparator.comparingInt(PredicateRegistration::priority).reversed());
+    public static void registerMatcher(ResourceLocation id, int priority, Set<MenuType<?>> menuTypes,
+            DesktopWindowMatcher matcher, DesktopWindowDefinitionFactory factory) {
+        DesktopWindowRegistry.registerMatcher(id.toString(), priority, menuTypes, matcher, factory, false);
     }
 
     public static @Nullable DesktopWindowDefinition<?, ?> findDefinition(DesktopWindowLookupContext context) {
-        List<PredicateRegistration> snapshot;
-        synchronized (DesktopClientApi.class) {
-            DesktopWindowDefinition<?, ?> direct = DEFINITIONS.get(context.menuType());
-            if (direct != null) return direct;
-            snapshot = List.copyOf(PREDICATES);
-        }
-        for (PredicateRegistration registration : snapshot) {
-            if (registration.menuTypes.contains(context.menuType()) && registration.matcher.matches(context)) {
-                return registration.factory.create(context);
-            }
-        }
-
-        return null;
+        return DesktopWindowRegistry.find(context);
     }
 
     /** Menu capabilities announced to the server. Matchers must cover all declared menu instances. */
-    public static synchronized List<String> supportedMenuIds() {
-        Set<MenuType<?>> types = new java.util.HashSet<>(DEFINITIONS.keySet());
-        types.addAll(EMBEDDED_SESSIONS.keySet());
-        types.addAll(BUILTIN_MERCHANT_TYPES);
-        for (PredicateRegistration registration : PREDICATES) types.addAll(registration.menuTypes);
+    public static List<String> supportedMenuIds() {
+        Set<MenuType<?>> types = DesktopWindowRegistry.supportedTypes();
+        synchronized (DesktopClientApi.class) {
+            types.addAll(EMBEDDED_SESSIONS.keySet());
+            types.addAll(BUILTIN_MERCHANT_TYPES);
+        }
         List<String> ids = types.stream().map(GameRegistries.MENU::getKey)
             .filter(Objects::nonNull).map(Object::toString).distinct().sorted().toList();
         com.salts_inventory_update.protocol.DesktopProtocol.requireCount("supported menu ids", ids.size(),
@@ -308,13 +255,4 @@ public final class DesktopClientApi {
     }
 
     private record ViewRegistration<M, S>(Class<M> modelType, DesktopWindowDefinition<M, S> definition) { }
-
-    private record PredicateRegistration(
-        ResourceLocation id,
-        int priority,
-        Set<MenuType<?>> menuTypes,
-        DesktopWindowMatcher matcher,
-        DesktopWindowDefinitionFactory factory
-    ) {
-    }
 }

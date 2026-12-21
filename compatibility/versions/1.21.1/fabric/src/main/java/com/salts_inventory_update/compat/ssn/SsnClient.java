@@ -7,7 +7,6 @@ import com.salts_inventory_update.compat.ssn.SsnLayouts.Kind;
 import io.netty.buffer.Unpooled;
 import java.util.*;
 import java.util.function.Supplier;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.FriendlyByteBuf;

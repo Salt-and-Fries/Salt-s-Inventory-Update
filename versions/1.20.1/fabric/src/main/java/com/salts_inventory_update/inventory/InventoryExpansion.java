@@ -1,13 +1,6 @@
 package com.salts_inventory_update.inventory;
 
-import java.util.Collections;
-import java.util.List;
-import java.util.Set;
-import java.util.StringJoiner;
-import java.util.WeakHashMap;
 
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.salts_inventory_update.platform.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
@@ -21,8 +14,6 @@ import net.minecraft.world.item.ItemStack;
 import com.salts_inventory_update.mixin.accessor.AbstractContainerMenuAccessor;
 import com.salts_inventory_update.network.DesktopPackets;
 import com.salts_inventory_update.network.DesktopPackets.InventoryExpansionSyncPayload;
-import com.salts_inventory_update.SaltsInventoryRuntime;
-import com.salts_inventory_update.debug.DesktopDebug;
 import com.salts_inventory_update.protocol.DesktopProtocol;
 
 public final class InventoryExpansion {
@@ -37,47 +28,11 @@ public final class InventoryExpansion {
     private static final String EXTRA_INVENTORY_KEY = "salts_inventory_update_extra_inventory";
     private static final int EXTRA_MENU_SLOT_X = 8;
     private static final int EXTRA_MENU_SLOT_Y = 142;
-    private static final Set<net.minecraft.world.entity.player.Player> TOPOLOGY_ENABLED = Collections.synchronizedSet(
-        Collections.newSetFromMap(new WeakHashMap<>())
-    );
-    private static final Set<net.minecraft.world.entity.player.Player> GAMEPLAY_ENABLED = Collections.synchronizedSet(
-        Collections.newSetFromMap(new WeakHashMap<>())
-    );
-    private static int accessProbeLogs;
-    private static int missingAccessWarnings;
 
     private InventoryExpansion() {
     }
 
     public static InventoryExpansionAccess access(net.minecraft.world.entity.player.Player player) {
-        if (player instanceof InventoryExpansionAccess access) {
-            if (accessProbeLogs < 4) {
-                accessProbeLogs++;
-                DesktopDebug.probe(
-                    "inventory expansion access ok player={} class={} slots={} extraSlots={} classLoader={}",
-                    player.getName().getString(),
-                    player.getClass().getName(),
-                    player.inventoryMenu == null ? -1 : player.inventoryMenu.slots.size(),
-                    access.salts_inventory_update$getExtraSlotCount(),
-                    player.getClass().getClassLoader()
-                );
-            }
-            return access;
-        }
-
-        if (missingAccessWarnings < 8) {
-            missingAccessWarnings++;
-            DesktopDebug.warn(
-                "inventory expansion access missing player={} class={} superclass={} interfaces={} slots={} runtimeEnabled={} classLoader={}",
-                player.getName().getString(),
-                player.getClass().getName(),
-                player.getClass().getSuperclass() == null ? "null" : player.getClass().getSuperclass().getName(),
-                interfaceNames(player.getClass()),
-                player.inventoryMenu == null ? -1 : player.inventoryMenu.slots.size(),
-                SaltsInventoryRuntime.isEnabled(),
-                player.getClass().getClassLoader()
-            );
-        }
         return (InventoryExpansionAccess) player;
     }
 
@@ -102,8 +57,8 @@ public final class InventoryExpansion {
         boolean vanillaMain = slot.container == com.salts_inventory_update.internal.desktop.PhysicalPlayerInventory.get(player)
             && slot.getContainerSlot() >= VANILLA_MAIN_START
             && slot.getContainerSlot() < VANILLA_MAIN_END;
-        boolean negotiatedExtra = isGameplayEnabled(player)
-            && slot instanceof InventoryExpansionSlot
+        boolean negotiatedExtra = slot instanceof InventoryExpansionSlot
+            && isGameplayEnabled(player)
             && slot.container == access(player).salts_inventory_update$getExtraInventory();
         return vanillaMain || negotiatedExtra;
     }
@@ -167,7 +122,11 @@ public final class InventoryExpansion {
         // from an unknown accessory index while another mod's slot data is still arriving.
         if (com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.hasDynamicEquipment()) return;
 
-        int expectedExtraSlots = clampSlotCount(packetSlotCount - VANILLA_PLAYER_MENU_SLOTS);
+        // Installed equipment may extend the native menu. Count only slots
+        // absent from this menu, preserving the expansion slots already attached.
+        int nativeSlots = 0;
+        for (Slot slot : player.inventoryMenu.slots) if (!isExtraSlot(slot)) nativeSlots++;
+        int expectedExtraSlots = clampSlotCount(packetSlotCount - nativeSlots);
         InventoryExpansionAccess access = access(player);
         if (expectedExtraSlots > access.salts_inventory_update$getExtraSlotCount()) {
             access.salts_inventory_update$setExtraSlotCount(expectedExtraSlots);
@@ -178,7 +137,7 @@ public final class InventoryExpansion {
 
     public static void save(net.minecraft.world.entity.player.Player player, CompoundTag output) {
         InventoryExpansionAccess access = access(player);
-        int extraSlotCount = clampSlotCount(access.salts_inventory_update$getExtraSlotCount());
+        int extraSlotCount = access.salts_inventory_update$getExtraSlotCount();
         output.putInt(EXTRA_SLOT_COUNT_KEY, extraSlotCount);
 
         ListTag outputList = new ListTag();
@@ -204,14 +163,13 @@ public final class InventoryExpansion {
             int slot = savedSlot.getInt("Slot");
             ItemStack stack = ItemStack.of(savedSlot.getCompound("Item"));
             if (slot >= 0 && slot < extraSlotCount && !stack.isEmpty()) {
-                stacks.set(slot, stack.copy());
+                stacks.set(slot, stack);
             }
         }
 
         InventoryExpansionAccess access = access(player);
         access.salts_inventory_update$setExtraSlotCount(extraSlotCount);
-        access.salts_inventory_update$getExtraInventory().loadSnapshot(extraSlotCount, stacks);
-        appendMissingMenuSlots(player.inventoryMenu, player);
+        access.salts_inventory_update$getExtraInventory().loadSnapshot(stacks);
     }
 
     public static void copyFrom(
@@ -230,20 +188,16 @@ public final class InventoryExpansion {
         InventoryExpansionAccess targetAccess = access(target);
         targetAccess.salts_inventory_update$setExtraSlotCount(sourceAccess.salts_inventory_update$getExtraSlotCount());
         targetAccess.salts_inventory_update$getExtraInventory().copyFrom(sourceAccess.salts_inventory_update$getExtraInventory(), copyContents);
-        appendMissingMenuSlots(target.inventoryMenu, target);
     }
 
     public static void replaceFrom(
         net.minecraft.world.entity.player.Player target,
         net.minecraft.world.entity.player.Player source
     ) {
-        setTopologyEnabled(target, isTopologyEnabled(source));
-        setGameplayEnabled(target, isGameplayEnabled(source));
         InventoryExpansionAccess sourceAccess = access(source);
         InventoryExpansionAccess targetAccess = access(target);
         targetAccess.salts_inventory_update$setExtraSlotCount(sourceAccess.salts_inventory_update$getExtraSlotCount());
         targetAccess.salts_inventory_update$getExtraInventory().copyFrom(sourceAccess.salts_inventory_update$getExtraInventory(), true);
-        appendMissingMenuSlots(target.inventoryMenu, target);
     }
 
     public static void syncToClient(ServerPlayer player) {
@@ -272,53 +226,30 @@ public final class InventoryExpansion {
 
         player.giveExperienceLevels(-cost);
         access.salts_inventory_update$setExtraSlotCount(currentCount + 1);
-        appendMissingMenuSlots(player.inventoryMenu, player);
         syncToClient(player);
         player.inventoryMenu.broadcastFullState();
         return true;
     }
 
     public static void setTopologyEnabled(net.minecraft.world.entity.player.Player player, boolean enabled) {
-        if (enabled) {
-            TOPOLOGY_ENABLED.add(player);
-        } else {
-            TOPOLOGY_ENABLED.remove(player);
-            GAMEPLAY_ENABLED.remove(player);
-        }
+        PlayerExtraInventory inventory = access(player).salts_inventory_update$getExtraInventory();
+        inventory.topologyEnabled = enabled;
+        if (!enabled) inventory.gameplayEnabled = false;
     }
 
     public static boolean isTopologyEnabled(net.minecraft.world.entity.player.Player player) {
-        return TOPOLOGY_ENABLED.contains(player);
+        return player instanceof InventoryExpansionAccess access
+            && access.salts_inventory_update$getExtraInventory().topologyEnabled;
     }
 
     public static void setGameplayEnabled(net.minecraft.world.entity.player.Player player, boolean enabled) {
-        if (enabled) {
-            TOPOLOGY_ENABLED.add(player);
-            GAMEPLAY_ENABLED.add(player);
-        } else {
-            GAMEPLAY_ENABLED.remove(player);
-        }
+        PlayerExtraInventory inventory = access(player).salts_inventory_update$getExtraInventory();
+        inventory.gameplayEnabled = enabled;
+        if (enabled) inventory.topologyEnabled = true;
     }
 
     public static boolean isGameplayEnabled(net.minecraft.world.entity.player.Player player) {
-        return GAMEPLAY_ENABLED.contains(player);
-    }
-
-    public record SavedExtraSlot(int slot, ItemStack stack) {
-        public static final Codec<SavedExtraSlot> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            Codec.INT.fieldOf("Slot").forGetter(SavedExtraSlot::slot),
-            ItemStack.CODEC.fieldOf("Item").forGetter(SavedExtraSlot::stack)
-        ).apply(instance, SavedExtraSlot::new));
-    }
-
-    private static String interfaceNames(Class<?> type) {
-        StringJoiner joiner = new StringJoiner(",");
-        for (Class<?> current = type; current != null; current = current.getSuperclass()) {
-            for (Class<?> candidate : current.getInterfaces()) {
-                joiner.add(candidate.getName());
-            }
-        }
-        String value = joiner.toString();
-        return value.isEmpty() ? "<none>" : value;
+        return player instanceof InventoryExpansionAccess access
+            && access.salts_inventory_update$getExtraInventory().gameplayEnabled;
     }
 }

@@ -5,8 +5,6 @@ import com.salts_inventory_update.compat.GameRegistries;
 import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.server.desktop.*;
-import com.salts_inventory_update.api.integration.DesktopEnvironment;
-import net.minecraft.core.Registry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;

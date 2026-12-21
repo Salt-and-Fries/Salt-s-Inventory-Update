@@ -1,9 +1,11 @@
 package com.salts_inventory_update.internal.desktop;
 
 import java.lang.reflect.Modifier;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.function.Predicate;
 import net.minecraft.world.Container;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Player;
@@ -18,15 +20,11 @@ public final class AutomaticContainerSources {
     private record Source(Player owner, BlockEntity block, int inventorySlot, ItemStack backing) { }
     private AutomaticContainerSources() { }
     public static String bind(ServerPlayer owner, AbstractContainerMenu menu, MenuProvider provider) {
-        ItemStack backing = itemField(menu, owner);
-        if (backing == null) backing = itemField(provider, owner);
-        if (backing != null) {
-            for (int i = 0; i < owner.getInventory().getContainerSize(); i++) {
-                if (owner.getInventory().getItem(i) == backing) {
-                    SOURCES.put(menu, new Source(owner, null, i, backing));
-                    return "automatic-item:" + owner.getUUID() + ":" + i;
-                }
-            }
+        int slotIndex = itemSlot(menu, owner);
+        if (slotIndex < 0) slotIndex = itemSlot(provider, owner);
+        if (slotIndex >= 0) {
+            SOURCES.put(menu, new Source(owner, null, slotIndex, PhysicalPlayerInventory.get(owner).getItem(slotIndex)));
+            return "automatic-item:" + owner.getUUID() + ":" + slotIndex;
         }
         BlockEntity block = provider instanceof BlockEntity be ? be : null;
         if (block == null) for (var slot : menu.slots) if (slot.container instanceof BlockEntity be) { block = be; break; }
@@ -41,11 +39,12 @@ public final class AutomaticContainerSources {
         if (!key.startsWith("automatic-item:" + owner.getUUID() + ":")) return;
         try {
             int slot = Integer.parseInt(key.substring(key.lastIndexOf(':') + 1));
-            if (slot >= 0 && slot < owner.getInventory().getContainerSize())
-                SOURCES.put(menu, new Source(owner, null, slot, owner.getInventory().getItem(slot)));
+            if (slot >= 0 && slot < PhysicalPlayerInventory.get(owner).getContainerSize())
+                SOURCES.put(menu, new Source(owner, null, slot, PhysicalPlayerInventory.get(owner).getItem(slot)));
         } catch (NumberFormatException ignored) { }
     }
-    private static ItemStack itemField(Object instance, Player owner) {
+    private static int itemSlot(Object instance, Player owner) {
+        var inventory = PhysicalPlayerInventory.get(owner);
         for (Class<?> type = instance.getClass(); type != null && type != AbstractContainerMenu.class && type != Object.class; type = type.getSuperclass()) {
             for (var field : type.getDeclaredFields()) {
                 if (Modifier.isStatic(field.getModifiers()) || field.getType() != ItemStack.class) continue;
@@ -53,12 +52,12 @@ public final class AutomaticContainerSources {
                     if (!field.trySetAccessible()) continue;
                     ItemStack stack = (ItemStack)field.get(instance);
                     if (stack == null || stack.isEmpty()) continue;
-                    for (int i = 0; i < owner.getInventory().getContainerSize(); i++)
-                        if (owner.getInventory().getItem(i) == stack) return stack;
+                    for (int i = 0; i < inventory.getContainerSize(); i++)
+                        if (inventory.getItem(i) == stack) return i;
                 } catch (IllegalAccessException | SecurityException ignored) { }
             }
         }
-        return null;
+        return -1;
     }
     public static boolean valid(AbstractContainerMenu menu) {
         Source source = SOURCES.get(menu); if (source == null) return true;
@@ -66,24 +65,48 @@ public final class AutomaticContainerSources {
             && source.block().getLevel() == source.owner().level()
             && source.block().getLevel().isLoaded(source.block().getBlockPos())
             && Container.stillValidBlockEntity(source.block(), source.owner());
-        ItemStack current = source.owner().getInventory().getItem(source.inventorySlot());
-        return source.owner() instanceof ServerPlayer ? current == source.backing()
-            : !current.isEmpty() && current.is(source.backing().getItem());
+        return !liveItem(source).isEmpty();
     }
-    public static boolean locks(Player owner, int inventorySlot) {
+
+    private static ItemStack liveItem(Source source) {
+        ItemStack current = PhysicalPlayerInventory.get(source.owner()).getItem(source.inventorySlot());
+        boolean matches = source.owner() instanceof ServerPlayer
+            ? current == source.backing() : current.is(source.backing().getItem());
+        return matches ? current : ItemStack.EMPTY;
+    }
+
+    static boolean locksInRange(Player owner, int fromInclusive, int toExclusive) {
         synchronized (SOURCES) {
-            for (var entry : SOURCES.entrySet()) {
-                Source source = entry.getValue();
-                if (source.owner() == owner && source.inventorySlot() == inventorySlot && valid(entry.getKey())) return true;
+            for (Source source : SOURCES.values()) {
+                if (source.owner() == owner && source.inventorySlot() >= 0
+                    && source.inventorySlot() >= fromInclusive && source.inventorySlot() < toExclusive
+                    && !liveItem(source).isEmpty()) return true;
             }
         }
+        return false;
+    }
+
+    static boolean anyLockedSourceMatches(Player owner, Predicate<ItemStack> predicate) {
+        // Native item menus may rewrite their host stack's components while open.
+        // Match the current contents, with no caller callbacks under the source lock.
+        ArrayList<ItemStack> items = null;
+        synchronized (SOURCES) {
+            for (Source source : SOURCES.values()) {
+                if (source.owner() != owner || source.inventorySlot() < 0) continue;
+                ItemStack current = liveItem(source);
+                if (current.isEmpty()) continue;
+                if (items == null) items = new ArrayList<>();
+                items.add(current.copy());
+            }
+        }
+        if (items != null) for (ItemStack item : items) if (predicate.test(item)) return true;
         return false;
     }
     /** Native item inventories may persist their contents into their locked backing stack on each slot write. */
     public static boolean permitsBackingTagUpdate(AbstractContainerMenu menu, net.minecraft.world.inventory.Slot slot, ItemStack before) {
         Source source = SOURCES.get(menu);
         ItemStack current = slot.getItem();
-        return source != null && source.inventorySlot() >= 0 && slot.container == source.owner().getInventory()
+        return source != null && source.inventorySlot() >= 0 && slot.container == PhysicalPlayerInventory.get(source.owner())
             && slot.getContainerSlot() == source.inventorySlot() && current == source.backing()
             && !current.isEmpty() && current.is(before.getItem()) && current.getCount() == before.getCount();
     }

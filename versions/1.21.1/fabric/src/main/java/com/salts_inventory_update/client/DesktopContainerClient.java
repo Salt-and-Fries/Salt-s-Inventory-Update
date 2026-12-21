@@ -371,10 +371,9 @@ public final class DesktopContainerClient {
             }
             DesktopDebug.trace("client payload inventory expansion slots={} stacks={}", payload.slotCount(), payload.items().size());
             if (context.client().player != null) {
-                int slotCount = InventoryExpansion.clampSlotCount(payload.slotCount());
-                InventoryExpansion.access(context.client().player).salts_inventory_update$setExtraSlotCount(slotCount);
-                InventoryExpansion.access(context.client().player).salts_inventory_update$getExtraInventory().loadSnapshot(slotCount, payload.items());
-                InventoryExpansion.appendMissingMenuSlots(context.client().player.inventoryMenu, context.client().player);
+                var expansion = InventoryExpansion.access(context.client().player);
+                expansion.salts_inventory_update$setExtraSlotCount(payload.slotCount());
+                expansion.salts_inventory_update$getExtraInventory().loadSnapshot(payload.items());
                 InventoryDesktopScreen screen = InventoryDesktopScreen.current(context.client());
                 if (screen != null) {
                     screen.refreshInventoryWindowLayout();
@@ -1150,17 +1149,6 @@ public final class DesktopContainerClient {
         }
         send(new DesktopLinkPayload(CONNECTION.connectionNonce(), sessionId, auth.token(), sessionId, auth.token(), DesktopLinkPayload.ACTION_DETACH), "detach");
     }
-
-    public static void unlinkSessions(int firstSessionId, int secondSessionId) {
-        SessionAuth first = sessionAuth(firstSessionId);
-        SessionAuth second = sessionAuth(secondSessionId);
-        if (first == null || second == null) {
-            return;
-        }
-        send(new DesktopLinkPayload(CONNECTION.connectionNonce(), firstSessionId, first.token(), secondSessionId, second.token(), DesktopLinkPayload.ACTION_DETACH), "unlink");
-    }
-
-
 
     private static boolean queueMutation(String label, Set<Integer> sessionIds, MutationPacketFactory factory) {
         if (!isGameplayActive()) {

@@ -1,7 +1,6 @@
 package com.salts_inventory_update.compat.sophisticated;
 
 import java.lang.reflect.InvocationTargetException;
-import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Executor;
 import io.netty.buffer.Unpooled;

@@ -80,6 +80,16 @@ class WorkspaceInputRouterTest {
     }
 
     @Test
+    void opposingBumpersDoNotCancelInputByCyclingTwice() {
+        Actions actions = new Actions();
+        WorkspaceInputRouter router = new WorkspaceInputRouter(actions);
+        router.update(frame(false, true, true, false, false, 0), false, false);
+        assertEquals(0, actions.cycles);
+        router.update(frame(false, true, false, false, false, 1), false, false);
+        assertEquals(1, actions.cycles);
+    }
+
+    @Test
     void simultaneousCloseAndTriggerReleaseClosesBeforeSelectionCommit() {
         Actions actions = new Actions();
         WorkspaceInputRouter router = new WorkspaceInputRouter(actions);
@@ -168,6 +178,7 @@ class WorkspaceInputRouterTest {
         int committed;
         int swapped;
         int steps;
+        int cycles;
         int closedWindow;
         int closedAll;
         int directionUpdates;
@@ -181,7 +192,7 @@ class WorkspaceInputRouterTest {
         @Override public void enterRadial() { radial = true; }
         @Override public void radialDirection(float x, float y) { this.x = x; this.y = y; directionUpdates++; }
         @Override public void releaseRadial() { radial = false; committed++; order.append("commit,"); }
-        @Override public void cycleSelected(int steps) { this.steps += steps; }
+        @Override public void cycleSelected(int steps) { this.steps += steps; cycles++; }
         @Override public void swapFocused() { swapped++; }
         @Override public void closeHighlighted() { closedWindow++; order.append("close,"); }
         @Override public void closeWorkspace() { closedAll++; active = false; }

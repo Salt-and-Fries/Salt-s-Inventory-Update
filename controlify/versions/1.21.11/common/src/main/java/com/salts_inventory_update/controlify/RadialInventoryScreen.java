@@ -54,12 +54,7 @@ public final class RadialInventoryScreen extends AbstractContainerScreen<Invento
     @Override public boolean isPauseScreen() { return false; }
     @Override public boolean shouldCloseOnEsc() { return false; }
     @Override public void onClose() { /* Back input is routed by ControlifyInputBridge. */ }
-    @Override public void removed() {
-        // A delayed removal of an old screen must never cancel input on its replacement.
-        if (!owner.ownsScreen(this)) return;
-        owner.desktop().cancelInput();
-        resetControllerState();
-    }
+    @Override public void removed() { owner.screenRemoved(this); }
     void clearPointer() {
         capturedWindow = null;
         hoveredWindow = null;

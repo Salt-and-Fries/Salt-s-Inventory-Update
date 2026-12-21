@@ -4,7 +4,6 @@ import com.salts_inventory_update.internal.GameRegistries;
 import com.salts_inventory_update.internal.ResourceIds;
 import com.salts_inventory_update.api.client.desktop.DesktopContextualMenu;
 import java.util.*;
-import net.minecraft.core.NonNullList;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.player.StackedContents;

@@ -3,6 +3,7 @@ package com.salts_inventory_update.compat.aether;
 import java.nio.ByteBuffer;
 import java.util.*;
 import com.salts_inventory_update.api.client.desktop.*;
+import com.salts_inventory_update.compat.equipment.EquipmentPanelSelection;
 import com.salts_inventory_update.api.client.input.MouseButtonEvent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -12,9 +13,9 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /** Aether is a Character subview. Its authenticated equipment session has no window. */
 public final class AetherEquipmentClient {
-    private static final Set<UUID> WANTED=new HashSet<>();
-    private static final Map<UUID,DesktopWindowHandle> OWNERS=new HashMap<>();
+    private static final Map<UUID,DesktopWindowHandle> SELECTED_OWNERS=new HashMap<>();
     private static final Map<UUID,Binding> BINDINGS=new HashMap<>();
+    private static final int[] PLAYER_SLOTS = {5,6,7,8,45,1,2,3,4,0};
     private static final ResourceLocation BODY=ResourceLocation.fromNamespaceAndPath("aether","textures/gui/inventory/accessories.png");
     private static final class Binding {
         final DesktopEmbeddedSession<AetherEquipmentMenu> session;final AetherEquipmentMenu menu;byte[] render=new byte[0];
@@ -34,7 +35,7 @@ public final class AetherEquipmentClient {
             @Override public void customPayload(DesktopEmbeddedSession<AetherEquipmentMenu> session,ResourceLocation channel,byte[] data){payload(session.sessionId(),channel,data);}
         });
         DesktopClientApi.registerBuiltinAttachment(AetherWindows.id("aether/cloud"),DesktopWorkspaceWindow.Kind.CHARACTER,Cloud::new);
-        DesktopClientApi.onClientTick(mc->{if(mc.player==null){WANTED.clear();OWNERS.clear();BINDINGS.clear();}});
+        DesktopClientApi.onClientTick(mc->{if(mc.player==null){SELECTED_OWNERS.clear();BINDINGS.clear();}});
     }
     public static boolean openFromNative(){
         var mc=Minecraft.getInstance();if(AetherEquipment.MENU==null||mc.player==null||mc.player.isSpectator()||!DesktopClientApi.isDesktopAvailable())return false;
@@ -43,28 +44,45 @@ public final class AetherEquipmentClient {
         if(workspace==null||!workspace.isNativeScreenActive()){DesktopClientApi.openPlayerWorkspace();workspace=DesktopClientApi.currentWorkspace().orElse(null);}
         if(workspace==null)return false;toggle(workspace.ensureWindow(DesktopWorkspaceWindow.Kind.CHARACTER));return true;
     }
-    static void toggle(DesktopWindowHandle owner){
-        UUID id=owner.instanceId();if(WANTED.contains(id)){closeAttached(id);return;}
-        if(!owner.isOpen()||!DesktopClientApi.isDesktopAvailable())return;
-        owner.cancelInput();OWNERS.put(id,owner);
-        com.salts_inventory_update.compat.accessories.AccessoriesClient.closeAttached(id);
-        if(com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("curios"))AetherAccess.call(AetherAccess.type("com.salts_inventory_update.compat.curios.CuriosClientIntegration"),"closeAttached",id);
-        WANTED.add(id);AetherAccess.transport("open",id);
+    static void toggle(DesktopWindowHandle owner) {
+        UUID id = owner.instanceId();
+        if (SELECTED_OWNERS.containsKey(id)) {
+            closeAttached(id);
+            return;
+        }
+        if (!owner.isOpen() || !DesktopClientApi.isDesktopAvailable()) return;
+        owner.cancelInput();
+        EquipmentPanelSelection.DESKTOP.close(id);
+        SELECTED_OWNERS.put(id, owner);
+        AetherAccess.transport("open", id);
     }
-    public static boolean active(UUID owner){return WANTED.contains(owner)&&BINDINGS.containsKey(owner);}
-    public static boolean accept(DesktopEmbeddedSession<AetherEquipmentMenu> session){
-        var menu=session.menu();var owner=OWNERS.get(menu.ownerWindow);
-        if(!WANTED.contains(menu.ownerWindow)||owner==null||!owner.isOpen())return false;
-        owner.cancelInput();BINDINGS.put(menu.ownerWindow,new Binding(session));return true;
+    public static boolean active(UUID owner) { return BINDINGS.containsKey(owner); }
+    public static boolean accept(DesktopEmbeddedSession<AetherEquipmentMenu> session) {
+        var menu = session.menu();
+        var owner = SELECTED_OWNERS.get(menu.ownerWindow);
+        if (owner == null || !owner.isOpen()) return false;
+        owner.cancelInput();
+        BINDINGS.put(menu.ownerWindow, new Binding(session));
+        return true;
     }
-    public static void closeAttached(UUID owner){
-        WANTED.remove(owner);var handle=OWNERS.get(owner);if(handle!=null&&handle.isOpen())handle.cancelInput();
-        var b=BINDINGS.remove(owner);if(b!=null)b.session.close();
+    public static void closeAttached(UUID owner) {
+        var handle = SELECTED_OWNERS.remove(owner);
+        var binding = BINDINGS.remove(owner);
+        if (handle != null && handle.isOpen()) handle.cancelInput();
+        if (binding != null) binding.session.close();
     }
-    public static void sessionClosed(int id){
-        for(var entry:List.copyOf(BINDINGS.entrySet()))if(entry.getValue().session.sessionId()==id){WANTED.remove(entry.getKey());BINDINGS.remove(entry.getKey());}
+    public static void sessionClosed(int id) {
+        // A topology transition may have already installed a replacement for this owner.
+        var entries = BINDINGS.entrySet().iterator();
+        while (entries.hasNext()) {
+            var entry = entries.next();
+            if (entry.getValue().session.sessionId() == id) {
+                SELECTED_OWNERS.remove(entry.getKey());
+                entries.remove();
+                return;
+            }
+        }
     }
-    public static boolean generalOpened(UUID owner,DesktopWindowHandle panel){if(WANTED.contains(owner)){panel.close();return false;}return true;}
     public static boolean payload(int id,ResourceLocation channel,byte[] bytes){
         for(var b:BINDINGS.values())if(b.session.sessionId()==id){
             if(channel.equals(AetherEquipment.STATE)&&bytes.length==b.menu.cells.size()){
@@ -77,7 +95,7 @@ public final class AetherEquipmentClient {
     public static int generalButtonX(DesktopWindowContext<?,?> c){return c.contentX()+(active(c.windowHandle().instanceId())?9:27);}
     public static DesktopSlotHit playerSlotAt(DesktopWindowContext<AbstractContainerMenu,Void> c,double x,double y){
         if(!active(c.windowHandle().instanceId())||toggleAt(c,x,y)>=0)return null;
-        for(int id:new int[]{5,6,7,8,45,1,2,3,4,0}){
+        for(int id:PLAYER_SLOTS){
             var r=AetherCharacterLayout.playerSlot(id);int sx=c.contentX()+r.x(),sy=c.contentY()+r.y();
             if(inside(x,y,sx-1,sy-1,18,18)&&id<c.model().slots.size())return DesktopSlotHit.of(id,sx,sy);
         }return null;
@@ -93,7 +111,7 @@ public final class AetherEquipmentClient {
         var b=BINDINGS.get(c.windowHandle().instanceId());if(b==null)return;int x=c.contentX(),y=c.contentY();
         // Only native working artwork, leaving the existing Salt frame untouched.
         c.texture(BODY,x+7,y+7,7,7,165,73,165,73,256,256);
-        for(int id:new int[]{5,6,7,8,45,1,2,3,4,0}){var r=AetherCharacterLayout.playerSlot(id);c.slot(id,x+r.x(),y+r.y());}
+        for(int id:PLAYER_SLOTS){var r=AetherCharacterLayout.playerSlot(id);c.slot(id,x+r.x(),y+r.y());}
         for(int i=0;i<b.menu.cells.size();i++){var cell=b.menu.cells.get(i);c.slot(b.menu.slots.get(i),x+77+cell.x(),y+8+cell.y());}
         c.text(Component.translatable("container.crafting"),x+116,y+2,0xff404040,false);
         if(c.minecraft().player!=null)c.withClip(x+8,y+7,51,72,()->{
@@ -130,9 +148,8 @@ public final class AetherEquipmentClient {
             return active(c.windowHandle().instanceId())?Optional.of(new DesktopWindowBounds(c.contentX()+134,c.contentY()+61,20,18)):Optional.empty();
         }
 
-        @Override public void opened(DesktopWindowContext<AbstractContainerMenu,Void> c){OWNERS.put(c.windowHandle().instanceId(),c.windowHandle());}
         @Override public void suspended(DesktopWindowContext<AbstractContainerMenu,Void> c){if(!c.visible())closeAttached(c.windowHandle().instanceId());}
-        @Override public void closed(DesktopWindowContext<AbstractContainerMenu,Void> c){closeAttached(c.windowHandle().instanceId());OWNERS.remove(c.windowHandle().instanceId());}
+        @Override public void closed(DesktopWindowContext<AbstractContainerMenu,Void> c){closeAttached(c.windowHandle().instanceId());}
         private int x(DesktopWindowContext<?,?> c){return c.contentX()+(active(c.windowHandle().instanceId())?9:27);}
         private int y(DesktopWindowContext<?,?> c){return c.contentY()+(active(c.windowHandle().instanceId())?68:Math.max(0,c.contentHeight()-12));}
         private boolean cloud(DesktopWindowContext<?,?> c,double x,double y){return inside(x,y,x(c),y(c),12,8);}

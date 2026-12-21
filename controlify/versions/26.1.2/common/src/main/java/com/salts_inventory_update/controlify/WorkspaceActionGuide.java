@@ -17,7 +17,6 @@ import dev.isxander.controlify.contextual.*;
 import dev.isxander.controlify.controller.ControllerEntity;
 import dev.isxander.controlify.controller.input.ControllerStateView;
 import dev.isxander.controlify.controller.input.GamepadInputs;
-import dev.isxander.controlify.font.BindingFontHelper;
 import dev.isxander.controlify.gui.guide.GuideInstanceImpl;
 import dev.isxander.controlify.gui.guide.PrecomputedLines;
 import java.util.*;

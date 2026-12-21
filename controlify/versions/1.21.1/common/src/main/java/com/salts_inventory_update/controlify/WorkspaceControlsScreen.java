@@ -5,7 +5,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.CommonComponents;
 import org.slf4j.LoggerFactory;
 import net.minecraft.client.gui.screens.options.OptionsSubScreen;
 /** Native controller-accessible options for the two wheel triggers. */

@@ -6,7 +6,6 @@ import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
-import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
 import java.util.*;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;

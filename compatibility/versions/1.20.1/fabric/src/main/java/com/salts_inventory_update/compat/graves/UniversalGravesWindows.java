@@ -15,7 +15,6 @@ import net.minecraft.world.*;
 import net.minecraft.world.entity.player.*;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.*;
-import net.minecraft.world.item.ItemStack;
 import static com.salts_inventory_update.compat.graves.GravesAccess.*;
 
 /** Explicit storage adapter; selection-only grave lists keep their native screen. */

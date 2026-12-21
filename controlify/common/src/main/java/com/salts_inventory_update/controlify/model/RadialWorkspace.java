@@ -158,6 +158,8 @@ public final class RadialWorkspace<K> {
             return false;
         }
         List<K> order = radialOrder();
+        // A cycle with a single candidate must preserve the active editor and pointer capture.
+        if (order.size() == 1) return false;
         int index = order.indexOf(selected);
         selected = order.get(Math.floorMod(index + Integer.signum(direction), order.size()));
         return true;

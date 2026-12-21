@@ -3,8 +3,6 @@ package com.salts_inventory_update.compat.accessories;
 import java.util.*;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.server.desktop.*;
-import com.salts_inventory_update.api.integration.DesktopEnvironment;
-import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;

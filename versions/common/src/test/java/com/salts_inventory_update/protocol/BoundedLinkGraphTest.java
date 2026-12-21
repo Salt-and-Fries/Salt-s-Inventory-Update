@@ -12,6 +12,25 @@ import org.junit.jupiter.api.Test;
 
 class BoundedLinkGraphTest {
     @Test
+    void detachRemovesIndirectLinksAndReleasesCapacity() {
+        var graph = new BoundedLinkGraph<String>(4, 3);
+        graph.link("a", "b");
+        graph.link("b", "c");
+        graph.link("c", "d");
+        assertTrue(graph.connectedComponent("a", 4).contains("c"));
+        assertTrue(graph.detach("c"));
+        assertFalse(graph.detach("c"));
+        assertEquals(List.of("a", "b"), graph.connectedComponent("a", 4));
+        assertEquals(List.of(), graph.connectedComponent("d", 4));
+        assertEquals(2, graph.nodeCount());
+        assertEquals(1, graph.edgeCount());
+        assertTrue(graph.link("a", "e"));
+        assertTrue(graph.link("b", "e"));
+        graph.detach("a");
+        assertEquals(List.of("b", "e"), graph.connectedComponent("b", 4));
+    }
+
+    @Test
     void boundsNodesEdgesAndGroupTraversal() {
         BoundedLinkGraph<String> graph = new BoundedLinkGraph<>(3, 2);
         assertTrue(graph.link("player", "chest-a"));

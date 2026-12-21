@@ -2,7 +2,6 @@ package com.salts_inventory_update.mixin.client;
 
 import com.salts_inventory_update.client.automatic.AutomaticNativeScope;
 import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
-import net.minecraft.client.gui.screens.recipebook.RecipeUpdateListener;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;

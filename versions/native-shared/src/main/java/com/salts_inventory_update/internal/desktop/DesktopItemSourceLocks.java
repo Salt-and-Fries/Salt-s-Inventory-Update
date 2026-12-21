@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Predicate;
 
 import net.minecraft.world.entity.player.Inventory;
@@ -19,9 +20,8 @@ import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Internal, opt-in protection for an inventory item that is the live backing
- * source of a detached desktop session. With no registered resolver every
- * method is a no-op, which keeps loaders without an integration unchanged.
+ * Protects the inventory items backing detached desktop sessions, including
+ * inferred native menus and explicit integration leases.
  */
 public final class DesktopItemSourceLocks {
     private static final Map<MenuType<?>, Resolver> RESOLVERS = new IdentityHashMap<>();
@@ -55,8 +55,9 @@ public final class DesktopItemSourceLocks {
 
     public static Lease acquire(Player player, AbstractContainerMenu menu) {
         Resolver resolver;
+        MenuType<?> type = menuType(menu);
         synchronized (DesktopItemSourceLocks.class) {
-            resolver = RESOLVERS.get(menuType(menu));
+            resolver = RESOLVERS.get(type);
         }
         if (resolver == null) {
             return NOOP_LEASE;
@@ -66,17 +67,19 @@ public final class DesktopItemSourceLocks {
         // reach the existing session-open rollback so an unprotected menu cannot be published.
         Source source = resolver.resolve(player, menu);
         if (source == null) return NOOP_LEASE;
-        Inventory inventory = player.getInventory();
+        Inventory inventory = PhysicalPlayerInventory.get(player);
         if (source.inventorySlot() >= inventory.getContainerSize()) {
             throw new IllegalArgumentException("Desktop item source outside player inventory");
         }
 
         SourceKey key = new SourceKey(source.inventorySlot(), source.identity());
         synchronized (DesktopItemSourceLocks.class) {
-            Map<SourceKey, ActiveLock> playerLocks = ACTIVE.computeIfAbsent(inventory, ignored -> new HashMap<>());
+            var playerLocks = ACTIVE.getOrDefault(inventory, Map.of());
             ActiveLock active = playerLocks.get(key);
             if (active == null) {
-                playerLocks.put(key, new ActiveLock(source.identityMatcher()));
+                var updated = new HashMap<>(playerLocks);
+                updated.put(key, new ActiveLock(source.identityMatcher()));
+                ACTIVE.put(inventory, Map.copyOf(updated));
             } else {
                 active.references++;
             }
@@ -84,26 +87,24 @@ public final class DesktopItemSourceLocks {
         return new ActiveLease(inventory, key);
     }
 
-    public static synchronized boolean isInventorySlotLocked(Player player, int inventorySlot) {
-        if (AutomaticContainerSources.locks(player, inventorySlot)) return true;
-        Map<SourceKey, ActiveLock> playerLocks = ACTIVE.get(player.getInventory());
-        if (playerLocks == null) {
-            return false;
-        }
-        for (Map.Entry<SourceKey, ActiveLock> entry : playerLocks.entrySet()) {
-            if (entry.getKey().inventorySlot == inventorySlot && isCurrentSource(player, entry.getKey(), entry.getValue())) {
-                return true;
-            }
-        }
-        return false;
+    public static boolean isInventorySlotLocked(Player player, int inventorySlot) {
+        return hasLockedSourceInRange(player, inventorySlot, inventorySlot + 1);
     }
 
-    public static synchronized boolean hasLockedSourceInRange(Player player, int fromInclusive, int toExclusive) {
-        Map<SourceKey, ActiveLock> playerLocks = ACTIVE.get(player.getInventory());
-        if (playerLocks == null) {
-            return false;
+    // Publish a new map only when a distinct identity opens or its last lease closes.
+    // Frequent queries can invoke extension matchers without a monitor or a per-slot copy.
+    private static Map<SourceKey, ActiveLock> activeLocks(Player player) {
+        Inventory inventory = PhysicalPlayerInventory.get(player);
+        synchronized (DesktopItemSourceLocks.class) {
+            return ACTIVE.getOrDefault(inventory, Map.of());
         }
-        for (Map.Entry<SourceKey, ActiveLock> entry : playerLocks.entrySet()) {
+    }
+
+    public static boolean hasLockedSourceInRange(Player player, int fromInclusive, int toExclusive) {
+        if (AutomaticContainerSources.locksInRange(player, fromInclusive, toExclusive)) return true;
+        var playerLocks = activeLocks(player);
+        if (playerLocks.isEmpty()) return false;
+        for (var entry : playerLocks.entrySet()) {
             int inventorySlot = entry.getKey().inventorySlot;
             if (inventorySlot >= fromInclusive
                 && inventorySlot < toExclusive
@@ -116,19 +117,19 @@ public final class DesktopItemSourceLocks {
 
     public static boolean isSlotLocked(Player player, @Nullable Slot slot) {
         return slot != null
-            && slot.container == player.getInventory()
+            && slot.container == PhysicalPlayerInventory.get(player)
             && isInventorySlotLocked(player, slot.getContainerSlot());
     }
 
-    public static synchronized boolean matchesLockedSource(Player player, ItemStack stack) {
+    public static boolean matchesLockedSource(Player player, ItemStack stack) {
         if (stack.isEmpty()) {
             return false;
         }
-        Map<SourceKey, ActiveLock> playerLocks = ACTIVE.get(player.getInventory());
-        if (playerLocks == null) {
-            return false;
-        }
-        for (Map.Entry<SourceKey, ActiveLock> entry : playerLocks.entrySet()) {
+        if (AutomaticContainerSources.anyLockedSourceMatches(player, candidate -> {
+            candidate.setCount(stack.getCount());
+            return ItemStack.matches(candidate, stack);
+        })) return true;
+        for (var entry : activeLocks(player).entrySet()) {
             if (isCurrentSource(player, entry.getKey(), entry.getValue())
                 && entry.getValue().matches(stack)) {
                 return true;
@@ -137,16 +138,11 @@ public final class DesktopItemSourceLocks {
         return false;
     }
 
-    public static synchronized boolean anyLockedSourceMatches(Player player, Predicate<ItemStack> predicate) {
-        Map<SourceKey, ActiveLock> playerLocks = ACTIVE.get(player.getInventory());
-        if (playerLocks == null) {
-            return false;
-        }
-        for (Map.Entry<SourceKey, ActiveLock> entry : playerLocks.entrySet()) {
+    public static boolean anyLockedSourceMatches(Player player, Predicate<ItemStack> predicate) {
+        if (AutomaticContainerSources.anyLockedSourceMatches(player, predicate)) return true;
+        for (var entry : activeLocks(player).entrySet()) {
             ItemStack current = currentSource(player, entry.getKey());
-            if (!current.isEmpty() && entry.getValue().matches(current) && predicate.test(current.copy())) {
-                return true;
-            }
+            if (!current.isEmpty() && entry.getValue().matches(current) && predicate.test(current.copy())) return true;
         }
         return false;
     }
@@ -165,10 +161,10 @@ public final class DesktopItemSourceLocks {
     }
 
     private static ItemStack currentSource(Player player, SourceKey key) {
-        if (key.inventorySlot < 0 || key.inventorySlot >= player.getInventory().getContainerSize()) {
+        if (key.inventorySlot < 0 || key.inventorySlot >= PhysicalPlayerInventory.get(player).getContainerSize()) {
             return ItemStack.EMPTY;
         }
-        return player.getInventory().getItem(key.inventorySlot);
+        return PhysicalPlayerInventory.get(player).getItem(key.inventorySlot);
     }
 
     private static void release(Inventory inventory, SourceKey key) {
@@ -181,10 +177,10 @@ public final class DesktopItemSourceLocks {
             return;
         }
         if (--active.references <= 0) {
+            playerLocks = new HashMap<>(playerLocks);
             playerLocks.remove(key);
-        }
-        if (playerLocks.isEmpty()) {
-            ACTIVE.remove(inventory);
+            if (playerLocks.isEmpty()) ACTIVE.remove(inventory);
+            else ACTIVE.put(inventory, Map.copyOf(playerLocks));
         }
     }
 
@@ -194,7 +190,7 @@ public final class DesktopItemSourceLocks {
     private static final class ActiveLock {
         private final Predicate<ItemStack> identityMatcher;
         private int references = 1;
-        private boolean reportedFailure;
+        private final AtomicBoolean reportedFailure = new AtomicBoolean();
 
         private ActiveLock(Predicate<ItemStack> identityMatcher) {
             this.identityMatcher = identityMatcher;
@@ -204,8 +200,7 @@ public final class DesktopItemSourceLocks {
             try {
                 return this.identityMatcher.test(stack);
             } catch (RuntimeException failure) {
-                if (!reportedFailure) {
-                    reportedFailure = true;
+                if (reportedFailure.compareAndSet(false, true)) {
                     DesktopDiagnostics.report(DesktopDiagnostics.Level.ERROR, "desktop", "item-source-match",
                         "Item matcher failed while protecting an open menu", failure);
                 }

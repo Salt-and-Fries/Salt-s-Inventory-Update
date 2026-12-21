@@ -1,7 +1,6 @@
 package com.salts_inventory_update.spatial.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.salts_inventory_update.spatial.SpatialGuiIntegration;
 import com.salts_inventory_update.spatial.SpatialPanelPresentation;
 import com.salts_inventory_update.spatial.SpatialMovementTransition;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;

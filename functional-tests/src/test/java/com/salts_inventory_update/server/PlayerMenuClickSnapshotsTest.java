@@ -140,4 +140,11 @@ final class PlayerMenuClickSnapshotsTest {
         assertFalse(history.permits(10,3,slots,cursor,cursor.copy(),s->true,NOW+1));
         assertFalse(history.permits(10,1,slots.subList(0,2),cursor,cursor.copy(),s->true,NOW+1));
     }
+    @Test void idleExpiryDiscardsOnlyExpiredRevisions() {
+        history.remember(11, slots, cursor, NOW + 100);
+        history.expire(NOW + 2_000_000_001L);
+        // An old timestamp would otherwise allow the retired state to match.
+        assertFalse(permits());
+        assertTrue(history.permits(11, 1, slots, cursor, cursor.copy(), slot -> true, NOW + 2_000_000_001L));
+    }
 }
