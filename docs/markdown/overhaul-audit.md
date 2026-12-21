@@ -4,6 +4,8 @@ This is a development audit of the `overhaul` branch against `7dd81030`. It cove
 
 ## Live Minecraft follow-up after the hosted runner migration
 
+The [hosted results and run links](overhaul-hosted-results.md) cover the clean 36-JAR build, 12 complete Core profiles, companion combinations, controller follow-ups and benchmarks. All 44 selected jobs have a successful run. The results identify which revision ran each job and retain the failed and cancelled attempts separately.
+
 The size counts, timings and test results below this section describe earlier revisions. The new campaign uses GitHub-hosted Linux runners with software rendering. Use the [Actions history for overhaul](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/workflows/remote.yml?query=branch%3Aoverhaul) and the tested revision in each evidence artifact to distinguish new results from earlier runs.
 
 | Severity and area | Cause and resolution | What to verify |
