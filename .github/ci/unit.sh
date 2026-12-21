@@ -11,18 +11,7 @@ elif [[ $profile =~ ^(common|controlify:model|((compatibility|controlify):)?[0-9
   module=${BASH_REMATCH[1]}
   selector=${BASH_REMATCH[5]}
   ./gradlew --no-daemon --max-workers=2 ":${module}:test" --tests "*$selector"
-  # A Gradle project with NO-SOURCE can otherwise return success.
-  python - <<'PY'
-from pathlib import Path
-from xml.etree import ElementTree as ET
-executed = 0
-for path in Path('.').glob('**/build/test-results/test/TEST-*.xml'):
-    suite = ET.parse(path).getroot()
-    executed += int(suite.attrib['tests']) - int(suite.attrib['skipped'])
-if not executed:
-    raise SystemExit('No JUnit test executed')
-print(f'Executed {executed} JUnit cases')
-PY
+  python .github/ci/junit-summary.py
 else
   echo "::error::Expected a catalogued test file or module:TestClass[.method]" >&2
   exit 2

@@ -30,4 +30,3 @@ jobs:
       gradle: wrapper
       python: '3.12'
       suite: ${{ inputs.suite || 'validate' }}
-      display: ${{ inputs.suite == 'gameplay' || inputs.suite == 'packaged' || inputs.suite == 'startup' }}

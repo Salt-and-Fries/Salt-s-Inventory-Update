@@ -20,7 +20,7 @@ gh run watch RUN_ID --exit-status
 | Suite | Scope |
 | --- | --- |
 | `validate` | Planner, API reference, source parity, 26.3 Fabric JUnit and both 26.3 Core JAR tasks |
-| `compatibility` | Both 26.3 Compatibility test tasks |
+| `compatibility` | 26.3 Fabric Compatibility JUnit and NeoForge verification, including Curios layout and native AE2 symbols |
 | `unit` | One Gradle test class or method, or one tracked Python test file. Supply `common:AutomaticContainerLayoutTest`, `controlify:model:WorkspaceSortGestureTest` or a target as shown above. |
 | `startup` | Launch the functional startup harness for one Minecraft and loader pair. A successful compiler exit alone cannot pass the job. |
 | `gameplay` | One exact source profile in Minecraft using Xvfb and software rendering |
@@ -29,14 +29,14 @@ gh run watch RUN_ID --exit-status
 | `benchmarks` | Headless allocation and algorithm probes |
 | `build` | All Gradle build and check tasks and release archive verification |
 
-Supply the profile for unit, startup, gameplay and packaged jobs. Native window switching and the player inventory heartbeat have separate cases named `native-view` and `native-player`. A fresh packaged job stages selected assemblies into an empty distribution and compares them with the loaded artifacts where supported. Select cases from the catalog. Unsupported combinations fail. There is no automatic full campaign. Each shared-ci runner has a 40-minute job limit and a 33-minute project step. Use the job summary to verify the exact checkout. Download the evidence artifact within five days for redacted diagnostics and reports. A PR may test a merge revision.
+Supply the profile for unit, startup, gameplay and packaged jobs. Native window switching and the player inventory heartbeat have separate cases named `native-view` and `native-player`. A fresh packaged job stages selected assemblies into an empty distribution and compares them with the loaded artifacts where supported. Select cases from the catalog. Unsupported combinations fail. There is no automatic full campaign. Each shared-ci runner has a 40-minute job limit and a 33-minute project step. Gameplay jobs time out at 30 minutes so a stalled launch can still produce diagnostics. Use the job summary to verify the exact checkout. Download the evidence artifact within five days for redacted diagnostics and reports. A PR may test a merge revision.
 
 ## Runner commands and selection
 
 The commands below describe how the hosted runner operates. Keep test execution on GitHub, including live clients, servers and benchmarks.
 
 
-The planner uses Python 3.10 or later. Hosted launchers use PowerShell 7, JDK 25 and the project's Gradle wrapper on Ubuntu. The first three commands only inspect files.
+The planner uses Python 3.10 or later. Hosted launchers use PowerShell 7, JDK 25 and the project's Gradle wrapper on Ubuntu. Client jobs install Mesa before starting Xvfb and save the active software renderer in the evidence. Dedicated server jobs run without a display. The first three commands only inspect files.
 
 ```powershell
 python qa/focused.py
