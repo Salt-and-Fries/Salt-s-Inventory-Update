@@ -3,13 +3,15 @@ from pathlib import Path
 import shutil
 
 out = Path('build/ci-reports')
-for root in ('build/focused-qa', 'build/gameplay-qa', 'build/controlify-qa'):
+for root in ('build/focused-qa', 'build/gameplay-qa', 'build/controlify-qa',
+             'build/mouse-tweaks/gameplay', 'build/ancient-remnants-issue16/gameplay',
+             *Path('build').glob('controlify-release-*')):
     for path in Path(root).rglob('*'):
         if path.is_symlink() or not path.is_file():
             continue
-        report = path.name in ('results.json', 'server-results.json', 'cpu-lifecycle.json')
+        report = path.name in ('results.json', 'server-results.json', 'cpu-lifecycle.json', 'verified.json')
         log = path.suffix == '.log' and (path.parent.parent.name == 'focused-qa'
-                                        or path.name in ('launch.log', 'supervisor.log'))
+                                        or path.name in ('launch.log', 'supervisor.log', 'verification.log'))
         if not report and not log:
             continue
         dest = out / path.relative_to('build')

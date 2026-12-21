@@ -8,6 +8,9 @@ Use [Remote validation](https://github.com/Salt-and-Fries/Salt-s-Inventory-Updat
 
 ```powershell
 $branch = git branch --show-current
+gh workflow run remote.yml --ref $branch -f suite=unit -f profile=26.3:fabric:SlotRollbackTest
+gh workflow run remote.yml --ref $branch -f suite=unit -f profile=qa/test_focused.py
+gh workflow run remote.yml --ref $branch -f suite=startup -f profile=26.3:fabric
 gh workflow run remote.yml --ref $branch -f suite=gameplay -f profile=26.3:fabric:window-controls
 gh workflow run remote.yml --ref $branch -f suite=packaged -f profile=26.3:neoforge:server-core
 gh run list --workflow remote.yml --commit (git rev-parse HEAD)
@@ -18,13 +21,15 @@ gh run watch RUN_ID --exit-status
 | --- | --- |
 | `validate` | Planner, API reference, source parity, 26.3 Fabric JUnit and both 26.3 Core JAR tasks |
 | `compatibility` | Both 26.3 Compatibility test tasks |
+| `unit` | One Gradle test class or method, or one tracked Python test file. Supply `common:AutomaticContainerLayoutTest`, `controlify:model:WorkspaceSortGestureTest` or a target as shown above. |
+| `startup` | Launch the functional startup harness for one Minecraft and loader pair. A successful compiler exit alone cannot pass the job. |
 | `gameplay` | One exact source profile in Minecraft using Xvfb and software rendering |
 | `packaged` | One exact case using production assemblies, including controller and server cases |
 | `regression` | Common and controller models plus targeted legacy and modern inventory regressions |
 | `benchmarks` | Headless allocation and algorithm probes |
 | `build` | All Gradle build and check tasks and release archive verification |
 
-Only `gameplay` and `packaged` use the profile. A fresh packaged job stages selected assemblies into an empty distribution and compares them with the loaded artifacts where supported. Select cases from the catalog. Unsupported combinations fail. There is no automatic full campaign. Each shared-ci runner has a 40-minute job limit and a 33-minute project step. Use the job summary to verify the exact checkout. Download the evidence artifact within five days for redacted diagnostics and reports. A PR may test a merge revision.
+Supply the profile for unit, startup, gameplay and packaged jobs. Native window switching and the player inventory heartbeat have separate cases named `native-view` and `native-player`. A fresh packaged job stages selected assemblies into an empty distribution and compares them with the loaded artifacts where supported. Select cases from the catalog. Unsupported combinations fail. There is no automatic full campaign. Each shared-ci runner has a 40-minute job limit and a 33-minute project step. Use the job summary to verify the exact checkout. Download the evidence artifact within five days for redacted diagnostics and reports. A PR may test a merge revision.
 
 ## Runner commands and selection
 

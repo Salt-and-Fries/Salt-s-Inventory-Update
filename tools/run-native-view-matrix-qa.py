@@ -1,7 +1,7 @@
 """Run only the native-view/dropdown scenario, serially, against built Core jars."""
 import argparse
 import json
-import msvcrt
+from qa_runtime import GRADLE, runtime_lock
 import os
 from pathlib import Path
 import subprocess
@@ -20,8 +20,8 @@ selected = [(v, loader) for v, loader in TARGETS
             if not args.targets or f"{v}-{loader}" in args.targets]
 out = ROOT / "output/native-view-all-targets" / args.run
 out.mkdir(parents=True, exist_ok=False)
-env = dict(os.environ, JAVA_HOME="C:/Program Files/Java/jdk-25.0.3", SIU_QA_NATIVE_VIEW="true")
-command = [str(ROOT / "gradlew.bat"), "-I", "functional-tests/chest-close-qa.init.gradle",
+env = dict(os.environ, SIU_QA_NATIVE_VIEW="true")
+command = [str(ROOT / GRADLE), "-I", "functional-tests/chest-close-qa.init.gradle",
            "-PqaMatrix=true", "-PqaWindowControlsOnly=true", "-PqaUseBuiltCore=true",
            f"-PqaRunId={args.run}", "-PsaltsSmokeRun=true", f"-PsaltsSmokeProfile={args.run}",
            "-PincludeFunctionalTests=false", "--no-parallel", "--max-workers=2", "--continue", "--console=plain"]
@@ -29,18 +29,9 @@ if args.build_compatibility:
     command += [f":compatibility:{v}:{loader}:assemble" for v, loader in TARGETS
                 if (v == "1.20.1" or loader == "neoforge" and v != "1.21.11")]
 command += [f":{v}:{loader}:runWindowControlsQa" for v, loader in selected]
-with (ROOT / "build/project-everything-regression/runtime.lock").open("a+b") as lock:
-    lock.seek(0)
-    lock.write(b"0")
-    lock.flush()
-    lock.seek(0)
-    msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
-    try:
-        with (out / "launch.log").open("w", encoding="utf-8") as log:
-            run = subprocess.run(command, cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT)
-    finally:
-        lock.seek(0)
-        msvcrt.locking(lock.fileno(), msvcrt.LK_UNLCK, 1)
+with runtime_lock(ROOT):
+    with (out / "launch.log").open("w", encoding="utf-8") as log:
+        run = subprocess.run(command, cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT)
 summary = {"scope": "native-view-and-top-dropdown-only", "exit_code": run.returncode, "targets": []}
 for version, loader in selected:
     report = ROOT / f"build/window-controls/gameplay/{version}-{loader}-{args.run}/results.json"

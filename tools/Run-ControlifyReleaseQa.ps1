@@ -140,8 +140,9 @@ try {
         $arguments = @('-I','controlify/functional-tests/controlify-qa.init.gradle',
             (':controlify:' + $case.minecraft + ':' + $case.loader + ':runPackagedControlifyQa'),
             ('-PcontrolifyQaScope=' + $case.scope),('-PcontrolifyQaExtension=' + $case.withExtension.ToString().ToLowerInvariant()),
-            ('-PcontrolifyQaRunId=' + $RunId),'-PcontrolifyQaJvmVendor=Microsoft',
+            ('-PcontrolifyQaRunId=' + $RunId),
             '--no-parallel','--max-workers=2','--console=plain')
+        if (!$IsLinux) { $arguments += '-PcontrolifyQaJvmVendor=Microsoft' }
         if ($case.browser) { $arguments += '-PcontrolifyQaFixtures=' + $case.browser }
         $savedErrorPreference = $ErrorActionPreference
         try {

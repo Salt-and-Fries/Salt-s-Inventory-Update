@@ -52,6 +52,37 @@ class SelectionTests(unittest.TestCase):
         self.assertEqual(row["env"]["SIU_QA_FULL_CORE"], "true")
         self.assertNotIn("-CompleteCore", row["args"])
 
+    def test_native_profiles_request_specific_harness_and_final_assertion(self):
+        for feature, marker in (("native-view", "native-view-anvil-clean-close"),
+                                ("native-player", "native-view-player-inventory-clean-close")):
+            row = focused.from_source(self.cases[f"26.3:fabric:{feature}"])
+            self.assertEqual(row["check"], marker)
+            self.assertEqual(row["env"]["SIU_QA_NATIVE_VIEW"], "true")
+            self.assertEqual(row["env"]["ORG_GRADLE_PROJECT_qaWindowControlsOnly"], "true")
+            self.assertEqual("SIU_QA_NATIVE_VIEW_PLAYER_ONLY" in row["env"], feature == "native-player")
+
+    def test_hosted_staging_never_overwrites_existing_distribution(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(focused, "ROOT", Path(tmp)):
+            (Path(tmp) / "dist").mkdir()
+            args = ["focused.py", "--case", "26.3:neoforge:server-core", "--stage-dist", "--run"]
+            with patch.object(sys, "argv", args), patch.object(focused, "run") as run, contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as result:
+                    focused.main()
+                self.assertEqual(result.exception.code, 2)
+                run.assert_not_called()
+
+    def test_runtime_lock_excludes_other_launches_and_releases_after_exception(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with self.assertRaisesRegex(RuntimeError, "interrupted"):
+                with focused.runtime_lock(root):
+                    with self.assertRaises(OSError):
+                        with focused.runtime_lock(root):
+                            self.fail("simultaneous launch acquired the same lock")
+                    raise RuntimeError("interrupted")
+            with focused.runtime_lock(root):
+                pass
+
     def test_no_nested_full_runs_or_invalid_pairs(self):
         for key, row in self.cases.items():
             self.assertNotIn("Run-FunctionalMatrix", row["script"])

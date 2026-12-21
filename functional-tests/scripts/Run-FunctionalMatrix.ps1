@@ -1,5 +1,6 @@
 param(
     [switch] $Runtime,
+    [string] $Target,
     [int] $TimeoutSeconds = 180,
     [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path,
     [string] $ResultsDir = '',
@@ -89,9 +90,12 @@ function Invoke-FunctionalClientRun {
 
 Push-Location $RepoRoot
 try {
-    & $gradleWrapper --no-daemon -PincludeFunctionalTests=true functionalTestCompile --console=plain
-    if ($LASTEXITCODE -ne 0) {
-        throw "functionalTestCompile failed with exit code $LASTEXITCODE"
+    if ($Target -and !$Runtime) { throw 'Target selection requires -Runtime' }
+    if (!$Target) {
+        & $gradleWrapper --no-daemon -PincludeFunctionalTests=true functionalTestCompile --console=plain
+        if ($LASTEXITCODE -ne 0) {
+            throw "functionalTestCompile failed with exit code $LASTEXITCODE"
+        }
     }
 
     if (-not $Runtime) {
@@ -114,6 +118,10 @@ try {
         @{ Version = '26.3'; Loader = 'neoforge'; Task = ':26.3:neoforge:runClient' }
     )
 
+    if ($Target) {
+        $matrix = @($matrix | Where-Object { "$($_.Version):$($_.Loader)" -eq $Target })
+        if ($matrix.Count -ne 1) { throw "Unknown functional target $Target" }
+    }
     foreach ($entry in $matrix) {
         Invoke-FunctionalClientRun -Entry $entry -TimeoutSeconds $TimeoutSeconds -ResultsDir $resultsDir
     }

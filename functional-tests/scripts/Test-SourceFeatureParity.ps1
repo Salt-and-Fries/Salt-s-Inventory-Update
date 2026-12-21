@@ -12,6 +12,12 @@ function Add-Failure {
     Write-Host "FAIL $Message" -ForegroundColor Red
 }
 
+function Get-MixinClassName {
+    param([string] $Root, [string] $Source)
+    $relative = [IO.Path]::GetRelativePath($Root, $Source)
+    return ($relative -replace '\.java$', '').Replace([IO.Path]::DirectorySeparatorChar, [char]'.')
+}
+
 function Assert-File {
     param(
         [string] $Path,
@@ -563,7 +569,7 @@ foreach ($target in $sophisticatedTargets) {
         $declared = Get-ChildItem -LiteralPath $mixinRoot -Recurse -Filter '*.java' -File |
             Where-Object { (Get-Content -LiteralPath $_.FullName -Raw).Contains('@Mixin') } |
             ForEach-Object {
-                $_.FullName.Substring($mixinRoot.Length + 1, $_.FullName.Length - $mixinRoot.Length - 6).Replace('\', '.')
+                Get-MixinClassName -Root $mixinRoot -Source $_.FullName
             }
         $missing = @($declared | Where-Object { $_ -notin $registered })
         $stale = @($registered | Where-Object { $_ -notin $declared })
@@ -816,7 +822,7 @@ Assert-Matches -Path $sophisticatedServerItemLockMixin -Pattern '(?s)@Inject\(me
 Assert-Contains -Path $sophisticatedBackpackContextAccessor -Text '@Accessor("handlerName")' -Label 'Sophisticated item context exposes its top-level handler identity'
 
 $fabricSourceLockRegistrations = @(Get-ChildItem -LiteralPath (Join-Path $sophisticatedFabricRoot 'src\main\java') -Recurse -Filter '*.java' -File |
-    Where-Object { $_.FullName -notlike '*\api\*' -and (Get-Content -LiteralPath $_.FullName -Raw).Contains('DesktopItemSourceLocks.register(') })
+    Where-Object { $_.FullName -notmatch '[\\/]api[\\/]' -and (Get-Content -LiteralPath $_.FullName -Raw).Contains('DesktopItemSourceLocks.register(') })
 if ($fabricSourceLockRegistrations.Count -ne 0) {
     Add-Failure "26.2 Fabric unexpectedly registers item-source locking in: $($fabricSourceLockRegistrations.FullName -join ', ')"
 } else {
@@ -829,7 +835,7 @@ if ((Test-Path -LiteralPath $sophisticatedMixinConfig -PathType Leaf) -and (Test
     $declaredMixins = Get-ChildItem -LiteralPath $sophisticatedMixinRoot -Recurse -Filter '*.java' -File |
         Where-Object { (Get-Content -LiteralPath $_.FullName -Raw).Contains('@Mixin') } |
         ForEach-Object {
-            $_.FullName.Substring($sophisticatedMixinRoot.Length + 1, $_.FullName.Length - $sophisticatedMixinRoot.Length - 6).Replace('\', '.')
+            Get-MixinClassName -Root $sophisticatedMixinRoot -Source $_.FullName
         }
     $missingMixins = @($declaredMixins | Where-Object { $_ -notin $registeredMixins })
     $staleMixins = @($registeredMixins | Where-Object { $_ -notin $declaredMixins })
@@ -961,7 +967,7 @@ foreach ($version in $versions) {
         $declaredMixins = Get-ChildItem -LiteralPath $mixinRoot -Recurse -Filter '*.java' -File |
             Where-Object { (Get-Content -LiteralPath $_.FullName -Raw).Contains('@Mixin') } |
             ForEach-Object {
-                $_.FullName.Substring($mixinRoot.Length + 1, $_.FullName.Length - $mixinRoot.Length - 6).Replace('\', '.')
+                Get-MixinClassName -Root $mixinRoot -Source $_.FullName
             }
         $missingMixins = @($declaredMixins | Where-Object { $_ -notin $registeredMixins })
         $staleMixins = @($registeredMixins | Where-Object { $_ -notin $declaredMixins })

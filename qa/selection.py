@@ -26,14 +26,18 @@ def catalog():
             args = [a for a in row["args"] if a != "-CompleteCore"]
             key = f"{mc}:{loader}:core"
             cases[key] = dict(row, key=key, name="core", args=args)
-            for feature, variable, check in (
-                ("inventory-sort", "INVENTORY_SORT", "inner-sort-chest-total"),
-                ("window-walls", "WINDOW_WALLS", "walls-cleanup"),
-                ("window-controls", "WINDOW_CONTROLS", "window-controls-configure"),
-                ("keybinds", "KEYBINDS", "keybinds-configure"),
+            for feature, flag, check in (
+                ("inventory-sort", "INVENTORY_SORT_ONLY", "inner-sort-chest-total"),
+                ("window-walls", "WINDOW_WALLS_ONLY", "walls-cleanup"),
+                ("window-controls", "WINDOW_CONTROLS_ONLY", "window-controls-configure"),
+                ("keybinds", "KEYBINDS_ONLY", "keybinds-configure"),
+                ("native-view", "NATIVE_VIEW", "native-view-anvil-clean-close"),
+                ("native-player", "NATIVE_VIEW", "native-view-player-inventory-clean-close"),
             ):
-                env = {f"SIU_QA_{variable}_ONLY": "true"}
-                if feature in {"keybinds", "window-controls"}:
+                env = {f"SIU_QA_{flag}": "true"}
+                if feature == "native-player":
+                    env["SIU_QA_NATIVE_VIEW_PLAYER_ONLY"] = "true"
+                if feature in {"keybinds", "window-controls", "native-view", "native-player"}:
                     env["SIU_QA_WINDOW_CONTROLS_ONLY"] = "true"
                     # The native launcher overrides the environment with its Gradle properties.
                     env["ORG_GRADLE_PROJECT_qaWindowControlsOnly"] = "true"

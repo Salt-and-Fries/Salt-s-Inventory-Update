@@ -9,17 +9,17 @@ on:
       suite:
         description: Focused suite to execute on a GitHub-hosted runner
         type: choice
-        options: [validate, compatibility, gameplay, packaged, benchmarks, regression, build]
+        options: [validate, compatibility, unit, gameplay, packaged, startup, benchmarks, regression, build]
         default: validate
         required: true
       profile:
-        description: Exact qa/focused.py case for gameplay or packaged
+        description: Exact case for gameplay or packaged, target for startup, test selector for unit
         type: string
-        default: '26.3:fabric:window-controls'
+        default: ''
 permissions:
   contents: read
 concurrency:
-  group: siu-${{ github.ref }}-${{ inputs.suite || 'validate' }}-${{ (inputs.suite == 'gameplay' || inputs.suite == 'packaged') && inputs.profile || '' }}
+  group: siu-${{ github.ref }}-${{ inputs.suite || 'validate' }}-${{ inputs.profile || '' }}
   cancel-in-progress: true
 jobs:
   checks:
@@ -30,4 +30,4 @@ jobs:
       gradle: wrapper
       python: '3.12'
       suite: ${{ inputs.suite || 'validate' }}
-      display: ${{ inputs.suite == 'gameplay' || inputs.suite == 'packaged' }}
+      display: ${{ inputs.suite == 'gameplay' || inputs.suite == 'packaged' || inputs.suite == 'startup' }}

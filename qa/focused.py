@@ -144,6 +144,8 @@ def check_feature(row, run_id):
         "window-walls": "recipe-book-and-movement-controls",
         "window-controls": "recipe-book-and-movement-controls",
         "keybinds": "key-bindings-and-inventory-hold",
+        "native-view": "native-view-and-top-tab",
+        "native-player": "native-player-inventory-periodic-sync",
     }[row["name"]]
     if report.get("scope") != scope or report.get("completeCoreFeatureSuite") is not False:
         raise RuntimeError(f"Wrong scope for {row['name']}")
