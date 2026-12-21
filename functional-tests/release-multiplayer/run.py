@@ -131,8 +131,8 @@ class Campaign:
         return native_items(nbtlib.parse_nbt(value))
     def inventory(self,name):return self.nbt('data get entity '+name+' Inventory')
     def block(self,x=8,y=65,z=8):return self.nbt(f'data get block {x} {y} {z} Items')
-    def dropped_gold(self):
-        result=self.command('data get entity @e[type=minecraft:item,nbt={Item:{id:"minecraft:gold_ingot"}},limit=1] Item')
+    def dropped_stack(self, item):
+        result=self.command('data get entity @e[type=minecraft:item,nbt={Item:{id:"'+item+'"}},limit=1] Item')
         if result.startswith('No entity was found'):return []
         prefix,separator,value=result.partition(': ');assert separator,result
         return native_items([nbtlib.parse_nbt(value)])
@@ -241,7 +241,7 @@ class Campaign:
         # disconnected player's cursor by dropping it, rather than inserting
         # it into the offline inventory. Count the authoritative native drop.
         player_file=Path(self.manifest['launches']['server']['cwd'])/'world/players/data'/(str(offline_uuid('SIUPlayerA'))+'.dat')
-        saved=nbtlib.load(player_file).unpack().get('Inventory',[]);drop=self.dropped_gold()
+        saved=nbtlib.load(player_file).unpack().get('Inventory',[]);drop=self.dropped_stack('minecraft:gold_ingot')
         self.expect('disconnect-settles-the-carried-stack-once-through-the-native-drop-rule',
             self.counts(saved)['minecraft:gold_ingot']==0 and self.counts(self.inventory('SIUPlayerB'))['minecraft:gold_ingot']==0
             and self.counts(drop)['minecraft:gold_ingot']==5 and drop[0]['_native_components']==gold_original['_native_components'])
@@ -254,7 +254,7 @@ class Campaign:
         self.command('tp SIUPlayerA 9.5 65 7 180 0');reconnect.send(ticks=50)
         restored=self.inventory('SIUPlayerA')
         self.expect('reconnected-owner-recovers-the-native-dropped-stack-once-with-complete-components',
-            self.counts(restored)['minecraft:gold_ingot']==5 and not self.dropped_gold()
+            self.counts(restored)['minecraft:gold_ingot']==5 and not self.dropped_stack('minecraft:gold_ingot')
             and next(s for s in restored if s['id']=='minecraft:gold_ingot')['_native_components']==gold_original['_native_components'])
         invalidated=self.open(reconnect,10);survivor=self.open(reconnect)
         self.command('setblock 10 65 8 minecraft:air');reconnect.send(ticks=40)
@@ -265,6 +265,7 @@ class Campaign:
         self.expect('final-server-ledger-preserves-all-three-owned-item-families',
             final=={'minecraft:diamond':32,'minecraft:dirt':48,'minecraft:iron_ingot':7,'minecraft:gold_ingot':5},ledger=dict(final))
         self.lifecycle(reconnect, b, final)
+        self.shared_recipe_preview(reconnect, b, final)
 
     def lifecycle(self, owner, peer, expected):
         """Replace the client player while the source is open, then travel and return."""
@@ -318,6 +319,72 @@ class Campaign:
         self.expect('roundtrip-conserves-both-players-and-shared-storage',
                     inventory_snapshot() == original and self.counts(self.block())
                     + self.counts(self.inventory('SIUPlayerA')) + self.counts(self.inventory('SIUPlayerB')) == expected)
+
+    def shared_recipe_preview(self, owner, peer, expected):
+        """Lose access to a borrowed ingredient source while the native 2x2 grid stays open."""
+        planks = 'minecraft:oak_planks'
+        table = 'minecraft:crafting_table'
+        for client in (owner, peer):
+            client.send('close-all')
+        self.command('tp SIUPlayerA 9.5 65 10.5 180 0')
+        self.command('tp SIUPlayerB 8.5 65 10.5 180 0')
+        self.command('setblock 7 65 12 minecraft:barrel')
+        self.command('item replace block 7 65 12 container.0 with minecraft:oak_planks 8')
+        self.command('recipe give SIUPlayerA minecraft:crafting_table')
+        source = self.open(owner, 7, 65, 12)
+        other = self.open(peer, 7, 65, 12)
+
+        def stock(count):
+            # Read the same peer window every time. Reopening it would mask a lost update.
+            peer.send()
+            window = peer.source(other['session'])
+            slot = next(cell['stack'] for cell in window['slots'] if cell['menuSlot'] == 0)
+            return (window['id'] == other['id'] and slot['item'] == planks and slot['count'] == count
+                    and self.counts(self.block(7, 65, 12)) == {planks: count})
+
+        def character():
+            return next(w for w in owner.latest['windows'] if w['kind'] == 'CHARACTER')
+
+        def stage(label):
+            owner.send('preview-crafting-table', ticks=30)
+            preview = character()['preview']
+            self.expect(label, preview['active'] and not preview['interrupted'] and not preview['ghosts']
+                        and len(preview['inputs']) == 4
+                        and all(s['item'] == planks and s['count'] == 1 for s in preview['inputs'])
+                        and preview['output']['item'] == table and preview['output']['count'] == 1
+                        and stock(4) and not self.counts(self.inventory('SIUPlayerA'))[planks])
+
+        def cleared(interrupted):
+            preview = character()['preview']
+            return (not preview['active'] and preview['interrupted'] == interrupted and not preview['ghosts']
+                    and not any(s['count'] for s in preview['inputs']) and not preview['output']['count']
+                    and not owner.latest['cursor']['count'])
+
+        self.expect('shared-recipe-stock-starts-visible-to-both-players', stock(8)
+                    and any(c['menuSlot'] == 0 and c['stack']['item'] == planks and c['stack']['count'] == 8
+                            for c in source['slots']))
+        stage('recipe-preview-borrows-four-real-planks-from-peer-visible-stock')
+        owner.send('end-preview', window=character()['id'], ticks=20)
+        self.expect('cancelled-preview-returns-all-planks-to-the-live-source',
+                    cleared(False) and stock(8) and not self.counts(self.inventory('SIUPlayerA'))[planks])
+        stage('repeated-preview-borrows-only-once')
+        # Only A loses access by distance. B and the barrel stay in place.
+        self.command('tp SIUPlayerA 19.5 65 12.5 180 0')
+        owner.send(ticks=32)
+        self.expect('lost-barrel-access-interrupts-preview-and-settles-borrowed-items-once',
+                    not any(w.get('session') == source['session'] for w in owner.latest['windows'])
+                    and cleared(True) and stock(4) and self.counts(self.inventory('SIUPlayerA'))[planks] == 4)
+        peer.slot(other, 0)
+        peer.player(13)
+        owner.send()
+        a = self.counts(self.inventory('SIUPlayerA'))
+        b = self.counts(self.inventory('SIUPlayerB'))
+        self.expect('remaining-viewer-can-withdraw-after-peer-access-loss',
+                    a[planks] == b[planks] == 4 and not self.block(7, 65, 12)
+                    and a + b + self.counts(self.block()) == expected + collections.Counter({planks: 8})
+                    and not self.dropped_stack(planks) and not self.dropped_stack(table)
+                    and cleared(True) and not peer.latest['cursor']['count'])
+        owner.send('end-preview', window=character()['id'])
 
     def close(self):
         failures=[]

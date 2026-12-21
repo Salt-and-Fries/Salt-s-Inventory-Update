@@ -1,6 +1,6 @@
 """Record real screenshots with their exact runtime observations and artifact inputs."""
 from pathlib import Path
-import hashlib,json,sys,time,msvcrt,uuid
+import hashlib,json,sys,time,uuid
 from PIL import Image
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -55,6 +55,8 @@ def send(run,command_type,**kwargs):
 
 def mutate_ledger(mutation):
     """All capture writers and maintenance operations use the same file lock."""
+    # Only the Windows capture writer needs file locking. Input adapters are portable.
+    import msvcrt
     with LEDGER.with_suffix('.lock').open('a+b') as lock:
         lock.seek(0);lock.write(b'0');lock.flush();lock.seek(0)
         # LK_LOCK gives up after ten OS retries. Large paired observations on

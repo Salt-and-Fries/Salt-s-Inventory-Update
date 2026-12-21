@@ -1,6 +1,7 @@
 """Execute the shipping optional bridge with absent and present context APIs."""
 from pathlib import Path
 import hashlib
+import os
 import shutil
 import subprocess
 import tempfile
@@ -20,8 +21,9 @@ class TerminalPacketContextTest(unittest.TestCase):
                           path.with_name('TomsStorageDesktopWindows.java').read_text())
 
     def test_absent_and_present_api_execute_once_restore_scope_and_preserve_failures(self):
-        javac = Path('C:/Program Files/Java/jdk-25.0.3/bin/javac.exe')
-        java = javac.with_name('java.exe')
+        javac = shutil.which('javac')
+        java = shutil.which('java')
+        self.assertTrue(javac and java, 'A JDK must be on PATH')
         with tempfile.TemporaryDirectory(prefix='siu-terminal-context-') as temporary:
             folder = Path(temporary)
             classes = folder / 'classes'; classes.mkdir()
@@ -72,9 +74,11 @@ public final class Absent { public static void main(String[] args) {
   try{TerminalPacketContext.supply(null,()->{throw error;});throw new AssertionError("missing");}
   catch(RuntimeException actual){if(actual!=error)throw new AssertionError("changed");}
 }}''')
-            subprocess.run([str(javac), '--release', '17', '-d', str(classes), str(SOURCES[0]), str(absent)], check=True)
-            subprocess.run([str(java), '-cp', str(classes), PACKAGE.replace('/', '.')+'.Absent'], check=True)
-            subprocess.run([str(javac), '--release', '17', '-cp', str(classes), '-d', str(native), str(provider), str(api), str(present)], check=True)
-            subprocess.run([str(java), '-cp', str(classes)+';'+str(native), PACKAGE.replace('/', '.')+'.Present'], check=True)
+            subprocess.run([javac, '--release', '17', '-d', classes, SOURCES[0], absent], check=True, timeout=30)
+            subprocess.run([java, '-cp', classes, PACKAGE.replace('/', '.')+'.Absent'], check=True, timeout=15)
+            subprocess.run([javac, '--release', '17', '-cp', classes, '-d', native, provider, api, present],
+                           check=True, timeout=30)
+            classpath = os.pathsep.join((str(classes), str(native)))
+            subprocess.run([java, '-cp', classpath, PACKAGE.replace('/', '.')+'.Present'], check=True, timeout=15)
 
 if __name__ == '__main__': unittest.main()

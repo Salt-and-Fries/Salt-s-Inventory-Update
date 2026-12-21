@@ -21,6 +21,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import java.nio.file.*;
@@ -115,6 +116,16 @@ public final class RemoteClient implements ClientModInitializer {
             var row = new LinkedHashMap<String,Object>();
             row.put("id",value.handle().instanceId().toString());row.put("kind",value.kind().toString());row.put("title",value.title());
             row.put("state",value.handle().state());
+            if (value.kind() == DesktopWorkspaceWindow.Kind.CHARACTER) {
+                UUID id = value.handle().instanceId();
+                var menu = mc.player.inventoryMenu;
+                row.put("preview", Map.of(
+                    "active", DesktopContainerClient.recipeHoverActive(DesktopPackets.PLAYER_MENU_SESSION),
+                    "interrupted", workspace().recipeHoverRejected(id),
+                    "ghosts", workspace().recipeHoverGhosts(id).size(),
+                    "inputs", menu.getInputGridSlots().stream().map(slot -> stack(slot.getItem())).toList(),
+                    "output", stack(menu.getSlot(0).getItem())));
+            }
             for(Object nativeWindow:(List<?>)field(desktop(),"windows"))if(value.handle().instanceId().equals(field(nativeWindow,"apiInstanceId"))){
                 var session=(com.salts_inventory_update.client.DesktopContainerSession)field(nativeWindow,"session");
                 if(session!=null){row.put("session",session.sessionId());row.put("sessionToken",session.sessionToken());}
@@ -143,6 +154,17 @@ public final class RemoteClient implements ClientModInitializer {
             case "state" -> { }
             case "inventory" -> InventoryDesktopScreen.openOrToggleInventory(mc);
             case "close-all" -> InventoryDesktopScreen.permanentlyCloseAllOpenWindows(mc);
+            case "preview-crafting-table" -> {
+                var desktop = workspace();
+                UUID id = desktop.ensureWindow(DesktopWorkspaceWindow.Kind.CHARACTER).instanceId();
+                var recipe = desktop.contextualMenu(id).recipes().stream()
+                    .filter(option -> option.output().is(Items.CRAFTING_TABLE) && option.craftable())
+                    .findFirst().orElseThrow(() -> new IllegalStateException("No available crafting table recipe"));
+                if (!desktop.beginRecipeHover(id) || !desktop.updateRecipeHover(id, recipe.id())) {
+                    throw new IllegalStateException("Recipe preview refused");
+                }
+            }
+            case "end-preview" -> workspace().endRecipeHover(window(command).handle().instanceId());
             case "use-block" -> {
                 mc.gui.setScreen(null);
                 var pos=new BlockPos(number(command,"x",8),number(command,"y",65),number(command,"z",8));

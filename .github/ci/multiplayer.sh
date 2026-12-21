@@ -46,6 +46,11 @@ jq -e --arg mode "$mode" '
     and has_case("disconnect-settles-the-carried-stack-once-through-the-native-drop-rule")
     and has_case("respawn-discards-old-window-and-cursor")
     and has_case("roundtrip-conserves-both-players-and-shared-storage")
+    and has_case("recipe-preview-borrows-four-real-planks-from-peer-visible-stock")
+    and has_case("cancelled-preview-returns-all-planks-to-the-live-source")
+    and has_case("repeated-preview-borrows-only-once")
+    and has_case("lost-barrel-access-interrupts-preview-and-settles-borrowed-items-once")
+    and has_case("remaining-viewer-can-withdraw-after-peer-access-loss")
   else
     has_case("missing-peer-module-preserves-the-native-container-and-input")
     and has_case("native-close-and-reopen-keep-fallback-without-loss")

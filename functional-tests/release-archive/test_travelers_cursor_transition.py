@@ -5,6 +5,7 @@ separate and must still pass with the built jars and fully tagged carried items.
 """
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -66,12 +67,14 @@ public final class TravelersCursorContract {
   public static void main(String[] args){CALLS}
 }
 '''.replace('METHODS', methods).replace('CALLS', '\n'.join('check(TravelersCursorContract::callback%d);' % i for i in range(len(bodies))))
-        javac = Path('C:/Program Files/Java/jdk-25.0.3/bin/javac.exe')
+        javac = shutil.which('javac')
+        java = shutil.which('java')
+        self.assertTrue(javac and java, 'A JDK must be on PATH')
         with tempfile.TemporaryDirectory(prefix='siu-travelers-cursor-') as temporary:
             folder = Path(temporary); source=folder/'TravelersCursorContract.java'
             source.write_text(harness)
-            subprocess.run([str(javac),'--release','17','-d',str(folder),str(source)],check=True)
-            subprocess.run([str(javac.with_name('java.exe')),'-cp',str(folder),'TravelersCursorContract'],check=True)
+            subprocess.run([javac, '--release', '17', '-d', folder, source], check=True, timeout=30)
+            subprocess.run([java, '-cp', folder, 'TravelersCursorContract'], check=True, timeout=15)
 
 
 if __name__ == '__main__': unittest.main()
