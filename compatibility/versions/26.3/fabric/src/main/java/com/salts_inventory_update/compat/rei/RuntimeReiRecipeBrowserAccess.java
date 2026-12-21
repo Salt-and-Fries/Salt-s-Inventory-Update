@@ -89,6 +89,12 @@ final class RuntimeReiRecipeBrowserAccess implements RecipeBrowserAccess {
     }
 
     @Override
+    public boolean isNativeTextInputActive() {
+        var search = me.shedaniel.rei.api.client.REIRuntime.getInstance().getSearchTextField();
+        return search instanceof net.minecraft.client.gui.components.events.GuiEventListener listener && listener.isFocused();
+    }
+
+    @Override
     public boolean isAvailable() {
         if (!DesktopEnvironment.isModLoaded(REI_MOD_ID)) {
             return false;

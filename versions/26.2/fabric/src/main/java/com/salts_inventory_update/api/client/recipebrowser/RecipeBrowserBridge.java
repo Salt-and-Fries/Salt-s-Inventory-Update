@@ -16,6 +16,20 @@ public final class RecipeBrowserBridge {
         return access;
     }
 
+    /** Check every overlay, including providers that are not selected for the desktop. */
+    public static synchronized boolean isNativeTextInputActive() {
+        for (RecipeBrowserAccess candidate : ACCESSES.values()) {
+            try {
+                if (candidate.isAvailable() && candidate.isNativeTextInputActive()) return true;
+            } catch (RuntimeException | LinkageError failure) {
+                com.salts_inventory_update.api.integration.DesktopDiagnostics.report(
+                    com.salts_inventory_update.api.integration.DesktopDiagnostics.Level.WARNING,
+                    "recipe-browser", "native-text-focus", "Could not query native overlay focus", failure);
+            }
+        }
+        return false;
+    }
+
     public static synchronized void install(RecipeBrowserSource source, RecipeBrowserAccess nextAccess) {
         RecipeBrowserAccess previous = ACCESSES.get(source);
         com.salts_inventory_update.integration.DesktopRegistrationScope.onRollback(() -> {

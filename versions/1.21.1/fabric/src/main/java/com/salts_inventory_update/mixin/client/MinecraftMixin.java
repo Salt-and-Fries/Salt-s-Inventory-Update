@@ -25,6 +25,9 @@ public abstract class MinecraftMixin {
     @Inject(method = "setScreen", at = @At("HEAD"), cancellable = true)
     private void salts_inventory_update$guardSingletonDesktopScreen(@Nullable Screen screen, CallbackInfo ci) {
         var nativeViewClient = (Minecraft)(Object)this;
+        if (com.salts_inventory_update.api.client.desktop.DesktopScreenInterceptors.dispatch(nativeViewClient, screen)) {
+            ci.cancel(); return;
+        }
         if (com.salts_inventory_update.client.NativeContainerView.changingScreen(nativeViewClient, screen)) {
             ci.cancel(); return;
         }

@@ -6,6 +6,13 @@ import org.spongepowered.asm.mixin.extensibility.*;
 import org.spongepowered.asm.service.MixinService;
 public final class NativeWindowsMixinPlugin implements IMixinConfigPlugin {
     @Override public boolean shouldApplyMixin(String target,String mixin){
+        if(mixin.endsWith(".LibzPageScissorMixin") || mixin.endsWith(".LibzPageBackgroundMixin")){
+            for(String owner:List.of("net.libz.LibzClient","net.nutritionz.screen.NutritionScreen")) {
+                try{MixinService.getService().getBytecodeProvider().getClassNode(owner);return true;}
+                catch(ClassNotFoundException|IOException absent){ }
+            }
+            return false;
+        }
         if(mixin.endsWith(".GeckoLibStackSyncMixin")){
             try{return MixinService.getService().getBytecodeProvider()
                 .getClassNode("software.bernie.geckolib.mixins.fabric.AbstractContainerMenuMixin")

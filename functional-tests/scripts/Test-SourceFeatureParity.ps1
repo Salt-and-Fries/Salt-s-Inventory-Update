@@ -445,8 +445,18 @@ Assert-Matches -Path $hotbarClient -Pattern '(?s)private int minResizableWidth\(
 Assert-Contains -Path $hotbarClient -Text 'int reservedHeight = inventoryHotbarReservedHeight(window);' -Label "$version inventory grid layout reserves hotbar row"
 
 Assert-JavaMethodMatches -Path $hotbarClient -SignaturePattern 'private static boolean workspaceInventoryHud\(\)' -Pattern 'return\s+singleton\s*!=\s*null\s*&&\s*singleton\.workspaceHud\s*&&\s*singleton\.externallyPresented\(\)\s*\|\|\s*SaltsInventoryConfig\.get\(\)\.returnHotbarToInventory\s*;' -Label "$version workspace inventory HUD retains the return-hotbar config fallback"
+Assert-Contains -Path (Join-Path $hotbarFabricRoot 'client\InventoryKeyHoldController.java') -Text 'RecipeBrowserBridge.isNativeTextInputActive()' -Label "$version native recipe search keeps keyboard focus"
+Assert-JavaMethodMatches -Path $hotbarClient -SignaturePattern 'public boolean mouseReleased\(MouseButtonEvent event\)' -Pattern 'MOUSE_BUTTON_RIGHT\) this\.stopWorldUse\(\);\s*this\.enforceApiModal\(\);' -Label "$version world use ends before UI release handling"
+Assert-JavaMethodMatches -Path $hotbarClient -SignaturePattern 'private void stopWorldUse\(\)' -Pattern '(?s)wasUsingWorld && .*?this\.minecraft\.player == this\.owner.*?releaseUsingItem\(this\.owner\)' -Label "$version item release respects the current player and use owner"
+Assert-Contains -Path $hotbarClient -Text 'geometry.kind() == DesktopHudSlot.Kind.PLAYER_INVENTORY' -Label "$version detached HUD resolves physical equipment"
 if ($version -in @('1.20.1', '1.21.1')) {
-    Assert-JavaMethodMatches -Path $hotbarClient -SignaturePattern 'private boolean characterShowsOffhand\([^)]*\)' -Pattern 'return\s+workspaceInventoryHud\(\)\s*\|\|\s*window\.builtinAttachments\.stream\(\)\.anyMatch\(a -> a\.requestsBuiltinSlot\(45\)\);' -Label "$version character offhand allows the public attachment request alongside the config"
+    Assert-Contains -Path $hotbarClient -Text 'RecipeBookMenuScope.initialize(this.minecraft, recipeBook, syntheticWidth, syntheticHeight, recipeMenu);' -Label "$version detached recipe book restores the prior menu"
+}
+if ($version -in @('1.20.1', '1.21.1', '26.3')) {
+    Assert-Contains -Path $hotbarClient -Text 'return this.window.kind == WindowKind.CHARACTER ? DesktopPackets.PLAYER_MENU_SESSION : this.window.sessionId();' -Label "$version Character attachments use the player menu session"
+    $characterAttachments = 'this\.builtinAttachments\(window\)'
+    Assert-JavaMethodMatches -Path $hotbarClient -SignaturePattern 'private boolean characterShowsOffhand\([^)]*\)' -Pattern "return\s+workspaceInventoryHud\(\)\s*\|\|\s*$characterAttachments\.stream\(\)\.anyMatch\(a -> a\.requestsBuiltinSlot\(45\)\);" -Label "$version character offhand allows the active public attachment request alongside the config"
+    Assert-JavaMethodMatches -Path $hotbarClient -SignaturePattern 'private List<DesktopBuiltinAttachment> builtinAttachments\([^)]*\)' -Pattern 'return\s+window\.builtinAttachments\.stream\(\)\.filter\(DesktopBuiltinAttachment::isolatesContent\)\s*\.findFirst\(\)\.map\(List::of\)\.orElse\(window\.builtinAttachments\);' -Label "$version exclusive character page isolates its builtin attachments"
     $characterOffhandGate = 'this\.characterShowsOffhand\(window\)'
 } else {
     $characterOffhandGate = 'workspaceInventoryHud\(\)'
@@ -1045,6 +1055,8 @@ foreach ($version in $versions) {
 # Sort-to-open-containers must remain available on every supported version/loader.
 $sortAtlasReference = Join-Path $RepoRoot 'artwork\shared-resources\core\assets\salts_inventory_update\textures\gui\window_controls.png'
 Assert-File -Path $sortAtlasReference -Label 'Shared sort control atlas' | Out-Null
+$nativeControlAtlasReference = Join-Path $RepoRoot 'artwork\shared-resources\core\assets\salts_inventory_update\textures\gui\window_controls_native_view.png'
+Assert-File -Path $nativeControlAtlasReference -Label 'Shared control atlas including Maximize' | Out-Null
 foreach ($version in $versions) {
     $sortRoot = Join-Path $RepoRoot "versions\$version\fabric\src\main\java\com\salts_inventory_update"
     $sortScreen = Join-Path $sortRoot 'client\InventoryDesktopScreen.java'
@@ -1054,7 +1066,9 @@ foreach ($version in $versions) {
     $sortSlots = Join-Path $sortRoot 'internal\desktop\DesktopSortSlots.java'
     Assert-Contains -Path $sortScreen -Text 'SORT_CONTROL_TEXTURE_COLUMN = 10;' -Label "$version normal sort atlas column"
     Assert-Contains -Path $sortScreen -Text 'FORCE_SORT_CONTROL_TEXTURE_COLUMN = 11;' -Label "$version Shift sort atlas column"
-    Assert-Contains -Path $sortScreen -Text 'CONTROL_TEXTURE_WIDTH = CONTROL_SIZE * 12;' -Label "$version expanded control atlas width"
+    Assert-Contains -Path $sortScreen -Text 'CONTROL_TEXTURE_WIDTH = CONTROL_SIZE * 13;' -Label "$version control atlas includes the Maximize column"
+    Assert-Contains -Path $sortScreen -Text '"textures/gui/window_controls_native_view.png"' -Label "$version controls use the shared Maximize atlas"
+    Assert-JavaMethodMatches -Path $sortScreen -SignaturePattern 'private int controlTextureColumn\([^)]*\)' -Pattern 'case CLOSE -> this\.maximizeModifierHeld\(\) && this\.canMaximize\(window\) \? 12 : 2;' -Label "$version quick-move modifier selects Maximize instead of Close"
     Assert-Contains -Path $sortScreen -Text 'this.isShiftHeld() ? FORCE_SORT_CONTROL_TEXTURE_COLUMN : SORT_CONTROL_TEXTURE_COLUMN' -Label "$version live Shift sort icon"
     Assert-Contains -Path $sortScreen -Text 'window.persistentHidden' -Label "$version sort excludes unavailable windows"
     Assert-Contains -Path $sortClient -Text 'canSortWindows()' -Label "$version sort capability gate"

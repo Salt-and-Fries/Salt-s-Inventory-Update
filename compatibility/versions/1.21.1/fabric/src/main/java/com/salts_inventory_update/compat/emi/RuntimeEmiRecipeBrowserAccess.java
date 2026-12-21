@@ -98,6 +98,16 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
     }
 
     @Override
+    public boolean isNativeTextInputActive() {
+        try {
+            Object search = Class.forName("dev.emi.emi.screen.EmiScreenManager").getField("search").get(null);
+            return search instanceof net.minecraft.client.gui.components.EditBox edit && edit.isFocused();
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Could not query EMI's native search field", failure);
+        }
+    }
+
+    @Override
     public String filterText() {
         return this.filterText;
     }

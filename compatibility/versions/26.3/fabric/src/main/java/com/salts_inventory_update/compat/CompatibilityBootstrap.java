@@ -34,6 +34,9 @@ public final class CompatibilityBootstrap {
         initialize("alloyed", "com.salts_inventory_update.compat.alloyed.AlloyedNativeUi", "initialize");
         initialize("animal_feeding_trough", "com.salts_inventory_update.compat.feedingtrough.FeedingTroughClientIntegration", "initialize");
         initialize("netherchested", "com.salts_inventory_update.compat.netherchested.NetherChestedNativeUi", "initialize");
+        initialize("backslot", "com.salts_inventory_update.compat.backslot.BackSlotIntegration", "initializeClient");
+        initialize("libz", "com.salts_inventory_update.compat.libz.LibzCharacterTabs", "initializeClient");
+        initialize("nutritionz", "com.salts_inventory_update.compat.libz.LibzCharacterTabs", "initializeClient");
         initialize("raised", "com.salts_inventory_update.compat.raised.RaisedHudIntegration", "initialize");
         initialize("ae2", "com.salts_inventory_update.compat.ae2.AE2Bootstrap", "initializeClient");
         initialize("toms_storage", "com.salts_inventory_update.compat.toms_storage.client.TomsStorageClientCompat", "initialize");

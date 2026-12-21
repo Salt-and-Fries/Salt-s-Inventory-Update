@@ -25,6 +25,10 @@
     "UniversalGravesMenuMixin"
   ],
   "client": [
+    "LibzHostedTabsMixin",
+    "LibzPageBackgroundMixin",
+    "LibzPageDimMixin",
+    "LibzPortraitMixin",
     "EasyAnvilsRenameMixin",
     "DoApiTextInputMixin",
     "GalleryTextInputMixin",

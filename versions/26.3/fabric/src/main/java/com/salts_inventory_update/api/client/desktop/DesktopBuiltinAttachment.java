@@ -12,9 +12,24 @@ import net.minecraft.client.input.MouseButtonEvent;
  * menu window for another inventory; this contribution does not create a second slot transport.
  */
 public interface DesktopBuiltinAttachment {
+    /** Exclusive internal page: suspend other Character contributions and close attached windows. */
+    default boolean isolatesContent() { return false; }
+    /** Optional complete built-in frame size, including its title strip. */
+    default java.util.Optional<DesktopWindowSize> windowSize() { return java.util.Optional.empty(); }
+    default boolean mouseReleased(DesktopInputContext<AbstractContainerMenu, Void> c, MouseButtonEvent event) { return false; }
+    default boolean mouseDragged(DesktopInputContext<AbstractContainerMenu, Void> c, MouseButtonEvent event, double dx, double dy) { return false; }
+    default boolean mouseScrolled(DesktopInputContext<AbstractContainerMenu, Void> c, double x, double y, double dx, double dy) { return false; }
+    default boolean keyPressed(DesktopInputContext<AbstractContainerMenu, Void> c, net.minecraft.client.input.KeyEvent event) { return false; }
+    default boolean keyReleased(DesktopInputContext<AbstractContainerMenu, Void> c, net.minecraft.client.input.KeyEvent event) { return false; }
+    default boolean charTyped(DesktopInputContext<AbstractContainerMenu, Void> c, net.minecraft.client.input.CharacterEvent event) { return false; }
+    default boolean wantsTextInput(DesktopWindowContext<AbstractContainerMenu, Void> c) { return false; }
+    default void cancelPointer(DesktopWindowContext<AbstractContainerMenu, Void> c) { }
+    default void keyboardFocusChanged(DesktopWindowContext<AbstractContainerMenu, Void> c, boolean focused) { }
     /** Opt-in content replacement. Core retains its frame, guide and effects. */
     default boolean replacesContent(DesktopWindowContext<AbstractContainerMenu, Void> context) { return false; }
     default void renderContent(DesktopRenderContext<AbstractContainerMenu, Void> context) { }
+    /** Request a normally hidden player-menu slot while this attachment is active. */
+    default boolean requestsBuiltinSlot(int menuSlotId) { return false; }
     /** Absolute GUI bounds; empty retains normal built-in geometry. */
     default java.util.Optional<DesktopWindowBounds> builtinSlotBounds(DesktopWindowContext<AbstractContainerMenu, Void> context, int menuSlotId) { return java.util.Optional.empty(); }
     default java.util.Optional<DesktopWindowBounds> recipeBookButtonBounds(DesktopWindowContext<AbstractContainerMenu, Void> context) { return java.util.Optional.empty(); }

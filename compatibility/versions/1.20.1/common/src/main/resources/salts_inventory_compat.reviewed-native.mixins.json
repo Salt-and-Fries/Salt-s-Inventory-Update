@@ -37,6 +37,10 @@
     "GallerySourceMixin"
   ],
   "client": [
+    "LibzHostedTabsMixin",
+    "LibzSkillViewportMixin",
+    "LibzPageScissorMixin",
+    "LibzPageBackgroundMixin",
     "AdAstraScreenGeometryAccessor",
     "AdAstraMachineScreenMixin",
     "MineCellsTextInputMixin",

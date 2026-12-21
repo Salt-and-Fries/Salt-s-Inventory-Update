@@ -8,12 +8,13 @@ import java.util.Objects;
  * This adapts Salt's overlays and interactions, not Minecraft's underlying HUD renderer.
  */
 public record DesktopHudSlot(Kind kind, int index, DesktopTransform transform, boolean visible, boolean interactive) {
-    public enum Kind { HOTBAR, OFFHAND }
+    public enum Kind { HOTBAR, OFFHAND, PLAYER_INVENTORY }
 
     public DesktopHudSlot {
         Objects.requireNonNull(kind, "kind");
         Objects.requireNonNull(transform, "transform");
-        if (index < 0 || index >= (kind == Kind.HOTBAR ? 9 : 1)) {
+        int limit = switch (kind) { case HOTBAR -> 9; case OFFHAND -> 1; case PLAYER_INVENTORY -> 256; };
+        if (index < 0 || index >= limit) {
             throw new IllegalArgumentException("Invalid HUD slot index");
         }
         // Native pose stacks use floats. Reject values that cannot be represented safely there.

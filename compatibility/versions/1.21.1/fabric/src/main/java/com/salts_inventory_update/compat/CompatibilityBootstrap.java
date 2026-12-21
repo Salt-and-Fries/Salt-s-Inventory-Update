@@ -93,6 +93,11 @@ public final class CompatibilityBootstrap {
         initialize("netherchested", "com.salts_inventory_update.compat.netherchested.NetherChestedNativeUi", "initialize");
         if (DesktopEnvironment.isModLoaded("fabricloader")) initialize("inmis", "com.salts_inventory_update.compat.inmis.InmisNativeUi", "initialize");
         if (DesktopEnvironment.isModLoaded("fabricloader")) initialize("trinkets", "com.salts_inventory_update.compat.trinkets.TrinketsIntegration", "initializeClient");
+        if (DesktopEnvironment.isModLoaded("fabricloader")) {
+            initialize("backslot", "com.salts_inventory_update.compat.backslot.BackSlotIntegration", "initializeClient");
+            initialize("libz", "com.salts_inventory_update.compat.libz.LibzCharacterTabs", "initializeClient");
+            initialize("nutritionz", "com.salts_inventory_update.compat.libz.LibzCharacterTabs", "initializeClient");
+        }
         initialize("raised", "com.salts_inventory_update.compat.raised.RaisedHudIntegration", "initialize");
         if (DesktopEnvironment.isModLoaded("fabricloader")) initialize("sophisticatedcore", "com.salts_inventory_update.compat.sophisticated.SophisticatedFabricBootstrap", "initializeClient");
         if (DesktopEnvironment.isModLoaded("neoforge"))

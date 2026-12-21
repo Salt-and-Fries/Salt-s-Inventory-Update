@@ -30,12 +30,13 @@ public final class NativeContainerView {
     private static boolean switching;
     private final InventoryDesktopScreen desktop;
     private final AbstractContainerScreen<?> screen;
+    private Screen presentation;
     private final AbstractContainerMenu previousMenu;
     private final DesktopInputContext<?, ?> context;
 
     private NativeContainerView(InventoryDesktopScreen desktop, AbstractContainerScreen<?> screen,
             AbstractContainerMenu previousMenu, DesktopInputContext<?, ?> context) {
-        this.desktop = desktop; this.screen = screen; this.previousMenu = previousMenu; this.context = context;
+        this.desktop = desktop; this.screen = screen; this.presentation = screen; this.previousMenu = previousMenu; this.context = context;
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
@@ -76,8 +77,8 @@ public final class NativeContainerView {
         finally { switching = false; }
     }
 
-    public static boolean isActive(Minecraft mc) { return active != null && mc.gui.screen() == active.screen; }
-    public static boolean owns(Object screen) { return active != null && active.screen == screen || retiring != null && retiring == screen; }
+    public static boolean isActive(Minecraft mc) { return active != null && mc.gui.screen() == active.presentation; }
+    public static boolean owns(Object screen) { return active != null && (active.screen == screen || active.presentation == screen) || retiring != null && retiring == screen; }
 
     /** Player and mount menus may have no registered type. Their ordinary packets
      * must not enter a type-keyed native-template handler lookup. */
@@ -99,7 +100,7 @@ public final class NativeContainerView {
         NativeContainerView view = active;
         if (view == null) return;
         active = null;
-        retiring = view.screen;
+        retiring = view.presentation;
         retiringView = view;
         switching = true;
         if (mc.player != null) mc.player.containerMenu = view.previousMenu;
@@ -113,9 +114,19 @@ public final class NativeContainerView {
     public static boolean changingScreen(Minecraft mc, @Nullable Screen incoming) {
         if (active == null || switching) return false;
         if (incoming == null && isActive(mc)) { restore(mc); return true; }
+        if (incoming != null && isActive(mc)
+                && (!(incoming instanceof AbstractContainerScreen<?> container) || container.getMenu() == active.screen.getMenu())
+                && (incoming == active.screen || com.salts_inventory_update.api.client.desktop.DesktopScreenInterceptors.continuesNativeView(active.screen, incoming))) {
+            // Keep the original menu/context as the authenticated input owner, but
+            // follow the actual page for E, Escape, the return tab and cleanup.
+            retiring = active.presentation;
+            retiringView = active;
+            active.presentation = incoming;
+            return false;
+        }
         if (incoming == active.desktop) {
             if (mc.player != null) mc.player.containerMenu = active.previousMenu;
-            retiring = active.screen;
+            retiring = active.presentation;
             retiringView = active;
             active = null;
         }
@@ -133,11 +144,11 @@ public final class NativeContainerView {
 
     public static void reset(Minecraft mc) {
         var view = active;
-        boolean visible = view != null && mc.gui.screen() == view.screen;
+        boolean visible = view != null && mc.gui.screen() == view.presentation;
         if (view != null && mc.player != null && mc.player.containerMenu == view.screen.getMenu())
             mc.player.containerMenu = mc.player.inventoryMenu;
         active = null;
-        retiring = view == null ? null : view.screen;
+        retiring = view == null ? null : view.presentation;
         retiringView = view;
         switching = true;
         try { if (visible) mc.gui.setScreen(null); }

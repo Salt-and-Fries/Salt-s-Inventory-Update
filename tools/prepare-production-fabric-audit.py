@@ -87,6 +87,16 @@ def java_argument(value):
 
 
 EXTRA_JAVA = r'''
+    static String auditBrowser="";
+    static boolean visualAudit;
+    static Object nativeSearch(){
+        try{return switch(auditBrowser){
+            case "emi"->Class.forName("dev.emi.emi.screen.EmiScreenManager").getField("search").get(null);
+            case "rei"->coreCall(coreCall(Class.forName("me.shedaniel.rei.api.client.REIRuntime"),"getInstance"),"getSearchTextField");
+            case "jei"->field(coreCall(field(coreCall(coreClass("api.client.recipebrowser.RecipeBrowserBridge"),"access"),"runtime"),"getIngredientListOverlay"),"searchField");
+            default->throw new IllegalArgumentException("Choose a native recipe browser");
+        };}catch(ReflectiveOperationException failure){throw new IllegalStateException(failure);}
+    }
     static boolean coreMode(){return Boolean.parseBoolean(System.getenv("SIU_AUDIT_CORE"));}
     static void configureCore(){
         if(!coreMode())return;
@@ -96,6 +106,13 @@ EXTRA_JAVA = r'''
                 ((java.util.Collection<?>)config.getClass().getField("forcedContainerWindows").get(config)).clear();
             }catch(Exception error){throw new IllegalStateException(error);}
         });}catch(Exception error){throw new IllegalStateException(error);}
+    }
+    static Class<?> coreClass(String name){
+        try{return Class.forName("com.salts_inventory_update."+(name.contains(".")?name:"client."+name));}
+        catch(ClassNotFoundException failure){throw new IllegalStateException(failure);}
+    }
+    static Class<?> coreClassExternal(String name){
+        try{return Class.forName(name);}catch(ClassNotFoundException failure){throw new IllegalStateException(failure);}
     }
     static Object coreCall(Object owner,String name,Object...args){
         Class<?> type=owner instanceof Class<?> cls?cls:owner.getClass();
@@ -124,14 +141,65 @@ EXTRA_JAVA = r'''
         var out=new LinkedHashMap<String,Object>();out.put("screen",mc.screen==null?"none":mc.screen.getClass().getName());
         out.put("guiWidth",mc.getWindow().getGuiScaledWidth());out.put("guiHeight",mc.getWindow().getGuiScaledHeight());
         out.put("worldLoaded",mc.player!=null&&mc.level!=null);
-        if(mc.player!=null){out.put("selected",mc.player.getInventory().selected);out.put("held",mc.player.getMainHandItem().save(new net.minecraft.nbt.CompoundTag()).toString());}
+        if(mc.player!=null){out.put("selected",mc.player.getInventory().selected);out.put("held",mc.player.getMainHandItem().save(new net.minecraft.nbt.CompoundTag()).toString());out.put("usingItem",mc.player.isUsingItem());out.put("particles",mc.particleEngine.countParticles());}
+        if(mc.player!=null)try{var levels=new ArrayList<Object>();for(int i=0;i<5;i++)levels.add(coreCall(mc.player.getFoodData(),"getNutritionLevel",i));out.put("nutritionLevels",levels);}catch(Exception absent){}
+        out.put("maximized",coreCall(coreClass("NativeContainerView"),"isActive",mc));
+        try{var activeField=coreClass("NativeContainerView").getDeclaredField("active");activeField.setAccessible(true);Object nativeView=activeField.get(null);out.put("nativeViewSaved",nativeView!=null);
+            if(nativeView!=null)out.put("nativeViewRoot",field(nativeView,"screen").getClass().getName());
+        }catch(Exception absent){}
+        if(mc.player!=null)out.put("activeMenu",Map.of("id",mc.player.containerMenu.containerId,"inventory",mc.player.containerMenu==mc.player.inventoryMenu,"carried",mc.player.containerMenu.getCarried().save(new net.minecraft.nbt.CompoundTag()).toString()));
+        if(mc.player!=null){var craft=new ArrayList<Object>();for(int i=0;i<5;i++)craft.add(mc.player.inventoryMenu.getSlot(i).getItem().save(new net.minecraft.nbt.CompoundTag()).toString());out.put("playerCrafting",craft);}
+        if(visualAudit && mc.player!=null){
+            var inventory=new ArrayList<Object>();for(int i=0;i<mc.player.getInventory().getContainerSize();i++)inventory.add(Map.of("index",i,"item",mc.player.getInventory().getItem(i).save(new net.minecraft.nbt.CompoundTag()).toString()));out.put("physicalInventory",inventory);
+            try{Class<?> smooth=Class.forName("dev.shwg.smoothswapping.SmoothSwapping");var swaps=(Map<?,?>)smooth.getField("swaps").get(null);var groups=new LinkedHashMap<String,Object>();for(var e:swaps.entrySet())groups.put(e.getKey().toString(),((List<?>)e.getValue()).stream().map(v->v.getClass().getSimpleName()).toList());
+                var cached=new ArrayList<Object>();for(Object item:(List<?>)smooth.getField("currentStacks").get(null)){ItemStack stack=(ItemStack)item;cached.add(Map.of("hash",stack.hashCode(),"item",stack.save(new net.minecraft.nbt.CompoundTag()).toString()));}out.put("smoothSwapping",Map.of("swaps",groups,"currentStacks",cached));
+            }catch(Exception absent){}
+        }
+        if(mc.screen!=null && !mc.screen.getClass().getName().equals("com.salts_inventory_update.client.InventoryDesktopScreen")){
+            try{int x,y,w,h;Object screen=mc.screen;
+                if(screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>){x=((Number)field(screen,"leftPos")).intValue();y=((Number)field(screen,"topPos")).intValue();w=((Number)field(screen,"imageWidth")).intValue();h=((Number)field(screen,"imageHeight")).intValue();}
+                else {try{x=((Number)field(screen,"x")).intValue();y=((Number)field(screen,"y")).intValue();}catch(Exception absent){x=((Number)field(screen,"left")).intValue();y=((Number)field(screen,"top")).intValue();}try{w=((Number)field(screen,"backgroundWidth")).intValue();h=((Number)field(screen,"backgroundHeight")).intValue();}catch(Exception absent){w=176;h=142;}}
+                out.put("nativeBounds",Map.of("x",x,"y",y,"width",w,"height",h));
+                if(visualAudit && mc.screen instanceof AbstractContainerScreen<?> container){var cells=new ArrayList<Object>();AbstractContainerMenu menu=container.getMenu();for(var slot:menu.slots)if(slot.isActive())cells.add(Map.of("slot",menu.slots.indexOf(slot),"x",x+slot.x,"y",y+slot.y,"physical",slot.getContainerSlot(),"player",slot.container instanceof Inventory,"item",slot.getItem().save(new net.minecraft.nbt.CompoundTag()).toString(),"top",true,"ghost",slot.getNoItemIcon()!=null));out.put("nativeCells",cells);out.put("nativeMenuId",menu.containerId);}
+            }catch(Exception absent){}
+            var widgets=new ArrayList<Object>();for(var child:mc.screen.children())if(child instanceof net.minecraft.client.gui.components.AbstractWidget w){var row=new LinkedHashMap<String,Object>();row.put("x",w.getX());row.put("y",w.getY());row.put("width",w.getWidth());row.put("height",w.getHeight());row.put("label",w.getMessage().getString());if(w instanceof net.minecraft.client.gui.components.EditBox edit)row.put("text",edit.getValue());widgets.add(row);}out.put("nativeWidgets",widgets);
+        }
+        // Released Core builds predating this additive API remain usable for comparison runs.
+        Class<?> browserBridge=coreClass("api.client.recipebrowser.RecipeBrowserBridge");
+        boolean focusApi=Arrays.stream(browserBridge.getMethods()).anyMatch(m->m.getName().equals("isNativeTextInputActive"));
+        out.put("nativeTextFocus",focusApi&&Boolean.TRUE.equals(coreCall(browserBridge,"isNativeTextInputActive")));
+        if(!auditBrowser.isBlank()){
+            Object search=nativeSearch();
+            out.put("nativeSearchText",search instanceof net.minecraft.client.gui.components.EditBox edit?edit.getValue():coreCall(search,"getText"));
+        }
         out.put("siu_loaded",true);var windows=new ArrayList<Map<String,Object>>();
         try{Object desktop=coreCall(Class.forName("com.salts_inventory_update.client.InventoryDesktopScreen"),"current",mc);
             var workspace=new ArrayList<Object>();
             if(desktop!=null)for(Object window:(List<?>)field(desktop,"windows")){
                 var info=new LinkedHashMap<String,Object>();info.put("kind",field(window,"kind").toString());info.put("name",coreCall(window,"debugName"));
+                info.put("instance",String.valueOf(field(window,"apiInstanceId")));
                 int wx=((Number)field(window,"x")).intValue(),wy=((Number)field(window,"y")).intValue(),ww=((Number)field(window,"width")).intValue();
                 info.put("bounds",Map.of("x",wx,"y",wy,"width",ww,"height",field(window,"height")));
+                if(visualAudit){
+                    Object optional=coreCall(coreClass("api.client.desktop.DesktopClientApi"),"currentWorkspace");Object slotWorkspace=((Optional<?>)optional).orElse(null);
+                    AbstractContainerMenu menu=(AbstractContainerMenu)coreCall(window,"containerMenu");if(menu==null)menu=mc.player.inventoryMenu;
+                    info.put("menu",menu.getClass().getName());info.put("menuId",menu.containerId);
+                    var cells=new ArrayList<Object>();if(slotWorkspace!=null)for(Object hit:(List<?>)coreCall(slotWorkspace,"visibleSlots",field(window,"apiInstanceId"))){
+                        int id=((Number)coreCall(hit,"menuSlotId")).intValue();if(id<0||id>=menu.slots.size())continue;
+                        int x=((Number)coreCall(hit,"x")).intValue(),y=((Number)coreCall(hit,"y")).intValue();var slot=menu.getSlot(id);
+                        cells.add(Map.of("slot",id,"x",x,"y",y,"player",slot.container instanceof Inventory,"physical",slot.getContainerSlot(),"container",slot.container.getClass().getName(),"item",slot.getItem().save(new net.minecraft.nbt.CompoundTag()).toString(),"top",coreCall(desktop,"windowAt",(double)x+8,(double)y+8)==window,"ghost",slot.getNoItemIcon()!=null));
+                    }info.put("visibleCells",cells);
+                    if(field(window,"kind").toString().equals("JEI"))try{info.put("search",Map.of("x",coreCall(desktop,"jeiSearchX",window),"y",coreCall(desktop,"jeiSearchY",window),"width",coreCall(desktop,"jeiSearchWidth",window),"height",14));info.put("browserMode",field(window,"jeiMode").toString());}catch(Exception absent){}
+                }
+                try{info.put("recipeBookVisible",coreCall(desktop,"visibleRecipeBook",window)!=null);}catch(Exception absent){}
+                if(field(window,"kind").toString().equals("CHARACTER"))try{
+                    Object rect=coreCall(desktop,"recipeBookButtonRect",window);
+                    info.put("recipeBookInitialized",field(window,"recipeBook")!=null);
+                    info.put("apiDefinition",String.valueOf(field(window,"apiDefinition")));
+                    if(rect!=null){int rx=((Number)coreCall(rect,"x")).intValue()+10,ry=((Number)coreCall(rect,"y")).intValue()+9;
+                        info.put("recipeBookTarget",Map.of("x",rx,"y",ry,"owned",coreCall(desktop,"builtinOwnsPoint",window,(double)rx,(double)ry),"hit",coreCall(desktop,"recipeBookButtonContains",window,(double)rx,(double)ry)));
+                    }
+                }catch(Exception absent){}
                 for(String key:List.of("locked","pinMode","focused","persistentHidden"))try{info.put(key,String.valueOf(field(window,key)));}catch(Exception ignored){}
                 int controlY=wy+9;
                 try{Object chrome=field(window,"apiChrome");controlY=wy+((Number)coreCall(chrome,"controlTopInset")).intValue()+((Number)coreCall(chrome,"controlHeight")).intValue()/2;}catch(Exception ignored){}
@@ -139,6 +207,25 @@ EXTRA_JAVA = r'''
                     Object control=coreCall(desktop,"titleBarControlAt",window,(double)px,(double)controlY);
                     if(control!=null)controls.putIfAbsent(control.toString(),Map.of("x",px+1,"y",controlY));
                 }info.put("controls",controls);
+                if(field(window,"kind").toString().equals("CHARACTER")){
+                    int cx=((Number)coreCall(desktop,"characterContentX",window)).intValue(),cy=((Number)coreCall(desktop,"characterContentY",window)).intValue();
+                    info.put("contentOrigin",Map.of("x",cx,"y",cy));
+                    var pages=new ArrayList<Object>();
+                    for(Object attachment:(List<?>)field(window,"builtinAttachments")){
+                        var row=new LinkedHashMap<String,Object>();row.put("type",attachment.getClass().getName());
+                        try{Object page=field(attachment,"page");row.put("page",page==null?"inventory":page.getClass().getName());
+                            if(page instanceof net.minecraft.client.gui.screens.Screen nativePage){
+                                double pageScale=((Number)coreCall(attachment,"scale")).doubleValue();row.put("scale",pageScale);
+                                var widgets=new ArrayList<Object>();for(var child:nativePage.children())if(child instanceof net.minecraft.client.gui.components.AbstractWidget w){
+                                    var data=new LinkedHashMap<String,Object>();data.put("type",w.getClass().getName());data.put("label",w.getMessage().getString());data.put("x",cx+4+w.getX()*pageScale);data.put("y",cy+4+w.getY()*pageScale);data.put("width",w.getWidth()*pageScale);data.put("height",w.getHeight()*pageScale);data.put("active",w.active);data.put("visible",w.visible);if(w instanceof net.minecraft.client.gui.components.EditBox edit)data.put("text",edit.getValue());widgets.add(data);
+                                }row.put("widgets",widgets);
+                            }
+                        }catch(Exception absent){}pages.add(row);
+                    }info.put("builtinPages",pages);
+                    var cells=new ArrayList<Object>();AbstractContainerMenu menu=(AbstractContainerMenu)coreCall(desktop,"playerMenu");
+                    for(var cell:menu.slots)if(cell.getContainerSlot()==41||cell.getContainerSlot()==42)cells.add(Map.of("physical",cell.getContainerSlot(),"menuSlot",menu.slots.indexOf(cell),"type",cell.getClass().getName(),"item",cell.getItem().save(new net.minecraft.nbt.CompoundTag()).toString()));
+                    info.put("equipmentCells",cells);
+                }
                 if(field(window,"kind").toString().equals("INVENTORY")){
                     var cells=new ArrayList<Object>();var inventorySlots=(List<net.minecraft.world.inventory.Slot>)coreCall(desktop,"mainInventorySlots");
                     Object layout=coreCall(desktop,"storageLayout",window,coreCall(desktop,"inventoryVirtualSlotCount"));
@@ -150,6 +237,8 @@ EXTRA_JAVA = r'''
                     }info.put("inventoryCells",cells);
                 }workspace.add(info);
             }out.put("workspaceWindows",workspace);
+            if(desktop!=null){Object layout=coreCall(desktop,"detachedHudLayout");out.put("hudSlots",coreCall(layout,"slots"));
+                out.put("carried",((ItemStack)field(desktop,"sharedCarried")).save(new net.minecraft.nbt.CompoundTag()).toString());}
             if(desktop!=null)for(Object window:(List<?>)field(desktop,"windows")){
                 if(!field(window,"kind").toString().equals("CONTAINER"))continue;
                 var row=new LinkedHashMap<String,Object>();row.put("bounds",Map.of("x",field(window,"x"),"y",field(window,"y"),"width",field(window,"width"),"height",field(window,"height")));
@@ -263,8 +352,74 @@ def qa_source(side):
     text=text.replace('static Map<String,Object> state(){','static Map<String,Object> state(){\n        if(coreMode())return coreState();',1)
     text=text.replace('mc.player.closeContainer();','closeCore();mc.player.closeContainer();')
     text=text.replace('"siu_loaded",false','"siu_loaded",coreMode()')
+    text=text.replace('history.add(reply);write("observations.json",history);write("reply.json",reply);pending=null;',
+        'if(visualAudit&&!pending.has("capture")){var compact=new LinkedHashMap<String,Object>();compact.put("sequence",last);compact.put("command",reply.get("command"));compact.put("client",Map.of("screen",mc.screen==null?"none":mc.screen.getClass().getName()));history.add(compact);}else history.add(reply);write("observations.json",history);write("reply.json",reply);pending=null;')
     text=text.replace('case "inventory"->{mc.setScreen(new InventoryScreen(mc.player));}',
         'case "inventory"->{if(coreMode()){try{Class.forName("com.salts_inventory_update.api.client.desktop.DesktopClientApi").getMethod("openPlayerWorkspace").invoke(null);}catch(Exception e){throw new IllegalStateException(e);}}else mc.setScreen(new InventoryScreen(mc.player));}')
+    text=text.replace('case "capture", "wait"->{}', '''case "character"->{coreCall(coreClass("InventoryDesktopScreen"),"openOrToggleCharacter",mc);}
+            case "maximize-inventory"->{
+                Object desktop=coreCall(coreClass("InventoryDesktopScreen"),"current",mc);
+                Object window=((List<?>)field(desktop,"windows")).stream().filter(w->field(w,"kind").toString().equals("INVENTORY")).findFirst().orElseThrow();
+                coreCall(desktop,"maximize",window);
+            }
+            case "maximize-window"->{Object desktop=coreCall(coreClass("InventoryDesktopScreen"),"current",mc);String instance=str(c,"instance","");Object window=((List<?>)field(desktop,"windows")).stream().filter(w->field(w,"apiInstanceId").toString().equals(instance)).findFirst().orElseThrow();coreCall(desktop,"maximize",window);}
+            case "workspace-click"->{Object optional=coreCall(coreClass("api.client.desktop.DesktopClientApi"),"currentWorkspace");Object workspace=((Optional<?>)optional).orElseThrow();coreCall(workspace,"clickAt",UUID.fromString(str(c,"instance","")),c.get("x").getAsDouble(),c.get("y").getAsDouble(),num(c,"button",0),ClickType.valueOf(str(c,"action","PICKUP")));}
+            case "native-slot-action"->{mc.gameMode.handleInventoryMouseClick(mc.player.containerMenu.containerId,num(c,"slot",0),num(c,"button",0),ClickType.valueOf(str(c,"action","PICKUP")),mc.player);}
+            case "visual-mode"->{visualAudit=c.has("enabled")&&c.get("enabled").getAsBoolean();}
+            case "recipe-browser"->{coreCall(coreClass("InventoryDesktopScreen"),"openOrToggleJei",mc);}
+            case "open-at"->{var at=new BlockPos(num(c,"x",8),num(c,"y",65),num(c,"z",10));mc.gameMode.useItemOn(mc.player,InteractionHand.MAIN_HAND,new BlockHitResult(Vec3.atCenterOf(at),Direction.UP,at,false));}
+            case "pointer"->{
+                double x=c.get("x").getAsDouble()*mc.getWindow().getScreenWidth()/mc.getWindow().getGuiScaledWidth(),y=c.get("y").getAsDouble()*mc.getWindow().getScreenHeight()/mc.getWindow().getGuiScaledHeight();
+                Method move=Arrays.stream(mc.mouseHandler.getClass().getDeclaredMethods()).filter(m->(m.getName().equals("onMove")||m.getName().equals("method_1600"))&&Arrays.equals(m.getParameterTypes(),new Class<?>[]{long.class,double.class,double.class})).findFirst().orElseThrow();
+                try{move.setAccessible(true);move.invoke(mc.mouseHandler,mc.getWindow().getWindow(),x,y);}catch(ReflectiveOperationException failure){throw new IllegalStateException(failure);}
+            }
+            case "native-inventory-tab"->{
+                Object screen=mc.screen;int x,y;
+                if(screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>){x=((Number)field(screen,"leftPos")).intValue();y=((Number)field(screen,"topPos")).intValue();}
+                else {try{x=((Number)field(screen,"x")).intValue();y=((Number)field(screen,"y")).intValue();}catch(Exception absent){x=((Number)field(screen,"left")).intValue();y=((Number)field(screen,"top")).intValue();}}
+                double tx=x+num(c,"index",1)*25+12,ty=y-11;mc.screen.mouseClicked(tx,ty,0);if(mc.screen!=null)mc.screen.mouseReleased(tx,ty,0);
+            }
+            case "native-tab-pointer", "native-pointer"->{
+                Object screen=mc.screen;int x,y;
+                if(screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>){x=((Number)field(screen,"leftPos")).intValue();y=((Number)field(screen,"topPos")).intValue();}
+                else {try{x=((Number)field(screen,"x")).intValue();y=((Number)field(screen,"y")).intValue();}catch(Exception absent){x=((Number)field(screen,"left")).intValue();y=((Number)field(screen,"top")).intValue();}}
+                double tx=(x+num(c,"offsetX",num(c,"index",1)*25+12))*(double)mc.getWindow().getScreenWidth()/mc.getWindow().getGuiScaledWidth();
+                double ty=(y+num(c,"offsetY",-11))*(double)mc.getWindow().getScreenHeight()/mc.getWindow().getGuiScaledHeight();
+                Method move=Arrays.stream(mc.mouseHandler.getClass().getDeclaredMethods()).filter(m->(m.getName().equals("onMove")||m.getName().equals("method_1600"))&&Arrays.equals(m.getParameterTypes(),new Class<?>[]{long.class,double.class,double.class})).findFirst().orElseThrow();
+                try{move.setAccessible(true);move.invoke(mc.mouseHandler,mc.getWindow().getWindow(),tx,ty);}catch(ReflectiveOperationException failure){throw new IllegalStateException(failure);}
+            }
+            case "screen-close"->{if(mc.screen!=null)mc.screen.onClose();}
+            case "plain-native-inventory"->{mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));}
+            case "keyboard-event"->{mc.keyboardHandler.keyPress(mc.getWindow().getWindow(),num(c,"key",69),num(c,"scan",0),num(c,"action",1),num(c,"modifiers",0));}
+            case "mouse-button-event"->{
+                Method press=Arrays.stream(mc.mouseHandler.getClass().getDeclaredMethods()).filter(m->(m.getName().equals("onPress")||m.getName().equals("method_1601"))&&Arrays.equals(m.getParameterTypes(),new Class<?>[]{long.class,int.class,int.class,int.class})).findFirst().orElseThrow();
+                try{press.setAccessible(true);press.invoke(mc.mouseHandler,mc.getWindow().getWindow(),num(c,"button",0),num(c,"action",1),num(c,"modifiers",0));}catch(ReflectiveOperationException failure){throw new IllegalStateException(failure);}
+            }
+            case "character-event"->{
+                try{Method callback=Arrays.stream(mc.keyboardHandler.getClass().getDeclaredMethods()).filter(m->Arrays.equals(m.getParameterTypes(),new Class<?>[]{long.class,int.class,int.class})).findFirst().orElseThrow();
+                    callback.setAccessible(true);callback.invoke(mc.keyboardHandler,mc.getWindow().getWindow(),num(c,"character",101),0);
+                }catch(ReflectiveOperationException failure){throw new IllegalStateException(failure);}
+            }
+            case "native-search-focus"->{
+                auditBrowser=str(c,"browser","");Object search=nativeSearch();boolean focus=c.get("focused").getAsBoolean();
+                if(search instanceof net.minecraft.client.gui.components.events.GuiEventListener listener)listener.setFocused(focus);
+                else throw new IllegalStateException("Native search is not a GUI input listener");
+            }
+            case "accessories"->{coreCall(coreClassExternal("com.salts_inventory_update.compat.accessories.AccessoriesClient"),"openFromNative");}
+            case "click-chain"->{for(var entry:c.getAsJsonArray("clicks")){var point=entry.getAsJsonObject();double x=point.get("x").getAsDouble(),y=point.get("y").getAsDouble();mc.screen.mouseClicked(x,y,0);if(mc.screen!=null)mc.screen.mouseReleased(x,y,0);}}
+            case "nutrition-probe"->work=server(()->{
+                var levels=new ArrayList<Object>();for(int i=0;i<5;i++)levels.add(coreCall(player().getFoodData(),"getNutritionLevel",i));
+                write("nutrition-state.json",Map.of("levels",levels));return true;
+            });
+            case "player-menu-probe"->work=server(()->{
+                var craft=new ArrayList<Object>();for(int i=0;i<5;i++)craft.add(player().inventoryMenu.getSlot(i).getItem().save(new net.minecraft.nbt.CompoundTag()).toString());
+                write("player-menu-state.json",Map.of("crafting",craft,"carried",player().inventoryMenu.getCarried().save(new net.minecraft.nbt.CompoundTag()).toString()));return true;
+            });
+            case "progression-probe"->work=server(()->{
+                Object manager=coreCall(player(),"getPlayerStatsManager");Object health=Arrays.stream(coreClassExternal("net.levelz.stats.Skill").getEnumConstants()).filter(e->((Enum<?>)e).name().equals("HEALTH")).findFirst().orElseThrow();
+                write("progression-state.json",Map.of("points",coreCall(manager,"getSkillPoints"),"health",coreCall(manager,"getSkillLevel",health)));return true;
+            });
+            case "capture", "wait"->{}''')
     text=text.replace('method.getName().equals("use")','(method.getName().equals("use")||method.getName().equals("method_9534"))')
     text=text.replace('method.getName().equals("getMenuProvider")','(method.getName().equals("getMenuProvider")||method.getName().equals("method_17454"))')
     text=text.replace('method.getName().equals("newBlockEntity")','(method.getName().equals("newBlockEntity")||method.getName().equals("method_10123"))')
@@ -298,7 +453,7 @@ public final class NativeReferenceFabric implements net.fabricmc.api.ClientModIn
         for path in classes.rglob('*.class'):
             jar.write(path,path.relative_to(classes).as_posix())
         jar.writestr('fabric.mod.json',json.dumps({'schemaVersion':1,'id':'native_ui_reference','version':'1.0.0','environment':'client','entrypoints':{'client':['com.siu_reference.NativeReferenceFabric']},'depends':{'minecraft':'1.20.1','fabric-api':'*'}}))
-    tiny=next((GRADLE/'net.fabricmc/tiny-remapper/0.14.1').glob('*/*.jar'))
+    tiny=next(p for p in (GRADLE/'net.fabricmc/tiny-remapper/0.14.1').glob('*/*.jar') if not p.name.endswith(('-sources.jar','-javadoc.jar')))
     mapping=next(p for p in (GRADLE/'net.fabricmc/mapping-io/0.8.0').glob('*/*.jar') if not p.name.endswith('-sources.jar'))
     remapper_cp=[str(tiny),str(mapping)]+[s for s in cp if 'org.ow2.asm' in s]
     mappings=MC_CACHE/'loom.mappings.1_20_1.layered+hash.2198-v2/mappings.tiny'

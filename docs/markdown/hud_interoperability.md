@@ -12,6 +12,20 @@ The API adapts Salt's overlays to another mod's HUD. It does **not** move or rep
 
 Hotbars hosted in inventory or creative windows, character slots and Controlify's alternative workspace use their own window-relative geometry. This API does not move them.
 
+### Extra player equipment
+
+All supported Core targets resolve `Kind.PLAYER_INVENTORY` by physical
+player-inventory index. Layouts may append these
+cells while retaining all nine hotbar entries and offhand. Core resolves a live,
+active slot backed by the actual player inventory and routes the existing player
+session gestures, native restrictions and synchronization. No slot is fabricated.
+
+The optional BackSlot adapter contributes entries 41 and 42 on Fabric 1.20.1 and
+1.21.1, and entries 43 and 44 on Fabric and NeoForge 26.3. It uses BackSlot's
+HUD offsets and handedness. Character displays the same slots beside offhand.
+Both views send clicks through the player menu, including when the hotbar
+is detached. Normal equipment restrictions such as LevelZ requirements apply.
+
 ## Registration and live state
 
 Register on the client thread during client initialization, or in a public `DesktopIntegration` CLIENT provider. The returned `RegistrationHandle` can be closed without checked exceptions. Registration inside `DesktopEnvironment.registerIntegration` or the descriptor-based integration lifecycle participates in rollback.

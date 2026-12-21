@@ -1,6 +1,7 @@
 """Focused checks for shared texture ownership and the processed resources/JARs that consume it."""
 import argparse
 import hashlib
+import struct
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -23,7 +24,21 @@ def tree(folder):
             for p in folder.rglob('*') if p.is_file() and texture(p.relative_to(folder).as_posix())}
 
 
+def control_atlases():
+    # The legacy sheet is retained for compatibility decorations. Desktop controls
+    # use the separate sheet whose thirteenth column contains Maximize.
+    folder = SHARED / 'core/assets/salts_inventory_update/textures/gui'
+    for name, columns in (('window_controls.png', 12), ('window_controls_native_view.png', 13)):
+        path = folder / name
+        with path.open('rb') as image:
+            header = image.read(24)
+        assert header[:16] == b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR', f'Invalid PNG header: {path}'
+        dimensions = struct.unpack('>II', header[16:24])
+        assert dimensions == (11 * columns, 11 * 3), (path, 'Expected 11-pixel control sprites', columns, 'columns, 3 rows', dimensions)
+
+
 def sources():
+    control_atlases()
     for module in MODULES:
         for name in tree(SHARED / module):
             assert name.startswith('assets/'), (module, 'Invalid resource path', name)

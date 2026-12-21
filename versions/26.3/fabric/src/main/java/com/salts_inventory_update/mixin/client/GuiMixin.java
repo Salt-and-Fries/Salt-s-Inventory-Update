@@ -24,6 +24,9 @@ public abstract class GuiMixin {
 
     @Inject(method = "setScreen", at = @At("HEAD"), cancellable = true)
     private void salts_inventory_update$guardSingletonDesktopScreen(@Nullable Screen incomingScreen, CallbackInfo ci) {
+        if (com.salts_inventory_update.api.client.desktop.DesktopScreenInterceptors.dispatch(this.minecraft, incomingScreen)) {
+            ci.cancel(); return;
+        }
         if (com.salts_inventory_update.client.NativeContainerView.changingScreen(this.minecraft, incomingScreen)) {
             ci.cancel(); return;
         }

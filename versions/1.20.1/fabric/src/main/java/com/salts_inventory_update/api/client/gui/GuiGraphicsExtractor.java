@@ -458,6 +458,7 @@ public final class GuiGraphicsExtractor {
         Map<ResourceLocation, LegacySprite> sprites = new HashMap<>();
 
         ResourceLocation widgets = new ResourceLocation("minecraft", "textures/gui/widgets.png");
+        ResourceLocation inventory = new ResourceLocation("minecraft", "textures/gui/container/inventory.png");
         ResourceLocation stonecutter = new ResourceLocation("minecraft", "textures/gui/container/stonecutter.png");
         ResourceLocation cartography = new ResourceLocation("minecraft", "textures/gui/container/cartography_table.png");
         ResourceLocation anvil = new ResourceLocation("minecraft", "textures/gui/container/anvil.png");
@@ -470,6 +471,9 @@ public final class GuiGraphicsExtractor {
         add(sprites, "widget/button", widgets, 0, 66, 200, 20);
         add(sprites, "widget/button_highlighted", widgets, 0, 86, 200, 20);
         add(sprites, "widget/button_disabled", widgets, 0, 46, 200, 20);
+        // 1.20.1 uses the same native inventory panel for every effect category.
+        add(sprites, "container/inventory/effect_background", inventory, 0, 166, 120, 32);
+        add(sprites, "container/inventory/effect_background_ambient", inventory, 0, 166, 120, 32);
         add(sprites, "hud/hotbar_offhand_left", widgets, 24, 22, 29, 24);
         add(sprites, "hud/hotbar_offhand_right", widgets, 53, 22, 29, 24);
 

@@ -32,6 +32,11 @@
     "GallerySourceMixin"
   ],
   "client": [
+    "LibzHostedTabsMixin",
+    "LibzPageBackgroundMixin",
+    "LibzPageDimMixin",
+    "LibzPortraitMixin",
+    "LibzPageScissorMixin",
     "AdAstraScreenGeometryAccessor",
     "AdAstraMachineScreenMixin",
     "PigmentPreviewScissorMixin",

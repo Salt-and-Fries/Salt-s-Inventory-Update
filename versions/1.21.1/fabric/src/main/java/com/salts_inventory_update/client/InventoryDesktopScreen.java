@@ -285,8 +285,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     private static final ResourceLocation SLOT_HIGHLIGHT_BACK_SPRITE = ResourceLocation.withDefaultNamespace("container/slot_highlight_back");
     private static final ResourceLocation SLOT_HIGHLIGHT_FRONT_SPRITE = ResourceLocation.withDefaultNamespace("container/slot_highlight_front");
     private static final ResourceLocation HOTBAR_OFFHAND_LEFT_SPRITE = ResourceLocation.withDefaultNamespace("hud/hotbar_offhand_left");
-    private static final ResourceLocation INVENTORY_EFFECT_BACKGROUND_SPRITE = ResourceLocation.withDefaultNamespace("container/inventory/effect_background");
-    private static final ResourceLocation INVENTORY_EFFECT_BACKGROUND_AMBIENT_SPRITE = ResourceLocation.withDefaultNamespace("container/inventory/effect_background_ambient");
+    private static final ResourceLocation INVENTORY_EFFECT_BACKGROUND_SPRITE = ResourceLocation.withDefaultNamespace("container/inventory/effect_background_large");
     private static final int WINDOW_TEXTURE_SIZE = 11;
     private static final int WINDOW_EDGE_SIZE = 5;
     private static final int LINK_CONTROL_TEXTURE_COLUMN = 9;
@@ -3225,7 +3224,15 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             if (window.recipeBook != null && window.recipeBook.isVisible()) {
                 window.recipeBook.tick();
             }
-            for (var attachment : window.builtinAttachments)
+            var exclusive = window.builtinAttachments.stream().filter(DesktopBuiltinAttachment::isolatesContent).findFirst().orElse(null);
+            if (exclusive != window.exclusiveBuiltinAttachment) {
+                if (exclusive != null) for (var attachment : window.builtinAttachments) if (attachment != exclusive)
+                    attachment.suspended(this.apiContext(window, null, Integer.MIN_VALUE, Integer.MIN_VALUE));
+                window.exclusiveBuiltinAttachment = exclusive;
+                this.clearTransientInteractionState("character-page-change");
+            }
+            if (window.kind == WindowKind.CHARACTER) this.forceFixedWindowSize(window);
+            for (var attachment : this.builtinAttachments(window))
                 attachment.tick(this.apiContext(window, null, Integer.MIN_VALUE, Integer.MIN_VALUE));
             if (!window.builtinAttachments.isEmpty()) this.clampWindowIntoDesktop(window);
             if (this.apiTick(window)) {
@@ -3384,7 +3391,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
         if (window != null) {
             this.bringToFront(window);
-            this.setApiKeyboardFocus(window.apiDefinition == null ? null : window);
+            this.setApiKeyboardFocus(window.apiDefinition == null && window.builtinAttachments.isEmpty() ? null : window);
 
             if (this.beginSurfaceInteraction(window, event, doubleClick)) return true;
             WindowControl control = titleControl;
@@ -3728,6 +3735,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         MouseTweaksState inputPreview = this.mouseTweaksState;
         if (inputPreview != null) inputPreview.begin();
         try {
+        // Release the world action even if a UI control consumes the mouse-up.
+        if (event.button() == org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_RIGHT) this.stopWorldUse();
         this.enforceApiModal();
         if (this.mouseTweaksState != null && this.mouseTweaksState.skipRightRelease
             && event.button() == org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
@@ -4278,7 +4287,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     }
 
     private void stopWorldUse() {
+        boolean wasUsingWorld = this.usingWorld;
         this.usingWorld = false;
+        if (wasUsingWorld && this.minecraft != null && this.minecraft.player == this.owner
+                && this.owner != null && this.owner.isUsingItem() && this.minecraft.gameMode != null) {
+            this.minecraft.gameMode.releaseUsingItem(this.owner);
+        }
     }
 
     private boolean beginPendingSlotClick(SlotHit hit, MouseButtonEvent event) {
@@ -7601,8 +7615,14 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     private void fitAttachedWindow(InventoryWindow owner, InventoryWindow child) {
         var dock = child.apiAttachment;
         if (dock == null) return;
+        int tabs = 0;
+        DesktopWindowContext<AbstractContainerMenu, Void> ownerContext = this.apiContext(owner, null, Integer.MIN_VALUE, Integer.MIN_VALUE);
+        for (var attachment : this.builtinAttachments(owner)) {
+            for (var reserve : attachment.placementBounds(ownerContext)) tabs = Math.max(tabs, -reserve.y());
+            for (var region : attachment.regions(ownerContext)) if (region.constrainsWindow()) tabs = Math.max(tabs, -region.y());
+        }
         var fitted = AttachedWindowLayout.above(owner.x, owner.y, owner.width, owner.height,
-            dock.preferredHeight(), dock.topProtrusion(), dock.gap(), this.desktopWidth(), this.desktopHeight());
+            dock.preferredHeight(), dock.topProtrusion(), dock.gap() + tabs, this.desktopWidth(), this.desktopHeight());
         owner.x = fitted.ownerX(); owner.y = fitted.ownerY();
         child.x = fitted.childX(); child.y = fitted.childY();
         child.width = fitted.width(); child.height = fitted.childHeight();
@@ -7622,6 +7642,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             if (dock == null) continue;
             InventoryWindow owner = this.attachmentOwner(child);
             if (owner == null || owner.apiDisposed || owner.persistentHidden || owner.companionHidden
+                || owner.builtinAttachments.stream().anyMatch(DesktopBuiltinAttachment::isolatesContent)
                 || owner.apiAttachment != null || this.attachedChild(owner) != child) {
                 this.closeWindow(child, "attachment-owner-unavailable", true); continue;
             }
@@ -7680,8 +7701,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             window.width = creativeWindowWidth();
             window.height = creativeWindowHeight();
         } else if (window.kind == WindowKind.CHARACTER) {
-            window.width = CHARACTER_WINDOW_WIDTH;
-            window.height = CHARACTER_WINDOW_HEIGHT;
+            var size = this.builtinAttachments(window).stream().map(DesktopBuiltinAttachment::windowSize)
+                .flatMap(java.util.Optional::stream).findFirst()
+                .orElse(DesktopWindowSize.of(CHARACTER_WINDOW_WIDTH, CHARACTER_WINDOW_HEIGHT));
+            window.width = size.width();
+            window.height = size.height();
         } else if (window.kind == WindowKind.JEI) {
             DesktopWindowSize size = this.jeiTargetWindowSize(window);
             window.width = size.width();
@@ -8118,7 +8142,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             bottom = Math.max(bottom, regionY + region.height());
         }
         DesktopWindowContext<AbstractContainerMenu, Void> attachmentContext = this.apiContext(window, null, Integer.MIN_VALUE, Integer.MIN_VALUE);
-        for (var attachment : window.builtinAttachments) for (DesktopWindowBounds reserve : attachment.placementBounds(attachmentContext)) {
+        for (var attachment : this.builtinAttachments(window)) for (DesktopWindowBounds reserve : attachment.placementBounds(attachmentContext)) {
             x = Math.min(x, window.x + reserve.x()); y = Math.min(y, window.y + reserve.y());
             right = Math.max(right, window.x + reserve.x() + reserve.width());
             bottom = Math.max(bottom, window.y + reserve.y() + reserve.height());
@@ -8127,7 +8151,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         if (child != null) {
             var dock = child.apiAttachment;
             x = Math.min(x, window.x);
-            y = Math.min(y, window.y - dock.gap() - child.height - dock.topProtrusion());
+            y -= dock.gap() + child.height + dock.topProtrusion();
             right = Math.max(right, window.x + window.width);
         }
         return WindowBounds.fromEdges(x, y, right, bottom);
@@ -8556,7 +8580,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         }
         this.clearTransientInteractionState("close-all");
         this.hotbarOnly = false;
-        this.usingWorld = false;
+        this.stopWorldUse();
         this.closeIfEmpty();
     }
 
@@ -8575,7 +8599,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         }
         this.clearTransientInteractionState("persistent-clear");
         this.hotbarOnly = false;
-        this.usingWorld = false;
+        this.stopWorldUse();
         this.closeIfEmpty();
     }
 
@@ -8679,6 +8703,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     }
 
     private void clearForOwnerChange(String reason) {
+        this.stopWorldUse();
         this.clearContextualHover();
         this.setApiKeyboardFocus(null);
         this.apiLastModalWindow = null;
@@ -8938,7 +8963,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             }
         }
         for (InventoryWindow window : new InventoryWindow[]{previous, next}) {
-            if (window == null || window.apiDefinition == null) continue;
+            if (window == null) continue;
+            for (var attachment : this.builtinAttachments(window)) attachment.keyboardFocusChanged(
+                this.apiContext(window, null, Integer.MIN_VALUE, Integer.MIN_VALUE), window == next);
+            if (window.apiDefinition == null) continue;
             try {
                 ((DesktopWindowDefinition) window.apiDefinition).keyboardFocusChanged(
                     this.apiContext(window, null, Integer.MIN_VALUE, Integer.MIN_VALUE), window == next);
@@ -9062,10 +9090,15 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         }
     }
 
+    private List<DesktopBuiltinAttachment> builtinAttachments(InventoryWindow window) {
+        return window.builtinAttachments.stream().filter(DesktopBuiltinAttachment::isolatesContent)
+            .findFirst().map(List::of).orElse(window.builtinAttachments);
+    }
+
     private boolean builtinOwnsPoint(InventoryWindow window, double x, double y) {
         if (window.builtinAttachments.isEmpty()) return false;
         DesktopWindowContext<AbstractContainerMenu, Void> context = this.apiContext(window, null, (int) x, (int) y);
-        for (var attachment : window.builtinAttachments) {
+        for (var attachment : this.builtinAttachments(window)) {
             if (attachment.slotAt((DesktopSlotContext<AbstractContainerMenu, Void>) context, x, y) != null
                     || (!attachment.replacesContent(context) && attachment.occludes(context, x, y))) return true;
         }
@@ -9148,7 +9181,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     }
 
     private boolean characterShowsOffhand(InventoryWindow window) {
-        return workspaceInventoryHud() || window.builtinAttachments.stream().anyMatch(a -> a.requestsBuiltinSlot(45));
+        return workspaceInventoryHud() || this.builtinAttachments(window).stream().anyMatch(a -> a.requestsBuiltinSlot(45));
     }
 
     private @Nullable SlotHit characterOffhandSlotAt(InventoryWindow window, double mouseX, double mouseY) {
@@ -9250,7 +9283,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             if (selectedCreativeTab != null) {
                 this.renderCreativeTabs(graphics, window, selectedCreativeTab, true);
             }
-            for (var attachment : window.builtinAttachments) {
+            for (var attachment : this.builtinAttachments(window)) {
                 // Entity previews and native items write depth. Flush and clear it before
                 // the foreground contribution, so popup frames cannot be cut by the model.
                 graphics.nextStratum();
@@ -9403,7 +9436,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             || window.recipeBookSyntheticHeight != syntheticHeight) {
             AbstractContainerMenu menu = this.vanillaRecipeBookMenu(window);
             if (menu instanceof RecipeBookMenu<?, ?> recipeMenu) {
-                recipeBook.init(syntheticWidth, syntheticHeight, this.minecraft, false, recipeMenu);
+                RecipeBookMenuScope.initialize(this.minecraft, recipeBook, syntheticWidth, syntheticHeight, recipeMenu);
             }
             window.recipeBookX = position.x();
             window.recipeBookY = position.y();
@@ -9906,7 +9939,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     }
 
     private @Nullable RecipeBookButtonRect recipeBookButtonRect(InventoryWindow window) {
-        if (window.kind == WindowKind.CHARACTER) for (var attachment : window.builtinAttachments) {
+        if (window.builtinAttachments.stream().anyMatch(DesktopBuiltinAttachment::isolatesContent)) return null;
+        if (window.kind == WindowKind.CHARACTER) for (var attachment : this.builtinAttachments(window)) {
             var bounds = attachment.recipeBookButtonBounds(this.apiContext(window, null, Integer.MIN_VALUE, Integer.MIN_VALUE));
             if (bounds.isPresent()) { var rect = (DesktopWindowBounds) bounds.get(); return new RecipeBookButtonRect(rect.x(), rect.y()); }
         }
@@ -10446,7 +10480,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     private boolean apiAppendTooltip(GuiGraphicsExtractor graphics, InventoryWindow window, int mouseX, int mouseY) {
-        for (var attachment : window.builtinAttachments) if (attachment.appendTooltip(
+        for (var attachment : this.builtinAttachments(window)) if (attachment.appendTooltip(
             this.apiContext(window, graphics, mouseX, mouseY), mouseX, mouseY)) return true;
         if (window.apiClosedDelivered || window.apiDisposed) return false;
         if (window.apiDefinition == null) {
@@ -10497,7 +10531,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     private List<DesktopWindowRegion> apiExternalRegions(InventoryWindow window) {
         if (window.builtinAttachments.isEmpty()) return window.apiSurface.regions();
         List<DesktopWindowRegion> regions = new ArrayList<>(window.apiSurface.regions());
-        for (var attachment : window.builtinAttachments)
+        for (var attachment : this.builtinAttachments(window))
             regions.addAll(attachment.regions(this.apiContext(window, null, Integer.MIN_VALUE, Integer.MIN_VALUE)));
         return List.copyOf(regions);
     }
@@ -10596,7 +10630,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     private boolean isApiPointerCaptureValid(InventoryWindow window) {
         return this.windows.contains(window)
             && !window.persistentHidden && !window.companionHidden
-            && window.apiDefinition != null
+            && (window.apiDefinition != null || !window.builtinAttachments.isEmpty())
             && (this.apiModalWindow() == null || this.apiModalWindow() == window);
     }
 
@@ -10623,6 +10657,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     private void apiCancelPointer(InventoryWindow window) {
+        for (var attachment : this.builtinAttachments(window)) attachment.cancelPointer(
+            this.apiContext(window, null, Integer.MIN_VALUE, Integer.MIN_VALUE));
         if (!(window.apiDefinition instanceof DesktopWindowPresentation internalDefinition)
            ) {
             return;
@@ -10638,7 +10674,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     private boolean apiMouseClicked(InventoryWindow window, MouseButtonEvent event, boolean doubleClick) {
-        for (var attachment : window.builtinAttachments) if (attachment.mouseClicked(
+        window.apiPressCaptureRevision = window.apiInputRevision;
+        for (var attachment : this.builtinAttachments(window)) if (attachment.mouseClicked(
             this.apiContext(window, null, (int) event.x(), (int) event.y()), event, doubleClick)) return true;
         if (window.apiClosedDelivered || window.apiDisposed) return false;
         if (window.apiDefinition == null) {
@@ -10665,6 +10702,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     @SuppressWarnings({"rawtypes", "unchecked"})
     private boolean apiMouseReleased(InventoryWindow window, MouseButtonEvent event) {
         if (window.apiClosedDelivered || window.apiDisposed) return false;
+        for (var attachment : this.builtinAttachments(window)) if (attachment.mouseReleased(this.apiContext(window, null, (int) event.x(), (int) event.y()), event)) return true;
         if (window.apiDefinition == null) {
             return false;
         }
@@ -10688,6 +10726,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     @SuppressWarnings({"rawtypes", "unchecked"})
     private boolean apiMouseDragged(InventoryWindow window, MouseButtonEvent event, double dx, double dy) {
         if (window.apiClosedDelivered || window.apiDisposed) return false;
+        for (var attachment : this.builtinAttachments(window)) if (attachment.mouseDragged(this.apiContext(window, null, (int) event.x(), (int) event.y()), event, dx, dy)) return true;
         if (window.apiDefinition == null) {
             return false;
         }
@@ -10711,6 +10750,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     @SuppressWarnings({"rawtypes", "unchecked"})
     private boolean apiMouseScrolled(InventoryWindow window, double mouseX, double mouseY, double scrollX, double scrollY) {
         if (window.apiClosedDelivered || window.apiDisposed) return false;
+        for (var attachment : this.builtinAttachments(window)) if (attachment.mouseScrolled(this.apiContext(window, null, (int) mouseX, (int) mouseY), mouseX, mouseY, scrollX, scrollY)) return true;
         if (window.apiDefinition == null) {
             return false;
         }
@@ -10734,7 +10774,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     @SuppressWarnings({"rawtypes", "unchecked"})
     private boolean apiKeyPressed(KeyEvent event) {
         InventoryWindow window = this.apiKeyboardFocusWindow;
-        if (window == null || !this.windows.contains(window) || window.apiDefinition == null || window.persistentHidden || window.companionHidden) return false;
+        if (window == null || !this.windows.contains(window) || window.persistentHidden || window.companionHidden) return false;
+        for (var attachment : this.builtinAttachments(window)) if (attachment.keyPressed(this.apiContext(window, null, Integer.MIN_VALUE, Integer.MIN_VALUE), event)) return true;
+        if (window.apiDefinition == null) return false;
         try {
             if (event != null && event.isEscape() && this.dismissApiEscape(window)) return true;
             if (event != null && event.key() == InputConstants.KEY_F10 && event.hasAltDown()
@@ -10768,7 +10810,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     @SuppressWarnings({"rawtypes", "unchecked"})
     private boolean apiKeyReleased(KeyEvent event) {
         InventoryWindow window = this.apiKeyboardFocusWindow;
-        if (window == null || !this.windows.contains(window) || window.apiDefinition == null || window.persistentHidden || window.companionHidden) return false;
+        if (window == null || !this.windows.contains(window) || window.persistentHidden || window.companionHidden) return false;
+        for (var attachment : this.builtinAttachments(window)) if (attachment.keyReleased(this.apiContext(window, null, Integer.MIN_VALUE, Integer.MIN_VALUE), event)) return true;
+        if (window.apiDefinition == null) return false;
         try {
             boolean handled = ((DesktopWindowDefinition) window.apiDefinition).keyReleased(this.apiContext(window, null, Integer.MIN_VALUE, Integer.MIN_VALUE), event);
             if (!window.apiDisposed) {
@@ -10787,7 +10831,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     @SuppressWarnings({"rawtypes", "unchecked"})
     private boolean apiCharTyped(CharacterEvent event) {
         InventoryWindow window = this.apiKeyboardFocusWindow;
-        if (window == null || !this.windows.contains(window) || window.apiDefinition == null || window.persistentHidden || window.companionHidden) return false;
+        if (window == null || !this.windows.contains(window) || window.persistentHidden || window.companionHidden) return false;
+        for (var attachment : this.builtinAttachments(window)) if (attachment.charTyped(this.apiContext(window, null, Integer.MIN_VALUE, Integer.MIN_VALUE), event)) return true;
+        if (window.apiDefinition == null) return false;
         try {
             boolean handled = ((DesktopWindowDefinition) window.apiDefinition).charTyped(this.apiContext(window, null, Integer.MIN_VALUE, Integer.MIN_VALUE), event);
             if (!window.apiDisposed) {
@@ -10806,7 +10852,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     @SuppressWarnings({"rawtypes", "unchecked"})
     private boolean apiWantsTextInput() {
         InventoryWindow window = this.apiKeyboardFocusWindow;
-        if (window == null || !this.windows.contains(window) || window.apiDefinition == null || window.persistentHidden || window.companionHidden) return false;
+        if (window == null || !this.windows.contains(window) || window.persistentHidden || window.companionHidden) return false;
+        for (var attachment : this.builtinAttachments(window)) if (attachment.wantsTextInput(this.apiContext(window, null, Integer.MIN_VALUE, Integer.MIN_VALUE))) return true;
+        if (window.apiDefinition == null) return false;
         try {
             return ((DesktopWindowDefinition) window.apiDefinition).wantsTextInput(this.apiContext(window, null, Integer.MIN_VALUE, Integer.MIN_VALUE));
         } catch (RuntimeException failure) {
@@ -17846,7 +17894,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
     private void renderCharacterWindow(GuiGraphicsExtractor graphics, InventoryWindow window, int mouseX, int mouseY) {
         com.salts_inventory_update.api.client.desktop.DesktopRenderContext<AbstractContainerMenu, Void> builtinContext = this.apiContext(window, graphics, mouseX, mouseY);
-        for (var attachment : window.builtinAttachments) if (attachment.replacesContent(builtinContext)) {
+        for (var attachment : this.builtinAttachments(window)) if (attachment.replacesContent(builtinContext)) {
             attachment.renderContent(builtinContext);
             var guide = this.recipeBookButtonRect(window);
             if (guide != null) this.renderRecipeBookButton(graphics, window, guide.x(), guide.y(), mouseX, mouseY);
@@ -17895,6 +17943,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     }
 
     private void renderCharacterEffects(GuiGraphicsExtractor graphics, InventoryWindow window) {
+        if (window.builtinAttachments.stream().anyMatch(DesktopBuiltinAttachment::isolatesContent)) return;
         if (this.characterEffectsPresentation && this.externallyPresented()) return;
         Player player = this.minecraft.player;
         if (player == null || player.getActiveEffects().isEmpty()) {
@@ -17914,10 +17963,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
                 break;
             }
             int rowY = y + rendered * CHARACTER_EFFECT_HEIGHT;
-            ResourceLocation background = effect.getEffect().value().isBeneficial()
-                ? INVENTORY_EFFECT_BACKGROUND_SPRITE
-                : INVENTORY_EFFECT_BACKGROUND_AMBIENT_SPRITE;
-            this.blitSprite(graphics, background, x, rowY, CHARACTER_EFFECT_WIDTH, CHARACTER_EFFECT_HEIGHT);
+            this.blitSprite(graphics, INVENTORY_EFFECT_BACKGROUND_SPRITE, x, rowY, CHARACTER_EFFECT_WIDTH, CHARACTER_EFFECT_HEIGHT);
             TextureAtlasSprite effectSprite = this.minecraft.getMobEffectTextures().get(effect.getEffect());
             this.blitSprite(graphics, effectSprite, x + CHARACTER_EFFECT_ICON_X, rowY + CHARACTER_EFFECT_ICON_Y, CHARACTER_EFFECT_ICON_SIZE, CHARACTER_EFFECT_ICON_SIZE);
             graphics.text(this.font, Component.translatable(effect.getDescriptionId()), x + CHARACTER_EFFECT_TEXT_X, rowY + CHARACTER_EFFECT_NAME_Y, this.uiColor(CHARACTER_EFFECT_NAME_COLOR), false);
@@ -17964,7 +18010,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             CHARACTER_CRAFT_ARROW_SIZE
         );
         this.renderSlotIfPresent(graphics, menu, 0, contentX + CHARACTER_CRAFT_RESULT_X, contentY + CHARACTER_CRAFT_RESULT_Y, mouseX, mouseY);
-        this.renderRecipeBookButton(graphics, window, contentX + CHARACTER_RECIPE_BUTTON_X, contentY + CHARACTER_RECIPE_BUTTON_Y, mouseX, mouseY);
+        var guide = this.recipeBookButtonRect(window);
+        if (guide != null) this.renderRecipeBookButton(graphics, window, guide.x(), guide.y(), mouseX, mouseY);
     }
 
     private void renderRecipeBookButton(GuiGraphicsExtractor graphics, InventoryWindow window, int x, int y, int mouseX, int mouseY) {
@@ -18269,7 +18316,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             try {
                 pose.translate((float) transform.x(), (float) transform.y());
                 pose.scale((float) transform.scale(), (float) transform.scale());
-                boolean offhand = geometry.kind() == DesktopHudSlot.Kind.OFFHAND;
+                boolean offhand = geometry.kind() != DesktopHudSlot.Kind.HOTBAR;
                 if (offhand) this.blitSprite(graphics, HOTBAR_OFFHAND_LEFT_SPRITE, -3, -4, 29, 24);
                 if (slot != null) this.renderHotbarOverlaySlot(graphics, slot, 0, 0,
                     geometry.contains(mouseX, mouseY), offhand);
@@ -18334,6 +18381,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
     private @Nullable Slot detachedHudSlot(DesktopHudSlot geometry) {
         if (geometry.kind() == DesktopHudSlot.Kind.OFFHAND) return this.offhandSlot();
+        if (geometry.kind() == DesktopHudSlot.Kind.PLAYER_INVENTORY) {
+            var inventory = com.salts_inventory_update.internal.desktop.PhysicalPlayerInventory.get(this.minecraft.player);
+            return this.playerMenu().slots.stream().filter(slot -> slot.container == inventory
+                && slot.getContainerSlot() == geometry.index() && slot.isActive()).findFirst().orElse(null);
+        }
         for (Slot slot : this.hotbarSlots()) {
             if (slot.getContainerSlot() == geometry.index()) return slot;
         }
@@ -19729,7 +19781,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         }
 
         @Override public java.util.Optional<DesktopWindowBounds> builtinSlotBounds(int id) {
-            for (var attachment : this.window.builtinAttachments) {
+            for (var attachment : InventoryDesktopScreen.this.builtinAttachments(this.window)) {
                 var bounds = attachment.builtinSlotBounds((com.salts_inventory_update.api.client.desktop.DesktopWindowContext) this, id);
                 if (bounds.isPresent()) return bounds;
             }
@@ -20565,6 +20617,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         private @Nullable DesktopWindowDefinition<?, ?> apiDefinition;
         private @Nullable DesktopWindowAttachment apiAttachment;
         private List<DesktopBuiltinAttachment> builtinAttachments = List.of();
+        private @Nullable DesktopBuiltinAttachment exclusiveBuiltinAttachment;
         private @Nullable Object apiState;
         private @Nullable Object apiModel;
         private @Nullable String apiViewKey;
@@ -20784,8 +20837,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
         private @Nullable SlotHit slotAt(InventoryDesktopScreen screen, double mouseX, double mouseY) {
             if (!this.builtinAttachments.isEmpty() && screen.attachedRecipeBookContains(this, mouseX, mouseY)) return null;
-            for (int i = this.builtinAttachments.size() - 1; i >= 0; i--) {
-                var attachment = this.builtinAttachments.get(i);
+            var activeAttachments = screen.builtinAttachments(this);
+            for (int i = activeAttachments.size() - 1; i >= 0; i--) {
+                var attachment = activeAttachments.get(i);
                 var context = screen.apiContext(this, null, (int) mouseX, (int) mouseY);
                 var embedded = attachment.embeddedSlotAt(context, mouseX, mouseY);
                 if (embedded != null) {

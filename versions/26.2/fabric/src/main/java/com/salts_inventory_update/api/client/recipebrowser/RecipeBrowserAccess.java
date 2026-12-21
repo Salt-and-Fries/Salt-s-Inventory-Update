@@ -14,6 +14,9 @@ public interface RecipeBrowserAccess {
 
     boolean isAvailable();
 
+    /** Whether the provider's original overlay currently owns keyboard text input. */
+    default boolean isNativeTextInputActive() { return false; }
+
     String filterText();
 
     void setFilterText(String text);

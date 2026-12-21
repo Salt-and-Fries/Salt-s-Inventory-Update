@@ -7,7 +7,8 @@ import java.util.Objects;
 import java.util.function.UnaryOperator;
 
 /**
- * Immutable detached HUD geometry: all nine hotbar slots and one offhand slot, each exactly once.
+ * Immutable detached HUD geometry: all nine hotbar slots and one offhand slot, each exactly once,
+ * plus optional physical player-inventory equipment cells.
  * List order is paint order; pointer lookup traverses it in reverse. Hide slots instead of removing them.
  * Window-hosted hotbars and character slots do not use this layout.
  */
@@ -18,7 +19,9 @@ public record DesktopHudLayout(List<DesktopHudSlot> slots) {
         for (DesktopHudSlot slot : slots) {
             if (!keys.add(slot.kind() + ":" + slot.index())) throw new IllegalArgumentException("Duplicate HUD slot");
         }
-        if (slots.size() != 10) throw new IllegalArgumentException("A HUD layout must contain nine hotbar slots and offhand");
+        if (!keys.contains("OFFHAND:0")) throw new IllegalArgumentException("A HUD layout requires offhand");
+        for (int i = 0; i < 9; i++) if (!keys.contains("HOTBAR:" + i))
+            throw new IllegalArgumentException("A HUD layout requires every hotbar slot");
     }
 
     /** The existing vanilla-spaced item origins; offhandGap is the gap between 18-unit slot targets. */

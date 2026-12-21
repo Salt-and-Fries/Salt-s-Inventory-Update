@@ -108,4 +108,20 @@ final class DesktopHudApiTest {
             assertEquals(base(), DesktopHudApi.resolve(VIEWPORT, base()));
         }
     }
+
+    @Test void additionalPhysicalEquipmentCellsRetainRequiredHudIdentitiesAndTransforms() {
+        var slots = new ArrayList<>(base().slots());
+        slots.add(new DesktopHudSlot(DesktopHudSlot.Kind.PLAYER_INVENTORY, 41, new DesktopTransform(182, 431, 1), true, true));
+        slots.add(new DesktopHudSlot(DesktopHudSlot.Kind.PLAYER_INVENTORY, 42, new DesktopTransform(161, 431, 1), true, true));
+        var layout = new DesktopHudLayout(slots);
+        assertEquals(12, layout.slots().size());
+        assertTrue(layout.slots().get(10).contains(190, 439));
+        assertFalse(layout.slots().get(10).withVisibility(false).contains(190,439));
+        assertEquals(41, layout.translated(5,-20).slots().get(10).index());
+        assertTrue(layout.translated(5,-20).slots().get(10).contains(195,419));
+        slots.add(slots.get(10));
+        assertThrows(IllegalArgumentException.class, () -> new DesktopHudLayout(slots));
+        assertThrows(IllegalArgumentException.class, () -> new DesktopHudSlot(DesktopHudSlot.Kind.PLAYER_INVENTORY, 256,
+            new DesktopTransform(0,0,1),true,true));
+    }
 }

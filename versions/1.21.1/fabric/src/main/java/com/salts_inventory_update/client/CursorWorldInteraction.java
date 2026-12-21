@@ -192,13 +192,12 @@ public final class CursorWorldInteraction {
             return;
         }
 
-        ItemStack stack = player.getItemInHand(InteractionHand.MAIN_HAND);
         if (minecraft.hitResult instanceof BlockHitResult blockHit && blockHit.getType() == HitResult.Type.BLOCK) {
             BlockPos pos = blockHit.getBlockPos();
             BlockState state = minecraft.level.getBlockState(pos);
             if (!state.isAir()) {
                 if (minecraft.gameMode.continueDestroyBlock(pos, blockHit.getDirection())) {
-                    minecraft.level.addDestroyBlockEffect(pos, state);
+                    minecraft.particleEngine.crack(pos, blockHit.getDirection());
                     player.swing(InteractionHand.MAIN_HAND);
                 }
                 return;

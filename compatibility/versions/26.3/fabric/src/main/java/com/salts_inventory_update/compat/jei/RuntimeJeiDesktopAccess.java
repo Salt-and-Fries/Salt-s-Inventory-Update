@@ -96,6 +96,11 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserAccess {
     }
 
     @Override
+    public boolean isNativeTextInputActive() {
+        return this.runtime.getIngredientListOverlay().hasKeyboardFocus();
+    }
+
+    @Override
     public String filterText() {
         return this.filter().getFilterText();
     }

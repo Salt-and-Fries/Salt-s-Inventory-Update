@@ -3611,6 +3611,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         MouseTweaksState inputPreview = this.mouseTweaksState;
         if (inputPreview != null) inputPreview.begin();
         try {
+        // Release the world action even if a UI control consumes the mouse-up.
+        if (event.button() == org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_RIGHT) this.stopWorldUse();
         this.enforceApiModal();
         if (this.mouseTweaksState != null && this.mouseTweaksState.skipRightRelease
             && event.button() == org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
@@ -4161,7 +4163,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     }
 
     private void stopWorldUse() {
+        boolean wasUsingWorld = this.usingWorld;
         this.usingWorld = false;
+        if (wasUsingWorld && this.minecraft != null && this.minecraft.player == this.owner
+                && this.owner != null && this.owner.isUsingItem() && this.minecraft.gameMode != null) {
+            this.minecraft.gameMode.releaseUsingItem(this.owner);
+        }
     }
 
     private boolean beginPendingSlotClick(SlotHit hit, MouseButtonEvent event) {
@@ -8539,7 +8546,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         }
         this.clearTransientInteractionState("close-all");
         this.hotbarOnly = false;
-        this.usingWorld = false;
+        this.stopWorldUse();
         this.closeIfEmpty();
     }
 
@@ -8558,7 +8565,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         }
         this.clearTransientInteractionState("persistent-clear");
         this.hotbarOnly = false;
-        this.usingWorld = false;
+        this.stopWorldUse();
         this.closeIfEmpty();
     }
 
@@ -8664,6 +8671,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     }
 
     private void clearForOwnerChange(String reason) {
+        this.stopWorldUse();
         this.clearContextualHover();
         this.setApiKeyboardFocus(null);
         this.apiLastModalWindow = null;
@@ -17963,7 +17971,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             CHARACTER_CRAFT_ARROW_SIZE
         );
         this.renderSlotIfPresent(graphics, menu, 0, contentX + CHARACTER_CRAFT_RESULT_X, contentY + CHARACTER_CRAFT_RESULT_Y, mouseX, mouseY);
-        this.renderRecipeBookButton(graphics, window, contentX + CHARACTER_RECIPE_BUTTON_X, contentY + CHARACTER_RECIPE_BUTTON_Y, mouseX, mouseY);
+        var guide = this.recipeBookButtonRect(window);
+        if (guide != null) this.renderRecipeBookButton(graphics, window, guide.x(), guide.y(), mouseX, mouseY);
     }
 
     private void renderRecipeBookButton(GuiGraphicsExtractor graphics, InventoryWindow window, int x, int y, int mouseX, int mouseY) {
@@ -18277,7 +18286,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             try {
                 pose.translate((float) transform.x(), (float) transform.y());
                 pose.scale((float) transform.scale(), (float) transform.scale());
-                boolean offhand = geometry.kind() == DesktopHudSlot.Kind.OFFHAND;
+                boolean offhand = geometry.kind() != DesktopHudSlot.Kind.HOTBAR;
                 if (offhand) this.blitSprite(graphics, HOTBAR_OFFHAND_LEFT_SPRITE, -3, -4, 29, 24);
                 if (slot != null) this.renderHotbarOverlaySlot(graphics, slot, 0, 0,
                     geometry.contains(mouseX, mouseY), offhand);
@@ -18342,6 +18351,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
     private @Nullable Slot detachedHudSlot(DesktopHudSlot geometry) {
         if (geometry.kind() == DesktopHudSlot.Kind.OFFHAND) return this.offhandSlot();
+        if (geometry.kind() == DesktopHudSlot.Kind.PLAYER_INVENTORY) {
+            var inventory = com.salts_inventory_update.internal.desktop.PhysicalPlayerInventory.get(this.minecraft.player);
+            return this.playerMenu().slots.stream().filter(slot -> slot.container == inventory
+                && slot.getContainerSlot() == geometry.index() && slot.isActive()).findFirst().orElse(null);
+        }
         for (Slot slot : this.hotbarSlots()) {
             if (slot.getContainerSlot() == geometry.index()) return slot;
         }

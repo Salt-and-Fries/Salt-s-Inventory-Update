@@ -169,7 +169,8 @@ public final class InventoryKeyHoldController {
 
         Screen screen = minecraft.screen;
         if (NativeContainerView.isActive(minecraft)
-                && screen.getFocused() instanceof net.minecraft.client.gui.components.EditBox edit && edit.isFocused()) return false;
+                && ((screen.getFocused() instanceof net.minecraft.client.gui.components.EditBox edit && edit.isFocused())
+                    || com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.isNativeTextInputActive())) return false;
         if (screen instanceof InventoryDesktopScreen desktop && desktop.isTextInputActive()) {
             return false;
         }

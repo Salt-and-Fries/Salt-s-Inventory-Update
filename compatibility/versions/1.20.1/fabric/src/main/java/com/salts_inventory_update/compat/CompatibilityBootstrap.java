@@ -102,7 +102,10 @@ public final class CompatibilityBootstrap {
         initialize("inmis", "com.salts_inventory_update.compat.inmis.InmisNativeUi", "initialize");
         initialize("animal_feeding_trough", "com.salts_inventory_update.compat.feedingtrough.FeedingTroughClientIntegration", "initialize");
         initialize("ironchests", "com.salts_inventory_update.compat.ironchests.IronChestsClientIntegration", "initialize");
+        initialize("backslot", "com.salts_inventory_update.compat.backslot.BackSlotIntegration", "initializeClient");
         if (DesktopEnvironment.isModLoaded("fabricloader")) initialize("trinkets", "com.salts_inventory_update.compat.trinkets.TrinketsIntegration", "initializeClient");
+        initialize("libz", "com.salts_inventory_update.compat.libz.LibzCharacterTabs", "initializeClient");
+        initialize("nutritionz", "com.salts_inventory_update.compat.libz.LibzCharacterTabs", "initializeClient");
         initialize("raised", "com.salts_inventory_update.compat.raised.RaisedHudIntegration", "initialize");
         if (DesktopEnvironment.isModLoaded("fabricloader")) initialize("sophisticatedcore", "com.salts_inventory_update.compat.sophisticated.SophisticatedFabricBootstrap", "initializeClient");
         initialize("toms_storage", "com.salts_inventory_update.compat.toms_storage.client.TomsStorageClientCompat", "initialize");
