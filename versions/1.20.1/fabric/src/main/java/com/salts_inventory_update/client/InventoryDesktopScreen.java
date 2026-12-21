@@ -9389,9 +9389,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
                 result.add(new DesktopControllerTarget(rect.topRow() ? "creative-top-tabs" : "creative-bottom-tabs",
                     0, rect.column(), rect.x(), rect.y(), rect.width(), rect.height()));
             }
-            List<ItemStack> items = this.creativeVisibleItems(window);
-            int first = window.creativeScrollRow * CREATIVE_GRID_COLUMNS;
-            for (int i = 0; i < CREATIVE_GRID_ROWS * CREATIVE_GRID_COLUMNS && first + i < items.size(); i++) {
+            int count = this.creativeVisibleItems(window).size();
+            int first = clamp(window.creativeScrollRow, 0, this.creativeGridLayout(count).maxScrollRow()) * CREATIVE_GRID_COLUMNS;
+            for (int i = 0; i < CREATIVE_GRID_ROWS * CREATIVE_GRID_COLUMNS && first + i < count; i++) {
                 result.add(new DesktopControllerTarget("creative-catalog", i / CREATIVE_GRID_COLUMNS, i % CREATIVE_GRID_COLUMNS,
                     creativePanelX(window) + CREATIVE_GRID_X + i % CREATIVE_GRID_COLUMNS * SLOT_SIZE,
                     creativePanelY(window) + CREATIVE_GRID_Y + i / CREATIVE_GRID_COLUMNS * SLOT_SIZE, SLOT_ITEM_SIZE, SLOT_ITEM_SIZE));
@@ -11285,23 +11285,17 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     }
 
     private void renderCreativeCatalogTab(GuiGraphicsExtractor graphics, InventoryWindow window, int mouseX, int mouseY) {
-        List<ItemStack> items = this.creativeVisibleItems(window);
+        Collection<ItemStack> items = this.creativeVisibleItems(window);
         CreativeGridLayout layout = this.creativeGridLayout(items.size());
         window.creativeScrollRow = clamp(window.creativeScrollRow, 0, layout.maxScrollRow());
         int firstIndex = window.creativeScrollRow * CREATIVE_GRID_COLUMNS;
         int gridX = creativePanelX(window) + CREATIVE_GRID_X;
         int gridY = creativePanelY(window) + CREATIVE_GRID_Y;
-        for (int row = 0; row < CREATIVE_GRID_ROWS; row++) {
-            for (int column = 0; column < CREATIVE_GRID_COLUMNS; column++) {
-                int index = firstIndex + row * CREATIVE_GRID_COLUMNS + column;
-                if (index >= items.size()) {
-                    continue;
-                }
-
-                int x = gridX + column * SLOT_SIZE;
-                int y = gridY + row * SLOT_SIZE;
-                this.renderCreativeItemSlot(graphics, items.get(index), x, y, mouseX, mouseY);
-            }
+        ItemStack[] visible = CreativeCatalog.copyViewport(items, firstIndex, CREATIVE_GRID_COLUMNS * CREATIVE_GRID_ROWS);
+        for (int i = 0; i < visible.length; i++) {
+            int x = gridX + i % CREATIVE_GRID_COLUMNS * SLOT_SIZE;
+            int y = gridY + i / CREATIVE_GRID_COLUMNS * SLOT_SIZE;
+            this.renderCreativeItemSlot(graphics, visible[i], x, y, mouseX, mouseY);
         }
 
         this.renderCreativeScrollbar(graphics, window, layout);
@@ -11473,11 +11467,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         return tab.getType() == CreativeModeTab.Type.INVENTORY;
     }
 
-    private List<ItemStack> creativeVisibleItems(InventoryWindow window) {
+    /** Borrow the current catalog for this query only. Copy through CreativeCatalog before rendering or returning hits. */
+    private Collection<ItemStack> creativeVisibleItems(InventoryWindow window) {
         return this.creativeVisibleItems(window, true);
     }
 
-    private List<ItemStack> creativeVisibleItems(InventoryWindow window, boolean synchronizeState) {
+    private Collection<ItemStack> creativeVisibleItems(InventoryWindow window, boolean synchronizeState) {
         CreativeModeTab tab = this.selectedCreativeTab(window, synchronizeState);
         if (tab == null || this.isCreativeInventoryTab(tab)) {
             return List.of();
@@ -11491,7 +11486,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             return this.creativeHotbarItems();
         }
 
-        return this.copyStacks(tab.getDisplayItems());
+        return tab.getDisplayItems();
     }
 
     private List<ItemStack> creativeHotbarItems() {
@@ -11516,17 +11511,17 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
                     }
                 }
             } else {
-                items.addAll(this.copyStacks(hotbar));
+                items.addAll(hotbar);
             }
         }
         return items;
     }
 
-    private List<ItemStack> creativeSearchItems(InventoryWindow window) {
+    private Collection<ItemStack> creativeSearchItems(InventoryWindow window) {
         String query = window.creativeSearch.trim();
         if (query.isEmpty()) {
             CreativeModeTab searchTab = CreativeModeTabs.searchTab();
-            return this.copyStacks(searchTab.getSearchTabDisplayItems());
+            return searchTab.getSearchTabDisplayItems();
         }
 
         String lowered = query.toLowerCase(java.util.Locale.ROOT);
@@ -11535,20 +11530,18 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             String tagQuery = lowered.substring(1);
             for (ItemStack stack : CreativeModeTabs.searchTab().getSearchTabDisplayItems()) {
                 if (stack.getTags().anyMatch(tag -> tag.location().toString().toLowerCase(java.util.Locale.ROOT).contains(tagQuery))) {
-                    results.add(stack.copy());
+                    results.add(stack);
                 }
             }
             return results;
         }
 
-        Collection<ItemStack> candidates = CreativeModeTabs.searchTab().getSearchTabDisplayItems();
-        List<ItemStack> filtered = new ArrayList<>();
-        for (ItemStack stack : candidates) {
+        for (ItemStack stack : CreativeModeTabs.searchTab().getSearchTabDisplayItems()) {
             if (this.creativeStackMatchesSearch(stack, lowered)) {
-                filtered.add(stack.copy());
+                results.add(stack);
             }
         }
-        return filtered;
+        return results;
     }
 
     private boolean creativeStackMatchesSearch(ItemStack stack, String loweredQuery) {
@@ -11556,14 +11549,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         ResourceLocation itemId = GameRegistries.ITEM.getKey(stack.getItem());
         String id = itemId == null ? stack.getItem().toString().toLowerCase(java.util.Locale.ROOT) : itemId.toString().toLowerCase(java.util.Locale.ROOT);
         return name.contains(loweredQuery) || id.contains(loweredQuery);
-    }
-
-    private List<ItemStack> copyStacks(Collection<ItemStack> stacks) {
-        List<ItemStack> copy = new ArrayList<>(stacks.size());
-        for (ItemStack stack : stacks) {
-            copy.add(stack.copy());
-        }
-        return copy;
     }
 
     private CreativeGridLayout creativeGridLayout(int itemCount) {
@@ -11806,7 +11791,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             return null;
         }
 
-        List<ItemStack> items = this.creativeVisibleItems(window, synchronizeState);
+        Collection<ItemStack> items = this.creativeVisibleItems(window, synchronizeState);
         int scrollRow = clamp(selectedTab == window.creativeSelectedTab ? window.creativeScrollRow : 0,
             0, this.creativeGridLayout(items.size()).maxScrollRow());
         if (synchronizeState) window.creativeScrollRow = scrollRow;
@@ -11815,7 +11800,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             return null;
         }
 
-        return new CreativeItemHit(window, items.get(index), gridX + column * SLOT_SIZE, gridY + row * SLOT_SIZE, index);
+        return new CreativeItemHit(window, CreativeCatalog.copyAt(items, index), gridX + column * SLOT_SIZE, gridY + row * SLOT_SIZE, index);
     }
 
     private @Nullable CreativeTabHit creativeTabAt(double mouseX, double mouseY) {
@@ -12129,7 +12114,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
         int textX = iconX + INSTRUCTIONS_ICON_SIZE + 10;
         int textY = iconY;
-        graphics.text(this.font, page.title(), textX, textY, this.uiColor(COLOR_TEXT), false);
+        String title = page.title();
+        if (page.icon() == InstructionsPage.InstructionsIcon.CUSTOM) {
+            title = this.font.plainSubstrByWidth(title, panelX + panelWidth - INSTRUCTIONS_INNER_PADDING - textX);
+        }
+        graphics.text(this.font, title, textX, textY, this.uiColor(COLOR_TEXT), false);
         graphics.fill(textX, textY + 13, panelX + panelWidth - INSTRUCTIONS_INNER_PADDING, textY + 14, this.uiColor(0xFF3F4652));
 
         int contentX = panelX + INSTRUCTIONS_INNER_PADDING;
@@ -12224,6 +12213,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     }
 
     private void scrollInstructionsWindow(InventoryWindow window, double scrollY) {
+        if (scrollY == 0.0) return;
         var layout = this.instructionsLayout(window.width);
         int page = clamp(window.instructionsPage, 0, layout.pages().size() - 1);
         int contentTop = window.contentY() + INSTRUCTIONS_INNER_PADDING + 22;
@@ -12281,7 +12271,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             case ITEMS, INVENTORY -> blitRegion(graphics, SLOT_TEXTURE, x, y, 0, 0, SLOT_SIZE, SLOT_SIZE, SLOT_SIZE, SLOT_SIZE, SLOT_TEXTURE_WIDTH, SLOT_TEXTURE_HEIGHT);
             case ARRANGE, SETTINGS_START, SETTINGS_LAYOUT, SETTINGS_PINS, SETTINGS_BEHAVIOR, SETTINGS_ADVANCED -> blitRegion(graphics, WINDOW_CONTROLS_TEXTURE, x + 3, y + 3, 6 * CONTROL_SIZE, 0, CONTROL_SIZE, CONTROL_SIZE, CONTROL_SIZE, CONTROL_SIZE, CONTROL_TEXTURE_WIDTH, CONTROL_TEXTURE_HEIGHT);
             case JEI -> graphics.centeredText(this.font, "J", x + INSTRUCTIONS_ICON_SIZE / 2, y + 5, this.uiColor(COLOR_TEXT));
-            case CUSTOM -> graphics.centeredText(this.font, page.iconText(), x + INSTRUCTIONS_ICON_SIZE / 2, y + 5, this.uiColor(COLOR_TEXT));
+            case CUSTOM -> graphics.centeredText(this.font, this.font.plainSubstrByWidth(page.iconText(), INSTRUCTIONS_ICON_SIZE - 2),
+                x + INSTRUCTIONS_ICON_SIZE / 2, y + 5, this.uiColor(COLOR_TEXT));
         }
     }
 

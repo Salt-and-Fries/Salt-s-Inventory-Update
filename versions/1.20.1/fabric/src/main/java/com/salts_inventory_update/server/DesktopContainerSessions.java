@@ -2174,15 +2174,35 @@ public final class DesktopContainerSessions {
             for(var entry:ingredientPool.entrySet())plannedSources.put(entry.getKey(),simulation.sourceStacks().get(entry.getValue()));
             List<Slot> batchTargets=contextualCraftTargets(player,targetMenu,preview,targets,plannedSources);
             if(batchTargets.isEmpty())break;
-            Map<Slot, ItemStack> before = simulation.originals();
-            try{
-                withMenuNetworkSession(player,sessions,sourceMenu,simulation::apply);
-                ItemStack actual=output.slot.getItem();
-                if(!ItemStack.isSameItemSameTags(actual,preview)||actual.getCount()!=preview.getCount()||!contextualCraftOutputFits(player,targetMenu,preview,batchTargets)||!moveSlotStack(player,sessions,output,targetMenu,batchTargets,budget,false)){
-                    contextualApply(player,sessions,sourceMenu,before);break;
+            boolean extractionStarted = false;
+            try {
+                withMenuNetworkSession(player, sessions, sourceMenu, simulation::commit);
+                if (!simulation.committed()) break;
+                ItemStack actual = output.slot.getItem();
+                if (!ItemStack.isSameItemSameTags(actual, preview) || actual.getCount() != preview.getCount()
+                    || contextualMenu(player, sessions, payload.sourceSessionId()) != sourceMenu
+                    || contextualMenu(player, sessions, payload.targetSessionId()) != targetMenu
+                    || !contextualCraftOutputFits(player, targetMenu, preview, batchTargets)) {
+                    withMenuNetworkSession(player, sessions, sourceMenu, simulation::restore);
+                    break;
                 }
-                produced+=preview.getCount();
-            }catch(RuntimeException failure){contextualApply(player,sessions,sourceMenu,before);throw failure;}
+                extractionStarted = true;
+                if (!moveSlotStack(player, sessions, output, targetMenu, batchTargets, budget, false)) {
+                    withMenuNetworkSession(player, sessions, sourceMenu, simulation::restore);
+                    break;
+                }
+                produced += preview.getCount();
+            } catch (RuntimeException failure) {
+                // Once onTake can run, only quick-move owns recovery of the result.
+                if (!extractionStarted) {
+                    try {
+                        withMenuNetworkSession(player, sessions, sourceMenu, simulation::restore);
+                    } catch (RuntimeException cleanup) {
+                        if (failure != cleanup) failure.addSuppressed(cleanup);
+                    }
+                }
+                throw failure;
+            }
         }while(payload.stack()&&produced<limit);
         if(hover!=null&&sessions.recipeHover==hover){stageContextualHover(player,sessions,hover);sendContextualHover(player,sessions,hover,true);}
         sessions.broadcastAll(player);
@@ -2214,22 +2234,28 @@ public final class DesktopContainerSessions {
         AbstractContainerMenu menu=contextualMenu(player,sessions,payload.sessionId());if(!(menu instanceof AbstractFurnaceMenu furnace))return;
         Recipe<?> value=player.level().getRecipeManager().byKey(payload.recipeId()).orElse(null);
         if(!(value instanceof net.minecraft.world.item.crafting.AbstractCookingRecipe recipe)||!player.getRecipeBook().contains(recipe)||!ContextualRecipes.cookingType(menu,recipe))return;
-        RecipeHover hover=sessions.recipeHover;
-        if(hover!=null&&hover.menu==menu&&java.util.Objects.equals(hover.recipe,payload.recipeId())&&hover.ghosts.isEmpty()&&furnace.getSlot(0).hasItem()){
-            // Confirmation commits staged inputs; subsequent hover cleanup must not borrow them back.
-            hover.placements.clear();
-        } else if(hover!=null)restoreContextualHover(player,sessions,hover);
-        Slot input=furnace.getSlot(0),fuel=furnace.getSlot(1),output=furnace.getSlot(2);ItemStack result=recipe.getResultItem(player.level().registryAccess());
-        if(!input.getItem().isEmpty()&&!recipe.getIngredients().get(0).test(input.getItem())||!output.getItem().isEmpty()&&!ItemStack.isSameItemSameTags(output.getItem(),result)||output.getItem().getCount()+result.getCount()>result.getMaxStackSize())return;
-        List<Slot> sources=contextualSources(player,sessions,menu,List.of(input,fuel,output));Map<Slot,ItemStack> changes=new LinkedHashMap<>();
-        for(Slot source:sources)changes.put(source,source.getItem().copy());
-        if(input.getItem().isEmpty())for(Slot source:sources){ItemStack available=changes.get(source);if(recipe.getIngredients().get(0).test(available)&&input.mayPlace(available)){changes.put(input,available.copyWithCount(1));available.shrink(1);break;}}
-        if(!changes.containsKey(input)&&!input.hasItem())return;
-        if(!furnace.isLit()&&!fuel.hasItem()){
-            for(Slot source:sources){ItemStack available=changes.get(source);if(ContextualRecipes.fuel(available)&&fuel.mayPlace(available)){changes.put(fuel,available.copyWithCount(1));available.shrink(1);break;}}
-            if(!changes.containsKey(fuel))return;
-        }
-        contextualApply(player,sessions,menu,changes);sessions.broadcastAll(player);
+        if (recipe.getIngredients().isEmpty()) return;
+        Slot input = furnace.getSlot(0), fuel = furnace.getSlot(1), output = furnace.getSlot(2);
+        RecipeHover hover = sessions.recipeHover;
+        boolean matchingPreview = hover != null && hover.menu == menu && java.util.Objects.equals(hover.recipe, payload.recipeId())
+            && hover.ghosts.isEmpty() && hover.placements.stream().anyMatch(p -> p.target == input && p.identity == input.getItem()
+                && (p.counter < 0 || p.counter == cookingCounter(input)));
+        if (hover != null && !matchingPreview) restoreContextualHover(player, sessions, hover);
+        ItemStack result = recipe.getResultItem(player.level().registryAccess());
+        Ingredient ingredient = recipe.getIngredients().get(0);
+        if (result.isEmpty() || input.hasItem() && !ingredient.test(input.getItem())
+            || !furnace.isLit() && fuel.hasItem() && !ContextualRecipes.fuel(fuel.getItem())
+            || output.hasItem() && !ItemStack.isSameItemSameTags(output.getItem(), result)
+            || output.getItem().getCount() + result.getCount() > Math.min(result.getMaxStackSize(), output.getMaxStackSize(result))) return;
+        boolean needsFuel = !furnace.isLit() && !fuel.hasItem();
+        if (!input.isActive() || DesktopItemSourceLocks.isSlotLocked(player, input)
+            || needsFuel && (!fuel.isActive() || DesktopItemSourceLocks.isSlotLocked(player, fuel))) return;
+        List<Slot> sources = contextualSources(player, sessions, menu, List.of(input, fuel, output));
+        Simulation placement = RecipeTransfer.cook(sources, input, fuel, !input.hasItem(), needsFuel,
+            ingredient::test, ContextualRecipes::fuel);
+        if (placement == null || contextualMenu(player, sessions, payload.sessionId()) != menu) return;
+        withMenuNetworkSession(player, sessions, menu, placement::commit);
+        if (placement.committed()) sessions.broadcastAll(player);
     }
     private static void returnCharacterGrid(ServerPlayer player,PlayerSessions sessions){
         for(Slot input:ContextualRecipes.inputs(player.inventoryMenu))if(input.hasItem()){
@@ -2601,7 +2627,7 @@ public final class DesktopContainerSessions {
     private static List<Slot> jeiTransferSourceSlots(ServerPlayer player, PlayerSessions sessions,
                                                       Set<PhysicalSlotKey> targetRecipeSlots) {
         var pool = new RecipeSourcePool(player, targetRecipeSlots);
-        pool.collect(player.inventoryMenu);
+        pool.collectPlayerInventoryForTransfer();
         for (Session session : List.copyOf(sessions.sessions.values())) {
             if (sessions.sessions.get(session.sessionId) != session || !session.visibleToClient
                 || !companionTransferAuthorized(player, sessions, session) || !session.stillValid(player)) continue;

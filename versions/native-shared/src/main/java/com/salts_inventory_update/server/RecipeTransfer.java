@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 
 import org.jspecify.annotations.Nullable;
 
@@ -14,6 +15,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 import com.salts_inventory_update.api.server.desktop.DesktopTransferDecision;
+import com.salts_inventory_update.internal.desktop.ContextualCookingAvailability;
 import com.salts_inventory_update.protocol.BoundedTransferPlanner;
 import com.salts_inventory_update.protocol.DesktopProtocol;
 
@@ -23,24 +25,28 @@ final class RecipeTransfer {
 
     record Requirement(Slot targetSlot, List<ItemStack> alternatives) {}
 
-    record Simulation(Map<Slot, ItemStack> sourceStacks, Map<Slot, ItemStack> targetStacks,
-                      Map<Slot, ItemStack> originals) {
-        Simulation(Map<Slot, ItemStack> sources, Map<Slot, ItemStack> targets) {
-            this(sources, targets, snapshot(sources.keySet(), targets.keySet()));
+    static final class Simulation {
+        private final Map<Slot, ItemStack> originals = new LinkedHashMap<>();
+        private final Map<Slot, ItemStack> sourceStacks = new LinkedHashMap<>();
+        private final Map<Slot, ItemStack> targetStacks = new LinkedHashMap<>();
+        private boolean committed;
+
+        Simulation(List<Slot> sources, List<Slot> targets) {
+            snapshot(sources, sourceStacks);
+            snapshot(targets, targetStacks);
         }
 
-        // Contextual crafting owns a larger transaction that includes result extraction.
-        void apply() {
-            verify(originals);
-            writeStacks();
+        private void snapshot(List<Slot> slots, Map<Slot, ItemStack> planned) {
+            for (Slot slot : slots) {
+                ItemStack before = slot.getItem().copy();
+                originals.put(slot, before);
+                planned.put(slot, before.copy());
+            }
         }
 
-        private void writeStacks() {
-            sourceStacks.forEach(this::write);
-            targetStacks.forEach(this::write);
-            verify(sourceStacks);
-            verify(targetStacks);
-        }
+        Map<Slot, ItemStack> sourceStacks() { return sourceStacks; }
+        Map<Slot, ItemStack> targetStacks() { return targetStacks; }
+        boolean committed() { return committed; }
 
         private void write(Slot slot, ItemStack stack) {
             ItemStack original = originals.get(slot);
@@ -52,14 +58,29 @@ final class RecipeTransfer {
         }
 
         boolean commit() {
-            if (!unchanged(originals)) return false;
+            if (committed || !unchanged(originals)) return false;
             try {
-                writeStacks();
+                sourceStacks.forEach(this::write);
+                targetStacks.forEach(this::write);
+                verify(sourceStacks);
+                verify(targetStacks);
+                committed = true;
                 return true;
             } catch (RuntimeException failure) {
-                rollback(failure);
+                try {
+                    rollback();
+                } catch (RuntimeException cleanup) {
+                    if (failure != cleanup) failure.addSuppressed(cleanup);
+                }
                 throw failure;
             }
+        }
+
+        // A stale plan performed no writes. Never restore its old snapshot over a newer inventory.
+        void restore() {
+            if (!committed) return;
+            committed = false;
+            rollback();
         }
 
         private static boolean unchanged(Map<Slot, ItemStack> stacks) {
@@ -73,7 +94,14 @@ final class RecipeTransfer {
             if (!unchanged(stacks)) throw new IllegalStateException("Recipe transfer slot changed unexpectedly");
         }
 
-        private void rollback(RuntimeException failure) {
+        private static RuntimeException recordFailure(@Nullable RuntimeException failure, RuntimeException cleanup) {
+            if (failure == null) return cleanup;
+            if (failure != cleanup) failure.addSuppressed(cleanup);
+            return failure;
+        }
+
+        private void rollback() {
+            RuntimeException failure = null;
             // A grid replacement can move items in both directions. Remove all extra
             // items before replenishing any depleted slot, including on failed writes.
             for (var entry : originals.entrySet()) {
@@ -88,7 +116,7 @@ final class RecipeTransfer {
                         RecipeVariant.write(slot, before);
                     }
                 } catch (RuntimeException cleanup) {
-                    if (cleanup != failure) failure.addSuppressed(cleanup);
+                    failure = recordFailure(failure, cleanup);
                 }
             }
             try {
@@ -114,21 +142,15 @@ final class RecipeTransfer {
                         missing.put(variant, available - amount);
                         RecipeVariant.write(entry.getKey(), before.copyWithCount(current.getCount() + amount));
                     } catch (RuntimeException cleanup) {
-                        if (cleanup != failure) failure.addSuppressed(cleanup);
+                        failure = recordFailure(failure, cleanup);
                     }
                 }
                 verify(originals);
             } catch (RuntimeException cleanup) {
-                if (cleanup != failure) failure.addSuppressed(cleanup);
+                failure = recordFailure(failure, cleanup);
             }
+            if (failure != null) throw failure;
         }
-    }
-
-    private static Map<Slot, ItemStack> snapshot(Iterable<Slot> sources, Iterable<Slot> targets) {
-        Map<Slot, ItemStack> originals = new LinkedHashMap<>();
-        for (Slot slot : sources) originals.put(slot, slot.getItem().copy());
-        for (Slot slot : targets) originals.put(slot, slot.getItem().copy());
-        return originals;
     }
 
     static @Nullable List<Requirement> resolve(AbstractContainerMenu menu, DesktopTransferDecision decision) {
@@ -152,12 +174,10 @@ final class RecipeTransfer {
         if (maximumCrafts < 1 || maximumCrafts > DesktopProtocol.MAX_TRANSFER_CRAFTS
             || requirements.isEmpty() || requirements.size() > DesktopProtocol.MAX_TRANSFER_REQUIREMENTS) return null;
 
-        Map<Slot, ItemStack> originals = snapshot(sourceSlots, recipeSlots);
-        if (originals.size() != sourceSlots.size() + recipeSlots.size()) return null;
-        Map<Slot, ItemStack> sources = new LinkedHashMap<>();
-        for (Slot slot : sourceSlots) sources.put(slot, originals.get(slot).copy());
-        Map<Slot, ItemStack> targets = new LinkedHashMap<>();
-        for (Slot slot : recipeSlots) targets.put(slot, originals.get(slot).copy());
+        var simulation = new Simulation(sourceSlots, recipeSlots);
+        if (simulation.originals.size() != sourceSlots.size() + recipeSlots.size()) return null;
+        var sources = simulation.sourceStacks();
+        var targets = simulation.targetStacks();
         Map<Slot, Requirement> bySlot = new HashMap<>();
         for (Requirement requirement : requirements) {
             Slot target = requirement.targetSlot();
@@ -230,14 +250,57 @@ final class RecipeTransfer {
             if (count > capacity(slot, result) || !slot.mayPlace(result)) return null;
             targets.put(slot, result);
         }
-        return new Simulation(sources, targets, originals);
+        return simulation;
     }
 
     private static int capacity(Slot slot, ItemStack stack) {
         return Math.min(stack.getMaxStackSize(), slot.getMaxStackSize(stack));
     }
 
-    static boolean consume(Map<Slot, ItemStack> sourceStacks, RecipeVariant variant, int amount) {
+    /** Reserve the exact input and fuel chosen by the same allocator used by the recipe preview. */
+    static @Nullable Simulation cook(List<Slot> sources, Slot input, Slot fuel, boolean addInput, boolean needsFuel,
+                                     Predicate<ItemStack> ingredient, Predicate<ItemStack> combustible) {
+        var placement = new Simulation(sources, List.of(input, fuel));
+        if (placement.originals.size() != sources.size() + 2) return null;
+        var targets = placement.targetStacks();
+        ItemStack current = targets.get(input);
+        if (needsFuel && !targets.get(fuel).isEmpty()) return null;
+        Predicate<ItemStack> acceptsFuel = stack -> {
+            if (!needsFuel || !combustible.test(stack)) return false;
+            ItemStack unit = stack.copyWithCount(1);
+            return fuel.mayPlace(unit) && capacity(fuel, unit) > 0;
+        };
+        if (!addInput) {
+            if (current.isEmpty()) return null;
+            if (!needsFuel) return placement;
+            for (ItemStack stack : placement.sourceStacks().values()) {
+                if (stack.isEmpty() || !acceptsFuel.test(stack)) continue;
+                targets.put(fuel, stack.copyWithCount(1));
+                stack.shrink(1);
+                return placement;
+            }
+            return null;
+        }
+
+        var available = new ArrayList<>(placement.sourceStacks().values());
+        var allocation = ContextualCookingAvailability.allocate(available, stack -> {
+            if (!ingredient.test(stack) || (!current.isEmpty() && !RecipeVariant.same(current, stack))) return false;
+            ItemStack combined = stack.copyWithCount(current.getCount() + 1);
+            return input.mayPlace(combined) && combined.getCount() <= capacity(input, combined);
+        }, acceptsFuel, needsFuel);
+        if (!allocation.ready()) return null;
+        ItemStack chosen = available.get(allocation.inputIndex());
+        targets.put(input, chosen.copyWithCount(current.getCount() + 1));
+        chosen.shrink(1);
+        if (needsFuel) {
+            ItemStack selectedFuel = available.get(allocation.fuelIndex());
+            targets.put(fuel, selectedFuel.copyWithCount(1));
+            selectedFuel.shrink(1);
+        }
+        return placement;
+    }
+
+    private static boolean consume(Map<Slot, ItemStack> sourceStacks, RecipeVariant variant, int amount) {
         if (amount <= 0) {
             return amount == 0;
         }
@@ -267,15 +330,12 @@ final class RecipeTransfer {
                     return true;
                 }
                 ItemStack existing = sourceStacks.getOrDefault(slot, ItemStack.EMPTY);
-                if (existing.isEmpty() || !RecipeVariant.same(existing, moving) || !slot.mayPlace(moving)) {
-                    continue;
-                }
-                int limit = Math.min(existing.getMaxStackSize(), slot.getMaxStackSize(existing));
-                int moved = Math.min(moving.getCount(), Math.max(0, limit - existing.getCount()));
-                if (moved <= 0) {
-                    continue;
-                }
-                existing.grow(moved);
+                if (existing.isEmpty() || !RecipeVariant.same(existing, moving)) continue;
+                int moved = Math.min(moving.getCount(), Math.max(0, capacity(slot, existing) - existing.getCount()));
+                if (moved <= 0) continue;
+                ItemStack merged = existing.copyWithCount(existing.getCount() + moved);
+                if (!slot.mayPlace(merged) || merged.getCount() > capacity(slot, merged)) continue;
+                sourceStacks.put(slot, merged);
                 moving.shrink(moved);
             }
         }
@@ -285,14 +345,12 @@ final class RecipeTransfer {
                 return true;
             }
             ItemStack existing = sourceStacks.getOrDefault(slot, ItemStack.EMPTY);
-            if (!existing.isEmpty() || !slot.mayPlace(moving)) {
-                continue;
-            }
-            int moved = Math.min(moving.getCount(), Math.min(moving.getMaxStackSize(), slot.getMaxStackSize(moving)));
-            if (moved <= 0) {
-                continue;
-            }
-            sourceStacks.put(slot, moving.copyWithCount(moved));
+            if (!existing.isEmpty()) continue;
+            int moved = Math.min(moving.getCount(), capacity(slot, moving));
+            if (moved <= 0) continue;
+            ItemStack inserted = moving.copyWithCount(moved);
+            if (!slot.mayPlace(inserted) || inserted.getCount() > capacity(slot, inserted)) continue;
+            sourceStacks.put(slot, inserted);
             moving.shrink(moved);
         }
         return moving.isEmpty();

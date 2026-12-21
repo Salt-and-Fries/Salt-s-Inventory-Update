@@ -427,13 +427,18 @@ subprojects {
     }
 
     if (minecraftVersion == "1.21.1" && name == "fabric") {
-        // Keep every launcher on the resource-loader ABI shipped by Fabric API for
-        // 1.21.1, including Core-based packaged QA and Controlify launchers.
+        // A transitive pin on the generated remapped coordinate cannot make Loom
+        // produce it on a clean checkout. Request the module bundled by Fabric API
+        // directly as well, so every launcher has the same 1.21.1 resource-loader ABI.
+        val resourceLoader = "1.3.1+5b5275af19"
+        afterEvaluate {
+            dependencies.add("modImplementation", "net.fabricmc.fabric-api:fabric-resource-loader-v0:$resourceLoader")
+        }
         configurations.configureEach {
             resolutionStrategy.eachDependency {
                 if ((requested.group == "net.fabricmc.fabric-api" && requested.name == "fabric-resource-loader-v0")
                     || (requested.group == "remapped.net.fabricmc.fabric-api" && requested.name.startsWith("fabric-resource-loader-v0-")))
-                    useVersion("1.3.1+5b5275af19")
+                    useVersion(resourceLoader)
             }
         }
     }

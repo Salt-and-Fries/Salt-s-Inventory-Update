@@ -10,8 +10,10 @@ class WorkspaceInputRouterTest {
     void controllerLossCancelsSideInputAndWheelWithoutCommitting() {
         Actions actions = new Actions();
         WorkspaceInputRouter router = new WorkspaceInputRouter(actions);
+        router.attachController("first", false, false);
         router.controllerLost();
         assertEquals(1, actions.cancellations);
+        router.attachController("second", false, false);
         router.update(frame(true, false, false, false, false, 0), false, false);
         assertTrue(actions.radial);
         router.controllerLost();
@@ -20,8 +22,35 @@ class WorkspaceInputRouterTest {
         assertFalse(actions.radial);
         assertEquals(0, actions.committed);
         actions.active = false;
+        router.attachController("second", false, false);
         router.controllerLost();
         assertEquals(2, actions.cancellations);
+    }
+
+    @Test
+    void incomingHeldBackAndTriggerRequireReleaseAcrossBothTypesOfHandoff() {
+        for (boolean unplug : new boolean[] {false, true}) {
+            Actions actions = new Actions();
+            WorkspaceInputRouter router = new WorkspaceInputRouter(actions);
+            assertTrue(router.attachController("first", false, false));
+            router.update(frame(true, false, false, false, false, 0), false, false);
+            assertTrue(actions.radial);
+            if (unplug) router.controllerLost();
+            assertTrue(router.attachController("second", true, true));
+            assertEquals(1, actions.cancellations);
+            assertFalse(actions.radial);
+            assertEquals(0, actions.committed);
+            assertTrue(router.awaitingOpeningTriggerRelease());
+            assertTrue(router.update(frame(true, false, false, false, true, 10), false, false));
+            assertTrue(router.update(frame(true, false, false, false, false, 20), false, false));
+            assertFalse(actions.radial);
+            assertEquals(0, actions.closedAll);
+            router.observeOpeningTrigger(false);
+            assertFalse(router.awaitingOpeningTriggerRelease());
+            assertFalse(router.attachController("second", false, true));
+            assertTrue(router.update(frame(false, false, false, false, true, 30), false, false));
+            assertEquals(1, actions.closedAll);
+        }
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.salts_inventory_update.server;
 
 import java.util.List;
+import java.util.Set;
 
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
@@ -11,7 +12,10 @@ import net.minecraft.world.item.Items;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import com.salts_inventory_update.functionaltest.HeadlessFixtures;
 import com.salts_inventory_update.functionaltest.HeadlessItemDefaults;
+import com.salts_inventory_update.internal.desktop.PhysicalSlotKey;
+import com.salts_inventory_update.internal.desktop.RecipeSourcePool;
 import com.salts_inventory_update.protocol.DesktopProtocol;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -62,8 +66,115 @@ final class RecipeTransferTest {
         assertNotNull(plan);
         source.getItem().shrink(1);
         assertFalse(plan.commit());
+        assertFalse(plan.committed());
+        plan.restore();
         assertEquals(4, source.getItem().getCount());
         assertTrue(target.getItem().isEmpty());
+    }
+
+    @Test
+    void rejectedContextualResultRestoresOnceAndNeverReplaysTheSnapshot() {
+        Slot source = slot(dirt(5));
+        Slot target = slot(ItemStack.EMPTY);
+        var plan = maximum(source, target, 1);
+        assertNotNull(plan);
+        assertTrue(plan.commit());
+        assertTrue(plan.committed());
+        plan.restore();
+        assertFalse(plan.committed());
+        assertEquals(5, source.getItem().getCount());
+        assertTrue(target.getItem().isEmpty());
+        source.getItem().shrink(1);
+        plan.restore();
+        assertEquals(4, source.getItem().getCount());
+    }
+
+    @Test
+    void declinedResultOnlyReturnsWhatTheGridReleased() {
+        Slot source = slot(dirt(7));
+        Slot target = new Slot(new SimpleContainer(1), 0, 0, 0) {
+            @Override public void setChanged() {
+                if (!hasItem()) container.setItem(0, dirt(2));
+            }
+        };
+        var plan = maximum(source, target, 1);
+        assertNotNull(plan);
+        assertTrue(plan.commit());
+        assertThrows(IllegalStateException.class, plan::restore);
+        assertEquals(2, target.getItem().getCount());
+        assertEquals(5, source.getItem().getCount());
+        assertFalse(plan.committed());
+    }
+
+    @Test
+    void replacingGridUsesFreePlayerStorageWithoutCountingItAsAnIngredient() throws Exception {
+        var player = HeadlessFixtures.playerWithInventory();
+        var inventory = player.inventoryMenu;
+        Slot source = inventory.getSlot(9);
+        Slot excluded = inventory.getSlot(10);
+        Slot free = inventory.getSlot(11);
+        source.set(dirt(4));
+        var protectedKeys = Set.of(PhysicalSlotKey.of(inventory, excluded));
+        var preview = new RecipeSourcePool(player, protectedKeys);
+        preview.collect(inventory);
+        assertEquals(List.of(source), preview.slots());
+
+        var transfer = new RecipeSourcePool(player, protectedKeys);
+        transfer.collectPlayerInventoryForTransfer();
+        var storage = transfer.slots();
+        assertFalse(storage.contains(excluded));
+        assertTrue(storage.contains(free));
+        assertTrue(storage.stream().allMatch(slot -> slot.container == player.getInventory()
+            && slot.getContainerSlot() >= 0 && slot.getContainerSlot() < 36));
+        Slot target = slot(new ItemStack(Items.SAND, 3));
+        var input = new RecipeTransfer.Requirement(target, List.of(dirt(2)));
+        var plan = RecipeTransfer.simulate(player, List.of(target), List.of(input), storage, false, 1);
+        assertNotNull(plan);
+        assertTrue(plan.commit());
+        assertSame(Items.SAND, free.getItem().getItem());
+        assertEquals(3, free.getItem().getCount());
+        assertEquals(2, target.getItem().getCount());
+        assertEquals(2, source.getItem().getCount());
+    }
+
+    @Test
+    void cookingUsesAnotherEligibleIngredientToReserveTheOnlyFuel() {
+        Slot log = slot(new ItemStack(Items.OAK_LOG, 1));
+        Slot other = slot(new ItemStack(Items.SAND, 1));
+        Slot input = slot(ItemStack.EMPTY);
+        Slot fuel = slot(ItemStack.EMPTY);
+        assertNull(RecipeTransfer.cook(List.of(log), input, fuel, true, true, stack -> true, stack -> true));
+        var plan = RecipeTransfer.cook(List.of(log, other), input, fuel, true, true,
+            stack -> true, stack -> stack.getItem() == Items.OAK_LOG);
+        assertNotNull(plan);
+        assertTrue(plan.commit());
+        assertTrue(log.getItem().isEmpty());
+        assertTrue(other.getItem().isEmpty());
+        assertSame(Items.SAND, input.getItem().getItem());
+        assertSame(Items.OAK_LOG, fuel.getItem().getItem());
+    }
+
+    @Test
+    void cookingConfirmationUsesStagedInputAndRechecksFuelAfterCallbacks() {
+        Slot coal = slot(new ItemStack(Items.COAL, 2));
+        Slot input = slot(new ItemStack(Items.SAND, 1));
+        ItemStack staged = input.getItem();
+        Slot fuel = slot(ItemStack.EMPTY);
+        var stale = RecipeTransfer.cook(List.of(coal), input, fuel, false, true, stack -> true, stack -> {
+            coal.getItem().shrink(1);
+            return true;
+        });
+        assertNotNull(stale);
+        assertFalse(stale.commit());
+        stale.restore();
+        assertTrue(fuel.getItem().isEmpty());
+        assertEquals(1, coal.getItem().getCount());
+        var plan = RecipeTransfer.cook(List.of(coal), input, fuel, false, true, stack -> true, stack -> true);
+        assertNotNull(plan);
+        assertTrue(plan.commit());
+        assertTrue(coal.getItem().isEmpty());
+        assertSame(staged, input.getItem());
+        assertSame(Items.COAL, fuel.getItem().getItem());
     }
 
     @Test
@@ -111,6 +222,27 @@ final class RecipeTransferTest {
         assertSame(Items.DIRT, grid.getItem().getItem());
         assertEquals(2, grid.getItem().getCount());
         assertEquals(2, source.getItem().getCount());
+    }
+
+    @Test
+    void returnedIngredientsRespectTheFinalStackLimitOfStorageSlots() {
+        Slot target = slot(new ItemStack(Items.SAND, 2));
+        Slot restricted = new Slot(new SimpleContainer(1), 0, 0, 0) {
+            @Override public boolean mayPlace(ItemStack stack) { return stack.getCount() <= 2; }
+        };
+        restricted.set(new ItemStack(Items.SAND, 1));
+        Slot source = slot(dirt(4));
+        Slot free = slot(ItemStack.EMPTY);
+        var input = new RecipeTransfer.Requirement(target, List.of(dirt(1)));
+        var plan = RecipeTransfer.simulate(null, List.of(target), List.of(input),
+            List.of(source, restricted, free), false, 1);
+        assertNotNull(plan);
+        assertTrue(plan.commit());
+        assertEquals(1, restricted.getItem().getCount());
+        assertSame(Items.SAND, free.getItem().getItem());
+        assertEquals(2, free.getItem().getCount());
+        assertEquals(1, target.getItem().getCount());
+        assertEquals(3, source.getItem().getCount());
     }
 
     @Test

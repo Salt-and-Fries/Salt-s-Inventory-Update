@@ -132,7 +132,7 @@ record InstructionsPage(InstructionsIcon icon, String iconText, String title, Li
     private static final InstructionsPage JEI = new InstructionsPage(InstructionsIcon.JEI, "Recipe browser", List.of(
         InstructionsSection.binds("When a recipe browser provider is installed",
             InstructionsLine.key(Metrics::browserKey, "Toggle the browser window."),
-            InstructionsLine.binds(List.of("R", "U"), "Look up recipes or uses for the item under the cursor.")),
+            InstructionsLine.binds(List.of("R", "U"), "Default recipe and use keys. Check your browser controls for changes.")),
         InstructionsSection.text("Browse and craft",
             "Search ingredients, recipes, uses, favorites, and recent items.",
             "Move Items fills compatible Salt crafting windows when ingredients are available.")

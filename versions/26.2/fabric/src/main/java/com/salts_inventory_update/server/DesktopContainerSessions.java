@@ -3291,19 +3291,21 @@ public final class DesktopContainerSessions {
             for (var entry : ingredientPool.entrySet()) plannedSources.put(entry.getKey(), placement.sourceStacks().get(entry.getValue()));
             List<Slot> batchTargets = contextualCraftTargets(player, targetAuthorization.menu(), preview, acceptedTargets, plannedSources);
             if (batchTargets.isEmpty()) break;
-            Map<Slot, ItemStack> originals = placement.originals();
             boolean[] extractionStarted = {false}, moved = {false};
             boolean completed = runGestureMutation(player, sessions, "craft-to-window", () -> {
-                withMenuNetworkSession(player, sessions, crafting, placement::apply);
+                withMenuNetworkSession(player, sessions, crafting, placement::commit);
+                if (!placement.committed()) return;
                 ItemStack output = crafting.getResultSlot().getItem();
                 if (!output.isEmpty() && ItemStack.isSameItemSameComponents(preview, output) && preview.getCount() == output.getCount()
                     && recipeSessionLive(player, sessions, sourceAuthorization) && recipeSessionLive(player, sessions, targetAuthorization)
                     && craftOutputFits(player, output, batchTargets)) {
                     extractionStarted[0] = true;
                     moved[0] = moveSlotStack(player, sessions, source, targetAuthorization.menu(), batchTargets, workBudget);
-                    if (!moved[0]) { extractionStarted[0] = false; restoreContextualStacks(originals); }
-                } else restoreContextualStacks(originals);
-            }, () -> { if (!extractionStarted[0]) restoreContextualStacks(originals); });
+                }
+                if (!moved[0]) withMenuNetworkSession(player, sessions, crafting, placement::restore);
+            }, () -> {
+                if (!extractionStarted[0]) withMenuNetworkSession(player, sessions, crafting, placement::restore);
+            });
             if (!completed || !moved[0]) break;
             produced += preview.getCount();
         } while (stack && produced < outputLimit);
@@ -3365,7 +3367,7 @@ public final class DesktopContainerSessions {
         sources.putIfAbsent(physical, slot);
     }
 
-    private static @Nullable List<Requirement> contextualCraftingRequirements(AbstractCraftingMenu menu,
+    static @Nullable List<Requirement> contextualCraftingRequirements(AbstractCraftingMenu menu,
         net.minecraft.world.item.crafting.CraftingRecipe recipe, List<Slot> sources) {
         var placement = recipe.placementInfo();
         if (placement.isImpossibleToPlace() || placement.ingredients().size() > menu.getGridWidth() * menu.getGridHeight()
@@ -3426,15 +3428,14 @@ public final class DesktopContainerSessions {
         if (result.isEmpty() || !contextualCookingOutputFits(result, output)) return;
         boolean needsFuel = !furnace.isLit() && fuel.getItem().isEmpty();
         List<Slot> sources = contextualRecipeSourceSlots(player, sessions, furnace, Set.of(input, fuel, output));
-        Simulation placement = matchingPreview ? contextualHoverFuelSimulation(player, fuel, sources, needsFuel)
-            : contextualCookingSimulation(player, recipe, input, fuel, sources, needsFuel);
-        if (placement == null) return;
-        Map<Slot, ItemStack> originals = placement.originals();
+        Simulation placement = planCooking(player, recipe, input, fuel, sources, !matchingPreview, needsFuel);
+        if (placement == null || !recipeSessionLive(player, sessions, authorization)) return;
         runGestureMutation(player, sessions, "cooking-recipe", () -> {
-            withMenuNetworkSession(player, sessions, furnace, placement::apply);
+            withMenuNetworkSession(player, sessions, furnace, placement::commit);
+            if (!placement.committed()) return;
             // Native block-entity fuel use, cooking progress, output and XP are untouched.
             clearDetachedCarried(sessions); broadcastGesture(player, sessions);
-        }, () -> restoreContextualStacks(originals));
+        }, () -> withMenuNetworkSession(player, sessions, furnace, placement::restore));
     }
 
     private static boolean matchesCookingHover(@Nullable RecipeHover hover, AbstractFurnaceMenu furnace, int recipeIndex) {
@@ -3443,55 +3444,24 @@ public final class DesktopContainerSessions {
                 && placement.stackIdentity == furnace.getSlot(0).getItem() && (placement.cookingCounter < 0 || cookingCounter(placement.target) == placement.cookingCounter));
     }
 
-    private static @Nullable Simulation contextualHoverFuelSimulation(ServerPlayer player, Slot fuel, List<Slot> sources, boolean needsFuel) {
-        Map<Slot, ItemStack> sourceStacks = new LinkedHashMap<>(), targetStacks = new LinkedHashMap<>();
-        if (!needsFuel) return new Simulation(sourceStacks, targetStacks);
-        if (!fuel.isActive() || fuel.isFake() || DesktopItemSourceLocks.isSlotLocked(player, fuel)) return null;
-        for (Slot source : sources) {
-            ItemStack available = source.getItem();
-            if (available.isEmpty() || !player.level().fuelValues().isFuel(available) || !fuel.mayPlace(available)) continue;
-            ItemStack remainder = available.copy(); remainder.shrink(1);
-            sourceStacks.put(source, remainder); targetStacks.put(fuel, available.copyWithCount(1));
-            return new Simulation(sourceStacks, targetStacks);
-        }
-        return null;
+    static @Nullable Simulation planCooking(ServerPlayer player, net.minecraft.world.item.crafting.AbstractCookingRecipe recipe,
+        Slot input, Slot fuel, List<Slot> sources, boolean addInput, boolean needsFuel) {
+        if (!input.isActive() || input.isFake() || DesktopItemSourceLocks.isSlotLocked(player, input)
+            || needsFuel && (!fuel.isActive() || fuel.isFake() || DesktopItemSourceLocks.isSlotLocked(player, fuel))) return null;
+        return RecipeTransfer.cook(sources, input, fuel, addInput, needsFuel,
+            stack -> net.minecraft.world.entity.player.Inventory.isUsableForCrafting(stack) && recipe.placementInfo().ingredients().getFirst().test(stack),
+            stack -> player.level().fuelValues().isFuel(stack));
     }
 
-    private static boolean contextualCookingTypeMatches(AbstractFurnaceMenu menu, net.minecraft.world.item.crafting.AbstractCookingRecipe recipe) {
+    static boolean contextualCookingTypeMatches(AbstractFurnaceMenu menu, net.minecraft.world.item.crafting.AbstractCookingRecipe recipe) {
         return recipe.getType() == (menu instanceof net.minecraft.world.inventory.SmokerMenu ? net.minecraft.world.item.crafting.RecipeType.SMOKING
             : menu instanceof net.minecraft.world.inventory.BlastFurnaceMenu ? net.minecraft.world.item.crafting.RecipeType.BLASTING : net.minecraft.world.item.crafting.RecipeType.SMELTING);
     }
 
-    private static boolean contextualCookingOutputFits(ItemStack result, Slot output) {
+    static boolean contextualCookingOutputFits(ItemStack result, Slot output) {
         ItemStack existing = output.getItem();
         return (existing.isEmpty() || ItemStack.isSameItemSameComponents(existing, result))
             && existing.getCount() + result.getCount() <= Math.min(result.getMaxStackSize(), output.getMaxStackSize(result));
-    }
-
-    private static @Nullable Simulation contextualCookingSimulation(ServerPlayer player, net.minecraft.world.item.crafting.AbstractCookingRecipe recipe,
-        Slot input, Slot fuel, List<Slot> sources, boolean needsFuel) {
-        if (!input.isActive() || input.isFake() || DesktopItemSourceLocks.isSlotLocked(player, input)
-            || needsFuel && (!fuel.isActive() || fuel.isFake() || DesktopItemSourceLocks.isSlotLocked(player, fuel))) return null;
-        var sourceStacks = new LinkedHashMap<Slot, ItemStack>();
-        for (Slot source : sources) sourceStacks.put(source, source.getItem().copy());
-        var targetStacks = new LinkedHashMap<Slot, ItemStack>();
-        ItemStack currentInput = input.getItem();
-        List<ItemStack> available = new ArrayList<>(sourceStacks.values());
-        var allocation = com.salts_inventory_update.internal.desktop.ContextualCookingAvailability.allocate(available,
-            stack -> net.minecraft.world.entity.player.Inventory.isUsableForCrafting(stack) && recipe.placementInfo().ingredients().getFirst().test(stack)
-                && input.mayPlace(stack) && (currentInput.isEmpty() || ItemStack.isSameItemSameComponents(currentInput, stack))
-                && currentInput.getCount() + 1 <= Math.min(stack.getMaxStackSize(), input.getMaxStackSize(stack)),
-            stack -> player.level().fuelValues().isFuel(stack) && fuel.mayPlace(stack), needsFuel);
-        if (!allocation.ready()) return null;
-        ItemStack chosen = available.get(allocation.inputIndex()).copyWithCount(1);
-        ItemStack fuelCopy = needsFuel ? available.get(allocation.fuelIndex()).copyWithCount(1) : ItemStack.EMPTY;
-        if (!RecipeTransfer.consume(sourceStacks, new RecipeVariant(chosen), 1)) return null;
-        targetStacks.put(input, chosen.copyWithCount(currentInput.getCount() + 1));
-        if (needsFuel) {
-            if (!RecipeTransfer.consume(sourceStacks, new RecipeVariant(fuelCopy), 1)) return null;
-            targetStacks.put(fuel, fuelCopy);
-        }
-        return new Simulation(sourceStacks, targetStacks);
     }
 
     private static boolean craftOutputFits(ServerPlayer player, ItemStack output, List<Slot> targets) {
@@ -3766,7 +3736,7 @@ public final class DesktopContainerSessions {
     private static List<Slot> jeiTransferSourceSlots(ServerPlayer player, PlayerSessions sessions,
                                                       Set<PhysicalSlotKey> targetRecipeSlots) {
         var pool = new RecipeSourcePool(player, targetRecipeSlots);
-        pool.collect(player.inventoryMenu);
+        pool.collectPlayerInventoryForTransfer();
         for (Session session : List.copyOf(sessions.sessions.values())) {
             if (sessions.sessions.get(session.sessionId) != session || !session.visibleToClient
                 || !companionTransferAuthorized(player, sessions, session) || !session.stillValid(player)) continue;

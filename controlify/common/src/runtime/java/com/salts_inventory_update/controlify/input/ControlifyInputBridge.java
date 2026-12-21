@@ -29,7 +29,6 @@ import java.util.Objects;
 public final class ControlifyInputBridge {
     private static ControllerWorkspaceActions actions;
     private static WorkspaceInputRouter router;
-    private static String lastControllerUid;
     private static final com.salts_inventory_update.controlify.model.TriggerToggle windowTrigger = new com.salts_inventory_update.controlify.model.TriggerToggle();
     private static final com.salts_inventory_update.controlify.model.TriggerToggle recipeTrigger = new com.salts_inventory_update.controlify.model.TriggerToggle();
 
@@ -51,7 +50,7 @@ public final class ControlifyInputBridge {
         // Restoring here prevents that handler from constructing a second InventoryScreen.
         ControlifyEvents.CONTROLLER_STATE_UPDATE.register(event -> restoreBeforeGameplayInput(event.controller()));
         ControlifyEvents.CONTROLLER_DISCONNECTED.register(event -> {
-            if (event.controller().uid().equals(lastControllerUid)) {
+            if (router.ownsController(event.controller().uid())) {
                 reset();
             }
         });
@@ -82,31 +81,34 @@ public final class ControlifyInputBridge {
     }
 
     static boolean update(ControllerEntity controller) {
-        if (!controller.uid().equals(lastControllerUid)) {
-            // Switching between connected controllers has no disconnect event. Cancel
-            // the old selection before the new device's neutral trigger can commit it.
-            reset();
-            lastControllerUid = controller.uid();
-        }
         InputComponent input = controller.input().orElseThrow();
         ControllerStateView current = input.stateNow();
         ControllerStateView previous = input.stateThen();
         float threshold = WorkspacePlatform.threshold(input);
+        InputBinding close = ControlifyBindings.GUI_BACK.on(controller);
+        InputBinding recipe = ContextualRecipeBinding.OPEN_WHEEL.on(controller);
+        boolean leftTriggerHeld = current.getAxisState(GamepadInputs.LEFT_TRIGGER_AXIS) > threshold;
+        boolean closeHeld = close.boundInput().state(current) > threshold;
+        boolean recipePressed = recipe.boundInput().state(current) > threshold;
+        if (router.attachController(controller.uid(), leftTriggerHeld, closeHeld)) {
+            // A device switch need not generate a disconnect. Consume this sample before
+            // either SIU or the native processor can interpret existing buttons as edges.
+            WorkspaceUiSounds.reset();
+            windowTrigger.cancel(leftTriggerHeld);
+            recipeTrigger.cancel(recipePressed);
+            return true;
+        }
         if (WorkspaceSearchKeyboard.suppressWorkspaceInput(current, threshold)) {
             cancelWheelToggles();
             return true;
         }
-        InputBinding close = ControlifyBindings.GUI_BACK.on(controller);
         InputBinding inventory = ControlifyBindings.INVENTORY.on(controller);
         var nativeScreen = WorkspacePlatform.screen();
         var workspaceScreen = nativeScreen instanceof WorkspaceContainerScreen screen ? screen : null;
         boolean contextual = workspaceScreen != null && workspaceScreen.contextualRadialActive();
-        boolean leftTriggerHeld = current.getAxisState(GamepadInputs.LEFT_TRIGGER_AXIS) > threshold;
         router.observeOpeningTrigger(leftTriggerHeld);
-        InputBinding recipe = ContextualRecipeBinding.OPEN_WHEEL.on(controller);
         boolean openingRecipeBlocked = router.awaitingOpeningTriggerRelease()
                 && recipe.boundInput().getRelevantInputs().contains(GamepadInputs.LEFT_TRIGGER_AXIS);
-        boolean recipePressed = recipe.boundInput().state(current) > threshold;
         boolean recipeAllowed = !openingRecipeBlocked && workspaceScreen != null
                 && (contextual || recipePressed && !actions.radialActive() && workspaceScreen.controllerCanOpenContextual());
         boolean recipeHeld = recipeTrigger.update(recipePressed, actions.toggleRecipeWheel(), recipeAllowed);
@@ -124,7 +126,7 @@ public final class ControlifyInputBridge {
         InputBinding quickMove = ControlifyBindings.INV_QUICK_MOVE.on(controller);
         boolean craftStackPressed = quickMove.boundInput().state(current) > threshold && quickMove.boundInput().state(previous) <= threshold;
         boolean confirmPressed = select.boundInput().state(current) > threshold && select.boundInput().state(previous) <= threshold;
-        boolean closeOwns = close.boundInput().state(current) > threshold || close.boundInput().state(previous) > threshold;
+        boolean closeOwns = closeHeld || close.boundInput().state(previous) > threshold;
         if (!closeOwns && !contextual && !actions.radialActive() && workspaceScreen != null) {
             InputBinding search = CreativeSearchBinding.SEARCH.on(controller);
             boolean openingSearchBlocked = router.awaitingOpeningTriggerRelease()
@@ -141,7 +143,7 @@ public final class ControlifyInputBridge {
                 !recipeOwns && WorkspacePlatform.justPressed(current, previous, GamepadInputs.LEFT_SHOULDER_BUTTON),
                 !recipeOwns && WorkspacePlatform.justPressed(current, previous, GamepadInputs.RIGHT_SHOULDER_BUTTON),
                 !contextual && confirmPressed,
-                close.boundInput().state(current) > threshold,
+                closeHeld,
                 System.nanoTime() / 1_000_000L
         ), inventory.boundInput().state(current) > threshold,
                 inventory.boundInput().state(previous) > threshold);
@@ -184,22 +186,19 @@ public final class ControlifyInputBridge {
     public static void workspaceOpened() {
         if (router == null) return;
         var controller = ControlifyApi.get().getCurrentController().orElse(null);
-        // The first container may be opened by USE before a workspace processor has sampled
-        // this controller. Preserve the opening latch across that first processor update.
-        if (controller != null && !controller.uid().equals(lastControllerUid)) {
-            if (lastControllerUid != null) router.controllerLost();
-            else router.reset();
-            lastControllerUid = controller.uid();
-        }
         cancelWheelToggles();
         InputComponent input = controller == null ? null : controller.input().orElse(null);
         if (input == null) {
-            router.reset();
+            router.controllerLost();
             return;
         }
+        // The opening USE can arrive before this controller's first screen update.
         float threshold = WorkspacePlatform.threshold(input);
-        router.workspaceOpened(input.stateNow().getAxisState(GamepadInputs.LEFT_TRIGGER_AXIS) > threshold,
-                ControlifyBindings.GUI_BACK.on(controller).boundInput().state(input.stateNow()) > threshold);
+        boolean leftTriggerHeld = input.stateNow().getAxisState(GamepadInputs.LEFT_TRIGGER_AXIS) > threshold;
+        boolean closeHeld = ControlifyBindings.GUI_BACK.on(controller).boundInput().state(input.stateNow()) > threshold;
+        if (!router.attachController(controller.uid(), leftTriggerHeld, closeHeld)) {
+            router.workspaceOpened(leftTriggerHeld, closeHeld);
+        }
     }
 
     static boolean radialActive() {
@@ -249,10 +248,6 @@ public final class ControlifyInputBridge {
     public static void reset() {
         cancelWheelToggles();
         WorkspaceUiSounds.reset();
-        if (router != null) {
-            if (lastControllerUid != null) router.controllerLost();
-            else router.reset();
-        }
-        lastControllerUid = null;
+        if (router != null) router.controllerLost();
     }
 }

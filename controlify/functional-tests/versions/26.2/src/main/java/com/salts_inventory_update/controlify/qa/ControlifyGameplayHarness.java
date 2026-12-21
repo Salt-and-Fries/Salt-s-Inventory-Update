@@ -4573,7 +4573,9 @@ public final class ControlifyGameplayHarness {
                 try {
                     Object window=creativeNavigationWindow();
                     var method=InventoryDesktopScreen.class.getDeclaredMethod("creativeVisibleItems",window.getClass(),boolean.class);
-                    method.setAccessible(true); return (List<ItemStack>)method.invoke(InventoryDesktopScreen.current(mc),window,false);
+                    method.setAccessible(true);
+                    var entries=(Collection<ItemStack>)method.invoke(InventoryDesktopScreen.current(mc),window,false);
+                    return entries.stream().map(ItemStack::copy).toList();
                 } catch (ReflectiveOperationException failure) { throw new IllegalStateException("Observe actual native creative search catalog",failure); }
             }
         }

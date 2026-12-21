@@ -460,7 +460,7 @@ public final class RadialInventoryScreen extends AbstractContainerScreen<Invento
                     Math.max(1, height - WorkspaceActionGuide.reservedBottomSpace(this)),
                     presentationRect(hoveredWindow, startPlacement), presentationRect(other, destinationPlacement));
             openedNow = true;
-            owner.cancelInput();
+            clearPointer(); // The overlay already canceled the desktop drag on open.
         }
         // A rebound hold action may share Select. Opening must never confirm a recipe.
         contextual.input(rightX, rightY, leftX, leftY, categoryLeft, categoryRight, toggleCraftable, confirm && !openedNow,

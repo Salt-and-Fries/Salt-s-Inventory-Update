@@ -383,8 +383,8 @@ final class DesktopWorkspaceQuickMoveTest {
             new net.minecraft.world.item.crafting.CraftingRecipe.CraftingBookInfo(net.minecraft.world.item.crafting.CraftingBookCategory.MISC, ""),
             net.minecraft.world.item.crafting.ShapedRecipePattern.of(java.util.Map.of('X', ingredient), "XXX", "XXX", "XXX"),
             new net.minecraft.world.item.ItemStackTemplate(Items.DIRT));
-        assertNull(invoke("contextualCraftingRequirements", menu, shaped, List.of(supply)));
-        assertNull(invoke("contextualCraftingRequirements", menu, shapeless(5), List.of(supply)));
+        assertNull(DesktopContainerSessions.contextualCraftingRequirements(menu, shaped, List.of(supply)));
+        assertNull(DesktopContainerSessions.contextualCraftingRequirements(menu, shapeless(5), List.of(supply)));
         assertEquals(9, supply.getItem().getCount());
         assertTrue(menu.getInputGridSlots().stream().allMatch(slot -> slot.getItem().isEmpty()));
     }
@@ -393,12 +393,13 @@ final class DesktopWorkspaceQuickMoveTest {
         var menu = new TestCraftMenu(player, 2, 2);
         Slot first = new Slot(new SimpleContainer(1), 0, 0, 0), second = new Slot(new SimpleContainer(1), 0, 0, 0);
         first.set(new ItemStack(Items.OAK_PLANKS, 2)); second.set(new ItemStack(Items.OAK_PLANKS, 3));
-        var requirements = (List<?>) invoke("contextualCraftingRequirements", menu, shapeless(4), List.of(first, second));
+        var requirements = DesktopContainerSessions.contextualCraftingRequirements(menu, shapeless(4), List.of(first, second));
+        assertNotNull(requirements);
         assertEquals(4, requirements.size());
-        Object simulation = invoke("simulateJeiTransfer", player, menu.getInputGridSlots(), requirements, List.of(first, second), false, 1);
+        var simulation = RecipeTransfer.simulate(player, menu.getInputGridSlots(), requirements, List.of(first, second), false, 1);
         assertNotNull(simulation);
         assertEquals(5, first.getItem().getCount() + second.getItem().getCount(), "Preflight cannot mutate sources");
-        invoke("applyJeiTransferSimulation", simulation);
+        assertTrue(simulation.commit());
         assertEquals(1, first.getItem().getCount() + second.getItem().getCount());
         assertEquals(4, count(menu.getInputGridSlots()));
         assertTrue(player.inventoryMenu.getCarried().isEmpty());
@@ -408,12 +409,13 @@ final class DesktopWorkspaceQuickMoveTest {
         var menu = new TestCraftMenu(player, 2, 2);
         Slot source = new Slot(new SimpleContainer(1), 0, 0, 0);
         source.set(new ItemStack(Items.OAK_PLANKS, 3));
-        var requirements = (List<?>) invoke("contextualCraftingRequirements", menu, shapeless(4), List.of(source));
-        assertNull(invoke("simulateJeiTransfer", player, menu.getInputGridSlots(), requirements, List.of(source), false, 1));
+        var requirements = DesktopContainerSessions.contextualCraftingRequirements(menu, shapeless(4), List.of(source));
+        assertNotNull(requirements);
+        assertNull(RecipeTransfer.simulate(player, menu.getInputGridSlots(), requirements, List.of(source), false, 1));
         assertEquals(3, source.getItem().getCount());
         for (Slot slot : menu.getInputGridSlots()) slot.set(new ItemStack(Items.SAND, 64));
         source.set(new ItemStack(Items.OAK_PLANKS, 4));
-        assertNull(invoke("simulateJeiTransfer", player, menu.getInputGridSlots(), requirements, List.of(source), false, 1));
+        assertNull(RecipeTransfer.simulate(player, menu.getInputGridSlots(), requirements, List.of(source), false, 1));
         assertEquals(4, source.getItem().getCount());
         assertEquals(256, count(menu.getInputGridSlots()));
     }
@@ -449,16 +451,16 @@ final class DesktopWorkspaceQuickMoveTest {
         var recipe = new net.minecraft.world.item.crafting.SmeltingRecipe(new net.minecraft.world.item.crafting.Recipe.CommonInfo(false),
             new net.minecraft.world.item.crafting.AbstractCookingRecipe.CookingBookInfo(net.minecraft.world.item.crafting.CookingBookCategory.MISC, ""),
             net.minecraft.world.item.crafting.Ingredient.of(Items.DIRT), new net.minecraft.world.item.ItemStackTemplate(Items.IRON_INGOT), .5f, 200);
-        assertEquals(true, invoke("contextualCookingTypeMatches", HeadlessFixtures.uninitialized(FurnaceMenu.class), recipe));
-        assertEquals(false, invoke("contextualCookingTypeMatches", HeadlessFixtures.uninitialized(net.minecraft.world.inventory.BlastFurnaceMenu.class), recipe));
-        assertEquals(false, invoke("contextualCookingTypeMatches", HeadlessFixtures.uninitialized(net.minecraft.world.inventory.SmokerMenu.class), recipe));
+        assertTrue(DesktopContainerSessions.contextualCookingTypeMatches(HeadlessFixtures.uninitialized(FurnaceMenu.class), recipe));
+        assertFalse(DesktopContainerSessions.contextualCookingTypeMatches(HeadlessFixtures.uninitialized(net.minecraft.world.inventory.BlastFurnaceMenu.class), recipe));
+        assertFalse(DesktopContainerSessions.contextualCookingTypeMatches(HeadlessFixtures.uninitialized(net.minecraft.world.inventory.SmokerMenu.class), recipe));
         Slot output = new Slot(new SimpleContainer(1), 0, 0, 0);
         output.set(new ItemStack(Items.IRON_INGOT, 63));
-        assertEquals(true, invoke("contextualCookingOutputFits", new ItemStack(Items.IRON_INGOT), output));
+        assertTrue(DesktopContainerSessions.contextualCookingOutputFits(new ItemStack(Items.IRON_INGOT), output));
         output.set(new ItemStack(Items.IRON_INGOT, 64));
-        assertEquals(false, invoke("contextualCookingOutputFits", new ItemStack(Items.IRON_INGOT), output));
+        assertFalse(DesktopContainerSessions.contextualCookingOutputFits(new ItemStack(Items.IRON_INGOT), output));
         output.set(new ItemStack(Items.SAND));
-        assertEquals(false, invoke("contextualCookingOutputFits", new ItemStack(Items.IRON_INGOT), output));
+        assertFalse(DesktopContainerSessions.contextualCookingOutputFits(new ItemStack(Items.IRON_INGOT), output));
     }
 
     @Test void contextualCookingStagesOneInputAndFuelConservingPoolAndExistingOutput() throws Exception {
@@ -475,13 +477,13 @@ final class DesktopWorkspaceQuickMoveTest {
             new net.minecraft.world.level.storage.loot.providers.number.ints.ResolvableInt.Constant(1600),
             new net.minecraft.world.level.storage.loot.providers.number.floats.ResolvableFloat.Constant(1)));
         fuelSource.set(suppliedFuel);
-        assertNull(invoke("contextualCookingSimulation", player, recipe, input, fuel, List.of(materialSource), true));
+        assertNull(DesktopContainerSessions.planCooking(player, recipe, input, fuel, List.of(materialSource), true, true));
         assertEquals(3, materialSource.getItem().getCount());
         assertTrue(input.getItem().isEmpty() && fuel.getItem().isEmpty());
-        Object simulation = invoke("contextualCookingSimulation", player, recipe, input, fuel, List.of(materialSource, fuelSource), true);
+        var simulation = DesktopContainerSessions.planCooking(player, recipe, input, fuel, List.of(materialSource, fuelSource), true, true);
         assertNotNull(simulation);
         assertEquals(3, materialSource.getItem().getCount());
-        invoke("applyJeiTransferSimulation", simulation);
+        assertTrue(simulation.commit());
         assertEquals(2, materialSource.getItem().getCount());
         assertEquals(1, fuelSource.getItem().getCount());
         assertEquals(1, input.getItem().getCount());
@@ -489,14 +491,14 @@ final class DesktopWorkspaceQuickMoveTest {
         assertEquals(7, furnace.getItem(2).getCount(), "Preparing a recipe cannot produce or take cooked output");
         assertEquals(0, player.droppedCount);
         assertTrue(player.inventoryMenu.getCarried().isEmpty());
-        Object refill = invoke("contextualCookingSimulation", player, recipe, input, fuel, List.of(materialSource), false);
+        var refill = DesktopContainerSessions.planCooking(player, recipe, input, fuel, List.of(materialSource), true, false);
         assertNotNull(refill);
-        invoke("applyJeiTransferSimulation", refill);
+        assertTrue(refill.commit());
         assertEquals(2, input.getItem().getCount());
         assertEquals(1, materialSource.getItem().getCount());
         assertEquals(1, fuel.getItem().getCount(), "A retained or already-burning fuel slot is never replaced");
         input.set(new ItemStack(Items.DIRT, 64));
-        assertNull(invoke("contextualCookingSimulation", player, recipe, input, fuel, List.of(materialSource), false));
+        assertNull(DesktopContainerSessions.planCooking(player, recipe, input, fuel, List.of(materialSource), true, false));
         assertEquals(1, materialSource.getItem().getCount());
     }
 
@@ -511,13 +513,13 @@ final class DesktopWorkspaceQuickMoveTest {
             new net.minecraft.world.level.storage.loot.providers.number.ints.ResolvableInt.Constant(1600),
             new net.minecraft.world.level.storage.loot.providers.number.floats.ResolvableFloat.Constant(1)));
         source.set(materialAndFuel);
-        assertNull(invoke("contextualCookingSimulation", player, recipe, input, fuel, List.of(source), true));
+        assertNull(DesktopContainerSessions.planCooking(player, recipe, input, fuel, List.of(source), true, true));
         assertEquals(1, source.getItem().getCount());
         assertTrue(input.getItem().isEmpty() && fuel.getItem().isEmpty());
         source.set(materialAndFuel.copyWithCount(2));
-        Object simulation = invoke("contextualCookingSimulation", player, recipe, input, fuel, List.of(source), true);
+        var simulation = DesktopContainerSessions.planCooking(player, recipe, input, fuel, List.of(source), true, true);
         assertNotNull(simulation);
-        invoke("applyJeiTransferSimulation", simulation);
+        assertTrue(simulation.commit());
         assertTrue(source.getItem().isEmpty());
         assertEquals(1, input.getItem().getCount()); assertEquals(1, fuel.getItem().getCount());
         assertTrue(player.inventoryMenu.getCarried().isEmpty());

@@ -8,6 +8,7 @@ public final class WorkspaceInputRouter {
     public static final long DOUBLE_TAP_MILLIS = 350L;
 
     private final ControllerWorkspaceActions actions;
+    private String controllerUid;
     private UUID pendingSortWindow;
     private long lastSortTapMillis;
     private boolean inventoryOwned;
@@ -91,10 +92,25 @@ public final class WorkspaceInputRouter {
         sideCloseOwned = closeHeld;
     }
 
+    public boolean ownsController(String uid) {
+        return uid.equals(controllerUid);
+    }
+
+    /** The first sample establishes held controls, never a new Back press or wheel selection. */
+    public boolean attachController(String uid, boolean leftTriggerHeld, boolean closeHeld) {
+        if (ownsController(uid)) return false;
+        if (controllerUid != null) controllerLost();
+        controllerUid = uid;
+        workspaceOpened(leftTriggerHeld, closeHeld);
+        return true;
+    }
+
     /** Discard the previous device's gestures even when the window wheel is closed. */
     public void controllerLost() {
+        boolean attached = controllerUid != null;
+        controllerUid = null;
         reset();
-        if (actions.workspaceActive()) actions.cancelControllerInput();
+        if (attached && actions.workspaceActive()) actions.cancelControllerInput();
     }
 
     /** Read the physical opening trigger before contextual input masks the navigation frame. */

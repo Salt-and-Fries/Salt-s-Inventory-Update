@@ -2281,6 +2281,12 @@ public final class InWorldGameplayHarness {
             bounded &= bottom == number(body, "height");
         }
         check("help-scroll-matches-measured-rows", bounded);
+        if (SCENARIO.startsWith("browser-")) {
+            check("help-includes-installed-browser", labels.size() == 6
+                && labels.get(2).equals(com.salts_inventory_update.client.WindowedInventoryClient.jeiWindowKey().getTranslatedKeyMessage().getString()));
+        } else if (SCENARIO.equals("core")) {
+            check("help-omits-absent-browser", labels.size() == 5);
+        }
         String inventory = com.salts_inventory_update.client.WindowedInventoryClient.inventoryKeyName();
         check("help-reflects-inventory-binding", labels.contains(inventory) && labels.contains("Hold " + inventory));
         check("help-reflects-other-controls", labels.contains(com.salts_inventory_update.client.WindowedInventoryClient.mouseFocusKeyName())
@@ -2792,15 +2798,30 @@ public final class InWorldGameplayHarness {
         }
     }
 
-    private static void addLocalWindows() {
-        add("inventory-ui", () -> InventoryDesktopScreen.openOrToggleInventory(mc), () -> screen()!=null,
-            () -> { check("inventory-window-present", windowKind("INVENTORY")!=null); capture("inventory"); }, 10);
-        add("character-ui", () -> InventoryDesktopScreen.openOrToggleCharacter(mc), () -> windowKind("CHARACTER")!=null,
-            () -> capture("character"), 10);
-        add("creative-mode", () -> { closeWindows(); server(() -> {command("gamemode creative @a");return null;}); },
-            () -> taskDone() && infiniteItems(), () -> {}, 5);
-        add("creative-ui", () -> InventoryDesktopScreen.openOrToggleCreative(mc), () -> windowKind("CREATIVE")!=null,
-            () -> capture("creative"), 10);
+    private static void addCreativeTabCheck(String type) {
+        String id = "creative-tab-" + type.toLowerCase(Locale.ROOT);
+        add(id, () -> {
+            var window = windowKind("CREATIVE");
+            var page = (List<?>) call(screen(), "creativeTabsForPage", window);
+            check(id + "-layout-stable", page == call(screen(), "creativeTabsForPage", window));
+            for (var placement : page) {
+                var tab = call(placement, "tab");
+                if (!Boolean.TRUE.equals(call(screen(), "isCreative" + type + "Tab", tab))) continue;
+                var rect = call(screen(), "creativeTabRect", window, placement);
+                double x = number(rect, "x") + number(rect, "width") / 2.0;
+                double y = number(rect, "y") + number(rect, "height") / 2.0;
+                var hit = call(screen(), "creativeTabAt", window, x, y);
+                check(id + "-matches-hit", hit != null && call(hit, "tab") == tab);
+                clickAt(x, y);
+                return;
+            }
+            throw new IllegalStateException("Missing creative tab " + type);
+        }, () -> Boolean.TRUE.equals(call(screen(), "isCreative" + type + "Tab",
+                call(screen(), "selectedCreativeTab", windowKind("CREATIVE")))),
+            () -> capture(id), 5);
+    }
+
+    private static void addInstructionsChecks() {
         add("instructions-ui", () -> InventoryDesktopScreen.openInstructions(mc), () -> windowKind("INSTRUCTIONS")!=null,
             () -> capture("instructions"), 10);
         add("instructions-controls", () -> {
@@ -2810,6 +2831,45 @@ public final class InWorldGameplayHarness {
             checkInventoryHoldHelpBinding();
             capture("instructions-controls");
         }, 5);
+        add("instructions-scroll", () -> {
+            var window = windowKind("INSTRUCTIONS");
+            var layout = call(screen(), "instructionsLayout", number(window, "width"));
+            var bodies = (List<?>) call(layout, "bodies");
+            int longest = 0;
+            for (int i = 1; i < bodies.size(); i++) {
+                if (number(bodies.get(i), "height") > number(bodies.get(longest), "height")) longest = i;
+            }
+            for (int i = 0; i < bodies.size() && number(window, "instructionsPage") != longest; i++) {
+                boolean forward = number(window, "instructionsPage") < longest;
+                var rect = call(screen(), forward ? "instructionsNextButtonRect" : "instructionsPreviousButtonRect", window);
+                clickAt(number(rect, "x") + 6, number(rect, "y") + 6);
+            }
+            check("help-longest-page-selected", number(window, "instructionsPage") == longest);
+            for (int i = 0; i <= number(layout, "maximumHeight") / 24; i++) {
+                call(screen(), "scrollInstructionsWindow", window, -1.0);
+            }
+            int bottom = number(window, "instructionsScroll");
+            call(screen(), "scrollInstructionsWindow", window, 0.0);
+            check("help-horizontal-scroll-keeps-position", bottom == number(window, "instructionsScroll"));
+            int top = (int) call(window, "contentY") + number(InventoryDesktopScreen.class, "INSTRUCTIONS_INNER_PADDING") + 22;
+            int end = number(call(screen(), "instructionsPreviousButtonRect", window), "y")
+                - number(ClassFor("com.salts_inventory_update.client.InstructionsBody"), "SECTION_GAP");
+            check("help-reaches-final-line", bottom == Math.max(0, number(layout, "maximumHeight") - Math.max(1, end - top)));
+        }, () -> true, () -> capture("instructions-last-line"), 4);
+    }
+
+    private static void addLocalWindows() {
+        add("inventory-ui", () -> InventoryDesktopScreen.openOrToggleInventory(mc), () -> screen()!=null,
+            () -> { check("inventory-window-present", windowKind("INVENTORY")!=null); capture("inventory"); }, 10);
+        add("character-ui", () -> InventoryDesktopScreen.openOrToggleCharacter(mc), () -> windowKind("CHARACTER")!=null,
+            () -> capture("character"), 10);
+        add("creative-mode", () -> { closeWindows(); server(() -> {command("gamemode creative @a");return null;}); },
+            () -> taskDone() && infiniteItems(), () -> {}, 5);
+        add("creative-ui", () -> InventoryDesktopScreen.openOrToggleCreative(mc), () -> windowKind("CREATIVE")!=null,
+            () -> capture("creative"), 10);
+        addCreativeTabCheck("Search");
+        addCreativeTabCheck("Inventory");
+        addInstructionsChecks();
         add("configuration-ui", () -> {
             closeWindows(); setNativeScreen(com.salts_inventory_update.client.WindowedInventoryClient.createConfigScreen(null));
         }, () -> nativeScreen()!=null, () -> capture("configuration"), 10);
@@ -3256,6 +3316,7 @@ public final class InWorldGameplayHarness {
             },10);
     }
     private static void addRecipeBrowser(){
+        addInstructionsChecks();
         add("recipe-browser-open",()->{closeWindows();InventoryDesktopScreen.openOrToggleJei(mc);},
             ()->windowKind("JEI")!=null,()->{
                 var access=com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
