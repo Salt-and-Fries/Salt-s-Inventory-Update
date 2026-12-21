@@ -43,8 +43,10 @@ gradle.projectsEvaluated {
                  outputs:row.target.sourceSets.main.output.classesDirs.files.collect{it.absolutePath},
                  libraries:row.target.tasks.named('compileJava',JavaCompile).get().classpath.files.collect{it.absolutePath}]
             }
-            manifest.get().asFile.text=groovy.json.JsonOutput.toJson(rows)
-            commandLine('python',root.file('tools/verify-native-container-symbols.py'),manifest.get().asFile)
+            def output=manifest.get().asFile
+            output.parentFile.mkdirs()
+            output.setText(groovy.json.JsonOutput.toJson(rows),'UTF-8')
+            commandLine('python',root.file('tools/verify-native-container-symbols.py'),output)
         }
     }
     root.tasks.named('check').configure { dependsOn(symbols) }

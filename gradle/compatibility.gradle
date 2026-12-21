@@ -363,8 +363,12 @@ gradle.projectsEvaluated {
         dependsOn(extensionTargets.collect { it.tasks.named('compileJava') })
         def manifest = root.layout.buildDirectory.file('api-compile-classpaths.txt')
         doFirst {
-            def entries = extensionTargets.collectMany { it.sourceSets.main.compileClasspath.files.toList() }.unique().sort { it.absolutePath }
-            manifest.get().asFile.text = entries.collect { it.absolutePath }.join('\n') + '\n'
+            def entries = extensionTargets.collectMany { target ->
+                target.tasks.named('compileJava', JavaCompile).get().classpath.files.toList()
+            }.unique().sort { it.absolutePath }
+            def output = manifest.get().asFile
+            output.parentFile.mkdirs()
+            output.setText(entries.collect { it.absolutePath }.join('\n') + '\n', 'UTF-8')
         }
         commandLine('python', root.file('tools/verify-module-boundaries.py'), '--classpath-manifest', manifest.get().asFile)
     }
