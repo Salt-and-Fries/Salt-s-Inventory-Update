@@ -322,9 +322,55 @@ public final class OptionalAbiMain {
                     && node.methods.stream().noneMatch(m -> m.name.equals("<init>") && m.desc.equals("(IILjava/util/List;)V")))
                 throw new AssertionError("Cannot scope " + node.name + " to a menu");
         }
+        verifyCallbacks(addon, lib, actions.size() + 1, modern, false);
+    }
+
+    private static ClassNode forgeCodec(ZipFile addon, ZipFile lib, String name, boolean action) throws Exception {
+        var node = readClass(name.startsWith(AdvancedAeProtocol.LIB) ? lib : addon, name, ClassReader.SKIP_CODE);
+        String buffer = "(Lnet/minecraft/network/FriendlyByteBuf;)V";
+        String handler = action ? "serverPacketData" : "clientPacketData";
+        String descriptor = action ? "(Lnet/minecraft/server/level/ServerPlayer;)V"
+                                   : "(Lnet/minecraft/world/entity/player/Player;)V";
+        if (!node.superName.equals("net/pedroksl/ae2addonlib/network/AddonPacket")
+                || node.methods.stream().noneMatch(m -> m.name.equals("<init>") && m.desc.equals(buffer)
+                        && (m.access & Opcodes.ACC_PUBLIC) != 0)
+                || node.methods.stream().noneMatch(m -> m.name.equals("write") && m.desc.equals(buffer))
+                || node.methods.stream().noneMatch(m -> m.name.equals(handler) && m.desc.equals(descriptor)
+                        && (m.access & Opcodes.ACC_PUBLIC) != 0))
+            throw new AssertionError("Wrong Forge packet contract for " + name);
+        return node;
+    }
+
+    private static void verifyForgePackets(ZipFile addon, ZipFile lib) throws Exception {
+        var handler = readClass(lib, AdvancedAeProtocol.library(false) + "NetworkHandler", ClassReader.SKIP_CODE);
+        String packet = "(Lnet/pedroksl/ae2addonlib/network/AddonPacket;";
+        if (handler.methods.stream().noneMatch(m -> m.name.equals("sendToServer") && m.desc.equals(packet + ")V"))
+                || handler.methods.stream().noneMatch(m -> m.name.equals("sendTo")
+                        && m.desc.equals(packet + "Lnet/minecraft/server/level/ServerPlayer;)V")))
+            throw new AssertionError("Wrong Forge addon handler");
+        var actions = AdvancedAeProtocol.forgeActions();
+        for (var action : actions.entrySet()) {
+            readClass(addon, AdvancedAeProtocol.ADDON + "gui." + action.getValue(), ClassReader.SKIP_CODE);
+            var node = forgeCodec(addon, lib, action.getKey(), true);
+            if (action.getKey().endsWith(".FluidTankItemUsePacket")
+                    && node.fields.stream().filter(f -> (f.name.equals("index") || f.name.equals("button"))
+                            && f.desc.equals("I")).count() != 2)
+                throw new AssertionError("Missing Forge tank action coordinates");
+        }
+        var config = forgeCodec(addon, lib, AdvancedAeProtocol.configAction(false), true);
+        if (config.fields.stream().noneMatch(f -> f.name.equals("modId") && f.desc.equals("Ljava/lang/String;"))
+                || config.fields.stream().noneMatch(f -> f.name.equals("option") && f.desc.equals("Lappeng/api/config/Setting;")))
+            throw new AssertionError("Cannot validate Forge setting ownership");
+        verifyCallbacks(addon, lib, actions.size() + 1, false, true);
+    }
+
+    private static void verifyCallbacks(ZipFile addon, ZipFile lib, int actions, boolean modern, boolean forge)
+            throws Exception {
         int deliveries = 0;
-        for (var update : AdvancedAeProtocol.updates(modern).entrySet()) {
-            var node = codec(addon, lib, update.getKey(), "Clientbound");
+        var updates = forge ? AdvancedAeProtocol.forgeUpdates() : AdvancedAeProtocol.updates(modern);
+        for (var update : updates.entrySet()) {
+            var node = forge ? forgeCodec(addon, lib, update.getKey(), false)
+                    : codec(addon, lib, update.getKey(), "Clientbound");
             for (var callback : update.getValue()) {
                 var screen = readClass(addon, AdvancedAeProtocol.ADDON + "client.gui." + callback.screen(),
                         ClassReader.SKIP_CODE);
@@ -332,6 +378,13 @@ public final class OptionalAbiMain {
                 var receiver = audio ? readClass(lib, AdvancedAeProtocol.soundOwner(modern), ClassReader.SKIP_CODE) : screen;
                 var arguments = new StringBuilder("(");
                 for (String field : callback.fields()) {
+                    if (forge) {
+                        var member = node.fields.stream().filter(f -> f.name.equals(field)).findFirst().orElseThrow();
+                        if (field.equals("dirMap") && !member.desc.equals("Ljava/util/LinkedHashMap;"))
+                            throw new AssertionError("Unexpected encoder direction map");
+                        arguments.append(field.equals("dirMap") ? "Ljava/util/HashMap;" : member.desc);
+                        continue;
+                    }
                     var getter = node.methods.stream().filter(m -> m.name.equals(field) && m.desc.startsWith("()")
                             && (m.access & Opcodes.ACC_PUBLIC) != 0).findFirst().orElseThrow(
                                     () -> new AssertionError("Missing accessor " + node.name + "." + field));
@@ -344,13 +397,19 @@ public final class OptionalAbiMain {
                 deliveries++;
             }
         }
-        if (actions.size() != (modern ? 10 : 9) || deliveries != 10)
+        if (actions != (modern ? 11 : 10) || deliveries != 10)
             throw new AssertionError("Incomplete Advanced AE menu contract");
         System.out.printf("%s and %s checked %d menu actions and %d native callbacks%n",
-                addon.getName(), lib.getName(), actions.size() + 1, deliveries);
+                addon.getName(), lib.getName(), actions, deliveries);
     }
 
     public static void main(String[] args) throws Exception {
+        if (args[0].equals("forge-packets")) {
+            try (var addon = new ZipFile(args[1]); var lib = new ZipFile(args[2])) {
+                verifyForgePackets(addon, lib);
+            }
+            return;
+        }
         server = args[1].equals("server");
         var config = json("salts_inventory_compat.ae2-native.mixins.json");
         if (!config.get("plugin").getAsString().equals(NativeDesktopPatchPlugin.class.getName()))

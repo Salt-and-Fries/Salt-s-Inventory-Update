@@ -18,7 +18,7 @@ from urllib.error import URLError
 from urllib.request import Request, urlopen
 from zipfile import ZipFile
 
-from qa.atm import pack
+from qa.atm import ae2, pack
 
 
 HERE = Path(__file__).resolve().parent
@@ -63,18 +63,22 @@ TARGETS = {
 
 
 def download(directory, url, expected):
+    mirrors = (CENTRAL, "https://maven-central.storage-download.googleapis.com/maven2",
+               "https://repo1.maven.org/maven2")
     for attempt in range(3):
+        source = url.replace(CENTRAL, mirrors[attempt], 1)
         try:
-            with urlopen(Request(url, headers={"User-Agent": "Salt-and-Fries/SIU-compatibility"}), timeout=45) as response:
+            with urlopen(Request(source, headers={"User-Agent": "Salt-and-Fries/SIU-compatibility"}), timeout=45) as response:
                 data = response.read()
             break
-        except (URLError, TimeoutError):
+        except (URLError, TimeoutError) as failure:
             if attempt == 2:
-                raise
+                raise RuntimeError(f"Cannot download {url} from {source}") from failure
+            print(f"Retrying pinned dependency after {source} returned {failure}", flush=True)
             time.sleep(2 ** attempt)
     actual = hashlib.new("sha512" if len(expected) == 128 else "sha256", data).hexdigest()
     if actual != expected:
-        raise ValueError(f"Unexpected artifact for {url}: {actual}")
+        raise ValueError(f"Unexpected artifact for {source}: {actual}")
     dest = directory / url.rsplit("/", 1)[1]
     dest.write_bytes(data)
     return dest
@@ -86,9 +90,9 @@ class AtmAe2Test(unittest.TestCase):
         cls.directory = Path(cls.enterClassContext(tempfile.TemporaryDirectory()))
         cls.libraries = [download(cls.directory, url, pin) for url, pin in LIBRARIES.items()]
 
-    def exercise(self, minecraft):
+    def compile_probe(self, minecraft, name):
         source = AE2 / "versions" / minecraft / "neoforge/src/main"
-        classes = self.directory / minecraft
+        classes = self.directory / name
         classes.mkdir()
         subprocess.run([
             "javac", "-proc:none", "-cp", os.pathsep.join(map(str, self.libraries)), "-d", classes,
@@ -104,7 +108,27 @@ class AtmAe2Test(unittest.TestCase):
         provider = classes / "META-INF/services/org.slf4j.spi.SLF4JServiceProvider"
         provider.parent.mkdir(parents=True)
         provider.write_text("probe.logging.ProbeProvider\n", encoding="utf-8")
-        classpath = os.pathsep.join(map(str, [classes, source / "resources", *self.libraries]))
+        return os.pathsep.join(map(str, [classes, source / "resources", *self.libraries]))
+
+    def test_forge_packets(self):
+        # The test harness references the modern activation plugin. This mode only
+        # reads the legacy Forge packet classes, without initializing that plugin.
+        classpath = self.compile_probe("1.21.1", "forge-packets")
+        pin, = (dict(project=project, file=file, path=path, size=size, sha512=digest)
+                for project, file, path, size, digest in ae2.FORGE_FILES if project == 1084104)
+        pack.download(pin, self.directory)
+        advanced = self.directory / pin["path"]
+        with ZipFile(advanced) as addon:
+            embedded, = [path for path in addon.namelist() if path.startswith("META-INF/jarjar/ae2addonlib-")
+                         and path.endswith(".jar")]
+            library = self.directory / Path(embedded).name
+            library.write_bytes(addon.read(embedded))
+        subprocess.run(["java", "-cp", classpath, "probe.OptionalAbiMain", "forge-packets", advanced, library],
+                       check=True, timeout=30)
+
+    def exercise(self, minecraft):
+        source = AE2 / "versions" / minecraft / "neoforge/src/main"
+        classpath = self.compile_probe(minecraft, minecraft)
         jars = [download(self.directory,
                          f"https://cdn.modrinth.com/data/XxWD5pD3/versions/{file}/appliedenergistics2-{version}.jar",
                          pin) for version, file, pin in TARGETS[minecraft]]
