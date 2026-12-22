@@ -127,7 +127,9 @@ def mobile_evidence(version):
     return MOBILE_FRAMES, MOBILE_CHECKS
 
 
-def stage(version, game, *, mounted=False, mobile=False, backpack=False, portable=False, decoration=False):
+def stage(version, game, *, mounted=False, mobile=False, backpack=False, portable=False, worn=False, decoration=False):
+    if worn and (not portable or version not in PACK_PROFILES):
+        raise ValueError("Only the two pack releases provide the worn Curios fixture")
     if decoration and (mounted or mobile or backpack or portable):
         raise ValueError("Decoration Table fixtures need only the storage mod")
     if portable and (mounted or mobile or backpack):
@@ -150,6 +152,8 @@ def stage(version, game, *, mounted=False, mobile=False, backpack=False, portabl
         runtime = lock["neoforge"]
         pins = {item["path"]: item for item in lock["files"]}
         selection = [pins[f"mods/{mod}-{version}-{release}.jar"] for mod, release in releases.items()]
+        if worn:
+            selection.append(next(item for path, item in pins.items() if path.startswith("mods/curios-neoforge-")))
     else:
         source = "curseforge"
         runtime, files = PORT_PROFILES[version]
@@ -172,4 +176,6 @@ def stage(version, game, *, mounted=False, mobile=False, backpack=False, portabl
     # Sophisticated mods omit the final build number in their NeoForge metadata.
     expected = {mod: release if version == "1.20.1" or mod == "create" else release.rsplit(".", 1)[0]
                 for mod, release in releases.items()}
+    if worn:
+        expected["curios"] = selection[-1]["path"].removeprefix("mods/curios-neoforge-").removesuffix(f"-{version}.jar") + f"+{version}"
     return runtime, expected, {"source": source, "files": selection}

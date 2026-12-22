@@ -3719,7 +3719,7 @@ public final class InWorldGameplayHarness {
     private static boolean isStagedClient() {
         return SCENARIO.equals("atm10") || SCENARIO.equals("atm11") || SCENARIO.equals("powah")
             || AE_ADDONS || SCENARIO.equals("waystones") || SCENARIO.equals("tanks") || SCENARIO.startsWith("mounted")
-            || SCENARIO.equals("mobile") || SCENARIO.equals("backpack") || SCENARIO.equals("decoration")
+            || SCENARIO.equals("mobile") || SCENARIO.equals("backpack") || SCENARIO.equals("wornpack") || SCENARIO.equals("decoration")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
             || SCENARIO.equals("energized") || SCENARIO.equals("enderio") || SCENARIO.equals("endfilter") || SCENARIO.equals("tweaks") || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii")
             || SCENARIO.equals("refoxed") || SCENARIO.equals("fuel") || SCENARIO.equals("essentials") || SCENARIO.equals("transmog") || SCENARIO.equals("tooltips") || SCENARIO.equals("patchouli") || SCENARIO.equals("overlays") || SCENARIO.equals("sections")
@@ -4678,6 +4678,10 @@ public final class InWorldGameplayHarness {
             new MovingStorageProbe().portableBackpack();
             return;
         }
+        if (SCENARIO.equals("wornpack")) {
+            new MovingStorageProbe().wornBackpack();
+            return;
+        }
         if (SCENARIO.equals("decoration")) {
             add("decoration-seed", () -> server(() -> {
                 command("gamemode survival @a");
@@ -5374,6 +5378,96 @@ public final class InWorldGameplayHarness {
 
         private static boolean backpackLocked(net.minecraft.world.entity.player.Player owner) {
             return com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(owner, 9);
+        }
+
+        private static Slot wornSlot(AbstractContainerMenu menu) {
+            for (Object accessory : (List<?>) call(menu, "displayedSlots")) {
+                if ("back".equals(call(field(accessory, "group"), "id")) && number(accessory, "accessoryIndex") == 0)
+                    return accessory instanceof Slot slot ? slot : (Slot) field(accessory, "nativeSlot");
+            }
+            throw new IllegalStateException("Missing Curios back equipment slot");
+        }
+
+        private static boolean wornLocked(net.minecraft.world.entity.player.Player player) {
+            return (boolean) call(ClassFor("com.salts_inventory_update.compat.curios.CurioItemSources"),
+                    "locked", player, "back", 0);
+        }
+
+        private void wornPanel(String label) {
+            add(label + "-character", () -> {
+                if (windowKind("CHARACTER") == null) InventoryDesktopScreen.openOrToggleCharacter(mc);
+                accessoryCharacter().moveTo(30, 200);
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+                moveQaWindow(windowKind("INVENTORY"), 335, 250);
+            }, () -> windowKind("CHARACTER") != null && windowKind("INVENTORY") != null, () -> {}, 6);
+            add(label + "-curios", () -> dispatchMovementKey("KEY_G", "PRESS"),
+                    () -> curiosSession() != null, () -> {
+                        dispatchMovementKey("KEY_G", "RELEASE");
+                        curiosActivate();
+                    }, 8);
+        }
+
+        private void wornOpen(String label) {
+            add(label + "-world", InWorldGameplayHarness::closeWindows, () -> mc.screen == null && sessions().isEmpty(),
+                    () -> {}, 8);
+            add(label + "-key", () -> dispatchMovementKey("KEY_B", "PRESS"), () -> showing("BackpackContainer"),
+                    () -> {
+                        dispatchMovementKey("KEY_B", "RELEASE");
+                        inspect(label, "STANDARD");
+                        moveQaWindow(activeWindow, 335, 60);
+                    }, 12);
+        }
+
+        private void wornBackpack() {
+            var item = (net.minecraft.world.item.Item) registryValue("ITEM", "sophisticatedbackpacks:backpack");
+            add("wornpack-seed", () -> server(() -> {
+                command("gamemode survival @a");
+                player().getInventory().setItem(9, new ItemStack(item));
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(9).is(item),
+                    () -> check("wornpack-survival", !infiniteItems()), 8);
+            wornPanel("wornpack-start");
+            add("wornpack-pickup", () -> accessoryPlayerClick(9, left()),
+                    () -> carried() == 1 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+            add("wornpack-equip", () -> clickSlot(wornSlot(currentSession().menu()).index, left()),
+                    () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                            && wornSlot(currentSession().menu()).getItem().is(item), () -> capture("wornpack-equipped"), 8);
+            wornOpen("wornpack");
+            wornPanel("wornpack-joined");
+            add("wornpack-click", () -> {
+                Slot slot = wornSlot(currentSession().menu());
+                check("wornpack-source", wornLocked(mc.player) && !slot.mayPickup(mc.player) && !backpackLocked(mc.player));
+                clickSlot(slot.index, left());
+            }, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                    && wornSlot(currentSession().menu()).getItem().is(item), () -> capture("wornpack-locked"), 8);
+            add("wornpack-authority", () -> server(() -> wornLocked(player()) && !wornSlot(serverMenu()).mayPickup(player())
+                    && wornSlot(serverMenu()).getItem().is(item) && player().inventoryMenu.getCarried().isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check("wornpack-server-lock", Boolean.TRUE.equals(task.join())), 5);
+            add("wornpack-close", () -> {
+                activeSession = sessions().stream().filter(s -> s.menu().getClass().getSimpleName().equals("BackpackContainer"))
+                        .findFirst().orElseThrow();
+                hoverBackpack(slotPoint(0));
+                backpackKey();
+            }, () -> sessions().size() == 1 && curiosSession() != null, () -> {
+                curiosActivate();
+                check("wornpack-release", !wornLocked(mc.player) && wornSlot(currentSession().menu()).mayPickup(mc.player));
+                capture("wornpack-released");
+            }, 8);
+            add("wornpack-released-check", () -> server(() -> !wornLocked(player()) && wornSlot(serverMenu()).mayPickup(player())),
+                    InWorldGameplayHarness::taskDone, () -> check("wornpack-server-release", Boolean.TRUE.equals(task.join())), 5);
+            wornOpen("wornpack-reopened");
+            add("wornpack-replacement", () -> server(() -> {
+                Object group = ((Optional<?>) call(curiosInventory(player()), "getStacksHandler", "back")).orElseThrow();
+                Object backing = call(group, "getStacks");
+                ItemStack worn = (ItemStack) call(backing, "getStackInSlot", 0);
+                if (!worn.is(item)) throw new IllegalStateException("Missing equipped backpack before replacement");
+                player().getInventory().setItem(9, worn.copy());
+                call(backing, "setStackInSlot", 0, new ItemStack(item));
+                return null;
+            }), () -> taskDone() && sessions().isEmpty() && !wornLocked(mc.player), () -> {}, 10);
+            add("wornpack-finished", () -> server(() -> !wornLocked(player()) && player().getInventory().getItem(9).is(item)),
+                    InWorldGameplayHarness::taskDone, () -> check("wornpack-cleanup", Boolean.TRUE.equals(task.join())), 5);
         }
 
         private void portableBackpack() {
@@ -8960,7 +9054,7 @@ public final class InWorldGameplayHarness {
         if (!isStagedClient()) SaltsInventoryConfig.update(config->{config.enableMod=true;config.openUnlocked=true;config.allowResizing=true;config.expandableInventory=true;if(MANUAL_MOUSE_TWEAKS)config.hasSeenInstructionsWindow=true;});
         else SaltsInventoryConfig.update(config -> config.hasSeenInstructionsWindow = true);
         if (SCENARIO.equals("tanks") || SCENARIO.startsWith("mounted") || SCENARIO.equals("mobile")
-                || SCENARIO.equals("backpack") || SCENARIO.equals("decoration")) {
+                || SCENARIO.equals("backpack") || SCENARIO.equals("wornpack") || SCENARIO.equals("decoration")) {
             SaltsInventoryConfig.update(config -> config.openUnlocked = true);
         }
         if (SCENARIO.equals("ae2-atlas")) SaltsInventoryConfig.update(config -> {
