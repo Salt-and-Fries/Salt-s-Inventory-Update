@@ -9,5 +9,14 @@
     "showTitle": true,
     "preserveAeLayout": true,
     "inventoryCut": 91
+  },
+  "text": {
+    "dialog_title": {
+      "text": {"translate": "gui.advanced_ae.QuantumCrafterTerminalShort"},
+      "position": {"left": 8, "top": -7}
+    }
+  },
+  "widgets": {
+    "search": {"left": 7, "top": 4, "width": 162, "height": 12}
   }
 }

@@ -3791,7 +3791,7 @@ public final class InWorldGameplayHarness {
             switch (label) {
                 case "ae2-adv_pattern_provider", "ae2-small_adv_pattern_provider", "ae2-ex_interface",
                      "ae2-exp_pattern_provider", "ae2-mega_pattern_provider", "ae2-portable_cell_workbench",
-                     "ae2-work-area",
+                     "ae2-work-area", "ae2-adv_pattern_encoder", "ae2-wireless_quantum_crafter_terminal",
                      "ae2-oversize_interface", "ae2-ex_pattern_provider", "ae2-ex_molecular_assembler",
                      "ae2-wireless_connect" -> add(label + "-header", () -> {}, () -> true, () -> {
                     Object state = field(activeWindow, "apiState");
@@ -3806,6 +3806,15 @@ public final class InWorldGameplayHarness {
                     check(label + "-title-clearance", !controls.isEmpty() && controls.stream()
                             .map(DesktopControlState.class::cast).map(DesktopControlState::bounds)
                             .allMatch(rect -> rect.y() >= bottom || rect.x() >= right));
+                    if (label.equals("ae2-wireless_quantum_crafter_terminal")) {
+                        var search = (net.minecraft.client.gui.components.EditBox) field(content, "searchField");
+                        int listY = (int) call(content, "getGuiTop") + 17;
+                        int rows = number(content, "visibleRows");
+                        check(label + "-search", search.visible && search.getWidth() > 120
+                                && search.getY() >= bottom && search.getY() + search.getHeight() <= listY);
+                        check(label + "-rows", rows == 4 && listY + rows * 18 + 4
+                                <= number(activeWindow, "y") + number(activeWindow, "height"));
+                    }
                 }, 3);
             }
         }

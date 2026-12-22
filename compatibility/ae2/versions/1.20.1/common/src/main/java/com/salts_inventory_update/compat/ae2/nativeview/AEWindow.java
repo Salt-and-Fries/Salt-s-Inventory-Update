@@ -444,7 +444,11 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
                 right = Math.min(right, slot.x - 1);
             }
         }
-        return new DesktopChromeMetrics(19, Math.max(0, title.getX()), Math.max(0, title.getY() + ExtendedAeLayout.inset(content)),
+        int titleY = Math.max(0, title.getY() + ExtendedAeLayout.inset(content));
+        if (content.getClass().getName().equals("net.pedroksl.advanced_ae.client.gui.AdvPatternEncoderScreen")
+                && net.minecraft.client.Minecraft.getInstance().font.width(content.desktopManagementTitle()) > right - title.getX() - 33)
+            top = titleY + 10;
+        return new DesktopChromeMetrics(Math.max(19, top + 11), Math.max(0, title.getX()), titleY,
                 11, 11, 3, context.windowWidth() - right + 2, top, 3);
     }
 
@@ -580,8 +584,10 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
                 new net.minecraft.client.renderer.Rect2i(context.windowX(), context.windowY(),
                         context.windowWidth(), context.windowHeight())));
         ExtendedAeLayout.layout(context.state().content);
+        var content = context.state().content;
+        int titleBottom = context.windowY() + content.desktopManagementTitlePosition().getY() + ExtendedAeLayout.inset(content) + 9;
         int firstControl = context.state().managerControls.stream()
-                .filter(control -> control
+                .filter(control -> control.bounds().y() < titleBottom && control
                         .control() != com.salts_inventory_update.api.client.desktop.DesktopWindowControl.RESIZE_GRIP)
                 .mapToInt(control -> control.bounds().x() - context.windowX()).min().orElse(Integer.MAX_VALUE);
         context.state().content

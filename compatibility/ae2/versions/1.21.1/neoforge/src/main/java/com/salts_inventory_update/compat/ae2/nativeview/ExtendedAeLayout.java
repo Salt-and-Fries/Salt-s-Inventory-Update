@@ -43,9 +43,11 @@ public final class ExtendedAeLayout {
             }
         }
     }
-    public static boolean fixed(AEBaseScreen<?> screen){return ExtendedAePackets.supports(screen)&&screen.getStyle().getTerminalStyle()==null;}
+    public static boolean fixed(AEBaseScreen<?> screen){
+        return AdvancedAeLayout.inset(screen) != 0 || ExtendedAePackets.supports(screen) && screen.getStyle().getTerminalStyle() == null;
+    }
     public static int inset(Object owner){
-        if(!ExtendedAePackets.supports(owner))return 0;
+        if(!ExtendedAePackets.supports(owner))return AdvancedAeLayout.inset(owner);
         String n=owner.getClass().getSimpleName();
         return n.contains("PatternTerminal")||n.contains("WirelessExPAT")||n.contains("UWirelessExPAT")||n.contains("ExCraftingTerminal")||n.contains("WirelessExCT")||n.equals("SetAmount")?0:10;
     }
@@ -57,6 +59,9 @@ public final class ExtendedAeLayout {
         int extra=screen.getClass().getSimpleName().equals("GuiPatternModifier")?16:0;
         int first=screen.getClass().getSimpleName().contains("PatternTerminal")||screen.getClass().getSimpleName().contains("WirelessExPAT")?23:14;
         int bottom=screen.getClass().getSimpleName().equals("GuiAssemblerMatrix")?104:h-4;
+        if (AdvancedAeLayout.catalog(screen)) {
+            bottom = AdvancedAeLayout.CATALOG_HEADER + AdvancedAeLayout.rows(h) * AdvancedAeLayout.ROW_HEIGHT;
+        }
         // Extra frame height belongs to the upgrade tray; never expose the old player inventory.
         if(screen.getClass().getSimpleName().equals("GuiExIOPort")||screen.getClass().getSimpleName().equals("GuiModExportBus"))
             bottom=Math.min(bottom,screen.getStyle().getBackground().getSrcHeight()-screen.desktopInventoryCut()-4);
@@ -95,7 +100,16 @@ public final class ExtendedAeLayout {
     }
     /** These controls are created directly by the addon, outside AE2's named-widget table. */
     public static void layout(AEBaseScreen<?> screen){
-        if(!ExtendedAePackets.supports(screen)||!screen.isDesktopHosted())return;
+        if (!screen.isDesktopHosted()) return;
+        if (AdvancedAeLayout.catalog(screen)) {
+            int rows = AdvancedAeLayout.rows(screen.desktopContentBounds().getHeight());
+            if ((int) ExtendedAePackets.field(screen, "visibleRows") != rows) {
+                setField(screen, "visibleRows", rows);
+                ExtendedAePackets.invoke(screen, "resetScrollbar");
+            }
+            return;
+        }
+        if (!ExtendedAePackets.supports(screen)) return;
         int x=screen.getGuiLeft(),y=screen.getGuiTop();String name=screen.getClass().getSimpleName();
         restoreRaisedTabs(screen);
         if(name.contains("PatternTerminal")||name.contains("WirelessExPAT")||name.contains("UWirelessExPAT")){

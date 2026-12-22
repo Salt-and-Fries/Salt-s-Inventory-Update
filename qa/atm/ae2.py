@@ -13,7 +13,9 @@ CHECKS.update({"ae2-reaction-filled-gauges", "ae2-reaction-drained-gauges"})
 WORK_AREA = {"ae2-work-area", "ae2-work-offset", "ae2-work-return"}
 PATTERN_PAGES = {f"ae2-pattern-page-{page}" for page in range(4)}
 CHECKS.update(name + "-authority" for name in PATTERN_PAGES)
-CHECKS.update({"ae2-work-area-full-title", "ae2-work-area-title-clearance"})
+CHECKS.update(name + "-" + check for name in ("ae2-work-area", "ae2-adv_pattern_encoder",
+              "ae2-wireless_quantum_crafter_terminal") for check in ("full-title", "title-clearance"))
+CHECKS.update({"ae2-wireless_quantum_crafter_terminal-search", "ae2-wireless_quantum_crafter_terminal-rows"})
 CRAFTING = "ae2:wireless_crafting_terminal"
 ENCODING = "ae2wtlib:wireless_pattern_encoding_terminal"
 ACCESS = "ae2wtlib:wireless_pattern_access_terminal"

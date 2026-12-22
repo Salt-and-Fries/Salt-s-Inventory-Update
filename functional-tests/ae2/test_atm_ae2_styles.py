@@ -133,7 +133,21 @@ class AtmAddonStylesTest(unittest.TestCase):
         for name, source in styles.items():
             with self.subTest(document=name):
                 overlay = desktop(name)
-                self.assertEqual(set(overlay), {"includes", "desktop"})
+                catalog = name.endswith("quantum_crafter_terminal.json")
+                encoder = name == "adv_pattern_encoder.json"
+                keys = {"includes", "desktop"}
+                if encoder or catalog:
+                    keys.add("text")
+                    base = styles["quantum_crafter_terminal.json"] if catalog else source
+                    title = overlay["text"]["dialog_title"]
+                    self.assertEqual(title["text"], base["text"]["dialog_title"]["text"])
+                    self.assertEqual(title["position"]["top"] + (13 if catalog else 12),
+                                     base["text"]["dialog_title"]["position"]["top"])
+                if catalog:
+                    keys.add("widgets")
+                    self.assertEqual(overlay["widgets"], {"search": {"left": 7, "top": 4, "width": 162, "height": 12}})
+                    self.assertEqual(base["widgets"]["scrollbar"]["top"], 18)
+                self.assertEqual(set(overlay), keys)
                 body = overlay["desktop"]
                 if name == "quantum_computer.json":
                     self.assertEqual(source["includes"], ["crafting_status.json"])
@@ -141,7 +155,7 @@ class AtmAddonStylesTest(unittest.TestCase):
                 elif name.endswith("_bus.json"):
                     self.assertEqual(source["includes"], ["io_bus.json"])
                     expected = (176, 160 if mc == "1.20.1" else 162, 91)
-                elif name.endswith("quantum_crafter_terminal.json"):
+                elif catalog:
                     # The native screen sizes itself as a header, four rows and a player footer.
                     expected = (195, 95 if mc == "1.20.1" else 97, 91)
                 else:
