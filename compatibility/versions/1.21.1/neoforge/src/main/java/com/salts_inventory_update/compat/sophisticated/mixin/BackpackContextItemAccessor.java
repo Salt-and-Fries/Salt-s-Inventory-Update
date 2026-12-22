@@ -9,5 +9,5 @@ public interface BackpackContextItemAccessor {
     String saltsInventoryUpdate$getHandlerName();
 
     @Accessor("identifier")
-    String saltsInventoryUpdate$getResourceLocation();
+    String saltsInventoryUpdate$getIdentifier();
 }

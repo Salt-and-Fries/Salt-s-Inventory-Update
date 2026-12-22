@@ -11,6 +11,7 @@ import net.minecraft.world.item.Items;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import com.salts_inventory_update.api.desktop.DesktopExternalItemSources;
 import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.integration.DesktopDiagnostics;
@@ -42,6 +43,48 @@ final class DesktopItemSourceLocksTest {
             @Override public boolean stillValid(Player player) { return true; }
             @Override public ItemStack quickMoveStack(Player player, int index) { return ItemStack.EMPTY; }
         };
+    }
+
+    @Test
+    void externalSlotSurvivesReplacementAndRollsBackFailedRegistration() throws Exception {
+        var owner = player();
+        var type = HeadlessFixtures.menuType();
+        var active = new java.util.concurrent.atomic.AtomicInteger();
+        var available = new java.util.concurrent.atomic.AtomicBoolean(true);
+        DesktopExternalItemSources.register(type, (p, m) -> {
+            assertSame(owner, p);
+            active.incrementAndGet();
+            return new DesktopExternalItemSources.Lease() {
+                @Override public boolean isValid() { return available.get(); }
+                @Override public void close() { active.decrementAndGet(); }
+            };
+        });
+        var failure = new IllegalStateException("missing accessory");
+        assertSame(failure, assertThrows(IllegalStateException.class, () -> DesktopRegistrationScope.run("test", () -> {
+            DesktopExternalItemSources.register(type, (p, m) -> { throw failure; });
+            DesktopItemSourceLocks.acquire(owner, menu(type));
+        })));
+        assertEquals(0, active.get());
+        DesktopItemSources.register(type, (p, m) -> null);
+        var first = DesktopItemSourceLocks.acquire(owner, menu(type));
+        try (var replacement = DesktopItemSourceLocks.acquire(owner, menu(type))) {
+            assertEquals(2, active.get());
+            assertFalse(DesktopItemSources.isInventorySlotLocked(owner, 1));
+            first.close();
+            first.close();
+            assertEquals(1, active.get());
+            assertFalse(first.isValid());
+            assertTrue(replacement.isValid());
+            available.set(false);
+            assertFalse(replacement.isValid());
+        }
+        assertEquals(0, active.get());
+        DesktopItemSources.register(type, (p, m) -> new DesktopItemSources.Source(1, "bag", p.getInventory().getItem(1)));
+        try (var vanilla = DesktopItemSourceLocks.acquire(owner, menu(type))) {
+            assertTrue(vanilla.isValid());
+            assertTrue(DesktopItemSources.isInventorySlotLocked(owner, 1));
+            assertEquals(0, active.get());
+        }
     }
 
     @Test

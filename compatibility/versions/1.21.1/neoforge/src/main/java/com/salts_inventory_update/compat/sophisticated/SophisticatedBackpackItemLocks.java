@@ -24,6 +24,7 @@ final class SophisticatedBackpackItemLocks {
     static void register(MenuType<?> backpack, MenuType<?> settings) {
         DesktopItemSources.register(backpack, SophisticatedBackpackItemLocks::resolve);
         DesktopItemSources.register(settings, SophisticatedBackpackItemLocks::resolve);
+        CurioBackpackSources.register(backpack, settings, stack -> BackpackWrapper.fromStack(stack).getContentsUuid());
     }
 
     private static DesktopItemSources.Source resolve(Player player, AbstractContainerMenu menu) {
@@ -54,7 +55,7 @@ final class SophisticatedBackpackItemLocks {
         ItemStack source = player.getInventory().getItem(inventorySlot);
         ItemStack contextSource = handler == null
             ? ItemStack.EMPTY
-            : handler.getStackInSlot(player, itemContext.saltsInventoryUpdate$getResourceLocation(), handlerSlot);
+            : handler.getStackInSlot(player, itemContext.saltsInventoryUpdate$getIdentifier(), handlerSlot);
         if (source.isEmpty() || contextSource.isEmpty() || source != contextSource) {
             return null;
         }

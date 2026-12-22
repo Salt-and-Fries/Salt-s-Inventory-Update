@@ -1,5 +1,6 @@
 package com.salts_inventory_update.internal.desktop;
 
+import com.salts_inventory_update.api.desktop.DesktopExternalItemSources;
 import com.salts_inventory_update.api.desktop.DesktopItemSources.Resolver;
 import com.salts_inventory_update.api.desktop.DesktopItemSources.Source;
 import com.salts_inventory_update.api.integration.DesktopDiagnostics;
@@ -25,6 +26,7 @@ import org.jspecify.annotations.Nullable;
  */
 public final class DesktopItemSourceLocks {
     private static final Map<MenuType<?>, Resolver> RESOLVERS = new IdentityHashMap<>();
+    private static final Map<MenuType<?>, DesktopExternalItemSources.Resolver> EXTERNAL = new IdentityHashMap<>();
     // Entity equality compares numeric IDs, which are shared across client/server and reused on respawn.
     // A lease protects only the inventory instance that was present at acquisition.
     private static final Map<Inventory, Map<SourceKey, ActiveLock>> ACTIVE = new WeakHashMap<>();
@@ -34,39 +36,69 @@ public final class DesktopItemSourceLocks {
     }
 
     @FunctionalInterface
-    public interface Lease extends AutoCloseable {
-        @Override
-        void close();
+    public interface Lease extends DesktopExternalItemSources.Lease {
+        @Override default boolean isValid() { return true; }
     }
 
     public static synchronized void register(MenuType<?> menuType, Resolver resolver) {
+        register(RESOLVERS, menuType, resolver);
+    }
+
+    public static synchronized void registerExternal(MenuType<?> menuType, DesktopExternalItemSources.Resolver resolver) {
+        register(EXTERNAL, menuType, resolver);
+    }
+
+    private static <T> void register(Map<MenuType<?>, T> registry, MenuType<?> menuType, T resolver) {
         if (menuType == null || resolver == null) {
             throw new IllegalArgumentException("Desktop item source registration must be complete");
         }
-        Resolver previous = RESOLVERS.put(menuType, resolver);
+        T previous = registry.put(menuType, resolver);
         com.salts_inventory_update.integration.DesktopRegistrationScope.onRollback(() -> {
             synchronized (DesktopItemSourceLocks.class) {
-                if (RESOLVERS.get(menuType) != resolver) return;
-                if (previous == null) RESOLVERS.remove(menuType);
-                else RESOLVERS.put(menuType, previous);
+                if (registry.get(menuType) != resolver) return;
+                if (previous == null) registry.remove(menuType);
+                else registry.put(menuType, previous);
             }
         });
     }
 
     public static Lease acquire(Player player, AbstractContainerMenu menu) {
         Resolver resolver;
+        DesktopExternalItemSources.Resolver external;
         MenuType<?> type = menuType(menu);
         synchronized (DesktopItemSourceLocks.class) {
             resolver = RESOLVERS.get(type);
+            external = EXTERNAL.get(type);
         }
-        if (resolver == null) {
-            return NOOP_LEASE;
-        }
+        if (resolver == null && external == null) return NOOP_LEASE;
 
         // A null result means this menu has no item backing. A broken resolver must instead
         // reach the existing session-open rollback so an unprotected menu cannot be published.
-        Source source = resolver.resolve(player, menu);
-        if (source == null) return NOOP_LEASE;
+        Source source = resolver == null ? null : resolver.resolve(player, menu);
+        if (source == null) {
+            var lease = external == null ? null : external.acquire(player, menu);
+            if (lease == null) return NOOP_LEASE;
+            return new Lease() {
+                private boolean closed;
+                private boolean invalid;
+                @Override public boolean isValid() {
+                    if (closed || invalid) return false;
+                    try {
+                        invalid = !lease.isValid();
+                    } catch (RuntimeException failure) {
+                        invalid = true;
+                        DesktopDiagnostics.report(DesktopDiagnostics.Level.ERROR, "desktop", "external-item-source",
+                            "External item validation failed. Closing the menu.", failure);
+                    }
+                    return !invalid;
+                }
+                @Override public void close() {
+                    if (closed) return;
+                    closed = true;
+                    lease.close();
+                }
+            };
+        }
         Inventory inventory = PhysicalPlayerInventory.get(player);
         if (source.inventorySlot() >= inventory.getContainerSize()) {
             throw new IllegalArgumentException("Desktop item source outside player inventory");

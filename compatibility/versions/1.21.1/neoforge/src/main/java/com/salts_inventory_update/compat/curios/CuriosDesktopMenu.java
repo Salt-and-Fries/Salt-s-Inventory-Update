@@ -147,6 +147,10 @@ public final class CuriosDesktopMenu extends AbstractContainerMenu implements IC
                 };
             } else {
                 this.nativeSlot = new CurioSlot(menu.player, handler, index, group.id(), 0, 0, NonNullList.withSize(group.size(), true), NonNullList.withSize(group.size(), true), group.toggle(), false, false) {
+                    private boolean locked() { return CurioItemSources.locked(AccessorySlot.this.menu.player,
+                            AccessorySlot.this.group.id(), AccessorySlot.this.accessoryIndex); }
+                    @Override public boolean mayPickup(Player owner) { return !locked() && super.mayPickup(owner); }
+                    @Override public boolean mayPlace(ItemStack item) { return !locked() && super.mayPlace(item); }
                     @Override public ItemStack getItem() { return AccessorySlot.this.accessoryIndex < AccessorySlot.this.backing.getSlots() ? super.getItem() : ItemStack.EMPTY; }
                     @Override public boolean isActive() { return AccessorySlot.this.active(); }
                     @Override public boolean getRenderStatus() { return AccessorySlot.this.getRenderStatus(); }

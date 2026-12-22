@@ -5253,7 +5253,8 @@ public final class DesktopContainerSessions {
         }
 
         private boolean stillValid(ServerPlayer player) {
-            return this.menu.stillValid(player) && this.sourceValid();
+            return this.menu.stillValid(player) && this.sourceValid()
+                && (this.sourceLock == null || this.sourceLock.isValid());
         }
 
         private Session(int sessionId, AbstractContainerMenu menu, Component title, int specialKind, int entityId, int columns, int menuTypeId, String sourceKey) {

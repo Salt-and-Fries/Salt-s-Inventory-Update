@@ -135,6 +135,9 @@ public final class CuriosDesktopMenu extends AbstractContainerMenu implements IC
             this.accessoryIndex = index; this.cosmetic = cosmetic;
         }
         public boolean displayed() { return this.cosmetic == (this.menu.cosmetics && this.group.cosmetic()); }
+        private boolean locked() { return !this.cosmetic && CurioItemSources.locked(this.menu.player, this.group.id(), this.accessoryIndex); }
+        @Override public boolean mayPickup(Player owner) { return !locked() && super.mayPickup(owner); }
+        @Override public boolean mayPlace(ItemStack item) { return !locked() && super.mayPlace(item); }
         @Override public boolean isActive() {
             return this.displayed() && this.accessoryIndex < this.backing.getSlots()
                 && (this.menu.player.level().isClientSide() || !this.menu.topologyChanged());

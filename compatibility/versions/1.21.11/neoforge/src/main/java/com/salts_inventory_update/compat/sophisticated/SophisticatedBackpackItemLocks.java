@@ -24,6 +24,7 @@ final class SophisticatedBackpackItemLocks {
     static void register(MenuType<?> backpack, MenuType<?> settings) {
         DesktopItemSources.register(backpack, SophisticatedBackpackItemLocks::resolve);
         DesktopItemSources.register(settings, SophisticatedBackpackItemLocks::resolve);
+        CurioBackpackSources.register(backpack, settings, stack -> BackpackWrapper.fromStack(stack).getContentsUuid());
     }
 
     private static DesktopItemSources.Source resolve(Player player, AbstractContainerMenu menu) {

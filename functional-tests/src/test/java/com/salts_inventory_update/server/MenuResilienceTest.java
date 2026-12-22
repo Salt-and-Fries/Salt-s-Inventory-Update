@@ -1,6 +1,7 @@
 package com.salts_inventory_update.server;
 
 import com.mojang.authlib.GameProfile;
+import com.salts_inventory_update.api.desktop.DesktopExternalItemSources;
 import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.api.server.desktop.DesktopServerSessionContext;
 import com.salts_inventory_update.api.server.desktop.DesktopServerWindowHandler;
@@ -99,6 +100,37 @@ final class MenuResilienceTest {
             assertTrue(registered.isEmpty());
             assertFalse(DesktopItemSources.hasLockedSourceInRange(player, 1, 4));
         }
+    }
+
+    @Test void invalidatedExternalItemRejectsFurtherUseAndReleasesOnBulkShutdown() throws Exception {
+        var sessions = new Sessions();
+        var active = new java.util.concurrent.atomic.AtomicInteger();
+        var valid = new java.util.concurrent.atomic.AtomicBoolean(true);
+        DesktopItemSources.register(sessions.type, (p, m) -> null);
+        DesktopExternalItemSources.register(sessions.type, (p, m) -> {
+            active.incrementAndGet();
+            return new DesktopExternalItemSources.Lease() {
+                @Override public boolean isValid() { return valid.get(); }
+                @Override public void close() { active.decrementAndGet(); }
+            };
+        });
+        var menu = new ExternalMenu(sessions.type, 1);
+        var session = HeadlessFixtures.serverSession(1, menu);
+        var lock = session.getClass().getDeclaredField("sourceLock");
+        lock.setAccessible(true);
+        lock.set(session, DesktopItemSourceLocks.acquire(sessions.player, menu));
+        sessions.registered.put(1, session);
+        var check = session.getClass().getDeclaredMethod("stillValid", ServerPlayer.class);
+        check.setAccessible(true);
+        assertEquals(true, check.invoke(session, sessions.player));
+        valid.set(false);
+        assertTrue(menu.stillValid(sessions.player));
+        assertEquals(false, check.invoke(session, sessions.player));
+        assertEquals(1, active.get());
+        sessions.closeAll();
+        sessions.verifyClosed();
+        assertEquals(1, menu.removals);
+        assertEquals(0, active.get());
     }
 
     @Test void allMenusAndLocksAreReleasedWhenMultipleRemovalHooksThrow() throws Exception {
