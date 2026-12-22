@@ -1,5 +1,33 @@
 # Focused release qualification
 
+## Reader tests and archived runs
+
+The hosted unit job uses reviewed records in `fixtures/`. The full-phase
+manifest retains its original checksum and the five case entries store their
+input deltas. Powah sidecars retain their sealing references, subjects and
+candidate source trees. Accessories records retain the three exact feature
+records, historical catalogue, staged and loaded publisher identifiers, loader
+lines, native control and the remaining target/case keys. Machine-specific
+paths are reduced to basenames. The tests resolve pinned publisher JARs
+from Modrinth and check their bytes and declared classes. The shared input
+cache under `build/qa-test-inputs` also holds pinned Netty JARs from Maven
+Central for the latency fixture. Cached bytes are verified on each read.
+
+These reader tests do not certify omitted files or replay gameplay. To verify
+the complete campaign on a hosted runner with its original archives and
+paths restored, run the same cases in explicit archive mode. Missing files
+or mismatched digests abort verification. The partition test also requires
+the historical distribution and the original fixture inventories.
+
+```sh
+python functional-tests/release-specialized/test_full_phase_history.py --archive
+python functional-tests/release-specialized/test_focused_archive_selection.py --archive
+python functional-tests/release-specialized/test_accessories_current_pin_evidence.py --archive
+python functional-tests/blocked-setup-recovery/test_partitions.py --archive-root "$ARCHIVE_ROOT"
+```
+
+## CPU coverage
+
 CPU coverage is reconciled separately with
 `python tools/reconcile-ae2-cpu-release-evidence.py --generation build14`.
 Its `--plan-only` mode lists seven aliases and eight required executions.

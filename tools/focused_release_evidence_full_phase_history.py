@@ -22,16 +22,24 @@ HISTORY = dict(file='output/release-readiness/final-phase-QA-history-1713-01/man
 BASE_DIGEST = '57c834108359e803dece14e906db7add54bbc09fdd1ae2582acde106c9d04698'
 
 
+def validate_history(data):
+    """Validate the recorded index independently of mounted runtime archives."""
+    assert data['status'] == 'exact1144-original-full-phase-QA-inputs-preserved-two-reviewed-source-deltas-fourteen-later-tools'
+    base = data['base_inputs']
+    assert len(base) == 1144 and digest_inputs(base) == data['base_inputs_sha256'] == BASE_DIGEST
+    assert data['base_archive']['inputs_sha256'] == BASE_DIGEST
+    assert len(data['reviewed_source_changes']) == 2
+    assert len(data['later_standalone_or_reporting_tools']) == 14
+
+
 @lru_cache(maxsize=1)
 def history(root):
     root = Path(root).resolve()
     data = json.loads(checked(root, HISTORY).read_text())
-    assert data['status'] == 'exact1144-original-full-phase-QA-inputs-preserved-two-reviewed-source-deltas-fourteen-later-tools'
+    validate_history(data)
     base = data['base_inputs']
-    assert len(base) == 1144 and digest_inputs(base) == data['base_inputs_sha256'] == BASE_DIGEST
     verify_bundle(root, data['base_archive'], base)
     assert verify_scoped_qa_inputs(root, {'qa_inputs': base}) == data['reviewed_source_changes']
-    assert len(data['later_standalone_or_reporting_tools']) == 14
     return data
 
 
@@ -65,8 +73,26 @@ def archived_source_lookup(root, base):
             module.sources = original
 
 
+def phase_source_identity(data, case, entry):
+    """Bind an attempt to its original input inventory before reading runtime evidence."""
+    inputs = entry['qa_inputs']
+    base = data['base_inputs']
+    declaration = case.get('qa_derivation', {})
+    kind = declaration.get('kind')
+    assert kind in (None, controller.KIND, modern.KIND, legacy.KIND, legacy.NATIVE_KIND)
+    assert declaration.get('base_script', case['script']) in base
+    assert case['script'] in inputs
+    assert base.items() <= inputs.items(), 'Historical phase lost or changed base inputs'
+    if not declaration:
+        assert inputs == base, 'Ordinary phase gained unreviewed QA inputs'
+    archive = entry['qa_source_archive']
+    assert digest_inputs(inputs) == archive['inputs_sha256'], 'Phase QA input digest differs from its archive'
+    return archive
+
+
 def verify_phase(root, case, entry, full):
     data = history(str(Path(root).resolve()))
+    original_archive = phase_source_identity(data, case, entry)
     canonical = (toms.canonical_case(root, case) if case.get('qa_derivation', {}).get('kind') is None
                  else dict(case, script=case['qa_derivation']['base_script']))
     validate_lookup(data, full.qa_fingerprints(canonical))
@@ -84,6 +110,6 @@ def verify_phase(root, case, entry, full):
                 expected[case['script']] = full.provenance_sha(Path(root) / case['script'])
             assert entry['qa_inputs'] == expected, 'Original measured QA input set differs'
             toms.verify_attempt(root, entry, case, full.verify_qa_attempt)
-    return dict(history=HISTORY, original_qa_source_archive=entry['qa_source_archive'],
+    return dict(history=HISTORY, original_qa_source_archive=original_archive,
                 reviewed_source_changes=data['reviewed_source_changes'],
                 later_tools_not_retroactive_runtime_inputs=data['later_standalone_or_reporting_tools'])

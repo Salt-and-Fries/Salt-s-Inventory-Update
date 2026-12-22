@@ -23,26 +23,37 @@ def read(path): return json.loads(path.read_text())
 def ref(path): return dict(file=str(path.relative_to(ROOT)), sha256=sha(path))
 
 
-def archival_context(root,path,evidence):
-    """Keep the two named sealing sidecars separate from native executions."""
+def classify_archive_record(path, evidence, seal, source_trees):
+    """A retained sealing record and its native execution must never be counted twice."""
     if not path.name.endswith('-retained-sealing-context.json'):
-        assert evidence['status']=='completed-scoped-evidence-sealed','Unknown focused evidence schema'
+        assert evidence['status'] == 'completed-scoped-evidence-sealed', 'Unknown focused evidence schema'
         return None
-    allowed={'focused-evidence-readiness-powah-modern-1211-neoforge-06-retained-sealing-context.json',
-             'focused-evidence-readiness-powah-modern-2612-neoforge-01-retained-sealing-context.json'}
-    assert path.name in allowed and evidence['status']=='original-run-sealed-with-explicit-final16-binding'
-    for key in ['native_summary','seal','original_source_archive','collector']:
-        checked(root,evidence[key])
-    seal=read(checked(root,evidence['seal']))
-    assert seal['status']=='completed-scoped-evidence-sealed'and seal['summary']==evidence['native_summary']
-    assert path.name=='focused-evidence-'+seal['run']+'-retained-sealing-context.json'
-    assert seal['subjects']==evidence['artifact_binding']['original_subjects']
-    checked(root,evidence['artifact_binding']['artifact_equivalence'])
-    for key in ['native_original_candidate','archival_candidate']:
-        candidate=evidence[key];source=read(checked(root,candidate['source_snapshot']))
-        checked(root,candidate['source_archive'])
-        assert source['source_tree_sha256']==candidate['source_tree_sha256']
-    return dict(evidence=ref(path),seal=evidence['seal'],scope=evidence['scope'],counts_as_native_execution=False)
+    allowed = {'focused-evidence-readiness-powah-modern-1211-neoforge-06-retained-sealing-context.json',
+               'focused-evidence-readiness-powah-modern-2612-neoforge-01-retained-sealing-context.json'}
+    assert path.name in allowed and evidence['status'] == 'original-run-sealed-with-explicit-final16-binding'
+    assert seal['status'] == 'completed-scoped-evidence-sealed' and seal['summary'] == evidence['native_summary']
+    assert path.name == 'focused-evidence-' + seal['run'] + '-retained-sealing-context.json'
+    assert seal['subjects'] == evidence['artifact_binding']['original_subjects']
+    for key in ('native_original_candidate', 'archival_candidate'):
+        assert source_trees[key] == evidence[key]['source_tree_sha256']
+    return dict(seal=evidence['seal'], scope=evidence['scope'], counts_as_native_execution=False)
+
+
+def archival_context(root, path, evidence):
+    """Check every referenced file before returning a record for the dashboard."""
+    if not path.name.endswith('-retained-sealing-context.json'):
+        return classify_archive_record(path, evidence, None, None)
+    for key in ('native_summary', 'original_source_archive', 'collector'):
+        checked(root, evidence[key])
+    seal = read(checked(root, evidence['seal']))
+    checked(root, evidence['artifact_binding']['artifact_equivalence'])
+    source_trees = {}
+    for key in ('native_original_candidate', 'archival_candidate'):
+        candidate = evidence[key]
+        source_trees[key] = read(checked(root, candidate['source_snapshot']))['source_tree_sha256']
+        checked(root, candidate['source_archive'])
+    context = classify_archive_record(path, evidence, seal, source_trees)
+    return dict(evidence=ref(path), **context)
 
 
 def main():

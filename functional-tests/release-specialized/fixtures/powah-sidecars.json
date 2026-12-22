@@ -1,0 +1,230 @@
+{
+  "focused-evidence-readiness-powah-modern-1211-neoforge-06-retained-sealing-context.json": {
+    "sidecar": {
+      "status": "original-run-sealed-with-explicit-final16-binding",
+      "native_summary": {
+        "file": "output/release-readiness/readiness-powah-modern-1211-neoforge-06/summary.json",
+        "sha256": "6ad9877223859dfe561f133f2fcd4a2836e405460a5412384807117a2271200d"
+      },
+      "seal": {
+        "file": "output/release-readiness/focused-evidence-readiness-powah-modern-1211-neoforge-06.json",
+        "sha256": "74f14d91b4736bc656f7b710c5e5db71d5ba597e8e720194c55fd0639e8dc4f6"
+      },
+      "native_original_candidate": {
+        "pointer": {
+          "file": "output\\release-readiness\\candidate-current.json",
+          "sha256": "318acc74f79c3214b86b8d345f8a03dea6bf88a1fd69aeb065c92f81e6d909cf"
+        },
+        "source_snapshot": {
+          "file": "output\\release-readiness\\candidate-build15-core-render-public-recipe-marker-1537-01.json",
+          "sha256": "0df9bdb21157990b91362ff56f0a9cd46db1171114b6d3e949878ed3b153b30e"
+        },
+        "source_tree_sha256": "87e98daf157ad978a9b081c043659f14a9b0d3b2d6ba5f100fd5101f3fa27621",
+        "source_archive": {
+          "file": "output\\release-readiness\\candidate-build15-core-render-public-recipe-marker-1537-01.review-source.zip",
+          "sha256": "3c0deab5757ee536014b7f3641c3d9ab23b205aa7de4f245811e3900bd8c852b",
+          "purpose": "Immutable local review/reproduction inputs, including QA fixtures. Not staged to public dist or published by this task."
+        },
+        "artifact_integrity": {
+          "file": "output\\release-readiness\\candidate-integrity.json",
+          "sha256": "60ea71c4ed8ba2724f0933173a8c21e4626e54fc3c7d09275913d4ee67ae45a4"
+        },
+        "scope": "Exact recorded source and 36 artifact identities; gameplay qualification remains separate."
+      },
+      "archival_candidate": {
+        "pointer": {
+          "file": "output\\release-readiness\\candidate-current.json",
+          "sha256": "194d616502ef55942601f2aa65c304f45522a24457dffb6f3bee4cd7bff685be"
+        },
+        "source_snapshot": {
+          "file": "output\\release-readiness\\candidate-build16-final-reporting-1688-01.json",
+          "sha256": "df7bf3fa6b7fe578e113aea7d09a1fdb44e224b35e3ada7f4b315ef69b752c7c"
+        },
+        "source_tree_sha256": "8aa379b16b1fe9fbbe2002eddaf538d97e4f83f514833c3a6373e393cd1fda24",
+        "source_archive": {
+          "file": "output\\release-readiness\\candidate-build16-final-reporting-1688-01.review-source.zip",
+          "sha256": "1fe50932caf51c807c5c3da0284f89a046b1180f48675373491a990acc99ec82",
+          "purpose": "Immutable local review/reproduction inputs, including QA fixtures. Not staged to public dist or published by this task."
+        },
+        "artifact_integrity": {
+          "file": "output\\release-readiness\\candidate-integrity.json",
+          "sha256": "bf5c2378b03e76ec6d72e2aa4843ffaee30ba2a7979ca372bc7f76c7923357b7"
+        },
+        "scope": "Exact recorded source and 36 artifact identities; gameplay qualification remains separate."
+      },
+      "artifact_binding": {
+        "execution_kind": "retained-exact-session-registration-and-prior-Core-REI-corrections",
+        "original_subjects": {
+          "core": [
+            "salts_inventory_update-1.21.1-NeoForge-0.1.6.jar",
+            "a95694d028afb87a79302598ec25235e24b8732a545440cf0275599d60d7ad43"
+          ],
+          "compatibility": [
+            "salts_inventory_compat-1.21.1-NeoForge-0.1.3.jar",
+            "76441fce9f0f94c2e56f7e897514fc3be7f2c086a1a47a9d86ef282db2dca0cd"
+          ]
+        },
+        "final_subjects": {
+          "core": [
+            "salts_inventory_update-1.21.1-NeoForge-0.1.6.jar",
+            "cebb6ab34204afe5908f8faba2a7fa800d47a0e78d7eca36548ad8b4f191396f"
+          ],
+          "compatibility": [
+            "salts_inventory_compat-1.21.1-NeoForge-0.1.3.jar",
+            "76441fce9f0f94c2e56f7e897514fc3be7f2c086a1a47a9d86ef282db2dca0cd"
+          ]
+        },
+        "artifact_equivalence": {
+          "file": "output/release-readiness/session-registration-evidence-build16-01.json",
+          "sha256": "9c3a25a5c677c8954b34cd8d4581f9ae7954c0409e6420f83d9e8003b91acdfe"
+        }
+      },
+      "original_source_archive": {
+        "file": "output/release-readiness/full-suite-provenance/qa-inputs/095b22e58937836515952b01cec2e5280065f755218fb65f6f0ad431e084d920.zip",
+        "sha256": "d19edc5b299bb56d3bdedcec8a4ed3824d9ea16623425a4fc10eba697f9fe729",
+        "inputs_sha256": "095b22e58937836515952b01cec2e5280065f755218fb65f6f0ad431e084d920"
+      },
+      "collector": {
+        "file": "build/release-readiness/focused_archived_subject_seal_1692.py",
+        "sha256": "80dbbd5dabcb1e81c3e0b81ffd269266f72ae42f9485911c7e9f1079869a0fad"
+      },
+      "scope": "Archival work only. Original native states, input sequence, QA, subjects and assertion count remain unchanged. No new gameplay execution."
+    },
+    "seal": {
+      "status": "completed-scoped-evidence-sealed",
+      "run": "readiness-powah-modern-1211-neoforge-06",
+      "summary": {
+        "file": "output/release-readiness/readiness-powah-modern-1211-neoforge-06/summary.json",
+        "sha256": "6ad9877223859dfe561f133f2fcd4a2836e405460a5412384807117a2271200d"
+      },
+      "subjects": {
+        "core": [
+          "salts_inventory_update-1.21.1-NeoForge-0.1.6.jar",
+          "a95694d028afb87a79302598ec25235e24b8732a545440cf0275599d60d7ad43"
+        ],
+        "compatibility": [
+          "salts_inventory_compat-1.21.1-NeoForge-0.1.3.jar",
+          "76441fce9f0f94c2e56f7e897514fc3be7f2c086a1a47a9d86ef282db2dca0cd"
+        ]
+      }
+    },
+    "source_trees": {
+      "native_original_candidate": "87e98daf157ad978a9b081c043659f14a9b0d3b2d6ba5f100fd5101f3fa27621",
+      "archival_candidate": "8aa379b16b1fe9fbbe2002eddaf538d97e4f83f514833c3a6373e393cd1fda24"
+    }
+  },
+  "focused-evidence-readiness-powah-modern-2612-neoforge-01-retained-sealing-context.json": {
+    "sidecar": {
+      "status": "original-run-sealed-with-explicit-final16-binding",
+      "native_summary": {
+        "file": "output/release-readiness/readiness-powah-modern-2612-neoforge-01/summary.json",
+        "sha256": "13ebdc2d7f54f56efedfb1b29de2f7f43289ab0390ea5bb5bf6dc7a6102e74a9"
+      },
+      "seal": {
+        "file": "output/release-readiness/focused-evidence-readiness-powah-modern-2612-neoforge-01.json",
+        "sha256": "f9acb4f79c71a6f803f6a90e01a19a29586087b077f80d5710f09d3cf5299136"
+      },
+      "native_original_candidate": {
+        "pointer": {
+          "file": "output\\release-readiness\\candidate-current.json",
+          "sha256": "318acc74f79c3214b86b8d345f8a03dea6bf88a1fd69aeb065c92f81e6d909cf"
+        },
+        "source_snapshot": {
+          "file": "output\\release-readiness\\candidate-build15-core-render-public-recipe-marker-1537-01.json",
+          "sha256": "0df9bdb21157990b91362ff56f0a9cd46db1171114b6d3e949878ed3b153b30e"
+        },
+        "source_tree_sha256": "87e98daf157ad978a9b081c043659f14a9b0d3b2d6ba5f100fd5101f3fa27621",
+        "source_archive": {
+          "file": "output\\release-readiness\\candidate-build15-core-render-public-recipe-marker-1537-01.review-source.zip",
+          "sha256": "3c0deab5757ee536014b7f3641c3d9ab23b205aa7de4f245811e3900bd8c852b",
+          "purpose": "Immutable local review/reproduction inputs, including QA fixtures. Not staged to public dist or published by this task."
+        },
+        "artifact_integrity": {
+          "file": "output\\release-readiness\\candidate-integrity.json",
+          "sha256": "60ea71c4ed8ba2724f0933173a8c21e4626e54fc3c7d09275913d4ee67ae45a4"
+        },
+        "scope": "Exact recorded source and 36 artifact identities; gameplay qualification remains separate."
+      },
+      "archival_candidate": {
+        "pointer": {
+          "file": "output\\release-readiness\\candidate-current.json",
+          "sha256": "3c682de1f5f1877cec78c826de998b5a70d334fd8002fc80fbeec2bd8f1bd612"
+        },
+        "source_snapshot": {
+          "file": "output\\release-readiness\\candidate-build16-reporting-policy-bytes-1695-01.json",
+          "sha256": "76e97b78fec230e88958a1359f8cb912d343da3464567eee5a6b81715dd896e5"
+        },
+        "source_tree_sha256": "0894cfdcdb9ed94abbd3ee9c56f8bbc0742276f5171b17d6103fee852d118e18",
+        "source_archive": {
+          "file": "output\\release-readiness\\candidate-build16-reporting-policy-bytes-1695-01.review-source.zip",
+          "sha256": "61ccb722d731bd7825cdd39cf49b824be05d968cfc1fa818290a61d0be02c9ab",
+          "purpose": "Immutable local review/reproduction inputs, including QA fixtures. Not staged to public dist or published by this task."
+        },
+        "artifact_integrity": {
+          "file": "output\\release-readiness\\candidate-integrity.json",
+          "sha256": "bf5c2378b03e76ec6d72e2aa4843ffaee30ba2a7979ca372bc7f76c7923357b7"
+        },
+        "scope": "Exact recorded source and 36 artifact identities; gameplay qualification remains separate."
+      },
+      "artifact_binding": {
+        "execution_kind": "retained-exact-session-registration-and-prior-Core-REI-corrections",
+        "original_subjects": {
+          "core": [
+            "salts_inventory_update-26.1.2-NeoForge-0.1.6.jar",
+            "556018d37dd61c5a5ec9e827e024934026d89c06f3b05cd1be1173c8a9d2d3c0"
+          ],
+          "compatibility": [
+            "salts_inventory_compat-26.1.2-NeoForge-0.1.3.jar",
+            "07a30125a218a4cb0d5233b7cdc7006debf43c205bb77367adfe64b1486ed0ee"
+          ]
+        },
+        "final_subjects": {
+          "core": [
+            "salts_inventory_update-26.1.2-NeoForge-0.1.6.jar",
+            "671deda68bcc56e1f4318b7fbf938760a2b79854024964ebd312452c473625e2"
+          ],
+          "compatibility": [
+            "salts_inventory_compat-26.1.2-NeoForge-0.1.3.jar",
+            "07a30125a218a4cb0d5233b7cdc7006debf43c205bb77367adfe64b1486ed0ee"
+          ]
+        },
+        "artifact_equivalence": {
+          "file": "output/release-readiness/session-registration-evidence-build16-01.json",
+          "sha256": "9c3a25a5c677c8954b34cd8d4581f9ae7954c0409e6420f83d9e8003b91acdfe"
+        }
+      },
+      "original_source_archive": {
+        "file": "output/release-readiness/full-suite-provenance/qa-inputs/79c5fd2d3e90bfd62c9764a66ca5c2461b4e1f127341fe8afba206babcf03960.zip",
+        "sha256": "51c9bd6ce4f7bf230be5f22f9b9c03874251d44f3717241b040e3ca69068d940",
+        "inputs_sha256": "79c5fd2d3e90bfd62c9764a66ca5c2461b4e1f127341fe8afba206babcf03960"
+      },
+      "collector": {
+        "file": "build/release-readiness/focused_archived_subject_seal_1692.py",
+        "sha256": "80dbbd5dabcb1e81c3e0b81ffd269266f72ae42f9485911c7e9f1079869a0fad"
+      },
+      "scope": "Archival work only. Original native states, input sequence, QA, subjects and assertion count remain unchanged. No new gameplay execution."
+    },
+    "seal": {
+      "status": "completed-scoped-evidence-sealed",
+      "run": "readiness-powah-modern-2612-neoforge-01",
+      "summary": {
+        "file": "output/release-readiness/readiness-powah-modern-2612-neoforge-01/summary.json",
+        "sha256": "13ebdc2d7f54f56efedfb1b29de2f7f43289ab0390ea5bb5bf6dc7a6102e74a9"
+      },
+      "subjects": {
+        "core": [
+          "salts_inventory_update-26.1.2-NeoForge-0.1.6.jar",
+          "556018d37dd61c5a5ec9e827e024934026d89c06f3b05cd1be1173c8a9d2d3c0"
+        ],
+        "compatibility": [
+          "salts_inventory_compat-26.1.2-NeoForge-0.1.3.jar",
+          "07a30125a218a4cb0d5233b7cdc7006debf43c205bb77367adfe64b1486ed0ee"
+        ]
+      }
+    },
+    "source_trees": {
+      "native_original_candidate": "87e98daf157ad978a9b081c043659f14a9b0d3b2d6ba5f100fd5101f3fa27621",
+      "archival_candidate": "0894cfdcdb9ed94abbd3ee9c56f8bbc0742276f5171b17d6103fee852d118e18"
+    }
+  }
+}

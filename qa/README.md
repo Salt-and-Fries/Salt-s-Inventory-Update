@@ -29,6 +29,20 @@ gh run watch RUN_ID --exit-status
 | `benchmarks` | Headless allocation and algorithm probes |
 | `build` | All Gradle build and check tasks and release archive verification |
 
+### Standalone fixture profiles
+
+The hosted `unit` entry point installs the pinned Python dependencies before
+discovering a functional test file. It rejects empty discovery. For the archive
+metadata and blocked-setup partition profiles, `qa/unit_subjects.py` first builds
+the required shipping JARs on the same checkout. Their staged digests are in
+`fixture-assemblies.json` in the job evidence. Other file profiles do not need
+that build. External inputs are downloaded by pinned digest into a disposable
+runner cache. A missing or mismatched input fails the job.
+
+The [historical reader profiles](../functional-tests/release-specialized/README.md#reader-tests-and-archived-runs)
+exercise the recorded decisions on reviewed inputs. They cannot qualify a
+release or replace byte verification of a restored campaign.
+
 For a state or lifecycle change, choose a profile below in the same workflow. Each row runs independently on a GitHub-hosted Linux runner. The multiplayer profiles are workflow inputs handled directly by the packaged script. The other profiles are also entries in the planner.
 
 | Suite | Profile | Evidence required |

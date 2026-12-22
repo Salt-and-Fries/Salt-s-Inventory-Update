@@ -1,0 +1,228 @@
+{
+  "1.20.1:fabric:complete-core": {
+    "case": {
+      "key": "1.20.1:fabric:complete-core",
+      "minecraft": "1.20.1",
+      "loader": "fabric",
+      "name": "complete-core",
+      "script": "functional-tests/scripts/Run-ReleaseGameplayQa.ps1",
+      "args": [
+        "-Minecraft",
+        "1.20.1",
+        "-Loader",
+        "fabric",
+        "-Scenario",
+        "core",
+        "-CompleteCore",
+        "-RunId",
+        "{runid}"
+      ],
+      "kinds": [
+        "core"
+      ],
+      "gradle": false
+    },
+    "attempt": {
+      "run_id": "readiness-final-20261106-complete-core-1-20-1-fabric-a3",
+      "qa_source_archive": {
+        "file": "output/release-readiness/full-suite-provenance/qa-inputs/57c834108359e803dece14e906db7add54bbc09fdd1ae2582acde106c9d04698.zip",
+        "sha256": "e3f8d14fb5d2dd97b07faebdc03156f10ca73d7b907baeba665e532f657f827c",
+        "inputs_sha256": "57c834108359e803dece14e906db7add54bbc09fdd1ae2582acde106c9d04698"
+      },
+      "extra_inputs": {}
+    }
+  },
+  "1.20.1:fabric:toms": {
+    "case": {
+      "key": "1.20.1:fabric:toms",
+      "minecraft": "1.20.1",
+      "loader": "fabric",
+      "name": "toms",
+      "script": "build/release-readiness/toms-native-layout-137-01/Run-Toms-NativeLayout.ps1",
+      "args": [
+        "-Minecraft",
+        "1.20.1",
+        "-Loader",
+        "fabric",
+        "-Scenario",
+        "toms",
+        "-IntegrationOnly",
+        "-RunId",
+        "{runid}"
+      ],
+      "kinds": [
+        "core",
+        "compatibility"
+      ],
+      "gradle": false,
+      "qa_derivation": {
+        "base_script": "functional-tests/scripts/Run-ReleaseGameplayQa.ps1",
+        "manifest": {
+          "file": "output/release-readiness/toms-native-layout-derivation-137-01/manifest.json",
+          "sha256": "55a8b341942b95df59634ff45dde256bfa25587d90c7ef91a2ffe9fa9a5b4471"
+        },
+        "scope": "Original full Tom profile; native-style geometry only, all old assertions and single +1/server predicate retained; eight label regions checked. No Core QA replacement."
+      }
+    },
+    "attempt": {
+      "run_id": "readiness-final-20261106-toms-1-20-1-fabric-a2",
+      "qa_source_archive": {
+        "file": "output/release-readiness/full-suite-provenance/qa-inputs/5a4a01440cbbc541b52773e32aa71efb4e7e35a3b68d8ec743cf65147b01af96.zip",
+        "sha256": "cdf7c50600d1b3801e7fc35ed2eb1397f1562c61a23d3a405ef36fc62cf66da2",
+        "inputs_sha256": "5a4a01440cbbc541b52773e32aa71efb4e7e35a3b68d8ec743cf65147b01af96"
+      },
+      "extra_inputs": {
+        "build/release-readiness/toms-native-layout-137-01/Run-Toms-NativeLayout.ps1": "b4be2ad86b2c347f1da9f23692913d166c245164f91be2701b34705dc278e9c0"
+      }
+    }
+  },
+  "all:controller": {
+    "case": {
+      "key": "all:controller",
+      "minecraft": null,
+      "loader": null,
+      "name": "controller",
+      "script": "build/release-readiness/controller-frame-observation-170-01/Run-ControlifyReleaseQa.ps1",
+      "args": [
+        "-RunId",
+        "readiness-final-20261106",
+        "-Phase",
+        "all",
+        "-Resume"
+      ],
+      "kinds": [
+        "core",
+        "compatibility",
+        "controlify"
+      ],
+      "gradle": false,
+      "qa_derivation": {
+        "kind": "independent-native-frame-observation-v1",
+        "base_script": "tools/Run-ControlifyReleaseQa.ps1",
+        "manifest": {
+          "file": "output/release-readiness/controller-frame-observation-170-01/manifest.json",
+          "sha256": "18b93062c3d53996a480422db6463c6caeb4382659bba84e5de3f92f88f6c615"
+        }
+      }
+    },
+    "attempt": {
+      "run_id": "readiness-final-20261106-controller-None-None-a3",
+      "qa_source_archive": {
+        "file": "output/release-readiness/full-suite-provenance/qa-inputs/0f8a23544e13333290aaf90c75e844502500b4cfa336ed4bacac78f507f2b035.zip",
+        "sha256": "a69b94ae856360f56e0cc04141333c0d86623e3beea7870605bfa8b53b0dbb47",
+        "inputs_sha256": "0f8a23544e13333290aaf90c75e844502500b4cfa336ed4bacac78f507f2b035"
+      },
+      "extra_inputs": {
+        "build/release-readiness/controller-frame-observation-170-01/26.1.2/java/com/salts_inventory_update/controlify/qa/ControlifyGameplayHarness.java": "fe2822bf5a0e41d573272a83da9e770c9db2067a187666de8a52e22d843066f2",
+        "build/release-readiness/controller-frame-observation-170-01/26.1.2/resources/salts_inventory_controlify_qa_26_feature.mixins.json": "b31072b7c43265cfdf2a505bf18987930733e30aa44284ce57689fed9ffe863a",
+        "build/release-readiness/controller-frame-observation-170-01/26.2/java/com/salts_inventory_update/controlify/qa/ControlifyGameplayHarness.java": "b1b5793451f8782e0daacf1631cece7301ba2eb14fef5fe26faee871abf9261c",
+        "build/release-readiness/controller-frame-observation-170-01/26.2/resources/salts_inventory_controlify_qa_26_feature.mixins.json": "b31072b7c43265cfdf2a505bf18987930733e30aa44284ce57689fed9ffe863a",
+        "build/release-readiness/controller-frame-observation-170-01/26.3/java/com/salts_inventory_update/controlify/qa/ControlifyGameplayHarness.java": "430033e9621967e9bd935ba176652d790fd9f3edcc438c73549f27e0bed6f469",
+        "build/release-readiness/controller-frame-observation-170-01/26.3/resources/salts_inventory_controlify_qa_26_feature.mixins.json": "d36a5f2eb986fa8bcef3892abac58dbae45a33bbc6cc03d49e4b7b836c50fa93",
+        "build/release-readiness/controller-frame-observation-170-01/Run-ControlifyReleaseQa.ps1": "da71350583a60ba0a12aab1cf6630b5a79f0f62a4a8c4ebcf30639f2e99c76a3",
+        "build/release-readiness/controller-frame-observation-170-01/native-frame.init.gradle": "36904e6dde0e4d47a638071de618ee43bb25aec1d1a59e77e4833c8a9cd446a4",
+        "build/release-readiness/controller-frame-observation-170-01/shared/com/salts_inventory_update/controlify/qa/mixin/QaCompletedFrameMixin.java": "3fa0d82915b1c8b39416450fa114904b43b212946297aae2a223ba2843068b08",
+        "build/release-readiness/prepare-controller-frame-observation-170-01.py": "0c940a8cdcb72df1f87433b1419bfb0540b30b259a87347655844e72caf831fe",
+        "build/release-readiness/run-full-with-controller-frames-170-01.py": "9bed1e37d8175ff3cf40be22b3596314f27ca89947f556a39bc27a7d71a01d54",
+        "output/release-readiness/controller-frame-observation-170-01/manifest.json": "18b93062c3d53996a480422db6463c6caeb4382659bba84e5de3f92f88f6c615"
+      }
+    }
+  },
+  "1.20.1:fabric:ae2-atlas": {
+    "case": {
+      "key": "1.20.1:fabric:ae2-atlas",
+      "minecraft": "1.20.1",
+      "loader": "fabric",
+      "name": "ae2-atlas",
+      "script": "build/release-readiness/ae2-drive-gutter-188-01/Run-Ae2ReleaseQa.ps1",
+      "args": [
+        "-Minecraft",
+        "1.20.1",
+        "-Loader",
+        "fabric",
+        "-RunId",
+        "{runid}"
+      ],
+      "kinds": [
+        "core",
+        "compatibility"
+      ],
+      "gradle": false,
+      "qa_derivation": {
+        "kind": "legacy-AE2-Drive-native-safe-gutter-v1",
+        "base_script": "functional-tests/scripts/Run-Ae2ReleaseQa.ps1",
+        "manifest": {
+          "file": "output/release-readiness/ae2-drive-gutter-188-01/manifest.json",
+          "sha256": "611a74a02121f9a62ea26b10936b7cb4b164d578d7597cb33319f8c95270cd59"
+        }
+      }
+    },
+    "attempt": {
+      "run_id": "readiness-final-20261106-ae2-atlas-1-20-1-fabric-a2",
+      "qa_source_archive": {
+        "file": "output/release-readiness/full-suite-provenance/qa-inputs/3cd5b8d945aae4db0101a12876b53129cefe7ea6359336fd4bff578c6eb24238.zip",
+        "sha256": "c32298508f53fc50e49f9bcb110d7afe62e50dff62116611d6292fc8b6f1c6d7",
+        "inputs_sha256": "3cd5b8d945aae4db0101a12876b53129cefe7ea6359336fd4bff578c6eb24238"
+      },
+      "extra_inputs": {
+        "build/release-readiness/ae2-drive-gutter-188-01/Run-Ae2ReleaseQa.ps1": "9a75534ceeb7144558fd7aaa63d87e3a87c25f92ca1993b56b498298ccc73ea1",
+        "build/release-readiness/ae2-drive-gutter-188-01/gutter.init.gradle": "6c11b47099ce3cc8da08228af7da08680a0e1b9381db1476cbf1ffe42f913d19",
+        "build/release-readiness/ae2-drive-gutter-188-01/src/com/salts_inventory_update/compat/ae2/qa/DesktopAtlasQa.java": "ab55f0c020069a9bb2c569b2582641398324f01e2d4a8e31ed59e87fdac391c3",
+        "build/release-readiness/prepare-ae2-drive-gutter-188-01.py": "4427afdf4738cc0566f7ba95b557ef79428ffd0dc6d7bce4f915653f1f15313a",
+        "build/release-readiness/run-full-with-drive-gutter-189-01.py": "5c506c575ceae6edeaba2f52e342dfbf8b490578f61f7bd346c0c9abe0cbfaf0",
+        "output/release-readiness/ae2-drive-gutter-188-01/manifest.json": "611a74a02121f9a62ea26b10936b7cb4b164d578d7597cb33319f8c95270cd59",
+        "tools/focused_release_evidence_ae2_drive_gutter.py": "931cc475998935ae3a5308dc38f26c0728fc0ebfc7518ee610b9adb61ca9379c"
+      }
+    }
+  },
+  "1.21.1:neoforge:ae2-atlas": {
+    "case": {
+      "key": "1.21.1:neoforge:ae2-atlas",
+      "minecraft": "1.21.1",
+      "loader": "neoforge",
+      "name": "ae2-atlas",
+      "script": "build/release-readiness/modern-drive-gutter-223-01/Run-Ae2ReleaseQa.ps1",
+      "args": [
+        "-Minecraft",
+        "1.21.1",
+        "-Loader",
+        "neoforge",
+        "-RunId",
+        "{runid}"
+      ],
+      "kinds": [
+        "core",
+        "compatibility"
+      ],
+      "gradle": false,
+      "qa_derivation": {
+        "kind": "modern-AE2-Drive-native-safe-gutter-v1",
+        "base_script": "functional-tests/scripts/Run-Ae2ReleaseQa.ps1",
+        "manifest": {
+          "file": "output/release-readiness/modern-drive-gutter-223-01/manifest.json",
+          "sha256": "a10730b29247b17f0611acd9af4c7827ad977608d17eb45b43ca353b2a48ea7a"
+        }
+      }
+    },
+    "attempt": {
+      "run_id": "readiness-final-20261106-ae2-atlas-1-21-1-neoforge-a2",
+      "qa_source_archive": {
+        "file": "output/release-readiness/full-suite-provenance/qa-inputs/e7aec67c3d9b526f625c1955d5390de37484c9c2c8306312e299c171f1c3ae9a.zip",
+        "sha256": "45bde8b9b1d6b7290fbff7ad61922ed44b9ec9b964eb29639695408ac2355d79",
+        "inputs_sha256": "e7aec67c3d9b526f625c1955d5390de37484c9c2c8306312e299c171f1c3ae9a"
+      },
+      "extra_inputs": {
+        "build/release-readiness/modern-drive-gutter-223-01/1.21.1/src/com/salts_inventory_update/compat/ae2/qa/DesktopAtlasQa.java": "776b0eef454a749698e5b8e915ec583b93a0766c6733f8bf23fed17398823916",
+        "build/release-readiness/modern-drive-gutter-223-01/26.3/src/com/salts_inventory_update/compat/ae2/qa/DesktopAtlasQa.java": "8f3a3ab3c1848ee87352b9176d314d3968e53bb8a564ffc37c6b169b6ec84650",
+        "build/release-readiness/modern-drive-gutter-223-01/Run-Ae2ReleaseQa.ps1": "860aaa0b2b4ece7626536d5d8f496625460ff14f009e853ebf519e76cdf08ea3",
+        "build/release-readiness/modern-drive-gutter-223-01/gutter.init.gradle": "72e69485dd4d901b0988f8d45df68fc361d68bf8a02ff8276458a1271e10157a",
+        "build/release-readiness/prepare-modern-drive-gutter-223-01.py": "9923b01708477f3d1d3cbe958ef0dab41eb2e14ad0788768d35b00c4be0c7304",
+        "build/release-readiness/run-full-with-drive-gutter-189-01.py": "4e644fa1bd2a0b2dea274055c87fba6295f606da03c20a5c792322f182a8404d",
+        "build/release-readiness/run-full-with-modern-drive-224-01.py": "4a0f056bb78414881e0e2870fadb113b11af30b55c00f29e63bd47742c3d099b",
+        "output/release-readiness/modern-drive-gutter-223-01/manifest.json": "a10730b29247b17f0611acd9af4c7827ad977608d17eb45b43ca353b2a48ea7a",
+        "tools/focused_release_evidence_ae2_drive_gutter.py": "87183d1beb8c74a22e5861917a8dd7ae24406208be5adc56250547eb174d6724",
+        "tools/focused_release_evidence_ae2_modern_drive.py": "8a3639220ccd116d3a62a4732d998bf2b362165cb6cc7fb740c900b13f9ca6ec"
+      }
+    }
+  }
+}

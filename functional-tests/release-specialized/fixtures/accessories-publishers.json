@@ -1,0 +1,2005 @@
+{
+  "receipt": {
+    "status": "three-Accessories-cases-bound-to-current-advertised-and-actually-loaded-publishers",
+    "availability": {
+      "file": "output/all-target-rollout/availability-and-registration.json",
+      "sha256": "827c18593bc059f42c57818aad2f426c22997a9333637efc87973cc9da3d6fb1"
+    },
+    "original_feature_proof": {
+      "file": "output/release-readiness/coverage-original-features-build16-01.json",
+      "sha256": "83decf72be140408f8379950649daa51766366e747d6594e10434ea07dda522c"
+    },
+    "records": [
+      {
+        "target": "1.21.1/fabric",
+        "case": "accessories-experimental",
+        "reviewed_record_sha256": "6bc6864d32ec9091ceaae1d0c7e7d334b07968f8195b9473be2e02f0f7026d7c",
+        "advertised_pin": {
+          "minecraft": "1.21.1",
+          "loader": "fabric",
+          "project": "Accessories",
+          "project_id": "jtmvUHXj",
+          "slug": "accessories",
+          "mod_ids": "accessories",
+          "upstream_version": "1.1.0-beta.54+1.21.1",
+          "upstream_available": true,
+          "source_registration": true,
+          "source_registration_route": "compatibility registration",
+          "container_screen_candidates": 2,
+          "runtime_status": "inventory UI comparisons complete; focused checks only",
+          "release_url": "https://modrinth.com/mod/accessories/version/YZ9RWTNl",
+          "upstream_sha512": "4b83f2f00db833ac7dc7cabe2f74c9df7067c35170b9e7aeb794a85038f7b34bc4d40ce92e16e142358c5cf4b6f3ca3866155592c4dc80beb818f6e28bfa9799",
+          "paired_states_captured": 2,
+          "inventoried_inventory_screen_classes": 2,
+          "pictured_inventory_screen_classes": 2,
+          "appendix_screen_classes": 0,
+          "functional_test_scope": "Focused checks recorded separately; complete functional/gameplay suite not run.",
+          "inventory_ui_coverage": "complete"
+        },
+        "native_publisher": {
+          "filename": "accessories-fabric-1.1.0-beta.54+1.21.1.jar",
+          "sha256": "5edab210a283ac66ae1126adf8f43d7f30a8bdcf54ee5fafcf127ad5ddbb0a2a",
+          "sha512": "4b83f2f00db833ac7dc7cabe2f74c9df7067c35170b9e7aeb794a85038f7b34bc4d40ce92e16e142358c5cf4b6f3ca3866155592c4dc80beb818f6e28bfa9799",
+          "class_locations": [
+            {
+              "classes": [
+                "io/wispforest/accessories/client/gui/AccessoriesExperimentalScreen.class"
+              ],
+              "embedded_chain": [],
+              "declared_mods": [
+                {
+                  "id": "accessories",
+                  "version": "1.1.0-beta.54+1.21.1"
+                }
+              ]
+            }
+          ]
+        },
+        "selected_current_pin": {
+          "fixture": "advertised-publisher-qualified-by-readiness-accessories-equipment-1211-fabric-01",
+          "filename": "accessories-fabric-1.1.0-beta.54+1.21.1.jar",
+          "sha512": "4b83f2f00db833ac7dc7cabe2f74c9df7067c35170b9e7aeb794a85038f7b34bc4d40ce92e16e142358c5cf4b6f3ca3866155592c4dc80beb818f6e28bfa9799",
+          "path": "4b83f2f00db833ac-accessories-fabric-1.1.0-beta.54+1.21.1.jar",
+          "class_locations": [
+            {
+              "classes": [
+                "io/wispforest/accessories/client/gui/AccessoriesExperimentalScreen.class"
+              ],
+              "embedded_chain": [],
+              "declared_mods": [
+                {
+                  "id": "accessories",
+                  "version": "1.1.0-beta.54+1.21.1"
+                }
+              ]
+            }
+          ]
+        },
+        "qualified_primary_runs": [
+          {
+            "run": "readiness-accessories-equipment-1211-fabric-01",
+            "seal": {
+              "file": "output/release-readiness/focused-evidence-readiness-accessories-equipment-1211-fabric-01.json",
+              "sha256": "ed14c74d26da2329a188ee8153dc8665abdf326e52605259d9ddd924bbcc7db0"
+            },
+            "summary": {
+              "file": "output/release-readiness/readiness-accessories-equipment-1211-fabric-01/summary.json",
+              "sha256": "0ad10909a7250bb34679ac815b87122c02be861f4e4e29dc22fe14d883300067"
+            },
+            "staged": {
+              "file": "build/remaining-ui-audit/gameplay/1.21.1-fabric-siu-readiness-accessories-equipment-1211-fabric-01-1/staged-artifacts.json",
+              "sha256": "a575b78d5620832168069f40ffd95c0c0076c60262ac82f9ddfd6fc9a31deaa7"
+            },
+            "loader_log": {
+              "file": "output/release-readiness/accessories-publisher-scope-1706-01/readiness-accessories-equipment-1211-fabric-01-loader.log",
+              "sha256": "9cf645855993161738f28bf33e6b4dd60885e559ff9fb90f398d14e73546dd35"
+            },
+            "loader_pattern": "(?m)^\\s*- accessories 1\\.1\\.0\\-beta\\.54\\+1\\.21\\.1\\s*$",
+            "publisher_source": {
+              "file": "build/compatibility-coverage/upstream-fixtures/jars/4b83f2f00db833ac-accessories-fabric-1.1.0-beta.54+1.21.1.jar",
+              "sha256": "5edab210a283ac66ae1126adf8f43d7f30a8bdcf54ee5fafcf127ad5ddbb0a2a"
+            },
+            "runtime_copy": {
+              "filename": "accessories-fabric-1.1.0-beta.54+1.21.1.jar",
+              "family": "upstream",
+              "sha256": "5edab210a283ac66ae1126adf8f43d7f30a8bdcf54ee5fafcf127ad5ddbb0a2a",
+              "file": "accessories-fabric-1.1.0-beta.54+1.21.1.jar"
+            }
+          }
+        ],
+        "historical_catalogue_candidates": [
+          {
+            "fixture": "1211-fabric-specialized-v3",
+            "filename": "accessories-fabric-1.1.0-beta.54+1.21.1.jar",
+            "sha512": "4b83f2f00db833ac7dc7cabe2f74c9df7067c35170b9e7aeb794a85038f7b34bc4d40ce92e16e142358c5cf4b6f3ca3866155592c4dc80beb818f6e28bfa9799",
+            "path": "4b83f2f00db833ac-accessories-fabric-1.1.0-beta.54+1.21.1.jar",
+            "class_locations": [
+              {
+                "classes": [
+                  "io/wispforest/accessories/client/gui/AccessoriesExperimentalScreen.class"
+                ],
+                "embedded_chain": [],
+                "declared_mods": [
+                  {
+                    "id": "accessories",
+                    "version": "1.1.0-beta.54+1.21.1"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "fixture": "1211-fabric-themed-v1",
+            "filename": "aether-1.21.1-1.5.4-fabric.jar",
+            "sha512": "13058bed503e8ce20f9858a90c70893431a6b8a811c228b9280c0c222e79a679689cc82a2926c7782fea7e42216651b093d1b4fdb847445636615471c5f8f255",
+            "path": "13058bed503e8ce2-aether-1.21.1-1.5.4-fabric.jar",
+            "class_locations": [
+              {
+                "classes": [
+                  "io/wispforest/accessories/client/gui/AccessoriesExperimentalScreen.class"
+                ],
+                "embedded_chain": [
+                  {
+                    "entry": "META-INF/jars/accessories-fabric-1.1.0-beta.16+1.21.1.jar",
+                    "declared_by": "fabric.mod.json",
+                    "sha256": "243a28394b1861e7e4819fcde89cf29b46f6fa689bd799fca57da8b28bb1c136"
+                  }
+                ],
+                "declared_mods": [
+                  {
+                    "id": "accessories",
+                    "version": "1.1.0-beta.16+1.21.1"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "fixture": "1211-fabric-themed-v1",
+            "filename": "accessories-fabric-1.1.0-beta.16+1.21.1.jar",
+            "sha512": "eba4e3561307a8400c07800e9e4ec0e5997f9874ecfea6f94140664f0e060db4e37f9207babbd7222f6ff0b2480c3dea5c7feb93686fbd6434a65564f40b0c51",
+            "path": "eba4e3561307a840-accessories-fabric-1.1.0-beta.16+1.21.1.jar",
+            "class_locations": [
+              {
+                "classes": [
+                  "io/wispforest/accessories/client/gui/AccessoriesExperimentalScreen.class"
+                ],
+                "embedded_chain": [],
+                "declared_mods": [
+                  {
+                    "id": "accessories",
+                    "version": "1.1.0-beta.16+1.21.1"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "fixture": "regression-recent-00-1211-fabric",
+            "filename": "aether-1.21.1-1.5.11-fabric.jar",
+            "sha512": "de78675eb2719965cb1378113cc443c43039ff706ed70824355267f40286ab3abfb3065778ab711a43615c818362dad5e4dca672c3568d90b14b1a86a9037e04",
+            "path": "aether-1.21.1-1.5.11-fabric.jar",
+            "class_locations": [
+              {
+                "classes": [
+                  "io/wispforest/accessories/client/gui/AccessoriesExperimentalScreen.class"
+                ],
+                "embedded_chain": [
+                  {
+                    "entry": "META-INF/jars/accessories-fabric-1.1.0-beta.48+1.21.1.jar",
+                    "declared_by": "fabric.mod.json",
+                    "sha256": "75025bcf8d84a3e946a50d7090610e35c132479893f552a2e1a4c899ac34af7b"
+                  }
+                ],
+                "declared_mods": [
+                  {
+                    "id": "accessories",
+                    "version": "1.1.0-beta.48+1.21.1"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "fixture": "regression-fill-1211-fabric-remaining-inventory-tail-v2",
+            "filename": "aether-1.21.1-1.5.4-fabric.jar",
+            "sha512": "13058bed503e8ce20f9858a90c70893431a6b8a811c228b9280c0c222e79a679689cc82a2926c7782fea7e42216651b093d1b4fdb847445636615471c5f8f255",
+            "path": "13058bed503e8ce2-aether-1.21.1-1.5.4-fabric.jar",
+            "class_locations": [
+              {
+                "classes": [
+                  "io/wispforest/accessories/client/gui/AccessoriesExperimentalScreen.class"
+                ],
+                "embedded_chain": [
+                  {
+                    "entry": "META-INF/jars/accessories-fabric-1.1.0-beta.16+1.21.1.jar",
+                    "declared_by": "fabric.mod.json",
+                    "sha256": "243a28394b1861e7e4819fcde89cf29b46f6fa689bd799fca57da8b28bb1c136"
+                  }
+                ],
+                "declared_mods": [
+                  {
+                    "id": "accessories",
+                    "version": "1.1.0-beta.16+1.21.1"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "fixture": "regression-fill-1211-fabric-remaining-inventory-tail-v2",
+            "filename": "accessories-fabric-1.1.0-beta.16+1.21.1.jar",
+            "sha512": "eba4e3561307a8400c07800e9e4ec0e5997f9874ecfea6f94140664f0e060db4e37f9207babbd7222f6ff0b2480c3dea5c7feb93686fbd6434a65564f40b0c51",
+            "path": "eba4e3561307a840-accessories-fabric-1.1.0-beta.16+1.21.1.jar",
+            "class_locations": [
+              {
+                "classes": [
+                  "io/wispforest/accessories/client/gui/AccessoriesExperimentalScreen.class"
+                ],
+                "embedded_chain": [],
+                "declared_mods": [
+                  {
+                    "id": "accessories",
+                    "version": "1.1.0-beta.16+1.21.1"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "scope": "The current advertised Accessories beta54 pin is independently observed loaded and functionally tested. Legacy standalone and nested class candidates remain historical inventory; class presence alone never creates functional acceptance for those versions."
+      },
+      {
+        "target": "1.21.1/neoforge",
+        "case": "accessories",
+        "reviewed_record_sha256": "428473560fd07bc24385be6283abd6c95f244e10063c0570b16b8cf4b934066e",
+        "advertised_pin": {
+          "minecraft": "1.21.1",
+          "loader": "neoforge",
+          "project": "Accessories",
+          "project_id": "jtmvUHXj",
+          "slug": "accessories",
+          "mod_ids": "accessories",
+          "upstream_version": "1.1.0-beta.54+1.21.1",
+          "upstream_available": true,
+          "source_registration": true,
+          "source_registration_route": "compatibility registration",
+          "container_screen_candidates": 2,
+          "runtime_status": "inventory UI comparisons complete; focused checks only",
+          "release_url": "https://modrinth.com/mod/accessories/version/dy9BbDEy",
+          "upstream_sha512": "2ebf453d11892fc8b12520af3b154a49acd9b93fc10c9c9777dcb6afe3b93ad17b0ce019b35ba7935a2ecb306b7094f97fecf056bbcb4dbeeb8477a76cd93f2d",
+          "paired_states_captured": 2,
+          "inventoried_inventory_screen_classes": 2,
+          "pictured_inventory_screen_classes": 2,
+          "appendix_screen_classes": 0,
+          "functional_test_scope": "Focused checks recorded separately; complete functional/gameplay suite not run.",
+          "inventory_ui_coverage": "complete"
+        },
+        "native_publisher": {
+          "filename": "accessories-neoforge-1.1.0-beta.54+1.21.1.jar",
+          "sha256": "cbecac21acbaf323349afa263b22cda67c3e836f928f6cf3f951ba460c196d15",
+          "sha512": "2ebf453d11892fc8b12520af3b154a49acd9b93fc10c9c9777dcb6afe3b93ad17b0ce019b35ba7935a2ecb306b7094f97fecf056bbcb4dbeeb8477a76cd93f2d",
+          "class_locations": [
+            {
+              "classes": [
+                "io/wispforest/accessories/client/gui/AccessoriesExperimentalScreen.class",
+                "io/wispforest/accessories/client/gui/AccessoriesScreen.class"
+              ],
+              "embedded_chain": [],
+              "declared_mods": [
+                {
+                  "id": "accessories",
+                  "version": "1.1.0-beta.54+1.21.1"
+                }
+              ]
+            }
+          ]
+        },
+        "selected_current_pin": {
+          "fixture": "advertised-publisher-qualified-by-readiness-accessories-equipment-1211-neoforge-01",
+          "filename": "accessories-neoforge-1.1.0-beta.54+1.21.1.jar",
+          "sha512": "2ebf453d11892fc8b12520af3b154a49acd9b93fc10c9c9777dcb6afe3b93ad17b0ce019b35ba7935a2ecb306b7094f97fecf056bbcb4dbeeb8477a76cd93f2d",
+          "path": "2ebf453d11892fc8-accessories-neoforge-1.1.0-beta.54+1.21.1.jar",
+          "class_locations": [
+            {
+              "classes": [
+                "io/wispforest/accessories/client/gui/AccessoriesExperimentalScreen.class",
+                "io/wispforest/accessories/client/gui/AccessoriesScreen.class"
+              ],
+              "embedded_chain": [],
+              "declared_mods": [
+                {
+                  "id": "accessories",
+                  "version": "1.1.0-beta.54+1.21.1"
+                }
+              ]
+            }
+          ]
+        },
+        "qualified_primary_runs": [
+          {
+            "run": "readiness-accessories-equipment-1211-neoforge-01",
+            "seal": {
+              "file": "output/release-readiness/focused-evidence-readiness-accessories-equipment-1211-neoforge-01.json",
+              "sha256": "63d7db7ef5809d8cf64293820b23a70835288af71ce29a203dde0d18fec6413d"
+            },
+            "summary": {
+              "file": "output/release-readiness/readiness-accessories-equipment-1211-neoforge-01/summary.json",
+              "sha256": "f316e5edaeb77b6117244bb600bf031091356df2cf803f2807fead640f406380"
+            },
+            "staged": {
+              "file": "build/all-target-rollout/gameplay/1.21.1-neoforge-readiness-accessories-equipment-1211-neoforge-01/staged-artifacts.json",
+              "sha256": "963b5a29757ccb510fdafc73cf89521332c03ff163fa65b770c2d0377eb439fe"
+            },
+            "loader_log": {
+              "file": "output/release-readiness/accessories-publisher-scope-1706-01/readiness-accessories-equipment-1211-neoforge-01-loader.log",
+              "sha256": "c756f9aae601733afd51bde21afbf9fc28c4b8fd6021ef6fad4365dbc415fcf7"
+            },
+            "loader_pattern": "(?m)^\\s*Accessories 1\\.1\\.0\\-beta\\.54\\+1\\.21\\.1 \\(accessories\\)\\s*$",
+            "publisher_source": {
+              "file": "build/compatibility-coverage/upstream-fixtures/jars/2ebf453d11892fc8-accessories-neoforge-1.1.0-beta.54+1.21.1.jar",
+              "sha256": "cbecac21acbaf323349afa263b22cda67c3e836f928f6cf3f951ba460c196d15"
+            },
+            "runtime_copy": {
+              "filename": "accessories-neoforge-1.1.0-beta.54+1.21.1.jar",
+              "family": "upstream",
+              "sha256": "cbecac21acbaf323349afa263b22cda67c3e836f928f6cf3f951ba460c196d15",
+              "file": "accessories-neoforge-1.1.0-beta.54+1.21.1.jar"
+            }
+          }
+        ],
+        "historical_catalogue_candidates": [
+          {
+            "fixture": "1211-neoforge-themed-v3",
+            "filename": "accessories-neoforge-1.1.0-beta.54+1.21.1.jar",
+            "sha512": "2ebf453d11892fc8b12520af3b154a49acd9b93fc10c9c9777dcb6afe3b93ad17b0ce019b35ba7935a2ecb306b7094f97fecf056bbcb4dbeeb8477a76cd93f2d",
+            "path": "2ebf453d11892fc8-accessories-neoforge-1.1.0-beta.54+1.21.1.jar",
+            "class_locations": [
+              {
+                "classes": [
+                  "io/wispforest/accessories/client/gui/AccessoriesScreen.class"
+                ],
+                "embedded_chain": [],
+                "declared_mods": [
+                  {
+                    "id": "accessories",
+                    "version": "1.1.0-beta.54+1.21.1"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "fixture": "1211-neoforge-themed-v3",
+            "filename": "aether-1.21.1-1.5.1-neoforge.jar",
+            "sha512": "b7c30942e9019ecfda69fbd5f232a39cb130df15da4d481862575be9242a62fc3bc158468bf013671a680a1e266e378678c77f708896d05af652f3a87c8dba42",
+            "path": "b7c30942e9019ecf-aether-1.21.1-1.5.1-neoforge.jar",
+            "class_locations": [
+              {
+                "classes": [
+                  "io/wispforest/accessories/client/gui/AccessoriesScreen.class"
+                ],
+                "embedded_chain": [
+                  {
+                    "entry": "META-INF/jarjar/accessories-neoforge-1.1.0-beta.16+1.21.1.jar",
+                    "declared_by": "META-INF/jarjar/metadata.json",
+                    "sha256": "e3e546eea9fb80e685d6275b2cba0729514d65e258c8dd6440e4467245211b06",
+                    "identifier": {
+                      "group": "io.wispforest",
+                      "artifact": "accessories-neoforge"
+                    }
+                  }
+                ],
+                "declared_mods": [
+                  {
+                    "id": "accessories",
+                    "version": "1.1.0-beta.16+1.21.1"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "fixture": "regression-recent-01-1211-neoforge",
+            "filename": "aether-1.21.1-1.5.10-neoforge.jar",
+            "sha512": "4b004daed6d09362646e204f068dee28e80523e705e862778036c492775672071ca9cc95f9574a842f34d2e058b46138c6154c6a2f251dcdad7a8803907dad46",
+            "path": "aether-1.21.1-1.5.10-neoforge.jar",
+            "class_locations": [
+              {
+                "classes": [
+                  "io/wispforest/accessories/client/gui/AccessoriesScreen.class"
+                ],
+                "embedded_chain": [
+                  {
+                    "entry": "META-INF/jarjar/accessories-neoforge-1.1.0-beta.48+1.21.1.jar",
+                    "declared_by": "META-INF/jarjar/metadata.json",
+                    "sha256": "a66d62a241c53478a1dfc68381f8476cfb8a6107c2c190b7710f0cdadd839405",
+                    "identifier": {
+                      "group": "io.wispforest",
+                      "artifact": "accessories-neoforge"
+                    }
+                  }
+                ],
+                "declared_mods": [
+                  {
+                    "id": "accessories",
+                    "version": "1.1.0-beta.48+1.21.1"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "fixture": "regression-recent-01-1211-neoforge",
+            "filename": "accessories-neoforge-1.1.0-beta.54+1.21.1.jar",
+            "sha512": "2ebf453d11892fc8b12520af3b154a49acd9b93fc10c9c9777dcb6afe3b93ad17b0ce019b35ba7935a2ecb306b7094f97fecf056bbcb4dbeeb8477a76cd93f2d",
+            "path": "accessories-neoforge-1.1.0-beta.54+1.21.1.jar",
+            "class_locations": [
+              {
+                "classes": [
+                  "io/wispforest/accessories/client/gui/AccessoriesScreen.class"
+                ],
+                "embedded_chain": [],
+                "declared_mods": [
+                  {
+                    "id": "accessories",
+                    "version": "1.1.0-beta.54+1.21.1"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "fixture": "regression-fill-1211-neoforge-specialized-v3",
+            "filename": "accessories-neoforge-1.1.0-beta.54+1.21.1.jar",
+            "sha512": "2ebf453d11892fc8b12520af3b154a49acd9b93fc10c9c9777dcb6afe3b93ad17b0ce019b35ba7935a2ecb306b7094f97fecf056bbcb4dbeeb8477a76cd93f2d",
+            "path": "2ebf453d11892fc8-accessories-neoforge-1.1.0-beta.54+1.21.1.jar",
+            "class_locations": [
+              {
+                "classes": [
+                  "io/wispforest/accessories/client/gui/AccessoriesScreen.class"
+                ],
+                "embedded_chain": [],
+                "declared_mods": [
+                  {
+                    "id": "accessories",
+                    "version": "1.1.0-beta.54+1.21.1"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "fixture": "regression-fill-1211-neoforge-remaining-reviewed-v2",
+            "filename": "accessories-neoforge-1.1.0-beta.54+1.21.1.jar",
+            "sha512": "2ebf453d11892fc8b12520af3b154a49acd9b93fc10c9c9777dcb6afe3b93ad17b0ce019b35ba7935a2ecb306b7094f97fecf056bbcb4dbeeb8477a76cd93f2d",
+            "path": "2ebf453d11892fc8-accessories-neoforge-1.1.0-beta.54+1.21.1.jar",
+            "class_locations": [
+              {
+                "classes": [
+                  "io/wispforest/accessories/client/gui/AccessoriesScreen.class"
+                ],
+                "embedded_chain": [],
+                "declared_mods": [
+                  {
+                    "id": "accessories",
+                    "version": "1.1.0-beta.54+1.21.1"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "fixture": "regression-fill-1211-neoforge-remaining-reviewed-v2",
+            "filename": "aether-1.21.1-1.5.1-neoforge.jar",
+            "sha512": "b7c30942e9019ecfda69fbd5f232a39cb130df15da4d481862575be9242a62fc3bc158468bf013671a680a1e266e378678c77f708896d05af652f3a87c8dba42",
+            "path": "b7c30942e9019ecf-aether-1.21.1-1.5.1-neoforge.jar",
+            "class_locations": [
+              {
+                "classes": [
+                  "io/wispforest/accessories/client/gui/AccessoriesScreen.class"
+                ],
+                "embedded_chain": [
+                  {
+                    "entry": "META-INF/jarjar/accessories-neoforge-1.1.0-beta.16+1.21.1.jar",
+                    "declared_by": "META-INF/jarjar/metadata.json",
+                    "sha256": "e3e546eea9fb80e685d6275b2cba0729514d65e258c8dd6440e4467245211b06",
+                    "identifier": {
+                      "group": "io.wispforest",
+                      "artifact": "accessories-neoforge"
+                    }
+                  }
+                ],
+                "declared_mods": [
+                  {
+                    "id": "accessories",
+                    "version": "1.1.0-beta.16+1.21.1"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "scope": "The current advertised Accessories beta54 pin is independently observed loaded and functionally tested. Legacy standalone and nested class candidates remain historical inventory; class presence alone never creates functional acceptance for those versions."
+      },
+      {
+        "target": "1.21.1/neoforge",
+        "case": "accessories-experimental",
+        "reviewed_record_sha256": "558d822c2244454e1fc45bad74dadf62d0249f0a93652de29fd47ee04b9085d6",
+        "advertised_pin": {
+          "minecraft": "1.21.1",
+          "loader": "neoforge",
+          "project": "Accessories",
+          "project_id": "jtmvUHXj",
+          "slug": "accessories",
+          "mod_ids": "accessories",
+          "upstream_version": "1.1.0-beta.54+1.21.1",
+          "upstream_available": true,
+          "source_registration": true,
+          "source_registration_route": "compatibility registration",
+          "container_screen_candidates": 2,
+          "runtime_status": "inventory UI comparisons complete; focused checks only",
+          "release_url": "https://modrinth.com/mod/accessories/version/dy9BbDEy",
+          "upstream_sha512": "2ebf453d11892fc8b12520af3b154a49acd9b93fc10c9c9777dcb6afe3b93ad17b0ce019b35ba7935a2ecb306b7094f97fecf056bbcb4dbeeb8477a76cd93f2d",
+          "paired_states_captured": 2,
+          "inventoried_inventory_screen_classes": 2,
+          "pictured_inventory_screen_classes": 2,
+          "appendix_screen_classes": 0,
+          "functional_test_scope": "Focused checks recorded separately; complete functional/gameplay suite not run.",
+          "inventory_ui_coverage": "complete"
+        },
+        "native_publisher": {
+          "filename": "accessories-neoforge-1.1.0-beta.54+1.21.1.jar",
+          "sha256": "cbecac21acbaf323349afa263b22cda67c3e836f928f6cf3f951ba460c196d15",
+          "sha512": "2ebf453d11892fc8b12520af3b154a49acd9b93fc10c9c9777dcb6afe3b93ad17b0ce019b35ba7935a2ecb306b7094f97fecf056bbcb4dbeeb8477a76cd93f2d",
+          "class_locations": [
+            {
+              "classes": [
+                "io/wispforest/accessories/client/gui/AccessoriesExperimentalScreen.class",
+                "io/wispforest/accessories/client/gui/AccessoriesScreen.class"
+              ],
+              "embedded_chain": [],
+              "declared_mods": [
+                {
+                  "id": "accessories",
+                  "version": "1.1.0-beta.54+1.21.1"
+                }
+              ]
+            }
+          ]
+        },
+        "selected_current_pin": {
+          "fixture": "advertised-publisher-qualified-by-readiness-accessories-equipment-1211-neoforge-01",
+          "filename": "accessories-neoforge-1.1.0-beta.54+1.21.1.jar",
+          "sha512": "2ebf453d11892fc8b12520af3b154a49acd9b93fc10c9c9777dcb6afe3b93ad17b0ce019b35ba7935a2ecb306b7094f97fecf056bbcb4dbeeb8477a76cd93f2d",
+          "path": "2ebf453d11892fc8-accessories-neoforge-1.1.0-beta.54+1.21.1.jar",
+          "class_locations": [
+            {
+              "classes": [
+                "io/wispforest/accessories/client/gui/AccessoriesExperimentalScreen.class",
+                "io/wispforest/accessories/client/gui/AccessoriesScreen.class"
+              ],
+              "embedded_chain": [],
+              "declared_mods": [
+                {
+                  "id": "accessories",
+                  "version": "1.1.0-beta.54+1.21.1"
+                }
+              ]
+            }
+          ]
+        },
+        "qualified_primary_runs": [
+          {
+            "run": "readiness-accessories-equipment-1211-neoforge-01",
+            "seal": {
+              "file": "output/release-readiness/focused-evidence-readiness-accessories-equipment-1211-neoforge-01.json",
+              "sha256": "63d7db7ef5809d8cf64293820b23a70835288af71ce29a203dde0d18fec6413d"
+            },
+            "summary": {
+              "file": "output/release-readiness/readiness-accessories-equipment-1211-neoforge-01/summary.json",
+              "sha256": "f316e5edaeb77b6117244bb600bf031091356df2cf803f2807fead640f406380"
+            },
+            "staged": {
+              "file": "build/all-target-rollout/gameplay/1.21.1-neoforge-readiness-accessories-equipment-1211-neoforge-01/staged-artifacts.json",
+              "sha256": "963b5a29757ccb510fdafc73cf89521332c03ff163fa65b770c2d0377eb439fe"
+            },
+            "loader_log": {
+              "file": "output/release-readiness/accessories-publisher-scope-1706-01/readiness-accessories-equipment-1211-neoforge-01-loader.log",
+              "sha256": "c756f9aae601733afd51bde21afbf9fc28c4b8fd6021ef6fad4365dbc415fcf7"
+            },
+            "loader_pattern": "(?m)^\\s*Accessories 1\\.1\\.0\\-beta\\.54\\+1\\.21\\.1 \\(accessories\\)\\s*$",
+            "publisher_source": {
+              "file": "build/compatibility-coverage/upstream-fixtures/jars/2ebf453d11892fc8-accessories-neoforge-1.1.0-beta.54+1.21.1.jar",
+              "sha256": "cbecac21acbaf323349afa263b22cda67c3e836f928f6cf3f951ba460c196d15"
+            },
+            "runtime_copy": {
+              "filename": "accessories-neoforge-1.1.0-beta.54+1.21.1.jar",
+              "family": "upstream",
+              "sha256": "cbecac21acbaf323349afa263b22cda67c3e836f928f6cf3f951ba460c196d15",
+              "file": "accessories-neoforge-1.1.0-beta.54+1.21.1.jar"
+            }
+          }
+        ],
+        "historical_catalogue_candidates": [
+          {
+            "fixture": "1211-neoforge-themed-v3",
+            "filename": "accessories-neoforge-1.1.0-beta.54+1.21.1.jar",
+            "sha512": "2ebf453d11892fc8b12520af3b154a49acd9b93fc10c9c9777dcb6afe3b93ad17b0ce019b35ba7935a2ecb306b7094f97fecf056bbcb4dbeeb8477a76cd93f2d",
+            "path": "2ebf453d11892fc8-accessories-neoforge-1.1.0-beta.54+1.21.1.jar",
+            "class_locations": [
+              {
+                "classes": [
+                  "io/wispforest/accessories/client/gui/AccessoriesExperimentalScreen.class"
+                ],
+                "embedded_chain": [],
+                "declared_mods": [
+                  {
+                    "id": "accessories",
+                    "version": "1.1.0-beta.54+1.21.1"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "fixture": "1211-neoforge-themed-v3",
+            "filename": "aether-1.21.1-1.5.1-neoforge.jar",
+            "sha512": "b7c30942e9019ecfda69fbd5f232a39cb130df15da4d481862575be9242a62fc3bc158468bf013671a680a1e266e378678c77f708896d05af652f3a87c8dba42",
+            "path": "b7c30942e9019ecf-aether-1.21.1-1.5.1-neoforge.jar",
+            "class_locations": [
+              {
+                "classes": [
+                  "io/wispforest/accessories/client/gui/AccessoriesExperimentalScreen.class"
+                ],
+                "embedded_chain": [
+                  {
+                    "entry": "META-INF/jarjar/accessories-neoforge-1.1.0-beta.16+1.21.1.jar",
+                    "declared_by": "META-INF/jarjar/metadata.json",
+                    "sha256": "e3e546eea9fb80e685d6275b2cba0729514d65e258c8dd6440e4467245211b06",
+                    "identifier": {
+                      "group": "io.wispforest",
+                      "artifact": "accessories-neoforge"
+                    }
+                  }
+                ],
+                "declared_mods": [
+                  {
+                    "id": "accessories",
+                    "version": "1.1.0-beta.16+1.21.1"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "fixture": "regression-recent-01-1211-neoforge",
+            "filename": "aether-1.21.1-1.5.10-neoforge.jar",
+            "sha512": "4b004daed6d09362646e204f068dee28e80523e705e862778036c492775672071ca9cc95f9574a842f34d2e058b46138c6154c6a2f251dcdad7a8803907dad46",
+            "path": "aether-1.21.1-1.5.10-neoforge.jar",
+            "class_locations": [
+              {
+                "classes": [
+                  "io/wispforest/accessories/client/gui/AccessoriesExperimentalScreen.class"
+                ],
+                "embedded_chain": [
+                  {
+                    "entry": "META-INF/jarjar/accessories-neoforge-1.1.0-beta.48+1.21.1.jar",
+                    "declared_by": "META-INF/jarjar/metadata.json",
+                    "sha256": "a66d62a241c53478a1dfc68381f8476cfb8a6107c2c190b7710f0cdadd839405",
+                    "identifier": {
+                      "group": "io.wispforest",
+                      "artifact": "accessories-neoforge"
+                    }
+                  }
+                ],
+                "declared_mods": [
+                  {
+                    "id": "accessories",
+                    "version": "1.1.0-beta.48+1.21.1"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "fixture": "regression-recent-01-1211-neoforge",
+            "filename": "accessories-neoforge-1.1.0-beta.54+1.21.1.jar",
+            "sha512": "2ebf453d11892fc8b12520af3b154a49acd9b93fc10c9c9777dcb6afe3b93ad17b0ce019b35ba7935a2ecb306b7094f97fecf056bbcb4dbeeb8477a76cd93f2d",
+            "path": "accessories-neoforge-1.1.0-beta.54+1.21.1.jar",
+            "class_locations": [
+              {
+                "classes": [
+                  "io/wispforest/accessories/client/gui/AccessoriesExperimentalScreen.class"
+                ],
+                "embedded_chain": [],
+                "declared_mods": [
+                  {
+                    "id": "accessories",
+                    "version": "1.1.0-beta.54+1.21.1"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "fixture": "regression-fill-1211-neoforge-specialized-v3",
+            "filename": "accessories-neoforge-1.1.0-beta.54+1.21.1.jar",
+            "sha512": "2ebf453d11892fc8b12520af3b154a49acd9b93fc10c9c9777dcb6afe3b93ad17b0ce019b35ba7935a2ecb306b7094f97fecf056bbcb4dbeeb8477a76cd93f2d",
+            "path": "2ebf453d11892fc8-accessories-neoforge-1.1.0-beta.54+1.21.1.jar",
+            "class_locations": [
+              {
+                "classes": [
+                  "io/wispforest/accessories/client/gui/AccessoriesExperimentalScreen.class"
+                ],
+                "embedded_chain": [],
+                "declared_mods": [
+                  {
+                    "id": "accessories",
+                    "version": "1.1.0-beta.54+1.21.1"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "fixture": "regression-fill-1211-neoforge-remaining-reviewed-v2",
+            "filename": "accessories-neoforge-1.1.0-beta.54+1.21.1.jar",
+            "sha512": "2ebf453d11892fc8b12520af3b154a49acd9b93fc10c9c9777dcb6afe3b93ad17b0ce019b35ba7935a2ecb306b7094f97fecf056bbcb4dbeeb8477a76cd93f2d",
+            "path": "2ebf453d11892fc8-accessories-neoforge-1.1.0-beta.54+1.21.1.jar",
+            "class_locations": [
+              {
+                "classes": [
+                  "io/wispforest/accessories/client/gui/AccessoriesExperimentalScreen.class"
+                ],
+                "embedded_chain": [],
+                "declared_mods": [
+                  {
+                    "id": "accessories",
+                    "version": "1.1.0-beta.54+1.21.1"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "fixture": "regression-fill-1211-neoforge-remaining-reviewed-v2",
+            "filename": "aether-1.21.1-1.5.1-neoforge.jar",
+            "sha512": "b7c30942e9019ecfda69fbd5f232a39cb130df15da4d481862575be9242a62fc3bc158468bf013671a680a1e266e378678c77f708896d05af652f3a87c8dba42",
+            "path": "b7c30942e9019ecf-aether-1.21.1-1.5.1-neoforge.jar",
+            "class_locations": [
+              {
+                "classes": [
+                  "io/wispforest/accessories/client/gui/AccessoriesExperimentalScreen.class"
+                ],
+                "embedded_chain": [
+                  {
+                    "entry": "META-INF/jarjar/accessories-neoforge-1.1.0-beta.16+1.21.1.jar",
+                    "declared_by": "META-INF/jarjar/metadata.json",
+                    "sha256": "e3e546eea9fb80e685d6275b2cba0729514d65e258c8dd6440e4467245211b06",
+                    "identifier": {
+                      "group": "io.wispforest",
+                      "artifact": "accessories-neoforge"
+                    }
+                  }
+                ],
+                "declared_mods": [
+                  {
+                    "id": "accessories",
+                    "version": "1.1.0-beta.16+1.21.1"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "scope": "The current advertised Accessories beta54 pin is independently observed loaded and functionally tested. Legacy standalone and nested class candidates remain historical inventory; class presence alone never creates functional acceptance for those versions."
+      }
+    ],
+    "supplemental_fabric_beta48": {
+      "seal": {
+        "file": "output/release-readiness/focused-evidence-readiness-accessories-embedded48-1211-fabric-01.json",
+        "sha256": "3c4b20780ce5beefc972c34b829bfe30ee67c5535ff003410998a461c68023b2"
+      },
+      "assertions": 19,
+      "scope": "One new exact current Aether/Fabric bundled-beta48 equipment workflow."
+    },
+    "neoforge_beta48": {
+      "native_failed_attempt": {
+        "file": "output/release-readiness/readiness-accessories-embedded48-1211-neoforge-01/summary.json",
+        "sha256": "0d1456c4bb11795b4b6720ee6bbb9669644ea8986b179cec488ad3870a3c360d"
+      },
+      "native_only_control": {
+        "file": "output/release-readiness/accessories-beta48-native-control-1705-01/manifest.json",
+        "sha256": "572a77995155cd5a8434f9ee65c733778d90910700bb6addf446b3c81354680e"
+      },
+      "disposition": "same-renderer-startup-incompatibility-observed-with-and-without-SIU-in-the-named-QA-runtime",
+      "functional_acceptance": false,
+      "limit": "Not an SIU fix or a beta48 functional pass. Advertised standalone beta54 remains separately qualified; Aether parent workflows and arbitrary combinations retain separate scopes."
+    },
+    "scope": "Exact advertised version selection, not a publisher hash waiver. Every old catalogue pin remains recorded; newer/older nested copies are not silently promoted from matching class names. No publisher or shipping jar was patched."
+  },
+  "proof": {
+    "records": [
+      {
+        "target": "1.20.1/fabric",
+        "case": "atlas-chipped-mason-table"
+      },
+      {
+        "target": "1.20.1/forge",
+        "case": "atlas-chipped-mason-table"
+      },
+      {
+        "target": "1.21.1/fabric",
+        "case": "atlas-chipped-mason-table"
+      },
+      {
+        "target": "1.21.1/neoforge",
+        "case": "atlas-chipped-mason-table"
+      },
+      {
+        "target": "1.20.1/fabric",
+        "case": "atlas-minecells-crafter"
+      },
+      {
+        "target": "1.21.1/fabric",
+        "case": "atlas-minecells-crafter"
+      },
+      {
+        "target": "1.20.1/fabric",
+        "case": "atlas-exposure-film-rename"
+      },
+      {
+        "target": "1.20.1/fabric",
+        "case": "atlas-item-archon-experience-pouch"
+      },
+      {
+        "target": "1.20.1/fabric",
+        "case": "registry-item-create-attribute_filter"
+      },
+      {
+        "target": "1.20.1/forge",
+        "case": "registry-item-create-attribute_filter"
+      },
+      {
+        "target": "1.21.1/neoforge",
+        "case": "registry-item-create-attribute_filter"
+      },
+      {
+        "target": "1.20.1/fabric",
+        "case": "registry-item-create-crafting_blueprint"
+      },
+      {
+        "target": "1.20.1/forge",
+        "case": "registry-item-create-crafting_blueprint"
+      },
+      {
+        "target": "1.21.1/neoforge",
+        "case": "registry-item-create-crafting_blueprint"
+      },
+      {
+        "target": "1.20.1/fabric",
+        "case": "registry-item-create-filter"
+      },
+      {
+        "target": "1.20.1/forge",
+        "case": "registry-item-create-filter"
+      },
+      {
+        "target": "1.21.1/neoforge",
+        "case": "registry-item-create-filter"
+      },
+      {
+        "target": "1.20.1/fabric",
+        "case": "registry-item-create-linked_controller"
+      },
+      {
+        "target": "1.20.1/forge",
+        "case": "registry-item-create-linked_controller"
+      },
+      {
+        "target": "1.21.1/neoforge",
+        "case": "registry-item-create-linked_controller"
+      },
+      {
+        "target": "1.20.1/fabric",
+        "case": "registry-item-create-package_filter"
+      },
+      {
+        "target": "1.20.1/forge",
+        "case": "registry-item-create-package_filter"
+      },
+      {
+        "target": "1.21.1/neoforge",
+        "case": "registry-item-create-package_filter"
+      },
+      {
+        "target": "1.20.1/fabric",
+        "case": "registry-create-redstone_requester"
+      },
+      {
+        "target": "1.20.1/forge",
+        "case": "registry-create-redstone_requester"
+      },
+      {
+        "target": "1.21.1/neoforge",
+        "case": "registry-create-redstone_requester"
+      },
+      {
+        "target": "1.20.1/fabric",
+        "case": "registry-item-create-schedule"
+      },
+      {
+        "target": "1.20.1/forge",
+        "case": "registry-item-create-schedule"
+      },
+      {
+        "target": "1.21.1/neoforge",
+        "case": "registry-item-create-schedule"
+      },
+      {
+        "target": "1.20.1/fabric",
+        "case": "atlas-create-requester"
+      },
+      {
+        "target": "1.20.1/forge",
+        "case": "atlas-create-requester"
+      },
+      {
+        "target": "1.21.1/neoforge",
+        "case": "atlas-create-requester"
+      },
+      {
+        "target": "1.20.1/fabric",
+        "case": "atlas-create-attribute"
+      },
+      {
+        "target": "1.20.1/forge",
+        "case": "atlas-create-attribute"
+      },
+      {
+        "target": "1.21.1/neoforge",
+        "case": "atlas-create-attribute"
+      },
+      {
+        "target": "1.20.1/fabric",
+        "case": "atlas-create-controller"
+      },
+      {
+        "target": "1.20.1/forge",
+        "case": "atlas-create-controller"
+      },
+      {
+        "target": "1.21.1/neoforge",
+        "case": "atlas-create-controller"
+      },
+      {
+        "target": "1.20.1/fabric",
+        "case": "atlas-create-timed"
+      },
+      {
+        "target": "1.20.1/forge",
+        "case": "atlas-create-timed"
+      },
+      {
+        "target": "1.21.1/neoforge",
+        "case": "atlas-create-timed"
+      },
+      {
+        "target": "1.20.1/fabric",
+        "case": "atlas-create-proximity"
+      },
+      {
+        "target": "1.20.1/forge",
+        "case": "atlas-create-proximity"
+      },
+      {
+        "target": "1.21.1/neoforge",
+        "case": "atlas-create-proximity"
+      },
+      {
+        "target": "1.20.1/fabric",
+        "case": "atlas-create-inertia"
+      },
+      {
+        "target": "1.20.1/forge",
+        "case": "atlas-create-inertia"
+      },
+      {
+        "target": "1.21.1/neoforge",
+        "case": "atlas-create-inertia"
+      },
+      {
+        "target": "1.20.1/fabric",
+        "case": "atlas-create-impact"
+      },
+      {
+        "target": "1.20.1/forge",
+        "case": "atlas-create-impact"
+      },
+      {
+        "target": "1.21.1/neoforge",
+        "case": "atlas-create-impact"
+      },
+      {
+        "target": "1.20.1/fabric",
+        "case": "atlas-create-categories"
+      },
+      {
+        "target": "1.20.1/forge",
+        "case": "atlas-create-categories"
+      },
+      {
+        "target": "1.21.1/neoforge",
+        "case": "atlas-create-categories"
+      },
+      {
+        "target": "1.20.1/fabric",
+        "case": "atlas-create-blueprint"
+      },
+      {
+        "target": "1.20.1/forge",
+        "case": "atlas-create-blueprint"
+      },
+      {
+        "target": "1.21.1/neoforge",
+        "case": "atlas-create-blueprint"
+      },
+      {
+        "target": "1.20.1/fabric",
+        "case": "atlas-create-gauge"
+      },
+      {
+        "target": "1.20.1/forge",
+        "case": "atlas-create-gauge"
+      },
+      {
+        "target": "1.21.1/neoforge",
+        "case": "atlas-create-gauge"
+      },
+      {
+        "target": "1.20.1/fabric",
+        "case": "registry-enchanted-altar"
+      },
+      {
+        "target": "1.21.1/fabric",
+        "case": "registry-enchanted-altar"
+      },
+      {
+        "target": "1.21.1/neoforge",
+        "case": "registry-enchanted-altar"
+      },
+      {
+        "target": "1.20.1/fabric",
+        "case": "registry-prominent-primordial_forge"
+      },
+      {
+        "target": "1.20.1/forge",
+        "case": "exposure-film-rename"
+      },
+      {
+        "target": "1.21.1/fabric",
+        "case": "exposure-film-rename"
+      },
+      {
+        "target": "1.21.1/neoforge",
+        "case": "exposure-film-rename"
+      },
+      {
+        "target": "1.20.1/fabric",
+        "case": "create-stock"
+      },
+      {
+        "target": "1.20.1/forge",
+        "case": "bf-sculptor-clean"
+      },
+      {
+        "target": "1.20.1/forge",
+        "case": "own-bf-umvuthi-aligned"
+      },
+      {
+        "target": "1.20.1/forge",
+        "case": "own-bf-minion-trade-real"
+      },
+      {
+        "target": "1.20.1/forge",
+        "case": "accessories"
+      },
+      {
+        "target": "1.20.1/forge",
+        "case": "create-stock"
+      },
+      {
+        "schema": "original-completed-native-feature-aliases-v1",
+        "target": "1.21.1/fabric",
+        "case": "accessories-experimental",
+        "family": "accessories_equipment",
+        "disposition": "functional-pass",
+        "original_native_classes": [
+          "io.wispforest.accessories.client.gui.AccessoriesExperimentalScreen"
+        ],
+        "native_classes": [
+          "io.wispforest.accessories.client.gui.AccessoriesExperimentalScreen"
+        ],
+        "subjects": {
+          "core": [
+            "salts_inventory_update-1.21.1-Fabric-0.1.6.jar",
+            "b333944547939c68936a6144b958f00aebada98b8e63a64430eb306fde90d62a"
+          ],
+          "compatibility": [
+            "salts_inventory_compat-1.21.1-Fabric-0.1.3.jar",
+            "e277893b0b630d0813f6c396fddd237c649d0f413a0423864ca00b20d2c0929e"
+          ]
+        },
+        "executions": [
+          {
+            "run": "readiness-accessories-equipment-1211-fabric-01",
+            "target": "1.21.1/fabric",
+            "family": "accessories_equipment",
+            "subjects": {
+              "core": [
+                "salts_inventory_update-1.21.1-Fabric-0.1.6.jar",
+                "b333944547939c68936a6144b958f00aebada98b8e63a64430eb306fde90d62a"
+              ],
+              "compatibility": [
+                "salts_inventory_compat-1.21.1-Fabric-0.1.3.jar",
+                "e277893b0b630d0813f6c396fddd237c649d0f413a0423864ca00b20d2c0929e"
+              ]
+            },
+            "seal": {
+              "file": "output/release-readiness/focused-evidence-readiness-accessories-equipment-1211-fabric-01.json",
+              "sha256": "ed14c74d26da2329a188ee8153dc8665abdf326e52605259d9ddd924bbcc7db0"
+            },
+            "summary": {
+              "file": "output/release-readiness/readiness-accessories-equipment-1211-fabric-01/summary.json",
+              "sha256": "0ad10909a7250bb34679ac815b87122c02be861f4e4e29dc22fe14d883300067"
+            },
+            "acceptance": {
+              "file": "build/remaining-ui-audit/gameplay/1.21.1-fabric-siu-readiness-accessories-equipment-1211-fabric-01-1/accessories-equipment-release/summary.json",
+              "sha256": "cb22d39a2b62dafb7606754dbec87f0c3bfe62c6a7a20544dc338da4d7f6ad50"
+            },
+            "checks": 17,
+            "publishers": [
+              {
+                "filename": "accessories-fabric-1.1.0-beta.54+1.21.1.jar",
+                "sha256": "5edab210a283ac66ae1126adf8f43d7f30a8bdcf54ee5fafcf127ad5ddbb0a2a",
+                "sha512": "4b83f2f00db833ac7dc7cabe2f74c9df7067c35170b9e7aeb794a85038f7b34bc4d40ce92e16e142358c5cf4b6f3ca3866155592c4dc80beb818f6e28bfa9799",
+                "class_locations": [
+                  {
+                    "classes": [
+                      "io/wispforest/accessories/client/gui/AccessoriesExperimentalScreen.class"
+                    ],
+                    "embedded_chain": [],
+                    "declared_mods": [
+                      {
+                        "id": "accessories",
+                        "version": "1.1.0-beta.54+1.21.1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "scope": "Original Accessories capability normal/cosmetic edits using native supported validation-component item fixtures; real visibility, moved parent, available Curios/Aether exclusive swaps, refusal and recovery. No addon effects or Compat Layer acceptance.",
+            "limits": "Sealed QA source/binary, staged-runtime and state provenance for these existing assertions only. Runtime-copy hashes were verified at sealing. No complete gameplay, unrecorded feature, different publisher or backlog acceptance is established."
+          },
+          {
+            "run": "readiness-accessories-equipment-older-1211-fabric-01",
+            "target": "1.21.1/fabric",
+            "family": "accessories_equipment_older",
+            "subjects": {
+              "core": [
+                "salts_inventory_update-1.21.1-Fabric-0.1.6.jar",
+                "b333944547939c68936a6144b958f00aebada98b8e63a64430eb306fde90d62a"
+              ],
+              "compatibility": [
+                "salts_inventory_compat-1.21.1-Fabric-0.1.3.jar",
+                "e277893b0b630d0813f6c396fddd237c649d0f413a0423864ca00b20d2c0929e"
+              ]
+            },
+            "seal": {
+              "file": "output/release-readiness/focused-evidence-readiness-accessories-equipment-older-1211-fabric-01.json",
+              "sha256": "5a158bb7bfea4e8af76183d309e6304fb47ecd3d2ca543580954b7b64f4977ff"
+            },
+            "summary": {
+              "file": "output/release-readiness/readiness-accessories-equipment-older-1211-fabric-01/summary.json",
+              "sha256": "ed76915d0ff8921571ad23bb164bc5370c9d2d775351d2dd5f9336131c2cf935"
+            },
+            "acceptance": {
+              "file": "build/remaining-ui-audit/gameplay/1.21.1-fabric-siu-readiness-accessories-equipment-older-1211-fabric-01-2/accessories-equipment-release/summary.json",
+              "sha256": "4a5b70688478443137f1d2fdbaf9614de25b3eabc9353c24c438793847e375b7"
+            },
+            "checks": 19,
+            "publishers": [
+              {
+                "filename": "aether-1.21.1-1.5.4-fabric.jar",
+                "sha256": "2b0b837ab23a8a5940dd7159e7c978a67f726fe4adb4f10275118714d405facf",
+                "sha512": "13058bed503e8ce20f9858a90c70893431a6b8a811c228b9280c0c222e79a679689cc82a2926c7782fea7e42216651b093d1b4fdb847445636615471c5f8f255",
+                "class_locations": [
+                  {
+                    "classes": [
+                      "io/wispforest/accessories/client/gui/AccessoriesExperimentalScreen.class"
+                    ],
+                    "embedded_chain": [
+                      {
+                        "entry": "META-INF/jars/accessories-fabric-1.1.0-beta.16+1.21.1.jar",
+                        "declared_by": "fabric.mod.json",
+                        "sha256": "243a28394b1861e7e4819fcde89cf29b46f6fa689bd799fca57da8b28bb1c136"
+                      }
+                    ],
+                    "declared_mods": [
+                      {
+                        "id": "accessories",
+                        "version": "1.1.0-beta.16+1.21.1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "scope": "Original Accessories capability normal/cosmetic edits using native supported validation-component item fixtures; real visibility, moved parent, available Curios/Aether exclusive swaps, refusal and recovery. No addon effects or Compat Layer acceptance.",
+            "limits": "Sealed QA source/binary, staged-runtime and state provenance for these existing assertions only. Runtime-copy hashes were verified at sealing. No complete gameplay, unrecorded feature, different publisher or backlog acceptance is established."
+          }
+        ],
+        "acceptance": {
+          "file": "build/remaining-ui-audit/gameplay/1.21.1-fabric-siu-readiness-accessories-equipment-1211-fabric-01-1/accessories-equipment-release/summary.json",
+          "sha256": "cb22d39a2b62dafb7606754dbec87f0c3bfe62c6a7a20544dc338da4d7f6ad50"
+        },
+        "publishers": [
+          {
+            "filename": "accessories-fabric-1.1.0-beta.54+1.21.1.jar",
+            "sha256": "5edab210a283ac66ae1126adf8f43d7f30a8bdcf54ee5fafcf127ad5ddbb0a2a",
+            "sha512": "4b83f2f00db833ac7dc7cabe2f74c9df7067c35170b9e7aeb794a85038f7b34bc4d40ce92e16e142358c5cf4b6f3ca3866155592c4dc80beb818f6e28bfa9799",
+            "class_locations": [
+              {
+                "classes": [
+                  "io/wispforest/accessories/client/gui/AccessoriesExperimentalScreen.class"
+                ],
+                "embedded_chain": [],
+                "declared_mods": [
+                  {
+                    "id": "accessories",
+                    "version": "1.1.0-beta.54+1.21.1"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "filename": "aether-1.21.1-1.5.4-fabric.jar",
+            "sha256": "2b0b837ab23a8a5940dd7159e7c978a67f726fe4adb4f10275118714d405facf",
+            "sha512": "13058bed503e8ce20f9858a90c70893431a6b8a811c228b9280c0c222e79a679689cc82a2926c7782fea7e42216651b093d1b4fdb847445636615471c5f8f255",
+            "class_locations": [
+              {
+                "classes": [
+                  "io/wispforest/accessories/client/gui/AccessoriesExperimentalScreen.class"
+                ],
+                "embedded_chain": [
+                  {
+                    "entry": "META-INF/jars/accessories-fabric-1.1.0-beta.16+1.21.1.jar",
+                    "declared_by": "fabric.mod.json",
+                    "sha256": "243a28394b1861e7e4819fcde89cf29b46f6fa689bd799fca57da8b28bb1c136"
+                  }
+                ],
+                "declared_mods": [
+                  {
+                    "id": "accessories",
+                    "version": "1.1.0-beta.16+1.21.1"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "scope": "Original Accessories capability normal/cosmetic edits using native supported validation-component item fixtures; real visibility, moved parent, available Curios/Aether exclusive swaps, refusal and recovery. No addon effects or Compat Layer acceptance.",
+        "limits": "Historical aliases retain the named original workflow and publisher scope. Shared aliases create no additional gameplay execution. Approved replacement equipment surfaces edit the native capability; they do not claim to instantiate the original native Screen. Sealed QA source/binary, staged-runtime and state provenance for these existing assertions only. Runtime-copy hashes were verified at sealing. No complete gameplay, unrecorded feature, different publisher or backlog acceptance is established."
+      },
+      {
+        "target": "1.21.1/neoforge",
+        "case": "bf-sculptor-clean"
+      },
+      {
+        "target": "1.21.1/neoforge",
+        "case": "own-bf-umvuthi-aligned"
+      },
+      {
+        "target": "1.21.1/neoforge",
+        "case": "own-bf-minion-trade-real"
+      },
+      {
+        "schema": "original-completed-native-feature-aliases-v1",
+        "target": "1.21.1/neoforge",
+        "case": "accessories",
+        "family": "accessories_equipment",
+        "disposition": "functional-pass",
+        "original_native_classes": [
+          "io.wispforest.accessories.client.gui.AccessoriesScreen"
+        ],
+        "native_classes": [
+          "io.wispforest.accessories.client.gui.AccessoriesScreen"
+        ],
+        "subjects": {
+          "core": [
+            "salts_inventory_update-1.21.1-NeoForge-0.1.6.jar",
+            "cbf3cda6c09c80b81d4e3017935518926b228ce2b0fae54a5515d14e3eb61c23"
+          ],
+          "compatibility": [
+            "salts_inventory_compat-1.21.1-NeoForge-0.1.3.jar",
+            "1e1ea6b9fd268679989a9c82dcd35c900b41393c8cc2d31c2665009eb1cf8309"
+          ]
+        },
+        "executions": [
+          {
+            "run": "readiness-accessories-equipment-1211-neoforge-01",
+            "target": "1.21.1/neoforge",
+            "family": "accessories_equipment",
+            "subjects": {
+              "core": [
+                "salts_inventory_update-1.21.1-NeoForge-0.1.6.jar",
+                "cbf3cda6c09c80b81d4e3017935518926b228ce2b0fae54a5515d14e3eb61c23"
+              ],
+              "compatibility": [
+                "salts_inventory_compat-1.21.1-NeoForge-0.1.3.jar",
+                "1e1ea6b9fd268679989a9c82dcd35c900b41393c8cc2d31c2665009eb1cf8309"
+              ]
+            },
+            "seal": {
+              "file": "output/release-readiness/focused-evidence-readiness-accessories-equipment-1211-neoforge-01.json",
+              "sha256": "63d7db7ef5809d8cf64293820b23a70835288af71ce29a203dde0d18fec6413d"
+            },
+            "summary": {
+              "file": "output/release-readiness/readiness-accessories-equipment-1211-neoforge-01/summary.json",
+              "sha256": "f316e5edaeb77b6117244bb600bf031091356df2cf803f2807fead640f406380"
+            },
+            "acceptance": {
+              "file": "build/all-target-rollout/gameplay/1.21.1-neoforge-readiness-accessories-equipment-1211-neoforge-01/accessories-equipment-release/summary.json",
+              "sha256": "a1a7b9a4eb9154cea0ec6d35b074c59a2bf26c700cdab547811feb86622beff1"
+            },
+            "checks": 21,
+            "publishers": [
+              {
+                "filename": "accessories-neoforge-1.1.0-beta.54+1.21.1.jar",
+                "sha256": "cbecac21acbaf323349afa263b22cda67c3e836f928f6cf3f951ba460c196d15",
+                "sha512": "2ebf453d11892fc8b12520af3b154a49acd9b93fc10c9c9777dcb6afe3b93ad17b0ce019b35ba7935a2ecb306b7094f97fecf056bbcb4dbeeb8477a76cd93f2d",
+                "class_locations": [
+                  {
+                    "classes": [
+                      "io/wispforest/accessories/client/gui/AccessoriesExperimentalScreen.class",
+                      "io/wispforest/accessories/client/gui/AccessoriesScreen.class"
+                    ],
+                    "embedded_chain": [],
+                    "declared_mods": [
+                      {
+                        "id": "accessories",
+                        "version": "1.1.0-beta.54+1.21.1"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "filename": "aether-1.21.1-1.5.1-neoforge.jar",
+                "sha256": "7c315f314d1868bf767243fae5bc0ca7316edeb7b30dfe724096b2f7dd8d1169",
+                "sha512": "b7c30942e9019ecfda69fbd5f232a39cb130df15da4d481862575be9242a62fc3bc158468bf013671a680a1e266e378678c77f708896d05af652f3a87c8dba42",
+                "class_locations": [
+                  {
+                    "classes": [
+                      "io/wispforest/accessories/client/gui/AccessoriesExperimentalScreen.class",
+                      "io/wispforest/accessories/client/gui/AccessoriesScreen.class"
+                    ],
+                    "embedded_chain": [
+                      {
+                        "entry": "META-INF/jarjar/accessories-neoforge-1.1.0-beta.16+1.21.1.jar",
+                        "declared_by": "META-INF/jarjar/metadata.json",
+                        "sha256": "e3e546eea9fb80e685d6275b2cba0729514d65e258c8dd6440e4467245211b06",
+                        "identifier": {
+                          "group": "io.wispforest",
+                          "artifact": "accessories-neoforge"
+                        }
+                      }
+                    ],
+                    "declared_mods": [
+                      {
+                        "id": "accessories",
+                        "version": "1.1.0-beta.16+1.21.1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "scope": "Original Accessories capability normal/cosmetic edits using native supported validation-component item fixtures; real visibility, moved parent, available Curios/Aether exclusive swaps, refusal and recovery. No addon effects or Compat Layer acceptance.",
+            "limits": "Sealed QA source/binary, staged-runtime and state provenance for these existing assertions only. Runtime-copy hashes were verified at sealing. No complete gameplay, unrecorded feature, different publisher or backlog acceptance is established."
+          }
+        ],
+        "acceptance": {
+          "file": "build/all-target-rollout/gameplay/1.21.1-neoforge-readiness-accessories-equipment-1211-neoforge-01/accessories-equipment-release/summary.json",
+          "sha256": "a1a7b9a4eb9154cea0ec6d35b074c59a2bf26c700cdab547811feb86622beff1"
+        },
+        "publishers": [
+          {
+            "filename": "accessories-neoforge-1.1.0-beta.54+1.21.1.jar",
+            "sha256": "cbecac21acbaf323349afa263b22cda67c3e836f928f6cf3f951ba460c196d15",
+            "sha512": "2ebf453d11892fc8b12520af3b154a49acd9b93fc10c9c9777dcb6afe3b93ad17b0ce019b35ba7935a2ecb306b7094f97fecf056bbcb4dbeeb8477a76cd93f2d",
+            "class_locations": [
+              {
+                "classes": [
+                  "io/wispforest/accessories/client/gui/AccessoriesExperimentalScreen.class",
+                  "io/wispforest/accessories/client/gui/AccessoriesScreen.class"
+                ],
+                "embedded_chain": [],
+                "declared_mods": [
+                  {
+                    "id": "accessories",
+                    "version": "1.1.0-beta.54+1.21.1"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "filename": "aether-1.21.1-1.5.1-neoforge.jar",
+            "sha256": "7c315f314d1868bf767243fae5bc0ca7316edeb7b30dfe724096b2f7dd8d1169",
+            "sha512": "b7c30942e9019ecfda69fbd5f232a39cb130df15da4d481862575be9242a62fc3bc158468bf013671a680a1e266e378678c77f708896d05af652f3a87c8dba42",
+            "class_locations": [
+              {
+                "classes": [
+                  "io/wispforest/accessories/client/gui/AccessoriesExperimentalScreen.class",
+                  "io/wispforest/accessories/client/gui/AccessoriesScreen.class"
+                ],
+                "embedded_chain": [
+                  {
+                    "entry": "META-INF/jarjar/accessories-neoforge-1.1.0-beta.16+1.21.1.jar",
+                    "declared_by": "META-INF/jarjar/metadata.json",
+                    "sha256": "e3e546eea9fb80e685d6275b2cba0729514d65e258c8dd6440e4467245211b06",
+                    "identifier": {
+                      "group": "io.wispforest",
+                      "artifact": "accessories-neoforge"
+                    }
+                  }
+                ],
+                "declared_mods": [
+                  {
+                    "id": "accessories",
+                    "version": "1.1.0-beta.16+1.21.1"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "scope": "Original Accessories capability normal/cosmetic edits using native supported validation-component item fixtures; real visibility, moved parent, available Curios/Aether exclusive swaps, refusal and recovery. No addon effects or Compat Layer acceptance.",
+        "limits": "Historical aliases retain the named original workflow and publisher scope. Shared aliases create no additional gameplay execution. Approved replacement equipment surfaces edit the native capability; they do not claim to instantiate the original native Screen. Sealed QA source/binary, staged-runtime and state provenance for these existing assertions only. Runtime-copy hashes were verified at sealing. No complete gameplay, unrecorded feature, different publisher or backlog acceptance is established."
+      },
+      {
+        "target": "1.21.1/neoforge",
+        "case": "curios"
+      },
+      {
+        "schema": "original-completed-native-feature-aliases-v1",
+        "target": "1.21.1/neoforge",
+        "case": "accessories-experimental",
+        "family": "accessories_equipment",
+        "disposition": "functional-pass",
+        "original_native_classes": [
+          "io.wispforest.accessories.client.gui.AccessoriesExperimentalScreen"
+        ],
+        "native_classes": [
+          "io.wispforest.accessories.client.gui.AccessoriesExperimentalScreen"
+        ],
+        "subjects": {
+          "core": [
+            "salts_inventory_update-1.21.1-NeoForge-0.1.6.jar",
+            "cbf3cda6c09c80b81d4e3017935518926b228ce2b0fae54a5515d14e3eb61c23"
+          ],
+          "compatibility": [
+            "salts_inventory_compat-1.21.1-NeoForge-0.1.3.jar",
+            "1e1ea6b9fd268679989a9c82dcd35c900b41393c8cc2d31c2665009eb1cf8309"
+          ]
+        },
+        "executions": [
+          {
+            "run": "readiness-accessories-equipment-1211-neoforge-01",
+            "target": "1.21.1/neoforge",
+            "family": "accessories_equipment",
+            "subjects": {
+              "core": [
+                "salts_inventory_update-1.21.1-NeoForge-0.1.6.jar",
+                "cbf3cda6c09c80b81d4e3017935518926b228ce2b0fae54a5515d14e3eb61c23"
+              ],
+              "compatibility": [
+                "salts_inventory_compat-1.21.1-NeoForge-0.1.3.jar",
+                "1e1ea6b9fd268679989a9c82dcd35c900b41393c8cc2d31c2665009eb1cf8309"
+              ]
+            },
+            "seal": {
+              "file": "output/release-readiness/focused-evidence-readiness-accessories-equipment-1211-neoforge-01.json",
+              "sha256": "63d7db7ef5809d8cf64293820b23a70835288af71ce29a203dde0d18fec6413d"
+            },
+            "summary": {
+              "file": "output/release-readiness/readiness-accessories-equipment-1211-neoforge-01/summary.json",
+              "sha256": "f316e5edaeb77b6117244bb600bf031091356df2cf803f2807fead640f406380"
+            },
+            "acceptance": {
+              "file": "build/all-target-rollout/gameplay/1.21.1-neoforge-readiness-accessories-equipment-1211-neoforge-01/accessories-equipment-release/summary.json",
+              "sha256": "a1a7b9a4eb9154cea0ec6d35b074c59a2bf26c700cdab547811feb86622beff1"
+            },
+            "checks": 21,
+            "publishers": [
+              {
+                "filename": "accessories-neoforge-1.1.0-beta.54+1.21.1.jar",
+                "sha256": "cbecac21acbaf323349afa263b22cda67c3e836f928f6cf3f951ba460c196d15",
+                "sha512": "2ebf453d11892fc8b12520af3b154a49acd9b93fc10c9c9777dcb6afe3b93ad17b0ce019b35ba7935a2ecb306b7094f97fecf056bbcb4dbeeb8477a76cd93f2d",
+                "class_locations": [
+                  {
+                    "classes": [
+                      "io/wispforest/accessories/client/gui/AccessoriesExperimentalScreen.class",
+                      "io/wispforest/accessories/client/gui/AccessoriesScreen.class"
+                    ],
+                    "embedded_chain": [],
+                    "declared_mods": [
+                      {
+                        "id": "accessories",
+                        "version": "1.1.0-beta.54+1.21.1"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "filename": "aether-1.21.1-1.5.1-neoforge.jar",
+                "sha256": "7c315f314d1868bf767243fae5bc0ca7316edeb7b30dfe724096b2f7dd8d1169",
+                "sha512": "b7c30942e9019ecfda69fbd5f232a39cb130df15da4d481862575be9242a62fc3bc158468bf013671a680a1e266e378678c77f708896d05af652f3a87c8dba42",
+                "class_locations": [
+                  {
+                    "classes": [
+                      "io/wispforest/accessories/client/gui/AccessoriesExperimentalScreen.class",
+                      "io/wispforest/accessories/client/gui/AccessoriesScreen.class"
+                    ],
+                    "embedded_chain": [
+                      {
+                        "entry": "META-INF/jarjar/accessories-neoforge-1.1.0-beta.16+1.21.1.jar",
+                        "declared_by": "META-INF/jarjar/metadata.json",
+                        "sha256": "e3e546eea9fb80e685d6275b2cba0729514d65e258c8dd6440e4467245211b06",
+                        "identifier": {
+                          "group": "io.wispforest",
+                          "artifact": "accessories-neoforge"
+                        }
+                      }
+                    ],
+                    "declared_mods": [
+                      {
+                        "id": "accessories",
+                        "version": "1.1.0-beta.16+1.21.1"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "scope": "Original Accessories capability normal/cosmetic edits using native supported validation-component item fixtures; real visibility, moved parent, available Curios/Aether exclusive swaps, refusal and recovery. No addon effects or Compat Layer acceptance.",
+            "limits": "Sealed QA source/binary, staged-runtime and state provenance for these existing assertions only. Runtime-copy hashes were verified at sealing. No complete gameplay, unrecorded feature, different publisher or backlog acceptance is established."
+          }
+        ],
+        "acceptance": {
+          "file": "build/all-target-rollout/gameplay/1.21.1-neoforge-readiness-accessories-equipment-1211-neoforge-01/accessories-equipment-release/summary.json",
+          "sha256": "a1a7b9a4eb9154cea0ec6d35b074c59a2bf26c700cdab547811feb86622beff1"
+        },
+        "publishers": [
+          {
+            "filename": "accessories-neoforge-1.1.0-beta.54+1.21.1.jar",
+            "sha256": "cbecac21acbaf323349afa263b22cda67c3e836f928f6cf3f951ba460c196d15",
+            "sha512": "2ebf453d11892fc8b12520af3b154a49acd9b93fc10c9c9777dcb6afe3b93ad17b0ce019b35ba7935a2ecb306b7094f97fecf056bbcb4dbeeb8477a76cd93f2d",
+            "class_locations": [
+              {
+                "classes": [
+                  "io/wispforest/accessories/client/gui/AccessoriesExperimentalScreen.class",
+                  "io/wispforest/accessories/client/gui/AccessoriesScreen.class"
+                ],
+                "embedded_chain": [],
+                "declared_mods": [
+                  {
+                    "id": "accessories",
+                    "version": "1.1.0-beta.54+1.21.1"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "filename": "aether-1.21.1-1.5.1-neoforge.jar",
+            "sha256": "7c315f314d1868bf767243fae5bc0ca7316edeb7b30dfe724096b2f7dd8d1169",
+            "sha512": "b7c30942e9019ecfda69fbd5f232a39cb130df15da4d481862575be9242a62fc3bc158468bf013671a680a1e266e378678c77f708896d05af652f3a87c8dba42",
+            "class_locations": [
+              {
+                "classes": [
+                  "io/wispforest/accessories/client/gui/AccessoriesExperimentalScreen.class",
+                  "io/wispforest/accessories/client/gui/AccessoriesScreen.class"
+                ],
+                "embedded_chain": [
+                  {
+                    "entry": "META-INF/jarjar/accessories-neoforge-1.1.0-beta.16+1.21.1.jar",
+                    "declared_by": "META-INF/jarjar/metadata.json",
+                    "sha256": "e3e546eea9fb80e685d6275b2cba0729514d65e258c8dd6440e4467245211b06",
+                    "identifier": {
+                      "group": "io.wispforest",
+                      "artifact": "accessories-neoforge"
+                    }
+                  }
+                ],
+                "declared_mods": [
+                  {
+                    "id": "accessories",
+                    "version": "1.1.0-beta.16+1.21.1"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "scope": "Original Accessories capability normal/cosmetic edits using native supported validation-component item fixtures; real visibility, moved parent, available Curios/Aether exclusive swaps, refusal and recovery. No addon effects or Compat Layer acceptance.",
+        "limits": "Historical aliases retain the named original workflow and publisher scope. Shared aliases create no additional gameplay execution. Approved replacement equipment surfaces edit the native capability; they do not claim to instantiate the original native Screen. Sealed QA source/binary, staged-runtime and state provenance for these existing assertions only. Runtime-copy hashes were verified at sealing. No complete gameplay, unrecorded feature, different publisher or backlog acceptance is established."
+      },
+      {
+        "target": "1.21.1/neoforge",
+        "case": "create-stock"
+      },
+      {
+        "target": "26.1.2/neoforge",
+        "case": "curios"
+      },
+      {
+        "target": "26.2/neoforge",
+        "case": "curios"
+      },
+      {
+        "target": "1.21.11/neoforge",
+        "case": "curios"
+      },
+      {
+        "target": "1.20.1/fabric",
+        "case": "prominent-forge-upgrade"
+      },
+      {
+        "target": "1.20.1/fabric",
+        "case": "prominent-forge-armor"
+      },
+      {
+        "target": "1.20.1/fabric",
+        "case": "prominent-cinder-shop-trade"
+      },
+      {
+        "target": "1.20.1/forge",
+        "case": "curios"
+      },
+      {
+        "target": "26.3/neoforge",
+        "case": "curios"
+      }
+    ]
+  },
+  "availability": [
+    {
+      "minecraft": "1.21.1",
+      "loader": "fabric",
+      "project": "Accessories",
+      "project_id": "jtmvUHXj",
+      "slug": "accessories",
+      "mod_ids": "accessories",
+      "upstream_version": "1.1.0-beta.54+1.21.1",
+      "upstream_available": true,
+      "source_registration": true,
+      "source_registration_route": "compatibility registration",
+      "container_screen_candidates": 2,
+      "runtime_status": "inventory UI comparisons complete; focused checks only",
+      "release_url": "https://modrinth.com/mod/accessories/version/YZ9RWTNl",
+      "upstream_sha512": "4b83f2f00db833ac7dc7cabe2f74c9df7067c35170b9e7aeb794a85038f7b34bc4d40ce92e16e142358c5cf4b6f3ca3866155592c4dc80beb818f6e28bfa9799",
+      "paired_states_captured": 2,
+      "inventoried_inventory_screen_classes": 2,
+      "pictured_inventory_screen_classes": 2,
+      "appendix_screen_classes": 0,
+      "functional_test_scope": "Focused checks recorded separately; complete functional/gameplay suite not run.",
+      "inventory_ui_coverage": "complete"
+    },
+    {
+      "minecraft": "1.21.1",
+      "loader": "neoforge",
+      "project": "Accessories",
+      "project_id": "jtmvUHXj",
+      "slug": "accessories",
+      "mod_ids": "accessories",
+      "upstream_version": "1.1.0-beta.54+1.21.1",
+      "upstream_available": true,
+      "source_registration": true,
+      "source_registration_route": "compatibility registration",
+      "container_screen_candidates": 2,
+      "runtime_status": "inventory UI comparisons complete; focused checks only",
+      "release_url": "https://modrinth.com/mod/accessories/version/dy9BbDEy",
+      "upstream_sha512": "2ebf453d11892fc8b12520af3b154a49acd9b93fc10c9c9777dcb6afe3b93ad17b0ce019b35ba7935a2ecb306b7094f97fecf056bbcb4dbeeb8477a76cd93f2d",
+      "paired_states_captured": 2,
+      "inventoried_inventory_screen_classes": 2,
+      "pictured_inventory_screen_classes": 2,
+      "appendix_screen_classes": 0,
+      "functional_test_scope": "Focused checks recorded separately; complete functional/gameplay suite not run.",
+      "inventory_ui_coverage": "complete"
+    }
+  ],
+  "runs": {
+    "readiness-accessories-equipment-1211-fabric-01": {
+      "seal": {
+        "run": "readiness-accessories-equipment-1211-fabric-01",
+        "target": "1.21.1/fabric",
+        "summary": {
+          "file": "output/release-readiness/readiness-accessories-equipment-1211-fabric-01/summary.json",
+          "sha256": "0ad10909a7250bb34679ac815b87122c02be861f4e4e29dc22fe14d883300067"
+        },
+        "staged": {
+          "file": "build/remaining-ui-audit/gameplay/1.21.1-fabric-siu-readiness-accessories-equipment-1211-fabric-01-1/staged-artifacts.json",
+          "sha256": "a575b78d5620832168069f40ffd95c0c0076c60262ac82f9ddfd6fc9a31deaa7"
+        },
+        "runtime_copies": [
+          {
+            "filename": "accessories-fabric-1.1.0-beta.54+1.21.1.jar",
+            "family": "upstream",
+            "sha256": "5edab210a283ac66ae1126adf8f43d7f30a8bdcf54ee5fafcf127ad5ddbb0a2a",
+            "file": "accessories-fabric-1.1.0-beta.54+1.21.1.jar"
+          }
+        ]
+      },
+      "staged": {
+        "minecraft": "1.21.1",
+        "loader": "fabric",
+        "siu_loaded": true,
+        "artifacts": [
+          {
+            "family": "upstream",
+            "filename": "kambrik-fabric-8.0.0-beta.2.jar"
+          },
+          {
+            "family": "upstream",
+            "filename": "accessories-fabric-1.1.0-beta.54+1.21.1.jar",
+            "file": "4b83f2f00db833ac-accessories-fabric-1.1.0-beta.54+1.21.1.jar",
+            "sha256": "5edab210a283ac66ae1126adf8f43d7f30a8bdcf54ee5fafcf127ad5ddbb0a2a",
+            "sha512": "4b83f2f00db833ac7dc7cabe2f74c9df7067c35170b9e7aeb794a85038f7b34bc4d40ce92e16e142358c5cf4b6f3ca3866155592c4dc80beb818f6e28bfa9799"
+          },
+          {
+            "family": "upstream",
+            "filename": "bountiful-fabric-8.0.0-beta.2.jar"
+          },
+          {
+            "family": "upstream",
+            "filename": "chipped-fabric-1.21.1-4.0.2.jar"
+          },
+          {
+            "family": "upstream",
+            "filename": "inmis-2.8.2-1.21.1.jar"
+          },
+          {
+            "family": "upstream",
+            "filename": "extendeddrawersaddon-1.1.0.jar"
+          },
+          {
+            "family": "upstream",
+            "filename": "simplyswords-fabric-1.70.2-1.21.1.jar"
+          },
+          {
+            "family": "upstream",
+            "filename": "minecells-2.0.3.jar"
+          },
+          {
+            "family": "upstream",
+            "filename": "brick_and_mortar-fabric-1.21.1-1.3.1.jar"
+          },
+          {
+            "family": "upstream",
+            "filename": "FarmersDelight-1.21.1-3.3.6+refabricated.jar"
+          },
+          {
+            "family": "upstream",
+            "filename": "fabric-seasons-extras-1.3.3-BETA+1.21.jar"
+          },
+          {
+            "family": "upstream",
+            "filename": "smitherz-1.2.0.jar"
+          },
+          {
+            "family": "upstream",
+            "filename": "oxidized-1.8.4.jar"
+          },
+          {
+            "family": "upstream",
+            "filename": "owo-lib-0.13.0-alpha.15+1.21.jar"
+          },
+          {
+            "family": "upstream",
+            "filename": "resourcefullib-fabric-1.21-3.0.12.jar"
+          },
+          {
+            "family": "upstream",
+            "filename": "athena-fabric-1.21.1-4.0.6.jar"
+          },
+          {
+            "family": "upstream",
+            "filename": "cloth-config-15.0.140-fabric.jar"
+          },
+          {
+            "family": "upstream",
+            "filename": "ExtendedDrawers-3.0.4+mc.1.21.1.jar"
+          },
+          {
+            "family": "upstream",
+            "filename": "SimplyTooltips-fabric-0.1.5.jar"
+          },
+          {
+            "family": "upstream",
+            "filename": "fzzy_config-0.7.7+1.21.jar"
+          },
+          {
+            "family": "upstream",
+            "filename": "architectury-13.0.11-fabric.jar"
+          },
+          {
+            "family": "upstream",
+            "filename": "fabric-seasons-2.4.2-BETA+1.21.jar"
+          },
+          {
+            "family": "upstream",
+            "filename": "libz-1.2.0.jar"
+          },
+          {
+            "family": "upstream",
+            "filename": "fabric-language-kotlin-1.14.2+kotlin.2.4.21.jar"
+          },
+          {
+            "family": "runtime-api",
+            "filename": "fabric-api-0.116.17+1.21.1.jar"
+          },
+          {
+            "family": "qa",
+            "filename": "native-ui-reference.jar"
+          },
+          {
+            "family": "core",
+            "filename": "salts_inventory_update-1.21.1-Fabric-0.1.6.jar"
+          },
+          {
+            "family": "compatibility",
+            "filename": "salts_inventory_compat-1.21.1-Fabric-0.1.3.jar"
+          }
+        ]
+      },
+      "loader_log": "\t- accessories 1.1.0-beta.54+1.21.1",
+      "publisher_source": "4b83f2f00db833ac-accessories-fabric-1.1.0-beta.54+1.21.1.jar"
+    },
+    "readiness-accessories-equipment-1211-neoforge-01": {
+      "seal": {
+        "run": "readiness-accessories-equipment-1211-neoforge-01",
+        "target": "1.21.1/neoforge",
+        "summary": {
+          "file": "output/release-readiness/readiness-accessories-equipment-1211-neoforge-01/summary.json",
+          "sha256": "f316e5edaeb77b6117244bb600bf031091356df2cf803f2807fead640f406380"
+        },
+        "staged": {
+          "file": "build/all-target-rollout/gameplay/1.21.1-neoforge-readiness-accessories-equipment-1211-neoforge-01/staged-artifacts.json",
+          "sha256": "963b5a29757ccb510fdafc73cf89521332c03ff163fa65b770c2d0377eb439fe"
+        },
+        "runtime_copies": [
+          {
+            "filename": "accessories-neoforge-1.1.0-beta.54+1.21.1.jar",
+            "family": "upstream",
+            "sha256": "cbecac21acbaf323349afa263b22cda67c3e836f928f6cf3f951ba460c196d15",
+            "file": "accessories-neoforge-1.1.0-beta.54+1.21.1.jar"
+          }
+        ]
+      },
+      "staged": {
+        "minecraft": "1.21.1",
+        "loader": "neoforge",
+        "artifacts": [
+          {
+            "family": "core",
+            "filename": "salts_inventory_update-1.21.1-NeoForge-0.1.6.jar"
+          },
+          {
+            "family": "compatibility",
+            "filename": "salts_inventory_compat-1.21.1-NeoForge-0.1.3.jar"
+          },
+          {
+            "family": "upstream",
+            "filename": "accessories-neoforge-1.1.0-beta.54+1.21.1.jar",
+            "file": "2ebf453d11892fc8-accessories-neoforge-1.1.0-beta.54+1.21.1.jar",
+            "sha256": "cbecac21acbaf323349afa263b22cda67c3e836f928f6cf3f951ba460c196d15"
+          },
+          {
+            "family": "upstream",
+            "filename": "cloth-config-15.0.140-neoforge.jar"
+          },
+          {
+            "family": "upstream",
+            "filename": "supplementaries-1.21.1-4.0.2-neoforge.jar"
+          },
+          {
+            "family": "upstream",
+            "filename": "revampedwolf-1.21.1-13.1.0.jar"
+          },
+          {
+            "family": "upstream",
+            "filename": "gallery-1.21.1-2.0.1.jar"
+          },
+          {
+            "family": "upstream",
+            "filename": "Galosphere-1.21.1-1.5.5-NeoForge.jar"
+          },
+          {
+            "family": "upstream",
+            "filename": "L_Ender's Cataclysm 1.21.1-3.33.jar"
+          },
+          {
+            "family": "upstream",
+            "filename": "minersdelight-1.21.1-1.4.5.jar"
+          },
+          {
+            "family": "upstream",
+            "filename": "aether_protect_your_moa-1.21.1-1.0.0-neoforge.jar"
+          },
+          {
+            "family": "upstream",
+            "filename": "spawn-4.0.8-1.21.1.jar"
+          },
+          {
+            "family": "upstream",
+            "filename": "owo-lib-neoforge-0.12.15.6-beta.1+1.21.jar"
+          },
+          {
+            "family": "upstream",
+            "filename": "moonlight-1.21.1-3.7.2-neoforge.jar"
+          },
+          {
+            "family": "upstream",
+            "filename": "blueprint-1.21.1-8.2.0.jar"
+          },
+          {
+            "family": "upstream",
+            "filename": "lionfishapi-3.1.jar"
+          },
+          {
+            "family": "upstream",
+            "filename": "curios-neoforge-9.5.1+1.21.1.jar"
+          },
+          {
+            "family": "upstream",
+            "filename": "FarmersDelight-1.21.1-1.3.4.jar"
+          },
+          {
+            "family": "upstream",
+            "filename": "lodestone-1.21.1-1.8.2.jar"
+          },
+          {
+            "family": "upstream",
+            "filename": "aether-1.21.1-1.5.1-neoforge.jar"
+          },
+          {
+            "family": "upstream",
+            "filename": "teallib-1.3.teal.jar"
+          },
+          {
+            "family": "qa",
+            "filename": "chest-close-qa-1.21.1-neoforge.jar"
+          }
+        ]
+      },
+      "loader_log": "\t\tAccessories 1.1.0-beta.54+1.21.1 (accessories)",
+      "publisher_source": "2ebf453d11892fc8-accessories-neoforge-1.1.0-beta.54+1.21.1.jar"
+    }
+  },
+  "supplemental_seal": {
+    "run": "readiness-accessories-embedded48-1211-fabric-01",
+    "assertions": 19
+  },
+  "failed": {
+    "status": "failed"
+  },
+  "control": {
+    "same_failure_without_SIU": true
+  }
+}
