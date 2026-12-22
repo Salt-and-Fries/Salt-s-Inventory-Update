@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.enderio.mixin;
 
+import com.enderio.core.client.gui.screen.EnderContainerScreen;
 import com.enderio.enderio.client.foundation.widgets.ioconfig.IOConfigOverlay;
 import com.enderio.enderio.content.filters.FilterSlot;
 import com.enderio.enderio.content.machines.obelisks.ObeliskMenu;
@@ -15,6 +16,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Pseudo
@@ -38,11 +40,13 @@ abstract class EnderScreenMixin implements DesktopNativeSlotDecorations {
             host.siu$trackLabels(() -> shouldRenderLabels);
     }
 
-    // The desktop owns the two captions. Leave machine-specific readouts in subclasses.
-    @Inject(method = {"renderLabels", "extractLabels"}, at = @At("HEAD"), cancellable = true)
-    private void siu$captions(CallbackInfo info) {
-        if (shouldRenderLabels && ((AbstractContainerScreen<?>) (Object) this).getMenu() instanceof MachineLayer host
-                && host.siu$hosted() && DesktopNativeRenderTarget.current().isPresent()) info.cancel();
+    // In 1.21.1 the label pass also paints every overlay, including the I/O
+    // model. Suppress only the flag guarding the two vanilla captions.
+    @Redirect(method = {"renderLabels", "extractLabels"}, at = @At(value = "FIELD",
+            target = "Lcom/enderio/core/client/gui/screen/EnderContainerScreen;shouldRenderLabels:Z"))
+    private boolean siu$captions(EnderContainerScreen<?> screen) {
+        return shouldRenderLabels && !(screen.getMenu() instanceof MachineLayer host
+                && host.siu$hosted() && DesktopNativeRenderTarget.current().isPresent());
     }
 
     @Inject(method = "addOverlayRenderable", at = @At("RETURN"))

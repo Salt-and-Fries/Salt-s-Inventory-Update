@@ -9170,9 +9170,34 @@ public final class InWorldGameplayHarness {
                     : call(currentSession().menu(), "siu$panelBounds") != null) == open, () -> {
                 int height = number(activeWindow, "height");
                 check(name + "-extent", open ? height >= compact[0] + (forge ? 80 : 87) : height == compact[0]);
+                if (open && !forge) checkEnderScene(name);
                 capture(name);
             }, 10);
         }
+    }
+
+    private static void checkEnderScene(String name) {
+        int centerX = number(activeWindow, "x") + number(activeWindow, "width") / 2;
+        int centerY = number(activeWindow, "y") + number(activeWindow, "height") - 6 - 87 / 2;
+        int width = mc.getWindow().getGuiScaledWidth();
+        CAPTURE_CHECKS.put(name, path -> {
+            try {
+                var image = javax.imageio.ImageIO.read(path.toFile());
+                double scale = image.getWidth() / (double) width;
+                // A blank target or the underlying player grid can have the right
+                // extent. Require the dark scene AND a shaded block at its center.
+                int black = 0, block = 0;
+                for (int y = -15; y < 15; y++) for (int x = -65; x < 65; x++) {
+                    int rgb = image.getRGB((int) ((centerX + x) * scale), (int) ((centerY + y) * scale)) & 0xffffff;
+                    if (Math.abs(x) > 28 && rgb == 0) black++;
+                    if (Math.abs(x) < 9 && Math.abs(y) < 9 && rgb != 0) block++;
+                }
+                record(name + "-scene", black > 1800 && block > 80 ? "PASS" : "FAIL",
+                        black + " backdrop and " + block + " center model pixels");
+            } catch (java.io.IOException failure) {
+                throw new IllegalStateException("Cannot inspect Ender IO scene", failure);
+            }
+        });
     }
 
     private static void addBatteryCart(EnergizedFixture.Cart cart) {
