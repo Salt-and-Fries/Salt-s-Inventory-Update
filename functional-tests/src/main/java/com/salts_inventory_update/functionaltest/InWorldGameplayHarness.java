@@ -38,6 +38,7 @@ public final class InWorldGameplayHarness {
     private static Step active;
     private static boolean initialized;
     private static volatile boolean finished, worldConnected, clientReady;
+    private static volatile long lastClientTick;
     private static long startedAt, stepStarted;
     private static int elapsedTicks, settle;
     private static Path output;
@@ -209,8 +210,17 @@ public final class InWorldGameplayHarness {
         com.salts_inventory_update.api.client.desktop.DesktopClientApi.onClientStarted(client->clientReady=true);
         ClientTickEvents.END_CLIENT_TICK.register(InWorldGameplayHarness::tick);
         Thread watchdog=new Thread(()->{
+            int samples = 0;
+            long previous = 0;
             while(!finished){
                 try{Thread.sleep(1000L);}catch(InterruptedException e){return;}
+                long tick = lastClientTick;
+                long now = System.nanoTime();
+                if (tick != 0 && samples < 4 && now - tick > 90_000_000_000L
+                        && (previous == 0 || now - previous > 45_000_000_000L)) {
+                    previous = now;
+                    captureStall(++samples, (now - tick) / 1_000_000_000L);
+                }
                 if(mc!=null&&worldConnected&&mc.player==null&&!finished)mc.execute(()->{
                     if(!finished&&mc.player==null){record("unexpected-disconnect","FAIL","Client disconnected during gameplay QA");finish();}
                 });
@@ -5742,7 +5752,32 @@ public final class InWorldGameplayHarness {
         },()->carried()==0,()->{},4);
     }
 
+    // The game loop cannot report its own deadline if a mod stalls during join.
+    // Keep stack locations, lock owners and thread IDs only. No command lines or JVM properties.
+    private static void captureStall(int sample, long seconds) {
+        var dump = new StringBuilder("Seconds without a client tick: ").append(seconds).append('\n');
+        var bean = java.lang.management.ManagementFactory.getThreadMXBean();
+        long[] cycle = bean.findDeadlockedThreads();
+        if (cycle != null) dump.append("Deadlocked thread IDs ").append(Arrays.toString(cycle)).append('\n');
+        for (var thread : bean.dumpAllThreads(true, true, 85)) {
+            var name = thread.getThreadName();
+            boolean main = name.equals("Render thread") || name.equals("Server thread");
+            if (!main && cycle == null && thread.getThreadState() != Thread.State.BLOCKED
+                    && thread.getLockOwnerId() < 0 && thread.getThreadState() != Thread.State.RUNNABLE) continue;
+            dump.append(main ? name : "Worker").append(" id=").append(thread.getThreadId())
+                    .append(" state=").append(thread.getThreadState()).append(" waiting on=")
+                    .append(thread.getLockInfo()).append(" owner=").append(thread.getLockOwnerId()).append('\n');
+            for (var frame : thread.getStackTrace()) dump.append("  ").append(frame).append('\n');
+        }
+        try {
+            Files.writeString(output.resolve("pack-stall-" + sample + ".log"), dump);
+        } catch (java.io.IOException failure) {
+            SaltsInventoryUpdate.LOGGER.error("Unable to save hosted stall diagnostic", failure);
+        }
+    }
+
     private static void tick(Minecraft client) {
+        if (SCENARIO.equals("atm10") || SCENARIO.equals("atm11")) lastClientTick = System.nanoTime();
         if(finished||!clientReady) return;
         mc=client; elapsedTicks++;
         for(var action:new ArrayList<>(spatialActions))if(System.currentTimeMillis()>=action.at()){

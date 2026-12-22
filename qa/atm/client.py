@@ -236,6 +236,11 @@ def collect(output, log, game):
         report = output / filename
         if report.is_file() and not report.is_symlink():
             shutil.copyfile(report, EVIDENCE / report.name)
+    for path in output.glob("pack-stall-[1-4].log"):
+        if path.is_file() and not path.is_symlink():
+            lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+            (EVIDENCE / path.name).write_text("\n".join(
+                "[redacted]" if REDACT.search(line) else line for line in lines), encoding="utf-8")
     for path in (output / "screenshots").glob("*.png"):
         if not path.is_symlink() and path.is_file() and path.stat().st_size < 12_000_000:
             shutil.copyfile(path, EVIDENCE / path.name)
