@@ -27,7 +27,9 @@ import org.siu.fixture.DecorationFixture;
 import org.siu.fixture.CreativeSectionsFixture;
 import org.siu.fixture.TransmogFixture;
 import org.siu.fixture.RelicsFixture;
+import org.siu.fixture.CreativeInput;
 import org.siu.fixture.LightsFixture;
+import org.siu.fixture.WitcheryFixture;
 import org.siu.fixture.ScanFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
@@ -3791,7 +3793,7 @@ public final class InWorldGameplayHarness {
             || SCENARIO.equals("mobile") || SCENARIO.equals("backpack") || SCENARIO.equals("wornpack") || SCENARIO.equals("stash") || SCENARIO.equals("decoration")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
             || SCENARIO.equals("energized") || SCENARIO.equals("enderio") || SCENARIO.equals("endfilter") || SCENARIO.equals("tweaks") || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii")
-            || SCENARIO.equals("refoxed") || SCENARIO.equals("fuel") || SCENARIO.equals("essentials") || SCENARIO.equals("transmog") || SCENARIO.equals("relics") || SCENARIO.equals("scans") || SCENARIO.equals("lights") || SCENARIO.equals("tooltips") || SCENARIO.equals("patchouli") || SCENARIO.equals("overlays") || SCENARIO.equals("sections")
+            || SCENARIO.equals("refoxed") || SCENARIO.equals("fuel") || SCENARIO.equals("essentials") || SCENARIO.equals("transmog") || SCENARIO.equals("relics") || SCENARIO.equals("scans") || SCENARIO.equals("lights") || SCENARIO.equals("witchery") || SCENARIO.equals("tooltips") || SCENARIO.equals("patchouli") || SCENARIO.equals("overlays") || SCENARIO.equals("sections")
             || SCENARIO.equals("toolbelt") || SCENARIO.equals("beltslot")
             || SCENARIO.equals("darkmode") || SCENARIO.equals("attributes") || SCENARIO.equals("trashslot");
     }
@@ -4756,6 +4758,10 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("essentials")) {
             new EssentialsProbe().schedule();
+            return;
+        }
+        if (SCENARIO.equals("witchery")) {
+            WitcheryProbe.schedule();
             return;
         }
         if (SCENARIO.equals("lights")) {
@@ -6694,24 +6700,102 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static void verifyCellChange(Path path, String baseline, String check, int x0, int y0, int screenWidth) {
+        try {
+            var before = javax.imageio.ImageIO.read(path.resolveSibling(baseline + ".png").toFile());
+            var after = javax.imageio.ImageIO.read(path.toFile());
+            double scale = before.getWidth() / (double) screenWidth;
+            int changed = 0;
+            for (int y = (int) (y0 * scale); y < (y0 + 16) * scale; y++)
+                for (int x = (int) (x0 * scale); x < (x0 + 16) * scale; x++)
+                    if (before.getRGB(x, y) != after.getRGB(x, y)) changed++;
+            record(check, changed > 3 ? "PASS" : "FAIL", changed + " changed cell pixels");
+        } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
+    }
+
+    private static final class WitcheryProbe {
+        private static DesktopWindowContext<?, ?> context(String kind) {
+            return (DesktopWindowContext<?, ?>) call(screen(), "apiContext", windowKind(kind), null, 0, 0);
+        }
+
+        private static void click(int slot) {
+            var point = slotPoint(0, slot, windowKind("INVENTORY"));
+            clickAt(point[0], point[1]);
+        }
+
+        static void schedule() {
+            add("witchery-seed", () -> server(() -> { WitcheryFixture.lock(player(), true); return null; }),
+                () -> taskDone() && WitcheryFixture.synced(mc.player, true), () -> {}, 8);
+            add("witchery-locked", () -> {
+                InventoryDesktopScreen.openOrToggleInventory(mc);
+                hudPointerAt(4, 4);
+            }, () -> windowKind("INVENTORY") != null, () -> {
+                var panels = (List<?>) field(windowKind("INVENTORY"), "builtinAttachments");
+                check("witchery-registered", panels.stream().filter(p -> p.getClass().getSimpleName().equals("WitcheryInventory")).count() == 1);
+                var cell = context("INVENTORY").builtinSlotBounds(WitcheryFixture.TARGET).orElseThrow();
+                int width = mc.getWindow().getGuiScaledWidth();
+                CAPTURE_CHECKS.put("witchery-unlocked", path ->
+                    verifyCellChange(path, "witchery-locked", "witchery-icons", cell.x(), cell.y(), width));
+                capture("witchery-locked");
+            }, 10);
+            add("witchery-pick", () -> click(WitcheryFixture.SOURCE), () -> carried() == 5, () -> {}, 6);
+            add("witchery-locked-target", () -> click(WitcheryFixture.TARGET), () -> true, () ->
+                check("witchery-refused", carried() == 5 && mc.player.getInventory().getItem(WitcheryFixture.TARGET).isEmpty()), 9);
+            add("witchery-return", () -> click(WitcheryFixture.SOURCE), () -> carried() == 0, () -> {}, 7);
+            add("witchery-unlocked", () -> {
+                hudPointerAt(4, 4);
+                server(() -> { WitcheryFixture.lock(player(), false); return null; });
+            }, () -> taskDone() && WitcheryFixture.synced(mc.player, false), () -> capture("witchery-unlocked"), 10);
+            add("witchery-repick", () -> click(WitcheryFixture.SOURCE), () -> carried() == 5, () -> {}, 6);
+            add("witchery-place", () -> click(WitcheryFixture.TARGET), () -> WitcheryFixture.moved(mc.player),
+                () -> check("witchery-moved", carried() == 0), 7);
+            add("witchery-sync", () -> server(() -> WitcheryFixture.moved(player())), InWorldGameplayHarness::taskDone, () -> {
+                check("witchery-server", Boolean.TRUE.equals(task.join()));
+                closeWindows();
+            }, 7);
+            add("witchery-mode", () -> server(() -> { command("gamemode creative @a"); return null; }),
+                () -> taskDone() && infiniteItems(), () -> {}, 8);
+            add("witchery-open", () -> InventoryDesktopScreen.openOrToggleCreative(mc),
+                () -> windowKind("CREATIVE") != null, () -> {}, 10);
+            add("witchery-category", () -> selectCreativeCategory(WitcheryFixture.tabId()),
+                () -> context("CREATIVE").creativeGrid() != null, () -> {
+                    var grid = context("CREATIVE").creativeGrid();
+                    check("witchery-tab", grid.tab() == WitcheryFixture.tab() && grid.firstRow() == 0 && grid.maxScrollRow() > 0);
+                    capture("witchery-category");
+                }, 10);
+            add("witchery-scrolled", () -> {
+                var grid = context("CREATIVE").creativeGrid();
+                scroll(grid.x() + 8, grid.y() + 8, -1);
+            }, () -> context("CREATIVE").creativeGrid().firstRow() > 0, () -> {
+                check("witchery-wheeled", context("CREATIVE").creativeGrid().tab() == WitcheryFixture.tab());
+                capture("witchery-scrolled");
+            }, 10);
+            addCreativeTabCheck("Search");
+            add("witchery-query", () -> {
+                var rect = call(screen(), "creativeSearchRect", windowKind("CREATIVE"));
+                clickAt(number(rect, "x") + 5, number(rect, "y") + 4);
+                CreativeInput.type(screen(), WitcheryFixture.QUERY, VersionInfo.MINECRAFT_VERSION.equals("1.21.1"));
+            }, () -> WitcheryFixture.QUERY.equals(field(windowKind("CREATIVE"), "creativeSearch")), () -> {
+                int x = (int) call(screen(), "creativePanelX", windowKind("CREATIVE")) + 12;
+                int y = (int) call(screen(), "creativePanelY", windowKind("CREATIVE")) + 12;
+                var hit = context("CREATIVE").creativeItemAt(x, y);
+                check("witchery-result", hit != null && WitcheryFixture.result(hit.stack()));
+                hudPointerAt(x, y);
+            }, 9);
+            add("witchery-search", () -> {}, () -> true, () -> capture("witchery-search"), 9);
+            add("witchery-reset", () -> {
+                closeWindows();
+                server(() -> { command("gamemode survival @a"); return null; });
+            }, () -> taskDone() && !infiniteItems() && nativeScreen() == null, () ->
+                check("witchery-clean", WitcheryFixture.moved(mc.player)), 8);
+        }
+    }
+
     private static final class LightsProbe {
         private final LightsFixture light = new LightsFixture();
 
         private DesktopWindowContext<?, ?> context() {
             return (DesktopWindowContext<?, ?>) call(screen(), "apiContext", windowKind("CREATIVE"), null, 0, 0);
-        }
-
-        private void verifyCycle(Path path, int x0, int y0, int screenWidth) {
-            try {
-                var before = javax.imageio.ImageIO.read(path.resolveSibling("lights-search.png").toFile());
-                var after = javax.imageio.ImageIO.read(path.toFile());
-                double scale = before.getWidth() / (double) screenWidth;
-                int changed = 0;
-                for (int y = (int) (y0 * scale); y < (y0 + 16) * scale; y++)
-                    for (int x = (int) (x0 * scale); x < (x0 + 16) * scale; x++)
-                        if (before.getRGB(x, y) != after.getRGB(x, y)) changed++;
-                record("lights-pixel-change", changed > 3 ? "PASS" : "FAIL", changed + " changed lamp pixels");
-            } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
         }
 
         private void schedule() {
@@ -6731,7 +6815,7 @@ public final class InWorldGameplayHarness {
             add("lights-search", () -> {
                 var rect = call(screen(), "creativeSearchRect", windowKind("CREATIVE"));
                 clickAt(number(rect, "x") + 5, number(rect, "y") + 4);
-                light.search(screen());
+                CreativeInput.type(screen(), LightsFixture.QUERY, false);
                 hudPointerAt(4, 4);
             }, () -> LightsFixture.QUERY.equals(field(windowKind("CREATIVE"), "creativeSearch")), () -> {
                 int x = (int) call(screen(), "creativePanelX", windowKind("CREATIVE")) + 4;
@@ -6739,7 +6823,7 @@ public final class InWorldGameplayHarness {
                 int width = mc.getWindow().getGuiScaledWidth();
                 var hit = context().creativeItemAt(x + 8, y + 8);
                 check("lights-result", hit != null && light.lamp(hit.stack()));
-                CAPTURE_CHECKS.put("lights-cycle", path -> verifyCycle(path, x, y, width));
+                CAPTURE_CHECKS.put("lights-cycle", path -> verifyCellChange(path, "lights-search", "lights-pixel-change", x, y, width));
                 light.sample();
                 capture("lights-search");
             }, 10);

@@ -38,7 +38,9 @@ import org.siu.fixture.DecorationFixture;
 import org.siu.fixture.CreativeSectionsFixture;
 import org.siu.fixture.TransmogFixture;
 import org.siu.fixture.RelicsFixture;
+import org.siu.fixture.CreativeInput;
 import org.siu.fixture.LightsFixture;
+import org.siu.fixture.WitcheryFixture;
 import org.siu.fixture.ScanFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
@@ -107,6 +109,7 @@ final class NativeReference {
         if (plan.scenario.equals("sections")) creativeSections();
         if (plan.scenario.equals("overlays")) searchOverlays();
         if (plan.scenario.equals("relics")) relics();
+        if (plan.scenario.equals("witchery")) witchery();
         if (plan.scenario.equals("lights")) lights();
         if (plan.scenario.equals("scans")) scans();
         if (plan.scenario.equals("tooltips")) tooltips();
@@ -378,15 +381,56 @@ final class NativeReference {
         }
     }
 
-    private void selectCreativeCategory(String namespace) {
+    private void selectCreativeCategory(net.minecraft.world.item.CreativeModeTab tab) {
         try {
             // Tab pagination differs by loader. Use the actual vanilla selection method.
             var select = CreativeModeInventoryScreen.class.getDeclaredMethod("selectTab", net.minecraft.world.item.CreativeModeTab.class);
             select.setAccessible(true);
-            select.invoke(containerScreen(), CreativeSectionsFixture.tab(namespace));
+            select.invoke(containerScreen(), tab);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException(failure);
         }
+    }
+
+    private void witchery() {
+        steps.add(new Step("witchery-seed", () -> server(p -> WitcheryFixture.lock(p, true)),
+            () -> WitcheryFixture.synced(mc.player, true), 8, () -> {}));
+        steps.add(new Step("witchery-locked", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+            () -> Client.screen(mc) instanceof InventoryScreen, 9, () -> capture("witchery-locked", "")));
+        steps.add(new Step("witchery-pick", () -> Client.click(containerScreen(), playerSource(WitcheryFixture.SOURCE)),
+            () -> mc.player.inventoryMenu.getCarried().getCount() == 5, 6, () -> {}));
+        steps.add(new Step("witchery-denied", () -> Client.click(containerScreen(), playerSource(WitcheryFixture.TARGET)),
+            () -> mc.player.inventoryMenu.getCarried().getCount() == 5
+                && mc.player.getInventory().getItem(WitcheryFixture.TARGET).isEmpty(), 8, () -> {}));
+        steps.add(new Step("witchery-return", () -> Client.click(containerScreen(), playerSource(WitcheryFixture.SOURCE)),
+            () -> mc.player.inventoryMenu.getCarried().isEmpty(), 7, () -> {}));
+        steps.add(new Step("witchery-unlocked", () -> server(p -> WitcheryFixture.lock(p, false)),
+            () -> WitcheryFixture.synced(mc.player, false), 8, () -> capture("witchery-unlocked", "")));
+        steps.add(new Step("witchery-repick", () -> Client.click(containerScreen(), playerSource(WitcheryFixture.SOURCE)),
+            () -> mc.player.inventoryMenu.getCarried().getCount() == 5, 6, () -> {}));
+        steps.add(new Step("witchery-place", () -> Client.click(containerScreen(), playerSource(WitcheryFixture.TARGET)),
+            () -> WitcheryFixture.moved(mc.player), 7, () -> server(p -> require(WitcheryFixture.moved(p), "Items lost after unlock"))));
+        close("witchery-inventory", false);
+        steps.add(new Step("witchery-mode", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.CREATIVE)),
+            () -> mc.player.isCreative(), 8, () -> {}));
+        steps.add(new Step("witchery-open", () -> Client.screen(mc, new CreativeModeInventoryScreen(
+            mc.player, mc.player.connection.enabledFeatures(), mc.options.operatorItemsTab().get())),
+            () -> Client.screen(mc) instanceof CreativeModeInventoryScreen, 12, () -> {}));
+        steps.add(new Step("witchery-category", () -> selectCreativeCategory(WitcheryFixture.tab()),
+            () -> WitcheryFixture.tab().getDisplayItems().size() > 45, 10, () -> capture("witchery-category", "")));
+        steps.add(new Step("witchery-type", () -> Client.click(containerScreen(), 178, -14),
+            () -> containerScreen().children().stream().anyMatch(child ->
+                child instanceof net.minecraft.client.gui.components.EditBox box && box.visible),
+            6, () -> CreativeInput.type(containerScreen(), WitcheryFixture.QUERY, plan.minecraft.equals("1.21.1"))));
+        steps.add(new Step("witchery-result", () -> {}, () -> WitcheryFixture.result(containerScreen().getMenu().getSlot(0).getItem()),
+            5, () -> {
+                var slot = containerScreen().getMenu().getSlot(0);
+                Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+            }));
+        steps.add(new Step("witchery-search", () -> {}, () -> true, 8, () -> capture("witchery-search", "")));
+        close("witchery-creative", false);
+        steps.add(new Step("witchery-survival", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
+            () -> !mc.player.isCreative(), 8, () -> {}));
     }
 
     private void lights() {
@@ -396,12 +440,12 @@ final class NativeReference {
         steps.add(new Step("lights-open", () -> Client.screen(mc, new CreativeModeInventoryScreen(
             mc.player, mc.player.connection.enabledFeatures(), mc.options.operatorItemsTab().get())),
             () -> Client.screen(mc) instanceof CreativeModeInventoryScreen, 12, () -> {}));
-        steps.add(new Step("lights-category", () -> selectCreativeCategory(LightsFixture.TAB),
+        steps.add(new Step("lights-category", () -> selectCreativeCategory(CreativeSectionsFixture.tab(LightsFixture.TAB)),
             () -> containerScreen().getMenu().getSlot(0).hasItem(), 12, () -> capture("lights-category", "")));
         steps.add(new Step("lights-type", () -> Client.click(containerScreen(), 178, -14),
             () -> containerScreen().children().stream().anyMatch(child ->
                 child instanceof net.minecraft.client.gui.components.EditBox box && box.visible),
-            5, () -> light.search(containerScreen())));
+            5, () -> CreativeInput.type(containerScreen(), LightsFixture.QUERY, false)));
         steps.add(new Step("lights-search", () -> {}, () -> light.lamp(containerScreen().getMenu().getSlot(0).getItem()),
             9, () -> { light.sample(); capture("lights-search", ""); }));
         steps.add(new Step("lights-cycle", () -> {}, light::changed, 6, () -> {
@@ -422,7 +466,7 @@ final class NativeReference {
         for (String namespace : List.of("selling_bin", "starcatcher")) {
             String frame = namespace.equals("selling_bin") ? "sections-selling" : "sections-animated";
             steps.add(new Step(frame, () -> {
-                selectCreativeCategory(namespace);
+                selectCreativeCategory(CreativeSectionsFixture.tab(namespace));
             }, () -> !CreativeSectionsFixture.sections(namespace).isEmpty(), 12, () -> capture(frame, "")));
         }
         steps.add(new Step("sections-collapsed", () -> Client.click(containerScreen(), 161,

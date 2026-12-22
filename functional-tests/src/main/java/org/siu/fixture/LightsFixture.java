@@ -1,7 +1,6 @@
 package org.siu.fixture;
 
 import java.util.concurrent.atomic.AtomicInteger;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
 
@@ -24,15 +23,6 @@ public final class LightsFixture {
     public boolean outside() {
         try {
             return !(boolean) Class.forName(COLOURS).getMethod("isCatalogueRendering").invoke(null);
-        } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
-    }
-
-    public void search(Screen screen) {
-        try {
-            var type = Class.forName("net.minecraft.client.input.CharacterEvent");
-            var event = type.getConstructor(int.class);
-            var typed = screen.getClass().getMethod("charTyped", type);
-            for (char ch : QUERY.toCharArray()) typed.invoke(screen, event.newInstance((int) ch));
         } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
     }
 
