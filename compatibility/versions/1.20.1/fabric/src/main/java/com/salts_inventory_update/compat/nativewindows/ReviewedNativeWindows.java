@@ -65,6 +65,9 @@ public final class ReviewedNativeWindows {
     public static void initializeClient() {
         CompatibilityRegistrations.register("toolbelt", ToolBeltWindows::install);
         CompatibilityRegistrations.register("computercraft", ComputerCraftWindows::install);
+        EnergizedPowerWindows.install(types -> DesktopClientApi.registerNativeMatcher(
+                ResourceIds.of("salts_inventory_compat", "energizedpower/machines"),
+                0, types, lookup -> true, lookup -> EnergizedPowerWindows.create(lookup.menu().getClass())));
         CompatibilityRegistrations.register("easyanvils", () -> {
             EasyAnvilsActions.install();
             DesktopClientApi.onClientStarted(client -> EasyAnvilsActions.install());

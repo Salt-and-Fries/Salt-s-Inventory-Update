@@ -1,0 +1,94 @@
+package com.salts_inventory_update.compat.nativewindows;
+
+import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import com.salts_inventory_update.api.integration.DesktopEnvironment;
+import com.salts_inventory_update.compat.CompatibilityRegistrations;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.function.Consumer;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.inventory.MenuType;
+
+/** The tiered generators, tanks and processors share a family of native menu frames. */
+final class EnergizedPowerWindows {
+    private static final String MOD = "energizedpower";
+
+    private EnergizedPowerWindows() {}
+
+    static void install(Consumer<Set<MenuType<?>>> register) {
+        if (!DesktopEnvironment.isModLoaded(MOD)) return;
+        DesktopClientApi.onClientStarted(client -> CompatibilityRegistrations.register(MOD, () -> {
+            var types = new HashSet<MenuType<?>>();
+            for (var menu : BuiltInRegistries.MENU) {
+                var id = BuiltInRegistries.MENU.getKey(menu);
+                if (id != null && MOD.equals(id.getNamespace())) types.add(menu);
+            }
+            if (!types.isEmpty()) register.accept(Set.copyOf(types));
+        }));
+    }
+
+    // Resolve once at open. Upgrades replace the machine slots, while I/O commands
+    // replace the player grid. The active slot count alone cannot identify the rail.
+    static MockupNativeTemplate<Void> create(Class<?> menu) {
+        Controls controls = controls(menu);
+        return new MockupNativeTemplate<>(view -> layout(view, controls));
+    }
+
+    enum Controls {
+        NONE(), REDSTONE("redstone"), UPGRADE("upgrade"),
+        PLACER("upgrade", "redstone", "comparator"),
+        IO("upgrade", "redstone", "comparator", "io");
+
+        final String[] buttons;
+        Controls(String... buttons) { this.buttons = buttons; }
+    }
+
+    private static Controls controls(Class<?> menu) {
+        for (Class<?> type = menu; type != null; type = type.getSuperclass()) {
+            switch (type.getSimpleName()) {
+                case "ConfigurableIOUpgradableEnergyStorageMenu": return Controls.IO;
+                case "BlockPlacerMenu": return Controls.PLACER;
+                case "TransformerMenu": return Controls.REDSTONE;
+                case "UpgradableEnergyStorageMenu": return Controls.UPGRADE;
+            }
+        }
+        return Controls.NONE;
+    }
+
+    static DesktopNativeLayout layout(DesktopNativeView view, Controls controls) {
+        int width = view.imageBounds().width();
+        int left = width, top = view.imageBounds().height();
+        boolean inventory = false;
+        for (var slot : view.slots()) {
+            if (!slot.player()) continue;
+            left = Math.min(left, slot.bounds().x());
+            top = Math.min(top, slot.bounds().y());
+            inventory |= slot.active();
+        }
+        if (left == width || top <= 28 || width < 176) return NativeWindowPolish.machine(view);
+        // Preserve the full native gauge heights, pattern selectors and socket rims.
+        var machine = new DesktopWindowBounds(6, 16, width - 12, top - 28);
+        for (var slot : view.slots()) {
+            if (slot.player() || !slot.active()) continue;
+            var b = slot.bounds();
+            if (b.x() < machine.x() || b.y() < machine.y() ||
+                    b.x() + b.width() > machine.x() + machine.width() ||
+                    b.y() + b.height() > machine.y() + machine.height())
+                return NativeWindowPolish.machine(view);
+        }
+        var layout = DesktopNativeLayout.builder().keep("machine", machine, 0, 0);
+        if (controls == Controls.IO && !inventory) {
+            // The native I/O label and controls replace the disabled inventory.
+            layout.keep("sides", new DesktopWindowBounds(left - 1, top - 11, 166, 88),
+                    left - 7, machine.height() + 2);
+        }
+        for (int i = 0; i < controls.buttons.length; i++) {
+            int y = 2 + i * 24;
+            layout.exterior(controls.buttons[i], new DesktopWindowBounds(-22, y, 20, 20), -22, y);
+        }
+        return layout.build();
+    }
+}
