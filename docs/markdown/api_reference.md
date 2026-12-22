@@ -950,6 +950,16 @@ public record DesktopControllerTarget(String group, int row, int column, int x, 
 }
 ```
 
+## DesktopCreativeGrid
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopCreativeGrid.java).
+
+```java
+import net.minecraft.world.item.CreativeModeTab;
+public record DesktopCreativeGrid(CreativeModeTab tab, int x, int y, int columns, int visibleRows, int firstRow, int maxScrollRow) {
+}
+```
+
 ## DesktopGestureSnapshot
 
 `com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopGestureSnapshot.java).
@@ -996,11 +1006,15 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 public final class DesktopMenuFactories {
-    public static synchronized void register(MenuType<?> menuType, Factory factory);
-    public static @Nullable AbstractContainerMenu create( MenuType<?> menuType, Minecraft minecraft, LocalPlayer player, int containerId, byte[] openingData );
+    public static void register(MenuType<?> menuType, Factory factory);
+    public static synchronized void registerTransition(MenuType<?> menuType, TransitionFactory factory);
+    public static @Nullable AbstractContainerMenu create( MenuType<?> menuType, Minecraft minecraft, LocalPlayer player, int containerId, byte[] openingData, @Nullable AbstractContainerMenu previous );
     public static synchronized boolean hasFactory(MenuType<?> menuType);
     @FunctionalInterface public interface Factory {
         AbstractContainerMenu create(Minecraft minecraft, LocalPlayer player, int containerId, byte[] openingData);
+    }
+    @FunctionalInterface public interface TransitionFactory {
+        AbstractContainerMenu create(Minecraft minecraft, LocalPlayer player, int containerId, byte[] openingData, @Nullable AbstractContainerMenu previous);
     }
 }
 ```
@@ -1250,6 +1264,7 @@ import org.jspecify.annotations.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 public interface DesktopWindowContext<T, S> {
     Minecraft minecraft();
@@ -1277,6 +1292,8 @@ public interface DesktopWindowContext<T, S> {
     int windowWidth();
     int windowHeight();
     default int footerY();
+    default @Nullable DesktopCreativeGrid creativeGrid();
+    default boolean scrollCreativeGrid(CreativeModeTab tab, int firstRow);
     int contentX();
     int contentY();
     int contentWidth();
@@ -1502,6 +1519,22 @@ public enum RecipeBrowserMode {
 }
 ```
 
+## RecipeBrowserNativeTransfer
+
+`com.salts_inventory_update.api.client.recipebrowser`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/recipebrowser/RecipeBrowserNativeTransfer.java).
+
+```java
+import java.util.Objects;
+import java.util.function.Consumer;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+public interface RecipeBrowserNativeTransfer extends RecipeBrowserAccess {
+    boolean supportsNativeTransfer(AbstractContainerMenu menu);
+    record Action(boolean enabled, Consumer<Boolean> transfer) {
+        public Action(boolean enabled, Consumer<Boolean> transfer);
+    }
+}
+```
+
 ## RecipeBrowserRecipe
 
 `com.salts_inventory_update.api.client.recipebrowser`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/recipebrowser/RecipeBrowserRecipe.java).
@@ -1562,8 +1595,10 @@ public enum RecipeBrowserTabKind {
 ```java
 import java.util.List;
 import net.minecraft.world.item.ItemStack;
-public record RecipeBrowserTransferPlan(RecipeBrowserTransferRect button, List<Integer> recipeSlotIds, List<RecipeBrowserTransferSlot> requirements) {
+import org.jspecify.annotations.Nullable;
+public record RecipeBrowserTransferPlan(RecipeBrowserTransferRect button, List<Integer> recipeSlotIds, List<RecipeBrowserTransferSlot> requirements, @Nullable RecipeBrowserNativeTransfer.Action nativeAction) {
     public RecipeBrowserTransferPlan(RecipeBrowserTransferRect button, List<Integer> recipeSlotIds, List<RecipeBrowserTransferSlot> requirements);
+    public RecipeBrowserTransferPlan(RecipeBrowserTransferRect button, List<Integer> recipeSlotIds, List<RecipeBrowserTransferSlot> requirements, @Nullable RecipeBrowserNativeTransfer.Action nativeAction);
     public List<Integer> missingInputIndexes(List<ItemStack> available);
     public static boolean canSupplyInputs(List<ItemStack> available, List<List<ItemStack>> inputs);
 }

@@ -119,13 +119,17 @@ def mobile_evidence(version):
     return MOBILE_FRAMES, MOBILE_CHECKS
 
 
-def stage(version, game, *, mounted=False, mobile=False, backpack=False, portable=False):
+def stage(version, game, *, mounted=False, mobile=False, backpack=False, portable=False, decoration=False):
+    if decoration and (mounted or mobile or backpack or portable):
+        raise ValueError("Decoration Table fixtures need only the storage mod")
     if portable and (mounted or mobile or backpack):
         raise ValueError("The portable backpack fixture uses only Backpacks and Core")
     if (mounted or backpack) and (version not in ("1.20.1", "1.21.1") or mobile or (mounted and backpack)):
         raise ValueError("The Create fixture requires a supported standalone bearing profile")
     if version in PACK_PROFILES:
         source, releases = PACK_PROFILES[version]
+        if decoration:
+            releases = {mod: release for mod, release in releases.items() if mod != "sophisticatedstorageinmotion"}
         if portable or backpack:
             releases = {"sophisticatedcore": releases["sophisticatedcore"], "sophisticatedbackpacks": PACK_BACKPACK[version]}
             if backpack:
@@ -141,6 +145,8 @@ def stage(version, game, *, mounted=False, mobile=False, backpack=False, portabl
     else:
         source = "curseforge"
         runtime, files = PORT_PROFILES[version]
+        if decoration:
+            files = {mod: pin for mod, pin in files.items() if mod != "sophisticatedstorageinmotion"}
         if portable:
             files = {"sophisticatedcore": files["sophisticatedcore"], "sophisticatedbackpacks": PORT_BACKPACK[version]}
         elif backpack:

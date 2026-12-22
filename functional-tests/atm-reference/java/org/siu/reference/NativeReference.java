@@ -34,6 +34,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.siu.fixture.MountedStorageFixture;
+import org.siu.fixture.DecorationFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.EnergizedFixture;
@@ -300,6 +301,7 @@ final class NativeReference {
             if (powah && PowahFixture.prepare(name, Client.level(p), origin, p, Client.block(id),
                     Client::item, Client::block)) return;
             place(p, id);
+            if (id.equals("sophisticatedstorage:decoration_table")) DecorationFixture.seed(p, Client.item(DecorationFixture.BARREL));
             if (name.equals(CABLE)) {
                 var level = Client.level(p);
                 var pos = origin.south();
@@ -330,6 +332,7 @@ final class NativeReference {
         if (id.equals("extendedae:vacuum_interface")) vacuumArea(id);
         if (id.equals("advanced_ae:reaction_chamber")) reactionChamber(id);
         if (id.equals("sophisticatedstorage:tank")) tankInteraction("tank", id);
+        if (id.equals("sophisticatedstorage:decoration_table")) decorationTable(id);
         if (id.equals("sophisticatedstorage:netherite_tank")) new MobileReference().pump(id);
         if (name.equals("energy-fluid_tank_small")) energyTank(id);
         if (name.startsWith("energy-")) for (var control : EnergizedFixture.controls(name)) {
@@ -853,6 +856,37 @@ final class NativeReference {
         var source = server.createCommandSourceStack().withSuppressedOutput();
         for (String command : List.of("gamerule doDaylightCycle false", "time set noon", "weather clear"))
             server.getCommands().performPrefixedCommand(source, command);
+    }
+
+    private void decorationTable(String source) {
+        var barrel = Client.item(DecorationFixture.BARREL);
+        steps.add(new Step("decoration-pickup-barrel", () -> Client.click(containerScreen(), mc.player.containerMenu.slots.stream()
+                .filter(s -> s.getItem().is(barrel)).findFirst().orElseThrow()),
+                () -> mc.player.containerMenu.getCarried().is(barrel), 5, () -> {}));
+        steps.add(new Step("decoration-barrel", () -> Client.click(containerScreen(), DecorationFixture.storage(mc.player.containerMenu)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && DecorationFixture.inherited(mc.player.containerMenu)
+                        && DecorationFixture.storage(mc.player.containerMenu).getItem().is(barrel), 8, () -> capture("decoration-barrel", source)));
+        steps.add(new Step("decoration-toggle", () -> {
+            var first = mc.player.containerMenu.getSlot(0);
+            Client.click(containerScreen(), first.x + 8, first.y + 23);
+        }, () -> !DecorationFixture.inherited(mc.player.containerMenu), 8, () -> capture("decoration-toggle", source)));
+        steps.add(new Step("decoration-server-toggle", () -> server(p ->
+                require(!DecorationFixture.inherited(p.containerMenu), "Native inheritance change didn't reach server")),
+                () -> true, 3, () -> {}));
+        steps.add(new Step("decoration-pickup-material", () -> Client.click(containerScreen(), mc.player.containerMenu.slots.stream()
+                .filter(s -> s.getItem().is(Items.COBBLESTONE)).findFirst().orElseThrow()),
+                () -> mc.player.containerMenu.getCarried().getCount() == DecorationFixture.MATERIAL_COUNT, 5, () -> {}));
+        steps.add(new Step("decoration-preview", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && DecorationFixture.result(mc.player.containerMenu).getItem().is(barrel),
+                8, () -> capture("decoration-preview", source)));
+        steps.add(new Step("decoration-output", () -> Client.click(containerScreen(), DecorationFixture.result(mc.player.containerMenu)),
+                () -> mc.player.containerMenu.getCarried().is(barrel) && DecorationFixture.consumed(mc.player.containerMenu),
+                8, () -> capture("decoration-output", source)));
+        steps.add(new Step("decoration-store", () -> Client.click(containerScreen(), mc.player.containerMenu.slots.stream()
+                .filter(s -> s.container == mc.player.getInventory() && s.getContainerSlot() == 9).findFirst().orElseThrow()),
+                () -> mc.player.containerMenu.getCarried().isEmpty(), 5, () -> server(p ->
+                    require(DecorationFixture.consumed(p.containerMenu) && p.getInventory().getItem(9).is(barrel)
+                            && p.getInventory().getItem(10).isEmpty(), "Native barrel or material accounting mismatch"))));
     }
 
     private void place(ServerPlayer player, String id) {

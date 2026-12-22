@@ -8,16 +8,17 @@ import re
 import shutil
 import subprocess
 
-from . import advancements, ae2, aetherii, attributes, beltslot, cc, cosmetic, darkmode, energized, esm, forge, ftb, pack, refoxed, sticks, tanks, toolbelt, trashslot
+from . import advancements, ae2, aetherii, attributes, beltslot, cc, cosmetic, darkmode, energized, esm, forge, ftb, pack, refoxed, sections, sticks, tanks, toolbelt, trashslot
 
 
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "build/ci-reports"
-PANELS = {"advancements": advancements, "attributes": attributes, "darkmode": darkmode, "refoxed": refoxed, "toolbelt": toolbelt, "beltslot": beltslot, "trashslot": trashslot, "sticks": sticks}
+PANELS = {"advancements": advancements, "attributes": attributes, "darkmode": darkmode, "refoxed": refoxed, "sections": sections, "toolbelt": toolbelt, "beltslot": beltslot, "trashslot": trashslot, "sticks": sticks}
 PROFILES = ("atm10-client", "atm11-client", "powah-26.2", "powah-26.3",
             "waystones-1.21.1", "waystones-26.1.2", "tanks-1.20.1", "tanks-1.21.1", "tanks-26.1.2", "mounted-1.21.1",
             "mounted-1.20.1", "mountedpack-1.20.1", "mountedpack-1.21.1", "mobile-1.21.11", "mobile-26.2", "mobile-26.3",
             "backpack-1.20.1", "backpack-1.21.1", "backpack-1.21.11", "backpack-26.1.2", "backpack-26.2", "backpack-26.3",
+            "decoration-1.20.1", "decoration-1.21.1", "decoration-1.21.11", "decoration-26.1.2", "decoration-26.2", "decoration-26.3",
             "ftb-1.21.1", "ftb-26.1.2", "tanks-26.2", "tanks-26.3", "esm-1.21.1", "esm-26.1.2",
             "aeaddons-1.20.1", "aeaddons-1.21.1", "aeaddons-26.1.2", "cc-1.21.1", "cosmetic-1.21.1", "aetherii-26.1.2", "energized-26.1.2",
             *(f"{name}-{mc}" for name, panel in PANELS.items() for mc in panel.PROFILES))
@@ -115,12 +116,12 @@ def prepare(profile, directory):
         mc = version
         runtime, expected, receipt = ftb.stage(version, game)
         write(EVIDENCE / "ftb-fixtures.json", receipt)
-    elif scenario in ("tanks", "mounted", "mountedpack", "mobile", "backpack"):
+    elif scenario in ("tanks", "mounted", "mountedpack", "mobile", "backpack", "decoration"):
         mc = version
         destination = directory / "forge-inputs" if loader == "forge" else game
         runtime, expected, receipt = tanks.stage(version, destination, mounted=scenario == "mounted",
                                                  mobile=scenario == "mobile", backpack=scenario == "mountedpack",
-                                                 portable=scenario == "backpack")
+                                                 portable=scenario == "backpack", decoration=scenario == "decoration")
         if loader == "forge":
             (game / "mods").mkdir(parents=True)
             artifacts = forge.artifacts(destination, receipt["files"])
@@ -217,6 +218,11 @@ def gameplay_checks(scenario, mc, expected, report, output, game):
         vehicle_frames, vehicle_checks = tanks.mobile_evidence(mc)
         frames.update(vehicle_frames)
         required.update(vehicle_checks | {"tank-survival"})
+    elif scenario == "decoration":
+        menus = {"sophisticated-decoration"}
+        frames.update(tanks.DECORATION_FRAMES)
+        required.update({"decoration-survival", "decoration-workspace", "decoration-toggle-authority",
+                         "decoration-output", "decoration-recipe-authority"})
     elif scenario == "backpack":
         menus = set()
         frames.update(tanks.PORTABLE_FRAMES)

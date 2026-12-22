@@ -6,12 +6,12 @@ import os
 from pathlib import Path
 import struct
 
-from . import ae2, aetherii, cc, client, energized, forge, sticks, tanks
+from . import ae2, aetherii, cc, client, energized, forge, sections, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-", "energized-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-", "energized-", "sections-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
-PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-")))
+PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "decoration-")))
 MOBILE_MENUS = {
     **{label: "sophisticatedstorage:tank" for label in ("sophisticated-netherite-tank", "tank-pump-disabled", "tank-advanced-pump")},
     **{label: "sophisticatedstorageinmotion:moving_tank" for label in
@@ -59,11 +59,13 @@ def blocks(scenario, minecraft, cable_boundary=False):
         return ae2.blocks(minecraft)
     if scenario == "tanks":
         return {"sophisticated-tank": "sophisticatedstorage:tank"}
+    if scenario == "decoration":
+        return {"sophisticated-decoration": "sophisticatedstorage:decoration_table"}
     if scenario == "mobile":
         if minecraft == "1.21.11":
             return {}
         return {"sophisticated-netherite-tank": "sophisticatedstorage:netherite_tank"}
-    if scenario in ("mounted", "mountedpack", "backpack", "sticks"):
+    if scenario in ("mounted", "mountedpack", "backpack", "sections", "sticks"):
         return {}
     if scenario == "powah":
         selected = {"powah-" + key: "powah:" + key + ("_starter" if key == "energy_cable" else "_basic")
@@ -129,6 +131,9 @@ def verify(plan, expected, output):
             if plan["minecraft"] == "1.21.11" and menu in ("sophisticatedstorage:tank", "sophisticatedstorageinmotion:moving_tank"):
                 continue
             required[name] = "net.p3pp3rf1y." + menu.split(":")[0] + ".client.gui."
+    elif plan["scenario"] == "decoration":
+        for name in tanks.DECORATION_FRAMES:
+            required[name] = "net.p3pp3rf1y.sophisticatedstorage.client.gui.DecorationTableScreen"
     elif plan["scenario"] == "backpack":
         required["backpack-target"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
         for name in tanks.PORTABLE_FRAMES - {"backpack-mouse"}:
@@ -139,6 +144,9 @@ def verify(plan, expected, output):
     elif plan["scenario"] == "mounted":
         for name in MOUNTED_MENUS:
             required[name] = "net.p3pp3rf1y.sophisticatedstoragecreateintegration.client."
+    elif plan["scenario"] == "sections":
+        for name in sections.NATIVE_FRAMES:
+            required[name] = "net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen"
     elif plan["scenario"].startswith("atm"):
         for mod in ("jei", "powah", "sophisticatedstorage", "ftblibrary", "mousetweaks"):
             if mod not in mods:
@@ -201,6 +209,9 @@ def verify(plan, expected, output):
                       else "sophisticatedstorage:netherite_tank")
             if frame["menu"] != MOBILE_MENUS[label] or frame["block"] != source:
                 raise RuntimeError("Wrong mobile storage menu for " + label)
+        if plan["scenario"] == "decoration" and label != "inventory-after-resource-reload":
+            if frame["menu"] != "sophisticatedstorage:decoration_table" or frame["block"] != frame["menu"]:
+                raise RuntimeError("Wrong decoration table menu for " + label)
         if plan["scenario"] == "backpack" and label in tanks.PORTABLE_FRAMES:
             if frame["menu"] != "sophisticatedbackpacks:backpack" or frame["block"] != "sophisticatedbackpacks:backpack":
                 raise RuntimeError("Wrong portable backpack menu for " + label)

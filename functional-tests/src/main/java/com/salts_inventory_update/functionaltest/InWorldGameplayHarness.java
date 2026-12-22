@@ -23,6 +23,7 @@ import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.*;
 import org.siu.fixture.MountedStorageFixture;
+import org.siu.fixture.DecorationFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.EnergizedFixture;
@@ -3529,6 +3530,7 @@ public final class InWorldGameplayHarness {
         if (label.equals("aetherii-arkenium_forge")) AetherIIProbe.rename();
         if (label.equals("aetherii-artisans_bench")) AetherIIProbe.cutStone();
         if(label.equals("sophisticated-tank")) addTankInteractions();
+        if(label.equals("sophisticated-decoration")) addDecorationTable();
         if(label.equals("sophisticated-netherite-tank")) addTankPumpInteractions();
         if (label.equals("ae2-reaction-action")) AdvancedAeProbe.transfer();
         if (label.equals("ae2-vacuum_interface")) AdvancedAeProbe.workArea();
@@ -3650,7 +3652,7 @@ public final class InWorldGameplayHarness {
     private static boolean isStagedClient() {
         return SCENARIO.equals("atm10") || SCENARIO.equals("atm11") || SCENARIO.equals("powah")
             || SCENARIO.equals("aeaddons") || SCENARIO.equals("waystones") || SCENARIO.equals("tanks") || SCENARIO.startsWith("mounted")
-            || SCENARIO.equals("mobile") || SCENARIO.equals("backpack")
+            || SCENARIO.equals("mobile") || SCENARIO.equals("backpack") || SCENARIO.equals("decoration")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
             || SCENARIO.equals("energized") || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii")
             || SCENARIO.equals("refoxed") || SCENARIO.equals("toolbelt") || SCENARIO.equals("beltslot")
@@ -4364,6 +4366,16 @@ public final class InWorldGameplayHarness {
             new MovingStorageProbe().portableBackpack();
             return;
         }
+        if (SCENARIO.equals("decoration")) {
+            add("decoration-seed", () -> server(() -> {
+                command("gamemode survival @a");
+                DecorationFixture.seed(player(), decorationBarrel());
+                return null;
+            }), () -> taskDone() && !infiniteItems() && mc.player.getInventory().getItem(9).is(decorationBarrel()),
+                    () -> check("decoration-survival", !infiniteItems()), 6);
+            addContainer("sophisticated-decoration", "sophisticatedstorage:decoration_table", 0);
+            return;
+        }
         if (SCENARIO.equals("tanks") || SCENARIO.startsWith("mounted") || SCENARIO.equals("mobile")) {
             add("tank-seed", () -> server(() -> {
                 command("gamemode survival @a");
@@ -4614,6 +4626,50 @@ public final class InWorldGameplayHarness {
             Object inventory = windowKind("INVENTORY");
             moveQaWindow(inventory, mc.getWindow().getGuiScaledWidth() - number(inventory, "width") - 24, 35);
         }, 8);
+    }
+
+    private static net.minecraft.world.item.Item decorationBarrel() {
+        return (net.minecraft.world.item.Item) registryValue("ITEM", DecorationFixture.BARREL);
+    }
+
+    private static void addDecorationTable() {
+        addTankInventory("decoration");
+        add("decoration-pickup-barrel", () -> {
+            check("decoration-workspace", currentSession().menu().getType() == registryValue("MENU", "sophisticatedstorage:decoration_table")
+                    && field(activeWindow, "apiDefinition").getClass().getSimpleName().equals("NativeTemplateWindow"));
+            var point = slotPoint(0, 9, windowKind("INVENTORY"));
+            clickAt(point[0], point[1]);
+        }, () -> carried() == 1 && DesktopContainerClient.canDispatchOptimisticMutationNow(), () -> {}, 5);
+        add("decoration-barrel", () -> clickSlot(DecorationFixture.storage(currentSession().menu()).index, left()),
+                () -> carried() == 0 && DesktopContainerClient.canDispatchOptimisticMutationNow()
+                        && DecorationFixture.storage(currentSession().menu()).getItem().is(decorationBarrel())
+                        && DecorationFixture.inherited(currentSession().menu()), () -> capture("decoration-barrel"), 8);
+        add("decoration-toggle", () -> {
+            var point = slotPoint(0);
+            clickAt(point[0], point[1] + 15);
+        }, () -> !DecorationFixture.inherited(currentSession().menu()) && DesktopContainerClient.canDispatchOptimisticMutationNow(),
+                () -> capture("decoration-toggle"), 8);
+        add("decoration-toggle-check", () -> server(() -> !DecorationFixture.inherited(serverMenu())),
+                InWorldGameplayHarness::taskDone, () -> check("decoration-toggle-authority", Boolean.TRUE.equals(task.join())), 3);
+        add("decoration-pickup-block", () -> {
+            var point = slotPoint(0, 10, windowKind("INVENTORY"));
+            clickAt(point[0], point[1]);
+        }, () -> carried() == DecorationFixture.MATERIAL_COUNT && DesktopContainerClient.canDispatchOptimisticMutationNow(), () -> {}, 5);
+        add("decoration-preview", () -> clickSlot(0, left()),
+                () -> carried() == 0 && DesktopContainerClient.canDispatchOptimisticMutationNow()
+                        && DecorationFixture.result(currentSession().menu()).getItem().is(decorationBarrel()),
+                () -> capture("decoration-preview"), 8);
+        add("decoration-output", () -> clickSlot(DecorationFixture.result(currentSession().menu()).index, left()),
+                () -> carried() == 1 && DesktopContainerClient.canDispatchOptimisticMutationNow()
+                        && DecorationFixture.consumed(currentSession().menu()), () -> capture("decoration-output"), 8);
+        add("decoration-store-output", () -> {
+            var point = slotPoint(0, 9, windowKind("INVENTORY"));
+            clickAt(point[0], point[1]);
+        }, () -> carried() == 0 && DesktopContainerClient.canDispatchOptimisticMutationNow(), () -> {}, 5);
+        add("decoration-recipe-check", () -> server(() -> DecorationFixture.consumed(serverMenu())
+                && player().inventoryMenu.getCarried().isEmpty() && player().getInventory().getItem(9).is(decorationBarrel())
+                && player().getInventory().getItem(10).isEmpty()), InWorldGameplayHarness::taskDone,
+                () -> check("decoration-recipe-authority", Boolean.TRUE.equals(task.join())), 3);
     }
 
     private static void addTankInteractions() {
@@ -7499,7 +7555,8 @@ public final class InWorldGameplayHarness {
         }
         if (!isStagedClient()) SaltsInventoryConfig.update(config->{config.enableMod=true;config.openUnlocked=true;config.allowResizing=true;config.expandableInventory=true;if(MANUAL_MOUSE_TWEAKS)config.hasSeenInstructionsWindow=true;});
         else SaltsInventoryConfig.update(config -> config.hasSeenInstructionsWindow = true);
-        if (SCENARIO.equals("tanks") || SCENARIO.startsWith("mounted") || SCENARIO.equals("mobile") || SCENARIO.equals("backpack")) {
+        if (SCENARIO.equals("tanks") || SCENARIO.startsWith("mounted") || SCENARIO.equals("mobile")
+                || SCENARIO.equals("backpack") || SCENARIO.equals("decoration")) {
             SaltsInventoryConfig.update(config -> config.openUnlocked = true);
         }
         if (SCENARIO.equals("ae2-atlas")) SaltsInventoryConfig.update(config -> {

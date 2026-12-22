@@ -7,6 +7,7 @@ import org.jspecify.annotations.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 
 public interface DesktopWindowContext<T, S> {
@@ -66,6 +67,12 @@ public interface DesktopWindowContext<T, S> {
 
     /** Absolute GUI Y immediately below the window and its built-in bottom tabs, before attachments. */
     default int footerY() { return windowY() + windowHeight(); }
+
+    /** Present only while a creative category tab is selected. */
+    default @Nullable DesktopCreativeGrid creativeGrid() { return null; }
+
+    /** Move a visible category to the requested row, clamped to its current contents. Reject stale tabs. */
+    default boolean scrollCreativeGrid(CreativeModeTab tab, int firstRow) { return false; }
 
     int contentX();
 

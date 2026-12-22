@@ -152,6 +152,7 @@ import com.salts_inventory_update.api.client.desktop.DesktopResizePolicy;
 import com.salts_inventory_update.api.client.desktop.DesktopSlotContext;
 import com.salts_inventory_update.api.client.desktop.DesktopSlotHit;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
+import com.salts_inventory_update.api.client.desktop.DesktopCreativeGrid;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowDefinition;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowLookupContext;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowSetupContext;
@@ -19087,6 +19088,26 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         @Override
         public int windowHeight() {
             return this.window.height;
+        }
+
+        @Override
+        public @Nullable DesktopCreativeGrid creativeGrid() {
+            var tab = this.window.creativeSelectedTab;
+            if (this.window.kind != WindowKind.CREATIVE || tab == null || tab.getType() != CreativeModeTab.Type.CATEGORY) {
+                return null;
+            }
+            int max = creativeGridLayout(tab.getDisplayItems().size()).maxScrollRow();
+            return new DesktopCreativeGrid(tab, creativePanelX(this.window) + CREATIVE_GRID_X,
+                creativePanelY(this.window) + CREATIVE_GRID_Y, CREATIVE_GRID_COLUMNS, CREATIVE_GRID_ROWS,
+                clamp(this.window.creativeScrollRow, 0, max), max);
+        }
+
+        @Override
+        public boolean scrollCreativeGrid(CreativeModeTab tab, int firstRow) {
+            var grid = this.creativeGrid();
+            if (grid == null || tab != grid.tab() || !this.visible()) return false;
+            this.window.creativeScrollRow = clamp(firstRow, 0, grid.maxScrollRow());
+            return true;
         }
 
         @Override
