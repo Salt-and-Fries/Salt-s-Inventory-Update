@@ -27,7 +27,8 @@ public final class RefinedFixture {
     public static void prepare(ServerPlayer player, ServerLevel level, BlockPos pos, String block,
                                Function<String, Block> lookup) {
         player.getInventory().clearContent();
-        if (block.equals("refinedstorage:grid")) player.getInventory().setItem(9, new ItemStack(Items.STONE, 32));
+        if (block.equals("refinedstorage:grid") || block.equals("refinedstorage:detector"))
+            player.getInventory().setItem(9, new ItemStack(Items.STONE, 32));
         player.inventoryMenu.broadcastChanges();
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
         if (!block.equals("refinedstorage:controller")) {
@@ -54,6 +55,16 @@ public final class RefinedFixture {
             return view.size() == (populated ? 1 : 0);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Expected Refined Storage grid repository", failure);
+        }
+    }
+
+    public static boolean filter(AbstractContainerMenu menu, boolean populated) {
+        try {
+            var slot = menu.getSlot(0);
+            var key = slot.getClass().getMethod("getResource").invoke(slot);
+            return populated ? key != null && key.getClass().getMethod("item").invoke(key) == Items.STONE : key == null;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Expected Refined Storage detector filter", failure);
         }
     }
 

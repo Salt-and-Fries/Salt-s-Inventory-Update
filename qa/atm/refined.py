@@ -9,7 +9,8 @@ BLOCKS = {"rs-" + block: "refinedstorage:" + block for block in (
     "network_transmitter", "autocrafter", "autocrafter_manager", "autocrafting_monitor",
     "security_manager", "relay", "controller",
 )}
-FRAMES = {"rs-grid-deposit", "rs-grid-extract"}
+FRAMES = {"rs-grid-deposit": "grid", "rs-grid-extract": "grid",
+          "rs-detector-filter": "detector", "rs-detector-clear": "detector"}
 
 
 def menu(block):

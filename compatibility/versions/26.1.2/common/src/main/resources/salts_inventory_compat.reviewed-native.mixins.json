@@ -32,6 +32,7 @@
   ],
   "client": [
     "RefinedSearchMixin",
+    "RefinedResourceSlotMixin",
     "EasyAnvilsRenameMixin",
     "BumblezoneFlowerPacketMixin",
     "DoApiTextInputMixin",

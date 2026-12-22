@@ -326,7 +326,7 @@ def verify(plan, expected, output):
         if label in mekanism.BLOCKS and frame["menu"] != mekanism.menu(label):
             raise RuntimeError(f"Wrong Mekanism menu for {label}: {frame['menu']}")
         if plan["scenario"] == "refined" and label.startswith("rs-"):
-            block = "grid" if label in refined.FRAMES else label[3:]
+            block = refined.FRAMES.get(label, label[3:])
             if frame["block"] != "refinedstorage:" + block or frame["menu"] != refined.menu(block):
                 raise RuntimeError("Wrong Refined Storage owner for " + label)
         if plan["scenario"] == "powah" and label in client.POWAH_FRAMES:

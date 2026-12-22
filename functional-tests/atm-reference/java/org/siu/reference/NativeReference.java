@@ -931,6 +931,7 @@ final class NativeReference {
                     () -> true, 3, () -> {}));
         }
         if (name.equals("rs-grid")) refinedGrid(id);
+        if (name.equals("rs-detector")) refinedDetector(id);
         if (powah) for (var action : PowahFixture.actions(name)) powahInteraction(action, id);
         close(name, true);
     }
@@ -943,6 +944,24 @@ final class NativeReference {
                 "Ender IO did not open its picker");
         Client.clickAbsolute(chooser, 2, 2);
         require(Client.screen(mc) == view, "Ender IO lost the parent on picker close");
+    }
+
+    private void refinedDetector(String id) {
+        for (boolean set : new boolean[] {true, false}) {
+            String name = set ? "rs-detector-filter" : "rs-detector-clear";
+            int count = set ? 32 : 0;
+            steps.add(new Step(name + "-cursor", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == count, 5, () -> {}));
+            steps.add(new Step(name + "-hover", () -> Client.hover(mc, containerScreen(), 124, 55),
+                    () -> true, 5, () -> {}));
+            steps.add(new Step(name, () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                    () -> RefinedFixture.filter(mc.player.containerMenu, set)
+                            && mc.player.containerMenu.getCarried().getCount() == count, 8, () -> capture(name, id)));
+            steps.add(new Step(name + "-server", () -> server(p -> require(
+                    RefinedFixture.filter(p.containerMenu, set) && p.containerMenu.getCarried().getCount() == count
+                            && p.getInventory().getItem(9).getCount() == 32 - count, "Detector mismatch at " + name)),
+                    () -> true, 3, () -> {}));
+        }
     }
 
     private void refinedGrid(String id) {

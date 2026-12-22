@@ -38,6 +38,7 @@
   ],
   "client": [
     "RefinedSearchMixin",
+    "RefinedResourceSlotMixin",
     "LibzHostedTabsMixin",
     "LibzPageBackgroundMixin",
     "LibzPageDimMixin",

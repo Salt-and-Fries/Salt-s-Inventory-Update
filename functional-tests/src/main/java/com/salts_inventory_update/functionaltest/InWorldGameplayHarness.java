@@ -3632,6 +3632,7 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check(control.label + "-server", Boolean.TRUE.equals(task.join())), 3);
         }
         if (label.equals("rs-grid")) addRefinedGrid();
+        if (label.equals("rs-detector")) addRefinedDetector();
         if (powah) for (var action : PowahFixture.actions(label)) addPowahInteraction(action);
         if(label.startsWith("cc-")) ComputerCraftProbe.media(label);
         if(label.equals("ftb-machine")) FtbProbe.machineOnly();
@@ -5029,6 +5030,29 @@ public final class InWorldGameplayHarness {
         }
         add(prefix + "-water-return", InWorldGameplayHarness::storeInPlayer, () -> !DesktopContainerClient.hasPendingSlotMutations()
                 && carried() == 0 && tankCursor(mc.player.inventoryMenu.getSlot(9).getItem(), false), () -> {}, 6);
+    }
+
+    private static void addRefinedDetector() {
+        add("rs-detector-inventory", () -> {
+            if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+        }, () -> windowKind("INVENTORY") != null && carried() == 0, () -> {}, 5);
+        for (boolean set : new boolean[] {true, false}) {
+            String name = set ? "rs-detector-filter" : "rs-detector-clear";
+            int count = set ? 32 : 0;
+            add(name + "-cursor", () -> {
+                var point = slotPoint(0, 9, windowKind("INVENTORY"));
+                clickAt(point[0], point[1]);
+            }, () -> carried() == count && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+            add(name, () -> {
+                var point = slotPoint(0);
+                clickAt(point[0], point[1]);
+            }, () -> carried() == count && RefinedFixture.filter(currentSession().menu(), set)
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> capture(name), 8);
+            add(name + "-authority", () -> server(() -> RefinedFixture.filter(serverMenu(), set)
+                    && player().inventoryMenu.getCarried().getCount() == count
+                    && player().getInventory().getItem(9).getCount() == 32 - count), InWorldGameplayHarness::taskDone,
+                    () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 3);
+        }
     }
 
     private static void addRefinedGrid() {
