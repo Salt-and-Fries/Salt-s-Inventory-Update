@@ -80,7 +80,8 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
         var owner = OPEN.get(menu.desktopSyncId());
         if (owner == null || owner.model != menu || owner.handle == null || !owner.handle.isOpen()
                 || owner.payloadSender == null || owner.closeAfterPayloads) return false;
-        return com.salts_inventory_update.compat.ae2.menu.WirelessTerminalPackets.route(packet, data -> {
+        if (!(menu.getTarget() instanceof appeng.api.implementations.menuobjects.ItemMenuHost host)) return false;
+        return com.salts_inventory_update.compat.ae2.menu.WirelessTerminalPackets.route(packet, host.getItemStack(), data -> {
             queueExtendedPayload(menu, com.salts_inventory_update.compat.ae2.server.AE2ServerIntegration.WIRELESS_CHANNEL, data, null);
         });
     }

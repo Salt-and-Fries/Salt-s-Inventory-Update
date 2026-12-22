@@ -20,14 +20,34 @@ public final class WirelessTerminalPackets {
     private static final String SELECT = NETWORK + "SelectTerminalPacket";
     private static final String CYCLE = NETWORK + "CycleTerminalPacket";
     private static final String LEGACY_CYCLE = NETWORK + "c2s.CycleTerminalPacket";
+    private static final String HOTKEY = "appeng.core.network.serverbound.HotkeyPacket";
+    private static final String DEFINITION = WT + "api.registration.WTDefinition";
     private static final int MAX_NAME_BYTES = 256;
 
     private WirelessTerminalPackets() {}
 
-    public static boolean route(Object packet, Consumer<byte[]> send) {
+    public static boolean route(Object packet, ItemStack source, Consumer<byte[]> send) {
         try {
             var type = packet.getClass();
             switch (type.getName()) {
+                case HOTKEY -> {
+                    // WTLib 26's TerminalSelectionPanel sends a global AE2 hotkey. Running
+                    // it globally can reopen a different item's menu and leave this WUT
+                    // ticking with another terminal's settings. Resolve only this selector.
+                    if (source.isEmpty() || !source.getItem().getClass().getName().equals(WT + "api.terminal.ItemWUT"))
+                        return false;
+                    var hotkey = (String) type.getMethod("hotkey").invoke(packet);
+                    var definition = Class.forName(DEFINITION);
+                    var hotkeyName = definition.getMethod("hotkeyName");
+                    for (var terminal : (Collection<?>) definition.getMethod("wirelessTerminals").invoke(null)) {
+                        if (hotkey.equals(hotkeyName.invoke(terminal))) {
+                            var name = (String) definition.getMethod("terminalName").invoke(terminal);
+                            send.accept(name.getBytes(StandardCharsets.UTF_8));
+                            return true;
+                        }
+                    }
+                    return false;
+                }
                 case LEGACY_CYCLE -> {
                     var buffer = (ByteBuf) type.getMethod("getPacketBuffer").invoke(packet);
                     try {
@@ -61,7 +81,7 @@ public final class WirelessTerminalPackets {
             return Class.forName(legacy ? LEGACY_CYCLE : CYCLE).getConstructor(boolean.class).newInstance(data[0] == 1);
         }
         if (legacy) return null;
-        var type = Class.forName(WT + "api.registration.WTDefinition");
+        var type = Class.forName(DEFINITION);
         var available = (Collection<?>) type.getMethod("wirelessTerminals").invoke(null);
         var key = type.getMethod("terminalName");
         var name = new String(data, StandardCharsets.UTF_8);
