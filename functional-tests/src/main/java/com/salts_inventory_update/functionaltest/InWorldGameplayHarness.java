@@ -3499,8 +3499,9 @@ public final class InWorldGameplayHarness {
             }
             capture(label);
         }, label.equals("toms-inventory_cable_connector")?100:12);
-        if(label.equals("crafting_table")) addCrafting();
-        if(label.equals("furnace")) addSmelting();
+        if (label.equals("crafting_table") || label.equals("aetherii-skyroot_crafting_table")) addCrafting();
+        if (label.equals("furnace") || label.equals("aetherii-holystone_furnace")) addSmelting();
+        if (label.equals("aetherii-arkenium_forge")) AetherIIProbe.rename();
         if(label.equals("sophisticated-tank")) addTankInteractions();
         if(label.equals("sophisticated-netherite-tank")) addTankPumpInteractions();
         if (label.equals("ae2-reaction-action")) AdvancedAeProbe.transfer();
@@ -3812,6 +3813,37 @@ public final class InWorldGameplayHarness {
 
     private static final class AetherIIProbe {
         private int x, y;
+
+        static void rename() {
+            add("aetherii-forge-input", () -> server(() -> {
+                var menu = serverMenu();
+                menu.getSlot(0).set(new ItemStack(Items.IRON_SWORD));
+                menu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && currentSession().menu().getSlot(0).getItem().is(Items.IRON_SWORD), () -> {}, 10);
+            // The primary socket is at (37,73) in native space. Resolve it from
+            // actual desktop hit testing so title padding and dragging are covered.
+            add("aetherii-forge-type", () -> {
+                var input = slotPoint(0);
+                clickAt(input[0] + 93, input[1] - 45);
+                for (char ch : "42".toCharArray()) {
+                    var type = ClassFor("net.minecraft.client.input.CharacterEvent");
+                    Object event = VersionInfo.MINECRAFT_VERSION.equals("1.21.11")
+                            ? construct(type, (int)ch, 0) : construct(type, (int)ch);
+                    check("aetherii-forge-char-" + ch, Boolean.TRUE.equals(call(screen(), "charTyped", event)));
+                }
+            }, () -> true, () -> capture("aetherii-forge-name"), 7);
+            add("aetherii-forge-apply", () -> {
+                var input = slotPoint(0);
+                clickAt(input[0] + 103, input[1]);
+            }, () -> currentSession().menu().getSlot(0).getItem().getHoverName().getString().contains("42"),
+                () -> capture("aetherii-forge-applied"), 12);
+            add("aetherii-forge-authority", () -> server(() -> {
+                var stack = serverMenu().getSlot(0).getItem();
+                return stack.is(Items.IRON_SWORD) && stack.getCount() == 1
+                        && stack.getHoverName().getString().contains("42");
+            }), InWorldGameplayHarness::taskDone, () -> check("aetherii-forge-renamed", Boolean.TRUE.equals(task.join())), 5);
+        }
 
         private static Object button() {
             var inventory = windowKind("INVENTORY");

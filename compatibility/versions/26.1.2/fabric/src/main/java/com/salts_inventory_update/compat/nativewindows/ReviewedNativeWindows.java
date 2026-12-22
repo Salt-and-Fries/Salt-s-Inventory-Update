@@ -27,6 +27,7 @@ public final class ReviewedNativeWindows {
     private ReviewedNativeWindows() { }
 
     public static void initializeCommon() {
+        CompatibilityRegistrations.register("aether_ii", ArkeniumForgeActions::initialize);
         CompatibilityRegistrations.register("easyanvils", EasyAnvilsActions::initialize);
         CompatibilityRegistrations.register("spawn", SpawnInventoryBridge::initializeCommon);
         ReviewedEntityInventories.initializeCommon();
@@ -84,6 +85,9 @@ public final class ReviewedNativeWindows {
             NativeWindowPolish.install("waystones","waystones:waystone_modifiers",NativeWindowPolish::waystoneModifiers));
         if (DesktopEnvironment.isModLoaded("aether_ii")) {
             CompatibilityRegistrations.register("aether_ii", () -> {
+                DesktopClientApi.onClientStarted(client -> DesktopEnvironment.registerIntegration(
+                        "aether_ii", ArkeniumForgeActions::install));
+                AetherIIWindows.install();
                 var factory = AetherIIGuidebook.factory();
                 DesktopClientApi.registerBuiltinAttachment(
                     Identifier.fromNamespaceAndPath("salts_inventory_compat", "aether_ii/guidebook"),
