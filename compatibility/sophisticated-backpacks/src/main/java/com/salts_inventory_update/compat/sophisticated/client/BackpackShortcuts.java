@@ -4,16 +4,14 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.desktop.DesktopInputContext;
 import com.salts_inventory_update.api.client.desktop.DesktopWorkspaceWindow;
+import com.salts_inventory_update.compat.sophisticated.BackpackInventorySlots;
 import java.util.function.BiConsumer;
 import java.util.function.ObjIntConsumer;
 import java.util.function.Predicate;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
-import net.p3pp3rf1y.sophisticatedbackpacks.util.PlayerInventoryProvider;
 import net.p3pp3rf1y.sophisticatedcore.common.gui.StorageContainerMenuBase;
 import org.jspecify.annotations.Nullable;
 
@@ -36,11 +34,8 @@ public record BackpackShortcuts(Predicate<InputConstants.Key> binding,
         if (slot.container != player.getInventory() || !slot.isActive()
                 || !(slot.getItem().getItem() instanceof BackpackItem)) return false;
         int index = slot.getContainerSlot();
-        String handler;
-        if (index >= 0 && index < Inventory.INVENTORY_SIZE) handler = PlayerInventoryProvider.MAIN_INVENTORY;
-        else if (index == Inventory.SLOT_OFFHAND) handler = PlayerInventoryProvider.OFFHAND_INVENTORY;
-        else if (index == EquipmentSlot.CHEST.getIndex(Inventory.INVENTORY_SIZE)) handler = PlayerInventoryProvider.ARMOR_INVENTORY;
-        else return false;
+        String handler = BackpackInventorySlots.handler(index);
+        if (handler == null) return false;
         if (DesktopClientApi.canDispatchOptimisticMutationNow()) open.accept(index, handler);
         return true;
     }

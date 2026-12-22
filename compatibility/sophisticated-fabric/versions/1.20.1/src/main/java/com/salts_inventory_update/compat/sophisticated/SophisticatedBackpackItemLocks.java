@@ -6,8 +6,6 @@ import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.compat.sophisticated.mixin.BackpackContextItemAccessor;
 
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
@@ -47,14 +45,7 @@ final class SophisticatedBackpackItemLocks {
 
         String handlerName = itemContext.saltsInventoryUpdate$getHandlerName();
         int handlerSlot = context.getBackpackSlotIndex();
-        int inventorySlot = switch (handlerName) {
-            case PlayerInventoryProvider.MAIN_INVENTORY -> handlerSlot;
-            case PlayerInventoryProvider.OFFHAND_INVENTORY -> handlerSlot == 0 ? Inventory.SLOT_OFFHAND : -1;
-            case PlayerInventoryProvider.ARMOR_INVENTORY -> handlerSlot == 0
-                ? EquipmentSlot.CHEST.getIndex(Inventory.INVENTORY_SIZE)
-                : -1;
-            default -> -1;
-        };
+        int inventorySlot = BackpackInventorySlots.physical(handlerName, handlerSlot);
         if (inventorySlot < 0 || inventorySlot >= player.getInventory().getContainerSize()) {
             return null;
         }

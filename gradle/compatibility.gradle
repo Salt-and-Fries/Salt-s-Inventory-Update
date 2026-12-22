@@ -66,6 +66,7 @@ gradle.projectsEvaluated {
         def legacyBackpackInput = extension.parent.name in ['1.20.1', '1.21.1']
         if (mobileStorage || (extension.name == 'fabric' && legacyBackpackInput)) {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/sophisticated-backpacks/src/main/java'))
+            extension.sourceSets.test.java.srcDir(root.file('compatibility/sophisticated-backpacks/src/test/java'))
             def input = legacyBackpackInput ? 'legacy' : 'modern'
             extension.sourceSets.main.java.srcDir(root.file("compatibility/sophisticated-backpacks/src/${input}/java"))
         }
