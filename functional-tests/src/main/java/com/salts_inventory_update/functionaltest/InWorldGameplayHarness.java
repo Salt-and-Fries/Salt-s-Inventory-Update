@@ -3674,7 +3674,7 @@ public final class InWorldGameplayHarness {
             || SCENARIO.equals("mobile") || SCENARIO.equals("backpack") || SCENARIO.equals("decoration")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
             || SCENARIO.equals("energized") || SCENARIO.equals("tweaks") || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii")
-            || SCENARIO.equals("refoxed") || SCENARIO.equals("sections") || SCENARIO.equals("toolbelt") || SCENARIO.equals("beltslot")
+            || SCENARIO.equals("refoxed") || SCENARIO.equals("fuel") || SCENARIO.equals("sections") || SCENARIO.equals("toolbelt") || SCENARIO.equals("beltslot")
             || SCENARIO.equals("darkmode") || SCENARIO.equals("attributes") || SCENARIO.equals("trashslot");
     }
 
@@ -4444,6 +4444,10 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("trashslot")) {
             new TrashSlotProbe().schedule();
+            return;
+        }
+        if (SCENARIO.equals("fuel")) {
+            FuelProbe.schedule();
             return;
         }
         if (SCENARIO.equals("sections")) {
@@ -5596,6 +5600,62 @@ public final class InWorldGameplayHarness {
     private static void pickPlayer(int slot) {
         double[] p = slotPoint(DesktopPackets.PLAYER_MENU_SESSION, slot, windowKind("INVENTORY"));
         clickAt(p[0], p[1]);
+    }
+
+    private static final class FuelProbe {
+        private static void schedule() {
+            for (String type : List.of("furnace", "smoker", "blast_furnace")) {
+                String label = "fuel-" + type;
+                addContainer(label, "minecraft:" + type, 0);
+                var close = STEPS.removeLast();
+                add(label + "-inventory", () -> {
+                    if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+                }, () -> windowKind("INVENTORY") != null, () -> {
+                    check(label + "-api", field(activeWindow, "apiDefinition") != null);
+                    call(screen(), "setFocusedWindow", activeWindow);
+                }, 6);
+                if (type.equals("furnace")) {
+                    // This fixture appends only oak logs to forced_fuels. Both logs can also smelt into charcoal.
+                    transfer("fuel-forced", Items.OAK_LOG, Items.AIR, 0, 1);
+                    transfer("fuel-normal", Items.BIRCH_LOG, Items.AIR, 0, 0);
+                    transfer("fuel-full", Items.OAK_LOG, Items.OAK_LOG, 64, 0);
+                    transfer("fuel-other", Items.OAK_LOG, Items.CHARCOAL, 5, 0);
+                } else transfer(label + "-coal", Items.COAL, Items.AIR, 0, 1);
+                STEPS.addLast(close);
+            }
+        }
+
+        private static void transfer(String name, net.minecraft.world.item.Item source, net.minecraft.world.item.Item fuel,
+                                     int count, int target) {
+            add(name + "-seed", () -> server(() -> {
+                var menu = serverMenu();
+                menu.getSlot(0).set(ItemStack.EMPTY);
+                menu.getSlot(1).set(count == 0 ? ItemStack.EMPTY : new ItemStack(fuel, count));
+                // Block cooking so an active tick cannot consume the fuel under observation.
+                menu.getSlot(2).set(new ItemStack(Items.DIRT));
+                player().getInventory().setItem(9, new ItemStack(source, 3));
+                menu.broadcastChanges();
+                player().inventoryMenu.broadcastChanges();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(9).is(source)
+                && activeSession.menu().getSlot(1).getItem().getCount() == count
+                && activeSession.menu().getSlot(0).getItem().isEmpty(), () -> {}, 6);
+            add(name + "-shift", () -> {
+                setNativeViewShift(true);
+                try { pickPlayer(9); }
+                finally { setNativeViewShift(false); }
+            }, () -> mc.player.getInventory().getItem(9).isEmpty() && activeSession.menu().getSlot(target).getItem().is(source),
+                () -> capture(name), 7);
+            add(name + "-verify", () -> server(() -> {
+                var menu = serverMenu();
+                var destination = menu.getSlot(target).getItem();
+                var other = menu.getSlot(1 - target).getItem();
+                return player().getInventory().getItem(9).isEmpty() && player().inventoryMenu.getCarried().isEmpty()
+                    && destination.is(source) && destination.getCount() == 3 && menu.getSlot(2).getItem().is(Items.DIRT)
+                    && (count == 0 ? other.isEmpty() : other.is(fuel) && other.getCount() == count);
+            }), InWorldGameplayHarness::taskDone,
+                () -> check(name + "-server", Boolean.TRUE.equals(task.join()) && carried() == 0), 5);
+        }
     }
 
     private static final class SectionsProbe {

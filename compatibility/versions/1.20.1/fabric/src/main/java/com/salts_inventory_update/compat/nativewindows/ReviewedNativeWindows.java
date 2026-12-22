@@ -29,6 +29,8 @@ public final class ReviewedNativeWindows {
     private ReviewedNativeWindows() { }
 
     public static void initializeCommon() {
+        if (DesktopEnvironment.isModLoaded("fuelgoeshere"))
+            CompatibilityRegistrations.register("fuelgoeshere", FuelRouting::install);
         if (DesktopEnvironment.isModLoaded("craftingtweaks")) CompatibilityRegistrations.register("craftingtweaks", () ->
             DesktopServerApi.registerPayload(MenuType.CRAFTING, ResourceIds.of("salts_inventory_compat", "craftingtweaks/table"), CraftingGridActions.bind()));
         CompatibilityRegistrations.register("energizedpower", EnergizedPowerSources::initialize);
