@@ -2,6 +2,12 @@
 from . import pack
 
 
+CHECKS = {"ae2-reaction-survival", "ae2-reaction-reject-other-menu", "ae2-reaction-index-and-button",
+          "ae2-reaction-filled-target", "ae2-reaction-filled-authority", "ae2-reaction-drained-target",
+          "ae2-reaction-drained-authority", "ae2-reaction-return"}
+FRAMES = {"ae2-reaction-filled", "ae2-reaction-drained"}
+
+
 PINS = {
     "1.21.1": ("atm10", {
         "ae2": "19.2.20", "guideme": "21.1.22", "geckolib": "4.9.6", "glodium": "1.21-2.2-neoforge",

@@ -8,7 +8,7 @@ import re
 import shutil
 import subprocess
 
-from . import ae2, aetherii, cc, cosmetic, esm, ftb, pack, tanks
+from . import advancements, ae2, aetherii, cc, cosmetic, esm, ftb, pack, tanks
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -16,7 +16,8 @@ EVIDENCE = ROOT / "build/ci-reports"
 PROFILES = ("atm10-client", "atm11-client", "powah-26.2", "powah-26.3",
             "waystones-1.21.1", "waystones-26.1.2", "tanks-1.21.1", "tanks-26.1.2",
             "ftb-1.21.1", "ftb-26.1.2", "tanks-26.2", "tanks-26.3", "esm-1.21.1", "esm-26.1.2",
-            "aeaddons-1.21.1", "aeaddons-26.1.2", "cc-1.21.1", "cosmetic-1.21.1", "aetherii-26.1.2")
+            "aeaddons-1.21.1", "aeaddons-26.1.2", "cc-1.21.1", "cosmetic-1.21.1", "aetherii-26.1.2",
+            "advancements-1.21.1", "advancements-26.1.2")
 POWAH = ("energy_cell", "energy_discharger", "ender_cell", "energy_hopper", "furnator",
          "magmator", "player_transmitter", "solar_panel", "thermo_generator", "ender_gate", "energy_cable", "reactor")
 POWAH_FRAMES = {
@@ -72,6 +73,10 @@ def prepare(profile, directory):
         mc = version
         neo, expected, receipt = aetherii.stage(game)
         write(EVIDENCE / "aetherii-fixtures.json", receipt)
+    elif scenario == "advancements":
+        mc = version
+        neo, expected, receipt = advancements.stage(version, game)
+        write(EVIDENCE / "advancements-fixtures.json", receipt)
     elif scenario == "cosmetic":
         mc = version
         neo, expected, receipt = cosmetic.stage(version, game)
@@ -137,6 +142,10 @@ def gameplay_checks(scenario, mc, expected, report, output, game):
         menus = set(aetherii.BLOCKS)
         frames.update({"aetherii-inventory", "aetherii-guidebook"})
         required.update({"aetherii-guidebook-real-menu", "aetherii-button-drag", "aetherii-guidebook-close"})
+    elif scenario == "advancements":
+        menus = set()
+        frames.update(advancements.FRAMES)
+        required.update(advancements.CHECKS)
     elif scenario == "cosmetic":
         menus = {"cosmetic-armor"}
         frames.update(cosmetic.FRAMES)
@@ -146,7 +155,9 @@ def gameplay_checks(scenario, mc, expected, report, output, game):
         frames.update(cc.BLOCKS)
         required.update(cc.CHECKS)
     elif scenario == "aeaddons":
-        menus = set(ae2.blocks(mc))
+        menus = set(ae2.blocks(mc)) | {"ae2-reaction-action"}
+        frames.update(ae2.FRAMES)
+        required.update(ae2.CHECKS)
     elif scenario == "ftb":
         menus = set()
         frames.update(ftb.FRAMES)

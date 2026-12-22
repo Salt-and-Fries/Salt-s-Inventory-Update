@@ -83,6 +83,21 @@ public final class ReviewedNativeWindows {
         CompatibilityRegistrations.register("waystones", () ->
             NativeWindowPolish.install("waystones","waystones:waystone_modifiers",NativeWindowPolish::waystoneModifiers));
         var launchers = new CharacterLaunchers();
+        launchers.advancements(bindings -> {
+            DesktopClientApi.registerBuiltinAttachment(
+                Identifier.fromNamespaceAndPath("salts_inventory_compat", "betteradvancements/character"),
+                DesktopWorkspaceWindow.Kind.CHARACTER, () -> new AdvancementTab(bindings) {
+                    @Override protected void draw(AbstractWidget widget, DesktopRenderContext<AbstractContainerMenu, Void> c) {
+                        // The inline tooltip cannot be emitted inside the tab's backing clip.
+                        widget.extractRenderState(c.nativeGraphics(), Integer.MIN_VALUE, Integer.MIN_VALUE, 0f);
+                    }
+                    @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu, Void> c,
+                                                          MouseButtonEvent event, boolean twice) {
+                        var widget = hit(c, event.x(), event.y());
+                        return widget != null && widget.mouseClicked(event, twice);
+                    }
+                });
+        });
         launchers.waystones(GuiGraphicsExtractor.class, false, bindings -> {
             DesktopClientApi.registerBuiltinAttachment(
                 Identifier.fromNamespaceAndPath("salts_inventory_compat", "waystones/character"),

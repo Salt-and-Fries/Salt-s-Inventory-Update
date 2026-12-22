@@ -3500,6 +3500,8 @@ public final class InWorldGameplayHarness {
         if(label.equals("furnace")) addSmelting();
         if(label.equals("sophisticated-tank")) addTankInteractions();
         if(label.equals("sophisticated-netherite-tank")) addTankPumpInteractions();
+        if (label.equals("ae2-reaction-action")) AdvancedAeProbe.transfer();
+        if (label.equals("ae2-quantum_crafter")) AdvancedAeProbe.rejectTankAction();
         if (powah) for (var action : PowahFixture.actions(label)) addPowahInteraction(action);
         if(label.startsWith("cc-")) ComputerCraftProbe.media(label);
         if(label.equals("ftb-machine")) FtbProbe.machineOnly();
@@ -3604,7 +3606,8 @@ public final class InWorldGameplayHarness {
     private static boolean isStagedClient() {
         return SCENARIO.equals("atm10") || SCENARIO.equals("atm11") || SCENARIO.equals("powah")
             || SCENARIO.equals("aeaddons") || SCENARIO.equals("waystones") || SCENARIO.equals("tanks")
-            || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic");
+            || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
+            || SCENARIO.equals("advancements");
     }
 
     private static final class ComputerCraftProbe {
@@ -3715,6 +3718,73 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static final class AdvancedAeProbe {
+        static void schedule() {
+            add("ae2-reaction-seed", () -> server(() -> {
+                command("gamemode survival @a");
+                player().getInventory().setItem(9, new ItemStack(Items.WATER_BUCKET));
+                player().inventoryMenu.broadcastChanges();
+                return null;
+            }), () -> taskDone() && !infiniteItems() && mc.player.inventoryMenu.getSlot(9).getItem().is(Items.WATER_BUCKET),
+                    () -> check("ae2-reaction-survival", !infiniteItems() && mc.player.getMainHandItem().isEmpty()), 8);
+            addContainer("ae2-reaction-action", "advanced_ae:reaction_chamber", 0);
+        }
+
+        static boolean accepts(int index, int button) {
+            String path = VersionInfo.MINECRAFT_VERSION.equals("1.21.1") ? "network" : "core.network";
+            var type = ClassFor("net.pedroksl.ae2addonlib." + path + ".serverPacket.FluidTankItemUsePacket");
+            return (boolean) call(ClassFor("com.salts_inventory_update.compat.ae2.menu.AdvancedAePackets"),
+                    "accepts", serverMenu(), construct(type, index, button));
+        }
+
+        static void rejectTankAction() {
+            add("ae2-reaction-other-menu", () -> server(() -> !accepts(1, 0)),
+                    InWorldGameplayHarness::taskDone, () -> check("ae2-reaction-reject-other-menu", Boolean.TRUE.equals(task.join())), 3);
+        }
+
+        static Object gauge() {
+            return field(field(field(activeWindow, "apiState"), "content"), "inputSlot");
+        }
+
+        static void transfer() {
+            add("ae2-reaction-bounds", () -> server(() -> accepts(1, 0) && accepts(0, 1)
+                    && !accepts(-1, 0) && !accepts(2, 0) && !accepts(1, 2)), InWorldGameplayHarness::taskDone,
+                    () -> check("ae2-reaction-index-and-button", Boolean.TRUE.equals(task.join())), 3);
+            addTankInventory("ae2-reaction");
+            add("ae2-reaction-pickup", () -> {
+                var point = slotPoint(0, 9, windowKind("INVENTORY"));
+                clickAt(point[0], point[1]);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations() && tankCursor((ItemStack) field(screen(), "sharedCarried"), false),
+                    () -> {}, 6);
+            for (boolean fill : new boolean[] { true, false }) {
+                String action = "ae2-reaction-" + (fill ? "filled" : "drained");
+                int expected = fill ? 1000 : 0;
+                add(action, () -> {
+                    Object gauge = gauge();
+                    int x = (int) call(gauge, "getX") + (int) call(gauge, "getWidth") / 2;
+                    int y = (int) call(gauge, "getY") + (int) call(gauge, "getHeight") / 2;
+                    check(action + "-target", x > number(activeWindow, "x") && y > number(activeWindow, "y")
+                            && x < number(activeWindow, "x") + number(activeWindow, "width")
+                            && y < number(activeWindow, "y") + number(activeWindow, "height"));
+                    clickAt(x, y);
+                }, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                        && (int) call(field(gauge(), "content"), "getAmount") == expected
+                        && tankCursor((ItemStack) field(screen(), "sharedCarried"), fill), () -> capture(action), 10);
+                add(action + "-server", () -> server(() -> {
+                    var tank = call(serverMenu(), "getTank");
+                    Object input = call(tank, "getStack", 1);
+                    long amount = input == null ? 0L : ((Number) call(input, "amount")).longValue();
+                    return amount == expected && call(tank, "getStack", 0) == null
+                            && tankCursor(player().inventoryMenu.getCarried(), fill);
+                }), InWorldGameplayHarness::taskDone, () -> check(action + "-authority", Boolean.TRUE.equals(task.join())), 3);
+            }
+            add("ae2-reaction-return", InWorldGameplayHarness::storeInPlayer,
+                    () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                            && mc.player.inventoryMenu.getSlot(9).getItem().is(Items.WATER_BUCKET),
+                    () -> {}, 6);
+        }
+    }
+
     private static void addStagedClientInteractions() {
         if (SCENARIO.equals("cc")) {
             ComputerCraftProbe.schedule();
@@ -3734,6 +3804,7 @@ public final class InWorldGameplayHarness {
             } else {
                 addContainer("ae2-pulverizer", "extendedae:pulverizer", 0);
             }
+            AdvancedAeProbe.schedule();
             return;
         }
         if (SCENARIO.equals("ftb")) {
@@ -3746,6 +3817,10 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("cosmetic")) {
             new CosmeticArmorProbe().schedule();
+            return;
+        }
+        if (SCENARIO.equals("advancements")) {
+            new AdvancementProbe().schedule();
             return;
         }
         if (SCENARIO.equals("tanks")) {
@@ -4193,6 +4268,105 @@ public final class InWorldGameplayHarness {
                 capture("ftb-return");
             }, 12);
             addContainer("ftb-machine", "minecraft:furnace", 0);
+        }
+    }
+
+    private static final class AdvancementProbe {
+        private static final Class<?> BUTTON = ClassFor("betteradvancements.common.gui.BetterAdvancementsScreenButton");
+        private static final Class<?> ATTACHMENT = ClassFor("com.salts_inventory_update.compat.nativewindows.AdvancementTab");
+        private Object original;
+        private int beforeX, beforeY;
+
+        private Object widget() {
+            var tabs = ((List<?>) field(windowKind("CHARACTER"), "builtinAttachments")).stream().filter(ATTACHMENT::isInstance).toList();
+            if (tabs.size() != 1) throw new IllegalStateException("Advancement tab count " + tabs.size());
+            return field(tabs.get(0), "widget");
+        }
+
+        private int center(String axis) { return (int) call(widget(), "get" + axis) + 14; }
+
+        private boolean positioned() {
+            Object owner = windowKind("CHARACTER");
+            return BUTTON.isInstance(widget()) && center("X") == number(owner, "x") + number(owner, "width") - 14
+                && center("Y") == number(owner, "y") - 14 && center("Y") >= 14;
+        }
+
+        private void point() { hudPointerAt(center("X"), center("Y")); }
+
+        private void option(boolean enabled) {
+            try {
+                BUTTON.getField("addToInventory").setBoolean(null, enabled);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot change the isolated Better Advancements setting", failure);
+            }
+        }
+
+        private static boolean tree() {
+            return nativeScreen() != null && nativeScreen().getClass().getName().endsWith(".BetterAdvancementsScreen");
+        }
+
+        private void mode(String name, boolean creative) {
+            add("advancements-mode-" + name, () -> {
+                closeWindows();
+                server(() -> { command("gamemode " + name + " @a"); return null; });
+            }, () -> taskDone() && infiniteItems() == creative, () -> {}, 6);
+        }
+
+        void schedule() {
+            add("advancements-seed", () -> server(() -> {
+                command("gamemode survival @a");
+                command("advancement grant @a until minecraft:story/mine_stone");
+                return null;
+            }), () -> taskDone() && !infiniteItems(), () -> {}, 8);
+            add("advancements-native-open", () -> setNativeScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)),
+                () -> nativeScreen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen, () -> {
+                    var buttons = ((List<?>) call(nativeScreen(), "children")).stream().filter(BUTTON::isInstance).toList();
+                    check("advancements-native-button", buttons.size() == 1 && (boolean) field(BUTTON, "addToInventory"));
+                    original = buttons.get(0);
+                }, 12);
+            add("advancements-native-pointer", () -> hudPointerAt((int) call(original, "getX") + 14,
+                (int) call(original, "getY") + 14), () -> true, () -> {
+                    check("advancements-native-hover", (boolean) call(original, "isHoveredOrFocused"));
+                    capture("advancements-native");
+                }, 8);
+            add("advancements-native-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null, () -> {}, 5);
+            add("advancements-character-open", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
+                () -> windowKind("CHARACTER") != null, () -> check("advancements-single-tab", positioned() && widget() != original), 10);
+            add("advancements-point", this::point, () -> true, () -> {
+                check("advancements-tab-hover", (boolean) call(widget(), "isMouseOver", (double) center("X"), (double) center("Y")));
+                capture("advancements-character");
+            }, 8);
+            add("advancements-drag", () -> {
+                Object owner = windowKind("CHARACTER");
+                beforeX = center("X");
+                beforeY = center("Y");
+                if ((boolean) field(owner, "locked")) clickWindowControl(owner, "LOCK");
+                moveQaWindow(owner, 155, 70);
+            }, () -> true, () -> check("advancements-move", positioned() && (center("X") != beforeX || center("Y") != beforeY)), 8);
+            add("advancements-after-move", this::point, () -> true, () -> capture("advancements-moved"), 8);
+            add("advancements-secondary", () -> {
+                mouse("mouseClicked", center("X"), center("Y"), right(), 0, 0);
+                mouse("mouseReleased", center("X"), center("Y"), right(), 0, 0);
+            }, () -> true, () -> check("advancements-right-click", !tree() && positioned()), 5);
+            add("advancements-open", () -> clickAt(center("X"), center("Y")), AdvancementProbe::tree, () -> {
+                check("advancements-populated", !((Map<?, ?>) field(nativeScreen(), "tabs")).isEmpty()
+                    && field(nativeScreen(), "selectedTab") != null);
+                capture("advancements-tree");
+            }, 16);
+            add("advancements-return", () -> call(nativeScreen(), "onClose"),
+                () -> !tree() && (nativeScreen() == null || nativeScreen() == screen()), () -> {}, 8);
+            add("advancements-reopen", () -> {
+                if (windowKind("CHARACTER") == null) InventoryDesktopScreen.openOrToggleCharacter(mc);
+            }, () -> windowKind("CHARACTER") != null && widget() != null, () -> {}, 8);
+            add("advancements-disabled", () -> option(false), () -> widget() == null, () -> {}, 5);
+            add("advancements-reenabled", () -> option(true), this::positioned, () -> {}, 5);
+            mode("creative", true);
+            add("advancements-creative", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
+                () -> windowKind("CHARACTER") != null, () -> check("advancements-creative-hidden", widget() == null), 10);
+            mode("survival", false);
+            add("advancements-restored", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
+                () -> windowKind("CHARACTER") != null && positioned(), () -> {}, 10);
+            add("advancements-done", InWorldGameplayHarness::closeWindows, () -> windowKind("CHARACTER") == null, () -> {}, 5);
         }
     }
 

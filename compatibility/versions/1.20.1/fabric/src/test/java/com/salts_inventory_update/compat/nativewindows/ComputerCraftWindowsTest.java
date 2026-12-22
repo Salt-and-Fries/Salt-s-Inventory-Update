@@ -43,6 +43,10 @@ final class ComputerCraftWindowsTest {
         assertEquals(26, layout.width());
         assertEquals(26, layout.height());
         assertTrue(layout.placements(player.bounds()).isEmpty());
+        var titled = NativeBatchLayouts.center(layout, 84);
+        assertEquals(84, titled.width());
+        assertEquals(33, titled.placements(disk.bounds()).get(0).bounds().x());
+        assertEquals(88, titled.sourceAt(42, 13).orElseThrow().x());
     }
 
     @Test void terminalsAndReadersKeepThePlayerMenu() {

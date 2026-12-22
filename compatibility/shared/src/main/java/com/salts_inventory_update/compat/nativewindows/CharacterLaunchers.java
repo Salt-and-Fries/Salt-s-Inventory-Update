@@ -48,4 +48,9 @@ final class CharacterLaunchers {
         CompatibilityRegistrations.register(CosmeticArmorPanel.MOD, () ->
             register.accept(CosmeticArmorButton.Bindings.bind(), waystones));
     }
+
+    void advancements(Consumer<AdvancementTab.Bindings> register) {
+        if (!DesktopEnvironment.isModLoaded("betteradvancements")) return;
+        CompatibilityRegistrations.register("betteradvancements", () -> register.accept(AdvancementTab.Bindings.bind()));
+    }
 }

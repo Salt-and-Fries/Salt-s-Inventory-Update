@@ -10,7 +10,10 @@ final class ComputerCraftWindows {
 
     static void install() {
         NativeWindowPolish.install("computercraft", "computercraft:printer", ComputerCraftWindows::printer);
-        NativeWindowPolish.install("computercraft", "computercraft:disk_drive", ComputerCraftWindows::drive);
+        // A single socket is narrower than its localized header. Let the template
+        // reserve the title and two controls, then center the untouched native rim.
+        NativeWindowPolish.installTemplate("computercraft", "computercraft:disk_drive",
+                () -> new MockupNativeTemplate<>(ComputerCraftWindows::drive));
     }
 
     static DesktopNativeLayout printer(DesktopNativeView view) {

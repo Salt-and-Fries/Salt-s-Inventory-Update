@@ -111,6 +111,21 @@ public final class ReviewedNativeWindows {
             });
         }
         var launchers = new CharacterLaunchers();
+        launchers.advancements(bindings -> {
+            DesktopClientApi.registerBuiltinAttachment(
+                ResourceIds.of("salts_inventory_compat", "betteradvancements/character"),
+                DesktopWorkspaceWindow.Kind.CHARACTER, () -> new AdvancementTab(bindings) {
+                    @Override protected void draw(AbstractWidget widget, DesktopRenderContext<AbstractContainerMenu, Void> c) {
+                        // The inline tooltip cannot be emitted inside the tab's backing clip.
+                        widget.render(c.nativeGraphics(), Integer.MIN_VALUE, Integer.MIN_VALUE, 0f);
+                    }
+                    @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu, Void> c,
+                                                          MouseButtonEvent event, boolean twice) {
+                        var widget = hit(c, event.x(), event.y());
+                        return widget != null && widget.mouseClicked(event.x(), event.y(), event.button());
+                    }
+                });
+        });
         launchers.waystones(GuiGraphics.class, true, bindings -> {
             DesktopClientApi.registerBuiltinAttachment(
                 ResourceIds.of("salts_inventory_compat", "waystones/character"),
