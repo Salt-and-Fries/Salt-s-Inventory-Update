@@ -1,6 +1,8 @@
 """Audit Core Mouse Tweaks packaging and optional pre-change artifact lineage."""
 from pathlib import Path
 import argparse, hashlib, json, zipfile
+from project_versions import CORE, version
+from release_isolation import verify_qa_isolation
 
 ROOT = Path(__file__).resolve().parents[1]
 def sha(data): return hashlib.sha256(data).hexdigest()
@@ -17,20 +19,21 @@ def main():
             names=jar.namelist()
             assert not any(n.startswith('yalter/') for n in names), (path,'embedded Mouse Tweaks')
             assert not any(n.startswith('com/salts_inventory_update/compat/') for n in names), (path,'embedded Compatibility')
-            assert not any('functionaltest/' in n or 'MouseTweaksQaInputMixin' in n for n in names), (path,'QA leaked into production')
+            verify_qa_isolation(jar)
+            expected = version('core', path.name.split('-')[1])
             config=json.loads(jar.read('salts_inventory_update.mixins.json'))
             assert config['plugin'].endswith('.MouseTweaksMixinPlugin')
             assert all('client.mousetweaks.'+n in config['client'] for n in ['MouseTweaksScreenMixin','MouseTweaksInputMixin'])
             if 'fabric.mod.json' in names:
                 metadata=json.loads(jar.read('fabric.mod.json'))
-                assert metadata['id']=='salts_inventory_update' and metadata['version']=='0.1.5'
+                assert metadata['id']=='salts_inventory_update' and metadata['version']==expected
                 assert 'mousetweaks' not in metadata.get('depends',{})
             else:
                 import tomllib
                 name='META-INF/neoforge.mods.toml' if 'META-INF/neoforge.mods.toml' in names else 'META-INF/mods.toml'
                 metadata=tomllib.loads(jar.read(name).decode())
                 assert metadata['mods'][0]['modId']=='salts_inventory_update'
-                assert metadata['mods'][0]['version']=='0.1.5'
+                assert metadata['mods'][0]['version']==expected
                 assert not any(d['modId']=='mousetweaks' for d in metadata.get('dependencies',{}).get('salts_inventory_update',[]))
             if args.baseline:
                 old=args.baseline.parent/'core-jars'/path.name
@@ -38,7 +41,7 @@ def main():
                     previous={n:sha(before.read(n)) for n in before.namelist() if n.startswith('com/salts_inventory_update/api/') and n.endswith('.class')}
                     current={n:sha(jar.read(n)) for n in names if n.startswith('com/salts_inventory_update/api/') and n.endswith('.class')}
                     assert previous==current, (path,'public API bytecode changed')
-        release=ROOT/'build/release/0.1.5'/path.name
+        release=ROOT/'build/release'/CORE/path.name
         assert release.read_bytes()==path.read_bytes()
         results.append(dict(file=str(path.relative_to(ROOT)),sha256=sha(path.read_bytes())))
     for family in ['core','compatibility','controlify']:

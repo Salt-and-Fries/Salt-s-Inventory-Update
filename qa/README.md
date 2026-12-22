@@ -31,7 +31,8 @@ gh run watch RUN_ID --exit-status
 
 ### Standalone fixture profiles
 
-The hosted `unit` entry point installs the pinned Python dependencies before
+Portable fixture profiles require Python 3.11 or later. The hosted `unit`
+entry point uses Python 3.12 and installs the pinned dependencies before
 discovering a functional test file. It rejects empty discovery. For the archive
 metadata and blocked-setup partition profiles, `qa/unit_subjects.py` first builds
 the required shipping JARs on the same checkout. Their staged digests are in

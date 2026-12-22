@@ -25,6 +25,7 @@ HANDLER
 public static void main(String[] args){
  var delay=new QaPacketDelay();delay.millis=75;delay.jitter=25;
  var channel=new io.netty.channel.embedded.EmbeddedChannel(delay);
+ channel.freezeTime();
  var a=channel.newPromise();var b=channel.newPromise();var c=channel.newPromise();var d=channel.newPromise();
  channel.pipeline().writeAndFlush("a",a);channel.pipeline().writeAndFlush("b",b);channel.pipeline().writeAndFlush("c",c);channel.pipeline().writeAndFlush("d",d);
  if(channel.readOutbound()!=null||delay.pending.get()!=4)throw new AssertionError("packet escaped before delay");

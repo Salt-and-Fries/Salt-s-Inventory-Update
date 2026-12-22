@@ -1,15 +1,21 @@
 """Focused pin-selection corruption checks; these do not launch Minecraft."""
 from pathlib import Path
-import copy,hashlib,json,tempfile,unittest
+import copy,hashlib,json,sys,tempfile
 from unittest.mock import patch
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
+from focused_release_evidence_fixtures import ReleaseFixtureCase
 import ae2_legacy_publisher_variant as variant
 import run_ae2_cpu_controls_legacy_variant as cpu
 from fixture_inputs import pinned_download
 
 
-class LegacyPublisherTests(unittest.TestCase):
+class LegacyPublisherTests(ReleaseFixtureCase):
     @classmethod
     def setUpClass(cls):
+        if cls.full_archive:
+            # The normal reader checks the original publisher manifest and its JAR.
+            variant.native_artifact()
+            return
         # Use the real reviewed bytes without replacing a staged mixed-mod cohort.
         targets = json.loads((variant.ROOT / 'compatibility/coverage-targets.json').read_text())['targets']
         pin = next(row for row in targets if (row['minecraft'], row['loader']) == ('1.20.1', 'fabric'))['integrations']['ae2']
@@ -119,4 +125,5 @@ class LegacyPublisherTests(unittest.TestCase):
             self.assertIn(variant.ROOT/variant.FIXTURE,derived['inputs'])
 
 
-if __name__=='__main__':unittest.main()
+if __name__ == '__main__':
+    LegacyPublisherTests.main()

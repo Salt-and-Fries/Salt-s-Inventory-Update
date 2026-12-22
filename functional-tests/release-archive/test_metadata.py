@@ -53,6 +53,15 @@ class ArchiveMutationTests(unittest.TestCase):
             del entries[name.replace('.', '/')+'.class']
         with self.assertRaises(AssertionError): self.fixture(mutate=edit)
 
+    def test_input_fixture_cannot_ship_even_as_an_unused_resource_or_reference(self):
+        for entry, data, reason in [
+            ('salts_input_qa.mixins.json', b'{"minVersion":"0.8"}', 'packaged QA entry'),
+            ('mouse-tweaks-qa.mixins.json', b'{"minVersion":"0.8"}', 'packaged QA entry'),
+            ('extra.refmap.json', b'{"mappings":{"functionaltest.WindowShiftInputMixin":{}}}', 'QA reference'),
+        ]:
+            with self.subTest(entry=entry), self.assertRaisesRegex(AssertionError, reason):
+                self.fixture(mutate=lambda entries: entries.update({entry: data}))
+
     def test_missing_mixin_minimum_refused(self):
         def edit(entries):
             config = json.loads(entries['salts_inventory_update.mixins.json'])

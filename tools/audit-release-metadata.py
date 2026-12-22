@@ -6,6 +6,7 @@ gates. NeoForge 1.21.11 deliberately synthesizes per-type pack metadata.
 from pathlib import Path
 import argparse, collections, datetime, hashlib, json, re, struct, tomllib, zipfile
 from project_versions import MODULES, filename, version as project_version
+from release_isolation import verify_qa_isolation
 
 ROOT = Path(__file__).resolve().parents[1]
 JAVA = {'1.20.1': 17, '1.21.1': 21, '1.21.11': 21,
@@ -20,6 +21,7 @@ def inspect(path, row):
     with zipfile.ZipFile(path) as archive:
         names = set(archive.namelist())
         assert archive.testzip() is None
+        verify_qa_isolation(archive)
         metadata_name = ('fabric.mod.json' if loader == 'fabric' else
                          'META-INF/mods.toml' if loader == 'forge' else
                          'META-INF/neoforge.mods.toml')

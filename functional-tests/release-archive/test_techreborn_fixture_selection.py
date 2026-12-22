@@ -4,15 +4,20 @@ import hashlib
 import json
 import sys
 import tempfile
-import unittest
 ROOT=Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / 'functional-tests' / name) for name in ('release-specialized', 'project-everything-regression')]
 import run_techreborn_status as m
 from fixture_inputs import fixture_matrix, pinned_download
+from focused_release_evidence_fixtures import ReleaseFixtureCase
 
-class FixtureSelection(unittest.TestCase):
+class FixtureSelection(ReleaseFixtureCase):
     @classmethod
     def setUpClass(cls):
+        if cls.full_archive:
+            from run_mod_matrix import FIXTURES
+            cls.root = ROOT
+            cls.fixtures = FIXTURES
+            return
         temp = tempfile.TemporaryDirectory()
         cls.addClassCleanup(temp.cleanup)
         cls.root = Path(temp.name)
@@ -44,8 +49,11 @@ class FixtureSelection(unittest.TestCase):
         expected={'TechReborn-5.8.15.jar':'bc4feb57728ba2bb2332b91f907e7cdfd13d0eb6d1c19f38c51268ecf8bc1d5c8a8e552181d92bf8ef22f5e536d7a3d0575167c6e2536cac51bdb0597c1628a5','RebornCore-5.8.15.jar':'74eb4f9614a2d756dc4724789563ebaabed25ff018c324c9e7b375b005e085a161b7a2895e0a1168f43219eaa17254c7f6fb712eb347b86387f5cda3131a3bcf'}
         for pin in pins:
             self.assertEqual(pin['sha512'], expected[pin['filename']])
-            archive = pinned_download(pin['url'], pin['sha512'])
-            self.assertEqual(archive.name, pin['filename'])
+            if self.full_archive:
+                archive = ROOT / pin['path']
+            else:
+                archive = pinned_download(pin['url'], pin['sha512'])
+                self.assertEqual(archive.name, pin['filename'])
             raw = archive.read_bytes()
             self.assertEqual(hashlib.sha512(raw).hexdigest(),expected[pin['filename']])
     def test_other_target_unknown_fixture_or_nontech_fixture_is_refused(self):
@@ -53,4 +61,5 @@ class FixtureSelection(unittest.TestCase):
             with self.subTest(target=target,name=name):
                 with self.assertRaises(AssertionError):self.selection(target,name)
 
-if __name__=='__main__':unittest.main(verbosity=2)
+if __name__ == '__main__':
+    FixtureSelection.main()

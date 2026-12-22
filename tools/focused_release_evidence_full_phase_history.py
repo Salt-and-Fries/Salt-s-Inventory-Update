@@ -6,7 +6,7 @@ exact archived 1144-file revision, rather than today's larger tool directory.
 """
 from contextlib import contextmanager
 from functools import lru_cache
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import json
 
 from focused_release_evidence import checked
@@ -20,6 +20,10 @@ import focused_release_evidence_toms_layout as toms
 HISTORY = dict(file='output/release-readiness/final-phase-QA-history-1713-01/manifest.json',
                sha256='f905d7e0a0a2b88f06dfc7c66866bb95f6a672b4b8e2317efc38274d7dfd0be9')
 BASE_DIGEST = '57c834108359e803dece14e906db7add54bbc09fdd1ae2582acde106c9d04698'
+# The Tom's revision added only its generated launcher to the measured set.
+# Its derivation manifest was a separate receipt, outside the QA bundle.
+TOMS_MANIFEST = dict(file='output/release-readiness/toms-native-layout-derivation-137-01/manifest.json',
+                     sha256='55a8b341942b95df59634ff45dde256bfa25587d90c7ef91a2ffe9fa9a5b4471')
 
 
 def validate_history(data):
@@ -73,20 +77,56 @@ def archived_source_lookup(root, base):
             module.sources = original
 
 
+def validate_derivation(case, extra):
+    """Bind the launcher and reader independently of the archive's input digest."""
+    declaration = case['qa_derivation']
+    name, script = case['name'], case['script']
+    if name == 'toms':
+        assert 'kind' not in declaration and declaration['base_script'] == toms.BASE
+        assert declaration['manifest'] == TOMS_MANIFEST
+        assert script == 'build/release-readiness/toms-native-layout-137-01/Run-Toms-NativeLayout.ps1'
+        assert extra.keys() == {script}
+        return
+    if name == 'controller':
+        reader, launcher = controller, controller.BASE
+    else:
+        assert name in {'ae2-atlas', 'ae2-cpu-lifecycle'}, 'Unexpected derived phase'
+        if declaration.get('kind') == legacy.NATIVE_KIND:
+            assert script == legacy.BASE and extra.keys() == {legacy.DRIVER, legacy.OBSERVER}
+            # A late metadata correction changed the declared observer for
+            # one retained run. legacy.observer_versions verifies both exact
+            # revisions and their gameplay predicates in the archive reader.
+            assert declaration['base_script'] == legacy.BASE
+            assert declaration['observer']['file'] == legacy.OBSERVER
+            return
+        assert name == 'ae2-atlas'
+        reader = legacy if case['minecraft'] == '1.20.1' else modern
+        launcher = legacy.BASE
+    manifest = reader.MANIFEST
+    assert declaration == dict(kind=reader.KIND, base_script=launcher, manifest=manifest)
+    assert extra.get(manifest['file']) == manifest['sha256']
+    assert reader.DRIVER in extra
+    assert {path for path in extra if path.endswith('.ps1')} == {script}
+
+
 def phase_source_identity(data, case, entry):
     """Bind an attempt to its original input inventory before reading runtime evidence."""
-    inputs = entry['qa_inputs']
-    base = data['base_inputs']
-    declaration = case.get('qa_derivation', {})
-    kind = declaration.get('kind')
-    assert kind in (None, controller.KIND, modern.KIND, legacy.KIND, legacy.NATIVE_KIND)
-    assert declaration.get('base_script', case['script']) in base
+    inputs, base = entry['qa_inputs'], data['base_inputs']
+    mc, loader, name = case['minecraft'], case['loader'], case['name']
+    target = 'all' if mc is None and loader is None else f'{mc}:{loader}'
+    assert case['key'] == f'{target}:{name}', 'Phase key differs from its target or scenario'
     assert case['script'] in inputs
     assert base.items() <= inputs.items(), 'Historical phase lost or changed base inputs'
-    if not declaration:
-        assert inputs == base, 'Ordinary phase gained unreviewed QA inputs'
     archive = entry['qa_source_archive']
-    assert digest_inputs(inputs) == archive['inputs_sha256'], 'Phase QA input digest differs from its archive'
+    if case.get('qa_derivation'):
+        assert case['qa_derivation']['base_script'] in base
+        validate_derivation(case, {path: inputs[path] for path in inputs.keys() - base.keys()})
+    else:
+        assert inputs == base and archive == data['base_archive'], 'Ordinary phase differs from base'
+    digest = digest_inputs(inputs)
+    expected_file = PurePosixPath(data['base_archive']['file']).with_name(digest + '.zip')
+    assert archive['file'] == str(expected_file), 'Unexpected phase archive path'
+    assert digest == archive['inputs_sha256'], 'Phase QA input digest differs from its archive'
     return archive
 
 

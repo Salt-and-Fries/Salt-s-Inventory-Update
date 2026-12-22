@@ -1,6 +1,7 @@
 """Run the scoped archive-corruption and full-item-data oracle checks."""
 from pathlib import Path
 import argparse,datetime,hashlib,io,json,sys,unittest
+from focused_release_evidence_fixtures import ReleaseFixtureCase
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -137,13 +138,26 @@ def main():
            'powah_modern_observer.py','powah_modern_features.py','run_powah_modern.py','test_powah_modern_data.py',
            'toms_observed_features.py','run_toms_observed.py','test_toms_observed_features.py',
            'warp_plate_entry_fixture.py','test_warp_plate_entry_fixture.py']]]]
-    hashes={str(p.relative_to(ROOT)):sha(p)for p in sources}
+    # Hash every discovered reader, including new tests with no manual list entry.
+    folders = [ROOT / 'functional-tests' / name for name in ('release-archive', 'release-specialized')]
+    sources = set(sources)
+    for folder in folders:
+        sources.update(folder.glob('test_*.py'))
+        sources.update(p for p in (folder / 'fixtures').rglob('*') if p.is_file())
+    sources.update(ROOT / path for path in (
+        'tools/focused_release_evidence_fixtures.py', 'tools/qa_runtime.py', 'tools/release_isolation.py',
+        'tools/collect-release-qualification.py',
+        'tools/focused_release_evidence_full_phase_history.py', 'tools/accessories_current_pin_evidence.py',
+        'functional-tests/project-everything-regression/fixture_inputs.py',
+        'functional-tests/project-everything-regression/run_mod_matrix.py'))
+    hashes={str(p.relative_to(ROOT)):sha(p)for p in sorted(sources)}
     integrity=json.loads((ROOT/'output/release-readiness/candidate-integrity.json').read_text())
     assert integrity['status']=='passed'and len(integrity['artifacts'])==36
     assert all(sha(ROOT/v['file'])==v['sha256']for v in integrity['artifacts'])
     suite=unittest.TestSuite()
-    for folder in ['functional-tests/release-archive','functional-tests/release-specialized']:
-        path=ROOT/folder;sys.path.insert(0,str(path))
+    ReleaseFixtureCase.full_archive = True
+    for path in folders:
+        sys.path.insert(0,str(path))
         suite.addTests(unittest.TestLoader().discover(str(path),pattern='test_*.py',top_level_dir=str(path)))
     log=io.StringIO();result=unittest.TextTestRunner(stream=log,verbosity=2).run(suite)
     log_path=output.with_suffix('.txt');log_path.write_text(log.getvalue())

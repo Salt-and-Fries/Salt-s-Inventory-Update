@@ -130,6 +130,7 @@ def classpaths(manifest):
     print(f'Compiler boundary verified: {len(files)} classpath entries, no core implementation available')
 
 def jars():
+    from release_isolation import verify_qa_isolation
     for kind in ['core', 'compatibility']:
         artifacts = sorted((ROOT / 'dist' / kind).glob('*.jar'))
         assert len(artifacts) == 12, f'Expected 12 {kind} production JARs, found {len(artifacts)}'
@@ -141,12 +142,8 @@ def jars():
                 assert classes, f'{p}: empty artifact'
                 assert not any(name.startswith(NATIVE_INTEGRATION_PREFIXES) for name in classes), \
                     f'{p}: bundled third-party integration implementation'
-                assert not any(name.startswith('example/') or '/functionaltest/' in name for name in names), p
-                assert not any(name.startswith(PREFIX + 'qa/curios/') for name in names), f'{p}: packaged Curios QA fixture'
-                assert not any('salts_curios_qa' in z.read(name).decode('utf-8') for name in names if name.endswith(('.json', '.toml', '.MF'))), f'{p}: packaged Curios QA metadata'
-                assert 'salts_spatial_qa.mixins.json' not in names, f'{p}: packaged Spatial GUI QA mixins'
-                assert not any('salts_spatial_qa' in z.read(name).decode('utf-8') or 'SpatialTransitionProbeMixin' in z.read(name).decode('utf-8') or 'SpatialHeldInputMixin' in z.read(name).decode('utf-8')
-                               for name in names if name.endswith(('.json', '.toml', '.MF'))), f'{p}: packaged Spatial GUI QA metadata/refmap'
+                assert not any(name.startswith('example/') for name in names), p
+                verify_qa_isolation(z)
                 assert not any('/compat/ae2/qa/' in name or 'NativeAtlasHooks' in name or 'ae2-atlas.mixins' in name for name in names), f'{p}: packaged AE2 atlas instrumentation'
                 if kind == 'core':
                     pins = json.loads((ROOT / 'gradle/spatial-gui-targets.json').read_text())['targets']

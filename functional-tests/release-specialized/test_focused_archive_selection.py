@@ -1,13 +1,13 @@
 """Focused seal-versus-context selection checks; no gameplay replay."""
 from pathlib import Path
 from copy import deepcopy
-import importlib.util,json,sys,unittest
+import importlib.util,json,sys
 ROOT=Path(__file__).resolve().parents[2];sys.path.insert(0,str(ROOT/'tools'))
+from focused_release_evidence_fixtures import ReleaseFixtureCase
 spec=importlib.util.spec_from_file_location('final_collector_archive_test',ROOT/'tools/collect-release-qualification.py')
 module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
 
-class ArchiveSelectionTest(unittest.TestCase):
-    full_archive = False
+class ArchiveSelectionTest(ReleaseFixtureCase):
 
     @classmethod
     def setUpClass(cls):
@@ -49,7 +49,4 @@ class ArchiveSelectionTest(unittest.TestCase):
 
 
 if __name__ == '__main__':
-    if '--archive' in sys.argv:
-        sys.argv.remove('--archive')
-        ArchiveSelectionTest.full_archive = True
-    unittest.main(verbosity=2)
+    ArchiveSelectionTest.main()

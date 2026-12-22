@@ -3,19 +3,18 @@ from copy import deepcopy
 from pathlib import Path
 import json
 import sys
-import unittest
 from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools'))
 sys.path.insert(0, str(ROOT / 'functional-tests/project-everything-regression'))
 from fixture_inputs import pinned_download
+from focused_release_evidence_fixtures import ReleaseFixtureCase
 from accessories_current_pin_evidence import (PAIRS, checked, receipt_for,
                                               select_current_pin, select_records, validate_selection)
 
 
-class AccessoriesPublisherScopeTest(unittest.TestCase):
-    full_archive = False
+class AccessoriesPublisherScopeTest(ReleaseFixtureCase):
 
     @classmethod
     def setUpClass(cls):
@@ -109,7 +108,4 @@ class AccessoriesPublisherScopeTest(unittest.TestCase):
 
 
 if __name__ == '__main__':
-    if '--archive' in sys.argv:
-        sys.argv.remove('--archive')
-        AccessoriesPublisherScopeTest.full_archive = True
-    unittest.main(verbosity=2)
+    AccessoriesPublisherScopeTest.main()

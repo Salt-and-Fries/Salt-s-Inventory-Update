@@ -3,8 +3,10 @@
 ## Reader tests and archived runs
 
 The hosted unit job uses reviewed records in `fixtures/`. The full-phase
-manifest retains its original checksum and the five case entries store their
-input deltas. Powah sidecars retain their sealing references, subjects and
+manifest retains its original checksum. The five phase entries preserve the
+launcher declarations and input deltas. Checks compare each case against the
+plan, bind its derived launcher to the reviewed manifest and verify the input
+digest and archive path. Powah sidecars retain their sealing references, subjects and
 candidate source trees. Accessories records retain the three exact feature
 records, historical catalogue, staged and loaded publisher identifiers, loader
 lines, native control and the remaining target/case keys. Machine-specific
@@ -13,16 +15,24 @@ from Modrinth and check their bytes and declared classes. The shared input
 cache under `build/qa-test-inputs` also holds pinned Netty JARs from Maven
 Central for the latency fixture. Cached bytes are verified on each read.
 
-These reader tests do not certify omitted files or replay gameplay. To verify
-the complete campaign on a hosted runner with its original archives and
-paths restored, run the same cases in explicit archive mode. Missing files
-or mismatched digests abort verification. The partition test also requires
-the historical distribution and the original fixture inventories.
+These portable checks do not certify omitted files or replay gameplay.
+The release helper requires the historical inputs for its archive readers.
+Individual profiles can request the same verification with `--archive`.
+Restore the original campaign paths, files, and distribution on the hosted
+runner first. The full-phase reader also requires the exact recorded QA
+source tree, including line endings, the two reviewed source changes, and
+the fourteen later tools listed in the history manifest. Restoring just the
+`build/` and `output/` directories in a newer checkout fails that check.
+Missing files or mismatched digests abort verification.
 
 ```sh
 python functional-tests/release-specialized/test_full_phase_history.py --archive
 python functional-tests/release-specialized/test_focused_archive_selection.py --archive
 python functional-tests/release-specialized/test_accessories_current_pin_evidence.py --archive
+python functional-tests/release-specialized/test_ae2_legacy_publisher_variant.py --archive
+python functional-tests/release-specialized/test_minecells_contract.py --archive
+python functional-tests/release-archive/test_atlas_observer_versions.py --archive
+python functional-tests/release-archive/test_techreborn_fixture_selection.py --archive
 python functional-tests/blocked-setup-recovery/test_partitions.py --archive-root "$ARCHIVE_ROOT"
 ```
 
