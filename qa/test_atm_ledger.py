@@ -1,0 +1,53 @@
+"""Keep the initial ATM audit and subsequent target decisions traceable."""
+import csv
+import json
+from pathlib import Path
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+LEDGER = ROOT / "compatibility" / "atm"
+
+
+def rows(name):
+    with (LEDGER / f"{name}.csv").open(encoding="utf8", newline="") as stream:
+        return list(csv.DictReader(stream))
+
+
+def key(row):
+    return row["project"], row["minecraft"], row["loader"]
+
+
+class AtmLedgerTest(unittest.TestCase):
+    def test_inventory_matches_the_original_scope(self):
+        projects = rows("projects")
+        targets = rows("targets")
+        ids = {r["project"] for r in projects}
+        self.assertEqual(len(ids), len(projects))
+        self.assertEqual(sum(r["origin"] == "Manifest" for r in projects), 563)
+        self.assertEqual(sum(r["origin"] == "Embedded" for r in projects), 27)
+        self.assertEqual({r["project"] for r in targets}, ids)
+        self.assertEqual(len(set(map(key, targets))), len(targets))
+        self.assertEqual(len(targets), 3392)
+        queue = [r for r in targets if r["audit"] in {"Port", "Surface", "Input", "Design", "Addon"}]
+        self.assertEqual(len(queue), 836)
+        self.assertEqual(len({r["project"] for r in queue}), 188)
+        self.assertEqual(sum(r["audit"] == "Hold" for r in targets), 12)
+        coverage = json.loads((ROOT / "compatibility/coverage-targets.json").read_text(encoding="utf8"))
+        self.assertEqual({key(r)[1:] for r in targets},
+                         {(r["minecraft"], r["loader"]) for r in coverage["targets"]})
+
+    def test_progress_identifies_a_real_target_and_evidence(self):
+        targets = set(map(key, rows("targets")))
+        progress = rows("progress")
+        self.assertEqual(len(set(map(key, progress))), len(progress))
+        for row in progress:
+            with self.subTest(target=key(row)):
+                self.assertIn(key(row), targets)
+                self.assertIn(row["status"], {"implemented", "verified", "unavailable"})
+                self.assertTrue(row["notes"].strip())
+                if row["status"] != "unavailable":
+                    source = (ROOT / row["source"]).resolve()
+                    self.assertTrue(source.is_relative_to(ROOT) and source.is_file(), source)
+                if row["status"] != "implemented":
+                    self.assertTrue(row["evidence"].strip())
