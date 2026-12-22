@@ -46,7 +46,7 @@ public final class AeArmorFixture {
             var previous = (InputConstants.Key) KeyMapping.class.getMethod("getKey").invoke(mapping);
             // Both commands are unbound by default. Bind F23 for this one
             // click and let the addon's handler issue the real server packet.
-            var temporary = InputConstants.Type.KEYSYM.getOrCreate(312);
+            var temporary = InputConstants.getKey("key.keyboard.f23");
             try {
                 mapping.setKey(temporary);
                 KeyMapping.resetMapping();
