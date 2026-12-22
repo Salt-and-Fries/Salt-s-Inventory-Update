@@ -264,12 +264,15 @@ public final class EnderIoFixture {
 
         public void start(AbstractContainerMenu menu) { before = value(menu); }
 
-        public void adjust(AbstractContainerScreen<?> screen, java.util.function.BiConsumer<Integer, Integer> click) {
+        public void adjust(AbstractContainerScreen<?> screen, java.util.function.BiConsumer<Integer, Integer> click,
+                           boolean useChooser) {
             start(screen.getMenu());
             if (number()) {
                 click.accept(115, 30);
                 typeName(screen, "7");
                 click.accept(90, 51);
+            } else if (useChooser) {
+                click.accept(nativeDyeX, 38);
             } else {
                 scrollPicker(screen, nativeDyeX, 38);
             }

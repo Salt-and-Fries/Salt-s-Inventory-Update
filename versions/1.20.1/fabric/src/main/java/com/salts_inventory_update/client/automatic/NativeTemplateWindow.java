@@ -257,7 +257,7 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
         if(scrollPointer(c,e.x(),e.y())){hostScroll=true;return true;}
         boolean modal = NativeModalLayer.bounds(c.state().screen) != null;
         if(!modal && call(()->template.mouseClicked(extension(c),e,twice),false))return true;
-        if(!modal && template!=null && c.state().screen instanceof DesktopNativeWidgetPress widget
+        if(!modal && template!=null && c.state().screen instanceof DesktopNativeWidgetInput widget
                 && call(()->AutomaticNativeScope.call(inputFrame(c,c),
                     ()->widget.desktopWidgetPressed(extension(c),e.x(),e.y(),e.button())),false))return true;
         if(slotAt((DesktopSlotContext)c,e.x(),e.y())!=null)return false;
@@ -283,6 +283,9 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
     @Override public boolean mouseScrolled(DesktopInputContext<AbstractContainerMenu,State> c,double x,double y,double sx,double sy){
         boolean modal = NativeModalLayer.bounds(c.state().screen) != null;
         if(!modal && call(()->template.mouseScrolled(extension(c),x,y,sx,sy),false))return true;
+        if(!modal && !inspecting && template!=null && c.state().screen instanceof DesktopNativeWidgetInput widget
+                && call(()->AutomaticNativeScope.call(inputFrame(c,c),
+                    ()->widget.desktopWidgetScrolled(extension(c),x,y,sx,sy)),false))return true;
         var p=sourceAt(c,x,y);
         if(modal && p.isEmpty())return true;
         if(!inspecting&&p.isPresent()&&AutomaticNativeScope.call(inputFrame(c,c),()->c.state().screen.mouseScrolled(nativeX(c.state(),p.get().x()),nativeY(c.state(),p.get().y()),sy)))return true;

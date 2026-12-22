@@ -32,6 +32,21 @@ public final class PickerPopup {
         return true;
     }
 
+    // Container screens can consume the wheel before dispatching to children.
+    // Let the hovered picker own it while the desktop session is in scope.
+    public boolean scroll(AbstractContainerScreen<?> screen, DesktopNativeContext<?, ?> context,
+                          double x, double y, double horizontal, double vertical) {
+        if (picker != null) return true;
+        var source = context.nativeSourceAt(x, y).orElse(null);
+        if (source == null || source.regionId().equals("io")) return false;
+        double nx = screen.getGuiLeft() + source.x(), ny = screen.getGuiTop() + source.y();
+        for (var child : screen.children()) {
+            if (child instanceof BaseEnumPickerWidget<?> widget && widget.isActive() && widget.isMouseOver(nx, ny))
+                return widget.mouseScrolled(nx, ny, horizontal, vertical);
+        }
+        return false;
+    }
+
     public boolean press(AbstractContainerScreen<?> screen, DesktopNativeContext<?, ?> context,
                          double x, double y, int button) {
         if (picker != null) {

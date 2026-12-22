@@ -1,6 +1,5 @@
 package com.salts_inventory_update.compat.enderio.mixin;
 
-import com.enderio.core.client.gui.widgets.BaseEnumPickerWidget;
 import com.enderio.enderio.client.foundation.widgets.ioconfig.IOConfigOverlay;
 import com.enderio.enderio.content.filters.FilterSlot;
 import com.enderio.enderio.content.machines.obelisks.ObeliskMenu;
@@ -44,24 +43,6 @@ abstract class EnderScreenMixin implements DesktopNativeSlotDecorations {
     private void siu$captions(CallbackInfo info) {
         if (shouldRenderLabels && ((AbstractContainerScreen<?>) (Object) this).getMenu() instanceof MachineLayer host
                 && host.siu$hosted() && DesktopNativeRenderTarget.current().isPresent()) info.cancel();
-    }
-
-    // 26.1.2's container scroll handler can stop before forwarding to the hovered enum picker.
-    // Let the actual widget perform the action within the original desktop input scope.
-    @Inject(method = "mouseScrolled", at = @At("HEAD"), cancellable = true)
-    private void siu$picker(double x, double y, double dx, double dy, CallbackInfoReturnable<Boolean> result) {
-        var screen = (AbstractContainerScreen<?>) (Object) this;
-        if (!(screen.getMenu() instanceof MachineLayer host) || !host.siu$hosted()) return;
-        var panel = host.siu$panelBounds();
-        if (panel != null && x >= screen.getGuiLeft() + panel.x() && x < screen.getGuiLeft() + panel.x() + panel.width()
-                && y >= screen.getGuiTop() + panel.y() && y < screen.getGuiTop() + panel.y() + panel.height()) return;
-        for (var child : screen.children()) {
-            if (child instanceof BaseEnumPickerWidget<?> picker && picker.isActive() && picker.isMouseOver(x, y)
-                    && picker.mouseScrolled(x, y, dx, dy)) {
-                result.setReturnValue(true);
-                return;
-            }
-        }
     }
 
     @Inject(method = "addOverlayRenderable", at = @At("RETURN"))

@@ -1202,13 +1202,14 @@ public record DesktopNativeView(String screenType, DesktopWindowBounds imageBoun
 }
 ```
 
-## DesktopNativeWidgetPress
+## DesktopNativeWidgetInput
 
-`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativeWidgetPress.java).
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativeWidgetInput.java).
 
 ```java
-public interface DesktopNativeWidgetPress {
+public interface DesktopNativeWidgetInput {
     boolean desktopWidgetPressed(DesktopNativeContext<?, ?> context, double x, double y, int button);
+    default boolean desktopWidgetScrolled(DesktopNativeContext<?, ?> context, double x, double y, double horizontal, double vertical);
 }
 ```
 

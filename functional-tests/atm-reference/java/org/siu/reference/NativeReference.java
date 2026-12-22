@@ -516,9 +516,12 @@ final class NativeReference {
                 }));
         if (EnderIoFixture.edit(id) != null) editEnderFilter(name, id, EnderIoFixture.edit(id));
         for (var signal : EnderIoFixture.signals(name)) {
-            steps.add(new Step(signal.label, () -> signal.adjust(containerScreen(),
-                    (x, y) -> Client.click(containerScreen(), x, y)),
-                    () -> signal.changed(mc.player.containerMenu), 8, () -> capture(signal.label, id)));
+            steps.add(new Step(signal.label, () -> {
+                var view = containerScreen();
+                boolean choose = !signal.number() && plan.minecraft.equals("26.1.2");
+                signal.adjust(view, (x, y) -> Client.click(view, x, y), choose);
+                if (choose) closeEnderPicker(view);
+            }, () -> signal.changed(mc.player.containerMenu), 8, () -> capture(signal.label, id)));
             steps.add(new Step(signal.label + "-server", () -> server(p -> require(signal.stored(p.containerMenu),
                     "Unsaved redstone setting " + signal.label)), () -> true, 6, () -> {}));
         }
@@ -849,11 +852,7 @@ final class NativeReference {
                     if (plan.minecraft.equals("26.1.2")) {
                         setting.start(view.getMenu());
                         Client.click(view, EnderIoFixture.BUTTON_X, setting.y);
-                        var chooser = Client.screen(mc);
-                        require(chooser != null && chooser.getClass().getSimpleName().equals("SelectionScreen"),
-                                "Ender IO did not open its picker");
-                        Client.clickAbsolute(chooser, 2, 2);
-                        require(Client.screen(mc) == view, "Ender IO lost the parent on picker close");
+                        closeEnderPicker(view);
                     } else setting.wheel(view);
                 },
                         () -> setting.changed(mc.player.containerMenu), 10, () -> capture(setting.name, id)));
@@ -901,6 +900,16 @@ final class NativeReference {
         if (name.equals("rs-grid")) refinedGrid(id);
         if (powah) for (var action : PowahFixture.actions(name)) powahInteraction(action, id);
         close(name, true);
+    }
+
+    // 26.1.2 stops wheel dispatch in AbstractContainerScreen. Ender IO advances
+    // on press, then opens its native chooser on top of the original menu.
+    private void closeEnderPicker(AbstractContainerScreen<?> view) {
+        var chooser = Client.screen(mc);
+        require(chooser != null && chooser.getClass().getSimpleName().equals("SelectionScreen"),
+                "Ender IO did not open its picker");
+        Client.clickAbsolute(chooser, 2, 2);
+        require(Client.screen(mc) == view, "Ender IO lost the parent on picker close");
     }
 
     private void refinedGrid(String id) {
