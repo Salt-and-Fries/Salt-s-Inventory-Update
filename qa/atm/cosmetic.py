@@ -4,9 +4,11 @@ from . import pack
 
 FRAMES = {"cosmetic-native", "cosmetic-character", "cosmetic-equipped", "cosmetic-creative"}
 CHECKS = {"cosmetic-native-buttons", "cosmetic-launchers", "cosmetic-disabled", "cosmetic-enabled",
-          "cosmetic-real-menu", "cosmetic-hit-targets", "cosmetic-denied-item", "cosmetic-denied-server", "cosmetic-return-denied",
+          "cosmetic-real-menu", "cosmetic-armor-full-title", "cosmetic-hit-targets", "cosmetic-denied-item", "cosmetic-denied-server",
+          "cosmetic-return-denied",
           "cosmetic-equipped-server", "cosmetic-hide-server", "cosmetic-reopened", "cosmetic-show-server",
-          "cosmetic-quick-transfer", "cosmetic-conserved", "cosmetic-creative-launcher", "cosmetic-survival"}
+          "cosmetic-shift-held", "cosmetic-quick-transfer", "cosmetic-empty-cursor", "cosmetic-conserved",
+          "cosmetic-creative-launcher", "cosmetic-survival"}
 POSITIONS = {"CosArmorGuiButton_Top": 68, "CosArmorToggleButton_Left": 60,
              "CosArmorCreativeGuiButton_Left": 96, "CosArmorCreativeGuiButton_Top": 40}
 

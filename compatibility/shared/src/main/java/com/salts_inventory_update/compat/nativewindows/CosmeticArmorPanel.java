@@ -16,7 +16,8 @@ final class CosmeticArmorPanel implements DesktopNativeTemplate<AbstractContaine
     }
 
     @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> c) {
-        return layout(c.nativeView());
+        // Center the native row under the full translated title and compact controls.
+        return NativeBatchLayouts.center(layout(c.nativeView()), c.fontWidth(Component.translatable(TITLE)) + 30);
     }
 
     static DesktopNativeLayout layout(DesktopNativeView view) {

@@ -329,6 +329,9 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             state.captureNativeGeometry(context.model());
             state.access.disableNativeInventoryScrollPanel();
         }
+        // StorageScreenBase normally refreshes linked inventories and moving tank contents
+        // in its background pass. SIU replaces that pass and lays out refreshed slots below.
+        if (context.model() instanceof StorageContainerMenuBase<?> menu) menu.detectSettingsChangeAndReload();
         state.screen.tick();
         updateLayout(context);
     }

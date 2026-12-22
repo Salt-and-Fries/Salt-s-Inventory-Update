@@ -3430,14 +3430,16 @@ public final class InWorldGameplayHarness {
                         container.setItem(1, ComputerCraftProbe.stack("paper"));
                     } else if (label.equals("cc-disk")) {
                         container.setItem(0, ComputerCraftProbe.stack("music_disc_13"));
-                    } else if(container.getContainerSize()>0) container.setItem(0,new ItemStack(Items.DIRT,32));
+                    } else if (!blockId.startsWith("aether_ii:") && container.getContainerSize() > 0) container.setItem(0, new ItemStack(Items.DIRT, 32));
                 }
                 if (label.equals("ae2-sky_stone_chest")) {
                     call(call(entity,"getInternalInventory"),"setItemDirect",0,new ItemStack(Items.DIRT,32));
                 }
                 return null;
             });
-        }, () -> taskDone() && (!reactor || mc.player.getMainHandItem().getCount() == 36 && mc.level.isEmptyBlock(origin)),
+        }, () -> taskDone() && (!reactor || mc.player.getMainHandItem().getCount() == 36 && mc.level.isEmptyBlock(origin))
+                && (!SCENARIO.equals("tanks") || mc.level.getBlockState(origin).getBlock() == registryValue("BLOCK", blockId)
+                        && mc.level.getBlockEntity(origin) != null && mc.player.getMainHandItem().isEmpty()),
                 () -> {}, label.equals("toms-inventory_cable_connector")?100:8);
         if (reactor) add("powah-reactor-assembled", () -> PowahFixture.placeReactor(mc, origin),
                 () -> PowahFixture.built(mc, origin), () -> {}, 8);
@@ -3486,7 +3488,7 @@ public final class InWorldGameplayHarness {
             if (connectedCable) check(label+"-south-arm",
                     call(currentSession().menu(), "getSide") == net.minecraft.core.Direction.SOUTH);
             check(label+"-window-size-positive",((Number)field(activeWindow,"width")).intValue()>0 && ((Number)field(activeWindow,"height")).intValue()>0);
-            if(label.startsWith("toms-")||label.startsWith("sophisticated-")||label.startsWith("ae2-")||label.startsWith("powah-")||label.startsWith("cc-"))check(label+"-api-definition",field(activeWindow,"apiDefinition")!=null);
+            if(label.startsWith("toms-")||label.startsWith("sophisticated-")||label.startsWith("ae2-")||label.startsWith("powah-")||label.startsWith("cc-")||label.startsWith("aetherii-"))check(label+"-api-definition",field(activeWindow,"apiDefinition")!=null);
             if(label.equals("toms-level_emitter")||label.equals("toms-inventory_cable_connector")) {
                 Object context=call(screen(),"apiContext",activeWindow,null,0,0);
                 int rightExtent=label.equals("toms-level_emitter")?164:166,bottomExtent=label.equals("toms-level_emitter")?62:148;
@@ -3607,7 +3609,7 @@ public final class InWorldGameplayHarness {
         return SCENARIO.equals("atm10") || SCENARIO.equals("atm11") || SCENARIO.equals("powah")
             || SCENARIO.equals("aeaddons") || SCENARIO.equals("waystones") || SCENARIO.equals("tanks")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
-            || SCENARIO.equals("advancements");
+            || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii");
     }
 
     private static final class ComputerCraftProbe {
@@ -3785,7 +3787,63 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static final class AetherIIProbe {
+        private int x, y;
+
+        private static Object button() {
+            var inventory = windowKind("INVENTORY");
+            for (Object attachment : (List<?>)field(inventory, "builtinAttachments")) {
+                if (attachment.getClass().getSuperclass().getSimpleName().equals("AetherIIGuidebook"))
+                    return Objects.requireNonNull(field(attachment, "button"));
+            }
+            throw new IllegalStateException("No inventory Guidebook");
+        }
+
+        private static int coord(String method) { return (int)call(button(), method); }
+
+        void schedule() {
+            add("aetherii-inventory-open", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                () -> windowKind("INVENTORY") != null, () -> {
+                    check("aetherii-native-widget", button().getClass().getSimpleName().equals("GuidebookButton")
+                            && coord("getWidth") == 100 && coord("getHeight") == 22);
+                    x = coord("getX");
+                    y = coord("getY");
+                    capture("aetherii-inventory");
+                }, 15);
+            add("aetherii-drag", () -> {
+                var window = windowKind("INVENTORY");
+                if ((boolean)field(window, "locked")) clickWindowControl(window, "LOCK");
+                moveQaWindow(window, 87, 93);
+            }, () -> true, () -> {
+                var window = windowKind("INVENTORY");
+                check("aetherii-button-drag", (x != coord("getX") || y != coord("getY"))
+                        && coord("getX") == number(window, "x") + (number(window, "width") - 100) / 2
+                        && coord("getY") == number(window, "y") + number(window, "height") + 2);
+            }, 8);
+            add("aetherii-open", () -> clickAt(coord("getX") + 50, coord("getY") + 11),
+                () -> nativeScreen() != null && nativeScreen().getClass().getSimpleName().equals("GuidebookEquipmentScreen")
+                        && mc.player.containerMenu != mc.player.inventoryMenu, () -> {
+                    check("aetherii-guidebook-real-menu", sessions().isEmpty()
+                            && mc.player.containerMenu.getType() == registryValue("MENU", "aether_ii:guidebook"));
+                    capture("aetherii-guidebook");
+                }, 12);
+            add("aetherii-server", () -> server(() -> player().containerMenu != player().inventoryMenu
+                    && player().containerMenu.getType() == registryValue("MENU", "aether_ii:guidebook")),
+                InWorldGameplayHarness::taskDone, () -> check("aetherii-guidebook-server", Boolean.TRUE.equals(task.join())), 4);
+            add("aetherii-dismiss", () -> call(nativeScreen(), "onClose"),
+                    () -> mc.player.containerMenu == mc.player.inventoryMenu && (nativeScreen() == null || screen() != null),
+                    () -> check("aetherii-guidebook-close", sessions().isEmpty()), 8);
+            for (String block : List.of("skyroot_crafting_table", "holystone_furnace", "holystone_smoker",
+                    "amber_hourglass", "altar", "artisans_bench", "arkenium_forge", "alkahest_purifier"))
+                addContainer("aetherii-" + block, "aether_ii:" + block, 0);
+        }
+    }
+
     private static void addStagedClientInteractions() {
+        if (SCENARIO.equals("aetherii")) {
+            new AetherIIProbe().schedule();
+            return;
+        }
         if (SCENARIO.equals("cc")) {
             ComputerCraftProbe.schedule();
             return;
@@ -4092,7 +4150,12 @@ public final class InWorldGameplayHarness {
                     if (!(boolean) call(level, "addFreshEntity", minecart)) throw new IllegalStateException("Minecart spawn rejected");
                     return ((Number) call(minecart, "getId")).intValue();
                 });
-            }, () -> taskDone() && mc.level.getEntity((int) task.join()) != null, () -> cartId = (int) task.join(), 10);
+            }, () -> {
+                if (!taskDone() || !mc.player.getMainHandItem().isEmpty()) return false;
+                var cart = mc.level.getEntity((int) task.join());
+                return cart != null && ((ItemStack) call(cart, "getStorageItem")).is(
+                        (net.minecraft.world.item.Item) registryValue("ITEM", "sophisticatedstorage:" + item));
+            }, () -> cartId = (int) task.join(), 10);
             add(label + "-use", () -> {
                 var cart = mc.level.getEntity(cartId);
                 var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
@@ -4423,7 +4486,10 @@ public final class InWorldGameplayHarness {
             add(label + "-layout", () -> {
                 if ((boolean) field(activeWindow, "locked")) clickWindowControl(activeWindow, "LOCK");
                 moveQaWindow(activeWindow, 230, 78);
+                hudPointerAt(mc.getWindow().getGuiScaledWidth() - 4, 4);
             }, () -> true, () -> {
+                String title = net.minecraft.network.chat.Component.translatable("cos.gui.buttoncos").getString();
+                check(label + "-full-title", title.equals(call(call(screen(), "titleBarLayout", activeWindow), "displayTitle")));
                 double[] first = slotPoint(46);
                 for (int i = 0; i < 4; i++) {
                     double[] cell = slotPoint(46 + i);
@@ -4521,7 +4587,10 @@ public final class InWorldGameplayHarness {
             visibility("cosmetic-show", false);
             add("cosmetic-quick-transfer", () -> {
                 setNativeViewShift(true);
-                try { clickSlot(46, left()); } finally { setNativeViewShift(false); }
+                try {
+                    check("cosmetic-shift-held", (boolean) call(screen(), "isShiftHeld"));
+                    clickSlot(46, left());
+                } finally { setNativeViewShift(false); }
             }, () -> currentSession().menu().getSlot(46).getItem().isEmpty() && !DesktopContainerClient.hasPendingSlotMutations(),
                 () -> check("cosmetic-empty-cursor", carried() == 0), 8);
             verify("cosmetic-conserved", () -> serverMenu().getSlot(46).getItem().isEmpty()
@@ -5449,7 +5518,10 @@ public final class InWorldGameplayHarness {
         }
         if (!isStagedClient()) SaltsInventoryConfig.update(config->{config.enableMod=true;config.openUnlocked=true;config.allowResizing=true;config.expandableInventory=true;if(MANUAL_MOUSE_TWEAKS)config.hasSeenInstructionsWindow=true;});
         else SaltsInventoryConfig.update(config -> config.hasSeenInstructionsWindow = true);
-        if (SCENARIO.equals("tanks")) SaltsInventoryConfig.update(config -> config.openUnlocked = true);
+        if (SCENARIO.equals("tanks")) {
+            SaltsInventoryConfig.update(config -> config.openUnlocked = true);
+            com.salts_inventory_update.SaltsInventoryRuntime.setDetailedConsoleLogs(true);
+        }
         if (SCENARIO.equals("ae2-atlas")) SaltsInventoryConfig.update(config -> {
             config.openUnlocked=false;  config.expandableInventory=false;
             config.hasSeenInstructionsWindow=true;

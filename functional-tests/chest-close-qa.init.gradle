@@ -29,6 +29,8 @@ gradle.projectsEvaluated {
     def integrationFixture = tomsPickup || browserSearch || fullGameplay && fullScenario != 'core'
     def keybinds = root.providers.gradleProperty('qaKeybindsOnly').map { it.toBoolean() }.getOrElse(false)
     def mouseTweaks = root.providers.gradleProperty('qaMouseTweaksOnly').map { it.toBoolean() }.getOrElse(false)
+    // Legacy slot gestures query InputConstants directly, even for synthetic mouse events.
+    def shiftFixture = mouseTweaks || nativeViewQa || (fullGameplay && fullScenario == 'cosmetic')
     def mouseTweaksAbsent = root.providers.gradleProperty('qaMouseTweaksAbsent').map { it.toBoolean() }.getOrElse(false)
     def manualMouseTweaks = root.providers.gradleProperty('qaManualMouseTweaks').map { it.toBoolean() }.getOrElse(false)
     def windowControls = mouseTweaks || keybinds || root.providers.gradleProperty('qaWindowControlsOnly').map { it.toBoolean() }.getOrElse(false)
@@ -89,6 +91,7 @@ gradle.projectsEvaluated {
         inputs.property('minecraft', mc)
         inputs.property('mouseTweaks', mouseTweaks)
         inputs.property('nativeView', nativeViewQa)
+        inputs.property('shiftFixture', shiftFixture)
         inputs.property('spatial', spatialQa)
         inputs.property('mouseTweaksQaSchema', root.ext.qaShiftConfig(mc))
         inputs.property('loader', loader)
@@ -100,11 +103,11 @@ gradle.projectsEvaluated {
                 [pack_format: 15, description: 'Disposable gameplay fixtures'] : mc == '1.21.1' ?
                 [pack_format: 48, description: 'Disposable gameplay fixtures'] :
                 [pack_format: 15, min_format: 15, max_format: 999, supported_formats: [15,999], description: 'Disposable gameplay fixtures']])
-            if (mouseTweaks || nativeViewQa) new File(resources, 'mouse-tweaks-qa.mixins.json').text = root.ext.qaShiftConfig(mc)
+            if (shiftFixture) new File(resources, 'mouse-tweaks-qa.mixins.json').text = root.ext.qaShiftConfig(mc)
             if (loader == 'fabric') {
                 new File(resources, 'fabric.mod.json').text = JsonOutput.toJson([
                     schemaVersion: 1, id: 'salts_gameplay_qa', version: '1.0.0', environment: 'client',
-                    depends: [salts_inventory_update: target.version.toString(), minecraft: mc], mixins: (mouseTweaks || nativeViewQa) ? ['mouse-tweaks-qa.mixins.json'] : []])
+                    depends: [salts_inventory_update: target.version.toString(), minecraft: mc], mixins: shiftFixture ? ['mouse-tweaks-qa.mixins.json'] : []])
             } else {
                 def definition = new File(resources, loader == 'forge' ? 'META-INF/mods.toml' : 'META-INF/neoforge.mods.toml')
                 definition.parentFile.mkdirs()
@@ -116,7 +119,7 @@ modId="salts_gameplay_qa"
 version="1.0.0"
 displayName="Salt Chest Closing QA"
 '''
-                if ((mouseTweaks || nativeViewQa) && loader == 'neoforge') definition.append('\n[[mixins]]\nconfig="mouse-tweaks-qa.mixins.json"\n')
+                if (shiftFixture && loader == 'neoforge') definition.append('\n[[mixins]]\nconfig="mouse-tweaks-qa.mixins.json"\n')
                 if (spatialQa && loader == 'neoforge') definition.append('\n[[mixins]]\nconfig="salts_spatial_qa.mixins.json"\n')
                 def source = new File(generated, 'java/com/salts_inventory_update/functionaltest/ChestCloseQaMod.java')
                 source.parentFile.mkdirs()
@@ -132,7 +135,7 @@ public final class ChestCloseQaMod { public ChestCloseQaMod() {} }
     def qaJar = target.tasks.register('chestCloseQaJar', Jar) {
         from(qa.output)
         def configs = []
-        if (mouseTweaks || nativeViewQa) configs += 'mouse-tweaks-qa.mixins.json'
+        if (shiftFixture) configs += 'mouse-tweaks-qa.mixins.json'
         if (spatialQa) configs += 'salts_spatial_qa.mixins.json'
         if (configs) manifest.attributes('MixinConfigs': configs.join(','))
         archiveFileName.set("chest-close-qa-${mc}-${loader}.jar")
