@@ -15,6 +15,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.core.BlockPos;
@@ -84,6 +85,7 @@ final class NativeReference {
         if (plan.scenario.startsWith("atm")) {
             steps.add(new Step("pack-menus", () -> org.siu.fixture.PackMenus.record(output), () -> true, 1, () -> {}));
             inventory("pack-inventory", 20);
+            creativeSearch();
         }
         if (plan.scenario.equals("tanks") || plan.scenario.equals("mobile") || plan.scenario.startsWith("mounted")) {
             steps.add(new Step("tank-seed", () -> server(p -> {
@@ -110,6 +112,21 @@ final class NativeReference {
         steps.add(new Step(name, () -> Client.screen(mc, new InventoryScreen(mc.player)),
                 () -> Client.screen(mc) instanceof InventoryScreen, delay, () -> capture(name, "")));
         close(name, false);
+    }
+
+    private void creativeSearch() {
+        steps.add(new Step("pack-mode-creative", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.CREATIVE)),
+            () -> mc.player.isCreative(), 8, () -> {}));
+        // InventoryScreen hands the opening to CreativeModeInventoryScreen just like the inventory key.
+        steps.add(new Step("pack-creative", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+            () -> Client.screen(mc) instanceof CreativeModeInventoryScreen, 16, () -> capture("pack-creative", "")));
+        steps.add(new Step("creative-tab-search", () -> Client.click(containerScreen(), 178, -14),
+            () -> containerScreen().children().stream().anyMatch(child ->
+                child instanceof net.minecraft.client.gui.components.EditBox box && box.visible && !box.isFocused()),
+            10, () -> capture("creative-tab-search", "")));
+        close("pack-creative", false);
+        steps.add(new Step("pack-mode-survival", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
+            () -> !mc.player.isCreative(), 8, () -> {}));
     }
 
     private void heldItem(String name, String id) {
@@ -722,6 +739,7 @@ final class NativeReference {
             }
         }
         String key = menu == mc.player.inventoryMenu ? "minecraft:inventory"
+                : screen instanceof CreativeModeInventoryScreen ? "minecraft:creative"
                 : BuiltInRegistries.MENU.getKey(menu.getType()).toString();
         frames.put(name, new Frame(block, screen.getClass().getName(), key, menu.slots.size(),
                 mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));

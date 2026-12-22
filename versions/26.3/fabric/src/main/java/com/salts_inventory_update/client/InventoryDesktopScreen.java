@@ -11730,7 +11730,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
         CreativeTabHit tabHit = this.creativeTabAt(window, event.x(), event.y());
         if (tabHit != null && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
-            this.selectCreativeTab(window, tabHit.tab(), true);
+            this.selectCreativeTab(window, tabHit.tab(), window.builtinAttachments.stream()
+                .noneMatch(DesktopBuiltinAttachment::manualCreativeSearchFocus));
             DesktopDebug.trace("client creative tab desktop={} window={} tab={}", this.desktopId, window.debugName(), tabHit.tab().getDisplayName().getString());
             return true;
         }
@@ -11747,7 +11748,14 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         }
 
         if (this.isCreativeSearchTab(selectedTab)) {
-            if (this.creativeSearchBoxContains(window, event.x(), event.y()) && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
+            boolean clear = event.button() == InputConstants.MOUSE_BUTTON_RIGHT && window.builtinAttachments.stream()
+                .anyMatch(DesktopBuiltinAttachment::clearCreativeSearchOnRightClick);
+            if (this.creativeSearchBoxContains(window, event.x(), event.y()) && (clear || event.button() == InputConstants.MOUSE_BUTTON_LEFT)) {
+                if (clear) {
+                    window.creativeSearch = "";
+                    window.creativeScrollRow = 0;
+                    this.rememberCreativeWindow(window);
+                }
                 this.editingCreativeSearchWindow = window;
                 window.creativeSearchBox.text(window.creativeSearch);
                 window.creativeSearchBox.focused(true);

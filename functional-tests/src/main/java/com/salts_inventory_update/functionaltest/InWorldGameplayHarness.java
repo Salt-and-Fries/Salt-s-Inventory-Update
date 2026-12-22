@@ -4352,10 +4352,50 @@ public final class InWorldGameplayHarness {
         add("pack-jei-restore", () -> call(screen(), "setJeiSearchText", windowKind("JEI"), ""),
                 () -> windowKind("CHARACTER") != null && windowKind("INVENTORY") != null, () -> {}, 6);
         add("pack-close", InWorldGameplayHarness::closeWindows, () -> windowKind("INVENTORY") == null, () -> {}, 5);
+        addPackCreativeSearch();
         addContainer("ae2-sky_stone_chest", "ae2:sky_stone_chest", 0);
         addContainer("ae2-drive", "ae2:drive", 0);
         addContainer("sophisticated-barrel", "sophisticatedstorage:barrel", 0);
         addContainer("powah-furnator", "powah:furnator_basic", 0);
+    }
+
+    private static void addPackCreativeSearch() {
+        add("pack-mode-creative", () -> server(() -> { command("gamemode creative @a"); return null; }),
+            () -> taskDone() && infiniteItems(), () -> {}, 8);
+        add("pack-creative", () -> InventoryDesktopScreen.openOrToggleCreative(mc),
+            () -> windowKind("CREATIVE") != null, () -> capture("pack-creative"), 16);
+        addCreativeTabCheck("Search");
+        add("pack-creative-type", () -> {
+            check("pack-creative-manual-focus", field(screen(), "editingCreativeSearchWindow") == null);
+            var rect = call(screen(), "creativeSearchRect", windowKind("CREATIVE"));
+            clickAt(number(rect, "x") + 5, number(rect, "y") + 4);
+            for (char ch : "crafting table".toCharArray()) {
+                if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) call(screen(), "charTyped", ch, 0);
+                else call(screen(), "charTyped", construct(ClassFor("net.minecraft.client.input.CharacterEvent"), (int) ch));
+            }
+        }, () -> "crafting table".equals(field(windowKind("CREATIVE"), "creativeSearch")), () -> {
+            Object owner = windowKind("CREATIVE");
+            check("pack-creative-result", field(screen(), "editingCreativeSearchWindow") == owner
+                && ((Collection<?>) call(screen(), "creativeVisibleItems", owner)).stream()
+                    .anyMatch(item -> ((ItemStack) item).is(Items.CRAFTING_TABLE)));
+            capture("pack-creative-filter");
+        }, 12);
+        add("pack-creative-secondary", () -> {
+            Object rect = call(screen(), "creativeSearchRect", windowKind("CREATIVE"));
+            double x = number(rect, "x") + 5, y = number(rect, "y") + 4;
+            mouse("mouseClicked", x, y, right(), 0, 0);
+            mouse("mouseReleased", x, y, right(), 0, 0);
+        }, () -> true, () -> {
+            Object owner = windowKind("CREATIVE");
+            // The XyCraft focus mixin ships only with the ATM10 build.
+            String expected = SCENARIO.equals("atm10") ? "" : "crafting table";
+            check("pack-creative-right-click", expected.equals(field(owner, "creativeSearch"))
+                && field(screen(), "editingCreativeSearchWindow") == owner && carried() == 0);
+        }, 6);
+        add("pack-mode-survival", () -> {
+            closeWindows();
+            server(() -> { command("gamemode survival @a"); return null; });
+        }, () -> taskDone() && !infiniteItems() && nativeScreen() == null, () -> {}, 8);
     }
 
     private static void addPowahInteraction(PowahFixture.Action action) {

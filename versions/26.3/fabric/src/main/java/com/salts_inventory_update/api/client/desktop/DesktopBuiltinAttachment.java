@@ -12,6 +12,10 @@ import net.minecraft.client.input.MouseButtonEvent;
  * menu window for another inventory; this contribution does not create a second slot transport.
  */
 public interface DesktopBuiltinAttachment {
+    /** Opt out of auto-focus on creative tab clicks. Explicit search shortcuts still focus the input. */
+    default boolean manualCreativeSearchFocus() { return false; }
+    /** Right-clicking the creative search field clears the query and focuses the field. */
+    default boolean clearCreativeSearchOnRightClick() { return false; }
     /** Player inventory shortcuts after modal and text input. -1 indicates no hovered player slot. */
     default boolean inventoryKeyPressed(DesktopInputContext<AbstractContainerMenu, Void> c, int slotId,
                                         net.minecraft.client.input.KeyEvent event) { return false; }

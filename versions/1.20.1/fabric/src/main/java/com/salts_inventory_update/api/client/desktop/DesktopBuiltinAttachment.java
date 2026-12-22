@@ -11,6 +11,10 @@ import com.salts_inventory_update.api.client.input.MouseButtonEvent;
  * Instances belong to one window, and must not install a second inventory click transport.
  */
 public interface DesktopBuiltinAttachment {
+    /** Opt out of auto-focus on creative tab clicks. Explicit search shortcuts still focus the input. */
+    default boolean manualCreativeSearchFocus() { return false; }
+    /** Right-clicking the creative search field clears the query and focuses the field. */
+    default boolean clearCreativeSearchOnRightClick() { return false; }
     /** Player inventory shortcuts after modal and text input. -1 indicates no hovered player slot. */
     default boolean inventoryKeyPressed(DesktopInputContext<AbstractContainerMenu, Void> c, int slotId,
                                         com.salts_inventory_update.api.client.input.KeyEvent event) { return false; }

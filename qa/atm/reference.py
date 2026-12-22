@@ -136,6 +136,8 @@ def verify(plan, expected, output):
             if mod not in mods:
                 raise RuntimeError("Missing pack mod " + mod)
         required["pack-inventory"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
+        for name in ("pack-creative", "creative-tab-search"):
+            required[name] = "net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen"
         required["ae2-sky-chest-pickup"] = required["ae2-sky_stone_chest"]
     required["inventory-after-resource-reload"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
     if set(report["frames"]) != set(required) or report["closedBlocks"] != list(plan["blocks"]):
