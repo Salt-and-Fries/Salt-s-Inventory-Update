@@ -425,7 +425,8 @@ final class NativeReference {
         }
         if (id.equals("sophisticatedstorage:decoration_table")) decorationTable(id);
         if (id.equals("sophisticatedstorage:netherite_tank")) new MobileReference().pump(id);
-        if (name.equals("energy-fluid_tank_small")) energyTank(id);
+        if (name.equals("energy-fluid_tank_small")) energyTank(id, false);
+        if (name.equals("energy-advanced_fluid_pump")) energyTank(id, true);
         if (name.startsWith("energy-")) for (var control : EnergizedFixture.controls(name)) {
             steps.add(new Step(control.label, () -> {
                 control.start(mc.player.containerMenu);
@@ -496,29 +497,31 @@ final class NativeReference {
         }
     }
 
-    private void energyTank(String id) {
-        steps.add(new Step("energy-water", () -> server(p -> {
-            require(EnergizedFixture.amount(p.containerMenu, 0), "Expected empty tank");
+    private void energyTank(String id, boolean pump) {
+        var meters = EnergizedFixture.Meter.forMachine(pump);
+        String prefix = pump ? "energy-pump" : "energy";
+        steps.add(new Step(prefix + "-water", () -> server(p -> {
+            require(meters.get(0).matches(p.containerMenu, 0), "Expected empty tank");
             p.getInventory().setItem(9, new ItemStack(Items.WATER_BUCKET));
             p.containerMenu.broadcastFullState();
         }), () -> mc.player.containerMenu.slots.stream().anyMatch(s -> s.getItem().is(Items.WATER_BUCKET)), 6, () -> {}));
-        steps.add(new Step("energy-water-pickup", () -> {
+        steps.add(new Step(prefix + "-water-pickup", () -> {
             waterSlot = mc.player.containerMenu.slots.stream().filter(s -> s.getItem().is(Items.WATER_BUCKET)).findFirst().orElseThrow();
             Client.click(containerScreen(), waterSlot);
         }, () -> mc.player.containerMenu.getCarried().is(Items.WATER_BUCKET), 6, () -> {}));
-        for (boolean fill : List.of(true, false)) {
-            String label = "energy-control-" + (fill ? "fill" : "drain");
+        for (var meter : meters) for (boolean fill : List.of(true, false)) {
+            String label = meter.label(fill);
             int amount = fill ? 1000 : 0;
             var bucket = fill ? Items.BUCKET : Items.WATER_BUCKET;
-            steps.add(new Step(label, () -> Client.click(containerScreen(), 88, 43, fill ? 0 : 1),
+            steps.add(new Step(label, () -> Client.click(containerScreen(), meter.originalX(), meter.originalY(), fill ? 0 : 1),
                     () -> mc.player.containerMenu.getCarried().is(bucket)
-                            && EnergizedFixture.amount(mc.player.containerMenu, amount), 10, () -> capture(label, id)));
+                            && meter.matches(mc.player.containerMenu, amount), 10, () -> capture(label, id)));
             steps.add(new Step(label + "-server", () -> server(p -> require(
                     p.containerMenu.getCarried().is(bucket) && p.containerMenu.getCarried().getCount() == 1
-                    && EnergizedFixture.amount(p.containerMenu, amount), "Server mismatch for " + label)),
+                    && meter.matches(p.containerMenu, amount), "Server mismatch for " + label)),
                     () -> true, 3, () -> {}));
         }
-        steps.add(new Step("energy-water-return", () -> Client.click(containerScreen(), waterSlot),
+        steps.add(new Step(prefix + "-water-return", () -> Client.click(containerScreen(), waterSlot),
                 () -> mc.player.containerMenu.getCarried().isEmpty() && waterSlot.getItem().is(Items.WATER_BUCKET),
                 6, () -> waterSlot = null));
     }

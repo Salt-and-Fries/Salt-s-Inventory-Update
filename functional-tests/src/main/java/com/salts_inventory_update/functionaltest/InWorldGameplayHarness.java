@@ -3556,7 +3556,8 @@ public final class InWorldGameplayHarness {
         if (label.equals("ae2-vacuum_interface")) AdvancedAeProbe.workArea();
         if (label.equals("ae2-quantum_crafter")) AdvancedAeProbe.rejectTankAction();
         if (SCENARIO.equals("aeaddons")) AdvancedAeProbe.checkHeader(label);
-        if (label.equals("energy-fluid_tank_small")) addEnergyTank();
+        if (label.equals("energy-fluid_tank_small")) addEnergyTank(false);
+        if (label.equals("energy-advanced_fluid_pump")) addEnergyTank(true);
         if (label.startsWith("energy-")) for (var control : EnergizedFixture.controls(label)) {
             add(control.label, () -> {
                 control.start(currentSession().menu());
@@ -4686,34 +4687,36 @@ public final class InWorldGameplayHarness {
         }, () -> taskDone() && !infiniteItems() && nativeScreen() == null, () -> {}, 8);
     }
 
-    private static void addEnergyTank() {
-        add("energy-water", () -> server(() -> {
-            if (!EnergizedFixture.amount(serverMenu(), 0)) throw new IllegalStateException("Expected empty tank");
+    private static void addEnergyTank(boolean pump) {
+        var meters = EnergizedFixture.Meter.forMachine(pump);
+        String prefix = pump ? "energy-pump" : "energy";
+        add(prefix + "-water", () -> server(() -> {
+            if (!meters.get(0).matches(serverMenu(), 0)) throw new IllegalStateException("Expected empty tank");
             player().getInventory().setItem(9, new ItemStack(Items.WATER_BUCKET));
             player().inventoryMenu.broadcastFullState();
             return null;
         }), () -> taskDone() && mc.player.inventoryMenu.getSlot(9).getItem().is(Items.WATER_BUCKET), () -> {}, 6);
-        addTankInventory("energy");
-        add("energy-water-pickup", () -> {
+        addTankInventory(prefix);
+        add(prefix + "-water-pickup", () -> {
             var point = slotPoint(0, 9, windowKind("INVENTORY"));
             clickAt(point[0], point[1]);
         }, () -> !DesktopContainerClient.hasPendingSlotMutations()
                 && tankCursor((ItemStack) field(screen(), "sharedCarried"), false), () -> {}, 6);
-        for (boolean fill : List.of(true, false)) {
-            String label = "energy-control-" + (fill ? "fill" : "drain");
+        for (var meter : meters) for (boolean fill : List.of(true, false)) {
+            String label = meter.label(fill);
             int amount = fill ? 1000 : 0;
             add(label, () -> {
-                int x = number(activeWindow, "x") + number(activeWindow, "width") / 2;
+                int x = number(activeWindow, "x") + meter.desktopX(number(activeWindow, "width"));
                 int y = number(activeWindow, "y") + 47;
                 mouse("mouseClicked", x, y, fill ? left() : right(), 0, 0);
                 mouse("mouseReleased", x, y, fill ? left() : right(), 0, 0);
-            }, () -> !DesktopContainerClient.hasPendingSlotMutations() && EnergizedFixture.amount(currentSession().menu(), amount)
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations() && meter.matches(currentSession().menu(), amount)
                     && tankCursor((ItemStack) field(screen(), "sharedCarried"), fill), () -> capture(label), 10);
-            add(label + "-authority", () -> server(() -> EnergizedFixture.amount(serverMenu(), amount)
+            add(label + "-authority", () -> server(() -> meter.matches(serverMenu(), amount)
                     && tankCursor(player().inventoryMenu.getCarried(), fill)),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 3);
         }
-        add("energy-water-return", InWorldGameplayHarness::storeInPlayer, () -> !DesktopContainerClient.hasPendingSlotMutations()
+        add(prefix + "-water-return", InWorldGameplayHarness::storeInPlayer, () -> !DesktopContainerClient.hasPendingSlotMutations()
                 && carried() == 0 && tankCursor(mc.player.inventoryMenu.getSlot(9).getItem(), false), () -> {}, 6);
     }
 

@@ -53,12 +53,33 @@ public final class EnergizedFixture {
         }
     }
 
-    public static boolean amount(AbstractContainerMenu menu, int millibuckets) {
-        try {
-            Object fluid = menu.getClass().getMethod("getFluid", int.class).invoke(menu, 0);
-            return ((Number) fluid.getClass().getMethod("getAmount").invoke(fluid)).intValue() == millibuckets;
-        } catch (ReflectiveOperationException error) {
-            throw new IllegalStateException("Cannot read Energized Power tank", error);
+    public record Meter(int tank, int tanks) {
+        public static List<Meter> forMachine(boolean pump) {
+            return pump ? List.of(new Meter(0, 4), new Meter(1, 4), new Meter(2, 4), new Meter(3, 4))
+                    : List.of(new Meter(0, 1));
+        }
+
+        public String label(boolean fill) {
+            return "energy-control-" + (tanks == 1 ? "" : "pump-" + tank + "-") + (fill ? "fill" : "drain");
+        }
+
+        public int originalX() { return tanks == 1 ? 88 : 214 + 18 * (tank % 2); }
+        public int originalY() { return 43 + 54 * (tank / 2); }
+        public int desktopX(int width) { return tanks == 1 ? width / 2 : width - 72 + 18 * tank; }
+
+        /** Only the selected tank may change, even when several contain the same fluid. */
+        public boolean matches(AbstractContainerMenu menu, int millibuckets) {
+            try {
+                var getter = menu.getClass().getMethod("getFluid", int.class);
+                for (int i = 0; i < tanks; i++) {
+                    var fluid = getter.invoke(menu, i);
+                    var amount = (Number) fluid.getClass().getMethod("getAmount").invoke(fluid);
+                    if (amount.intValue() != (i == tank ? millibuckets : 0)) return false;
+                }
+                return true;
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException("Cannot read Energized Power tank", error);
+            }
         }
     }
 

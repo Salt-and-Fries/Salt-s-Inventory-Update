@@ -38,6 +38,8 @@ CARTS = {"energy-minecart_" + tier + "battery_box": "energizedpower:minecart_" +
 CONTROLS = {"energy-control-" + action: "energizedpower:" + station
             for station, actions in (("powered_furnace", ("redstone", "comparator", "upgrade", "io", "top", "restore")),
                                      ("fluid_tank_small", ("fill", "drain")),
+                                     ("advanced_fluid_pump", tuple(f"pump-{tank}-{action}"
+                                                                  for tank in range(4) for action in ("fill", "drain"))),
                                      ("auto_crafter", ("match", "extract", "overflow")))
             for action in actions}
 
