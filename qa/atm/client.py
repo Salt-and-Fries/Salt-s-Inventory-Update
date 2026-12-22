@@ -314,17 +314,21 @@ def run_client(command, log):
     with log.open("xb") as writer, log.open("rb") as reader, subprocess.Popen(
             ["timeout", "--kill-after=30s", "29m", *command],
             stdout=writer, stderr=subprocess.STDOUT) as process:
+        # A failed Forge lifecycle can leave a modal error screen open indefinitely.
+        fatal = (b"#@!@# Game crashed!", b"java.lang.Exception: Mod Loading has failed",
+                 b"ModLoader/LOADING]: Failed to complete lifecycle event")
+        overlap = max(map(len, fatal)) - 1
         tail = b""
         while True:
             try:
                 code = process.wait(timeout=5)
             except subprocess.TimeoutExpired:
                 chunk = tail + reader.read(4 * 1024 * 1024)
-                if b"#@!@# Game crashed!" in chunk:
+                if any(marker in chunk for marker in fatal):
                     process.terminate()
                     process.wait()
                     raise RuntimeError("Minecraft crashed. See startup.log and launch.log.")
-                tail = chunk[-32:]
+                tail = chunk[-overlap:]
                 continue
             if code:
                 raise subprocess.CalledProcessError(code, command)

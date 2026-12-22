@@ -118,6 +118,10 @@ def frames(version):
 
 
 FORGE_FILES = [
+    # Advanced AE 1.3.6 loads GeoItem during construction, before any GUI can open.
+    (388172, 9842853, "geckolib-forge-1.20.1-4.8.6.jar", 1045192,
+     "48492c749e3ef4ed12ee4211430e51b67c4aa05ac022fe18b498686769b430b2"
+     "de925966b6739d6f277fa8c25dc92028892e4e4259d90f1816ce1415cd37113e"),
     (223794, 9357405, "appliedenergistics2-forge-15.4.12.jar", 8501298,
      "16c00668c82fc77d166f2917e38e940ef85bb80b05307c0da5d8ecd9f1de9dfb"
      "01c7d8fab32da84df1707c4eb3b5993634e794143243694ab66ae59289530457"),
@@ -131,6 +135,7 @@ FORGE_FILES = [
 PINS = {
     "1.20.1": ("forge", {
         "ae2": "15.4.12", "guideme": "20.1.15", "advanced_ae": "1.3.6-1.20.1", "ae2addonlib": "1.0.4-1.20.1",
+        "geckolib": "4.8.6",
     }),
     "1.21.1": ("atm10", {
         "ae2": "19.2.20", "guideme": "21.1.22", "geckolib": "4.9.6", "glodium": "1.21-2.2-neoforge",
