@@ -3721,7 +3721,7 @@ public final class InWorldGameplayHarness {
     private static boolean isStagedClient() {
         return SCENARIO.equals("atm10") || SCENARIO.equals("atm11") || SCENARIO.equals("powah")
             || AE_ADDONS || SCENARIO.equals("waystones") || SCENARIO.equals("tanks") || SCENARIO.startsWith("mounted")
-            || SCENARIO.equals("mobile") || SCENARIO.equals("backpack") || SCENARIO.equals("wornpack") || SCENARIO.equals("decoration")
+            || SCENARIO.equals("mobile") || SCENARIO.equals("backpack") || SCENARIO.equals("wornpack") || SCENARIO.equals("stash") || SCENARIO.equals("decoration")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
             || SCENARIO.equals("energized") || SCENARIO.equals("enderio") || SCENARIO.equals("endfilter") || SCENARIO.equals("tweaks") || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii")
             || SCENARIO.equals("refoxed") || SCENARIO.equals("fuel") || SCENARIO.equals("essentials") || SCENARIO.equals("transmog") || SCENARIO.equals("relics") || SCENARIO.equals("tooltips") || SCENARIO.equals("patchouli") || SCENARIO.equals("overlays") || SCENARIO.equals("sections")
@@ -4710,6 +4710,10 @@ public final class InWorldGameplayHarness {
             new MovingStorageProbe().portableBackpack();
             return;
         }
+        if (SCENARIO.equals("stash")) {
+            new MovingStorageProbe().stash();
+            return;
+        }
         if (SCENARIO.equals("wornpack")) {
             new MovingStorageProbe().wornBackpack();
             return;
@@ -5500,6 +5504,58 @@ public final class InWorldGameplayHarness {
             }), () -> taskDone() && sessions().isEmpty() && !wornLocked(mc.player), () -> {}, 10);
             add("wornpack-finished", () -> server(() -> !wornLocked(player()) && player().getInventory().getItem(9).is(item)),
                     InWorldGameplayHarness::taskDone, () -> check("wornpack-cleanup", Boolean.TRUE.equals(task.join())), 5);
+        }
+
+        private static void stashTarget() {
+            hoverBackpack(slotPoint(0, 9, windowKind("INVENTORY")));
+        }
+
+        private void stash() {
+            add("stash-seed", () -> server(() -> {
+                command("gamemode survival @a");
+                MountedStorageFixture.seedStash(player(), (net.minecraft.world.item.Item)
+                        registryValue("ITEM", "sophisticatedbackpacks:backpack"));
+                return null;
+            }), () -> taskDone() && !infiniteItems() && mc.player.getInventory().getItem(12).is(Items.DIRT),
+                    () -> check("stash-survival", !infiniteItems()), 8);
+            add("stash-player", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                    () -> windowKind("INVENTORY") != null, () -> {}, 6);
+            for (int index : new int[]{10, 11}) {
+                String label = index == 10 ? "stash-space" : "stash-match";
+                int amount = index == 10 ? 3 : 5;
+                add(label + "-pickup", () -> accessoryPlayerClick(index, left()),
+                        () -> carried() == amount && !DesktopContainerClient.hasPendingSlotMutations(), () -> {
+                    if (index == 10) {
+                        Object window = windowKind("INVENTORY");
+                        var context = (DesktopWindowContext<?, ?>) call(screen(), "apiContext", window, null, 0, 0);
+                        var bounds = context.builtinSlotBounds(9).orElseThrow();
+                        double[] target = slotPoint(0, 9, window);
+                        check("stash-space-geometry", bounds.x() + 8 == target[0] && bounds.y() + 8 == target[1]
+                                && bounds.width() == 16 && bounds.height() == 16 && context.builtinSlotBounds(0).isEmpty());
+                    }
+                    capture(label);
+                }, 8);
+                if (index == 10) {
+                    add("stash-hover", MovingStorageProbe::stashTarget, () -> true, () -> capture("stash-hint"), 8);
+                }
+                add(label + "-deposit", () -> accessoryPlayerClick(9, right()),
+                        () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                                && mc.player.inventoryMenu.getSlot(9).hasItem() && !mc.player.inventoryMenu.getSlot(index).hasItem(),
+                        () -> {}, 8);
+            }
+            add("stash-reverse-pickup", () -> accessoryPlayerClick(9, left()),
+                    () -> carried() == 1 && !DesktopContainerClient.hasPendingSlotMutations(), () -> capture("stash-reverse"), 8);
+            add("stash-reverse-deposit", () -> accessoryPlayerClick(12, right()),
+                    () -> carried() == 1 && !DesktopContainerClient.hasPendingSlotMutations()
+                            && !mc.player.inventoryMenu.getSlot(12).hasItem(), () -> {}, 8);
+            add("stash-reverse-return", () -> accessoryPlayerClick(9, left()),
+                    () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                            && mc.player.inventoryMenu.getSlot(9).hasItem(), () -> {}, 8);
+            add("stash-target", MovingStorageProbe::stashTarget, () -> true, () -> {}, 5);
+            add("stash-open", MovingStorageProbe::backpackKey, () -> showing("BackpackContainer")
+                    && MountedStorageFixture.stashedContents(sessions().get(0).menu()), () -> inspect("stash-contents", "STANDARD"), 10);
+            add("stash-authority", () -> server(() -> MountedStorageFixture.stashedContents(serverMenu())),
+                    InWorldGameplayHarness::taskDone, () -> check("stash-server-contents", Boolean.TRUE.equals(task.join())), 5);
         }
 
         private void portableBackpack() {
@@ -6384,7 +6440,44 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check("relics-" + stage + "-server", Boolean.TRUE.equals(task.join())), 5);
         }
 
+        private void research() {
+            var necklace = (net.minecraft.world.item.Item) registryValue("ITEM", RelicsFixture.NECKLACE);
+            add("relics-necklace", () -> server(() -> {
+                RelicsFixture.researchItem(player(), necklace);
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(10).is(necklace), () -> {}, 8);
+            add("relics-research-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                () -> windowKind("INVENTORY") != null, () -> {
+                    handle = ((DesktopWindowContext<?, ?>) call(screen(), "apiContext", windowKind("INVENTORY"), null, 0, 0)).windowHandle();
+                    point(slot(10));
+                }, 8);
+            add("relics-hint", () -> {}, () -> true, () -> capture("relics-hint"), 8);
+            add("relics-hold", () -> setNativeViewShift(true),
+                () -> RelicsFixture.progress() > 0, () -> capture("relics-hold"), 6);
+            add("relics-interrupt", () -> point(slot(11)), () -> RelicsFixture.progress() == 0, () -> {
+                setNativeViewShift(false);
+                check("relics-research-interrupted", nativeScreen() == screen() && noCursor());
+            }, 5);
+            add("relics-resume", () -> {
+                point(slot(10));
+                setNativeViewShift(true);
+            }, () -> RelicsFixture.description(nativeScreen()), () -> {
+                setNativeViewShift(false);
+                check("relics-research-opened", mc.player.containerMenu == mc.player.inventoryMenu && noCursor());
+                capture("relics-research");
+            }, 14);
+            add("relics-return", () -> call(nativeScreen(), "onClose"),
+                () -> nativeScreen() == screen() && windowKind("INVENTORY") != null, () ->
+                    check("relics-research-returned", noCursor() && handle.isOpen() && mc.player.getInventory().getItem(10).is(necklace)), 9);
+            add("relics-research-cleanup", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
+            add("relics-necklace-sync", () -> server(() -> player().getInventory().getItem(10).is(necklace)
+                && player().containerMenu == player().inventoryMenu && player().inventoryMenu.getCarried().isEmpty()),
+                InWorldGameplayHarness::taskDone, () -> check("relics-necklace-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+
         void schedule() {
+            research();
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) return;
             add("relics-seed", () -> server(() -> {
                 RelicsFixture.seed(player(), satchel, false);
                 return null;
@@ -9227,7 +9320,7 @@ public final class InWorldGameplayHarness {
         if (!isStagedClient()) SaltsInventoryConfig.update(config->{config.enableMod=true;config.openUnlocked=true;config.allowResizing=true;config.expandableInventory=true;if(MANUAL_MOUSE_TWEAKS)config.hasSeenInstructionsWindow=true;});
         else SaltsInventoryConfig.update(config -> config.hasSeenInstructionsWindow = true);
         if (SCENARIO.equals("tanks") || SCENARIO.startsWith("mounted") || SCENARIO.equals("mobile")
-                || SCENARIO.equals("backpack") || SCENARIO.equals("wornpack") || SCENARIO.equals("decoration")) {
+                || SCENARIO.equals("backpack") || SCENARIO.equals("wornpack") || SCENARIO.equals("stash") || SCENARIO.equals("decoration")) {
             SaltsInventoryConfig.update(config -> config.openUnlocked = true);
         }
         if (SCENARIO.equals("ae2-atlas")) SaltsInventoryConfig.update(config -> {

@@ -47,6 +47,7 @@ public final class CompatibilityBootstrap {
         if (DesktopEnvironment.isModLoaded("neoforge")) {
             initialize("betteradvancedtooltips", "com.salts_inventory_update.compat.nativewindows.AdvancedTooltips", "initialize");
             initialize("relics", "com.salts_inventory_update.compat.nativewindows.RelicsSatchel", "initialize");
+            initialize("relics", "com.salts_inventory_update.compat.nativewindows.RelicResearchClient", "initialize");
         }
         if (DesktopEnvironment.isModLoaded("fabricloader")) initialize("techreborn", "com.salts_inventory_update.compat.techreborn.TechRebornClient", "initializeClient");
         initialize("ad_astra", "com.salts_inventory_update.compat.adastra.AdAstraClient", "initializeClient");

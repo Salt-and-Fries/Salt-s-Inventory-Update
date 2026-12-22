@@ -13,7 +13,7 @@ from . import ae2, aetherii, cc, client, craftingtweaks, enderio, energized, for
 
 PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "tooltips-", "patchouli-", "sections-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
-PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "decoration-", "aefabric-")))
+PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
     **{label: "sophisticatedstorage:tank" for label in ("sophisticated-netherite-tank", "tank-pump-disabled", "tank-advanced-pump")},
     **{label: "sophisticatedstorageinmotion:moving_tank" for label in
@@ -81,7 +81,7 @@ def blocks(scenario, minecraft, cable_boundary=False):
         if minecraft == "1.21.11":
             return {}
         return {"sophisticated-netherite-tank": "sophisticatedstorage:netherite_tank"}
-    if scenario in ("mounted", "mountedpack", "backpack", "overlays", "relics", "tooltips", "patchouli", "sections", "sticks"):
+    if scenario in ("mounted", "mountedpack", "backpack", "stash", "overlays", "relics", "tooltips", "patchouli", "sections", "sticks"):
         return {}
     if scenario == "powah":
         selected = {"powah-" + key: "powah:" + key + ("_starter" if key == "energy_cable" else "_basic")
@@ -171,6 +171,10 @@ def verify(plan, expected, output):
     elif plan["scenario"] == "decoration":
         for name in tanks.DECORATION_FRAMES:
             required[name] = "net.p3pp3rf1y.sophisticatedstorage.client.gui.DecorationTableScreen"
+    elif plan["scenario"] == "stash":
+        for name in tanks.STASH_FRAMES - {"stash-contents"}:
+            required[name] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
+        required["stash-contents"] = "net.p3pp3rf1y.sophisticatedbackpacks.client.gui.BackpackScreen"
     elif plan["scenario"] == "backpack":
         required["backpack-target"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
         for name in tanks.PORTABLE_FRAMES:
@@ -188,7 +192,11 @@ def verify(plan, expected, output):
         for name in enderio.controls(plan["minecraft"]):
             required[name] = SCREEN_PACKAGES["enderio"]
     elif plan["scenario"] == "relics":
-        required.update(dict.fromkeys(client.PANELS["relics"].FRAMES, "net.minecraft.client.gui.screens.inventory.InventoryScreen"))
+        relics = client.PANELS["relics"]
+        frames = relics.FRAMES if plan["minecraft"] == "1.20.1" else relics.FRAMES | relics.SATCHEL_FRAMES
+        required.update(dict.fromkeys(frames, "net.minecraft.client.gui.screens.inventory.InventoryScreen"))
+        subpackage = "" if plan["minecraft"] == "1.20.1" else "relic."
+        required["relics-research"] = "it.hurts.sskirillss.relics.client.screen.description." + subpackage + "RelicDescriptionScreen"
     elif plan["scenario"] == "transmog":
         required.update(dict.fromkeys(("transmog-preview", "transmog-used"), SCREEN_PACKAGES["transmog"]))
         required.update(dict.fromkeys(client.PANELS["transmog"].MODES, "net.minecraft.client.gui.screens.inventory.InventoryScreen"))
@@ -296,7 +304,7 @@ def verify(plan, expected, output):
         if plan["scenario"] == "decoration" and label != "inventory-after-resource-reload":
             if frame["menu"] != "sophisticatedstorage:decoration_table" or frame["block"] != frame["menu"]:
                 raise RuntimeError("Wrong decoration table menu for " + label)
-        if plan["scenario"] == "backpack" and label in tanks.PORTABLE_FRAMES:
+        if (plan["scenario"] == "backpack" and label in tanks.PORTABLE_FRAMES) or label == "stash-contents":
             if frame["menu"] != "sophisticatedbackpacks:backpack" or frame["block"] != "sophisticatedbackpacks:backpack":
                 raise RuntimeError("Wrong portable backpack menu for " + label)
             if frame["slots"] != {"backpack-child": 90, "backpack-tank-installed": 57,

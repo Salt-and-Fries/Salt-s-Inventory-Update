@@ -444,6 +444,13 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         // normally extracted after the native contents pose has been popped. Keeping either call in
         // the translated slot-content pose would offset it a second time inside a hosted window.
         state.access.extractSlotColorOverlays(graphics);
+        var carried = context.carriedStack();
+        if (!carried.isEmpty()) {
+            for (PlacedSlot placed : layout.slots) {
+                if (placed.group == SlotGroup.MAIN && SophisticatedStashIndicators.candidate(placed.slot, carried))
+                    SophisticatedStashIndicators.draw(context, carried, placed.slot, placed.itemX, placed.itemY);
+            }
+        }
         state.access.extractUpgradeErrors(graphics);
 
         SophisticatedScreenAccess.Components components = state.access.components();

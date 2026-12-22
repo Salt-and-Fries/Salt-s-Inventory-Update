@@ -152,6 +152,16 @@ public final class SophisticatedCoreCompat {
     }
 
     public static void initializeClient() {
+        var id = new net.minecraft.resources.ResourceLocation("salts_inventory_compat", "sophisticated_stash");
+        com.salts_inventory_update.api.client.desktop.DesktopClientApi.registerBuiltinAttachment(
+                id, com.salts_inventory_update.api.client.desktop.DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY,
+                com.salts_inventory_update.compat.sophisticated.client.SophisticatedStashIndicators::new);
+    }
+
+    public static net.p3pp3rf1y.sophisticatedcore.api.IStashStorageItem.StashResult stashResult(
+            net.minecraft.world.entity.player.Player player, net.p3pp3rf1y.sophisticatedcore.api.IStashStorageItem item,
+            ItemStack storage, ItemStack input) {
+        return item.getItemStashable(storage, input);
     }
 
     public static void registerMainMenu(MenuType<?> menuType) {

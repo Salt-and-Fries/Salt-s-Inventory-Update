@@ -14,7 +14,28 @@ import net.minecraft.world.item.Items;
 public final class RelicsFixture {
     private static final String OVERLAY = "it.hurts.sskirillss.relics.client.astral.AstralStorageOverlay";
     public static final int BAG = 9, SOURCE = 27;
+    public static final String NECKLACE = "relics:jellyfish_necklace";
+    public static boolean researchHeld;
     private RelicsFixture() {}
+
+    public static boolean description(Object screen) {
+        return screen != null && screen.getClass().getSimpleName().equals("RelicDescriptionScreen")
+            && screen.getClass().getName().startsWith("it.hurts.sskirillss.relics.client.screen.description.");
+    }
+
+    public static int progress() {
+        try {
+            var field = Class.forName("it.hurts.sskirillss.relics.client.handlers.DescriptionHandler")
+                .getDeclaredField("ticksCount");
+            field.setAccessible(true);
+            return field.getInt(null);
+        } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
+    }
+
+    public static void researchItem(Player player, Item necklace) {
+        player.getInventory().setItem(10, new ItemStack(necklace));
+        player.inventoryMenu.broadcastFullState();
+    }
 
     public static void seed(Player player, Item item, boolean unlock) {
         var bag = new ItemStack(item);

@@ -13,6 +13,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -41,6 +42,22 @@ public final class MountedStorageFixture {
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot inspect backpack tank contents", failure);
         }
+    }
+
+    public static void seedStash(ServerPlayer player, Item bag) {
+        var inventory = player.getInventory();
+        inventory.setItem(9, new ItemStack(bag));
+        inventory.setItem(10, new ItemStack(Items.STONE, 3));
+        inventory.setItem(11, new ItemStack(Items.STONE, 5));
+        inventory.setItem(12, new ItemStack(Items.DIRT, 7));
+        player.inventoryMenu.broadcastChanges();
+    }
+
+    public static boolean stashedContents(AbstractContainerMenu menu) {
+        var stone = menu.getSlot(0).getItem();
+        var dirt = menu.getSlot(1).getItem();
+        return stone.is(Items.STONE) && stone.getCount() == 8 && dirt.is(Items.DIRT) && dirt.getCount() == 7
+                && menu.getCarried().isEmpty();
     }
 
     public static void seedBackpack(ServerPlayer player, Function<String, Item> lookup) {

@@ -94,6 +94,7 @@ BACKPACK_CHECKS = {"mounted-backpack" + suffix for suffix in (
     "-hosted", "-load", "-settings-hosted", "-escape", "-returned-hosted", "-authority",
     "-inception", "-nested", "-child-hosted", "-parent-hosted", "-child-source", "-parent-source",
     "-nested-authority", "-source-closed", "-restored", "-contents-restored")} | {"tank-survival"}
+STASH_FRAMES = {"stash-space", "stash-hint", "stash-match", "stash-reverse", "stash-contents"}
 PORTABLE_FRAMES = {"backpack" + suffix for suffix in (
     "", "-tank-installed", "-tank-filled", "-tank-drained", "-tank-removed",
     "-inception", "-inception-disabled", "-nested", "-child", "-parent")}

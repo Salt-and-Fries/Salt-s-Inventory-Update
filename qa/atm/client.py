@@ -21,7 +21,7 @@ PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "powah-26.2", "pow
             "waystones-1.21.1", "waystones-26.1.2", "tanks-1.20.1", "tanks-1.21.1", "tanks-26.1.2", "mounted-1.21.1",
             "mounted-1.20.1", "mountedpack-1.20.1", "mountedpack-1.21.1", "mobile-1.21.11", "mobile-26.2", "mobile-26.3",
             "backpack-1.20.1", "backpack-1.21.1", "backpack-1.21.11", "backpack-26.1.2", "backpack-26.2", "backpack-26.3",
-            "wornpack-1.21.1", "wornpack-26.1.2",
+            "wornpack-1.21.1", "wornpack-26.1.2", "stash-1.21.1", "stash-26.1.2",
             "decoration-1.20.1", "decoration-1.21.1", "decoration-1.21.11", "decoration-26.1.2", "decoration-26.2", "decoration-26.3",
             "ftb-1.21.1", "ftb-26.1.2", "tanks-26.2", "tanks-26.3", "esm-1.21.1", "esm-26.1.2",
             "aeaddons-1.20.1", "aeaddons-1.21.1", "aeaddons-26.1.2", "cc-1.21.1", "cosmetic-1.21.1", "aetherii-26.1.2", "energized-26.1.2", "endfilter-1.21.1", "endfilter-26.1.2", "enderio-1.20.1", "enderio-1.21.1", "enderio-26.1.2",
@@ -126,12 +126,12 @@ def prepare(profile, directory):
         mc = version
         runtime, expected, receipt = ftb.stage(version, game)
         write(EVIDENCE / "ftb-fixtures.json", receipt)
-    elif scenario in ("tanks", "mounted", "mountedpack", "mobile", "backpack", "wornpack", "decoration"):
+    elif scenario in ("tanks", "mounted", "mountedpack", "mobile", "backpack", "wornpack", "stash", "decoration"):
         mc = version
         destination = directory / "forge-inputs" if loader == "forge" else game
         runtime, expected, receipt = tanks.stage(version, destination, mounted=scenario == "mounted",
                                                  mobile=scenario == "mobile", backpack=scenario == "mountedpack",
-                                                 portable=scenario in ("backpack", "wornpack"), worn=scenario == "wornpack",
+                                                 portable=scenario in ("backpack", "wornpack", "stash"), worn=scenario == "wornpack",
                                                  decoration=scenario == "decoration")
         if loader == "forge":
             (game / "mods").mkdir(parents=True)
@@ -218,6 +218,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         fixture = PANELS[scenario]
         frames.update(fixture.FRAMES)
         required.update(fixture.CHECKS)
+        if scenario == "relics" and mc == "1.21.1":
+            frames.update(relics.SATCHEL_FRAMES)
+            required.update(relics.SATCHEL_CHECKS)
         if scenario == "essentials" and mc.startswith("26."):
             required.add("essentials-bundle-server")
         if scenario == "refoxed" and mc != "1.20.1":
@@ -266,6 +269,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set()
         frames.update(tanks.PORTABLE_SIU_FRAMES)
         required.update(tanks.PORTABLE_CHECKS)
+    elif scenario == "stash":
+        menus = set()
+        frames.update(tanks.STASH_FRAMES)
+        required.update({"stash-survival", "stash-space-geometry", "stash-space-deposit", "stash-match-deposit",
+                         "stash-reverse-deposit", "stash-contents-hosted", "stash-server-contents"})
     elif scenario == "wornpack":
         menus = set()
         frames.update({"wornpack-equipped", "wornpack", "wornpack-locked", "wornpack-released", "wornpack-reopened"})

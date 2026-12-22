@@ -341,6 +341,36 @@ development environment. Both `aefabric-1.20.1-fabric` fixtures now use
 (`ae2wtlib` before `extendedae`). No mod entrypoint is replaced or skipped.
 Randomized developer launches can still hit this upstream dependency.
 
+The shipping-order pair [original 51187897851](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51187897851)
+at `410fd6c0` and [SIU 51187507964](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51187507964)
+at `24e988bb` passed with 43 and 44 frames respectively. SIU passed 289
+checks. The Magnet Filter retained 54 slots and the five controls between
+its two halves. The wired and wireless Extended Pattern Access frames also
+showed a visual defect missed by the title assertions. The wrapped Close
+button overlapped the first filter icon by seven by three GUI pixels.
+The updated checks reserve both filter icons and search fields on Forge
+and Fabric 1.20.1.
+
+### Portable Omni Cells
+
+The [26.3 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51190239950)
+at `9fcd5a22` and [26.3 SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51188926776)
+at `8717fed9` show the same 17 iron ingots, empty grid after withdrawal, then 17 on
+redeposit. Both retain six upgrade sockets and the five native toolbar
+actions. SIU moves Search below its independent title and keeps the
+upgrade rail inside the detached terminal by displaying five rows in
+place of the original three. The server checks cover the iron stock
+and carried item. Fluid withdrawal and the other cell tiers were not
+exercised by this sequence.
+
+The [Forge original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51189651740)
+at `6985d490` timed out on opening the portable cell after 34 other
+frames. The screen stayed null, so this run supplies no native Forge cell
+comparison. Omni Cells 1.1.6's storage handler returns no client inventory
+while AE2 15's portable host requires one during construction. SIU supplies
+an empty client view only for that detached portable host. The physical
+contents remain on the server.
+
 ## Adding a case
 
 Add a case label and block ID to `qa/atm/reference.py` and its integrated counterpart

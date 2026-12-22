@@ -121,6 +121,7 @@ final class NativeReference {
         if (plan.scenario.equals("endfilter")) enderCoordinates();
         if (plan.scenario.equals("mobile") || plan.scenario.startsWith("mounted")) new MobileReference().schedule();
         if (plan.scenario.equals("backpack")) new MobileReference().portableBackpack();
+        if (plan.scenario.equals("stash")) new MobileReference().stash();
         steps.add(new Step("resource-pack-reload", () -> pending = mc.reloadResourcePacks(),
                 () -> !Client.overlay(mc), 15, () -> {}));
         inventory("inventory-after-resource-reload", 10);
@@ -147,7 +148,33 @@ final class NativeReference {
             .findFirst().orElseThrow();
     }
 
+    private void researchRelic() {
+        var item = Client.item(RelicsFixture.NECKLACE);
+        steps.add(new Step("relics-necklace", () -> server(p -> RelicsFixture.researchItem(p, item)),
+            () -> mc.player.getInventory().getItem(10).is(item), 8, () -> {}));
+        steps.add(new Step("relics-research-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+            () -> Client.screen(mc) instanceof InventoryScreen, 10, () -> {}));
+        steps.add(new Step("relics-hint", () -> {
+            var slot = playerSource(10);
+            Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+        }, () -> true, 8, () -> capture("relics-hint", "")));
+        steps.add(new Step("relics-hold", () -> RelicsFixture.researchHeld = true,
+            () -> RelicsFixture.progress() > 0, 5, () -> capture("relics-hold", "")));
+        steps.add(new Step("relics-research", () -> {}, () -> RelicsFixture.description(Client.screen(mc)),
+            14, () -> {
+                RelicsFixture.researchHeld = false;
+                frames.put("relics-research", new Frame("", Client.screen(mc).getClass().getName(), "", 0,
+                    mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+                saveFrame("relics-research");
+            }));
+        steps.add(new Step("relics-return", () -> Client.screen(mc).onClose(),
+            () -> Client.screen(mc) instanceof InventoryScreen, 8, () -> {}));
+        close("relics-research", false);
+    }
+
     private void relics() {
+        researchRelic();
+        if (plan.minecraft.equals("1.20.1")) return;
         var bag = Client.item("relics:astral_satchel");
         steps.add(new Step("relics-seed", () -> server(p -> RelicsFixture.seed(p, bag, true)),
             () -> RelicsFixture.eligible(mc.player, bag), 8, () -> {}));
@@ -1076,6 +1103,49 @@ final class NativeReference {
                 return screenField(containerScreen(), "hoveredSlot") == mc.player.containerMenu.getSlot(index);
             return read(containerScreen(), plan.minecraft.equals("26.3") ? "getHoveredSlot" : "getSlotUnderMouse")
                     == mc.player.containerMenu.getSlot(index);
+        }
+
+        private void stashClick(int index, int button) {
+            var slot = mc.player.inventoryMenu.getSlot(index);
+            Client.click(containerScreen(), slot.x + 8, slot.y + 8, button);
+        }
+
+        private void hoverStashTarget() {
+            var slot = mc.player.inventoryMenu.getSlot(9);
+            Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+        }
+
+        private void stash() {
+            String item = "sophisticatedbackpacks:backpack";
+            steps.add(new Step("stash-seed", () -> server(p -> MountedStorageFixture.seedStash(p, Client.item(item))),
+                    () -> mc.player.getInventory().getItem(12).is(Items.DIRT), 6, () -> {}));
+            steps.add(new Step("stash-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                    () -> Client.screen(mc) instanceof InventoryScreen, 10, () -> {}));
+            for (int index : new int[]{10, 11}) {
+                String label = index == 10 ? "stash-space" : "stash-match";
+                steps.add(new Step(label, () -> stashClick(index, 0),
+                        () -> mc.player.inventoryMenu.getCarried().is(Items.STONE), 8, () -> capture(label, item)));
+                if (index == 10) {
+                    steps.add(new Step("stash-hint", this::hoverStashTarget,
+                            () -> hovering(9), 8, () -> capture("stash-hint", item)));
+                }
+                steps.add(new Step(label + "-deposit", () -> stashClick(9, 1),
+                        () -> mc.player.inventoryMenu.getCarried().isEmpty() && mc.player.inventoryMenu.getSlot(9).getItem().is(Client.item(item)), 8, () -> {}));
+            }
+            steps.add(new Step("stash-reverse", () -> stashClick(9, 0),
+                    () -> mc.player.inventoryMenu.getCarried().is(Client.item(item)), 8, () -> capture("stash-reverse", item)));
+            steps.add(new Step("stash-reverse-deposit", () -> stashClick(12, 1),
+                    () -> mc.player.inventoryMenu.getCarried().is(Client.item(item)) && !mc.player.inventoryMenu.getSlot(12).hasItem(), 8, () -> {}));
+            steps.add(new Step("stash-reverse-return", () -> stashClick(9, 0),
+                    () -> mc.player.inventoryMenu.getCarried().isEmpty() && mc.player.inventoryMenu.getSlot(9).getItem().is(Client.item(item)), 8, () -> {}));
+            steps.add(new Step("stash-target", this::hoverStashTarget,
+                    () -> hovering(9), 6, () -> {}));
+            steps.add(new Step("stash-contents", () -> MountedStorageFixture.openBackpackNative(containerScreen(), plan.minecraft, false, false),
+                    () -> showing("BackpackContainer") && MountedStorageFixture.stashedContents(mc.player.containerMenu),
+                    10, () -> capture("stash-contents", item)));
+            steps.add(new Step("stash-server-contents", () -> server(p -> require(MountedStorageFixture.stashedContents(p.containerMenu),
+                    "Unexpected backpack contents after stashing")), () -> true, 4, () -> {}));
+            close("stash", false);
         }
 
         private void portableBackpack() {

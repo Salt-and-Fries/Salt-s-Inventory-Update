@@ -1,17 +1,35 @@
-"""Exercise the ATM10 Astral Satchel's original inventory overlay and packet actions."""
+"""Check real Relics research on both supported releases and the ATM10 Astral Satchel."""
 
 from . import pack
 
 
-PROFILES = {"1.21.1": "atm10"}
-FRAMES = {"relics-open", "relics-filled", "relics-hovered", "relics-dragged"}
-CHECKS = {"relics-locked", "relics-real-hit", "relics-outside-hit", "relics-deposited-server",
+PROFILES = {"1.21.1": "atm10", "1.20.1": "forge"}
+FORGE = (
+    {"project": 445274, "file": 7708970, "path": "mods/relics-1.20.1-0.8.0.13.jar", "size": 1521089,
+     "sha512": "b3fae37b4677c9b3488b9c3059abe428c0e0b066e395120ed7936dc70fe7dd5a"
+               "828c0c663d17c3a8c59fb5d5316b07427a6afe2fac39de98a12430101d25a37a"},
+    {"project": 916747, "file": 9588804, "path": "mods/OctoLib-FORGE-0.5.0.2-1.20.1.jar", "size": 425388,
+     "sha512": "fd60f9661bbfa532a87e9b1c40de44f2429a7ebed7e6ff4ccf680d0540ae78cf"
+               "2bfa7c78910f8a36c9f6dcafb7a2fdab48c03e37397733cb3877034477248616"},
+    {"project": 309927, "file": 6418456, "path": "mods/curios-forge-5.14.1+1.20.1.jar", "size": 398066,
+     "sha512": "1373f95fd111c977db2f6adcef8e4eb486a2d926a3e17374692dee4ac3d65857"
+               "de6446c16922b531aa5ace2c23c666a7fcc28c720b2917c1e04808d15648ba87"},
+)
+FRAMES = {"relics-hint", "relics-hold", "relics-research"}
+CHECKS = {"relics-research-interrupted", "relics-research-opened", "relics-research-returned", "relics-necklace-server"}
+SATCHEL_FRAMES = {"relics-open", "relics-filled", "relics-hovered", "relics-dragged"}
+SATCHEL_CHECKS = {"relics-locked", "relics-real-hit", "relics-outside-hit", "relics-deposited-server",
           "relics-drag-release", "relics-withdrawn-server", "relics-quick-server",
           "relics-cancelled", "relics-clean", "relics-final-server"}
 
 
 def stage(version, game):
     source = PROFILES[version]
+    if source == "forge":
+        for pin in FORGE:
+            pack.download(pin, game)
+        expected = {"relics": "0.8.0.13", "octolib": "0.5.0.2", "curios": "5.14.1+1.20.1"}
+        return "47.4.0", expected, {"source": "curseforge-standalone", "files": FORGE}
     lock = pack.read_lock(source)
     pins = {e["project"]: e for e in lock["files"]}
     files = [pins[project] for project in (445274, 916747, 309927)]

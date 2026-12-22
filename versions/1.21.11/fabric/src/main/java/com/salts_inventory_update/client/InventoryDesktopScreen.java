@@ -1241,12 +1241,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
                 if (!interactive(window)) return List.of();
                 if (window.kind == WindowKind.INVENTORY && window.apiDefinition == null
                         && window.builtinAttachments.isEmpty() && window.apiSurface.regions().isEmpty()) {
-                    List<Slot> slots = mainInventorySlots();
-                    SlotGridLayout layout = storageLayout(window, virtualSlotCount(slots.size()));
-                    window.scrollRow = clamp(window.scrollRow, 0, layout.maxScrollRow());
-                    return layout.inventoryTargets(playerMenu(), slots, window.contentX(), window.contentY(),
-                        window.scrollRow, usesInventoryWindowHotbar() ? hotbarSlots() : List.of(),
-                        inventoryHotbarX(window), inventoryHotbarY(window));
+                    return visibleInventoryTargets(window);
                 }
                 Set<DesktopSlotHit> result = new LinkedHashSet<>();
                 // Native slots expose a sixteen-pixel hit area. Sampling every half-slot finds
@@ -6768,6 +6763,14 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             }
         }
         return null;
+    }
+
+    private List<DesktopSlotHit> visibleInventoryTargets(InventoryWindow window) {
+        var slots = mainInventorySlots();
+        var layout = storageLayout(window, virtualSlotCount(slots.size()));
+        return layout.inventoryTargets(playerMenu(), slots, window.contentX(), window.contentY(),
+                clamp(window.scrollRow, 0, layout.maxScrollRow()), usesInventoryWindowHotbar() ? hotbarSlots() : List.of(),
+                inventoryHotbarX(window), inventoryHotbarY(window));
     }
 
     private List<Slot> mainInventorySlots() {
@@ -19249,10 +19252,16 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             this.candidateSurface = candidateSurface;
         }
 
+        private java.util.Map<Integer, DesktopWindowBounds> inventoryBounds;
+
         @Override public java.util.Optional<DesktopWindowBounds> builtinSlotBounds(int id) {
             for (var attachment : this.window.builtinAttachments) {
                 var bounds = attachment.builtinSlotBounds((com.salts_inventory_update.api.client.desktop.DesktopWindowContext) this, id);
                 if (bounds.isPresent()) return bounds;
+            }
+            if (this.window.kind == WindowKind.INVENTORY) {
+                if (inventoryBounds == null) inventoryBounds = SlotGridLayout.itemBounds(visibleInventoryTargets(window));
+                return java.util.Optional.ofNullable(inventoryBounds.get(id));
             }
             return java.util.Optional.empty();
         }

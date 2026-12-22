@@ -13,7 +13,7 @@ gradle.projectsEvaluated {
     def neo = loader == 'neoforge' && mc in ['1.21.1', '1.21.11', '26.1.2', '26.2', '26.3']
     if (System.getenv('RUNNER_ENVIRONMENT') != 'github-hosted' ||
             !(forge || fabric || neo) ||
-            !(scenario in ['atm10', 'atm11', 'tweaks', 'powah', 'tanks', 'mobile', 'mounted', 'mountedpack', 'backpack', 'decoration', 'aeaddons', 'aefabric', 'cc', 'aetherii', 'enderio', 'endfilter', 'energized', 'sticks', 'overlays', 'tooltips', 'transmog', 'relics', 'patchouli', 'sections']))
+            !(scenario in ['atm10', 'atm11', 'tweaks', 'powah', 'tanks', 'mobile', 'mounted', 'mountedpack', 'backpack', 'stash', 'decoration', 'aeaddons', 'aefabric', 'cc', 'aetherii', 'enderio', 'endfilter', 'energized', 'sticks', 'overlays', 'tooltips', 'transmog', 'relics', 'patchouli', 'sections']))
         throw new GradleException('Native comparison captures require a hosted ATM fixture')
     def directory = new File(System.getenv('RUNNER_TEMP'), scenario).canonicalFile
     def game = new File(directory, 'game')
@@ -23,6 +23,7 @@ gradle.projectsEvaluated {
     def observer = target.sourceSets.create('atmReference')
     def sources = root.file('functional-tests/atm-reference')
     observer.java.srcDir(new File(sources, 'java'))
+    if (scenario == 'relics') observer.java.srcDir(new File(sources, 'java-relics'))
     observer.java.srcDir(new File(sources, "java-${loader}"))
     if (mc in ['1.20.1', '1.21.1']) observer.java.srcDir(new File(sources, 'java-classic'))
     observer.java.srcDir(root.file('functional-tests/src/main/java/org/siu/fixture'))
@@ -33,6 +34,13 @@ gradle.projectsEvaluated {
     observer.compileClasspath += target.sourceSets.main.compileClasspath
     def artifact = target.tasks.register('atmReferenceJar', Jar) {
         from(observer.output)
+        if (scenario == 'relics') {
+            from(new File(sources, 'resources-relics'))
+            if (forge) manifest.attributes('MixinConfigs': 'atm-research.mixins.json')
+            if (neo) filesMatching('META-INF/neoforge.mods.toml') {
+                filter { line -> line.startsWith('displayName=') ? line + '\n[[mixins]]\nconfig="atm-research.mixins.json"' : line }
+            }
+        }
         if (forge) {
             rename('neoforge.mods.toml', 'mods.toml')
             from(new File(sources, 'resources-forge'))

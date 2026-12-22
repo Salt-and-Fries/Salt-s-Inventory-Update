@@ -49,6 +49,7 @@ public final class CompatibilityBootstrap {
         initialize("ae2", "com.salts_inventory_update.compat.ae2.AE2Bootstrap", "initializeCommon");
     }
     public static void initializeClient() {
+        if (DesktopEnvironment.isModLoaded("forge")) initialize("relics", "com.salts_inventory_update.compat.nativewindows.RelicResearchClient", "initialize");
         initialize("techreborn", "com.salts_inventory_update.compat.techreborn.TechRebornClient", "initializeClient");
         initialize("ad_astra", "com.salts_inventory_update.compat.adastra.AdAstraClient", "initializeClient");
         initialize("kibe", "com.salts_inventory_update.compat.kibe.KibeClient", "initializeClient");

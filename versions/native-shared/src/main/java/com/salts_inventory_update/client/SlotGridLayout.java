@@ -3,6 +3,7 @@ package com.salts_inventory_update.client;
 import static com.salts_inventory_update.client.InventoryDesktopScreen.SLOT_SIZE;
 
 import com.salts_inventory_update.api.client.desktop.DesktopSlotHit;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import java.util.ArrayList;
 import java.util.List;
@@ -50,6 +51,12 @@ record SlotGridLayout(int columns, int visibleRows, int totalRows, int slotCount
             add(targets, menu, slot, hotbarX + slot.getContainerSlot() * SLOT_SIZE, hotbarY);
         }
         return List.copyOf(targets);
+    }
+
+    static java.util.Map<Integer, DesktopWindowBounds> itemBounds(List<DesktopSlotHit> targets) {
+        var bounds = new java.util.HashMap<Integer, DesktopWindowBounds>();
+        for (var hit : targets) bounds.put(hit.menuSlotId(), new DesktopWindowBounds(hit.x(), hit.y(), 16, 16));
+        return bounds;
     }
 
     private static void add(List<DesktopSlotHit> targets, AbstractContainerMenu menu, Slot slot, int x, int y) {

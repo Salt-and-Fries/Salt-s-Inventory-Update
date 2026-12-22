@@ -69,9 +69,13 @@ Omni Cells registers AE2's own storage screen and menu under
 `ae2:portable_universal_cell`. Its portable variants share one terminal
 document on Forge 1.20.1 and the four NeoForge targets above. The desktop
 overlay includes the installed document and adopts AE2's portable fluid
-cell geometry. That keeps the native three-row limit, fluid formatting and
-hover behavior while the player inventory stays in its own window. ATM11
-bundles this add-on. The other four profiles load it as a separate fixture.
+cell geometry. The installed document provides the fluid formatting and
+hover behavior. Its original three storage rows rely on the attached
+player inventory to leave room for the upgrade rail. As on AE2's other
+portable cells, `desktopMinimumTerminalRows` reserves enough height for
+those sockets once the player inventory detaches. Six upgrades need five
+storage rows in the default desktop layout. ATM11 bundles this add-on.
+The other four profiles load it as a separate fixture.
 
 The [hosted patch checks](../../functional-tests/ae2/test_atm_ae2.py) apply the
 reviewed deltas to each pack's AE2 archive and the corresponding build pin.
