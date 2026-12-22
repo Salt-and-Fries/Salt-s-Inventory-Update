@@ -6,10 +6,10 @@ import os
 from pathlib import Path
 import struct
 
-from . import ae2, cc, client, tanks
+from . import ae2, aetherii, cc, client, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "powah-", "tanks-", "aeaddons-", "cc-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES)
 MOBILE_MENUS = {
     **{label: "sophisticatedstorage:tank" for label in ("sophisticated-netherite-tank", "tank-pump-disabled", "tank-advanced-pump")},
@@ -27,6 +27,7 @@ PACK_BLOCKS = {
 }
 SCREEN_PACKAGES = {
     "ae2": "appeng.client.",
+    "aether_ii": "com.aetherteam.aetherii.client.gui.screen.inventory.",
     "computercraft": "dan200.computercraft.client.gui.",
     "advanced_ae": "net.pedroksl.advanced_ae.client.gui.",
     "extendedae": "com.glodblock.github.extendedae.client.gui.",
@@ -38,6 +39,8 @@ SCREEN_PACKAGES = {
 
 
 def blocks(scenario, minecraft, cable_boundary=False):
+    if scenario == "aetherii":
+        return aetherii.BLOCKS
     if scenario == "cc":
         return cc.BLOCKS
     if scenario == "aeaddons":

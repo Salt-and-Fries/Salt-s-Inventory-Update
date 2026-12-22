@@ -23,6 +23,7 @@ import net.neoforged.neoforge.network.connection.ConnectionType;
 
 import appeng.menu.AEBaseMenu;
 import com.salts_inventory_update.compat.ae2.menu.DesktopMenuPackets;
+import com.salts_inventory_update.compat.ae2.menu.AdvancedAePackets;
 import com.salts_inventory_update.api.server.desktop.DesktopSessions;
 import appeng.menu.implementations.MenuTypeBuilder;
 import appeng.menu.slot.AppEngSlot;
@@ -245,6 +246,10 @@ public final class AE2ServerIntegration {
                 var packet = DesktopMenuPackets.forMenu(
                         DesktopMenuPackets.decodeAction(channel, request.data(), player.registryAccess()),
                         menu.containerId);
+                if (!AdvancedAePackets.accepts(menu, packet)) {
+                    request.reject("Invalid Advanced AE action for this menu");
+                    return;
+                }
                 // AE's native action handlers use containerMenu. Only this authenticated callback owns the scope.
                 var previous = player.containerMenu;
                 menu.setCarried(request.carriedStack());

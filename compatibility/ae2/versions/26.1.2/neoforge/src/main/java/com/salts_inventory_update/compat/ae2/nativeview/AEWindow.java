@@ -1,5 +1,7 @@
 package com.salts_inventory_update.compat.ae2.nativeview;
 
+import com.salts_inventory_update.compat.ae2.menu.AdvancedAePackets;
+
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -178,8 +180,9 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
                             (appeng.menu.me.networktool.NetworkToolMenu) menu, title)
                     : InitScreens.createDesktopContent(menu, menu.getPlayerInventory(), nativeContentTitle(title)));
             content.loadDesktopPreferences(preferences);
-            NativeContentRegistry.register(menu.desktopSyncId(),
-                    packet -> AEClientboundPacketHandler.applyDesktopUpdate(packet, content));
+            NativeContentRegistry.register(menu.desktopSyncId(), packet -> {
+                if (!AdvancedAePackets.apply(packet, content)) AEClientboundPacketHandler.applyDesktopUpdate(packet, content);
+            });
             if (handle != null) {
                 OPEN.put(menu.desktopSyncId(), this);
             }

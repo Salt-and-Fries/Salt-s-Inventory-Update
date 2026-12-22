@@ -133,6 +133,8 @@ gradle.projectsEvaluated {
         // remain in the optional upstream JAR and are never copied into this output.
         extension.sourceSets.main.java.srcDir(root.file('compatibility/ae2/src/main/java'))
         extension.sourceSets.main.resources.srcDir(root.file('compatibility/ae2/src/main/resources'))
+        if (extension.name == 'neoforge' && extension.parent.name in ['1.21.1', '26.1.2'])
+            extension.sourceSets.main.java.srcDir(root.file('compatibility/ae2/modern-neoforge/src/main/java'))
         def ae2NativeSource = root.file("compatibility/ae2/versions/${extension.parent.name}/${extension.name}/src/main/java")
         if (ae2NativeSource.isDirectory()) extension.sourceSets.main.java.srcDir(ae2NativeSource)
         def ae2VersionSource = root.file("compatibility/ae2/versions/${extension.parent.name}/common/src/main/java")

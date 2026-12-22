@@ -62,6 +62,8 @@ public final class DesktopMenuPackets {
         update(PatternAccessTerminalPacket.TYPE, PatternAccessTerminalPacket.STREAM_CODEC);
         update(SetLinkStatusPacket.TYPE, SetLinkStatusPacket.STREAM_CODEC);
         update(ConfigValuePacket.TYPE, ConfigValuePacket.STREAM_CODEC);
+        AdvancedAePackets.register(true, (type, codec) -> ACTIONS.put(type.id(), codec),
+                (type, codec) -> UPDATES.put(type.id(), codec));
     }
 
     private DesktopMenuPackets() {
@@ -100,7 +102,7 @@ public final class DesktopMenuPackets {
         if (packet instanceof QuickMovePatternPacket action) {
             return new QuickMovePatternPacket(containerId, action.clickedSlot(), action.allowedPatternContainers());
         }
-        return packet;
+        return AdvancedAePackets.forMenu(packet, containerId);
     }
 
     public static byte[] encodeUpdate(ClientboundPacket packet, RegistryAccess registries) {
