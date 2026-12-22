@@ -76,10 +76,12 @@ MOUNTED_FRAMES = {"mounted-" + name for name in VEHICLE_FRAMES}
 MOUNTED_CHECKS = {"mounted-" + name for name in VEHICLE_CHECKS} | {"tank-survival"}
 MOUNTED_CHECKS.update(f"mounted-{kind}-restored" for kind in ("tank", "barrel", "limited"))
 MOUNTED_CHECKS.update(f"mounted-{kind}-contents-restored" for kind in ("barrel", "limited"))
-BACKPACK_FRAMES = {"mounted-backpack" + suffix for suffix in ("", "-loaded", "-settings", "-returned")}
+BACKPACK_FRAMES = {"mounted-backpack" + suffix for suffix in (
+    "", "-loaded", "-settings", "-returned", "-inception", "-nested", "-child", "-parent")}
 BACKPACK_CHECKS = {"mounted-backpack" + suffix for suffix in (
     "-hosted", "-load", "-settings-hosted", "-escape", "-returned-hosted", "-authority",
-    "-source-closed", "-restored", "-contents-restored")} | {"tank-survival"}
+    "-inception", "-nested", "-child-hosted", "-parent-hosted", "-child-source", "-parent-source",
+    "-nested-authority", "-source-closed", "-restored", "-contents-restored")} | {"tank-survival"}
 RIDING = {"horse-tank": "tank", "horse-barrel": "storage", "horse-limited": "limited_barrel"}
 MOBILE_FRAMES = {"moving-" + name for name in VEHICLE_FRAMES}
 MOBILE_CHECKS = {"moving-" + name for name in VEHICLE_CHECKS}

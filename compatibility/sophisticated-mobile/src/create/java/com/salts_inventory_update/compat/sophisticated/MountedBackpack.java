@@ -107,8 +107,11 @@ public enum MountedBackpack {
         // real contraption context, including the parent of an inception backpack.
         boolean child = bytes.length == Integer.BYTES;
         int index = child ? ByteBuffer.wrap(bytes).getInt() : -1;
-        if (child ? this != MAIN || index < 0 || index >= menu.slots.size() || !canOpenChild(menu, menu.getSlot(index))
-                  : bytes.length != 0 || this == MAIN && ((StorageContainerMenuBase<?>) menu).isFirstLevelStorage()) {
+        boolean allowed = child
+                ? this == MAIN && index >= 0 && index < ((StorageContainerMenuBase<?>) menu).getNumberOfStorageInventorySlots()
+                    && canOpenChild(menu, menu.getSlot(index))
+                : bytes.length == 0 && (this == SETTINGS || !((StorageContainerMenuBase<?>) menu).isFirstLevelStorage());
+        if (!allowed) {
             action.reject("Invalid mounted backpack transition");
             return;
         }

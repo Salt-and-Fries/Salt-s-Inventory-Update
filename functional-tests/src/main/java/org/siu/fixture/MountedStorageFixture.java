@@ -9,6 +9,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -20,6 +23,49 @@ public final class MountedStorageFixture {
 
     public static String blockId(String item) {
         return (item.equals("backpack") ? "sophisticatedbackpacks:" : "sophisticatedstorage:") + item;
+    }
+
+    public static final String INCEPTION = "sophisticatedbackpacks:inception_upgrade";
+    public static final String CHILD = "sophisticatedbackpacks:iron_backpack";
+
+    public static void seedBackpack(ServerPlayer player, Function<String, Item> lookup) {
+        var inventory = player.getInventory();
+        if (!inventory.getItem(12).isEmpty() || !inventory.getItem(13).isEmpty())
+            throw new IllegalStateException("Occupied backpack input cells");
+        inventory.setItem(12, new ItemStack(lookup.apply(INCEPTION)));
+        inventory.setItem(13, new ItemStack(lookup.apply(CHILD)));
+        player.inventoryMenu.broadcastChanges();
+    }
+
+    public static Slot firstUpgrade(AbstractContainerMenu menu) {
+        try {
+            var slots = (java.util.List<?>) menu.getClass().getField("upgradeSlots").get(menu);
+            return (Slot) slots.get(0);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot locate mounted backpack upgrade", failure);
+        }
+    }
+
+    public static boolean firstLevel(AbstractContainerMenu menu) {
+        try {
+            return (boolean) menu.getClass().getMethod("isFirstLevelStorage").invoke(menu);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect backpack nesting", failure);
+        }
+    }
+
+    /** Invoke the installed loader's ordinary key pre-event subscriber, including key matching. */
+    public static void openChildNative(net.minecraft.client.gui.screens.Screen current, String version) {
+        try {
+            String root = version.equals("1.20.1") ? "net.minecraftforge." : "net.neoforged.neoforge.";
+            var pre = Class.forName(root + "client.event.ScreenEvent$KeyPressed$Pre");
+            var screen = Class.forName("net.minecraft.client.gui.screens.Screen");
+            var event = pre.getConstructor(screen, int.class, int.class, int.class).newInstance(current, 66, 0, 0);
+            Class.forName("net.p3pp3rf1y.sophisticatedbackpackscreateintegration.init.ModContentClient")
+                    .getMethod("handleGuiKeyPress", pre).invoke(null, event);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot invoke mounted backpack key binding", failure);
+        }
     }
 
     public static BlockPos bearing(BlockPos origin, String item) {
@@ -46,12 +92,13 @@ public final class MountedStorageFixture {
     }
 
     public static void assemble(ServerLevel level, ServerPlayer player, BlockPos origin, String item,
-                                Function<String, Block> lookup) {
+                                Function<String, Block> lookup, Function<String, Item> itemLookup) {
         Block storage = lookup.apply(blockId(item));
         Block bearing = lookup.apply("create:mechanical_bearing");
         Block motor = lookup.apply("create:creative_motor");
         level.setBlock(origin.above(), storage.defaultBlockState(), 3);
-        var stack = new ItemStack(storage.asItem());
+        // BackpackItem places its block itself, so the block's vanilla asItem() is air.
+        var stack = new ItemStack(itemLookup.apply(blockId(item)));
         storage.setPlacedBy(level, origin.above(), level.getBlockState(origin.above()), player, stack);
         if (item.equals("backpack")) {
             // BackpackItem initializes the placed block's wrapper with the actual stack.

@@ -558,7 +558,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         }
         if (MountedBackpack.MAIN.matches(state.screen.getMenu()) && state.screen.getFocused() == null) {
             var hovered = interactiveSlotAt(state, layout, event.x(), event.y());
-            if (hovered != null && MountedBackpackWindow.openChild(context, hovered.slot,
+            if (MountedBackpackWindow.navigate(context, hovered == null ? null : hovered.slot,
                     InputConstants.Type.MOUSE.getOrCreate(event.button()))) return true;
         }
         if (layout.scrollbar != null && contains(layout.scrollbar, event.x(), event.y())) {
@@ -787,7 +787,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         }
         AbstractContainerScreen<?> screen = context.state().screen;
         if (MountedBackpack.MAIN.matches(screen.getMenu()) && screen.getFocused() == null
-                && MountedBackpackWindow.openChild(context, screen.getSlotUnderMouse(),
+                && MountedBackpackWindow.navigate(context, screen.getSlotUnderMouse(),
                         InputConstants.getKey(event.key(), event.scancode()))) return true;
         if (screen.getFocused() == null && context.minecraft().options.keyInventory.matches(event.key(), event.scancode())) {
             return false;

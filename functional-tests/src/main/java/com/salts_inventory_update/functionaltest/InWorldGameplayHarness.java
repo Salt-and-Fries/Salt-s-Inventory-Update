@@ -4687,7 +4687,8 @@ public final class InWorldGameplayHarness {
                     bearing = MountedStorageFixture.bearing(origin, item);
                     server(() -> {
                         MountedStorageFixture.assemble(serverLevel(), player(), bearing, item,
-                                id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
+                                id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id),
+                                id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                         return null;
                     });
                 }, () -> taskDone() && MountedStorageFixture.rotating(mc, bearing) != null,
@@ -4793,6 +4794,12 @@ public final class InWorldGameplayHarness {
         }
 
         private void barrel(String label, String item, String menu, String layout, String settingsLayout) {
+            if (item.equals("backpack")) {
+                add(label + "-upgrade-inputs", () -> server(() -> {
+                    MountedStorageFixture.seedBackpack(player(), id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                    return null;
+                }), () -> taskDone() && !mc.player.getInventory().getItem(13).isEmpty(), () -> {}, 6);
+            }
             add(label + "-seed", () -> server(() -> {
                 MovingStorageFixture.seedBarrel(player());
                 return null;
@@ -4818,7 +4825,51 @@ public final class InWorldGameplayHarness {
             add(label + "-persisted", () -> server(() -> MovingStorageFixture.loaded(serverMenu())
                     && player().inventoryMenu.getCarried().isEmpty() && player().getInventory().getItem(11).isEmpty()),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 4);
+            if (item.equals("backpack")) nestedBackpack(label);
             remove(label);
+        }
+
+        private void nestedBackpack(String label) {
+            for (String input : List.of(MountedStorageFixture.INCEPTION, MountedStorageFixture.CHILD)) {
+                boolean upgrade = input.equals(MountedStorageFixture.INCEPTION);
+                String action = label + (upgrade ? "-inception" : "-nested");
+                add(action + "-pickup", () -> {
+                    var point = slotPoint(0, upgrade ? 12 : 13, windowKind("INVENTORY"));
+                    clickAt(point[0], point[1]);
+                }, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                        && ((ItemStack) field(screen(), "sharedCarried")).getItem() == registryValue("ITEM", input), () -> {}, 6);
+                add(action, () -> {
+                    var menu = currentSession().menu();
+                    var target = upgrade ? MountedStorageFixture.firstUpgrade(menu) : menu.getSlot(1);
+                    clickSlot(com.salts_inventory_update.api.desktop.DesktopMenuBindings.indexOf(menu, target), left());
+                }, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                        && (upgrade ? MountedStorageFixture.firstUpgrade(currentSession().menu()) : currentSession().menu().getSlot(1))
+                                .getItem().getItem() == registryValue("ITEM", input), () -> capture(action), 8);
+            }
+            add(label + "-hover-child", () -> {
+                double[] point = slotPoint(1);
+                hudPointerAt(point[0], point[1]);
+                call(screen(), "mouseMoved", point[0], point[1]);
+            }, () -> call(field(field(activeWindow, "apiState"), "screen"), "getSlotUnderMouse") == currentSession().menu().getSlot(1),
+                    () -> {}, 6);
+            add(label + "-child", () -> call(screen(), "keyPressed", 66, 0, 0),
+                    () -> showing("MountedBackpackContainerMenu") && !MountedStorageFixture.firstLevel(sessions().get(0).menu()),
+                    () -> {
+                        check(label + "-child-source", activeSession.sourceKey().equals(sessions().get(0).sourceKey()));
+                        inspect(label + "-child", "STANDARD");
+                    }, 12);
+            add(label + "-parent", InWorldGameplayHarness::pressEscape,
+                    () -> showing("MountedBackpackContainerMenu") && MountedStorageFixture.firstLevel(sessions().get(0).menu())
+                            && MovingStorageFixture.loaded(sessions().get(0).menu()),
+                    () -> {
+                        check(label + "-parent-source", activeSession.sourceKey().equals(sessions().get(0).sourceKey()));
+                        inspect(label + "-parent", "STANDARD");
+                    }, 12);
+            add(label + "-nested-state", () -> server(() ->
+                    MountedStorageFixture.firstUpgrade(serverMenu()).getItem().getItem() == registryValue("ITEM", MountedStorageFixture.INCEPTION)
+                    && serverMenu().getSlot(1).getItem().getItem() == registryValue("ITEM", MountedStorageFixture.CHILD)
+                    && player().getInventory().getItem(12).isEmpty() && player().getInventory().getItem(13).isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-nested-authority", Boolean.TRUE.equals(task.join())), 5);
         }
 
         private void remove(String label) {

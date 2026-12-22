@@ -13,6 +13,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.p3pp3rf1y.sophisticatedbackpacks.client.KeybindHandler;
 import net.p3pp3rf1y.sophisticatedcore.common.gui.SettingsContainerMenu;
+import net.p3pp3rf1y.sophisticatedcore.common.gui.StorageContainerMenuBase;
 
 public final class MountedBackpackWindow {
     private MountedBackpackWindow() {}
@@ -28,14 +29,18 @@ public final class MountedBackpackWindow {
         }
     }
 
-    /** The add-on's ScreenEvent handler only sees the outer desktop. Match the publisher's
-     * key or mouse binding against the hosted screen's real storage slot. */
-    static boolean openChild(DesktopInputContext<?, ?> context, Slot slot, InputConstants.Key key) {
-        if (!KeybindHandler.BACKPACK_OPEN_KEYBIND.isActiveAndMatches(key)
-                || !MountedBackpack.canOpenChild((AbstractContainerMenu) context.model(), slot)) return false;
+    /** The native conflict context requires an AbstractContainerScreen. On the desktop,
+     * the focused mounted window supplies that context. Retain the player's key and modifier. */
+    static boolean navigate(DesktopInputContext<?, ?> context, Slot slot, InputConstants.Key key) {
+        var binding = KeybindHandler.BACKPACK_OPEN_KEYBIND;
+        if (key == InputConstants.UNKNOWN || !key.equals(binding.getKey())
+                || !binding.getKeyModifier().isActive(binding.getKeyConflictContext())) return false;
+        var menu = (StorageContainerMenuBase<?>) context.model();
+        boolean enter = menu.isFirstLevelStorage();
+        if (enter && !MountedBackpack.canOpenChild(menu, slot)) return false;
         if (DesktopClientApi.canDispatchOptimisticMutationNow()) {
-            context.sendPayload(SophisticatedBackpacksCompat.MOUNTED_ACTION,
-                    ByteBuffer.allocate(Integer.BYTES).putInt(slot.index).array());
+            byte[] data = enter ? ByteBuffer.allocate(Integer.BYTES).putInt(slot.index).array() : new byte[0];
+            context.sendPayload(SophisticatedBackpacksCompat.MOUNTED_ACTION, data);
         }
         return true;
     }

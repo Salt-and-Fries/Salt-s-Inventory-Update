@@ -23,6 +23,31 @@ ATM11 1.0.0 contains In Motion. The audited Create parent was unavailable on
 Code gated by optional menu IDs cannot establish runtime compatibility on
 targets missing a required parent.
 
+### Create dependency evidence
+
+On December 22, 2026, the [publisher Maven directory](https://maven.createmod.net/com/simibubi/create/)
+listed `create-1.20.1` and `create-1.21.1`. The [project releases](https://github.com/Creators-of-Create/Create/releases)
+and [Modrinth version metadata](https://api.modrinth.com/v2/project/LNytGWDc/version)
+also lacked releases for the four later targets below. Each inspected
+add-on manifest marks Create 6.0.7 or later as **required**. An add-on
+listing alone therefore cannot release any of these seven holds.
+
+| NeoForge target | Storage Create Integration | Backpacks Create Integration |
+| --- | --- | --- |
+| 1.21.11 | [0.1.16.196](https://modrinth.com/mod/sophisticated-storage-create-integration/version/Pu0HVddX) | [0.1.7.114](https://modrinth.com/mod/s85zLEDe/version/U45VfSiz) |
+| 26.1.2 | [0.1.16.189](https://modrinth.com/mod/sophisticated-storage-create-integration/version/Jw2XSNFf) | [0.1.7.117](https://modrinth.com/mod/s85zLEDe/version/kLOzI1BQ) |
+| 26.2 | [0.1.16.188](https://modrinth.com/mod/sophisticated-storage-create-integration/version/PiBH2Lqy) | [0.1.10.198](https://modrinth.com/mod/s85zLEDe/version/DkNONsoR) |
+| 26.3 | No listed release | [0.1.10.199](https://modrinth.com/mod/s85zLEDe/version/9ZSDhnkM) contains zero Java classes |
+
+The Create backpack fixture uses the ATM10 files for
+[Backpacks 3.26.27.2292](https://www.curseforge.com/minecraft/mc-mods/sophisticated-backpacks/files/10219337)
+and [Create Integration 0.2.3.194](https://www.curseforge.com/minecraft/mc-mods/sophisticated-backpacks-create-integration/files/9151543).
+The Forge equivalents are [3.26.27.2293](https://www.curseforge.com/minecraft/mc-mods/sophisticated-backpacks/files/10219307)
+and [0.1.13.193](https://www.curseforge.com/minecraft/mc-mods/sophisticated-backpacks-create-integration/files/9151525).
+Those Forge files differ from their Modrinth uploads in `META-INF/MANIFEST.MF`.
+Their Java classes and assets match. The hosted fixture pins the CurseForge
+hashes and runs without Sophisticated Storage or either storage add-on.
+
 For Forge 1.20.1 use Core 1.5.50.2543. The older 1.5.14.2419 build used
 for initial source inspection does not meet Storage 1.5.32.2285's declared
 minimum of 1.5.43. The Create fixture uses
@@ -44,6 +69,7 @@ port and compile the five tank targets separately from the six mobile targets.
 | `sophisticatedstorage` | `tank` | Native tank block position and dimension |
 | `sophisticatedstorageinmotion` | `moving_tank`, `moving_storage`, `moving_storage_settings`, `moving_limited_barrel`, `moving_limited_barrel_settings` | Vehicle dimension and UUID |
 | `sophisticatedstoragecreateintegration` | `mounted_tank`, `mounted_storage`, `mounted_storage_settings`, `mounted_limited_barrel`, `mounted_limited_barrel_settings` | Contraption dimension, UUID, local block position and storage family |
+| `sophisticatedbackpackscreateintegration` | `mounted_backpack`, `mounted_backpack_settings` | Contraption dimension, UUID and local block position shared with child backpack |
 
 - [MobileStorageRoute](sophisticated-mobile/src/main/java/com/salts_inventory_update/compat/sophisticated/MobileStorageRoute.java)
   validates the native entity ID against the authenticated menu before using
@@ -60,6 +86,14 @@ port and compile the five tank targets separately from the six mobile targets.
   Escape and the return tab reuse the publisher's open-inventory action
   inside the current session transition. The client supplies no target.
   Forge dispatches the original message and NeoForge the original payload.
+- [MountedBackpack](sophisticated-mobile/src/create/java/com/salts_inventory_update/compat/sophisticated/MountedBackpack.java)
+  reads the authenticated Create backpack context. Its buffer has a context
+  type before the entity ID and can include a child slot and linked storage
+  data. Applying the barrel decoder would misread this header. Main and
+  settings windows use the add-on's own menu factories and tab controls.
+  To navigate to a child, the client sends a storage slot. The server checks
+  the current item, count, slot role, range and nesting depth before invoking
+  the publisher's open method. Returning uses the live menu's context.
 - [SophisticatedTank](sophisticated-tank/src/main/java/com/salts_inventory_update/compat/sophisticated/SophisticatedTank.java)
   validates the menu, remaining reach and single-item cursor before invoking
   the original tank container handler. It returns the result through SIU's
@@ -198,6 +232,13 @@ beside the tank and `horse-tank-saddled` shows the saddle both there and
 on the donkey. The barrel and limited barrel also accepted the first
 saddle, rejected another and closed after dismount. This repair requires
 the Compatibility JAR on both sides when using the affected releases.
+
+The [26.1.2 llama check](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51160623532)
+at `12237929d9b1f3f0aaf5cc788e3a0b28bbad0215` passed 190 steps and
+checks with 28 frames. It installed a red carpet on a llama, rejected
+a saddle in that slot and retained the normal rider toggle and dismount
+behavior. The [six-target unit checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51160632622)
+passed on that revision.
 
 ### Create contraption comparison
 
