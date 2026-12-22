@@ -3,7 +3,7 @@ package com.salts_inventory_update.compat.nativewindows;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
+import static com.salts_inventory_update.compat.nativewindows.CharacterLaunchers.callback;
 import java.util.Arrays;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
@@ -64,20 +64,6 @@ final class WaystoneBindings {
             post = null;
             draw = callback(handler, drawArgs);
         }
-    }
-
-    // Callback names are compiler-generated and change between builds. Require a unique exact signature.
-    private static Method callback(Class<?> handler, Class<?>... args) throws NoSuchMethodException {
-        Method match = null;
-        for (Method method : handler.getDeclaredMethods()) {
-            if (method.getReturnType() != void.class || !Modifier.isStatic(method.getModifiers())
-                    || !Arrays.equals(method.getParameterTypes(), args)) continue;
-            if (match != null) throw new NoSuchMethodException("Ambiguous Waystones callback");
-            match = method;
-        }
-        if (match == null) throw new NoSuchMethodException("Missing Waystones callback");
-        match.setAccessible(true);
-        return match;
     }
 
     record Options(String target, int x, int y) { }

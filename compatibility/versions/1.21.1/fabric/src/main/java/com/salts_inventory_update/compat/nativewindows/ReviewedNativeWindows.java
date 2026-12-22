@@ -148,6 +148,21 @@ public final class ReviewedNativeWindows {
         });
         CompatibilityRegistrations.register("botania", () ->
             NativeWindowPolish.install("botania","botania:hand_of_ender",NativeWindowPolish::slots));
+        launchers.cosmetics((bindings, waystones) -> {
+            DesktopClientApi.registerBuiltinAttachment(
+                ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", "cosmeticarmorreworked/character"),
+                DesktopWorkspaceWindow.Kind.CHARACTER, () -> new CosmeticArmorButton(bindings, waystones) {
+                    @Override protected void draw(Button widget, DesktopRenderContext<AbstractContainerMenu, Void> c) {
+                        widget.render(c.nativeGraphics(), c.mouseX(), c.mouseY(), 0f);
+                    }
+                    @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu, Void> c,
+                                                          MouseButtonEvent event, boolean twice) {
+                        var widget = hit(c, event.x(), event.y());
+                        return widget != null && c.carriedStack().isEmpty()
+                            && widget.mouseClicked(event.x(), event.y(), event.button());
+                    }
+                });
+        });
         CompatibilityRegistrations.register("salts_inventory_compat:catalog", ReviewedNativeWindows::install);
         DesktopClientApi.onClientStarted(client -> install());
     }
