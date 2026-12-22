@@ -7,7 +7,7 @@ PROFILES = {
     "26.1.2": ("atm11", "2.9.5", "15.0.1"),
 }
 FRAMES = {"toolbelt-native", "toolbelt-storage", "toolbelt-equipped", "toolbelt-radial", "toolbelt-reopened"}
-CHECKS = {"toolbelt-curios-auto", "toolbelt-two-cells", "toolbelt-lock-both-sides",
+CHECKS = {"toolbelt-curios-coexist", "toolbelt-independent-slot", "toolbelt-two-cells", "toolbelt-lock-both-sides",
           "toolbelt-stored", "toolbelt-source-released", "toolbelt-single-equipment-slot",
           "toolbelt-equipment-owner", "toolbelt-selection", "toolbelt-swap-authority",
           "toolbelt-reopen-conservation", "toolbelt-cleanup"}
