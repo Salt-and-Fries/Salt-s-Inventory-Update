@@ -1173,7 +1173,8 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             if (state.horse) {
                 Rect2i panel = SophisticatedMobileScreen.horsePanel(context);
                 if (slot.isActive()) {
-                    placeSlot(state, placed, slot, panel.getX() + 8, panel.getY() + 42, SlotGroup.EXTRA, true);
+                    // Modern horse sprites provide just the icon. The menu supplies the slot well.
+                    placeSlot(state, placed, slot, panel.getX() + 8, panel.getY() + 42, SlotGroup.EXTRA, false);
                 } else {
                     hideSlot(state, slot);
                 }
