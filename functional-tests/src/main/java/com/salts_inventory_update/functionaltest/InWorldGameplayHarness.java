@@ -3457,7 +3457,7 @@ public final class InWorldGameplayHarness {
                         container.setItem(1, ComputerCraftProbe.stack("paper"));
                     } else if (label.equals("cc-disk")) {
                         container.setItem(0, ComputerCraftProbe.stack("music_disc_13"));
-                    } else if (!blockId.startsWith("aether_ii:") && !blockId.startsWith("energizedpower:") && container.getContainerSize() > 0) container.setItem(0, new ItemStack(Items.DIRT, 32));
+                    } else if (!blockId.startsWith("aether_ii:") && !blockId.startsWith("enderio:") && !blockId.startsWith("energizedpower:") && container.getContainerSize() > 0) container.setItem(0, new ItemStack(Items.DIRT, 32));
                 }
                 if (label.equals("ae2-sky_stone_chest")) {
                     call(call(entity,"getInternalInventory"),"setItemDirect",0,new ItemStack(Items.DIRT,32));
@@ -3512,6 +3512,8 @@ public final class InWorldGameplayHarness {
             activeSession=sessions().get(sessions().size()-1);
             activeWindow=windowSession(activeSession.sessionId());
             check(label+"-captured-session",activeWindow!=null && currentSession().menu()!=null);
+            if (label.startsWith("eio-")) check(label + "-menu-type",
+                    currentSession().menu().getType() == registryValue("MENU", "enderio:" + label.substring(4)));
             if (label.startsWith("energy-")) check(label + "-menu-type",
                     currentSession().menu().getType() == registryValue("MENU", "energizedpower:" + label.substring(7)));
             if (connectedCable) check(label+"-south-arm",
@@ -3711,7 +3713,7 @@ public final class InWorldGameplayHarness {
             || SCENARIO.equals("aeaddons") || SCENARIO.equals("waystones") || SCENARIO.equals("tanks") || SCENARIO.startsWith("mounted")
             || SCENARIO.equals("mobile") || SCENARIO.equals("backpack") || SCENARIO.equals("decoration")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
-            || SCENARIO.equals("energized") || SCENARIO.equals("tweaks") || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii")
+            || SCENARIO.equals("energized") || SCENARIO.equals("enderio") || SCENARIO.equals("tweaks") || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii")
             || SCENARIO.equals("refoxed") || SCENARIO.equals("fuel") || SCENARIO.equals("overlays") || SCENARIO.equals("sections")
             || SCENARIO.equals("toolbelt") || SCENARIO.equals("beltslot")
             || SCENARIO.equals("darkmode") || SCENARIO.equals("attributes") || SCENARIO.equals("trashslot");
@@ -4425,11 +4427,12 @@ public final class InWorldGameplayHarness {
             addContainer("table-workbench", "minecraft:crafting_table", 0);
             return;
         }
-        if (SCENARIO.equals("energized")) {
+        if (SCENARIO.equals("energized") || SCENARIO.equals("enderio")) {
             for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 var pair = entry.split("=", 2);
                 addContainer(pair[0], pair[1], 0);
             }
+            if (SCENARIO.equals("enderio")) return;
             for (var cart : EnergizedFixture.Cart.values()) addBatteryCart(cart);
             addItemIntegration("energy-inventory_charger", "energizedpower:inventory_charger");
             addItemIntegration("energy-inventory_teleporter", EnergizedFixture.TELEPORTER);

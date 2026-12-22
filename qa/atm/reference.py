@@ -6,10 +6,10 @@ import os
 from pathlib import Path
 import struct
 
-from . import ae2, aetherii, cc, client, craftingtweaks, energized, forge, overlays, sections, sticks, tanks
+from . import ae2, aetherii, cc, client, craftingtweaks, enderio, energized, forge, overlays, sections, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-", "energized-", "overlays-", "sections-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-", "enderio-", "energized-", "overlays-", "sections-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "decoration-")))
 MOBILE_MENUS = {
@@ -36,6 +36,7 @@ PACK_BLOCKS = {
 SCREEN_PACKAGES = {
     "minecraft": "net.minecraft.client.gui.screens.inventory.CraftingScreen",
     "ae2": "appeng.client.",
+    "enderio": "com.enderio.",
     "energizedpower": "me.jddev0.ep.screen.",
     "aether_ii": "com.aetherteam.aetherii.client.gui.screen.inventory.",
     "computercraft": "dan200.computercraft.client.gui.",
@@ -53,6 +54,8 @@ SCREEN_PACKAGES = {
 def blocks(scenario, minecraft, cable_boundary=False):
     if scenario == "tweaks":
         return {"table-workbench": "minecraft:crafting_table"}
+    if scenario == "enderio":
+        return enderio.BLOCKS
     if scenario == "energized":
         return energized.BLOCKS
     if scenario == "aetherii":
@@ -199,6 +202,8 @@ def verify(plan, expected, output):
             raise RuntimeError("Wrong battery minecart for " + label)
         if label in energized.BLOCKS and frame["menu"] != "energizedpower:" + label.removeprefix("energy-"):
             raise RuntimeError("Wrong Energized Power menu for " + label)
+        if label in enderio.BLOCKS and (frame["block"], frame["menu"]) != (enderio.BLOCKS[label], "enderio:" + label[4:]):
+            raise RuntimeError("Wrong Ender IO route for " + label)
         if label in energized.CONTROLS and not frame["block"] == frame["menu"] == energized.CONTROLS[label]:
             raise RuntimeError("Unexpected Energized Power control owner for " + label)
         if label in ae2.REACTION and not frame["block"] == frame["menu"] == "advanced_ae:reaction_chamber":

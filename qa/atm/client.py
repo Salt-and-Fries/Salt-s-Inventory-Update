@@ -8,7 +8,7 @@ import re
 import shutil
 import subprocess
 
-from . import advancements, ae2, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, energized, esm, forge, ftb, fuel, overlays, pack, refoxed, sections, sticks, tanks, toolbelt, trashslot
+from . import advancements, ae2, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, overlays, pack, refoxed, sections, sticks, tanks, toolbelt, trashslot
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -20,7 +20,7 @@ PROFILES = ("atm10-client", "atm11-client", "powah-26.2", "powah-26.3",
             "backpack-1.20.1", "backpack-1.21.1", "backpack-1.21.11", "backpack-26.1.2", "backpack-26.2", "backpack-26.3",
             "decoration-1.20.1", "decoration-1.21.1", "decoration-1.21.11", "decoration-26.1.2", "decoration-26.2", "decoration-26.3",
             "ftb-1.21.1", "ftb-26.1.2", "tanks-26.2", "tanks-26.3", "esm-1.21.1", "esm-26.1.2",
-            "aeaddons-1.20.1", "aeaddons-1.21.1", "aeaddons-26.1.2", "cc-1.21.1", "cosmetic-1.21.1", "aetherii-26.1.2", "energized-26.1.2",
+            "aeaddons-1.20.1", "aeaddons-1.21.1", "aeaddons-26.1.2", "cc-1.21.1", "cosmetic-1.21.1", "aetherii-26.1.2", "energized-26.1.2", "enderio-1.21.1", "enderio-26.1.2",
             *(f"{name}-{mc}" for name, panel in PANELS.items() for mc in panel.PROFILES))
 POWAH = ("energy_cell", "energy_discharger", "ender_cell", "energy_hopper", "furnator",
          "magmator", "player_transmitter", "solar_panel", "thermo_generator", "ender_gate", "energy_cable", "reactor")
@@ -79,6 +79,10 @@ def prepare(profile, directory):
         mc, runtime, expected = record["minecraft"], record["neoforge"], record["expectedModules"]
     elif scenario == "waystones":
         mc, runtime, expected = waystones_fixture(version, game)
+    elif scenario == "enderio":
+        mc = version
+        runtime, expected, receipt = enderio.stage(game, mc)
+        write(EVIDENCE / "enderio-fixtures.json", receipt)
     elif scenario in ("aetherii", "energized"):
         mc = version
         runtime, expected, receipt = (aetherii if scenario == "aetherii" else energized).stage(game)
@@ -167,6 +171,9 @@ def gameplay_checks(scenario, mc, expected, report, output, game):
         required.update({"powah-energy_cable-arm-hit", "powah-energy_cable-south-arm", "powah-reactor-assembled"})
         frames.update(POWAH_FRAMES)
         required.update(name + suffix for name in POWAH_FRAMES for suffix in ("-initial", "-authority", "-server"))
+    elif scenario == "enderio":
+        menus = set(enderio.BLOCKS)
+        required.update(name + "-menu-type" for name in menus)
     elif scenario == "energized":
         menus = set(energized.BLOCKS | energized.CARTS | energized.ITEMS)
         required.update(name + suffix for name in energized.ITEMS for suffix in (
@@ -350,8 +357,9 @@ def launch(profile):
     receipt = {"sha": os.environ["GITHUB_SHA"], "profile": profile, "status": "started"}
     write(EVIDENCE / "run.json", receipt)
     mc, fixture, expected = prepare(profile, directory)
-    if scenario == "energized":
-        os.environ["SIU_QA_STATIONS"] = ",".join(f"{label}={block}" for label, block in energized.BLOCKS.items())
+    if scenario in ("energized", "enderio"):
+        stations = enderio.BLOCKS if scenario == "enderio" else energized.BLOCKS
+        os.environ["SIU_QA_STATIONS"] = ",".join(f"{label}={block}" for label, block in stations.items())
     loader = loader_for(mc)
     output = ROOT / "build/gameplay-qa/packaged-native" / f"{mc}-{loader}-{run}"
     game, log = directory / "game", directory / "launch.log"
