@@ -2,7 +2,9 @@ package probe;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.salts_inventory_update.compat.ae2.menu.AdvancedAeProtocol;
 import com.salts_inventory_update.compat.ae2.mixin.NativeClassPatch;
+import com.salts_inventory_update.compat.ae2.mixin.AE2MixinPlugin;
 import com.salts_inventory_update.compat.ae2.mixin.NativeDesktopPatchPlugin;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -33,6 +35,7 @@ import probe.logging.ProbeProvider;
 public final class OptionalAbiMain {
     public static boolean server;
     private static ZipFile upstream;
+    private static ZipFile extended;
     private static String incompatible;
     private static final String NEGATIVE_TARGET = "appeng.menu.AEBaseMenu";
 
@@ -49,7 +52,7 @@ public final class OptionalAbiMain {
     public static ClassNode fetch(String name) throws IOException, ClassNotFoundException {
         if (server && (name.startsWith("appeng.client.") || name.startsWith("appeng.init.client.")))
             throw new AssertionError("Dedicated server requested " + name);
-        var node = readClass(upstream, name, 0);
+        var node = readClass(name.startsWith("com.glodblock.github.extendedae.") ? extended : upstream, name, 0);
         if (name.equals(incompatible)) {
             for (var method : node.methods) {
                 if (method.instructions.size() != 0) method.instructions.insert(new InsnNode(Opcodes.NOP));
@@ -260,6 +263,82 @@ public final class OptionalAbiMain {
             throw new AssertionError("Unexpected response to altered " + target + ": " + ProbeProvider.EVENTS);
     }
 
+    private static void verifyBroadcastOwners(List<String> owners) throws Exception {
+        var plugin = new AE2MixinPlugin();
+        String name = "com.salts_inventory_update.compat.ae2.extended.mixin";
+        plugin.onLoad(name);
+        for (String owner : owners) {
+            var node = fetch(owner);
+            boolean declared = node.methods.stream().anyMatch(m -> m.name.equals("broadcastChanges") && m.desc.equals("()V"));
+            if (declared != plugin.shouldApplyMixin(owner, name + ".ContainerUpdatesMixin"))
+                throw new AssertionError("Wrong broadcastChanges target " + owner);
+            if (!declared) {
+                if (!owner.endsWith(".ContainerModExportBus") || !node.superName.equals("appeng/menu/implementations/UpgradeableMenu")
+                        || fetch(node.superName.replace('/', '.')).methods.stream()
+                                .noneMatch(m -> m.name.equals("broadcastChanges") && m.desc.equals("()V")))
+                    throw new AssertionError("Unverified inherited update for " + owner);
+                System.out.println(owner + " inherits AE2 synchronization from " + node.superName);
+            }
+        }
+        System.out.printf("%s checked %d update owners%n", extended.getName(), owners.size());
+    }
+
+    private static ClassNode codec(ZipFile addon, ZipFile lib, String name, String role) throws Exception {
+        var node = readClass(name.startsWith(AdvancedAeProtocol.LIB) ? lib : addon, name, ClassReader.SKIP_CODE);
+        if (!node.interfaces.contains("appeng/core/network/" + role + "Packet"))
+            throw new AssertionError("Wrong packet direction " + name);
+        for (String field : List.of("TYPE", "STREAM_CODEC")) {
+            int access = Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC;
+            if (node.fields.stream().noneMatch(f -> f.name.equals(field) && (f.access & access) == access))
+                throw new AssertionError("Missing " + name + "." + field);
+        }
+        return node;
+    }
+
+    private static void verifyPacketContracts(ZipFile addon, ZipFile lib, boolean modern) throws Exception {
+        var actions = AdvancedAeProtocol.actions(modern);
+        var config = codec(addon, lib, AdvancedAeProtocol.configAction(modern), "Serverbound");
+        if (config.methods.stream().noneMatch(m -> m.name.equals("modId") && m.desc.equals("()Ljava/lang/String;"))
+                || config.methods.stream().noneMatch(m -> m.name.equals("option") && m.desc.equals("()Lappeng/api/config/Setting;")))
+            throw new AssertionError("Cannot validate Advanced AE setting ownership");
+        for (var action : actions.entrySet()) {
+            var node = codec(addon, lib, action.getKey(), "Serverbound");
+            readClass(addon, AdvancedAeProtocol.ADDON + "gui." + action.getValue(), ClassReader.SKIP_CODE);
+            if (node.methods.stream().noneMatch(m -> m.name.equals("handleOnServer")
+                    && m.desc.equals("(Lnet/minecraft/server/level/ServerPlayer;)V")))
+                throw new AssertionError("Wrong server handler " + node.name);
+            if (action.getKey().equals(AdvancedAeProtocol.QUICK_MOVE)
+                    && node.methods.stream().noneMatch(m -> m.name.equals("<init>") && m.desc.equals("(IILjava/util/List;)V")))
+                throw new AssertionError("Cannot scope " + node.name + " to a menu");
+        }
+        int deliveries = 0;
+        for (var update : AdvancedAeProtocol.updates(modern).entrySet()) {
+            var node = codec(addon, lib, update.getKey(), "Clientbound");
+            for (var callback : update.getValue()) {
+                var screen = readClass(addon, AdvancedAeProtocol.ADDON + "client.gui." + callback.screen(),
+                        ClassReader.SKIP_CODE);
+                boolean audio = callback.method().equals("playDownSound");
+                var receiver = audio ? readClass(lib, AdvancedAeProtocol.soundOwner(modern), ClassReader.SKIP_CODE) : screen;
+                var arguments = new StringBuilder("(");
+                for (String field : callback.fields()) {
+                    var getter = node.methods.stream().filter(m -> m.name.equals(field) && m.desc.startsWith("()")
+                            && (m.access & Opcodes.ACC_PUBLIC) != 0).findFirst().orElseThrow(
+                                    () -> new AssertionError("Missing accessor " + node.name + "." + field));
+                    arguments.append(getter.desc.substring(2));
+                }
+                String descriptor = arguments.append(")V").toString();
+                if (receiver.methods.stream().noneMatch(m -> m.name.equals(callback.method()) && m.desc.equals(descriptor)
+                        && (m.access & Opcodes.ACC_PUBLIC) != 0 && ((m.access & Opcodes.ACC_STATIC) != 0) == audio))
+                    throw new AssertionError("Missing native callback " + receiver.name + "." + callback.method() + descriptor);
+                deliveries++;
+            }
+        }
+        if (actions.size() != (modern ? 10 : 9) || deliveries != 10)
+            throw new AssertionError("Incomplete Advanced AE menu contract");
+        System.out.printf("%s and %s checked %d menu actions and %d native callbacks%n",
+                addon.getName(), lib.getName(), actions.size() + 1, deliveries);
+    }
+
     public static void main(String[] args) throws Exception {
         server = args[1].equals("server");
         var config = json("salts_inventory_compat.ae2-native.mixins.json");
@@ -267,8 +346,15 @@ public final class OptionalAbiMain {
             throw new AssertionError("Wrong activation plugin");
         var hooks = hooks(config);
         String mixinPackage = config.get("package").getAsString();
-        try (var jar = new ZipFile(args[0]); var advanced = new ZipFile(args[4])) {
+        try (var jar = new ZipFile(args[0]); var advanced = new ZipFile(args[4]); var addonJar = new ZipFile(args[6])) {
             upstream = jar;
+            extended = addonJar;
+            verifyBroadcastOwners(Arrays.asList(args).subList(8, args.length));
+            if (!server) {
+                try (var lib = new ZipFile(args[7])) {
+                    verifyPacketContracts(advanced, lib, args[3].startsWith("26."));
+                }
+            }
             var addon = readClass(advanced, args[5], ClassReader.SKIP_CODE);
             if (!hooks.containsKey(CPU_MENU)) throw new AssertionError("Missing SIU crafting CPU hook");
             var tails = args[0].equals(args[2]) ? Map.<String, Integer>of() : reviewVariant(hooks, args[2], args[3]);

@@ -1,5 +1,11 @@
 package com.salts_inventory_update.compat.ae2.menu;
 
+import static com.salts_inventory_update.compat.ae2.menu.AdvancedAeProtocol.ADDON;
+import static com.salts_inventory_update.compat.ae2.menu.AdvancedAeProtocol.ACTION_MENUS;
+import static com.salts_inventory_update.compat.ae2.menu.AdvancedAeProtocol.LIB;
+import static com.salts_inventory_update.compat.ae2.menu.AdvancedAeProtocol.PACKET;
+import static com.salts_inventory_update.compat.ae2.menu.AdvancedAeProtocol.QUICK_MOVE;
+
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
@@ -8,6 +14,8 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.neoforged.fml.ModList;
 
+import appeng.api.config.Setting;
+import appeng.api.util.IConfigurableObject;
 import appeng.core.network.ClientboundPacket;
 import appeng.core.network.ServerboundPacket;
 import appeng.core.network.serverbound.ConfigButtonPacket;
@@ -17,20 +25,7 @@ import appeng.menu.AEBaseMenu;
 
 /** The addon ships its own AE2 menu records. Neither world packets nor keybinds are desktop actions. */
 public final class AdvancedAePackets {
-    private static final String ADDON = "net.pedroksl.advanced_ae.";
-    private static final String PACKET = ADDON + "network.packet.";
-    private static final String LIB = "net.pedroksl.ae2addonlib.";
-    private static final String QUICK_MOVE = PACKET + "QuickMovePatternPacket";
-    private static final Map<String, String> ACTION_MENUS = Map.of(
-            PACKET + "AdvPatternEncoderChangeDirectionPacket", "AdvPatternEncoderMenu",
-            PACKET + "QuantumCrafterTerminalClientAction", "QuantumCrafterTermMenu",
-            QUICK_MOVE, "QuantumCrafterTermMenu",
-            PACKET + "SetStockAmountPacket", "QuantumCrafterConfigPatternMenu",
-            PACKET + "quantumarmor.QuantumArmorUpgradeTogglePacket", "QuantumArmorConfigMenu",
-            PACKET + "quantumarmor.QuantumArmorUpgradeValuePacket", "QuantumArmorConfigMenu",
-            PACKET + "quantumarmor.QuantumArmorUpgradeFilterPacket", "QuantumArmorConfigMenu",
-            PACKET + "quantumarmor.QuantumArmorMagnetPacket", "QuantumArmorConfigMenu",
-            PACKET + "quantumarmor.QuantumArmorStylePacket", "QuantumArmorStyleConfigMenu");
+    private static final Map<String, List<AdvancedAeProtocol.Callback>> UPDATES = AdvancedAeProtocol.allUpdates();
 
     private AdvancedAePackets() { }
 
@@ -40,17 +35,9 @@ public final class AdvancedAePackets {
             BiConsumer<CustomPacketPayload.Type<?>, StreamCodec<RegistryFriendlyByteBuf, ?>> update) {
         var mods = ModList.get();
         if (mods == null || !mods.isLoaded("advanced_ae")) return;
-        String library = LIB + (modern ? "core.network." : "network.");
-        for (String name : ACTION_MENUS.keySet()) {
-            if (modern || !name.equals(QUICK_MOVE)) register(name, ServerboundPacket.class, action);
-        }
-        register(library + "serverPacket.FluidTankItemUsePacket", ServerboundPacket.class, action);
-        register(library + "clientPacket.FluidTankStackUpdatePacket", ClientboundPacket.class, update);
-        register(library + "clientPacket.FluidTankClientAudioPacket", ClientboundPacket.class, update);
-        for (String name : List.of("AdvPatternEncoderPacket", "PatternsUpdatePacket", "PatternConfigServerUpdatePacket",
-                "QuantumCrafterTerminalPacket", "ClearQuantumCrafterTerminalPacket", "quantumarmor.QuantumArmorUpgradeStatePacket")) {
-            register(PACKET + name, ClientboundPacket.class, update);
-        }
+        for (String name : AdvancedAeProtocol.actions(modern).keySet()) register(name, ServerboundPacket.class, action);
+        register(AdvancedAeProtocol.configAction(modern), ServerboundPacket.class, action);
+        for (String name : AdvancedAeProtocol.updates(modern).keySet()) register(name, ClientboundPacket.class, update);
     }
 
     @SuppressWarnings("unchecked")
@@ -71,7 +58,7 @@ public final class AdvancedAePackets {
                 || menu.desktopSyncId() == null || !menu.getClass().getName().startsWith(ADDON + "gui.")) return false;
         if (!(packet instanceof ConfigButtonPacket || packet instanceof InventoryActionPacket
                 || packet instanceof QuickMovePatternPacket || ACTION_MENUS.containsKey(packet.getClass().getName())
-                || isTankAction(packet))) return false;
+                || isTankAction(packet) || isConfigAction(packet))) return false;
         menu.sendPacketToServer(packet);
         return true;
     }
@@ -82,7 +69,18 @@ public final class AdvancedAePackets {
                 || name.equals(LIB + "network.serverPacket.FluidTankItemUsePacket");
     }
 
+    private static boolean isConfigAction(ServerboundPacket packet) {
+        String name = packet.getClass().getName();
+        return name.equals(LIB + "core.network.serverPacket.AddonConfigButtonPacket")
+                || name.equals(LIB + "network.serverPacket.AddonConfigButtonPacket");
+    }
+
     public static boolean accepts(AEBaseMenu menu, ServerboundPacket packet) {
+        if (isConfigAction(packet)) {
+            return menu.getClass().getName().startsWith(ADDON + "gui.") && "advanced_ae".equals(read(packet, "modId"))
+                    && menu.getTarget() instanceof IConfigurableObject host
+                    && read(packet, "option") instanceof Setting<?> option && host.getConfigManager().hasSetting(option);
+        }
         if (isTankAction(packet)) {
             if (!owns(menu, ADDON + "gui.ReactionChamberMenu")) return false;
             int index = (int) read(packet, "index");
@@ -120,44 +118,13 @@ public final class AdvancedAePackets {
 
     /** Dispatch only to the lifetime-selected content. Minecraft.screen belongs to the entire desktop. */
     public static boolean apply(ClientboundPacket packet, Object screen) {
-        switch (packet.getClass().getName()) {
-            case LIB + "core.network.clientPacket.FluidTankStackUpdatePacket",
-                 LIB + "network.clientPacket.FluidTankStackUpdatePacket" ->
-                    deliver(screen, "ReactionChamberScreen", "updateFluidTankContents", packet, "index", "stack");
-            case LIB + "core.network.clientPacket.FluidTankClientAudioPacket",
-                 LIB + "network.clientPacket.FluidTankClientAudioPacket" -> {
-                if (owns(screen, ADDON + "client.gui.ReactionChamberScreen")) {
-                    try {
-                        String owner = packet.getClass().getName().startsWith(LIB + "core.")
-                                ? "api.IFluidTankScreen" : "client.widgets.FluidTankSlot";
-                        Class.forName(LIB + owner).getMethod("playDownSound", boolean.class)
-                                .invoke(null, read(packet, "isInsert"));
-                    } catch (ReflectiveOperationException e) {
-                        throw new IllegalStateException("Cannot play Advanced AE tank sound", e);
-                    }
-                }
-            }
-            case PACKET + "PatternsUpdatePacket" -> {
-                deliver(screen, "QuantumCrafterScreen", "updateInvalidButtons", packet, "invalidPatterns");
-                deliver(screen, "QuantumCrafterScreen", "updateEnabledButtons", packet, "enabledPatterns");
-            }
-            case PACKET + "AdvPatternEncoderPacket" -> deliver(screen, "AdvPatternEncoderScreen", "update", packet, "dirMap");
-            case PACKET + "PatternConfigServerUpdatePacket" ->
-                    deliver(screen, "QuantumCrafterConfigPatternScreen", "update", packet, "inputs", "output");
-            case PACKET + "quantumarmor.QuantumArmorUpgradeStatePacket" ->
-                    deliver(screen, "QuantumArmorConfigScreen", "refreshList", packet, "selectedIndex", "states");
-            case PACKET + "ClearQuantumCrafterTerminalPacket" ->
-                    deliver(screen, "QuantumCrafterTermScreen", "clear", packet);
-            case PACKET + "QuantumCrafterTerminalPacket" -> {
-                if ((boolean) read(packet, "fullUpdate")) {
-                    deliver(screen, "QuantumCrafterTermScreen", "postFullUpdate", packet,
-                            "inventoryId", "sortBy", "inventorySize", "slots", "enabledArray", "invalidArray");
-                } else {
-                    deliver(screen, "QuantumCrafterTermScreen", "postIncrementalUpdate", packet,
-                            "inventoryId", "slots", "enabledArray", "invalidArray");
-                }
-            }
-            default -> { return false; }
+        var callbacks = UPDATES.get(packet.getClass().getName());
+        if (callbacks == null) return false;
+        if (packet.getClass().getName().equals(PACKET + "QuantumCrafterTerminalPacket")) {
+            boolean full = (boolean) read(packet, "fullUpdate");
+            deliver(screen, packet, callbacks.get(full ? 0 : 1));
+        } else {
+            for (var callback : callbacks) deliver(screen, packet, callback);
         }
         return true;
     }
@@ -177,8 +144,9 @@ public final class AdvancedAePackets {
         }
     }
 
-    private static void deliver(Object screen, String expected, String method, Object packet, String... names) {
-        if (!owns(screen, ADDON + "client.gui." + expected)) return;
+    private static void deliver(Object screen, Object packet, AdvancedAeProtocol.Callback callback) {
+        if (!owns(screen, ADDON + "client.gui." + callback.screen())) return;
+        String[] names = callback.fields();
         try {
             Class<?>[] types = new Class<?>[names.length];
             Object[] values = new Object[names.length];
@@ -187,9 +155,14 @@ public final class AdvancedAePackets {
                 types[i] = accessor.getReturnType();
                 values[i] = accessor.invoke(packet);
             }
-            screen.getClass().getMethod(method, types).invoke(screen, values);
+            if (callback.method().equals("playDownSound")) {
+                String owner = AdvancedAeProtocol.soundOwner(packet.getClass().getName().startsWith(LIB + "core."));
+                Class.forName(owner).getMethod(callback.method(), types).invoke(null, values);
+            } else {
+                screen.getClass().getMethod(callback.method(), types).invoke(screen, values);
+            }
         } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("Cannot deliver Advanced AE update to " + expected + "." + method, e);
+            throw new IllegalStateException("Cannot deliver Advanced AE update to " + callback.screen() + "." + callback.method(), e);
         }
     }
 }

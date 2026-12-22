@@ -8,6 +8,7 @@ import importlib
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -93,6 +94,8 @@ class AtmAe2Test(unittest.TestCase):
             "javac", "-proc:none", "-cp", os.pathsep.join(map(str, self.libraries)), "-d", classes,
             *sorted((SEAMS / "org").rglob("*.java")), SEAMS / "probe/logging/ProbeProvider.java",
             HERE / "atm/OptionalAbiMain.java",
+            AE2 / "modern-neoforge/src/main/java/com/salts_inventory_update/compat/ae2/menu/AdvancedAeProtocol.java",
+            AE2 / "src/main" / MIXIN / "AE2MixinPlugin.java",
             AE2 / "src/main" / MIXIN / "NativeInstructionCodec.java",
             AE2 / "src/main" / MIXIN / "NativeClassPatch.java",
             source / MIXIN / "NativeDesktopPatchPlugin.java",
@@ -109,15 +112,26 @@ class AtmAe2Test(unittest.TestCase):
         pin, = [item for item in lock["files"] if item["project"] == 1084104]
         pack.download(pin, self.directory)
         advanced = self.directory / pin["path"]
+        extended_pin, = [item for item in lock["files"] if item["project"] == 892005]
+        pack.download(extended_pin, self.directory)
+        extended = self.directory / extended_pin["path"]
+        wrapper = (source / MIXIN.parent / "extended/mixin/ContainerUpdatesMixin.java").read_text(encoding="utf-8")
+        owners = re.findall(r'"((?:appeng|com\.glodblock)\.[.\w]+)"', wrapper)
+        self.assertIn("com.glodblock.github.extendedae.container.ContainerModExportBus", owners)
+        self.assertIn("appeng.menu.implementations.PatternAccessTermMenu", owners)
         with ZipFile(advanced) as addon:
             config = json.loads(addon.read("mixins.aae.json"))
             self.assertIn("cpu.MixinCraftingCPUMenu", config["mixins"])
             cpu_mixin = config["package"] + ".cpu.MixinCraftingCPUMenu"
+            embedded, = [path for path in addon.namelist() if path.startswith("META-INF/jarjar/ae2addonlib-")
+                         and path.endswith(".jar")]
+            library = self.directory / Path(embedded).name
+            library.write_bytes(addon.read(embedded))
         for (version, _, _), jar in zip(TARGETS[minecraft], jars, strict=True):
             for side in ("client", "server"):
                 with self.subTest(jar=jar.name, side=side):
                     subprocess.run(["java", "-cp", classpath, "probe.OptionalAbiMain", jar, side, jars[0], version,
-                                    advanced, cpu_mixin],
+                                    advanced, cpu_mixin, extended, library, *owners],
                                    check=True, timeout=90)
 
     def test_atm10(self):
