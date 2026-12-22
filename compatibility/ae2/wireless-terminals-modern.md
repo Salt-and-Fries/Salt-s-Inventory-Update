@@ -31,9 +31,11 @@ crafting area. The embedded equipment slots and player preview are replaced
 by SIU's Character/Inventory windows. Native toolbars, scrolling upgrades,
 universal-terminal selector and conditional attachments remain upstream-owned.
 
-WTLib 19 sends the selector's destination directly. WTLib 26 sends an AE2
-hotkey for the same terminal. Inside a desktop item menu, Compatibility
-resolves the selector to its registered terminal name. The server checks
+WTLib 19 sends the selector's destination directly. Its expanded selection
+panel has its own changing pointer bounds outside the toolbar. WTLib 26
+would send an AE2 hotkey shared by the regular and ExtendedAE Pattern Access
+terminals. Inside a desktop item menu, Compatibility reads the clicked
+definition before WTLib converts it into that ambiguous key. The server checks
 the menu owner, live item and installed terminal before asking WTLib to
 switch that session. World hotkeys and ordinary native menus keep their
 usual route. See the [held-item comparison](../../functional-tests/atm-reference/README.md#universal-wireless-terminal)
@@ -61,10 +63,10 @@ provider withdrawal/reinsertion. These are not a full gameplay suite.
 The current report and screenshots are in
 `output/ae2-wireless-modern/verification.json` and the adjacent target folders.
 
-Coverage limits: optional Curios terminal locations, universal-terminal
-selection with multiple installed terminal types, long-distance Quantum Bridge
-operation, a complete autocrafting CPU job and interactive resizing were not
-qualified in this focused pass. Their native controls and adapters are retained.
+The later [ATM comparison](../../functional-tests/atm-reference/README.md#universal-wireless-terminal)
+also covers switching among three installed terminal types on 1.21.1.
+Optional Curios terminal locations, long-distance Quantum Bridge operation,
+a complete autocrafting CPU job and interactive resizing still need acceptance.
 
 The subsequent shared tab fix uses AE2's framed background for modern white
 return arrows, avoiding the broad white highlight on the corner background.

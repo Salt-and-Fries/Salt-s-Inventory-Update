@@ -140,6 +140,7 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
     public static final class State {
         AEBaseMenu model;
         AEBaseScreen<?> content;
+        appeng.client.gui.ICompositeWidget terminalSelector;
         DesktopWindowHandle handle;
         final Map<Class<?>, int[]> viewSizes = new HashMap<>();
         int contentWidth;
@@ -241,6 +242,7 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
             }
             next.setDesktopNavigation(this::setContent);
             content = next;
+            terminalSelector = TerminalPanel.find(next);
 
         }
     }
@@ -390,6 +392,7 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
             regions.add(DesktopWindowRegion.visualAndInteractive(segment.getX(), segment.getY(),
                     segment.getWidth(), segment.getHeight() + ExtendedAeLayout.inset(content)));
         }
+        TerminalPanel.addSurface(regions, context.state().terminalSelector, content);
         boolean companion = context.companion() || context.model().isDesktopToolboxCompanion();
         // Keep explicit title movement/menu regions clear of even the largest native row.
         // With zero host insets, a declared MOVE region can intercept managed chrome;

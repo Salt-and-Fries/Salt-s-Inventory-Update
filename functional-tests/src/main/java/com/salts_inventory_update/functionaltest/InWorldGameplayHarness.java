@@ -3898,7 +3898,9 @@ public final class InWorldGameplayHarness {
                             () -> UniversalTerminalFixture.openPanel(content(), (x, y) -> clickAt(x, y)),
                             () -> UniversalTerminalFixture.panelVisible(content()), () -> capture(mode.label + "-panel"), 5);
                     add(mode.label, () -> mode.select(content(), (x, y) -> {
-                        if (panel) check(mode.label + "-panel-hit",
+                        boolean modern = VersionInfo.MINECRAFT_VERSION.startsWith("26.");
+                        if (modern) check(mode.label + "-panel-fit", UniversalTerminalFixture.panelFits(content()));
+                        if (panel || modern) check(mode.label + "-panel-hit",
                                 call(screen(), "windowAt", x.doubleValue(), y.doubleValue()) == activeWindow);
                         clickAt(x, y);
                     }),

@@ -35,6 +35,32 @@ public final class UniversalTerminalFixture {
         if (!panelVisible(source)) press(button(source, "TerminalSelectionButton"), click);
     }
 
+    /** The WTLib 26 selector is attached to a shortened window. Every
+     * visible card must fit beside the body without covering a toolbar action. */
+    public static boolean panelFits(Screen view) {
+        try {
+            var panel = ((Map<?, ?>) field(field(view, "widgets"), "compositeWidgets")).get("terminalSelection");
+            var buttons = (List<?>) field(panel, "buttons");
+            var body = (net.minecraft.client.renderer.Rect2i) view.getClass().getMethod("desktopContentBounds").invoke(view);
+            if (buttons.size() < 3) return false;
+            for (Object item : buttons) {
+                var button = (AbstractWidget) item;
+                int x = button.getX(), y = button.getY();
+                int right = x + button.getWidth(), bottom = y + button.getHeight();
+                if (!button.visible || x < 0 || y < body.getY() || right > body.getX()
+                        || bottom > body.getY() + body.getHeight()) return false;
+                for (var child : view.children()) {
+                    if (!(child instanceof AbstractWidget other) || !other.visible || other == button) continue;
+                    if (x < other.getX() + other.getWidth() && right > other.getX()
+                            && y < other.getY() + other.getHeight() && bottom > other.getY()) return false;
+                }
+            }
+            return true;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect WTLib panel bounds", failure);
+        }
+    }
+
     public static void install(ItemStack stack, boolean extended) throws ReflectiveOperationException {
         if (legacy(stack)) {
             var tag = ItemStack.class.getMethod("getOrCreateTag").invoke(stack);

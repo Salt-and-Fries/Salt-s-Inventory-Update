@@ -151,6 +151,8 @@ CHECKS.add("ae2-part-active_formation_plane-placement-mode")
 OMNI_CHECKS = {"ae2-omni-withdraw-authority", "ae2-omni-deposit-authority"}
 WUT_CHECKS = {name + "-" + check for name in WIRELESS_ACTIONS if name.startswith("ae2-wut-")
               for check in ("single-session", "authority")}
+WUT_LAYOUT = {name + "-panel-" + check for name in WIRELESS_ACTIONS if name.startswith("ae2-wut-")
+              for check in ("hit", "fit")}
 WUT_PANELS = {"ae2-wut-encoding-panel": (UNIVERSAL, CRAFTING_MENU, WIRELESS[CRAFTING]),
               "ae2-wut-access-panel": (UNIVERSAL, ENCODING, WIRELESS[ENCODING]),
               "ae2-wut-crafting-panel": (UNIVERSAL, ACCESS, WIRELESS[ACCESS])}
@@ -181,7 +183,7 @@ def wireless_actions(version):
 
 def checks(version):
     if version in PORTABLE_RUNTIME:
-        return OMNI_CHECKS | WUT_CHECKS | {"ae2-survival", "ae2-wt-withdraw-authority", "ae2-wt-deposit-authority"}
+        return OMNI_CHECKS | WUT_CHECKS | WUT_LAYOUT | {"ae2-survival", "ae2-wt-withdraw-authority", "ae2-wt-deposit-authority"}
     if version == "1.20.1":
         return FORGE_CHECKS
     if version == "1.21.1":
@@ -190,7 +192,8 @@ def checks(version):
                          "ae2-tree-settings-tab", "ae2-jei-clear-authority"} | {
                              f"{name}-{check}" for name in JEI_TRANSFERS for check in (
                                  "first-target", "target", "authority", "tooltip", "tab-clearance", "stable", "browser-hit")}
-    return CHECKS | {"ae2-wut-extended-access-single-session", "ae2-wut-extended-access-authority"}
+    return CHECKS | WUT_LAYOUT | {"ae2-wut-extended-access-single-session", "ae2-wut-extended-access-authority",
+                                  "ae2-wut-extended-access-panel-hit", "ae2-wut-extended-access-panel-fit"}
 
 
 # The Fabric port uses different namespaces and has no Forge-only AdvancedAE,
