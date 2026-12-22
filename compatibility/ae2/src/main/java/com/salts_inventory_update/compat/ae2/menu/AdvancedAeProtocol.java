@@ -10,6 +10,7 @@ public final class AdvancedAeProtocol {
     public static final String PACKET = ADDON + "network.packet.";
     public static final String LIB = "net.pedroksl.ae2addonlib.";
     public static final String QUICK_MOVE = PACKET + "QuickMovePatternPacket";
+    public static final String ARMOR_STYLE = PACKET + "quantumarmor.QuantumArmorStylePacket";
     public static final Map<String, String> ACTION_MENUS = Map.of(
             PACKET + "AdvPatternEncoderChangeDirectionPacket", "AdvPatternEncoderMenu",
             PACKET + "QuantumCrafterTerminalClientAction", "QuantumCrafterTermMenu",
@@ -19,7 +20,7 @@ public final class AdvancedAeProtocol {
             PACKET + "quantumarmor.QuantumArmorUpgradeValuePacket", "QuantumArmorConfigMenu",
             PACKET + "quantumarmor.QuantumArmorUpgradeFilterPacket", "QuantumArmorConfigMenu",
             PACKET + "quantumarmor.QuantumArmorMagnetPacket", "QuantumArmorConfigMenu",
-            PACKET + "quantumarmor.QuantumArmorStylePacket", "QuantumArmorStyleConfigMenu");
+            ARMOR_STYLE, "QuantumArmorStyleConfigMenu");
 
     private AdvancedAeProtocol() { }
 

@@ -253,7 +253,29 @@ final class NativeReference {
                             AeArmorFixture.enabled(p) == enabled, "Equipped upgrade did not change at " + label)),
                             () -> true, 3, () -> {}));
                 }
-            } else close(name, false);
+            } else {
+                if (name.equals("ae2-" + AeArmorFixture.STYLE)) {
+                    int[] tint = new int[2];
+                    steps.add(new Step("ae2-armor-preview", () -> {
+                        tint[0] = AeArmorFixture.helmetColor(mc.player);
+                        Client.click(containerScreen(), 37, 28);
+                    }, () -> AeArmorFixture.pickerColor(containerScreen()) != tint[0], 6, () -> {
+                        tint[1] = AeArmorFixture.pickerColor(containerScreen());
+                        capture("ae2-armor-preview", id);
+                    }));
+                    steps.add(new Step("armor-preview-server", () -> server(p ->
+                            require(AeArmorFixture.helmetColor(p) == tint[0], "Preview changed the helmet before confirmation")),
+                            () -> true, 3, () -> {}));
+                    steps.add(new Step("ae2-armor-tint", () -> AeArmorFixture.confirm(containerScreen(),
+                            (x, y) -> Client.clickAbsolute(containerScreen(), x, y)),
+                            () -> AeArmorFixture.helmetColor(mc.player) == tint[1], 10, () -> capture("ae2-armor-tint", id)));
+                    steps.add(new Step("armor-tint-server", () -> server(p ->
+                            require(AeArmorFixture.helmetColor(p) == tint[1] && AeArmorFixture.enabled(p),
+                                    "Incorrect tint or upgrade state on the equipped helmet")),
+                            () -> true, 3, () -> {}));
+                }
+                close(name, false);
+            }
             return;
         }
         if (name.startsWith("ae2-part-")) {

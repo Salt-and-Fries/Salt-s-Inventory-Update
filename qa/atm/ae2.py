@@ -22,7 +22,7 @@ GIGA_PAGES = {f"ae2-giga-{direction}-{page}" for direction, pages in (("next", (
 FORGE_CHECKS.update(name + "-" + check for name in GIGA_PAGES for check in ("authority", "hit-grid"))
 CHECKS.update(name + "-authority" for name in PATTERN_PAGES)
 CHECKS.update(name + "-" + check for name in ("ae2-work-area",
-              "ae2-void_cell", "ae2-quantum_armor_config",
+              "ae2-void_cell",
               "ae2-part-precise_storage_bus", "ae2-part-threshold_level_emitter",
               "ae2-part-active_formation_plane", "ae2-part-smart_annihilation_plane",
               "ae2-part-ex_pattern_access_part", "ae2-wireless_ex_pat",
@@ -36,8 +36,12 @@ EXPANDED = "expandedae:wireless_exp_encoding_terminal"
 ADVANCED = "net.pedroksl.advanced_ae.client.gui."
 HELMET = "advanced_ae:quantum_helmet"
 ARMOR_TOGGLES = {"ae2-armor-enabled", "ae2-armor-disabled"}
-CHECKS.update(name + "-authority" for name in ARMOR_TOGGLES)
-CHECKS.update({"ae2-quantum_armor_config-armor-selectors", "ae2-quantum_armor_style_config-armor-selectors"})
+ARMOR_STYLE = {"ae2-armor-preview", "ae2-armor-tint"}
+for required in (CHECKS, FORGE_CHECKS):
+    required.update({"ae2-armor-tint-scope", "ae2-armor-tint-authority"})
+    required.update(name + "-authority" for name in ARMOR_TOGGLES)
+    required.update({"ae2-quantum_armor_config-armor-selectors", "ae2-quantum_armor_style_config-armor-selectors",
+                     "ae2-quantum_armor_config-full-title", "ae2-quantum_armor_config-title-clearance"})
 ARMOR_SCREENS = {
     "ae2-quantum_armor_config": ADVANCED + "QuantumArmorConfigScreen",
     "ae2-quantum_armor_style_config": ADVANCED + "QuantumArmorStyleConfigScreen",
@@ -144,8 +148,8 @@ def checks(version):
 
 def frames(version):
     if version == "1.20.1":
-        return REACTION | FORGE_PAGES | GIGA_PAGES | set(wireless_actions(version))
-    expected = REACTION | WORK_AREA | PATTERN_PAGES | ARMOR_TOGGLES | set(wireless_actions(version)) | {"ae2-void-matter"}
+        return REACTION | FORGE_PAGES | GIGA_PAGES | ARMOR_TOGGLES | ARMOR_STYLE | set(wireless_actions(version))
+    expected = REACTION | WORK_AREA | PATTERN_PAGES | ARMOR_TOGGLES | ARMOR_STYLE | set(wireless_actions(version)) | {"ae2-void-matter"}
     if "ae2jeiintegration" in PINS[version][1]:
         expected.update(JEI_TRANSFERS)
         expected.update(name + "-hover" for name in JEI_TRANSFERS)
@@ -270,7 +274,8 @@ def items(version):
         return {"ae2-adv_pattern_encoder": "advanced_ae:adv_pattern_encoder",
                 "ae2-pattern_modifier": "expatternprovider:pattern_modifier",
                 **{"ae2-" + key.split(":")[1]: key for key in FORGE_WIRELESS},
-                **{"ae2-part-" + key.split(":")[1]: key for key in FORGE_PARTS}}
+                **{"ae2-part-" + key.split(":")[1]: key for key in FORGE_PARTS},
+                **dict.fromkeys(ARMOR_SCREENS, HELMET)}
     tools = {"ae2-" + name: "extendedae:" + name for name in ("config_modifier", "pattern_modifier", "void_cell")}
     tools["ae2-adv_pattern_encoder"] = "advanced_ae:adv_pattern_encoder"
     if version == "1.21.1":

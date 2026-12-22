@@ -117,6 +117,8 @@ def verify(plan, expected, output):
     if plan["scenario"] == "aeaddons":
         required.update({name: view for name, (_, _, view) in wireless.items()})
         required.update({name: ae2.ADVANCED + "ReactionChamberScreen" for name in ae2.REACTION})
+        required.update(dict.fromkeys(ae2.ARMOR_TOGGLES, ae2.ARMOR_SCREENS["ae2-quantum_armor_config"]))
+        required.update(dict.fromkeys(ae2.ARMOR_STYLE, ae2.ARMOR_SCREENS["ae2-quantum_armor_style_config"]))
         if plan["minecraft"] == "1.20.1":
             required.update(dict.fromkeys(ae2.FORGE_PAGES, item_screens["expatternprovider:pattern_modifier"]))
             required["ae2-giga_pattern_provider"] = "lu.kolja.expandedae.screen.GigaPatternProviderScreen"
@@ -124,7 +126,6 @@ def verify(plan, expected, output):
     if plan["scenario"] == "aeaddons" and plan["minecraft"] != "1.20.1":
         required.update({name: item_screens["extendedae:pattern_modifier"] for name in ae2.PATTERN_PAGES})
         required["ae2-void-matter"] = item_screens["extendedae:void_cell"]
-        required.update(dict.fromkeys(ae2.ARMOR_TOGGLES, ae2.ARMOR_SCREENS["ae2-quantum_armor_config"]))
         for name in ae2.WORK_AREA:
             required[name] = SCREEN_PACKAGES["extendedae"] + (
                 "GuiVacuumInterface" if name == "ae2-work-return" else "subgui.WorkAreaConfig")
@@ -221,6 +222,8 @@ def verify(plan, expected, output):
                 raise RuntimeError("Page change left its Pattern Modifier session")
         if label == "ae2-void-matter" and not frame["block"] == frame["menu"] == "extendedae:void_cell":
             raise RuntimeError("Mode change left its Void Cell session")
+        if label in ae2.ARMOR_STYLE and (frame["block"], frame["menu"]) != (ae2.HELMET, "advanced_ae:quantum_armor_style_config"):
+            raise RuntimeError("Wrong armor palette owner for " + label)
         if label in ae2.ARMOR_TOGGLES and (frame["block"], frame["menu"]) != (ae2.HELMET, "advanced_ae:quantum_armor_config"):
             raise RuntimeError("Upgrade toggle left the equipped Quantum Helmet's menu")
         if label.startswith("ae2-exp_") or label == "ae2-giga_pattern_provider":

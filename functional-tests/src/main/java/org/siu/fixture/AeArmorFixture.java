@@ -7,6 +7,7 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
@@ -64,6 +65,33 @@ public final class AeArmorFixture {
     public static void palette(Screen source, BiConsumer<Integer, Integer> click) {
         var button = button(source, "PaletteButton");
         click.accept(button.getX() + button.getWidth() / 2, button.getY() + button.getHeight() / 2);
+    }
+
+    public static void confirm(Screen source, BiConsumer<Integer, Integer> click) {
+        var button = button(source, "ConfirmButton");
+        click.accept(button.getX() + button.getWidth() / 2, button.getY() + button.getHeight() / 2);
+    }
+
+    public static int pickerColor(Screen source) {
+        try {
+            var field = source.getClass().getDeclaredField("colorPicker");
+            field.setAccessible(true);
+            var picker = field.get(source);
+            var color = picker.getClass().getMethod("color").invoke(picker);
+            return (int) color.getClass().getMethod("argb").invoke(color);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read the palette preview", failure);
+        }
+    }
+
+    public static int helmetColor(Player player) {
+        var helmet = player.getItemBySlot(EquipmentSlot.HEAD);
+        try {
+            var item = helmet.getItem();
+            return (int) item.getClass().getMethod("getTintColor", ItemStack.class).invoke(item, helmet);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read the equipped helmet tint", failure);
+        }
     }
 
     public static void toggle(Screen source, BiConsumer<Integer, Integer> click) {

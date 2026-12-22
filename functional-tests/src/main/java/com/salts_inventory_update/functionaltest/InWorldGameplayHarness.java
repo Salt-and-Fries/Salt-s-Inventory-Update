@@ -4116,7 +4116,7 @@ public final class InWorldGameplayHarness {
             }
             for (String item : AePartFixture.items(VersionInfo.MINECRAFT_VERSION))
                 addItemIntegration("ae2-part-" + item.substring(item.indexOf(':') + 1), item);
-            if (!legacy) armor();
+            armor();
         }
 
         static void armor() {
@@ -4166,12 +4166,44 @@ public final class InWorldGameplayHarness {
                     }
                     continue;
                 }
+                if (menu.equals(AeArmorFixture.STYLE)) armorColor();
                 add("close-" + label, InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {
                     check(label + "-session-closed", sessions().isEmpty());
                     if (menu.equals(AeArmorFixture.STYLE))
                         check("ae2-" + AeArmorFixture.CONFIG + "-session-closed", sessions().isEmpty());
                 }, 5);
             }
+        }
+
+        static void armorColor() {
+            int[] tint = new int[2];
+            add("ae2-armor-preview", () -> {
+                tint[0] = AeArmorFixture.helmetColor(mc.player);
+                clickAt((int) call(content(), "getGuiLeft") + 37, (int) call(content(), "getGuiTop") + 28);
+            }, () -> AeArmorFixture.pickerColor(content()) != tint[0], () -> {
+                tint[1] = AeArmorFixture.pickerColor(content());
+                capture("ae2-armor-preview");
+            }, 6);
+            add("ae2-armor-scope", () -> server(() -> {
+                var menu = serverMenu();
+                int helmet = menu.slots.stream().filter(s -> {
+                    Object semantic = call(menu, "getSlotSemantic", s);
+                    return s.hasItem() && semantic != null && "AAE_ARMOR".equals(call(semantic, "id"));
+                }).findFirst().orElseThrow().index;
+                var type = ClassFor("net.pedroksl.advanced_ae.network.packet.quantumarmor.QuantumArmorStylePacket");
+                String adapter = VersionInfo.MINECRAFT_VERSION.equals("1.20.1") ? "nativeview" : "menu";
+                var handler = ClassFor("com.salts_inventory_update.compat.ae2." + adapter + ".AdvancedAePackets");
+                java.util.function.Predicate<List<Integer>> accepts = slots ->
+                        (boolean) call(handler, "accepts", menu, construct(type, slots, tint[1]));
+                return AeArmorFixture.helmetColor(player()) == tint[0] && accepts.test(List.of(helmet))
+                        && !accepts.test(List.of(-1)) && !accepts.test(List.of(menu.slots.size()))
+                        && !accepts.test(List.of(helmet, helmet)) && !accepts.test(List.of());
+            }), InWorldGameplayHarness::taskDone, () -> check("ae2-armor-tint-scope", Boolean.TRUE.equals(task.join())), 3);
+            add("ae2-armor-tint", () -> AeArmorFixture.confirm(content(), (x, y) -> clickAt(x, y)),
+                    () -> AeArmorFixture.helmetColor(mc.player) == tint[1], () -> capture("ae2-armor-tint"), 10);
+            add("ae2-armor-tint-server", () -> server(() -> AeArmorFixture.helmetColor(player()) == tint[1]
+                            && AeArmorFixture.enabled(player())),
+                    InWorldGameplayHarness::taskDone, () -> check("ae2-armor-tint-authority", Boolean.TRUE.equals(task.join())), 3);
         }
 
         static boolean accepts(int index, int button) {
@@ -5715,6 +5747,33 @@ public final class InWorldGameplayHarness {
         }
         private static void setQuery(String text) { call(screen(), "setJeiSearchText", browser(), text); }
         private static int color(int index) { return overlay().slotColor(mc.player.getInventory().getItem(index)); }
+        private static int brightness(java.awt.image.BufferedImage image, int width, double[] center) {
+            double scale = image.getWidth() / (double) width;
+            int light = 0;
+            for (int x = -4; x < 4; x++) for (int y = -4; y < 4; y++) {
+                int rgb = image.getRGB((int) ((center[0] + x + .5) * scale), (int) ((center[1] + y + .5) * scale));
+                light += (rgb >> 16 & 255) + (rgb >> 8 & 255) + (rgb & 255);
+            }
+            return light;
+        }
+        private static void captureFiltered() {
+            int width = mc.getWindow().getGuiScaledWidth();
+            var dirt = slotPoint(0, 9, windowKind("INVENTORY"));
+            var table = slotPoint(0, 10, windowKind("INVENTORY"));
+            CAPTURE_CHECKS.put("overlays-filter", path -> {
+                try {
+                    var before = javax.imageio.ImageIO.read(path.resolveSibling("overlays-empty.png").toFile());
+                    var after = javax.imageio.ImageIO.read(path.toFile());
+                    double dim = brightness(after, width, dirt) / (double) brightness(before, width, dirt);
+                    double match = brightness(after, width, table) / (double) brightness(before, width, table);
+                    record("overlays-model-tint", dim > .35 && dim < .65 && match > .95 && match < 1.05 ? "PASS" : "FAIL",
+                        "Dirt and crafting table brightness ratios " + dim + " and " + match);
+                } catch (java.io.IOException failure) {
+                    throw new IllegalStateException("Cannot inspect overlay framebuffer", failure);
+                }
+            });
+            capture("overlays-filter");
+        }
         private static void open(String prefix) {
             add(prefix + "-browser", () -> InventoryDesktopScreen.openOrToggleJei(mc),
                 () -> browser() != null && overlay() != null && !"".equals(field(browser(), "jeiSelectedTabUid")), () -> {
@@ -5749,7 +5808,7 @@ public final class InWorldGameplayHarness {
             }, () -> color(9) != 0 && color(10) == 0, () -> {
                 check("overlays-typed", "crafting table".equals(com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge
                     .access().filterText()) && color(11) == color(9));
-                capture("overlays-filter");
+                captureFiltered();
             }, 15);
             add("overlays-grab", () -> pickPlayer(9), () -> carried() == 3, () -> {
                 check("overlays-pick", nativeMode() && color(9) != 0);

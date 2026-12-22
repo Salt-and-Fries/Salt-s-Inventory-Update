@@ -14,6 +14,7 @@ import com.salts_inventory_update.api.desktop.DesktopPayloadLimits;
 import com.salts_inventory_update.api.server.desktop.DesktopSessions;
 import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.compat.ae2.menu.AdvancedAeProtocol;
+import com.salts_inventory_update.compat.ae2.menu.AdvancedArmorSlots;
 import com.salts_inventory_update.compat.ae2.menu.DesktopMenuUpdatePacket;
 import com.salts_inventory_update.compat.ae2.menu.DesktopNativeTransport;
 import com.salts_inventory_update.compat.ae2.menu.MenuPacketScope;
@@ -120,6 +121,7 @@ public final class AdvancedAePackets extends BasePacket {
         }
         var expected = MENUS.get(name);
         if (expected == null || !owns(menu, ADDON + "gui." + expected)) return false;
+        if (name.equals(AdvancedAeProtocol.ARMOR_STYLE)) return AdvancedArmorSlots.accepts(menu, field(packet, "slots"));
         if (name.equals(TANK)) {
             int index = (int) field(packet, "index"), button = (int) field(packet, "button");
             return (index == 0 || index == 1) && (button == 0 || button == 1);

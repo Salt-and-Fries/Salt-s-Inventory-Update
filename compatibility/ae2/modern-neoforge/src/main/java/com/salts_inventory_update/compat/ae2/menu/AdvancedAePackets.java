@@ -91,6 +91,8 @@ public final class AdvancedAePackets {
         String expected = ACTION_MENUS.get(packet.getClass().getName());
         if (expected == null) return true; // Native AE2 packet, already allowlisted by DesktopMenuPackets.
         if (!owns(menu, ADDON + "gui." + expected)) return false;
+        if (packet.getClass().getName().equals(AdvancedAeProtocol.ARMOR_STYLE))
+            return AdvancedArmorSlots.accepts(menu, read(packet, "slots"));
         if (packet.getClass().getName().equals(QUICK_MOVE)) {
             int index = (int) read(packet, "clickedSlot");
             return index >= 0 && index < menu.slots.size();

@@ -314,6 +314,9 @@ public final class OptionalAbiMain {
             throw new AssertionError("Cannot validate Advanced AE setting ownership");
         for (var action : actions.entrySet()) {
             var node = codec(addon, lib, action.getKey(), "Serverbound");
+            if (action.getKey().equals(AdvancedAeProtocol.ARMOR_STYLE)
+                    && node.methods.stream().noneMatch(m -> m.name.equals("slots") && m.desc.equals("()Ljava/util/List;")))
+                throw new AssertionError("Missing armor selectors on " + node.name);
             readClass(addon, AdvancedAeProtocol.ADDON + "gui." + action.getValue(), ClassReader.SKIP_CODE);
             if (node.methods.stream().noneMatch(m -> m.name.equals("handleOnServer")
                     && m.desc.equals("(Lnet/minecraft/server/level/ServerPlayer;)V")))
@@ -352,6 +355,9 @@ public final class OptionalAbiMain {
         for (var action : actions.entrySet()) {
             readClass(addon, AdvancedAeProtocol.ADDON + "gui." + action.getValue(), ClassReader.SKIP_CODE);
             var node = forgeCodec(addon, lib, action.getKey(), true);
+            if (action.getKey().equals(AdvancedAeProtocol.ARMOR_STYLE)
+                    && node.fields.stream().noneMatch(f -> f.name.equals("slots") && f.desc.equals("Ljava/util/List;")))
+                throw new AssertionError("Missing Forge armor selectors on " + node.name);
             if (action.getKey().endsWith(".FluidTankItemUsePacket")
                     && node.fields.stream().filter(f -> (f.name.equals("index") || f.name.equals("button"))
                             && f.desc.equals("I")).count() != 2)
