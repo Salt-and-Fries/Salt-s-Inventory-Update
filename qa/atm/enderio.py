@@ -10,7 +10,9 @@ BLOCKS = {
         "alloy_smelter", "sag_mill", "stirling_generator", "wired_charger", "wireless_charger",
         "fluid_tank", "painting_machine", "slice_n_splice", "soul_binder", "soul_engine", "crafter",
         "powered_spawner", "enchanter", "impulse_hopper", "vacuum_chest", "xp_vacuum", "vat",
-        "capacitor_bank", "farming_station", "drain", "niard",
+        # The NIARD requires Ender IO's experimental feature pack, absent in default worlds.
+        "capacitor_bank", "farming_station", "drain", "attractor_obelisk", "aversion_obelisk",
+        "inhibitor_obelisk", "relocator_obelisk", "weather_obelisk", "xp_obelisk", "travel_anchor",
     )
 }
 
