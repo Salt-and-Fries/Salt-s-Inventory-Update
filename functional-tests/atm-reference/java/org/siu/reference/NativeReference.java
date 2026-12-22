@@ -104,6 +104,7 @@ final class NativeReference {
         if (plan.scenario.equals("energized")) for (var cart : EnergizedFixture.Cart.values()) batteryCart(cart);
         plan.items.forEach(this::heldItem);
         if (plan.scenario.equals("mobile") || plan.scenario.startsWith("mounted")) new MobileReference().schedule();
+        if (plan.scenario.equals("backpack")) new MobileReference().portableBackpack();
         steps.add(new Step("resource-pack-reload", () -> pending = mc.reloadResourcePacks(),
                 () -> !Client.overlay(mc), 15, () -> {}));
         inventory("inventory-after-resource-reload", 10);
@@ -649,6 +650,29 @@ final class NativeReference {
             remove(name);
         }
 
+        private boolean hovering(int index) {
+            return read(containerScreen(), plan.minecraft.equals("26.3") ? "getHoveredSlot" : "getSlotUnderMouse")
+                    == mc.player.containerMenu.getSlot(index);
+        }
+
+        private void portableBackpack() {
+            String item = "sophisticatedbackpacks:backpack";
+            steps.add(new Step("backpack-seed", () -> server(p -> {
+                p.getInventory().setItem(9, new ItemStack(Client.item(item)));
+                MountedStorageFixture.seedBackpack(p, Client::item);
+            }), () -> mc.player.getInventory().getItem(13).is(Client.item(MountedStorageFixture.CHILD)), 6, () -> {}));
+            steps.add(new Step("backpack-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                    () -> Client.screen(mc) instanceof InventoryScreen, 10, () -> {}));
+            steps.add(new Step("backpack-target", () -> {
+                var slot = mc.player.inventoryMenu.getSlot(9);
+                Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+            }, () -> hovering(9), 6, () -> capture("backpack-target", item)));
+            steps.add(new Step("backpack", () -> MountedStorageFixture.openBackpackNative(containerScreen(), plan.minecraft, false),
+                    () -> showing("BackpackContainer"), 10, () -> capture("backpack", item)));
+            nestedBackpack("backpack", item);
+            close("backpack", false);
+        }
+
         private void nestedBackpack(String name, String source) {
             for (String input : List.of(MountedStorageFixture.INCEPTION, MountedStorageFixture.CHILD)) {
                 boolean upgrade = input.equals(MountedStorageFixture.INCEPTION);
@@ -667,18 +691,19 @@ final class NativeReference {
             steps.add(new Step(name + "-hover-child", () -> {
                 var slot = mc.player.containerMenu.getSlot(1);
                 Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
-            }, () -> read(containerScreen(), "getSlotUnderMouse") == mc.player.containerMenu.getSlot(1), 6, () -> {}));
-            steps.add(new Step(name + "-child", () -> MountedStorageFixture.openChildNative(containerScreen(), plan.minecraft),
-                    () -> showing("MountedBackpackContainerMenu") && !MountedStorageFixture.firstLevel(mc.player.containerMenu),
+            }, () -> hovering(1), 6, () -> {}));
+            String container = mounted ? "MountedBackpackContainerMenu" : "BackpackContainer";
+            steps.add(new Step(name + "-child", () -> MountedStorageFixture.openBackpackNative(containerScreen(), plan.minecraft, mounted),
+                    () -> showing(container) && !MountedStorageFixture.firstLevel(mc.player.containerMenu),
                     10, () -> capture(name + "-child", source)));
             steps.add(new Step(name + "-parent", () -> Client.escape(containerScreen()),
-                    () -> showing("MountedBackpackContainerMenu") && MountedStorageFixture.firstLevel(mc.player.containerMenu)
-                            && MovingStorageFixture.loaded(mc.player.containerMenu), 10, () -> capture(name + "-parent", source)));
+                    () -> showing(container) && MountedStorageFixture.firstLevel(mc.player.containerMenu)
+                            && (!mounted || MovingStorageFixture.loaded(mc.player.containerMenu)), 10, () -> capture(name + "-parent", source)));
             steps.add(new Step(name + "-nested-authority", () -> server(p ->
                     require(MountedStorageFixture.firstUpgrade(p.containerMenu).getItem().is(Client.item(MountedStorageFixture.INCEPTION))
                             && p.containerMenu.getSlot(1).getItem().is(Client.item(MountedStorageFixture.CHILD))
                             && p.getInventory().getItem(12).isEmpty() && p.getInventory().getItem(13).isEmpty(),
-                            "Mounted backpack contents changed while inspecting its child")), () -> true, 3, () -> {}));
+                            "Backpack contents changed while inspecting its child")), () -> true, 3, () -> {}));
         }
 
         private void pump(String id) {

@@ -94,6 +94,17 @@ port and compile the five tank targets separately from the six mobile targets.
   To navigate to a child, the client sends a storage slot. The server checks
   the current item, count, slot role, range and nesting depth before invoking
   the publisher's open method. Returning uses the live menu's context.
+- The [Backpack shortcut handler](sophisticated-backpacks/src/main/java/com/salts_inventory_update/compat/sophisticated/client/BackpackShortcuts.java)
+  reads the current input binding. Native key conflict rules look for a
+  vanilla inventory screen. On the desktop, Core first handles text input
+  and modal controls, then supplies the hovered player slot or storage
+  session. A player slot uses the publisher's open request. An Inception
+  slot uses the current session and the publisher's child index. Switching
+  to a child keeps the physical parent item locked, using its contents
+  identity. The child wrapper identifies a different item. The
+  [slot mapping](sophisticated-backpacks/src/main/java/com/salts_inventory_update/compat/sophisticated/BackpackInventorySlots.java)
+  converts physical chest and offhand indices to slot zero in their own
+  handlers. Other equipment and expanded slots have no vanilla handler.
 - [SophisticatedTank](sophisticated-tank/src/main/java/com/salts_inventory_update/compat/sophisticated/SophisticatedTank.java)
   validates the menu, remaining reach and single-item cursor before invoking
   the original tank container handler. It returns the result through SIU's
@@ -240,6 +251,20 @@ a saddle in that slot and retained the normal rider toggle and dismount
 behavior. The [six-target unit checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51160632622)
 passed on that revision.
 
+The [26.2 mobile run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51161715041)
+at `83a0cda5602c977c4bf4ff39cb65a515d48cd4c4` passed 138 steps and checks
+with 21 captures. The fixture uses the registered red carpet item because
+the 26.2 carpet item constants moved into a color collection. Compare
+`horse-barrel-saddled` on 26.2 with `llama-barrel-carpeted` on 26.1.2.
+Both show the equipped item in the lower left of the portrait and
+the corresponding model with all 27 barrel cells unobstructed.
+
+The [26.3 mobile run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51163202623)
+at `46ffd967e66b0e8acd0a7ab402fe090be389d36c` passed 138 steps and
+checks with 21 captures. In `llama-barrel-carpeted`, the red carpet
+appears in its recessed cell and on the model. The three barrel rows,
+upgrade slot and settings tab remain clear of the equipment panel.
+
 ### Create contraption comparison
 
 Both [native](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51148391968)
@@ -326,6 +351,34 @@ an unsupported GLSL 4.60 shader on the hosted renderer, which supports
 through 4.50. The game continued and the menus rendered. These captures
 do not establish graphics performance on a player's GPU.
 
+### Create backpacks
+
+The [first Forge reference](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51162367189)
+at `83fdb8c194d73423ecff3f72561e47748d6fced2` failed before opening
+the menu. The publisher's backpack item places its block directly, so
+the block's ordinary `asItem()` lookup produced air. The fixture now
+resolves the matching item from the registry and supplies it to the
+backpack block entity before assembly.
+
+The expanded originals passed on [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51164131185)
+and [NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51164137335)
+at `b91173f25d418803d6a9fe0ec13907d5bb0f5851`. The matching
+[Forge SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51165116317)
+and [NeoForge SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51164576529)
+profiles passed at `0c2032208622d2272ecbb5ec184d48d66ab3cd3a`
+with 46 steps and checks plus ten captures each. These runs used
+the mounted window's original shortcut path.
+
+Compare `mounted-backpack-settings` on Forge. Both views have the
+27 original cells, three template tools on the left and five vertically
+stacked tabs on the right, with room for the last tab under the last
+row. SIU moves the player's actual item slots into the inventory to the
+right. On NeoForge, `mounted-backpack-child` retains the breadcrumb title,
+54 iron backpack cells, two upgrade slots and the settings tab. The
+search, sort and transfer controls sit together under the title. The
+client and server returned to the parent with the child and Inception
+upgrade installed. Stopping the bearing restored the first stack.
+
 ## Reproduction and remaining checks
 
 - Use `tanks-1.20.1`, `tanks-1.21.1` or `tanks-26.1.2` and the matching `reference-tanks-` and
@@ -345,8 +398,22 @@ do not establish graphics performance on a player's GPU.
   bearing, local block interaction, settings and disassembly. A minecart
   pass cannot establish Create behavior. Check the original storage block
   reappears after the bearing is removed.
+- On either Create target use `mountedpack-` and `reference-mountedpack-`
+  followed by the Minecraft version. Open a backpack on the rotating
+  bearing and move 64 cobblestone into the first cell. Enter settings
+  and return with Escape. Install an Inception upgrade and place an
+  iron backpack in the second cell. Hover over it, press the backpack
+  key and return to the parent. Confirm the parent still holds the
+  first stack, child and upgrade when the bearing stops.
+- Use `backpack-` followed by the Minecraft version for the six
+  Forge-family targets. Start with only Sophisticated Core and Backpacks
+  added to the matching SIU pair. Press B over a backpack in the
+  inventory, install Inception and place an iron backpack in cell two.
+  Check the outer slot remains locked in both menus. Escape returns to
+  the parent. B over an empty cell closes it and releases the lock.
+  Rebind the shortcut to a side mouse button and reopen both items.
 - Additional manual checks include independent players on a dedicated server,
-  linked storage across dimension changes, llama equipment and resizing
+  linked storage across dimension changes, llama equipment before 26.x and resizing
   while dragging a fluid container.
   In a multi-block Create build, open two barrels on one contraption and
   confirm their contents and settings remain independent.

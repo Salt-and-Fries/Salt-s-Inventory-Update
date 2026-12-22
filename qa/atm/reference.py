@@ -11,7 +11,7 @@ from . import ae2, aetherii, cc, client, energized, forge, sticks, tanks
 
 PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-", "energized-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
-PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-")))
+PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-")))
 MOBILE_MENUS = {
     **{label: "sophisticatedstorage:tank" for label in ("sophisticated-netherite-tank", "tank-pump-disabled", "tank-advanced-pump")},
     **{label: "sophisticatedstorageinmotion:moving_tank" for label in
@@ -63,7 +63,7 @@ def blocks(scenario, minecraft, cable_boundary=False):
         if minecraft == "1.21.11":
             return {}
         return {"sophisticated-netherite-tank": "sophisticatedstorage:netherite_tank"}
-    if scenario in ("mounted", "mountedpack", "sticks"):
+    if scenario in ("mounted", "mountedpack", "backpack", "sticks"):
         return {}
     if scenario == "powah":
         selected = {"powah-" + key: "powah:" + key + ("_starter" if key == "energy_cable" else "_basic")
@@ -129,6 +129,10 @@ def verify(plan, expected, output):
             if plan["minecraft"] == "1.21.11" and menu in ("sophisticatedstorage:tank", "sophisticatedstorageinmotion:moving_tank"):
                 continue
             required[name] = "net.p3pp3rf1y." + menu.split(":")[0] + ".client.gui."
+    elif plan["scenario"] == "backpack":
+        required["backpack-target"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
+        for name in tanks.PORTABLE_FRAMES - {"backpack-mouse"}:
+            required[name] = "net.p3pp3rf1y.sophisticatedbackpacks.client.gui.BackpackScreen"
     elif plan["scenario"] == "mountedpack":
         for name in tanks.BACKPACK_FRAMES:
             required[name] = "net.p3pp3rf1y.sophisticatedbackpackscreateintegration.client."
@@ -197,6 +201,11 @@ def verify(plan, expected, output):
                       else "sophisticatedstorage:netherite_tank")
             if frame["menu"] != MOBILE_MENUS[label] or frame["block"] != source:
                 raise RuntimeError("Wrong mobile storage menu for " + label)
+        if plan["scenario"] == "backpack" and label in tanks.PORTABLE_FRAMES:
+            if frame["menu"] != "sophisticatedbackpacks:backpack" or frame["block"] != "sophisticatedbackpacks:backpack":
+                raise RuntimeError("Wrong portable backpack menu for " + label)
+            if frame["slots"] != (90 if label == "backpack-child" else 63):
+                raise RuntimeError("Wrong backpack tier for " + label)
         if plan["scenario"] == "mountedpack" and label in tanks.BACKPACK_FRAMES:
             menu = "sophisticatedbackpackscreateintegration:mounted_backpack"
             if label.endswith("-settings"):

@@ -55,16 +55,25 @@ public final class MountedStorageFixture {
     }
 
     /** Invoke the installed loader's ordinary key pre-event subscriber, including key matching. */
-    public static void openChildNative(net.minecraft.client.gui.screens.Screen current, String version) {
+    public static void openBackpackNative(net.minecraft.client.gui.screens.Screen current, String version, boolean mounted) {
         try {
             String root = version.equals("1.20.1") ? "net.minecraftforge." : "net.neoforged.neoforge.";
             var pre = Class.forName(root + "client.event.ScreenEvent$KeyPressed$Pre");
             var screen = Class.forName("net.minecraft.client.gui.screens.Screen");
-            var event = pre.getConstructor(screen, int.class, int.class, int.class).newInstance(current, 66, 0, 0);
-            Class.forName("net.p3pp3rf1y.sophisticatedbackpackscreateintegration.init.ModContentClient")
-                    .getMethod("handleGuiKeyPress", pre).invoke(null, event);
+            int key = com.mojang.blaze3d.platform.InputConstants.KEY_B;
+            Object event;
+            if (version.equals("1.20.1") || version.equals("1.21.1")) {
+                event = pre.getConstructor(screen, int.class, int.class, int.class).newInstance(current, key, 0, 0);
+            } else {
+                var input = Class.forName("net.minecraft.client.input.KeyEvent");
+                var pressed = input.getConstructor(int.class, int.class, int.class).newInstance(key, 0, 0);
+                event = pre.getConstructor(screen, input).newInstance(current, pressed);
+            }
+            String listener = mounted ? "net.p3pp3rf1y.sophisticatedbackpackscreateintegration.init.ModContentClient"
+                                      : "net.p3pp3rf1y.sophisticatedbackpacks.client.KeybindHandler";
+            Class.forName(listener).getMethod("handleGuiKeyPress", pre).invoke(null, event);
         } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Cannot invoke mounted backpack key binding", failure);
+            throw new IllegalStateException("Cannot invoke backpack key binding", failure);
         }
     }
 
