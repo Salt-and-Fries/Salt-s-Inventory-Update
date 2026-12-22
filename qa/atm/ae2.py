@@ -190,7 +190,7 @@ def checks(version):
                          "ae2-tree-settings-tab", "ae2-jei-clear-authority"} | {
                              f"{name}-{check}" for name in JEI_TRANSFERS for check in (
                                  "first-target", "target", "authority", "tooltip", "tab-clearance", "stable", "browser-hit")}
-    return CHECKS
+    return CHECKS | {"ae2-wut-extended-access-single-session", "ae2-wut-extended-access-authority"}
 
 
 # The Fabric port uses different namespaces and has no Forge-only AdvancedAE,
@@ -229,6 +229,8 @@ def frames(version):
     if version == "1.20.1":
         return REACTION | FORGE_PAGES | GIGA_PAGES | ARMOR_TOGGLES | ARMOR_STYLE | set(wireless_actions(version))
     expected = REACTION | WORK_AREA | PATTERN_PAGES | ARMOR_TOGGLES | ARMOR_STYLE | set(wireless_actions(version)) | {"ae2-void-matter"}
+    if version == "26.1.2":
+        expected.add("ae2-wut-extended-access")
     if "ae2jeiintegration" in PINS[version][1]:
         expected.update(JEI_TRANSFERS)
         expected.update(name + "-hover" for name in JEI_TRANSFERS)

@@ -468,7 +468,7 @@ final class NativeReference {
         }
         steps.add(new Step("seed-" + name, () -> server(p -> {
             if (WirelessTerminalFixture.items(plan.minecraft, plan.scenario.equals("aefabric")).contains(id)) {
-                WirelessTerminalFixture.prepare(mc.getSingleplayerServer(), p, origin, id, Client::item);
+                WirelessTerminalFixture.prepare(mc.getSingleplayerServer(), p, origin, id, false, Client::item);
                 return;
             }
             p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Client.item(id)));
@@ -658,7 +658,7 @@ final class NativeReference {
 
     private void terminalActions(String id) {
         if (id.equals(UniversalTerminalFixture.ITEM)) {
-            for (var mode : UniversalTerminalFixture.Switch.values()) {
+            for (var mode : UniversalTerminalFixture.Switch.installed(false)) {
                 if (plan.minecraft.equals("1.21.1"))
                     steps.add(new Step(mode.label + "-panel", () -> UniversalTerminalFixture.openPanel(containerScreen(),
                             (x, y) -> Client.clickAbsolute(containerScreen(), x, y)),

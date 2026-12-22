@@ -68,7 +68,7 @@ public final class WirelessTerminalFixture {
     }
 
     public static void prepare(MinecraftServer server, ServerPlayer player, BlockPos access,
-                               String item, Function<String, Item> lookup) {
+                               String item, boolean extendedSelector, Function<String, Item> lookup) {
         var commands = server.getCommands();
         var source = server.createCommandSourceStack().withSuppressedOutput();
         int x = access.getX(), y = access.getY(), z = access.getZ();
@@ -87,7 +87,7 @@ public final class WirelessTerminalFixture {
             if (OMNI.equals(item)) {
                 stockCell(terminal);
             } else {
-                if (UniversalTerminalFixture.ITEM.equals(item)) UniversalTerminalFixture.install(terminal);
+                if (UniversalTerminalFixture.ITEM.equals(item)) UniversalTerminalFixture.install(terminal, extendedSelector);
                 var registry = Class.forName("appeng.api.features.GridLinkables");
                 var handler = registry.getMethod("get", ItemLike.class).invoke(null, terminal.getItem());
                 var link = Class.forName("appeng.api.features.IGridLinkableHandler");

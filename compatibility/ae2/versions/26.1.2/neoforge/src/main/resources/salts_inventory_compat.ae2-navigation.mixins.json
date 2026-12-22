@@ -5,6 +5,7 @@
   "plugin": "com.salts_inventory_update.compat.ae2.mixin.AE2MixinPlugin",
   "mixins": ["AddonServerPacketsMixin"],
   "client": [
+    "TerminalSelectionPanelMixin",
     "MEStorageScrollAccessor",
     "ScrollbarRangeAccessor",
     "AddonClientPacketsMixin"

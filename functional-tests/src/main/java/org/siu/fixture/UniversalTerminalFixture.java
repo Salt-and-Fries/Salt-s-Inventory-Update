@@ -7,12 +7,11 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.item.ItemStack;
 
-/** One WUT linked to the same network, with the three WTLib terminal cards installed. */
+/** One linked WUT with all three standard cards, plus ExtendedAE in the shared-hotkey scenario. */
 public final class UniversalTerminalFixture {
     public static final String ITEM = "ae2wtlib:wireless_universal_terminal";
     private static final String WT = "de.mari_023.ae2wtlib.";
     private static final String DEFINITION = WT + "api.registration.WTDefinition";
-    private static final List<String> INSTALLED = List.of("crafting", "pattern_encoding", "pattern_access");
 
     private UniversalTerminalFixture() {}
 
@@ -36,11 +35,11 @@ public final class UniversalTerminalFixture {
         if (!panelVisible(source)) press(button(source, "TerminalSelectionButton"), click);
     }
 
-    public static void install(ItemStack stack) throws ReflectiveOperationException {
+    public static void install(ItemStack stack, boolean extended) throws ReflectiveOperationException {
         if (legacy(stack)) {
             var tag = ItemStack.class.getMethod("getOrCreateTag").invoke(stack);
             var flag = tag.getClass().getMethod("putBoolean", String.class, boolean.class);
-            for (String type : INSTALLED) flag.invoke(tag, type, true);
+            for (var type : Switch.installed(extended)) flag.invoke(tag, type.name, true);
             tag.getClass().getMethod("putString", String.class, String.class).invoke(tag, "currentTerminal", "crafting");
             return;
         }
@@ -49,7 +48,7 @@ public final class UniversalTerminalFixture {
         var component = definition.getMethod("componentType");
         var unit = Class.forName("net.minecraft.util.Unit").getField("INSTANCE").get(null);
         var set = ItemStack.class.getMethod("set", Class.forName("net.minecraft.core.component.DataComponentType"), Object.class);
-        for (String type : INSTALLED) set.invoke(stack, component.invoke(lookup.invoke(null, type)), unit);
+        for (var type : Switch.installed(extended)) set.invoke(stack, component.invoke(lookup.invoke(null, type.name)), unit);
         var current = Class.forName(WT + "api.AE2wtlibComponents").getField("CURRENT_TERMINAL").get(null);
         set.invoke(stack, current, lookup.invoke(null, "crafting"));
     }
@@ -57,10 +56,15 @@ public final class UniversalTerminalFixture {
     public enum Switch {
         ENCODE("ae2-wut-encoding", "pattern_encoding", "WETScreen"),
         ACCESS("ae2-wut-access", "pattern_access", "WATScreen"),
+        EXTENDED_ACCESS("ae2-wut-extended-access", "ex_pattern_access", "GuiWirelessExPAT"),
         CRAFT("ae2-wut-crafting", "crafting", "WCTScreen");
 
         public final String label;
         private final String name, screen;
+
+        public static List<Switch> installed(boolean extended) {
+            return extended ? List.of(ENCODE, ACCESS, EXTENDED_ACCESS, CRAFT) : List.of(ENCODE, ACCESS, CRAFT);
+        }
 
         Switch(String label, String name, String screen) {
             this.label = label;

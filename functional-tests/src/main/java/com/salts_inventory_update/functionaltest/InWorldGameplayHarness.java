@@ -3856,7 +3856,9 @@ public final class InWorldGameplayHarness {
 
         static void wirelessActions(String item) {
             if (item.equals(UniversalTerminalFixture.ITEM)) {
-                for (var mode : UniversalTerminalFixture.Switch.values()) {
+                // WTLib and ExtendedAE register the same access hotkey. Check
+                // both adjacent buttons while both cards are actually installed.
+                for (var mode : UniversalTerminalFixture.Switch.installed(VersionInfo.MINECRAFT_VERSION.equals("26.1.2"))) {
                     boolean panel = VersionInfo.MINECRAFT_VERSION.equals("1.21.1");
                     if (panel) add(mode.label + "-panel",
                             () -> UniversalTerminalFixture.openPanel(content(), (x, y) -> clickAt(x, y)),
@@ -8820,6 +8822,7 @@ public final class InWorldGameplayHarness {
                 }
                 if (aeTool && WirelessTerminalFixture.items(VersionInfo.MINECRAFT_VERSION, AE_FABRIC).contains(itemId)) {
                     WirelessTerminalFixture.prepare(mc.getSingleplayerServer(), p, origin, itemId,
+                            VersionInfo.MINECRAFT_VERSION.equals("26.1.2"),
                             id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                     return null;
                 }

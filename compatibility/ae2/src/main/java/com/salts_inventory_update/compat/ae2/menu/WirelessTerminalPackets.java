@@ -20,7 +20,6 @@ public final class WirelessTerminalPackets {
     private static final String SELECT = NETWORK + "SelectTerminalPacket";
     private static final String CYCLE = NETWORK + "CycleTerminalPacket";
     private static final String LEGACY_CYCLE = NETWORK + "c2s.CycleTerminalPacket";
-    private static final String HOTKEY = "appeng.core.network.serverbound.HotkeyPacket";
     private static final String DEFINITION = WT + "api.registration.WTDefinition";
     private static final int MAX_NAME_BYTES = 256;
 
@@ -30,23 +29,11 @@ public final class WirelessTerminalPackets {
         try {
             var type = packet.getClass();
             switch (type.getName()) {
-                case HOTKEY -> {
-                    // WTLib 26's TerminalSelectionPanel sends a global AE2 hotkey. Running
-                    // it globally can reopen a different item's menu and leave this WUT
-                    // ticking with another terminal's settings. Resolve only this selector.
+                case DEFINITION -> {
                     if (source.isEmpty() || !source.getItem().getClass().getName().equals(WT + "api.terminal.ItemWUT"))
                         return false;
-                    var hotkey = (String) type.getMethod("hotkey").invoke(packet);
-                    var definition = Class.forName(DEFINITION);
-                    var hotkeyName = definition.getMethod("hotkeyName");
-                    for (var terminal : (Collection<?>) definition.getMethod("wirelessTerminals").invoke(null)) {
-                        if (hotkey.equals(hotkeyName.invoke(terminal))) {
-                            var name = (String) definition.getMethod("terminalName").invoke(terminal);
-                            send.accept(name.getBytes(StandardCharsets.UTF_8));
-                            return true;
-                        }
-                    }
-                    return false;
+                    var name = (String) type.getMethod("terminalName").invoke(packet);
+                    send.accept(name.getBytes(StandardCharsets.UTF_8));
                 }
                 case LEGACY_CYCLE -> {
                     var buffer = (ByteBuf) type.getMethod("getPacketBuffer").invoke(packet);
