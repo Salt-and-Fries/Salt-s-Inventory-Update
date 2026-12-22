@@ -37,6 +37,7 @@ import org.siu.fixture.MountedStorageFixture;
 import org.siu.fixture.DecorationFixture;
 import org.siu.fixture.CreativeSectionsFixture;
 import org.siu.fixture.TransmogFixture;
+import org.siu.fixture.RelicsFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.EnergizedFixture;
@@ -99,6 +100,7 @@ final class NativeReference {
         }
         if (plan.scenario.equals("sections")) creativeSections();
         if (plan.scenario.equals("overlays")) searchOverlays();
+        if (plan.scenario.equals("relics")) relics();
         if (plan.scenario.equals("tooltips")) tooltips();
         if (plan.scenario.equals("patchouli")) patchouli();
         if (plan.scenario.equals("tanks") || plan.scenario.equals("mobile") || plan.scenario.startsWith("mounted")) {
@@ -142,6 +144,43 @@ final class NativeReference {
         return containerScreen().getMenu().slots.stream()
             .filter(s -> s.container == mc.player.getInventory() && s.getContainerSlot() == slot)
             .findFirst().orElseThrow();
+    }
+
+    private void relics() {
+        var bag = Client.item("relics:astral_satchel");
+        steps.add(new Step("relics-seed", () -> server(p -> RelicsFixture.seed(p, bag, true)),
+            () -> RelicsFixture.eligible(mc.player, bag), 8, () -> {}));
+        steps.add(new Step("relics-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+            () -> Client.screen(mc) instanceof InventoryScreen, 10, () -> {}));
+        steps.add(new Step("relics-point", () -> {
+            var slot = playerSource(RelicsFixture.BAG);
+            Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+        }, () -> true, 8, () -> {}));
+        steps.add(new Step("relics-open", () -> RelicsFixture.click(mc, 1), RelicsFixture::ready, 16,
+            () -> capture("relics-open", "")));
+        steps.add(new Step("relics-center", () -> {
+            var center = RelicsFixture.center();
+            pointer(mc, containerScreen(), (int) center[0], (int) center[1]);
+        }, () -> true, 6, () -> {}));
+        steps.add(new Step("relics-drag", () -> RelicsFixture.drag(mc, containerScreen(), RelicsFixture.center(),
+                new double[] {mc.getWindow().getGuiScaledWidth() - 95, 100}),
+            RelicsFixture::ready, 9, () -> capture("relics-dragged", "")));
+        steps.add(new Step("relics-stone", () -> Client.click(containerScreen(), playerSource(RelicsFixture.SOURCE)),
+            () -> mc.player.inventoryMenu.getCarried().getCount() == 7, 6, () -> {}));
+        steps.add(new Step("relics-deposit", () -> {
+            var center = RelicsFixture.center();
+            pointer(mc, containerScreen(), (int) center[0], (int) center[1]);
+            RelicsFixture.click(mc, 0);
+            pointer(mc, containerScreen(), 5, 5);
+        }, () -> RelicsFixture.ready() && RelicsFixture.conserved(mc.player, 7), 12,
+            () -> capture("relics-filled", "")));
+        steps.add(new Step("relics-hover", () -> {
+            var icon = RelicsFixture.icon();
+            pointer(mc, containerScreen(), (int) icon[0], (int) icon[1]);
+        }, RelicsFixture::hovered, 8, () -> capture("relics-hovered", "")));
+        close("relics-inventory", false);
+        steps.add(new Step("relics-server", () -> server(p ->
+            require(RelicsFixture.conserved(p, 7), "Satchel changed item totals")), RelicsFixture::clear, 4, () -> {}));
     }
 
     private void transmogTable(String id) {

@@ -26,6 +26,7 @@ import org.siu.fixture.MountedStorageFixture;
 import org.siu.fixture.DecorationFixture;
 import org.siu.fixture.CreativeSectionsFixture;
 import org.siu.fixture.TransmogFixture;
+import org.siu.fixture.RelicsFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.EnergizedFixture;
@@ -3723,7 +3724,7 @@ public final class InWorldGameplayHarness {
             || SCENARIO.equals("mobile") || SCENARIO.equals("backpack") || SCENARIO.equals("wornpack") || SCENARIO.equals("decoration")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
             || SCENARIO.equals("energized") || SCENARIO.equals("enderio") || SCENARIO.equals("endfilter") || SCENARIO.equals("tweaks") || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii")
-            || SCENARIO.equals("refoxed") || SCENARIO.equals("fuel") || SCENARIO.equals("essentials") || SCENARIO.equals("transmog") || SCENARIO.equals("tooltips") || SCENARIO.equals("patchouli") || SCENARIO.equals("overlays") || SCENARIO.equals("sections")
+            || SCENARIO.equals("refoxed") || SCENARIO.equals("fuel") || SCENARIO.equals("essentials") || SCENARIO.equals("transmog") || SCENARIO.equals("relics") || SCENARIO.equals("tooltips") || SCENARIO.equals("patchouli") || SCENARIO.equals("overlays") || SCENARIO.equals("sections")
             || SCENARIO.equals("toolbelt") || SCENARIO.equals("beltslot")
             || SCENARIO.equals("darkmode") || SCENARIO.equals("attributes") || SCENARIO.equals("trashslot");
     }
@@ -4644,6 +4645,10 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("essentials")) {
             new EssentialsProbe().schedule();
+            return;
+        }
+        if (SCENARIO.equals("relics")) {
+            new RelicsProbe().schedule();
             return;
         }
         if (SCENARIO.equals("transmog")) {
@@ -6344,6 +6349,100 @@ public final class InWorldGameplayHarness {
             armor();
             add("essentials-close", InWorldGameplayHarness::closeWindows,
                 () -> nativeScreen() == null && sessions().isEmpty() && carried() == 0, () -> {}, 4);
+        }
+    }
+
+    private static final class RelicsProbe {
+        private final net.minecraft.world.item.Item satchel =
+            (net.minecraft.world.item.Item) registryValue("ITEM", "relics:astral_satchel");
+        private com.salts_inventory_update.api.client.desktop.DesktopWindowHandle handle;
+        private Object bridge;
+        private double[] origin;
+
+        private static double[] slot(int index) { return slotPoint(0, index, windowKind("INVENTORY")); }
+        private static void point(double[] p) { hudPointerAt(p[0], p[1]); }
+        private static void click(double[] p, int button) {
+            point(p);
+            RelicsFixture.click(mc, button);
+        }
+        private static boolean noCursor() { return carried() == 0 && mc.player.inventoryMenu.getCarried().isEmpty(); }
+
+        private void verify(String stage, int stored) {
+            add("relics-" + stage + "-sync", () -> server(() -> RelicsFixture.conserved(player(), stored)
+                    && player().containerMenu == player().inventoryMenu),
+                InWorldGameplayHarness::taskDone, () -> check("relics-" + stage + "-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+
+        void schedule() {
+            add("relics-seed", () -> server(() -> {
+                RelicsFixture.seed(player(), satchel, false);
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(RelicsFixture.BAG).is(satchel), () -> {}, 8);
+            add("relics-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                () -> windowKind("INVENTORY") != null, () -> {
+                    var inventory = windowKind("INVENTORY");
+                    handle = ((DesktopWindowContext<?, ?>) call(screen(), "apiContext", inventory, null, 0, 0)).windowHandle();
+                    var control = ((List<?>) field(inventory, "builtinAttachments")).stream()
+                        .filter(a -> a.getClass().getSimpleName().equals("RelicsSatchel")).findFirst().orElseThrow();
+                    bridge = field(control, "bridge");
+                    var p = slot(RelicsFixture.BAG);
+                    check("relics-real-hit", handle.playerSlotAt(p[0], p[1]) == RelicsFixture.BAG);
+                    check("relics-outside-hit", handle.playerSlotAt(-1, -1) == -1 && handle.playerSlotAt(Double.NaN, p[1]) == -1);
+                    point(p);
+                }, 9);
+            add("relics-denied", () -> click(slot(RelicsFixture.BAG), 1),
+                () -> carried() == 1, () -> check("relics-locked", RelicsFixture.clear()
+                    && mc.player.inventoryMenu.getCarried().is(satchel)), 6);
+            add("relics-reset", () -> click(slot(RelicsFixture.BAG), 0),
+                () -> noCursor() && mc.player.getInventory().getItem(RelicsFixture.BAG).is(satchel), () -> {}, 7);
+            add("relics-unlock", () -> server(() -> {
+                RelicsFixture.seed(player(), satchel, true);
+                return null;
+            }), () -> taskDone() && RelicsFixture.eligible(mc.player, satchel), () -> point(slot(RelicsFixture.BAG)), 8);
+            add("relics-open", () -> click(slot(RelicsFixture.BAG), 1), RelicsFixture::ready, () -> {
+                check("relics-owned", field(bridge, "mirror") != null && nativeScreen() == screen()
+                    && mc.player.containerMenu == mc.player.inventoryMenu && noCursor());
+                capture("relics-open");
+            }, 16);
+            add("relics-drag", () -> {
+                origin = RelicsFixture.center();
+                point(origin);
+                RelicsFixture.drag(mc, screen(), origin, new double[] { mc.getWindow().getGuiScaledWidth() - 95, 100 });
+            }, RelicsFixture::ready, () -> {
+                var target = RelicsFixture.center();
+                check("relics-drag-release", RelicsFixture.released() && Math.hypot(target[0] - origin[0], target[1] - origin[1]) > 10);
+                capture("relics-dragged");
+            }, 9);
+            add("relics-pick", () -> click(slot(RelicsFixture.SOURCE), 0), () -> carried() == 7, () -> {}, 6);
+            add("relics-deposit", () -> click(RelicsFixture.center(), 0),
+                () -> RelicsFixture.ready() && noCursor() && RelicsFixture.conserved(mc.player, 7), () -> {
+                    point(slot(RelicsFixture.SOURCE));
+                    capture("relics-filled");
+                }, 12);
+            verify("deposited", 7);
+            add("relics-hover", () -> point(RelicsFixture.icon()), RelicsFixture::hovered, () -> capture("relics-hovered"), 8);
+            add("relics-withdraw", () -> click(RelicsFixture.icon(), 0),
+                () -> carried() == 7 && RelicsFixture.stored(mc.player, 0), () -> {}, 6);
+            add("relics-restore", () -> click(slot(RelicsFixture.SOURCE), 0),
+                () -> noCursor() && RelicsFixture.conserved(mc.player, 0), () -> {}, 6);
+            verify("withdrawn", 0);
+            add("relics-quick", () -> {
+                setNativeViewShift(true);
+                try { click(slot(RelicsFixture.SOURCE), 0); }
+                finally { setNativeViewShift(false); }
+            }, () -> RelicsFixture.ready() && noCursor() && RelicsFixture.conserved(mc.player, 7), () -> {}, 8);
+            verify("quick", 7);
+            add("relics-cancel", () -> {
+                dispatchMovementKey("KEY_ESCAPE", "PRESS");
+                dispatchMovementKey("KEY_ESCAPE", "RELEASE");
+            }, RelicsFixture::clear, () -> check("relics-cancelled", field(bridge, "mirror") == null && handle.isOpen()
+                && nativeScreen() == screen() && noCursor()), 8);
+            add("relics-reopen", () -> click(slot(RelicsFixture.BAG), 1), RelicsFixture::ready, () -> {}, 12);
+            add("relics-exit", InWorldGameplayHarness::closeWindows,
+                () -> nativeScreen() == null && RelicsFixture.clear(), () -> check("relics-clean",
+                    field(bridge, "mirror") == null && noCursor() && sessions().isEmpty()
+                        && mc.player.containerMenu == mc.player.inventoryMenu && handle.playerSlotAt(0, 0) == -1), 7);
+            verify("final", 7);
         }
     }
 
