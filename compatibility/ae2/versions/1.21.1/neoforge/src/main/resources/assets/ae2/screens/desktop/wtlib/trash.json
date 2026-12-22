@@ -22,14 +22,9 @@
     }
   },
   "images": {
-    "wirelessSlotBackground": {
+    "trashGrid": {
       "texture": "wtlib/guis/trash.png",
-      "srcRect": [
-        7,
-        17,
-        18,
-        18
-      ]
+      "srcRect": [7, 17, 162, 54]
     }
   },
   "slots": {

@@ -65,6 +65,8 @@ class AtmAddonStylesTest(unittest.TestCase):
                 self.assertTrue(styles)
 
         fragments = set()
+        if pin["project"] == WIRELESS:
+            self.check_wireless_grids(styles, desktop, mc)
         if pin["project"] == ADVANCED:
             self.check_advanced(styles, desktop, mc)
         elif pin["project"] == EXPANDEDAE:
@@ -94,6 +96,37 @@ class AtmAddonStylesTest(unittest.TestCase):
                 self.assertIn(name, include_paths("desktop/" + name, overlay))
                 self.assertTrue(overlay["desktop"]["preserveAeLayout"])
         print(f"{pin['path']}: {len(styles) - len(fragments)} desktop documents and {len(fragments)} fragments")
+
+    def check_wireless_grids(self, styles, desktop, mc):
+        # Modern Magnet Filter has two framed grids, each with a small pointer
+        # toward its own button. Keep the complete banks and leave the buttons live.
+        legacy = mc == "1.20.1"
+        pickup = [7, 17, 162, 54] if legacy else [5, 19, 166, 60]
+        insert = [7, 109, 162, 54] if legacy else [5, 98, 166, 60]
+        magnet_offset = 8 if legacy else 4
+        regions = (
+            ("trash", "trashGrid", "TRASH", [7, 17, 162, 54], 8),
+            ("magnet", "pickupGrid", "PICKUP_CONFIG", pickup, magnet_offset),
+            ("magnet", "insertGrid", "INSERT_CONFIG", insert, magnet_offset),
+        )
+        for screen, region, bank, rect, offset in regions:
+            name = f"wtlib/{screen}.json"
+            native, overlay = styles[name], desktop(name)
+            image = overlay["images"][region]
+            self.assertEqual(image["texture"], native["background"]["texture"])
+            self.assertEqual(image["srcRect"], rect)
+            key = "AE2WTLIB_" + bank
+            slot = native["slots"][key]
+            self.assertEqual(overlay["slots"][key], {**slot, "top": slot["top"] + offset})
+            self.assertLessEqual(rect[1] + rect[3] + offset, overlay["desktop"]["height"] - 4)
+        magnet = "wtlib/magnet.json"
+        widgets = desktop(magnet)["widgets"]
+        for button in ("pickup_mode", "copy_down", "switch", "copy_up", "insert_mode"):
+            original = styles[magnet]["widgets"][button]
+            moved = widgets[button]
+            self.assertEqual((moved["left"], moved["top"]), (original["left"], original["top"] + magnet_offset))
+            self.assertGreaterEqual(moved["top"], pickup[1] + pickup[3] + magnet_offset)
+            self.assertLessEqual(moved["top"] + 17, insert[1] + magnet_offset)
 
     def check_advanced(self, styles, desktop, mc):
         self.assertEqual(len(styles), 18)

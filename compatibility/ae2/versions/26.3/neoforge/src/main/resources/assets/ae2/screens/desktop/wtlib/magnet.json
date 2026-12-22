@@ -42,14 +42,13 @@
     }
   },
   "images": {
-    "wirelessSlotBackground": {
+    "pickupGrid": {
       "texture": "ae2wtlib:textures/guis/magnet.png",
-      "srcRect": [
-        7,
-        21,
-        18,
-        18
-      ]
+      "srcRect": [5, 19, 166, 60]
+    },
+    "insertGrid": {
+      "texture": "ae2wtlib:textures/guis/magnet.png",
+      "srcRect": [5, 98, 166, 60]
     }
   },
   "slots": {

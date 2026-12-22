@@ -38,17 +38,16 @@ final class WirelessTerminalDesktop {
 
     static void slotBackgrounds(AEBaseScreen<?> screen,
             com.salts_inventory_update.api.client.gui.GuiGraphicsExtractor graphics) {
-        // The native fixed screens bake these wells into their inventory atlas.
-        // Keep that artwork (and resource-pack replacements), but place it at
-        // the independent desktop slots before AE2 paints their live contents.
-        String name = screen.getClass().getName();
-        if (!name.equals("de.mari_023.ae2wtlib.wct.TrashScreen")
-                && !name.equals("de.mari_023.ae2wtlib.wct.magnet_card.config.MagnetScreen")) return;
-        var well = screen.getStyle().getImage("wirelessSlotBackground");
-        for (var slot : screen.getMenu().slots) {
-            if (screen.desktopSlotVisible(slot) && !screen.desktopExternalSlot(slot)) {
-                well.copy().dest(screen.getGuiLeft() + slot.x - 1,
-                        screen.getGuiTop() + slot.y - 1, 18, 18).blit(graphics.unwrap());
+        // Copy each fixed grid intact from the native atlas. Leave the live
+        // two-row control strip untouched.
+        switch (screen.getClass().getName()) {
+            case "de.mari_023.ae2wtlib.wct.TrashScreen" -> screen.getStyle().getImage("trashGrid").copy()
+                    .dest(screen.getGuiLeft() + 7, screen.getGuiTop() + 25).blit(graphics.unwrap());
+            case "de.mari_023.ae2wtlib.wct.magnet_card.config.MagnetScreen" -> {
+                screen.getStyle().getImage("pickupGrid").copy()
+                        .dest(screen.getGuiLeft() + 7, screen.getGuiTop() + 25).blit(graphics.unwrap());
+                screen.getStyle().getImage("insertGrid").copy()
+                        .dest(screen.getGuiLeft() + 7, screen.getGuiTop() + 117).blit(graphics.unwrap());
             }
         }
     }

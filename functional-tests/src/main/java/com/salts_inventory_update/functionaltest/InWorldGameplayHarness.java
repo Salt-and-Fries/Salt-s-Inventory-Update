@@ -3774,6 +3774,7 @@ public final class InWorldGameplayHarness {
                 check("ae2-work-centered", ExtendedAeFixture.offset(currentSession().menu(), 0));
                 ExtendedAeFixture.openArea(content(), (x, y) -> clickAt(x, y));
             }, () -> ExtendedAeFixture.editing(content()), () -> capture("ae2-work-area"), 10);
+            checkHeader("ae2-work-area");
             add("ae2-work-offset", () -> ExtendedAeFixture.incrementX(content(), (x, y) -> clickAt(x, y)),
                     () -> ExtendedAeFixture.offset(currentSession().menu(), 1), () -> capture("ae2-work-offset"), 8);
             add("ae2-work-authority", () -> server(() -> ExtendedAeFixture.offset(serverMenu(), 1)
@@ -3787,7 +3788,8 @@ public final class InWorldGameplayHarness {
         static void checkHeader(String label) {
             switch (label) {
                 case "ae2-adv_pattern_provider", "ae2-small_adv_pattern_provider", "ae2-ex_interface",
-                     "ae2-exp_pattern_provider", "ae2-mega_pattern_provider",
+                     "ae2-exp_pattern_provider", "ae2-mega_pattern_provider", "ae2-portable_cell_workbench",
+                     "ae2-work-area",
                      "ae2-oversize_interface", "ae2-ex_pattern_provider", "ae2-ex_molecular_assembler",
                      "ae2-wireless_connect" -> add(label + "-header", () -> {}, () -> true, () -> {
                     Object state = field(activeWindow, "apiState");
@@ -5742,6 +5744,7 @@ public final class InWorldGameplayHarness {
             capture(label);
         },15);
         if (label.equals("ae2-pattern_modifier")) AdvancedAeProbe.patternPages();
+        if (aeTool) AdvancedAeProbe.checkHeader(label);
         if (aeTool) AdvancedAeProbe.wirelessActions(itemId);
         if(label.equals("sophisticated-backpack")){
             addDrag("backpack-left-drag",left(),30,List.of(10,10,10));

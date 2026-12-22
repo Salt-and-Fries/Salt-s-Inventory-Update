@@ -12,9 +12,11 @@ final class AddonHeader {
             case "net.pedroksl.advanced_ae.client.gui.AdvPatternProviderScreen",
                  "net.pedroksl.advanced_ae.client.gui.SmallAdvPatternProviderScreen",
                  "appeng.client.gui.implementations.PatternProviderScreen",
+                 "gripe._90.megacells.client.screen.PortableCellWorkbenchScreen",
                  "com.glodblock.github.extendedae.client.gui.GuiExInterface",
                  "com.glodblock.github.extendedae.client.gui.GuiExPatternProvider",
                  "com.glodblock.github.extendedae.client.gui.GuiExMolecularAssembler",
+                 "com.glodblock.github.extendedae.client.gui.subgui.WorkAreaConfig",
                  "com.glodblock.github.extendedae.client.gui.GuiWirelessConnector" -> {
                 if (screen.getClass().getName().equals("appeng.client.gui.implementations.PatternProviderScreen")) {
                     var id = net.minecraft.core.registries.BuiltInRegistries.MENU.getKey(screen.getMenu().getType());
