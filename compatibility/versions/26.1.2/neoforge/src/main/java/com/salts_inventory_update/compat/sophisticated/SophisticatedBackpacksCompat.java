@@ -11,6 +11,7 @@ import io.netty.buffer.Unpooled;
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.desktop.DesktopMenuFactories;
 import com.salts_inventory_update.compat.sophisticated.client.SophisticatedHostedScreenDefinition;
+import com.salts_inventory_update.compat.sophisticated.client.BackpackKeys;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -100,6 +101,7 @@ public final class SophisticatedBackpacksCompat {
     private static final class ClientRegistration {
         private static void initialize() {
             MenuType<BackpackContainer> backpack = ModItems.BACKPACK_CONTAINER_TYPE.get();
+            var shortcuts = BackpackKeys.register(backpack);
             MenuType<BackpackSettingsContainerMenu> settings = ModItems.SETTINGS_CONTAINER_TYPE.get();
             DesktopMenuFactories.register(backpack, (minecraft, player, containerId, data) ->
                 fromOpeningData(minecraft, data, buffer -> BackpackContainer.fromBuffer(containerId, player.getInventory(), buffer))
@@ -109,7 +111,7 @@ public final class SophisticatedBackpacksCompat {
             );
             DesktopClientApi.registerWindow(
                 backpack,
-                new SophisticatedHostedScreenDefinition<>(SophisticatedHostedScreenDefinition.LayoutKind.STANDARD, BackpackScreen::constructScreen)
+                new SophisticatedHostedScreenDefinition<>(SophisticatedHostedScreenDefinition.LayoutKind.STANDARD, BackpackScreen::constructScreen, shortcuts)
             );
             DesktopClientApi.registerWindow(
                 settings,

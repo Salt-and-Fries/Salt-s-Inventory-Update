@@ -38,7 +38,8 @@ final class SophisticatedBackpackItemLocks {
             return null;
         }
 
-        if (context.getType() != BackpackContext.ContextType.ITEM_BACKPACK
+        boolean child = context.getType() == BackpackContext.ContextType.ITEM_SUB_BACKPACK;
+        if ((!child && context.getType() != BackpackContext.ContextType.ITEM_BACKPACK)
             || !(context instanceof BackpackContextItemAccessor itemContext)) {
             return null;
         }
@@ -67,7 +68,10 @@ final class SophisticatedBackpackItemLocks {
             return null;
         }
 
-        UUID contentsUuid = context.getBackpackWrapper(player).getContentsUuid().orElse(null);
+        // An inception menu still belongs to the outer inventory item. The active
+        // context wrapper identifies the child and would unlock the parent.
+        UUID contentsUuid = (child ? BackpackWrapper.fromStack(source) : context.getBackpackWrapper(player))
+            .getContentsUuid().orElse(null);
         if (contentsUuid == null) {
             return null;
         }

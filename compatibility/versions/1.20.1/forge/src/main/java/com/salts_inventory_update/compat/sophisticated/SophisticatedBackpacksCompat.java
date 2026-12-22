@@ -12,6 +12,11 @@ import io.netty.buffer.Unpooled;
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.desktop.DesktopMenuFactories;
 import com.salts_inventory_update.compat.sophisticated.client.SophisticatedHostedScreenDefinition;
+import com.salts_inventory_update.compat.sophisticated.client.BackpackShortcuts;
+import net.p3pp3rf1y.sophisticatedbackpacks.client.KeybindHandler;
+import com.salts_inventory_update.compat.sophisticated.client.SophisticatedHostedScreenBridge;
+import net.p3pp3rf1y.sophisticatedbackpacks.network.SBPPacketHandler;
+import net.p3pp3rf1y.sophisticatedbackpacks.network.BackpackOpenMessage;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 
 import net.minecraft.network.FriendlyByteBuf;
@@ -76,6 +81,13 @@ public final class SophisticatedBackpacksCompat {
     /** Keep screen types out of common-side reflective method resolution. */
     private static final class ClientRegistration {
         private static void initialize() {
+            MenuType<BackpackContainer> backpack = ModItems.BACKPACK_CONTAINER_TYPE.get();
+            var mapping = KeybindHandler.BACKPACK_OPEN_KEYBIND;
+            var shortcuts = BackpackShortcuts.register(backpack,
+                    key -> key.equals(mapping.getKey()) && mapping.getKeyModifier().isActive(mapping.getKeyConflictContext()),
+                    (index, handler) -> SBPPacketHandler.INSTANCE.sendToServer(new BackpackOpenMessage(index, "", handler)),
+                    (context, index) -> SophisticatedHostedScreenBridge.withInput(context, () ->
+                            SophisticatedLegacyMessageBridge.sendToServer(SBPPacketHandler.INSTANCE, new BackpackOpenMessage(index))));
             for (var route : MountedBackpack.values()) {
                 var type = route.type();
                 if (type == null) continue;
@@ -84,9 +96,9 @@ public final class SophisticatedBackpacksCompat {
                 var kind = route == MountedBackpack.SETTINGS ? SophisticatedHostedScreenDefinition.LayoutKind.SETTINGS
                         : SophisticatedHostedScreenDefinition.LayoutKind.STANDARD;
                 DesktopClientApi.registerWindow(type, new SophisticatedHostedScreenDefinition<>(kind,
-                    (menu, inventory, title) -> MountedBackpackWindow.create(route, menu, inventory, title)));
+                    (menu, inventory, title) -> MountedBackpackWindow.create(route, menu, inventory, title),
+                    route == MountedBackpack.MAIN ? new BackpackShortcuts(shortcuts.binding(), MountedBackpackWindow::navigate) : null));
             }
-            MenuType<BackpackContainer> backpack = ModItems.BACKPACK_CONTAINER_TYPE.get();
             MenuType<BackpackSettingsContainerMenu> settings = ModItems.SETTINGS_CONTAINER_TYPE.get();
             DesktopMenuFactories.register(backpack, (minecraft, player, containerId, data) ->
                 fromOpeningData(minecraft, data, buffer -> BackpackContainer.fromBuffer(containerId, player.getInventory(), buffer))
@@ -96,7 +108,7 @@ public final class SophisticatedBackpacksCompat {
             );
             DesktopClientApi.registerWindow(
                 backpack,
-                new SophisticatedHostedScreenDefinition<>(SophisticatedHostedScreenDefinition.LayoutKind.STANDARD, BackpackScreen::constructScreen)
+                new SophisticatedHostedScreenDefinition<>(SophisticatedHostedScreenDefinition.LayoutKind.STANDARD, BackpackScreen::constructScreen, shortcuts)
             );
             DesktopClientApi.registerWindow(
                 settings,
