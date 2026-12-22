@@ -33,6 +33,7 @@ public final class SophisticatedMixinPlugin implements IMixinConfigPlugin {
         if (targetClassName.startsWith("net.p3pp3rf1y.sophisticatedbackpacks.")) return this.backpacksEnabled;
         if (targetClassName.startsWith("net.p3pp3rf1y.sophisticatedstorage.")) return this.storageEnabled;
         if (mixinClassName.endsWith(".BackpackContextItemAccessor")
+            || mixinClassName.endsWith(".BackpackChildContextMixin")
             || mixinClassName.endsWith(".ServerGamePacketListenerItemLockMixin")) {
             return this.backpacksEnabled;
         }

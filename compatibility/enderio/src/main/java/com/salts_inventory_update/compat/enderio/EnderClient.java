@@ -3,6 +3,7 @@ package com.salts_inventory_update.compat.enderio;
 import com.enderio.core.common.menu.BaseEnderMenu;
 import com.enderio.core.common.network.menu.ClientboundSyncSlotDataPacket;
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
+import com.salts_inventory_update.api.client.desktop.DesktopMenuFactories;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
@@ -11,6 +12,7 @@ import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import com.salts_inventory_update.compat.nativewindows.MockupNativeTemplate;
 import com.salts_inventory_update.compat.nativewindows.NativeMenuSupport;
+import io.netty.buffer.Unpooled;
 import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -25,7 +27,18 @@ public final class EnderClient {
             Set<MenuType<?>> types = new HashSet<>();
             for (var path : EnderMachines.STATIONS) {
                 var type = NativeMenuSupport.type("enderio:" + path);
-                if (type != null) types.add(type);
+                if (type == null) continue;
+                types.add(type);
+                // EnderCore's menu factory reads the owning block position. The two-argument
+                // vanilla factory passes null, even when the server supplied that position.
+                DesktopMenuFactories.register(type, (minecraft, player, id, data) -> {
+                    var buffer = DesktopPayloadCodecs.wrap(Unpooled.wrappedBuffer(data), player.registryAccess());
+                    try {
+                        return type.create(id, player.getInventory(), buffer);
+                    } finally {
+                        buffer.release();
+                    }
+                });
             }
             DesktopClientApi.registerNativeMatcher(EnderTemplate.ID, 100, types,
                     lookup -> lookup.menu() instanceof BaseEnderMenu,

@@ -31,6 +31,7 @@ public final class SophisticatedMixinPlugin implements IMixinConfigPlugin {
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         if (mixinClassName.endsWith(".BackpackContextItemAccessor")
+            || mixinClassName.endsWith(".BackpackChildContextMixin")
             || mixinClassName.endsWith(".ServerGamePacketListenerItemLockMixin")) {
             return this.backpacksEnabled;
         }

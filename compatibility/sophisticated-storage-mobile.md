@@ -103,8 +103,11 @@ port and compile the five tank targets separately from the six mobile targets.
   to a child keeps the physical parent item locked, using its contents
   identity. The child wrapper identifies a different item. The
   [slot mapping](sophisticated-backpacks/src/main/java/com/salts_inventory_update/compat/sophisticated/BackpackInventorySlots.java)
-  converts physical chest and offhand indices to slot zero in their own
-  handlers. Other equipment and expanded slots have no vanilla handler.
+  resolves handler slot zero to the chest or offhand. The Fabric ports
+  also encode a hovered chest slot as armor index two. Both encodings
+  require the item returned by the native handler to be the same stack
+  as the one in the physical inventory slot. Expanded slots have no
+  vanilla handler.
 - [SophisticatedTank](sophisticated-tank/src/main/java/com/salts_inventory_update/compat/sophisticated/SophisticatedTank.java)
   validates the menu, remaining reach and single-item cursor before invoking
   the original tank container handler. It returns the result through SIU's
@@ -157,6 +160,7 @@ evidence only.
 | `e356be69` | [Six-target checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51142105259), native [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51141944826) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51141952027) | Unit checks and original pump and minecart scenarios passed |
 | `e356be69` | SIU [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51141931656), [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51142097535) | Failed. One opening timed out on each target. The moving tank on 26.1.2 returned the empty bucket and stored water on the server but its client gauge stayed empty |
 | `b6c9f1475c370a6bb03044d5afd9a7ccd6f33ab5` | [Six-target tank and mobile JUnit suite](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51155209946) | 83 tests passed with zero skipped. Mixin startup was outside this suite. |
+| `64c94166` | [Eight-target Sophisticated JUnit suite](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51174632831) | 115 cases passed with zero skips, including the two unofficial Fabric targets. |
 
 The moving tank failure exposed a missing client refresh. Sophisticated Core
 checks for a changed vehicle storage stack inside its full native background
@@ -408,6 +412,14 @@ client and server source locks, return to parent, close and reopen with
 a side mouse button, and lock release. These runs used the audited pack
 versions of Core and Backpacks without the rest of either pack.
 
+The other four portable backpack profiles each passed the same 48 checks
+and recorded eight frames. [Forge 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51173302573)
+ran at `ce72cb24`, [NeoForge 1.21.11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51173202314)
+and [26.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51173209763)
+at `dcc3f099`, and [26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51174626680)
+at `64c94166`. The earlier [26.3 attempt](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51173215441)
+failed before launch on the Crafting Tweaks key event accessor.
+
 ### Decoration Table
 
 The [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51171505362)
@@ -418,11 +430,112 @@ timed out. The decoration controls use a separate publisher packet. A
 successful slot transfer does not prove these controls work. The
 [decoration integration](sophisticated-decoration/src) forwards single
 tint and inheritance actions to the owning menu. Both 1.20.1 channels use
-message zero followed by NBT. Newer versions have their own payload codec.
+a discriminator followed by NBT. Newer versions have their own payload codec.
 Starting at 1.21.11, the slot field uses named parts instead of integers.
 The picker’s original center assumes a 250 × 226 canvas that includes the
 player inventory. Centering the picker among the four material rows
 keeps confirm, clear and cancel inside the detached workspace.
+
+At `93c57a82`, [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51173415107)
+and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51173423317)
+both confirmed tint, clear and inheritance on the server. The first pack's
+`decoration-tint` showed a rotating tinted barrel. In `decoration-picker`
+the dye and barrel sprites overlapped the opaque picker border. Native
+modal regions now clip the overlapping portion of each item and block
+underlying hits. The ordinary barrel is in the publisher’s list of items
+without an independent inner top trim. The recipe check now turns the
+first inheritance arrow off and back on, with two server assertions, so
+the topmost material can reach the outer trim and produce a recipe.
+
+The second pack also reported `Unsupported custom native picture state`
+during tint selection. The renderer selects its handler by concrete
+state class. The [picture callback](../versions/identifier-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativePicture.java)
+lets the publisher's original item and storage preview states keep their
+model, motion and rotation while moving to a clipped native region.
+At `9cde18ec`, [1.21.11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51174472704)
+and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51174466333)
+each ran two Fabric unit tests with no failures or skips. They check
+transforms, intersecting and empty scissors, type preservation and
+invalid return geometry. They do not establish in-game rendering.
+
+The [ATM10 reference](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51176738230)
+and [ATM11 reference](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51176746604)
+at `94b95b77` each captured eight frames. The observer now resolves the
+barrel when the world loads. Resolving it in the mod constructor returned
+air before registration and falsely treated the empty cursor as a pickup.
+The [ATM10 SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51176063107),
+[ATM11 SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51176056072)
+and [26.3 SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51176075934)
+profiles at `8bd57984` each passed 47 checks with nine captures. The
+[modal unit checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51176048320)
+also passed all three cases. At `9ab43a21`, [1.21.11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51177743877)
+and [26.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51177753691)
+passed the same 47 checks and nine captures.
+
+In both pack comparisons, `decoration-picker` kept the original color
+gradient, swatches, hex value and three buttons. SIU centers it over the
+material rows and clips the underlying barrel, leaving the player window
+visible. The cobblestone model and result in `decoration-preview` matched
+the original. The six inherited material cells still showed generic
+placeholder cubes. A [screen callback](../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativeSlotDecorations.java)
+lets the native renderer draw these empty cells and their ghost materials.
+Actual stacks, drag previews and clicks stay with the desktop.
+
+The [1.20.1 Forge check](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51176069614)
+at `8bd57984` passed the recipe but failed both server checks for changing
+the tint and toggling the arrow. The official Forge core registers a
+split-packet handler before the menu sync message. Its discriminator comes
+from the installed channel's registered type. The Fabric port registers
+the sync message first and uses zero. After the Forge channel lookup was
+corrected, the [Forge 1.20.1 rerun](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51178031902)
+at `ceffe651` passed all 47 checks and captured nine frames.
+
+At `415ad47d`, [NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51179645810),
+[NeoForge 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51179651885)
+and [Fabric 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51179658645)
+each passed the same 47 checks and captured nine frames. In all three
+`decoration-preview` comparisons, six translucent cobblestone icons now
+match the original alongside the green arrows. The solid stack still shows
+16, the 3D model is centered and the barrel output occupies its own cell.
+The [modal and slot tests](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51179617618)
+passed all four cases.
+
+### Fabric ports
+
+The [Fabric launcher](../qa/atm/fabric.py) stages the relevant unofficial
+port, Sophisticated Core and Forge Config API Port under the hosted
+runner's temporary directory. Fabric Loader 0.19.5 uses Fabric API
+0.92.11+1.20.1 or 0.116.5+1.21.1. The launcher checks the published
+hashes, exact mod versions and both remapped code sources. Captures
+record the shipping and remapped archive hashes separately. The
+[1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51177724481)
+and [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51177732484)
+Decoration Table runs at `9ab43a21` each passed 47 checks and captured
+nine frames without Backpacks installed. The [1.20.1 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51178703430)
+and [1.21.1 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51178710084)
+at `9ee58ca4` each captured eight frames without SIU.
+
+The first [1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51177710106)
+and [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51177716030)
+Backpacks checks at `9ab43a21` opened the outer bag and installed Inception,
+but the hosted screen consumed B before the desktop could target the child.
+The Fabric screen now yields the backpack binding after text entry has had
+priority. This exposed a second problem on [1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51180080885)
+and [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51180087843)
+at `137365d3`. The Fabric port looks up another wrapper from the outer
+inventory item and loses the parent menu's synchronized child slots.
+The server sent 92 slots and the client built only the 36 player slots.
+The [Fabric child context](sophisticated-fabric/src/main/java/com/salts_inventory_update/compat/sophisticated/mixin/BackpackChildContextMixin.java)
+now reuses the preceding menu's wrapper on the client only when the saved
+handler, identifier and parent slot all match.
+
+Both original [1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51178688235)
+and [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51178696103)
+profiles at `9ee58ca4` timed out opening the nested backpack without SIU.
+The [1.21.1 diagnostic run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51180498449)
+at `00c60399` logged 63 parent slots on both sides, followed by a 36-slot
+child on the client and a return to the inventory menu on the server.
+The native Fabric captures therefore establish the parent appearance only.
 
 ## Reproduction and remaining checks
 
@@ -457,11 +570,17 @@ keeps confirm, clear and cancel inside the detached workspace.
   Check the outer slot remains locked in both menus. Escape returns to
   the parent. B over an empty cell closes it and releases the lock.
   Rebind the shortcut to a side mouse button and reopen both items.
+  Open inventory and character together. Equip the same backpack on
+  the chest and then in the offhand. Hover over each and press B.
+  Confirm the source slot is locked on both sides only while open,
+  and the iron backpack still occupies the second cell.
 - On those six targets compare `decoration-` and `reference-decoration-`
   followed by the version. Insert a barrel, choose the main tint, confirm
-  a color, clear it and toggle inheritance. Supply cobblestone in the top
+  a color, clear it and toggle inheritance off and back on. Supply cobblestone in the top
   material slot. Check the preview and output, then take the barrel and
   confirm that material was consumed and the original barrel is gone.
+- For the unofficial Fabric ports, append `-fabric` to the 1.20.1 or
+  1.21.1 backpack and decoration profiles and their native references.
 - Additional manual checks include independent players on a dedicated server,
   linked storage across dimension changes, llama equipment before 26.x and resizing
   while dragging a fluid container.
