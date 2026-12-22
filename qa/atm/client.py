@@ -22,7 +22,7 @@ PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "powah-26.2", "pow
             "backpack-1.20.1", "backpack-1.21.1", "backpack-1.21.11", "backpack-26.1.2", "backpack-26.2", "backpack-26.3",
             "decoration-1.20.1", "decoration-1.21.1", "decoration-1.21.11", "decoration-26.1.2", "decoration-26.2", "decoration-26.3",
             "ftb-1.21.1", "ftb-26.1.2", "tanks-26.2", "tanks-26.3", "esm-1.21.1", "esm-26.1.2",
-            "aeaddons-1.20.1", "aeaddons-1.21.1", "aeaddons-26.1.2", "cc-1.21.1", "cosmetic-1.21.1", "aetherii-26.1.2", "energized-26.1.2", "enderio-1.21.1", "enderio-26.1.2",
+            "aeaddons-1.20.1", "aeaddons-1.21.1", "aeaddons-26.1.2", "cc-1.21.1", "cosmetic-1.21.1", "aetherii-26.1.2", "energized-26.1.2", "enderio-1.20.1", "enderio-1.21.1", "enderio-26.1.2",
             *(f"{name}-{mc}" for name, panel in PANELS.items() for mc in panel.PROFILES))
 POWAH = ("energy_cell", "energy_discharger", "ender_cell", "energy_hopper", "furnator",
          "magmator", "player_transmitter", "solar_panel", "thermo_generator", "ender_gate", "energy_cable", "reactor")
@@ -87,10 +87,6 @@ def prepare(profile, directory):
         mc, runtime, expected = record["minecraft"], record["neoforge"], record["expectedModules"]
     elif scenario == "waystones":
         mc, runtime, expected = waystones_fixture(version, game)
-    elif scenario == "enderio":
-        mc = version
-        runtime, expected, receipt = enderio.stage(game, mc)
-        write(EVIDENCE / "enderio-fixtures.json", receipt)
     elif scenario in ("aetherii", "energized"):
         mc = version
         runtime, expected, receipt = (aetherii if scenario == "aetherii" else energized).stage(game)
@@ -112,14 +108,14 @@ def prepare(profile, directory):
         mc = version
         runtime, expected, receipt = cc.stage(game)
         write(EVIDENCE / "cc-fixtures.json", receipt)
-    elif scenario == "aeaddons":
+    elif scenario in ("aeaddons", "enderio"):
         mc = version
         destination = directory / "forge-inputs" if loader == "forge" else game
-        runtime, expected, receipt = ae2.stage(version, destination)
+        runtime, expected, receipt = (ae2 if scenario == 'aeaddons' else enderio).stage(version, destination)
         if loader == "forge":
             (game / "mods").mkdir(parents=True)
             artifacts = forge.artifacts(destination, receipt["files"])
-        write(EVIDENCE / "aeaddons-fixtures.json", receipt)
+        write(EVIDENCE / f"{scenario}-fixtures.json", receipt)
     elif scenario == "esm":
         mc = version
         runtime, expected, receipt = esm.stage(version, game)
@@ -181,10 +177,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(POWAH_FRAMES)
         required.update(name + suffix for name in POWAH_FRAMES for suffix in ("-initial", "-authority", "-server"))
     elif scenario == "enderio":
-        menus = set(enderio.BLOCKS)
-        frames.update(enderio.CONTROLS)
-        required.update({"eio-control-mode-server", "eio-control-redstone-server",
-                         "eio-control-io-extent", "eio-control-io-closed-extent"})
+        menus = set(enderio.blocks(mc))
+        frames.update(enderio.controls(mc))
+        if mc != "1.20.1":
+            required.update({"eio-control-mode-server", "eio-control-redstone-server"})
+        required.update({"eio-control-io-extent", "eio-control-io-closed-extent"})
         required.update(name + "-menu-type" for name in menus)
     elif scenario == "energized":
         menus = set(energized.BLOCKS | energized.CARTS | energized.ITEMS)
@@ -370,7 +367,7 @@ def launch(profile):
     write(EVIDENCE / "run.json", receipt)
     mc, fixture, expected = prepare(profile, directory)
     if scenario in ("energized", "enderio"):
-        stations = enderio.BLOCKS if scenario == "enderio" else energized.BLOCKS
+        stations = enderio.blocks(mc) if scenario == "enderio" else energized.BLOCKS
         os.environ["SIU_QA_STATIONS"] = ",".join(f"{label}={block}" for label, block in stations.items())
     loader = "fabric" if profile in fabric.PROFILES else loader_for(mc)
     output = ROOT / "build/gameplay-qa/packaged-native" / f"{mc}-{loader}-{run}"

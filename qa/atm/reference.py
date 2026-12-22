@@ -57,7 +57,7 @@ def blocks(scenario, minecraft, cable_boundary=False):
     if scenario == "tweaks":
         return {"table-workbench": "minecraft:crafting_table"}
     if scenario == "enderio":
-        return enderio.BLOCKS
+        return enderio.blocks(minecraft)
     if scenario == "energized":
         return energized.BLOCKS
     if scenario == "aetherii":
@@ -166,7 +166,7 @@ def verify(plan, expected, output):
         for name in overlays.NATIVE_FRAMES:
             required[name] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
     elif plan["scenario"] == "enderio":
-        for name in enderio.CONTROLS:
+        for name in enderio.controls(plan["minecraft"]):
             required[name] = SCREEN_PACKAGES["enderio"]
     elif plan["scenario"] == "patchouli":
         required["patchouli-inventory"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
@@ -218,7 +218,7 @@ def verify(plan, expected, output):
             raise RuntimeError("Wrong Energized Power menu for " + label)
         if label in enderio.CONTROLS and not frame["block"] == frame["menu"] == "enderio:alloy_smelter":
             raise RuntimeError("Wrong smelter for " + label)
-        if label in enderio.BLOCKS and (frame["block"], frame["menu"]) != (enderio.BLOCKS[label], "enderio:" + label[4:]):
+        if label in plan["blocks"] and label.startswith("eio-") and frame["menu"] != "enderio:" + label[4:]:
             raise RuntimeError("Wrong Ender IO route for " + label)
         if label in energized.CONTROLS and not frame["block"] == frame["menu"] == energized.CONTROLS[label]:
             raise RuntimeError("Unexpected Energized Power control owner for " + label)

@@ -488,7 +488,8 @@ final class NativeReference {
         if (id.equals("sophisticatedstorage:decoration_table")) decorationTable(id);
         if (id.equals("sophisticatedstorage:netherite_tank")) new MobileReference().pump(id);
         if (name.equals(EnderIoFixture.SMELTER)) {
-            for (var setting : EnderIoFixture.settings()) {
+            boolean forge = plan.minecraft.equals("1.20.1");
+            if (!forge) for (var setting : EnderIoFixture.settings()) {
                 steps.add(new Step(setting.name, () -> setting.wheel(containerScreen()),
                         () -> setting.changed(mc.player.containerMenu), 10, () -> capture(setting.name, id)));
                 steps.add(new Step(setting.name + "-authority", () -> server(p ->
@@ -496,7 +497,7 @@ final class NativeReference {
                         () -> true, 3, () -> {}));
             }
             for (var label : List.of(EnderIoFixture.PANEL, EnderIoFixture.PANEL + "-closed")) {
-                steps.add(new Step(label, () -> Client.click(containerScreen(), EnderIoFixture.BUTTON_X, EnderIoFixture.IO_Y),
+                steps.add(new Step(label, () -> Client.click(containerScreen(), EnderIoFixture.BUTTON_X, forge ? 32 : EnderIoFixture.IO_Y),
                         () -> true, 10, () -> capture(label, id)));
             }
         }

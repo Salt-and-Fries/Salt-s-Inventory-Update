@@ -7686,8 +7686,9 @@ public final class InWorldGameplayHarness {
         // The 176px texture is centered after dropping the original title and 4px sides.
         java.util.function.IntSupplier x = () -> number(activeWindow, "x")
                 + (number(activeWindow, "width") - 176) / 2 + EnderIoFixture.BUTTON_X;
-        java.util.function.IntSupplier top = () -> number(activeWindow, "y") + 20 - 17;
-        for (var setting : EnderIoFixture.settings()) {
+        boolean forge = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
+        java.util.function.IntSupplier top = () -> number(activeWindow, "y") + 20 - (forge ? 4 : 17);
+        if (!forge) for (var setting : EnderIoFixture.settings()) {
             add(setting.name, () -> {
                 setting.start(currentSession().menu());
                 scroll(x.getAsInt(), top.getAsInt() + setting.y, -1);
@@ -7700,10 +7701,11 @@ public final class InWorldGameplayHarness {
             String name = EnderIoFixture.PANEL + (open ? "" : "-closed");
             add(name, () -> {
                 if (open) compact[0] = number(activeWindow, "height");
-                clickAt(x.getAsInt(), top.getAsInt() + EnderIoFixture.IO_Y);
-            }, () -> (call(currentSession().menu(), "siu$panelBounds") != null) == open, () -> {
+                clickAt(x.getAsInt(), top.getAsInt() + (forge ? 32 : EnderIoFixture.IO_Y));
+            }, () -> (forge ? Boolean.FALSE.equals(call(currentSession().menu(), "getPlayerInvVisible"))
+                    : call(currentSession().menu(), "siu$panelBounds") != null) == open, () -> {
                 int height = number(activeWindow, "height");
-                check(name + "-extent", open ? height >= compact[0] + 87 : height == compact[0]);
+                check(name + "-extent", open ? height >= compact[0] + (forge ? 80 : 87) : height == compact[0]);
                 capture(name);
             }, 10);
         }

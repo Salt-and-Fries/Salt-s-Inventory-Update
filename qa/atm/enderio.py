@@ -2,6 +2,8 @@
 from . import pack
 
 
+FORGE = {"project": 64578, "file": 7726916, "path": "mods/EnderIO-1.20.1-6.2.18-beta-all.jar",
+         "size": 8086393, "sha512": "343b5b06a5dd2d8c0d08743229a153d75d19f6587f6a6b4d3a26873cf754d24c2f9e8a113e168f4b1258a10f132d9f820feb6a030bd111ab5377916a64dcb9dc"}
 PROFILES = {"1.21.1": ("atm10", "8.2.15-beta"), "26.1.2": ("atm11", "9.0.8-alpha")}
 CONTROLS = {"eio-control-mode", "eio-control-redstone", "eio-control-io", "eio-control-io-closed"}
 BLOCKS = {
@@ -18,7 +20,28 @@ BLOCKS = {
 }
 
 
-def stage(game, version):
+def blocks(version):
+    if version != "1.20.1":
+        return BLOCKS
+    later = {"wireless_charger", "vat", "farming_station", "attractor_obelisk", "inhibitor_obelisk",
+             "relocator_obelisk", "weather_obelisk"}
+    legacy = {name: block for name, block in BLOCKS.items() if name[4:] not in later}
+    legacy["eio-primitive_alloy_smelter"] = "enderio:primitive_alloy_smelter"
+    return legacy
+
+
+def controls(version):
+    if version == "1.20.1":
+        return {"eio-control-io", "eio-control-io-closed"}
+    return CONTROLS
+
+
+def stage(version, game):
+    if version == "1.20.1":
+        pack.download(FORGE, game)
+        return "47.4.0", {"enderio": "6.2.18-beta"}, {
+            "source": "curseforge-standalone", "files": [FORGE], "blocks": blocks(version),
+        }
     profile, release = PROFILES[version]
     lock = pack.read_lock(profile)
     pin, = [row for row in lock["files"] if row["project"] == 64578]
