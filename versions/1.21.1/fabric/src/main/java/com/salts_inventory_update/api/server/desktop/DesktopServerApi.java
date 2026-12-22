@@ -25,6 +25,7 @@ public final class DesktopServerApi {
     private static final Map<MenuType<?>, Map<ResourceLocation, DesktopServerPayloadHandler<?>>> NATIVE_PAYLOAD_HANDLERS = new LinkedHashMap<>();
     private static final Map<MenuType<?>, DesktopServerWindowHandler<?, ?>> WINDOW_HANDLERS = new LinkedHashMap<>();
     private static final Map<ResourceLocation, BiConsumer<ServerPlayer, byte[]>> PLAYER_ACTIONS = new LinkedHashMap<>();
+    private static final Map<ResourceLocation, DesktopStorageAction> STORAGE_ACTIONS = new LinkedHashMap<>();
 
     private DesktopServerApi() {
     }
@@ -49,6 +50,26 @@ public final class DesktopServerApi {
 
     public static synchronized @Nullable BiConsumer<ServerPlayer, byte[]> findPlayerPayload(ResourceLocation channel) {
         return PLAYER_ACTIONS.get(channel);
+    }
+
+    /** Bind an authenticated action on sortable storage menus. Core owns the actual slot changes. */
+    public static synchronized void registerStorageAction(ResourceLocation channel, DesktopStorageAction resolver) {
+        Objects.requireNonNull(channel);
+        Objects.requireNonNull(resolver);
+        if (PAYLOAD_HANDLERS.values().stream().anyMatch(map -> map.containsKey(channel))
+                || NATIVE_PAYLOAD_HANDLERS.values().stream().anyMatch(map -> map.containsKey(channel))
+                || STORAGE_ACTIONS.putIfAbsent(channel, resolver) != null) {
+            throw DesktopRegistrationScope.conflict("Storage action channel already in use: " + channel);
+        }
+        DesktopRegistrationScope.onRollback(() -> {
+            synchronized (DesktopServerApi.class) {
+                STORAGE_ACTIONS.remove(channel, resolver);
+            }
+        });
+    }
+
+    public static synchronized @Nullable DesktopStorageAction findStorageAction(ResourceLocation channel) {
+        return STORAGE_ACTIONS.get(channel);
     }
 
     public static synchronized <T extends AbstractContainerMenu, S> void registerWindow(
@@ -100,7 +121,7 @@ public final class DesktopServerApi {
         Objects.requireNonNull(menuType, "menuType");
         Objects.requireNonNull(channel, "channel");
         Objects.requireNonNull(handler, "handler");
-        if (findPayloadHandler(menuType,channel)!=null) {
+        if (STORAGE_ACTIONS.containsKey(channel) || findPayloadHandler(menuType,channel)!=null) {
             throw DesktopRegistrationScope.conflict("Server payload already registered for " + menuType + " / " + channel);
         }
         Map<ResourceLocation, DesktopServerPayloadHandler<?>> handlers =

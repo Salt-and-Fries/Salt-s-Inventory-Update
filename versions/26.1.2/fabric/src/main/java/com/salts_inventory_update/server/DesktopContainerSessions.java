@@ -1905,6 +1905,15 @@ public final class DesktopContainerSessions {
 
     private record SortDestination(SessionAuthorization authorization, List<Slot> slots, List<ItemStack> contents) {}
 
+    private static List<Slot> inventorySortSlots(ServerPlayer player, AbstractContainerMenu menu, boolean inventory) {
+        List<Slot> candidates = inventory ? mainInventorySlots(player) : containerSlots(menu, player).stream()
+            .filter(slot -> DesktopSortSlots.storageSlot(menu, slot)).toList();
+        IdentityHashMap<Object, Set<Integer>> seen = new IdentityHashMap<>();
+        return candidates.stream().filter(slot -> slot.isActive() && !slot.isFake()
+            && !DesktopMenuBindings.isVirtualSlot(menu, slot) && (!slot.hasItem() || slot.mayPickup(player))
+            && !DesktopItemSourceLocks.isSlotLocked(player, slot) && rememberPhysicalSlot(seen, menu, slot)).toList();
+    }
+
     private static void sortInventory(ServerPlayer player, DesktopSortInventoryPayload payload) {
         PlayerSessions sessions = PLAYERS.get(player);
         if (sessions == null || !mayMutateInventory(player) || !player.inventoryMenu.getCarried().isEmpty()) return;
@@ -1915,12 +1924,7 @@ public final class DesktopContainerSessions {
         AbstractContainerMenu menu = target.menu();
         boolean inventory = target.sessionId() == DesktopPackets.PLAYER_MENU_SESSION;
         if (!inventory && !DesktopSortSlots.isStorage(menu)) return;
-        List<Slot> candidates = inventory ? mainInventorySlots(player) : containerSlots(menu, player).stream()
-            .filter(slot -> DesktopSortSlots.storageSlot(menu, slot)).toList();
-        IdentityHashMap<Object, Set<Integer>> seen = new IdentityHashMap<>();
-        List<Slot> slots = candidates.stream().filter(slot -> slot.isActive() && !slot.isFake()
-            && !DesktopMenuBindings.isVirtualSlot(menu, slot) && (!slot.hasItem() || slot.mayPickup(player))
-            && !DesktopItemSourceLocks.isSlotLocked(player, slot) && rememberPhysicalSlot(seen, menu, slot)).toList();
+        List<Slot> slots = inventorySortSlots(player, menu, inventory);
         runGestureMutation(player, sessions, "sort-inventory", () -> {
             // Creative tab data is common-side and supplies family ordering, never the contents being moved.
             net.minecraft.world.item.CreativeModeTabs.tryRebuildTabContents(player.level().enabledFeatures(), false, player.registryAccess());
@@ -3796,6 +3800,29 @@ public final class DesktopContainerSessions {
                 clearDetachedCarried(sessions);
                 broadcastGesture(player, sessions);
             }
+            return;
+        }
+
+        var storageAction = DesktopServerApi.findStorageAction(payload.channel());
+        if (storageAction != null) {
+            var menu = session.menu;
+            if (player.containerMenu != player.inventoryMenu || !player.inventoryMenu.getCarried().isEmpty()
+                    || !menu.getCarried().isEmpty() || !DesktopSortSlots.isStorage(menu)) return;
+            var request = storageAction.resolve(player, menu, payload.data());
+            if (request == null) return;
+            var slots = inventorySortSlots(player, menu, false);
+            var budget = new QuickMoveWorkBudget(MAX_QUICK_MOVE_TRANSACTION_WORK);
+            runGestureMutation(player, sessions, "storage-action", () -> {
+                StorageActions.execute(player, menu, request, slots, ItemStack::isSameItemSameComponents,
+                    (ordered, order) -> executeInventorySort(player, sessions, menu, ordered, order),
+                    (source, toStorage, targets) -> {
+                        var origin = toStorage
+                            ? new SlotSource(DesktopPackets.PLAYER_MENU_SESSION, player.inventoryMenu, source, null)
+                            : new SlotSource(session.sessionId, menu, source, session);
+                        moveSortStack(player, sessions, origin, toStorage ? menu : player.inventoryMenu, targets, budget);
+                    });
+                broadcastGesture(player, sessions);
+            });
             return;
         }
 

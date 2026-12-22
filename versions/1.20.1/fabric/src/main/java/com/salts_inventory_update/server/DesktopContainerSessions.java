@@ -1428,6 +1428,15 @@ public final class DesktopContainerSessions {
 
     private record SortDestination(SessionAuthorization authorization, List<Slot> slots, List<ItemStack> contents) {}
 
+    private static List<Slot> inventorySortSlots(ServerPlayer player, AbstractContainerMenu menu, boolean inventory) {
+        List<Slot> candidates = inventory ? mainInventorySlots(player) : containerSlots(menu, player).stream()
+            .filter(slot -> DesktopSortSlots.storageSlot(menu, slot)).toList();
+        IdentityHashMap<Object, Set<Integer>> seen = new IdentityHashMap<>();
+        return candidates.stream().filter(slot -> com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(slot)
+            && !DesktopMenuBindings.isVirtualSlot(menu, slot) && (!slot.hasItem() || slot.mayPickup(player))
+            && !DesktopItemSourceLocks.isSlotLocked(player, slot) && rememberPhysicalSlot(seen, menu, slot)).toList();
+    }
+
     private static void sortInventory(ServerPlayer player, DesktopSortInventoryPayload payload) {
         PlayerSessions sessions = existingSessions(player);
         if (sessions == null || !sessions.isReady() || player.isSpectator() || !player.inventoryMenu.getCarried().isEmpty()) return;
@@ -1437,12 +1446,7 @@ public final class DesktopContainerSessions {
         AbstractContainerMenu menu = target.menu();
         boolean inventory = target.sessionId() == DesktopPackets.PLAYER_MENU_SESSION;
         if (!inventory && !DesktopSortSlots.isStorage(menu)) return;
-        List<Slot> candidates = inventory ? mainInventorySlots(player) : containerSlots(menu, player).stream()
-            .filter(slot -> DesktopSortSlots.storageSlot(menu, slot)).toList();
-        IdentityHashMap<Object, Set<Integer>> seen = new IdentityHashMap<>();
-        List<Slot> slots = candidates.stream().filter(slot -> com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(slot)
-            && !DesktopMenuBindings.isVirtualSlot(menu, slot) && (!slot.hasItem() || slot.mayPickup(player))
-            && !DesktopItemSourceLocks.isSlotLocked(player, slot) && rememberPhysicalSlot(seen, menu, slot)).toList();
+        List<Slot> slots = inventorySortSlots(player, menu, inventory);
         try {
             // Creative tab data is common-side and supplies family ordering, never the contents being moved.
             net.minecraft.world.item.CreativeModeTabs.tryRebuildTabContents(player.level().enabledFeatures(), false, player.level().registryAccess());
@@ -2704,6 +2708,31 @@ public final class DesktopContainerSessions {
         if (!sessions.validForAction(player, session)) {
             DesktopDebug.log("server custom invalid player={} session={} title={}", player.getName().getString(), session.sessionId, session.title.getString());
             if (sessions.owns(session)) sessions.close(player, session.sessionId, true);
+            return;
+        }
+
+        var storageAction = DesktopServerApi.findStorageAction(payload.channel());
+        if (storageAction != null) {
+            if (!player.isAlive() || player.isSpectator() || !sessions.controlRate.tryConsume(System.nanoTime())) return;
+            var menu = session.menu;
+            if (player.containerMenu != player.inventoryMenu || !player.inventoryMenu.getCarried().isEmpty()
+                    || !menu.getCarried().isEmpty() || !DesktopSortSlots.isStorage(menu)) return;
+            var request = storageAction.resolve(player, menu, payload.data());
+            if (request == null) return;
+            var slots = inventorySortSlots(player, menu, false);
+            var budget = new QuickMoveWorkBudget(MAX_QUICK_MOVE_TRANSACTION_WORK);
+            try {
+                StorageActions.execute(player, menu, request, slots, ItemStack::isSameItemSameTags,
+                    (ordered, order) -> executeInventorySort(player, sessions, menu, ordered, order),
+                    (source, toStorage, targets) -> {
+                        var origin = toStorage
+                            ? new SlotSource(DesktopPackets.PLAYER_MENU_SESSION, player.inventoryMenu, source, null)
+                            : new SlotSource(session.sessionId, menu, source, session);
+                        moveSortStack(player, sessions, origin, toStorage ? menu : player.inventoryMenu, targets, budget);
+                    });
+            } finally {
+                resyncSortWindows(player, sessions);
+            }
             return;
         }
 

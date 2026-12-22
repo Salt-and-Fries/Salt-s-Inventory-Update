@@ -4,6 +4,7 @@ import com.salts_inventory_update.internal.GameRegistries;
 import com.salts_inventory_update.internal.ResourceIds;
 import com.salts_inventory_update.api.client.desktop.DesktopThemeAssets;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowAttachment;
+import com.salts_inventory_update.api.client.desktop.DesktopWorkspaceWindow;
 
 import com.salts_inventory_update.api.client.desktop.DesktopBuiltinAttachment;
 
@@ -1058,10 +1059,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             @Override public java.util.List<com.salts_inventory_update.api.client.desktop.DesktopWorkspaceWindow> windows() {
                 return List.copyOf(InventoryDesktopScreen.this.windows).stream().filter(w -> !w.apiDisposed && !w.companionHidden)
                     .map(w -> new com.salts_inventory_update.api.client.desktop.DesktopWorkspaceWindow(apiWindowHandle(w),
-                        w.kind == WindowKind.INVENTORY || w.kind == WindowKind.CREATIVE
-                            ? com.salts_inventory_update.api.client.desktop.DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY
-                            : w.kind == WindowKind.CHARACTER ? com.salts_inventory_update.api.client.desktop.DesktopWorkspaceWindow.Kind.CHARACTER
-                            : com.salts_inventory_update.api.client.desktop.DesktopWorkspaceWindow.Kind.OTHER,
+                        attachmentKind(w),
                         w.title.getString(), !workspaceProtectedWindows.contains(w.apiInstanceId) && apiOptions(w).closable())).toList();
             }
             @Override public DesktopWindowHandle ensureWindow(com.salts_inventory_update.api.client.desktop.DesktopWorkspaceWindow.Kind kind) {
@@ -3752,8 +3750,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     }
 
     private boolean handleInventoryMouseShortcut(SlotHit hit, MouseButtonEvent event) {
-        if (hit.sessionId() != DesktopPackets.PLAYER_MENU_SESSION || hit.menu() != this.playerMenu()) return false;
-        var owner = this.playerShortcutOwner();
+        var owner = hit.sessionId() == DesktopPackets.PLAYER_MENU_SESSION && hit.menu() == this.playerMenu()
+            ? this.playerShortcutOwner() : this.storageShortcutOwner(hit);
         if (owner != null) for (var attachment : this.builtinAttachments(owner)) {
             if (attachment.inventoryMousePressed(this.apiContext(owner, null, (int) event.x(), (int) event.y()),
                     hit.slotId(), event)) return true;
@@ -5252,6 +5250,14 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
                         slotId, event)) return true;
             }
         }
+        var storage = this.storageShortcutOwner(hoveredSlot);
+        if (storage != null) {
+            int slotId = hoveredSlot != null && hoveredSlot.menu() == storage.containerMenu() ? hoveredSlot.slotId() : -1;
+            for (var attachment : storage.builtinAttachments) {
+                if (attachment.inventoryKeyPressed(this.apiContext(storage, null, Integer.MIN_VALUE, Integer.MIN_VALUE),
+                        slotId, event)) return true;
+            }
+        }
         if (hoveredSlot != null && this.handleSlotKeyPressed(hoveredSlot, event)) {
             return true;
         }
@@ -5272,6 +5278,16 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
         this.syncMovementKey(event, true);
         return false;
+    }
+
+    private @Nullable InventoryWindow storageShortcutOwner(@Nullable SlotHit hit) {
+        if (this.cameraControl || this.apiPointerCaptureWindow != null) return null;
+        var owner = hit != null && hit.sessionId() != DesktopPackets.PLAYER_MENU_SESSION
+            ? this.windowForSession(hit.sessionId()) : this.apiKeyboardFocusWindow;
+        if (owner == null && hit == null && !this.windows.isEmpty()) owner = this.windows.get(this.windows.size() - 1);
+        if (owner == null || owner.kind != WindowKind.CONTAINER || owner.builtinAttachments.isEmpty()
+                || owner.apiDisposed || owner.persistentHidden || owner.companionHidden || this.isCompanion(owner)) return null;
+        return owner;
     }
 
     private @Nullable InventoryWindow playerShortcutOwner() {
@@ -10144,15 +10160,22 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         }
     }
 
+    private static DesktopWorkspaceWindow.Kind attachmentKind(InventoryWindow window) {
+        if (window.kind == WindowKind.CHARACTER) return DesktopWorkspaceWindow.Kind.CHARACTER;
+        if (window.kind == WindowKind.INVENTORY || window.kind == WindowKind.CREATIVE)
+            return DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY;
+        if (window.kind == WindowKind.CONTAINER && window.session != null && window.containerMenu() != null
+                && DesktopSortSlots.isStorage(window.containerMenu())) return DesktopWorkspaceWindow.Kind.STORAGE;
+        return DesktopWorkspaceWindow.Kind.OTHER;
+    }
+
     @SuppressWarnings({"rawtypes", "unchecked"})
     private boolean apiOpened(InventoryWindow window) {
         this.enforceApiOptions(window);
         if (window.apiDisposed) return false;
-        if (window.builtinAttachments.isEmpty() && (window.kind == WindowKind.CHARACTER
-                || window.kind == WindowKind.INVENTORY || window.kind == WindowKind.CREATIVE)) {
-            window.builtinAttachments = DesktopClientApi.createBuiltinAttachments(window.kind == WindowKind.CHARACTER
-                ? com.salts_inventory_update.api.client.desktop.DesktopWorkspaceWindow.Kind.CHARACTER
-                : com.salts_inventory_update.api.client.desktop.DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY);
+        var kind = attachmentKind(window);
+        if (window.builtinAttachments.isEmpty() && kind != DesktopWorkspaceWindow.Kind.OTHER) {
+            window.builtinAttachments = DesktopClientApi.createBuiltinAttachments(kind);
             for (var attachment : window.builtinAttachments) {
                 attachment.opened(this.apiContext(window, null, Integer.MIN_VALUE, Integer.MIN_VALUE));
                 if (window.apiDisposed) return false;
