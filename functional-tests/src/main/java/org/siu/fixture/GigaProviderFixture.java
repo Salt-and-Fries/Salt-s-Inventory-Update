@@ -41,7 +41,9 @@ public record GigaProviderFixture(int from, int to) {
     }
 
     public boolean ready(Screen view, Object menu) {
-        if (!page(menu) || button(view, true).active != (to < 3) || button(view, false).active != (to > 0)) return false;
+        // ExpandedAE hides each end stop in updateBeforeRender. The underlying
+        // widget stays active even while invisible, so check both properties.
+        if (!page(menu) || button(view, true).visible != (to < 3) || button(view, false).visible != (to > 0)) return false;
         var slots = slots(menu);
         for (int i = 0; i < slots.length; i++) {
             if (slots[i].isActive() != (i / 72 == to)) return false;

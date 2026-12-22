@@ -39,6 +39,7 @@ import org.siu.fixture.CreativeSectionsFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.EnergizedFixture;
+import org.siu.fixture.EnderIoFixture;
 import org.siu.fixture.CraftingTweakFixture;
 import org.siu.fixture.ExtendedAeFixture;
 import org.siu.fixture.WirelessTerminalFixture;
@@ -458,6 +459,19 @@ final class NativeReference {
         }
         if (id.equals("sophisticatedstorage:decoration_table")) decorationTable(id);
         if (id.equals("sophisticatedstorage:netherite_tank")) new MobileReference().pump(id);
+        if (name.equals(EnderIoFixture.SMELTER)) {
+            for (var setting : EnderIoFixture.settings()) {
+                steps.add(new Step(setting.name, () -> setting.wheel(containerScreen()),
+                        () -> setting.changed(mc.player.containerMenu), 10, () -> capture(setting.name, id)));
+                steps.add(new Step(setting.name + "-authority", () -> server(p ->
+                        require(setting.stored(p.containerMenu), "Server mismatch for " + setting.name)),
+                        () -> true, 3, () -> {}));
+            }
+            for (var label : List.of(EnderIoFixture.PANEL, EnderIoFixture.PANEL + "-closed")) {
+                steps.add(new Step(label, () -> Client.click(containerScreen(), EnderIoFixture.BUTTON_X, EnderIoFixture.IO_Y),
+                        () -> true, 10, () -> capture(label, id)));
+            }
+        }
         if (name.equals("energy-fluid_tank_small")) energyTank(id, false);
         if (name.equals("energy-advanced_fluid_pump")) energyTank(id, true);
         if (name.startsWith("energy-")) for (var control : EnergizedFixture.controls(name)) {

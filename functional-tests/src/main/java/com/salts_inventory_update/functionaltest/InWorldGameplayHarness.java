@@ -28,6 +28,7 @@ import org.siu.fixture.CreativeSectionsFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.EnergizedFixture;
+import org.siu.fixture.EnderIoFixture;
 import org.siu.fixture.CraftingTweakFixture;
 import org.siu.fixture.ExtendedAeFixture;
 import org.siu.fixture.WirelessTerminalFixture;
@@ -3560,6 +3561,7 @@ public final class InWorldGameplayHarness {
         if (label.equals("ae2-vacuum_interface")) AdvancedAeProbe.workArea();
         if (label.equals("ae2-quantum_crafter")) AdvancedAeProbe.rejectTankAction();
         if (SCENARIO.equals("aeaddons")) AdvancedAeProbe.checkHeader(label);
+        if (label.equals(EnderIoFixture.SMELTER)) addEnderSmelter();
         if (label.equals("energy-fluid_tank_small")) addEnergyTank(false);
         if (label.equals("energy-advanced_fluid_pump")) addEnergyTank(true);
         if (label.startsWith("energy-")) for (var control : EnergizedFixture.controls(label)) {
@@ -7551,6 +7553,33 @@ public final class InWorldGameplayHarness {
                     && player().getInventory().getItem(9).isEmpty()
                     && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player());
         }), InWorldGameplayHarness::taskDone, () -> check(label + "-server-restored", Boolean.TRUE.equals(task.join())), 4);
+    }
+
+    private static void addEnderSmelter() {
+        // The 176px texture is centered after dropping the original title and 4px sides.
+        java.util.function.IntSupplier x = () -> number(activeWindow, "x")
+                + (number(activeWindow, "width") - 176) / 2 + EnderIoFixture.BUTTON_X;
+        java.util.function.IntSupplier top = () -> number(activeWindow, "y") + 20 - 17;
+        for (var setting : EnderIoFixture.settings()) {
+            add(setting.name, () -> {
+                setting.start(currentSession().menu());
+                scroll(x.getAsInt(), top.getAsInt() + setting.y, -1);
+            }, () -> setting.changed(currentSession().menu()), () -> capture(setting.name), 10);
+            add(setting.name + "-authority", () -> server(() -> setting.stored(serverMenu())),
+                    InWorldGameplayHarness::taskDone, () -> check(setting.name + "-server", Boolean.TRUE.equals(task.join())), 3);
+        }
+        int[] compact = new int[1];
+        for (boolean open : new boolean[]{true, false}) {
+            String name = EnderIoFixture.PANEL + (open ? "" : "-closed");
+            add(name, () -> {
+                if (open) compact[0] = number(activeWindow, "height");
+                clickAt(x.getAsInt(), top.getAsInt() + EnderIoFixture.IO_Y);
+            }, () -> (call(currentSession().menu(), "siu$panelBounds") != null) == open, () -> {
+                int height = number(activeWindow, "height");
+                check(name + "-extent", open ? height >= compact[0] + 87 : height == compact[0]);
+                capture(name);
+            }, 10);
+        }
     }
 
     private static void addBatteryCart(EnergizedFixture.Cart cart) {
