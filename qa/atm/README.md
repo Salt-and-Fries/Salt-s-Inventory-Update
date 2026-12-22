@@ -1,0 +1,43 @@
+# ATM client pack staging
+
+This fixture reconstructs the two CurseForge **client** exports on a [GitHub-hosted Linux runner](https://docs.github.com/en/actions/reference/workflows-and-actions/variables). It stops before installing Minecraft, NeoForge, SIU or a test harness.
+
+| Export | Minecraft | NeoForge | Manifest files | Overrides¹ | Staged mod JARs | Shader / resource ZIPs |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| [ATM10 8.8](https://www.curseforge.com/minecraft/modpacks/all-the-mods-10/files/10433859) | 1.21.1 | 21.1.268 | 498 | 4,002 | 494 | 4 / 1 |
+| [ATM11 1.0.0](https://www.curseforge.com/minecraft/modpacks/all-the-mods-11/files/10472650) | 26.1.2 | 26.1.2.130 | 324 | 3,292 | 317 | 6 / 1 |
+
+¹ Counts exclude directories. ATM10 supplies one additional JAR in its overrides. The counts include both copies of CC: Tweaked.
+
+## Hosted job contract
+
+Use Python 3.11+ in the checked-out repository. Each run requires two new, disjoint absolute paths below `RUNNER_TEMP`. Pass `atm10` or `atm11` as the pack selector. For example, the ATM10 step runs
+
+```bash
+python -B -m qa.atm.pack atm10 \
+  --game-dir "$RUNNER_TEMP/atm10/game" \
+  --report "$RUNNER_TEMP/atm10/staging.json"
+```
+
+The job needs about 1.93 GB for ATM10 or 1.38 GB for ATM11 during staging, plus space for Minecraft, build artifacts and runtime data. These estimates include the compressed export, extracted overrides and downloads. Run one pack per job. The downloader streams at most four files concurrently, allows four attempts for a transient failure and stops on forbidden content or integrity errors. Each request has a 90-second socket timeout. Apply a workflow timeout too.
+
+The game directory appears only after verification. Keep it on the same runner for the launch step. Preserve scripts, settings, bundled packs and overrides for both the baseline and SIU runs. Use independent game directories so generated state cannot leak between runs. Add only the target SIU JARs and any explicitly documented harness to the SIU run. A baseline must have the same harness and pack settings.
+
+Upload only `staging.json` from this step, including on failure. Never cache or publish the pack tree, downloads, third-party JARs, original exports, launcher credentials, private configs or saves. No CurseForge API key or user game directory is needed. If upstream access fails, record the file ID and stop. Do not substitute a newer release or omit a file.
+
+A successful report contains `status=staged`, event SHA, versions, export identity, module candidates, expected modules, file counts and verified download bytes. Compare the SHA with the actual checkout. `observedModules` remains null because staging cannot confirm loader selection or SIU activation. Keep launch and gameplay results separate. Use [the focused hosted unit profile](../README.md) `qa/test_atm_pack.py` for offline fixture coverage in Actions.
+
+## Pin provenance and renewal
+
+[pack10.json](pack10.json) and [pack11.json](pack11.json) pin the original export and every required manifest file by CurseForge file ID, path, byte count and SHA-512. The initial review used the exports above, the audited CurseForge project and file metadata, and the authors’ embedded `overrides/config/crash_assistant/modlist.json` inventories. No binary payloads belong in the lockfiles.
+
+1. For a new release, review the original export and pin its exact digest, size, filename, file ID, release, Minecraft, primary loader, recommended memory and override count.
+2. Resolve every manifest project/file pair against the corresponding CurseForge file entry. Preserve upstream filenames and the project type. Route mods to `mods/`, shaders to `shaderpacks/` and resource packs to `resourcepacks/`. Inspect overrides separately for bundled JARs and scripts.
+3. Record digest and size from each upstream file. Of the initial 817 distinct manifest files, 526 had SHA-512 metadata through Modrinth’s [version file lookup](https://docs.modrinth.com/api/operations/versionsfromhashes/) keyed by the audited JAR SHA-1. The other 291 digests came from the original ForgeCDN downloads. SHA-1 also links every staged JAR to the exact pack's embedded inventory. SHA-512 verifies all downloads at staging time, including those with Modrinth metadata.
+4. Review the differences, update the release expectations in the unit tests and run both unit and live acquisition checks on GitHub. The stager requires exact equality of required project/file pairs and exact packaged JAR names and hashes. It rejects traversal, duplicate entries, file collisions, links and oversized exports. The entire overrides tree is preserved, including ATM10 KubeJS and ATM11 KubeGroovy.
+
+## Runtime checks still required
+
+- Confirm that the actual `ae2` version matches [19.2.20 on ATM10](https://www.curseforge.com/minecraft/mc-mods/applied-energistics-2/files/9676922) or [26.1.16-beta on ATM11](https://www.curseforge.com/minecraft/mc-mods/applied-energistics-2/files/10466986). Check SIU's AE2 bootstrap and open real terminals.
+- ATM10 specifies [CC: Tweaked 1.113.1](https://www.curseforge.com/minecraft/mc-mods/cc-tweaked/files/5714512) and bundles `overrides/mods/cc-tweaked-1.21.1-forge-1.120.2.jar`. Both appear in the exported inventory and declare `computercraft` first in `META-INF/neoforge.mods.toml`. Preserve both. [NeoForge 21.1.268](https://maven.neoforged.net/releases/net/neoforged/neoforge/21.1.268/neoforge-21.1.268.pom) uses [FML 4.0.45](https://maven.neoforged.net/releases/net/neoforged/fancymodloader/loader/4.0.45/loader-4.0.45-sources.jar). Its `ModFileInfo.moduleName()` and `UniqueModListBuilder.selectNewestModInfo` predict **1.120.2** for these two files. Verify the selected version from the running mod list, then exercise the computer UI. ATM11 contains neither file.
+- Confirm pack configuration, scripts, resources, UI interaction, visual acceptance, startup cost and resource usage during hosted gameplay. File counts alone cannot establish these outcomes.

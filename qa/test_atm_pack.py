@@ -1,0 +1,207 @@
+"""Hosted pack staging tests. Tiny in-memory exports exercise real extraction and hashing."""
+from collections import Counter
+import hashlib
+from io import BytesIO
+import json
+import os
+from pathlib import Path
+import stat
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+from urllib.error import HTTPError
+from urllib.parse import unquote, urlsplit
+from zipfile import ZipFile, ZipInfo
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from atm import pack
+
+
+def pin(fid, path, data):
+    return {"file": fid, "path": path, "size": len(data),
+            "sha512": hashlib.sha512(data).hexdigest()}
+
+
+class PackLocks(unittest.TestCase):
+    def test_release_pins(self):
+        distinct = {}
+        projects = set()
+        for code, export, mc, loader, mods, shaders, total, ae2 in [
+            ("atm10", 10433859, "1.21.1", "21.1.268", 493, 4, 1483156599, 9676922),
+            ("atm11", 10472650, "26.1.2", "26.1.2.130", 317, 6, 914794770, 10466986),
+        ]:
+            with self.subTest(pack=code):
+                lock = pack.read_lock(code)
+                self.assertEqual((export, mc, loader),
+                                 (lock["export"]["file"], lock["minecraft"], lock["neoforge"]))
+                files = lock["files"]
+                self.assertEqual(Counter(f["path"].split("/")[0] for f in files),
+                                 {"mods": mods, "shaderpacks": shaders, "resourcepacks": 1})
+                self.assertEqual(sum(f["size"] for f in files), total)
+                by_project = {f["project"]: f["file"] for f in files}
+                self.assertEqual(by_project[223794], ae2)
+                self.assertEqual(by_project.get(282001), 5714512 if code == "atm10" else None)
+                projects.update(by_project)
+                for f in files:
+                    self.assertEqual(f, distinct.setdefault(f["file"], f))
+        self.assertEqual(len(projects), 563)
+        self.assertEqual(len(distinct), 817)
+
+    def test_untrusted_destinations_cannot_be_downloaded(self):
+        for name in ("mods/../unrelated.jar", "mods\\path.jar", "/mods/f.jar", "mods/.//x.jar",
+                     "mods/D:x.jar", "mods/\0.jar", "config/f.jar", "mods/x.zip"):
+            with self.subTest(name=name):
+                lock = pack.read_lock("atm10")
+                lock["files"][0]["path"] = name
+                with self.assertRaises(pack.StageError):
+                    pack.validate_lock(lock)
+
+
+class Staging(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve()
+        self.game = self.root / "game"
+        self.report = self.root / "staging.json"
+        self.lock = {
+            "name": "Pack", "version": "1", "minecraft": "1.21.1", "neoforge": "21.1.268",
+            "recommendedRam": 8196, "overrides": 3, "expectedModules": {"example": "2.0"},
+            "files": [dict(project=10, **pin(1234001, "mods/old +1.jar", b"old"))],
+        }
+        self.manifest = {
+            "manifestType": "minecraftModpack", "manifestVersion": 1, "overrides": "overrides",
+            "name": "Pack", "version": "1",
+            "minecraft": {"version": "1.21.1", "recommendedRam": 8196,
+                          "modLoaders": [{"id": "neoforge-21.1.268", "primary": True}]},
+            "files": [{"projectID": 10, "fileID": 1234001, "required": True}],
+        }
+        self.modlist = {
+            name: {"modId": "example", "version": version, "modrinthHash": hashlib.sha1(data).hexdigest()}
+            for name, version, data in [("old +1.jar", "1.0", b"old"), ("new.jar", "2.0", b"new")]
+        }
+        self.env = {"RUNNER_TEMP": str(self.root), "GITHUB_ACTIONS": "true", "GITHUB_SHA": "a" * 40,
+                    "RUNNER_ENVIRONMENT": "github-hosted", "RUNNER_OS": "Linux"}
+        self.export()
+
+    def export(self, extra=()):
+        buf = BytesIO()
+        with ZipFile(buf, "w") as z:
+            z.writestr("manifest.json", json.dumps(self.manifest))
+            z.writestr("overrides/", b"")
+            z.writestr("overrides/config/crash_assistant/modlist.json", json.dumps(self.modlist))
+            z.writestr("overrides/mods/new.jar", b"new")
+            z.writestr("overrides/kubejs/server_scripts/recipe.js", b"example\r\n")
+            for name in extra:
+                z.writestr(name, b"extra")
+        self.lock["export"] = pin(1234567, "pack.zip", buf.getvalue())
+        self.data = {"pack.zip": buf.getvalue(), "old +1.jar": b"old"}
+        pack.validate_lock(self.lock)
+
+    def response(self, request, timeout):
+        return BytesIO(self.data[unquote(urlsplit(request.full_url).path.split("/")[-1])])
+
+    def invoke(self):
+        argv = ["pack", "atm10", "--game-dir", str(self.game), "--report", str(self.report)]
+        with patch.dict(os.environ, self.env), patch.object(sys, "argv", argv), \
+                patch.object(pack, "read_lock", return_value=self.lock), \
+                patch.object(pack, "build_opener") as factory:
+            factory.return_value.open.side_effect = self.response
+            status = pack.main()
+        return status, json.loads(self.report.read_bytes())
+
+    def test_publish_complete_override_tree_preserving_two_versions(self):
+        status, report = self.invoke()
+        self.assertEqual((status, report["status"], report["sha"]), (0, "staged", "a" * 40))
+        self.assertEqual(report["verifiedBytes"], sum(map(len, self.data.values())))
+        self.assertEqual(report["counts"], {"mods": 2, "resourcepacks": 0, "shaderpacks": 0})
+        self.assertEqual(report["moduleCandidates"], {"example": ["1.0", "2.0"]})
+        self.assertIsNone(report["observedModules"])
+        self.assertEqual((self.game / "mods/new.jar").read_bytes(), b"new")
+        self.assertEqual((self.game / "mods/old +1.jar").read_bytes(), b"old")
+        self.assertEqual((self.game / "kubejs/server_scripts/recipe.js").read_bytes(), b"example\r\n")
+        self.assertFalse((self.game / "manifest.json").exists())
+
+    def test_digest_mismatch_aborts_and_removes_partials(self):
+        self.data["old +1.jar"] = b"bad"
+        status, report = self.invoke()
+        self.assertEqual((status, report["status"]), (1, "failed"))
+        self.assertIn("1234001 SHA-512 mismatch", report["error"])
+        self.assertEqual(list(self.root.iterdir()), [self.report])
+        self.assertNotIn(str(self.root), self.report.read_text())
+
+    def test_exported_inventory_is_an_independent_check(self):
+        self.modlist["new.jar"]["modrinthHash"] = self.modlist["old +1.jar"]["modrinthHash"]
+        self.export()
+        status, report = self.invoke()
+        self.assertEqual(status, 1)
+        self.assertIn("exported mod list", report["error"])
+        self.assertFalse(self.game.exists())
+
+    def test_pack_identity_loader_and_exact_selection(self):
+        for changed in [
+            {"version": "2"}, {"overrides": "../"}, {"minecraft": {}}, {"files": []},
+            {"files": self.manifest["files"] * 2},
+            {"files": [{"projectID": 10, "fileID": 1234001, "required": False}]},
+            {"files": [{"projectID": 11, "fileID": 1234001, "required": True}]},
+            {"files": [{"projectID": 10, "fileID": 1234002, "required": True}]},
+        ]:
+            with self.subTest(changed=changed), self.assertRaises(pack.StageError):
+                pack.validate_manifest({**self.manifest, **changed}, self.lock)
+
+    def test_unsafe_archive_rejected_before_writes(self):
+        link = ZipInfo("overrides/link")
+        link.external_attr = (stat.S_IFLNK | 0o777) << 16
+        for name in ["overrides/../escape", "overrides//abs", "overrides/C:/escape",
+                     "overrides/..\\escape", "outside/file", "/absolute",
+                     "overrides/MODS/New.jar", "overrides/mods/old +1.jar", link]:
+            with self.subTest(entry=name):
+                self.export([name])
+                with self.assertRaises(pack.StageError):
+                    pack.unpack(BytesIO(self.data["pack.zip"]), self.game, self.lock)
+                self.assertFalse(self.game.exists())
+                self.assertFalse((self.root / "escape").exists())
+
+    def test_outputs_must_be_new_disjoint_and_hosted(self):
+        with patch.dict(os.environ, self.env):
+            existing = self.root / "existing"
+            existing.mkdir()
+            symlink = self.root / "link"
+            symlink.symlink_to(self.root.parent, target_is_directory=True)
+            for game, report in [
+                (existing, self.report), (self.game, existing), (self.game, self.game / "report"),
+                (self.root.parent / "other", self.report), (symlink / "escape", self.report),
+            ]:
+                with self.assertRaises(pack.StageError):
+                    pack.hosted_paths(game, report)
+            os.environ["RUNNER_ENVIRONMENT"] = "self-hosted"
+            with self.assertRaises(pack.StageError):
+                pack.hosted_paths(self.game, self.report)
+
+    def test_retries_honor_rate_limits_and_restart_truncated_download(self):
+        with patch.object(pack, "build_opener") as factory, patch.object(pack.time, "sleep") as sleep:
+            requests = factory.return_value.open
+            requests.side_effect = [
+                HTTPError("private", 429, "limit", {"Retry-After": "5"}, BytesIO()),
+                BytesIO(b"ol"), BytesIO(b"old"),
+            ]
+            self.assertEqual(pack.download(self.lock["files"][0], self.root), 3)
+            self.assertEqual([call.args[0] for call in sleep.call_args_list], [5, 4])
+            self.assertTrue(requests.call_args.args[0].full_url.endswith("/1234/001/old%20%2B1.jar"))
+            self.assertEqual((self.root / "mods/old +1.jar").read_bytes(), b"old")
+
+    def test_do_not_retry_forbidden_file_or_follow_external_redirect(self):
+        with patch.object(pack, "build_opener") as factory:
+            requests = factory.return_value.open
+            requests.side_effect = HTTPError("private", 403, "forbidden", {}, BytesIO())
+            with self.assertRaisesRegex(pack.StageError, r"HTTP 403"):
+                pack.download(self.lock["files"][0], self.root)
+            self.assertEqual(requests.call_count, 1)
+        for url in ["http://edge.forgecdn.net/file", "https://forgecdn.net.example.org/file"]:
+            with self.assertRaises(pack.StageError):
+                pack.CdnRedirect().redirect_request(None, None, 302, "", {}, url)
+
+
+if __name__ == "__main__":
+    unittest.main()
