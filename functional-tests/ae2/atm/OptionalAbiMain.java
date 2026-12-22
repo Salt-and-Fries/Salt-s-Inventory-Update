@@ -211,7 +211,8 @@ public final class OptionalAbiMain {
                         .filter(insn -> !(insn instanceof LineNumberNode)).skip(prefix).toList());
             }
         }
-        var targets = name.equals(CPU_MENU) ? advancedTargets(node, addon) : Map.<String, InjectionTarget>of();
+        var targets = name.equals(CPU_MENU) && addon != null
+                ? advancedTargets(node, addon) : Map.<String, InjectionTarget>of();
         plugin.preApply(name, node, mixin, null);
         targets.forEach((callback, target) -> target.verify(callback));
         if (name.equals("appeng.client.gui.AEBaseScreen")) {
@@ -409,6 +410,22 @@ public final class OptionalAbiMain {
                 addon.getName(), lib.getName(), actions, deliveries);
     }
 
+    private static void verifyActivation(String[] args, Map<String, String> hooks, String mixinPackage, ClassNode addon)
+            throws Exception {
+        if (!hooks.containsKey(CPU_MENU)) throw new AssertionError("Missing SIU crafting CPU hook");
+        var tails = args[0].equals(args[2]) ? Map.<String, Integer>of() : reviewVariant(hooks, args[2], args[3]);
+        var plugin = new NativeDesktopPatchPlugin();
+        plugin.onLoad(mixinPackage);
+        if (!NativeDesktopPatchPlugin.active()) {
+            throw new AssertionError("Activation failed " + ProbeProvider.EVENTS);
+        }
+        for (var hook : hooks.entrySet()) apply(plugin, hook.getKey(), hook.getValue(), tails, addon);
+        rejectAlteredClass(plugin, mixinPackage, hooks, NEGATIVE_TARGET);
+        if (!server) rejectAlteredClass(plugin, mixinPackage, hooks, "appeng.client.gui.AEBaseScreen");
+        System.out.printf("%s %s applied %d hooks, retained %d point-release tails, rejected altered classes%n",
+                upstream.getName(), args[1], hooks.size(), tails.size());
+    }
+
     public static void main(String[] args) throws Exception {
         if (args[0].equals("forge-packets")) {
             try (var addon = new ZipFile(args[1]); var lib = new ZipFile(args[2])) {
@@ -422,6 +439,15 @@ public final class OptionalAbiMain {
             throw new AssertionError("Wrong activation plugin");
         var hooks = hooks(config);
         String mixinPackage = config.get("package").getAsString();
+        if (args.length == 5 && args[4].equals("portable")) {
+            if (!args[3].startsWith("26.2.") && !args[3].startsWith("26.3."))
+                throw new AssertionError("Expected a portable-only AE2 release");
+            try (var jar = new ZipFile(args[0])) {
+                upstream = jar;
+                verifyActivation(args, hooks, mixinPackage, null);
+            }
+            return;
+        }
         try (var jar = new ZipFile(args[0]); var advanced = new ZipFile(args[4]); var addonJar = new ZipFile(args[6])) {
             upstream = jar;
             extended = addonJar;
@@ -432,19 +458,8 @@ public final class OptionalAbiMain {
                 }
             }
             var addon = readClass(advanced, args[5], ClassReader.SKIP_CODE);
-            if (!hooks.containsKey(CPU_MENU)) throw new AssertionError("Missing SIU crafting CPU hook");
-            var tails = args[0].equals(args[2]) ? Map.<String, Integer>of() : reviewVariant(hooks, args[2], args[3]);
-            var plugin = new NativeDesktopPatchPlugin();
-            plugin.onLoad(mixinPackage);
-            if (!NativeDesktopPatchPlugin.active()) {
-                throw new AssertionError("Activation failed " + ProbeProvider.EVENTS);
-            }
-            for (var hook : hooks.entrySet()) apply(plugin, hook.getKey(), hook.getValue(), tails, addon);
+            verifyActivation(args, hooks, mixinPackage, addon);
             System.out.printf("%s retained all six Advanced AE CPU injection targets%n", advanced.getName());
-            rejectAlteredClass(plugin, mixinPackage, hooks, NEGATIVE_TARGET);
-            if (!server) rejectAlteredClass(plugin, mixinPackage, hooks, "appeng.client.gui.AEBaseScreen");
-            System.out.printf("%s %s applied %d hooks, retained %d point-release tails, rejected altered classes%n",
-                    jar.getName(), args[1], hooks.size(), tails.size());
         }
     }
 }

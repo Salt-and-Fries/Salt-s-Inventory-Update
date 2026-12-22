@@ -164,6 +164,24 @@ class AtmAe2Test(unittest.TestCase):
     def test_atm11(self):
         self.exercise("26.1.2")
 
+    def test_portable_pins(self):
+        targets = json.loads((ROOT / "compatibility/coverage-targets.json").read_bytes())["targets"]
+        for mc in ("26.2", "26.3"):
+            build, = [t["integrations"]["ae2"] for t in targets if t["minecraft"] == mc and t["loader"] == "neoforge"]
+            base = download(self.directory, build["download_url"], build["sha512"])
+            classpath = self.compile_probe(mc, "portable-" + mc)
+            pin, = [dict(project=project, file=file, path=name, size=size, sha512=digest)
+                    for project, file, name, size, digest in ae2.EXTRA_FILES[mc] if project == 223794]
+            jars = {build["version"]: base}
+            if pin["sha512"] != build["sha512"]:
+                pack.download(pin, self.directory)
+                jars[ae2.PINS[mc][1]["ae2"]] = self.directory / pin["path"]
+            for version, jar in jars.items():
+                for side in ("client", "server"):
+                    with self.subTest(jar=jar.name, side=side):
+                        subprocess.run(["java", "-cp", classpath, "probe.OptionalAbiMain",
+                                        jar, side, base, version, "portable"], check=True, timeout=90)
+
     def test_addon_field_ownership(self):
         classes = self.directory / "addon-fields"
         native = AE2 / "src/main" / MIXIN.parent / "nativeview"
