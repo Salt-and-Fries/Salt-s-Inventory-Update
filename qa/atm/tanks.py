@@ -95,13 +95,15 @@ BACKPACK_CHECKS = {"mounted-backpack" + suffix for suffix in (
     "-inception", "-nested", "-child-hosted", "-parent-hosted", "-child-source", "-parent-source",
     "-nested-authority", "-source-closed", "-restored", "-contents-restored")} | {"tank-survival"}
 PORTABLE_FRAMES = {"backpack" + suffix for suffix in (
-    "", "-tank-installed", "-tank-removed", "-inception", "-inception-disabled", "-nested", "-child", "-parent")}
+    "", "-tank-installed", "-tank-filled", "-tank-drained", "-tank-removed",
+    "-inception", "-inception-disabled", "-nested", "-child", "-parent")}
 PORTABLE_SIU_FRAMES = PORTABLE_FRAMES | {"backpack-mouse", "backpack-chest", "backpack-offhand"}
 PORTABLE_CHECKS = {"backpack" + suffix for suffix in (
     "-survival", "-hosted", "-locked", "-inception", "-nested", "-child-hosted", "-child-lock",
     "-child-server-lock", "-parent-hosted", "-parent-lock", "-nested-authority", "-released",
     "-mouse-hosted", "-mouse-contents", "-mouse-child", "-aux-return", "-mouse-release", "-server-release",
-    "-tank-installed-server", "-tank-removed-server", "-tank-return", "-inception-disable-alignment",
+    "-tank-installed-server", "-tank-removed-server", "-tank-filled-gauge", "-tank-filled-server",
+    "-tank-drained-gauge", "-tank-drained-server", "-water-return", "-tank-return", "-inception-disable-alignment",
     "-inception-disable-server", "-inception-enable-alignment", "-inception-enable-server")}
 PORTABLE_CHECKS.update(f"backpack-{source}-{check}" for source in ("chest", "offhand")
                        for check in ("hosted", "locked", "server-lock", "released"))

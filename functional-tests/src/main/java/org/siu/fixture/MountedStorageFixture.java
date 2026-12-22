@@ -28,6 +28,21 @@ public final class MountedStorageFixture {
     public static final String INCEPTION = "sophisticatedbackpacks:inception_upgrade";
     public static final String CHILD = "sophisticatedbackpacks:iron_backpack";
 
+    /** The Fabric port stores droplets, while Forge-family stacks use millibuckets. */
+    public static boolean backpackWater(AbstractContainerMenu menu, boolean fabric, boolean full) {
+        try {
+            var upgrades = (java.util.Map<?, ?>) menu.getClass().getMethod("getUpgradeContainers").invoke(menu);
+            var tank = upgrades.get(0);
+            if (tank == null || !tank.getClass().getSimpleName().equals("TankUpgradeContainer")) return false;
+            var wrapper = tank.getClass().getMethod("getUpgradeWrapper").invoke(tank);
+            var contents = wrapper.getClass().getMethod("getContents").invoke(wrapper);
+            var amount = (Number) contents.getClass().getMethod("getAmount").invoke(contents);
+            return amount.longValue() == (full ? (fabric ? 81_000 : 1_000) : 0);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect backpack tank contents", failure);
+        }
+    }
+
     public static void seedBackpack(ServerPlayer player, Function<String, Item> lookup) {
         var inventory = player.getInventory();
         if (!inventory.getItem(12).isEmpty() || !inventory.getItem(13).isEmpty())
