@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aetherii, cc, client, craftingtweaks, enderio, energized, forge, overlays, sections, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "tooltips-", "patchouli-", "sections-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "tooltips-", "patchouli-", "sections-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -50,10 +50,13 @@ SCREEN_PACKAGES = {
     "megacells": "appeng.client.",
     "sophisticatedstorage": "net.p3pp3rf1y.",
     "powah": "owmii.powah.",
+    "transmog": "com.hidoni.transmog.gui.TransmogScreen",
 }
 
 
 def blocks(scenario, minecraft, cable_boundary=False):
+    if scenario == "transmog":
+        return client.PANELS["transmog"].BLOCKS
     if scenario == "tweaks":
         return {"table-workbench": "minecraft:crafting_table"}
     if scenario == "endfilter":
@@ -181,6 +184,9 @@ def verify(plan, expected, output):
     elif plan["scenario"] == "enderio":
         for name in enderio.controls(plan["minecraft"]):
             required[name] = SCREEN_PACKAGES["enderio"]
+    elif plan["scenario"] == "transmog":
+        required.update(dict.fromkeys(("transmog-preview", "transmog-used"), SCREEN_PACKAGES["transmog"]))
+        required.update(dict.fromkeys(client.PANELS["transmog"].MODES, "net.minecraft.client.gui.screens.inventory.InventoryScreen"))
     elif plan["scenario"] == "tooltips":
         for name in client.PANELS["tooltips"].FRAMES:
             required[name] = "net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen"
@@ -207,6 +213,9 @@ def verify(plan, expected, output):
         frame = report["frames"][label]
         if not frame["screen"].startswith(prefix) or frame["guiScale"] != 2:
             raise RuntimeError(f"Unexpected native screen or scale for {label}: {frame}")
+        if label in {"transmog-table", "transmog-preview", "transmog-used"} and (
+                frame["block"], frame["menu"]) != ("transmog:transmogrification_table", "transmog:transmog"):
+            raise RuntimeError("Unexpected Transmog table menu")
         if label in plan["blocks"] and frame["block"] != plan["blocks"][label]:
             raise RuntimeError("Wrong fixture block for " + label)
         item = plan["items"].get(label.removesuffix("-loaded") if plan["scenario"] == "energized" else label)

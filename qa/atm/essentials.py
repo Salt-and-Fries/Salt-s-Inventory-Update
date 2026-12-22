@@ -5,14 +5,16 @@ from . import pack
 PROFILES = {"1.21.1": "atm10", "26.1.2": "atm11"}
 PORT = {"project": 368825, "file": 9035078, "path": "mods/inventoryessentials-neoforge-1.21.1-21.1.20.jar",
         "size": 201140, "sha512": "70687fe3abd640cd6f9145e107b58b1b11a94c2cbb67cd8e5aa9a924b33e9532fe8bd6a47026250d65f379c89202a67eb32ab74105cc717b70871a0481925a9c"}
-FRAMES = {"essentials-chest", "essentials-mixed", "essentials-empty", "essentials-full", "essentials-player"}
+FRAMES = {"essentials-chest", "essentials-mixed", "essentials-empty", "essentials-full", "essentials-player",
+          "essentials-equipped", "essentials-removed"}
 CHECKS = {"essentials-chest-captured-session", "essentials-chest-session-closed",
           "essentials-drag-cancelled", "essentials-drag-dedup", "essentials-stale-window",
           "essentials-single-server", "essentials-reverse-server", "essentials-type-server",
           "essentials-each-server", "essentials-all-server", "essentials-restock-server",
           "essentials-dump-server", "essentials-refill-server", "essentials-sort-server",
           "essentials-drag-server", "essentials-full-server", "essentials-player-server",
-          "essentials-rejected", "essentials-cursor-server"}
+          "essentials-rejected", "essentials-cursor-server", "essentials-player-drop-server",
+          "essentials-storage-drop-server", "essentials-equip-server", "essentials-remove-server"}
 
 
 def stage(version, game):

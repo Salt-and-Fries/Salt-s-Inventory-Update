@@ -25,6 +25,7 @@ import java.util.function.*;
 import org.siu.fixture.MountedStorageFixture;
 import org.siu.fixture.DecorationFixture;
 import org.siu.fixture.CreativeSectionsFixture;
+import org.siu.fixture.TransmogFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.EnergizedFixture;
@@ -3721,7 +3722,7 @@ public final class InWorldGameplayHarness {
             || SCENARIO.equals("mobile") || SCENARIO.equals("backpack") || SCENARIO.equals("decoration")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
             || SCENARIO.equals("energized") || SCENARIO.equals("enderio") || SCENARIO.equals("endfilter") || SCENARIO.equals("tweaks") || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii")
-            || SCENARIO.equals("refoxed") || SCENARIO.equals("fuel") || SCENARIO.equals("essentials") || SCENARIO.equals("tooltips") || SCENARIO.equals("patchouli") || SCENARIO.equals("overlays") || SCENARIO.equals("sections")
+            || SCENARIO.equals("refoxed") || SCENARIO.equals("fuel") || SCENARIO.equals("essentials") || SCENARIO.equals("transmog") || SCENARIO.equals("tooltips") || SCENARIO.equals("patchouli") || SCENARIO.equals("overlays") || SCENARIO.equals("sections")
             || SCENARIO.equals("toolbelt") || SCENARIO.equals("beltslot")
             || SCENARIO.equals("darkmode") || SCENARIO.equals("attributes") || SCENARIO.equals("trashslot");
     }
@@ -4627,6 +4628,10 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("essentials")) {
             new EssentialsProbe().schedule();
+            return;
+        }
+        if (SCENARIO.equals("transmog")) {
+            TransmogProbe.schedule();
             return;
         }
         if (SCENARIO.equals("tooltips")) {
@@ -6225,6 +6230,115 @@ public final class InWorldGameplayHarness {
             armor();
             add("essentials-close", InWorldGameplayHarness::closeWindows,
                 () -> nativeScreen() == null && sessions().isEmpty() && carried() == 0, () -> {}, 4);
+        }
+    }
+
+    private static final class TransmogProbe {
+        private static void head() {
+            var point = slotPoint(0, 5, windowKind("CHARACTER"));
+            clickAt(point[0], point[1]);
+        }
+
+        private static void verify(String name, boolean created, boolean returned) {
+            add("transmog-" + name + "-sync", () -> server(() -> TransmogFixture.state(serverMenu(), player(), created, returned)),
+                InWorldGameplayHarness::taskDone, () -> check("transmog-" + name + "-server", Boolean.TRUE.equals(task.join())), 4);
+        }
+
+        private static int gold(Path path, int width, int x, int y, int size) throws java.io.IOException {
+            var image = javax.imageio.ImageIO.read(path.toFile());
+            double scale = (double) image.getWidth() / width;
+            int pixels = 0;
+            for (int py = (int) (y * scale); py < (int) ((y + size) * scale); py++) {
+                for (int px = (int) (x * scale); px < (int) ((x + size) * scale); px++) {
+                    int color = image.getRGB(px, py);
+                    int red = color >> 16 & 255, green = color >> 8 & 255, blue = color & 255;
+                    if (red >= 125 && green >= 85 && red > blue + 50 && green > blue + 30) pixels++;
+                }
+            }
+            return pixels;
+        }
+
+        private static int model(String axis) {
+            return (int) call(screen(), "characterContent" + axis, windowKind("CHARACTER"))
+                + number(InventoryDesktopScreen.class, "CHARACTER_MODEL_" + axis);
+        }
+
+        private static void compareGold(String name) {
+            int width = mc.getWindow().getGuiScaledWidth();
+            int x = model("X"), y = model("Y");
+            var head = slotPoint(0, 5, windowKind("CHARACTER"));
+            int sx = (int) head[0] - 8, sy = (int) head[1] - 8;
+            CAPTURE_CHECKS.put(name, path -> {
+                try {
+                    var off = path.resolveSibling("transmog-off.png");
+                    var world = path.resolveSibling("transmog-world.png");
+                    int modelOff = gold(off, width, x, y, 50);
+                    int modelWorld = gold(world, width, x, y, 50);
+                    int iconWorld = gold(world, width, sx, sy, 16);
+                    int iconEverywhere = gold(path, width, sx, sy, 16);
+                    record("transmog-model-change", modelWorld > modelOff + 50 && iconEverywhere > iconWorld + 30
+                        ? "PASS" : "FAIL", "Golden pixels on model off/world " + modelOff + "/" + modelWorld
+                            + " and head slot world/everywhere " + iconWorld + "/" + iconEverywhere);
+                } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
+            });
+        }
+
+        static void schedule() {
+            addContainer("transmog-table", "transmog:transmogrification_table", 0);
+            var close = STEPS.removeLast();
+            add("transmog-ready", () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+                server(() -> {
+                    TransmogFixture.seed(player());
+                    serverMenu().broadcastFullState();
+                    return null;
+                });
+            }, () -> taskDone() && mc.player.getInventory().getItem(11).is(Items.AMETHYST_SHARD), () -> {
+                check("transmog-registered", field(activeWindow, "apiDefinition") != null
+                    && currentSession().menu().getType() == registryValue("MENU", "transmog:transmog"));
+                check("transmog-owner", windowKind("INVENTORY") != null && activeWindow != windowKind("INVENTORY"));
+            }, 8);
+            for (int index : List.of(0, 1, 2)) {
+                add("transmog-grab-" + index, () -> pickPlayer(index + 9), () -> carried() == 1, () -> {}, 5);
+                add("transmog-insert-" + index, () -> clickSlot(index, left()), () -> carried() == 0, () -> {}, 6);
+            }
+            add("transmog-output-ready", () -> {}, () -> TransmogFixture.state(currentSession().menu(), mc.player, false, false),
+                () -> capture("transmog-preview"), 8);
+            verify("preview", false, false);
+            for (int index : List.of(3, 1)) {
+                add("transmog-grab-table-" + index, () -> clickSlot(index, left()), () -> carried() == 1, () -> {}, 5);
+                add("transmog-park-" + index, () -> pickPlayer(index == 3 ? 9 : 10),
+                    () -> carried() == 0 && TransmogFixture.state(currentSession().menu(), mc.player, true, index == 1),
+                    () -> { if (index == 3) capture("transmog-used"); }, 7);
+                verify(index == 3 ? "output" : "return", true, index == 1);
+            }
+            STEPS.addLast(close);
+            add("transmog-character", () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+                InventoryDesktopScreen.openOrToggleCharacter(mc);
+            }, () -> windowKind("CHARACTER") != null && windowKind("INVENTORY") != null, () -> {}, 8);
+            add("transmog-helmet", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 5);
+            add("transmog-equip", TransmogProbe::head, () -> carried() == 0 && TransmogFixture.equipped(mc.player, true), () -> {}, 6);
+            add("transmog-equip-sync", () -> server(() -> TransmogFixture.equipped(player(), true)), InWorldGameplayHarness::taskDone,
+                () -> check("transmog-equipped-server", Boolean.TRUE.equals(task.join())), 3);
+            for (String mode : List.of("OFF", "IN_WORLD", "EVERYWHERE")) {
+                String name = "transmog-" + (mode.equals("IN_WORLD") ? "world" : mode.toLowerCase(Locale.ROOT));
+                add(name, () -> {
+                    TransmogFixture.mode(mode);
+                    hudPointerAt(model("X") + 25, model("Y") + 27);
+                }, () -> TransmogFixture.equipped(mc.player, true), () -> {
+                    if (mode.equals("EVERYWHERE")) compareGold(name);
+                    capture(name);
+                }, 11);
+            }
+            add("transmog-remove", TransmogProbe::head, () -> carried() == 1, () -> {}, 5);
+            add("transmog-restore", () -> pickPlayer(9), () -> carried() == 0 && TransmogFixture.equipped(mc.player, false), () -> {}, 6);
+            add("transmog-recover", () -> server(() -> TransmogFixture.equipped(player(), false)), InWorldGameplayHarness::taskDone,
+                () -> check("transmog-recovered", Boolean.TRUE.equals(task.join())), 3);
+            add("transmog-closed", () -> {
+                TransmogFixture.mode("IN_WORLD");
+                closeWindows();
+            }, () -> nativeScreen() == null && carried() == 0 && sessions().isEmpty(), () -> {}, 6);
         }
     }
 

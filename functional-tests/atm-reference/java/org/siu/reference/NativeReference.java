@@ -36,6 +36,7 @@ import net.minecraft.world.phys.Vec3;
 import org.siu.fixture.MountedStorageFixture;
 import org.siu.fixture.DecorationFixture;
 import org.siu.fixture.CreativeSectionsFixture;
+import org.siu.fixture.TransmogFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.EnergizedFixture;
@@ -111,6 +112,7 @@ final class NativeReference {
         plan.blocks.forEach((name, id) -> {
             if (!name.equals(BOUNDARY)) container(name, id);
         });
+        if (plan.scenario.equals("transmog")) transmogCharacter();
         if (plan.scenario.equals("energized")) for (var cart : EnergizedFixture.Cart.values()) batteryCart(cart);
         plan.items.forEach(this::heldItem);
         if (plan.scenario.equals("mobile") || plan.scenario.startsWith("mounted")) new MobileReference().schedule();
@@ -133,6 +135,54 @@ final class NativeReference {
             if (child instanceof net.minecraft.client.gui.components.Button button
                 && child.getClass().getName().equals("vazkii.patchouli.client.gui.GuiButtonInventoryBook")) return button;
         throw new IllegalStateException("Patchouli did not replace the native inventory recipe button");
+    }
+
+    private Slot playerSource(int slot) {
+        return containerScreen().getMenu().slots.stream()
+            .filter(s -> s.container == mc.player.getInventory() && s.getContainerSlot() == slot)
+            .findFirst().orElseThrow();
+    }
+
+    private void transmogTable(String id) {
+        steps.add(new Step("transmog-seed", () -> server(p -> {
+            TransmogFixture.seed(p);
+            p.containerMenu.broadcastFullState();
+        }), () -> playerSource(11).getItem().is(Items.AMETHYST_SHARD), 6, () -> {}));
+        for (int index : List.of(0, 1, 2)) {
+            steps.add(new Step("transmog-grab-" + index, () -> Client.click(containerScreen(), playerSource(9 + index)),
+                () -> !mc.player.containerMenu.getCarried().isEmpty(), 4, () -> {}));
+            steps.add(new Step("transmog-insert-" + index, () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(index)),
+                () -> mc.player.containerMenu.getCarried().isEmpty(), 5, () -> {}));
+        }
+        steps.add(new Step("transmog-preview", () -> {}, () ->
+            TransmogFixture.state(mc.player.containerMenu, mc.player, false, false), 10, () -> capture("transmog-preview", id)));
+        for (int index : List.of(3, 1)) {
+            steps.add(new Step("transmog-retrieve-" + index, () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(index)),
+                () -> !mc.player.containerMenu.getCarried().isEmpty(), 4, () -> {}));
+            steps.add(new Step("transmog-store-" + index, () -> Client.click(containerScreen(), playerSource(index == 3 ? 9 : 10)),
+                () -> TransmogFixture.state(mc.player.containerMenu, mc.player, true, index == 1),
+                8, () -> { if (index == 3) capture("transmog-used", id); }));
+        }
+        steps.add(new Step("transmog-server", () -> server(p -> require(TransmogFixture.state(p.containerMenu, p, true, true),
+            "Transmog did not preserve its source helmet or charge exactly one use")), () -> true, 3, () -> {}));
+    }
+
+    private void transmogCharacter() {
+        steps.add(new Step("transmog-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+            () -> Client.screen(mc) instanceof InventoryScreen, 9, () -> {}));
+        steps.add(new Step("transmog-equip-grab", () -> Client.click(containerScreen(), mc.player.inventoryMenu.getSlot(9)),
+            () -> TransmogFixture.transformed(mc.player.inventoryMenu.getCarried()), 4, () -> {}));
+        steps.add(new Step("transmog-equip", () -> Client.click(containerScreen(), mc.player.inventoryMenu.getSlot(5)),
+            () -> TransmogFixture.equipped(mc.player, true), 5, () -> {}));
+        for (String mode : List.of("OFF", "IN_WORLD", "EVERYWHERE")) {
+            String name = "transmog-" + (mode.equals("IN_WORLD") ? "world" : mode.toLowerCase(java.util.Locale.ROOT));
+            steps.add(new Step(name, () -> {
+                TransmogFixture.mode(mode);
+                Client.hover(mc, containerScreen(), 51, 36);
+            }, () -> TransmogFixture.equipped(mc.player, true), 11, () -> capture(name, "")));
+        }
+        steps.add(new Step("transmog-restore", () -> TransmogFixture.mode("IN_WORLD"), () -> true, 2, () -> {}));
+        close("transmog-inventory", false);
     }
 
     private void tooltips() {
@@ -509,6 +559,7 @@ final class NativeReference {
         }, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                 && mc.player.containerMenu != mc.player.inventoryMenu && view.getMenu() == mc.player.containerMenu,
                 12, () -> capture(name, id)));
+        if (id.equals("transmog:transmogrification_table")) transmogTable(id);
         if (id.equals("ae2:sky_stone_chest")) chestInteraction(id);
         if (id.equals("extendedae:vacuum_interface")) vacuumArea(id);
         if (id.equals("advanced_ae:reaction_chamber")) reactionChamber(id);
