@@ -56,6 +56,12 @@ class AtmAddonStylesTest(unittest.TestCase):
             with ZipFile(Path(temporary) / pin["path"]) as jar:
                 if loader == "forge" and pin["project"] == EXPANDEDAE:
                     self.check_expanded_terminal(json.loads(jar.read("mixins.expandedae.refmap.json")))
+                if pin["project"] == FLOW:
+                    translations = json.loads(jar.read("assets/appliedflowanalytics/lang/en_us.json"))
+                    for part in ("terminal", "monitor", "level_emitter"):
+                        title = desktop(f"appliedflowanalytics/flow_{part}.json")["text"]["dialog_title"]
+                        self.assertEqual(title["text"]["translate"], f"item.appliedflowanalytics.flow_{part}")
+                        self.assertTrue(translations[title["text"]["translate"]])
                 styles = {path.removeprefix(SCREENS): json.loads(jar.read(path))
                           for path in jar.namelist() if path.startswith(SCREENS) and path.endswith(".json")
                           and not path.endswith(("/schema.json", "/exp$schema.json"))}
@@ -155,7 +161,7 @@ class AtmAddonStylesTest(unittest.TestCase):
         for name, cut in ((monitor, 91), (terminal, 0)):
             original, overlay = styles[name], desktop(name)
             width, height = original["background"]["srcRect"][2:]
-            self.assertEqual(set(overlay), {"includes", "desktop"})
+            self.assertEqual(set(overlay), {"includes", "text", "desktop"})
             layout = overlay["desktop"]
             self.assertEqual((layout["width"], layout["height"], layout["inventoryCut"]), (width, height - cut, cut))
             self.assertEqual(layout["resize"], "fixed")

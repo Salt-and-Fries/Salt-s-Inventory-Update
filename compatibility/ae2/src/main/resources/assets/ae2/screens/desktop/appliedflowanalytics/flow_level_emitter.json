@@ -1,5 +1,11 @@
 {
   "includes": ["../../appliedflowanalytics/flow_level_emitter.json"],
+  "text": {
+    "dialog_title": {
+      "text": {"translate": "item.appliedflowanalytics.flow_level_emitter"},
+      "position": {"left": 8, "top": 6}
+    }
+  },
   "desktop": {
     "width": 176,
     "height": 95,

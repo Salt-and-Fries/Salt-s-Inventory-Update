@@ -1,5 +1,11 @@
 {
   "includes": ["../../appliedflowanalytics/flow_monitor.json"],
+  "text": {
+    "dialog_title": {
+      "text": {"translate": "item.appliedflowanalytics.flow_monitor"},
+      "position": {"left": 8, "top": 6}
+    }
+  },
   "desktop": {
     "width": 176,
     "height": 77,
