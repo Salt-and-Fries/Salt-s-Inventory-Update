@@ -20,6 +20,6 @@ def stage(version, game):
     files = [pins[309927], pins[936015], PORT if version == "1.21.1" else pins[1628024]]
     for pin in files:
         pack.download(pin, game)
-    expected = {"lithostitched": "1.8.1", "curios": "9.6.1+1.21.1" if version == "1.21.1" else "15.0.1",
+    expected = {"lithostitched": "1.8.1", "curios": "9.6.1+1.21.1" if version == "1.21.1" else "15.0.1+26.1.2",
                 "thaumaturge": "1.1.1" if version == "1.21.1" else "1.1.0"}
     return lock["neoforge"], expected, {"source": PROFILES[version], "files": files}
