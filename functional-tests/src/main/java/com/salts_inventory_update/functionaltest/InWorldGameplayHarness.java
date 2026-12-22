@@ -24,6 +24,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.*;
 import org.siu.fixture.MountedStorageFixture;
 import org.siu.fixture.DecorationFixture;
+import org.siu.fixture.CreativeSectionsFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.EnergizedFixture;
@@ -3673,7 +3674,7 @@ public final class InWorldGameplayHarness {
             || SCENARIO.equals("mobile") || SCENARIO.equals("backpack") || SCENARIO.equals("decoration")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
             || SCENARIO.equals("energized") || SCENARIO.equals("tweaks") || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii")
-            || SCENARIO.equals("refoxed") || SCENARIO.equals("toolbelt") || SCENARIO.equals("beltslot")
+            || SCENARIO.equals("refoxed") || SCENARIO.equals("sections") || SCENARIO.equals("toolbelt") || SCENARIO.equals("beltslot")
             || SCENARIO.equals("darkmode") || SCENARIO.equals("attributes") || SCENARIO.equals("trashslot");
     }
 
@@ -4436,6 +4437,10 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("trashslot")) {
             new TrashSlotProbe().schedule();
+            return;
+        }
+        if (SCENARIO.equals("sections")) {
+            new SectionsProbe().schedule();
             return;
         }
         if (SCENARIO.equals("refoxed")) {
@@ -5558,6 +5563,138 @@ public final class InWorldGameplayHarness {
     private static void pickPlayer(int slot) {
         double[] p = slotPoint(DesktopPackets.PLAYER_MENU_SESSION, slot, windowKind("INVENTORY"));
         clickAt(p[0], p[1]);
+    }
+
+    private static final class SectionsProbe {
+        private static final Class<?> PANEL = ClassFor("com.salts_inventory_update.compat.nativewindows.FancySections");
+        private boolean original;
+        private int expandedSize, jump;
+
+        private Object owner() { return windowKind("CREATIVE"); }
+        private Object panel() {
+            var panels = ((List<?>) field(owner(), "builtinAttachments")).stream().filter(PANEL::isInstance).toList();
+            if (panels.size() != 1) throw new IllegalStateException("Creative section panel count " + panels.size());
+            return panels.get(0);
+        }
+        private com.salts_inventory_update.api.client.desktop.DesktopCreativeGrid grid() {
+            return ((DesktopWindowContext<?, ?>) call(screen(), "apiContext", owner(), null, 0, 0)).creativeGrid();
+        }
+        private int headers() { return ((List<?>) field(panel(), "headers")).size(); }
+        private boolean displayed() { return number(panel(), "visible") > 0; }
+        private int indexX() { return number(owner(), "x") - 14; }
+        private int indexY(int row) { return number(owner(), "y") + 16 + row * 20; }
+        private void indexClick(int row) {
+            hudPointerAt(indexX(), indexY(row));
+            clickAt(indexX(), indexY(row));
+        }
+        private void select(String id) {
+            var window = owner();
+            var target = registryValue("CREATIVE_MODE_TAB", id);
+            int page = number(window, "creativeTabPage");
+            int destination = (int) call(call(screen(), "creativeTabLayout"), "pageFor", target, page);
+            while (page != destination) {
+                int direction = Integer.signum(destination - page);
+                var rect = call(screen(), "creativeTabPageButtonRect", window, call(screen(), "titleBarLayout", window), direction);
+                clickAt(number(rect, "x") + 4, number(rect, "y") + 4);
+                page += direction;
+                if (number(window, "creativeTabPage") != page) throw new IllegalStateException("Creative page did not change");
+            }
+            for (var placement : (List<?>) call(screen(), "creativeTabsForPage", window)) {
+                if (call(placement, "tab") != target) continue;
+                var rect = call(screen(), "creativeTabRect", window, placement);
+                clickAt(number(rect, "x") + 10, number(rect, "y") + 10);
+                return;
+            }
+            throw new IllegalStateException("Missing creative tab " + id);
+        }
+        private void starcatcher() { select("starcatcher:starcatcher"); }
+        private void collapse(int index, boolean shift) {
+            var grid = grid();
+            int x = grid.x() + 152;
+            int y = grid.y() + 8 + 18 * (CreativeSectionsFixture.row(index) - grid.firstRow());
+            hudPointerAt(x, y);
+            setNativeViewShift(shift);
+            try { clickAt(x, y); }
+            finally { setNativeViewShift(false); }
+        }
+        private boolean group(boolean collapsed) {
+            if (CreativeSectionsFixture.collapsed(0)) return false;
+            for (int i = 1; i < headers(); i++) if (CreativeSectionsFixture.collapsed(i) != collapsed) return false;
+            return true;
+        }
+        private void schedule() {
+            add("sections-creative", () -> server(() -> { command("gamemode creative @a"); return null; }),
+                () -> taskDone() && infiniteItems(), () -> {}, 8);
+            add("sections-start", () -> InventoryDesktopScreen.openOrToggleCreative(mc),
+                () -> owner() != null, () -> {
+                    original = CreativeSectionsFixture.indexExpanded();
+                    check("sections-open", grid() != null && headers() == 0);
+                }, 10);
+            add("sections-bin", () -> select("selling_bin:selling_bin"), () -> headers() == 3, () -> {
+                check("sections-selling-tab", grid().tab() == CreativeSectionsFixture.tab("selling_bin") && displayed() == original);
+                capture("sections-selling");
+            }, 12);
+            add("sections-fish", this::starcatcher, () -> headers() > 4, () -> {
+                expandedSize = grid().tab().getDisplayItems().size();
+                check("sections-animated-tab", grid().tab() == CreativeSectionsFixture.tab("starcatcher") &&
+                    headers() == CreativeSectionsFixture.sections("starcatcher").size() && group(false));
+                capture("sections-animated");
+            }, 12);
+            add("sections-noncollapsible", () -> collapse(0, false), () -> true, () ->
+                check("sections-locked", group(false) && grid().tab().getDisplayItems().size() == expandedSize && carried() == 0), 5);
+            add("sections-single-collapse", () -> collapse(1, false), () -> CreativeSectionsFixture.collapsed(1), () -> {
+                check("sections-collapse", grid().tab().getDisplayItems().size() < expandedSize && !CreativeSectionsFixture.collapsed(2));
+                capture("sections-collapsed");
+            }, 10);
+            add("sections-single-expand", () -> collapse(1, false), () -> group(false),
+                () -> check("sections-expand", grid().tab().getDisplayItems().size() == expandedSize), 5);
+            add("sections-group-collapse", () -> collapse(1, true), () -> group(true),
+                () -> check("sections-all", grid().tab().getDisplayItems().size() < expandedSize && grid().firstRow() == 0), 6);
+            add("sections-group-expand", () -> collapse(1, true), () -> group(false), () -> {
+                check("sections-restore", grid().tab().getDisplayItems().size() == expandedSize);
+                capture("sections-expanded");
+            }, 8);
+            add("sections-pick", () -> clickAt(grid().x() + 8, grid().y() + 26), () -> carried() == 1, () -> {
+                var rod = grid().tab().getDisplayItems().stream().filter(stack -> !stack.isEmpty()).findFirst().orElseThrow();
+                check("sections-item", ((ItemStack) field(screen(), "sharedCarried")).is(rod.getItem()));
+                clickAt(grid().x() + 8, grid().y() + 26);
+            }, 4);
+            add("sections-switch", () -> indexClick(0), () -> displayed() != original, () -> {
+                check("sections-index-toggle", CreativeSectionsFixture.indexExpanded() == displayed() && carried() == 0);
+                if (!displayed()) indexClick(0);
+            }, 6);
+            add("sections-index-panel", () -> hudPointerAt(indexX(), indexY(2)), this::displayed,
+                () -> capture("sections-index"), 10);
+            add("sections-scroll", () -> scroll(indexX(), indexY(2), -1), () -> number(panel(), "offset") == 1,
+                () -> check("sections-wheel", grid().firstRow() == 0 && number(panel(), "visible") < headers()), 5);
+            add("sections-index-jump", () -> {
+                int row = number(panel(), "visible");
+                jump = Math.min(grid().maxScrollRow(), CreativeSectionsFixture.row(row));
+                indexClick(row);
+            }, () -> grid().firstRow() == jump, () -> {
+                check("sections-jump-target", jump > 0 && carried() == 0);
+                capture("sections-jump");
+                if (original) indexClick(0);
+            }, 10);
+            add("sections-leave", () -> select("minecraft:building_blocks"), () -> headers() == 0, () ->
+                check("sections-vanilla", !displayed() && ((List<?>) field(panel(), "panel")).isEmpty()), 5);
+            add("sections-return", this::starcatcher, () -> headers() > 4, () -> {
+                check("sections-persistence", displayed() != original && displayed() == CreativeSectionsFixture.indexExpanded());
+                indexClick(0);
+            }, 6);
+            add("sections-reload", () -> task = (CompletableFuture<?>) call(mc, "reloadResourcePacks"),
+                () -> taskDone() && overlay() == null, () -> {}, 15);
+            add("sections-reopen", () -> {
+                if (owner() == null) InventoryDesktopScreen.openOrToggleCreative(mc);
+            }, () -> owner() != null, () -> {}, 8);
+            add("sections-reselect", this::starcatcher, () -> headers() > 4, () ->
+                check("sections-resource-reload", displayed() == original && grid().tab() == CreativeSectionsFixture.tab("starcatcher")
+                    && grid().tab().getDisplayItems().size() == expandedSize && group(false)), 8);
+            add("sections-survival", () -> {
+                closeWindows();
+                server(() -> { command("gamemode survival @a"); return null; });
+            }, () -> taskDone() && !infiniteItems() && nativeScreen() == null, () -> {}, 8);
+        }
     }
 
     private static final class RefoxedProbe {

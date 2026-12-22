@@ -72,6 +72,23 @@ public final class ReviewedNativeWindows {
         });
     }
     public static void initializeClient() {
+        if (DesktopEnvironment.isModLoaded("fancytabsections")) CompatibilityRegistrations.register("fancytabsections", () -> {
+            var bindings = FancySections.Bindings.bind(GuiGraphics.class);
+            var textures = new EnumMap<FancySections.Art, ResourceLocation>(FancySections.Art.class);
+            for (var art : FancySections.Art.values())
+                textures.put(art, ResourceLocation.fromNamespaceAndPath("fancytabsections", art.path));
+            DesktopClientApi.registerBuiltinAttachment(ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", "creative/sections"),
+                DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY, () -> new FancySections(bindings) {
+                    @Override protected void draw(DesktopRenderContext<AbstractContainerMenu, Void> c, Art art,
+                                                  int x, int y, int size, int source) {
+                        c.texture(textures.get(art), x, y, 0, 0, size, size, source, source, source, source);
+                    }
+                    @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu, Void> c,
+                                                          MouseButtonEvent event, boolean twice) {
+                        return click(c, event.x(), event.y(), event.button());
+                    }
+                });
+        });
         if (DesktopEnvironment.isModLoaded("craftingtweaks")) CompatibilityRegistrations.register("craftingtweaks", () ->
             CraftingControls.install(ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", "craftingtweaks/table"),
                 ResourceLocation.fromNamespaceAndPath("craftingtweaks", "gui.png")));
