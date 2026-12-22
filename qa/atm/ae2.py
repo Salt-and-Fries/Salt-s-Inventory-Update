@@ -32,6 +32,8 @@ CHECKS.update(name + "-" + check for name in ("ae2-work-area",
               "ae2-wireless_quantum_crafter_terminal") for check in ("full-title", "title-clearance"))
 CHECKS.update({"ae2-wireless_quantum_crafter_terminal-search", "ae2-wireless_quantum_crafter_terminal-rows"})
 CRAFTING = "ae2:wireless_crafting_terminal"
+BASIC = "ae2:wireless_terminal"
+BASIC_MENU = "ae2:wirelessterm"
 ENCODING = "ae2wtlib:wireless_pattern_encoding_terminal"
 ACCESS = "ae2wtlib:wireless_pattern_access_terminal"
 EXTENDED = "extendedae:wireless_ex_pat"
@@ -57,6 +59,7 @@ ARMOR_SCREENS = {
 }
 WT = "de.mari_023.ae2wtlib."
 WIRELESS = {
+    BASIC: "appeng.client.gui.me.common.MEStorageScreen",
     CRAFTING: WT + "wct.WCTScreen", ENCODING: WT + "wet.WETScreen", ACCESS: WT + "wat.WATScreen",
     UNIVERSAL: WT + "wct.WCTScreen",
     OMNI: "appeng.client.gui.me.common.MEStorageScreen",
@@ -71,7 +74,7 @@ FORGE_WIRELESS = {
 }
 CRAFTING_MENU = "ae2wtlib:wireless_crafting_terminal"
 ITEM_MENUS = {CRAFTING: CRAFTING_MENU, EXTENDED: "extendedae:u_wireless_ex_pattern_access_terminal",
-              OMNI: OMNI_MENU, UNIVERSAL: CRAFTING_MENU}
+              OMNI: OMNI_MENU, UNIVERSAL: CRAFTING_MENU, BASIC: BASIC_MENU}
 PARTS = {
     **{"extendedae:" + name: "com.glodblock.github.extendedae.client.gui.Gui" + screen for name, screen in {
         "mod_export_bus": "ModExportBus", "mod_storage_bus": "ModStorageBus",
@@ -164,10 +167,28 @@ REACTION = {"ae2-reaction-filled", "ae2-reaction-drained"}
 JEI_TRANSFERS = {"ae2-jei-craft", "ae2-jei-pattern"}
 
 
+def card_actions(version):
+    legacy = version == "1.20.1"
+    owner = "ae2insertexportcard" if legacy else "ae2importexportcard"
+    package = "com.ultramega." + owner + ".screen."
+    result = {}
+    for action in ("import", "export") if legacy else ("import", "export", "picker"):
+        card = "insert" if legacy and action == "import" else action
+        menu = ("ae2:" if legacy else owner + ":") + card + "_card"
+        if action == "picker":
+            menu = BASIC_MENU
+        view = "BlockPickerAmountScreen" if action == "picker" else "UpgradeScreen"
+        result["ae2-card-" + action] = (BASIC, menu, package + view)
+        result["ae2-card-" + action + "-back"] = (BASIC, BASIC_MENU, WIRELESS[BASIC])
+    return result
+
+
 def wireless_actions(version):
     selected = items(version).values()
     actions = {name: action for name, action in WIRELESS_ACTIONS.items() if action[0] in selected
                and (name not in TREE_ACTIONS or "ae2ct" in PINS[version][1])}
+    if BASIC in selected:
+        actions.update(card_actions(version))
     if version == "1.20.1":
         actions.update({"ae2-expanded-" + action: (ENCODING, ENCODING, WIRELESS[ENCODING])
                         for action in ("double", "halve", "rename")})
@@ -184,15 +205,16 @@ def wireless_actions(version):
 def checks(version):
     if version in PORTABLE_RUNTIME:
         return OMNI_CHECKS | WUT_CHECKS | WUT_LAYOUT | {"ae2-survival", "ae2-wt-withdraw-authority", "ae2-wt-deposit-authority"}
+    card_checks = {name + "-single-session" for name in card_actions(version)}
     if version == "1.20.1":
-        return FORGE_CHECKS
+        return FORGE_CHECKS | card_checks
     if version == "1.21.1":
-        return CHECKS | {name + "-hit" for name in WUT_PANELS} | {
+        return CHECKS | card_checks | {name + "-hit" for name in WUT_PANELS} | {
                          "ae2-expanded-double-authority", "ae2-expanded-halve-authority", "ae2-tree-authority",
                          "ae2-tree-settings-tab", "ae2-jei-clear-authority"} | {
                              f"{name}-{check}" for name in JEI_TRANSFERS for check in (
                                  "first-target", "target", "authority", "tooltip", "tab-clearance", "stable", "browser-hit")}
-    return CHECKS | WUT_LAYOUT | {"ae2-wut-extended-access-single-session", "ae2-wut-extended-access-authority",
+    return CHECKS | card_checks | WUT_LAYOUT | {"ae2-wut-extended-access-single-session", "ae2-wut-extended-access-authority",
                                   "ae2-wut-extended-access-panel-hit", "ae2-wut-extended-access-panel-fit"}
 
 
@@ -241,6 +263,9 @@ def frames(version):
 
 
 FORGE_FILES = [
+    (982512, 5551629, "ae2insertexportcard-1.20.1-1.3.0.jar", 213744,
+     "5b478677e7f2b717657785ca3315534c5bc113c4a8b3a6497f613d97e9231f61"
+     "4df80b42c71ffcf30ef3f789ea338f930c4a867cee7d216b52c8c5db3a39e668"),
     # Advanced AE 1.3.6 loads GeoItem during construction, before any GUI can open.
     (388172, 9842853, "geckolib-forge-1.20.1-4.8.6.jar", 1045192,
      "48492c749e3ef4ed12ee4211430e51b67c4aa05ac022fe18b498686769b430b2"
@@ -326,6 +351,7 @@ EXTRA_FILES = {
 }
 PINS = {
     "1.20.1": ("forge", {
+        "ae2insertexportcard": "1.20.1-1.3.0",
         "ae2omnicells": "1.1.6",
         "ae2": "15.4.12", "guideme": "20.1.15", "advanced_ae": "1.3.6-1.20.1", "ae2addonlib": "1.0.4-1.20.1",
         "geckolib": "4.8.6", "expatternprovider": "1.20-1.4.22-forge", "glodium": "1.20-1.5-forge",
@@ -333,6 +359,7 @@ PINS = {
         "megacells": "2.4.6-1.20.1", "ae2wtlib": "15.3.3-forge", "expandedae": "1.4.3", "ae2ct": "1.20.1-1.1.1",
     }),
     "1.21.1": ("atm10", {
+        "ae2importexportcard": "1.21.1-1.9.1",
         "appliedflowanalytics": "1.21.1-1.0.2",
         "ae2omnicells": "1.1.6",
         "ae2": "19.2.20", "guideme": "21.1.22", "geckolib": "4.9.6", "glodium": "1.21-2.2-neoforge",
@@ -342,6 +369,7 @@ PINS = {
         "jei": "19.76.1.484", "mezz_config": "0.7.5", "ae2jeiintegration": "1.2.1",
     }),
     "26.1.2": ("atm11", {
+        "ae2importexportcard": "26.1.2-2.3.1",
         "appliedflowanalytics": "26.1.2-2.0.1",
         "ae2omnicells": "1.1.7",
         "ae2": "26.1.16-beta", "guideme": "26.1.17-beta", "geckolib": "5.5.3", "glodium": "26.1-1.2-neoforge",
@@ -370,7 +398,7 @@ def stage(version, game):
         return runtime, expected, {"source": source, "files": extra}
     lock = pack.read_lock(source)
     # AE2 Addon Lib and the Wireless Terminals API are included by their publishers.
-    projects = [223794, 1173950, 388172, 957920, 1084104, 892005, 459929]
+    projects = [223794, 1173950, 388172, 957920, 1084104, 892005, 459929, 982512]
     if "megacells" in expected:
         projects.append(622112)
     if "expandedae" in expected:
@@ -425,6 +453,7 @@ def items(version):
                 # Keep Omni Cells' known upstream 15.x client construction failure visible at the end.
                 "ae2-portable_omni_cell_1k": OMNI}
     tools = {"ae2-" + name: "extendedae:" + name for name in ("config_modifier", "pattern_modifier", "void_cell")}
+    tools["ae2-block-picker-terminal"] = BASIC
     tools["ae2-adv_pattern_encoder"] = "advanced_ae:adv_pattern_encoder"
     if version == "1.21.1":
         tools["ae2-portable_cell_workbench"] = "megacells:portable_cell_workbench"

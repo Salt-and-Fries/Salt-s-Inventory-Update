@@ -46,14 +46,15 @@ public final class WirelessTerminalFixture {
         String universal = UniversalTerminalFixture.ITEM;
         if (fabric) return List.of(CRAFTING, ENCODING, ACCESS, EXTENDED, universal);
         return switch (version) {
-            case "1.20.1" -> List.of(CRAFTING, ENCODING, ACCESS, QUANTUM, LEGACY_EXTENDED, LEGACY_CRAFTING, universal, OMNI);
-            case "1.21.1" -> List.of(CRAFTING, ENCODING, ACCESS, QUANTUM, EXTENDED, EXPANDED, universal, OMNI);
-            case "26.1.2" -> List.of(CRAFTING, ENCODING, ACCESS, QUANTUM, EXTENDED, universal, OMNI);
+            case "1.20.1" -> List.of(CRAFTING, ENCODING, ACCESS, QUANTUM, LEGACY_EXTENDED, LEGACY_CRAFTING, universal, AeCardFixture.ITEM, OMNI);
+            case "1.21.1" -> List.of(CRAFTING, ENCODING, ACCESS, QUANTUM, EXTENDED, EXPANDED, universal, AeCardFixture.ITEM, OMNI);
+            case "26.1.2" -> List.of(CRAFTING, ENCODING, ACCESS, QUANTUM, EXTENDED, universal, AeCardFixture.ITEM, OMNI);
             default -> List.of(CRAFTING, ENCODING, ACCESS, universal, OMNI);
         };
     }
 
     public static String menu(String item, String version) {
+        if (AeCardFixture.ITEM.equals(item)) return "ae2:wirelessterm";
         if (OMNI.equals(item)) return "ae2:portable_universal_cell";
         if (UniversalTerminalFixture.ITEM.equals(item)) item = CRAFTING;
         if (version.equals("1.20.1") && !item.startsWith("advanced_ae:")) {
@@ -68,7 +69,7 @@ public final class WirelessTerminalFixture {
     }
 
     public static void prepare(MinecraftServer server, ServerPlayer player, BlockPos access,
-                               String item, boolean extendedSelector, Function<String, Item> lookup) {
+                               String item, String label, String version, boolean integrated, Function<String, Item> lookup) {
         var commands = server.getCommands();
         var source = server.createCommandSourceStack().withSuppressedOutput();
         int x = access.getX(), y = access.getY(), z = access.getZ();
@@ -87,7 +88,9 @@ public final class WirelessTerminalFixture {
             if (OMNI.equals(item)) {
                 stockCell(terminal);
             } else {
-                if (UniversalTerminalFixture.ITEM.equals(item)) UniversalTerminalFixture.install(terminal, extendedSelector);
+                if (UniversalTerminalFixture.ITEM.equals(item))
+                    UniversalTerminalFixture.install(terminal, integrated && version.equals("26.1.2"));
+                if (AeCardFixture.ITEM.equals(item)) AeCardFixture.install(terminal, label, version, lookup);
                 var registry = Class.forName("appeng.api.features.GridLinkables");
                 var handler = registry.getMethod("get", ItemLike.class).invoke(null, terminal.getItem());
                 var link = Class.forName("appeng.api.features.IGridLinkableHandler");

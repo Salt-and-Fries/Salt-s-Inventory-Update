@@ -39,6 +39,7 @@ import org.siu.fixture.CraftingTweakFixture;
 import org.siu.fixture.ExtendedAeFixture;
 import org.siu.fixture.WirelessTerminalFixture;
 import org.siu.fixture.UniversalTerminalFixture;
+import org.siu.fixture.AeCardFixture;
 import org.siu.fixture.WirelessTerminalFixture.PatternAmount;
 import org.siu.fixture.AeCraftingTreeFixture;
 import org.siu.fixture.GigaProviderFixture;
@@ -3895,7 +3896,17 @@ public final class InWorldGameplayHarness {
             }
         }
 
-        static void wirelessActions(String item) {
+        static void wirelessActions(String source, String item) {
+            if (item.equals(AeCardFixture.ITEM)) {
+                for (var action : AeCardFixture.steps(source)) {
+                    add(action.label, () -> action.press(content(), (x, y) -> clickAt(x, y)),
+                            () -> showingContent() && action.ready(content()), () -> {
+                        check(action.label + "-single-session", sessions().size() == 1);
+                        capture(action.label);
+                    }, 12);
+                }
+                return;
+            }
             if (item.equals(UniversalTerminalFixture.ITEM)) {
                 // WTLib and ExtendedAE register the same access hotkey. Check
                 // both adjacent buttons while both cards are actually installed.
@@ -4248,6 +4259,8 @@ public final class InWorldGameplayHarness {
             for (String item : WirelessTerminalFixture.items(VersionInfo.MINECRAFT_VERSION, AE_FABRIC)) {
                 addItemIntegration("ae2-" + item.substring(item.indexOf(':') + 1), item);
             }
+            if (AeCardFixture.hasPicker(VersionInfo.MINECRAFT_VERSION, AE_FABRIC))
+                addItemIntegration(AeCardFixture.PICKER, AeCardFixture.ITEM);
             if (WirelessTerminalFixture.portableOnly(VersionInfo.MINECRAFT_VERSION)) return;
             for (String item : AePartFixture.items(VersionInfo.MINECRAFT_VERSION, AE_FABRIC))
                 addItemIntegration("ae2-part-" + item.substring(item.indexOf(':') + 1), item);
@@ -9034,8 +9047,8 @@ public final class InWorldGameplayHarness {
                     return null;
                 }
                 if (aeTool && WirelessTerminalFixture.items(VersionInfo.MINECRAFT_VERSION, AE_FABRIC).contains(itemId)) {
-                    WirelessTerminalFixture.prepare(mc.getSingleplayerServer(), p, origin, itemId,
-                            VersionInfo.MINECRAFT_VERSION.equals("26.1.2"),
+                    WirelessTerminalFixture.prepare(mc.getSingleplayerServer(), p, origin, itemId, label,
+                            VersionInfo.MINECRAFT_VERSION, true,
                             id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                     return null;
                 }
@@ -9127,7 +9140,7 @@ public final class InWorldGameplayHarness {
                             && mc.player.containerMenu == mc.player.inventoryMenu), 6);
         }
         if (aeTool) AdvancedAeProbe.checkHeader(label);
-        if (aeTool) AdvancedAeProbe.wirelessActions(itemId);
+        if (aeTool) AdvancedAeProbe.wirelessActions(label, itemId);
         if(label.equals("sophisticated-backpack")){
             addDrag("backpack-left-drag",left(),30,List.of(10,10,10));
             addDrag("backpack-right-drag",right(),30,List.of(1,1,1));

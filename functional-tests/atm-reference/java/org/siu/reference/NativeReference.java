@@ -50,6 +50,7 @@ import org.siu.fixture.CraftingTweakFixture;
 import org.siu.fixture.ExtendedAeFixture;
 import org.siu.fixture.WirelessTerminalFixture;
 import org.siu.fixture.UniversalTerminalFixture;
+import org.siu.fixture.AeCardFixture;
 import org.siu.fixture.WirelessTerminalFixture.PatternAmount;
 import org.siu.fixture.AeCraftingTreeFixture;
 import org.siu.fixture.GigaProviderFixture;
@@ -487,13 +488,13 @@ final class NativeReference {
                             && mc.player.containerMenu != mc.player.inventoryMenu && view.getMenu() == mc.player.containerMenu
                             && (!AePartFixture.FLOW_TERMINAL.equals(id) || AePartFixture.receivedFlowSnapshot(view)),
                     15, () -> capture(name, id)));
-            terminalActions(id);
+            terminalActions(name, id);
             close(name, false);
             return;
         }
         steps.add(new Step("seed-" + name, () -> server(p -> {
             if (WirelessTerminalFixture.items(plan.minecraft, plan.scenario.equals("aefabric")).contains(id)) {
-                WirelessTerminalFixture.prepare(mc.getSingleplayerServer(), p, origin, id, false, Client::item);
+                WirelessTerminalFixture.prepare(mc.getSingleplayerServer(), p, origin, id, name, plan.minecraft, false, Client::item);
                 return;
             }
             p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Client.item(id)));
@@ -550,7 +551,7 @@ final class NativeReference {
                     ExtendedAeFixture.matterBalls(p.containerMenu), "Void Cell mode differs on server")),
                     () -> true, 3, () -> {}));
         }
-        terminalActions(id);
+        terminalActions(name, id);
         if (id.equals(WirelessTerminalFixture.CRAFTING) && plan.scenario.equals("aeaddons")
                 && WirelessTerminalFixture.hasCraftingTree(plan.minecraft)) craftingTree(id);
         if (name.equals("ae2-pattern_modifier")) {
@@ -688,7 +689,17 @@ final class NativeReference {
                 "Server did not restore filter " + name)), () -> true, 3, () -> {}));
     }
 
-    private void terminalActions(String id) {
+    private void terminalActions(String label, String id) {
+        if (id.equals(AeCardFixture.ITEM)) {
+            for (var action : AeCardFixture.steps(label)) {
+                steps.add(new Step(action.label, () -> action.press(containerScreen(),
+                        (x, y) -> Client.clickAbsolute(containerScreen(), x, y)),
+                        () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                                && view.getMenu() == mc.player.containerMenu && action.ready(view),
+                        12, () -> capture(action.label, id)));
+            }
+            return;
+        }
         if (id.equals(UniversalTerminalFixture.ITEM)) {
             for (var mode : UniversalTerminalFixture.Switch.installed(false)) {
                 if (plan.minecraft.equals("1.21.1"))
