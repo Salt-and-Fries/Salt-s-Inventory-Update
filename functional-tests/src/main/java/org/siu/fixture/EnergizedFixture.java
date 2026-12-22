@@ -67,7 +67,36 @@ public final class EnergizedFixture {
         }
 
         public boolean matches(AbstractContainerMenu menu) {
-            return after.equals(value(menu));
+            // EP passes real data slots to its server-side constructor. The simple
+            // values read by screen getters are only populated on the client.
+            try {
+                Object block = menu.getClass().getMethod("getBlockEntity").invoke(menu);
+                Object actual = switch (getter) {
+                    case "getRedstoneMode" -> field(block, "redstoneMode");
+                    case "getComparatorMode" -> field(block, "comparatorMode");
+                    case "isIgnoreNBT" -> ((boolean[]) field(block, "ignoreNBT"))[0];
+                    case "isSecondaryExtractMode" -> field(block, "secondaryExtractMode");
+                    case "isAllowOutputOverflow" -> field(block, "allowOutputOverflow");
+                    default -> value(menu);
+                };
+                if (!after.equals(actual)) throw new IllegalStateException(label + " expected " + after + ", server has " + actual);
+                return true;
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException(label, error);
+            }
+        }
+
+        private static Object field(Object owner, String name) throws ReflectiveOperationException {
+            for (Class<?> type = owner.getClass(); type != null; type = type.getSuperclass()) {
+                try {
+                    var f = type.getDeclaredField(name);
+                    f.setAccessible(true);
+                    return f.get(owner);
+                } catch (NoSuchFieldException inherited) {
+                    // Fields live on each machine's nearest common tier.
+                }
+            }
+            throw new NoSuchFieldException(name);
         }
     }
 }

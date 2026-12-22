@@ -29,6 +29,7 @@ public final class ReviewedNativeWindows {
 
     public static void initializeCommon() {
         CompatibilityRegistrations.register("toolbelt", ToolBeltSources::initialize);
+        CompatibilityRegistrations.register("energizedpower", EnergizedPowerActions::initialize);
         if (DesktopEnvironment.isModLoaded("trashslot")) CompatibilityRegistrations.register("trashslot", () ->
             DesktopServerApi.registerPlayerPayload(ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", "trashslot/inventory"),
                 TrashActions.bind(TrashActions.Release.COMPONENTS,
@@ -62,8 +63,21 @@ public final class ReviewedNativeWindows {
         });
     }
     public static void initializeClient() {
+        boolean xycraftSearch = DesktopEnvironment.isModLoaded("xycraft_core");
+        if (xycraftSearch || DesktopEnvironment.isModLoaded("allthetweaks")) {
+            CompatibilityRegistrations.register(xycraftSearch ? "xycraft_core" : "allthetweaks", () ->
+                DesktopClientApi.registerBuiltinAttachment(
+                    ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", "creative/search"),
+                    DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY, () -> new DesktopBuiltinAttachment() {
+                        @Override public boolean manualCreativeSearchFocus() { return true; }
+                        @Override public boolean clearCreativeSearchOnRightClick() { return xycraftSearch; }
+                    }));
+        }
         CompatibilityRegistrations.register("toolbelt", ToolBeltWindows::install);
         CompatibilityRegistrations.register("computercraft", ComputerCraftWindows::install);
+        if (DesktopEnvironment.isModLoaded("energizedpower"))
+            DesktopClientApi.onClientStarted(client -> CompatibilityRegistrations.register(
+                    "energizedpower", EnergizedPowerActions::install));
         EnergizedPowerWindows.install(types -> DesktopClientApi.registerNativeMatcher(
                 ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", "energizedpower/machines"),
                 0, types, lookup -> true, lookup -> EnergizedPowerWindows.create(lookup.menu().getClass())));

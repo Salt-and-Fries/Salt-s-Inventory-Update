@@ -29,6 +29,7 @@ public final class ReviewedNativeWindows {
 
     public static void initializeCommon() {
         CompatibilityRegistrations.register("toolbelt", ToolBeltSources::initialize);
+        CompatibilityRegistrations.register("energizedpower", EnergizedPowerActions::initialize);
         if (DesktopEnvironment.isModLoaded("trashslot")) CompatibilityRegistrations.register("trashslot", () ->
             DesktopServerApi.registerPlayerPayload(Identifier.fromNamespaceAndPath("salts_inventory_compat", "trashslot/inventory"),
                 TrashActions.bind(TrashActions.Release.LAYOUT,
@@ -61,8 +62,18 @@ public final class ReviewedNativeWindows {
         });
     }
     public static void initializeClient() {
+        if (DesktopEnvironment.isModLoaded("allthetweaks")) {
+            CompatibilityRegistrations.register("allthetweaks", () -> DesktopClientApi.registerBuiltinAttachment(
+                Identifier.fromNamespaceAndPath("salts_inventory_compat", "creative/search"),
+                DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY, () -> new DesktopBuiltinAttachment() {
+                    @Override public boolean manualCreativeSearchFocus() { return true; }
+                }));
+        }
         CompatibilityRegistrations.register("toolbelt", ToolBeltWindows::install);
         CompatibilityRegistrations.register("computercraft", ComputerCraftWindows::install);
+        if (DesktopEnvironment.isModLoaded("energizedpower"))
+            DesktopClientApi.onClientStarted(client -> CompatibilityRegistrations.register(
+                    "energizedpower", EnergizedPowerActions::install));
         EnergizedPowerWindows.install(types -> DesktopClientApi.registerNativeMatcher(
                 Identifier.fromNamespaceAndPath("salts_inventory_compat", "energizedpower/machines"),
                 0, types, lookup -> true, lookup -> EnergizedPowerWindows.create(lookup.menu().getClass())));

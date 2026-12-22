@@ -239,6 +239,9 @@ final class NativeReference {
                 control.start(mc.player.containerMenu);
                 Client.click(containerScreen(), control.x, control.y);
             }, () -> control.changed(mc.player.containerMenu), 10, () -> capture(control.label, id)));
+            steps.add(new Step(control.label + "-authority", () -> server(p ->
+                    require(control.matches(p.containerMenu), "Server mismatch for " + control.label)),
+                    () -> true, 3, () -> {}));
         }
         if (powah) for (var action : PowahFixture.actions(name)) powahInteraction(action, id);
         close(name, true);

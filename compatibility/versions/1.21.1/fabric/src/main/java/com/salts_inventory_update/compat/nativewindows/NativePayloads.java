@@ -50,7 +50,8 @@ public final class NativePayloads {
             catch(NoSuchMethodException contextual) { }
             Method handler=null;
             for(var method:packet.getClass().getDeclaredMethods())
-                if(method.getName().equals("lambda$handle$0")&&Modifier.isStatic(method.getModifiers())&&method.getParameterCount()==2
+                if((method.getName().equals("lambda$handle$0") || method.getName().equals("lambda$receive$0"))
+                    && Modifier.isStatic(method.getModifiers()) && method.getParameterCount()==2
                     &&java.util.Arrays.asList(method.getParameterTypes()).contains(packet.getClass())){handler=method;break;}
             if(handler==null)for(var method:packet.getClass().getDeclaredMethods())
                 if(method.getName().equals("handle")&&Modifier.isStatic(method.getModifiers())&&method.getParameterCount()==2
