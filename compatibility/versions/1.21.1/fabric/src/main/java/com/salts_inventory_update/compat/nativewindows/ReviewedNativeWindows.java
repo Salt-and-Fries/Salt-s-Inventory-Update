@@ -28,6 +28,7 @@ public final class ReviewedNativeWindows {
     private ReviewedNativeWindows() { }
 
     public static void initializeCommon() {
+        CompatibilityRegistrations.register("transmog", TransmogOpening::initialize);
         if (DesktopEnvironment.isModLoaded("fuelgoeshere"))
             CompatibilityRegistrations.register("fuelgoeshere", FuelRouting::install);
         if (DesktopEnvironment.isModLoaded("craftingtweaks")) CompatibilityRegistrations.register("craftingtweaks", () ->

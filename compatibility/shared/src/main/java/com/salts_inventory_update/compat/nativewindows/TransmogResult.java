@@ -1,5 +1,8 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import static com.salts_inventory_update.compat.nativewindows.TransmogOpening.MENU;
+import static com.salts_inventory_update.compat.nativewindows.TransmogOpening.OUTPUT;
+
 import com.salts_inventory_update.api.client.desktop.DesktopMenuFactories;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MenuType;
@@ -9,14 +12,13 @@ import net.minecraft.world.item.ItemStack;
 
 /** Keep the server's preview when the result packet precedes the fuel counter. */
 final class TransmogResult extends Slot {
-    private static final String MENU = "com.hidoni.transmog.inventory.TransmogMenu";
-    private static final int OUTPUT = 3;
     private final Slot original;
 
     static void register(MenuType<?> type) {
         DesktopMenuFactories.register(type, (minecraft, player, id, data) -> {
             var menu = type.create(id, player.getInventory());
-            if (menu.getClass().getName().equals(MENU) && menu.slots.size() > OUTPUT) {
+            if (data.length == 1 && data[0] == OUTPUT
+                    && menu.getClass().getName().equals(MENU) && menu.slots.size() > OUTPUT) {
                 Slot slot = menu.getSlot(OUTPUT);
                 if (slot.index == OUTPUT && slot.container instanceof ResultContainer
                         && slot.container.getClass().getName().equals(MENU + "$2")
