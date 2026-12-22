@@ -3449,7 +3449,7 @@ public final class InWorldGameplayHarness {
                         container.setItem(1, ComputerCraftProbe.stack("paper"));
                     } else if (label.equals("cc-disk")) {
                         container.setItem(0, ComputerCraftProbe.stack("music_disc_13"));
-                    } else if (!blockId.startsWith("aether_ii:") && container.getContainerSize() > 0) container.setItem(0, new ItemStack(Items.DIRT, 32));
+                    } else if (!blockId.startsWith("aether_ii:") && !blockId.startsWith("energizedpower:") && container.getContainerSize() > 0) container.setItem(0, new ItemStack(Items.DIRT, 32));
                 }
                 if (label.equals("ae2-sky_stone_chest")) {
                     call(call(entity,"getInternalInventory"),"setItemDirect",0,new ItemStack(Items.DIRT,32));
@@ -3504,10 +3504,12 @@ public final class InWorldGameplayHarness {
             activeSession=sessions().get(sessions().size()-1);
             activeWindow=windowSession(activeSession.sessionId());
             check(label+"-captured-session",activeWindow!=null && currentSession().menu()!=null);
+            if (label.startsWith("energy-")) check(label + "-menu-type",
+                    currentSession().menu().getType() == registryValue("MENU", blockId));
             if (connectedCable) check(label+"-south-arm",
                     call(currentSession().menu(), "getSide") == net.minecraft.core.Direction.SOUTH);
             check(label+"-window-size-positive",((Number)field(activeWindow,"width")).intValue()>0 && ((Number)field(activeWindow,"height")).intValue()>0);
-            if(label.startsWith("toms-")||label.startsWith("sophisticated-")||label.startsWith("ae2-")||label.startsWith("powah-")||label.startsWith("cc-")||label.startsWith("aetherii-"))check(label+"-api-definition",field(activeWindow,"apiDefinition")!=null);
+            if(label.startsWith("toms-")||label.startsWith("sophisticated-")||label.startsWith("ae2-")||label.startsWith("powah-")||label.startsWith("cc-")||label.startsWith("aetherii-")||label.startsWith("energy-"))check(label+"-api-definition",field(activeWindow,"apiDefinition")!=null);
             if(label.equals("toms-level_emitter")||label.equals("toms-inventory_cable_connector")) {
                 Object context=call(screen(),"apiContext",activeWindow,null,0,0);
                 int rightExtent=label.equals("toms-level_emitter")?164:166,bottomExtent=label.equals("toms-level_emitter")?62:148;
@@ -3633,7 +3635,7 @@ public final class InWorldGameplayHarness {
             || SCENARIO.equals("aeaddons") || SCENARIO.equals("waystones") || SCENARIO.equals("tanks") || SCENARIO.equals("mounted")
             || SCENARIO.equals("mobile")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
-            || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii")
+            || SCENARIO.equals("energized") || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii")
             || SCENARIO.equals("toolbelt") || SCENARIO.equals("beltslot")
             || SCENARIO.equals("darkmode") || SCENARIO.equals("attributes") || SCENARIO.equals("trashslot");
     }
@@ -4146,6 +4148,11 @@ public final class InWorldGameplayHarness {
     }
 
     private static void addStagedClientInteractions() {
+        if (SCENARIO.equals("energized")) {
+            for (String path : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(","))
+                addContainer("energy-" + path, "energizedpower:" + path, 0);
+            return;
+        }
         if (SCENARIO.equals("sticks")) {
             PortableStations.schedule();
             return;
@@ -4907,7 +4914,14 @@ public final class InWorldGameplayHarness {
                 check("trashslot-locked-dispatched", (boolean) call(panel(), "send", context, command));
             }, () -> true, () -> {}, 12);
             verify("trashslot-server-source-rejected", 0, 2, 4);
-            add("trashslot-shift-delete", () -> { point(11, false); key(261, 1); }, () -> count(11) == 0 && count(13) == 0,
+            add("trashslot-shift-delete", () -> {
+                point(11, false);
+                setNativeViewShift(true);
+                try {
+                    check("trashslot-shift-held", (boolean) call(screen(), "isShiftHeld"));
+                    key(261, 1);
+                } finally { setNativeViewShift(false); }
+            }, () -> count(11) == 0 && count(13) == 0,
                 () -> check("trashslot-bulk-skip", count(12) == 4 && count(9) == 4), 8);
             verify("trashslot-key-all", 0, 5, 4);
             add("trashslot-toggle-off", () -> key(84, 0), () -> true,

@@ -619,7 +619,7 @@ final class NativeReference {
                 container.setItem(1, new ItemStack(Items.PAPER));
             } else if (id.equals("computercraft:disk_drive")) {
                 container.setItem(0, new ItemStack(Client.item("minecraft:music_disc_13")));
-            } else if (!id.startsWith("aether_ii:") && !id.startsWith("computercraft:computer_") && !id.startsWith("computercraft:turtle_")
+            } else if (!id.startsWith("aether_ii:") && !id.startsWith("energizedpower:") && !id.startsWith("computercraft:computer_") && !id.startsWith("computercraft:turtle_")
                     && container.getContainerSize() > 0) {
                 container.setItem(0, new ItemStack(Items.DIRT, 32));
             }

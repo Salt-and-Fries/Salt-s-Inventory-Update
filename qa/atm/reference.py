@@ -6,10 +6,10 @@ import os
 from pathlib import Path
 import struct
 
-from . import ae2, aetherii, cc, client, forge, sticks, tanks
+from . import ae2, aetherii, cc, client, energized, forge, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-", "energized-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mounted-1.21.1", "mounted-1.20.1", "mobile-1.21.11", "mobile-1.20.1")
 MOBILE_MENUS = {
     **{label: "sophisticatedstorage:tank" for label in ("sophisticated-netherite-tank", "tank-pump-disabled", "tank-advanced-pump")},
@@ -34,6 +34,7 @@ PACK_BLOCKS = {
 }
 SCREEN_PACKAGES = {
     "ae2": "appeng.client.",
+    "energizedpower": "me.jddev0.ep.screen.",
     "aether_ii": "com.aetherteam.aetherii.client.gui.screen.inventory.",
     "computercraft": "dan200.computercraft.client.gui.",
     "advanced_ae": "net.pedroksl.advanced_ae.client.gui.",
@@ -47,6 +48,8 @@ SCREEN_PACKAGES = {
 
 
 def blocks(scenario, minecraft, cable_boundary=False):
+    if scenario == "energized":
+        return energized.BLOCKS
     if scenario == "aetherii":
         return aetherii.BLOCKS
     if scenario == "cc":

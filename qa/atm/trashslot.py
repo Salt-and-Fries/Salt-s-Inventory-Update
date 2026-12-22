@@ -9,7 +9,7 @@ PROFILES = {
 FRAMES = {"trashslot-native", "trashslot-inventory", "trashslot-stored", "trashslot-moved"}
 CHECKS = {"trashslot-original", "trashslot-visible", "trashslot-attachment-cursor", "trashslot-deposit-one", "trashslot-undo-one",
           "trashslot-deposit-all", "trashslot-undo-all", "trashslot-key", "trashslot-key-all",
-          "trashslot-server-source-rejected", "trashslot-disabled", "trashslot-reenabled",
+          "trashslot-server-source-rejected", "trashslot-shift-held", "trashslot-disabled", "trashslot-reenabled",
           "trashslot-move", "trashslot-creative-hidden", "trashslot-restored"}
 
 

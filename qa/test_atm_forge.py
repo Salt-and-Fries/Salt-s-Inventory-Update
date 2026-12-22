@@ -1,4 +1,5 @@
 """Staged Forge clients must trace every loaded copy to its shipping artifact."""
+import hashlib
 import json
 from pathlib import Path
 import tempfile
@@ -42,6 +43,35 @@ class ForgeFixtureTests(unittest.TestCase):
                 if has_tank:
                     _, regular, _ = tanks.stage(version, self.directory)
                     self.assertNotIn("sophisticatedstorageinmotion", regular)
+
+    def test_create_uses_only_its_own_addon_and_supported_loader(self):
+        with patch.object(client.pack, "download"):
+            _, mods, _ = tanks.stage("1.20.1", self.directory, mounted=True)
+            self.assertEqual(mods["create"], "6.0.8")
+            self.assertEqual(mods["sophisticatedstoragecreateintegration"], "0.1.29.261")
+            self.assertNotIn("sophisticatedstorageinmotion", mods)
+            _, regular, _ = tanks.stage("1.20.1", self.directory)
+            self.assertNotIn("create", regular)
+            self.assertIn("sophisticatedstorageinmotion", regular)
+            with self.assertRaises(ValueError):
+                tanks.stage("1.21.11", self.directory, mounted=True)
+
+    def test_reference_archives_are_pinned_before_remap(self):
+        source = self.directory / "upstream.jar"
+        source.write_bytes(b"publisher")
+        fixture = self.directory / "fixture.json"
+        fixture.write_text(json.dumps({"artifacts": [{"path": str(source), "filename": source.name,
+                             "sha512": hashlib.sha512(source.read_bytes()).hexdigest()}]}), encoding="utf8")
+        game = self.directory / "game"
+        game.mkdir()
+        staged = forge.native_inputs(game, fixture)
+        self.assertEqual(staged[0]["sha256"], forge.sha256(source))
+        self.assertEqual((game / "original-mods" / source.name).read_bytes(), source.read_bytes())
+        source.write_bytes(b"changed")
+        other = self.directory / "other"
+        other.mkdir()
+        with self.assertRaisesRegex(RuntimeError, "Changed native Forge original"):
+            forge.native_inputs(other, fixture)
 
     def test_changed_jar_or_mapping_is_rejected(self):
         game = self.directory / "game"
