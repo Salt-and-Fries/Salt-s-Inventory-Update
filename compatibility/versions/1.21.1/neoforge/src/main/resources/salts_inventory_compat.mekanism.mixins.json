@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.salts_inventory_update.compat.mekanism.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "GuiInteractionAccess",
+    "MachineMenuMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

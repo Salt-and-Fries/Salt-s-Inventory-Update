@@ -78,6 +78,13 @@ gradle.projectsEvaluated {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/energized-power/src/main/java'))
         if (extension.parent.name in ['1.21.11', '26.1.2'])
             extension.sourceSets.main.java.srcDir(root.file('compatibility/aether-ii/src/main/java'))
+        if (extension.parent.name == '1.21.1' && extension.name == 'neoforge') {
+            extension.repositories.maven {
+                url = 'https://cursemaven.com'
+                content { includeModule('curse.maven', 'mekanism-268560') }
+            }
+            extension.dependencies.add('compileOnly', 'curse.maven:mekanism-268560:7904058') { transitive = false }
+        }
         def witchery = ['1.21.1': '10229313', '26.1.2': '10392152'][extension.parent.name]
         if (extension.name == 'neoforge' && witchery != null) {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/witchery/src/main/java'))

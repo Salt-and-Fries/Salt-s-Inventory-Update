@@ -205,6 +205,9 @@ config="salts_inventory_compat.reviewed-native.mixins.json"
 config="salts_inventory_compat.enderio.mixins.json"
 
 [[mixins]]
+config="salts_inventory_compat.mekanism.mixins.json"
+
+[[mixins]]
 config="salts_inventory_compat.kibe.mixins.json"
 
 [[mixins]]

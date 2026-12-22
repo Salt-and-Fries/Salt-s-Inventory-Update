@@ -1,0 +1,142 @@
+package com.salts_inventory_update.compat.mekanism;
+
+import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
+import com.salts_inventory_update.api.client.desktop.DesktopMenuFactories;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
+import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
+import com.salts_inventory_update.compat.CompatibilityRegistrations;
+import com.salts_inventory_update.compat.nativewindows.CompactNativeTemplate;
+import com.salts_inventory_update.compat.nativewindows.NativeMenuSupport;
+import io.netty.buffer.Unpooled;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import mekanism.common.inventory.container.MekanismContainer;
+import mekanism.common.inventory.container.slot.VirtualInventoryContainerSlot;
+import mekanism.common.network.to_client.container.PacketUpdateContainer;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
+
+public final class MekanismClient {
+    private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", "mekanism/tiles");
+
+    private MekanismClient() {}
+
+    public static void initializeClient() {
+        DesktopClientApi.onClientStarted(client -> CompatibilityRegistrations.register("mekanism", () -> {
+            MekanismMachines.bind();
+            Set<MenuType<?>> types = new HashSet<>();
+            for (var path : MekanismMachines.TILES) {
+                var type = NativeMenuSupport.type("mekanism:" + path);
+                if (type == null) continue;
+                types.add(type);
+                DesktopMenuFactories.register(type, (minecraft, player, id, data) -> {
+                    var buf = DesktopPayloadCodecs.wrap(Unpooled.wrappedBuffer(data), player.registryAccess());
+                    try {
+                        return type.create(id, player.getInventory(), buf);
+                    } finally {
+                        buf.release();
+                    }
+                });
+            }
+            DesktopClientApi.registerNativeMatcher(ID, 100, types, lookup -> lookup.menu() instanceof MekanismContainer,
+                    lookup -> new Machine((MekanismContainer) lookup.menu()));
+        }));
+    }
+
+    private static final class Machine extends CompactNativeTemplate<Void> {
+        Machine(MekanismContainer menu) {
+            super(view -> layout(view, menu, 0));
+        }
+
+        @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
+            return layout(context.nativeView(), (MekanismContainer) context.model(),
+                    context.fontWidth(context.originalTitle()) + 30);
+        }
+
+        @Override public boolean retainPlayerSlot(DesktopNativeContext<AbstractContainerMenu, Void> context, int id) {
+            // Armor and offhand are working cells on tanks, cubes and the modification station.
+            return context.model().getSlot(id).getContainerSlot() >= 36;
+        }
+
+        @Override public void customPayload(DesktopWindowContext<AbstractContainerMenu, Void> context,
+                                            ResourceLocation channel, byte[] data) {
+            var player = context.minecraft().player;
+            if (player == null || !channel.equals(PacketUpdateContainer.TYPE.id())) return;
+            var menu = (MekanismContainer) context.model();
+            var packet = DesktopPayloadCodecs.decode(player.registryAccess(), PacketUpdateContainer.STREAM_CODEC, data);
+            if (packet.windowId() == menu.containerId)
+                for (var field : packet.data()) field.handleWindowProperty(menu);
+        }
+    }
+
+    // Use the real player row rather than a fixed machine height. Factories, miners
+    // and personal storage all move it. Virtual cells belong to child windows.
+    private static DesktopNativeLayout layout(DesktopNativeView view, MekanismContainer menu, int titleWidth) {
+        int width = view.imageBounds().width();
+        int firstRow = view.imageBounds().height();
+        int top = 15;
+        int bottom = 0;
+        for (var cell : view.slots()) {
+            var slot = menu.getSlot(cell.menuSlotId());
+            var b = cell.bounds();
+            if (cell.player() && slot.getContainerSlot() < 36) {
+                firstRow = Math.min(firstRow, b.y());
+            } else if (!(slot instanceof VirtualInventoryContainerSlot) && b.x() >= 0 && b.x() < width) {
+                top = Math.min(top, b.y());
+                bottom = Math.max(bottom, b.y() + b.height());
+            }
+        }
+        int edge = firstRow == view.imageBounds().height() ? firstRow - 4 : firstRow - 12;
+        bottom = Math.max(bottom, edge);
+        var body = new DesktopWindowBounds(4, top, width - 8, bottom - top);
+        int contentWidth = Math.max(body.width(), titleWidth);
+        var plan = DesktopNativeLayout.builder().keep("machine", body, (contentWidth - body.width()) / 2, 0);
+        var left = new ArrayList<DesktopWindowBounds>();
+        var right = new ArrayList<DesktopWindowBounds>();
+        for (var widget : view.widgets()) {
+            if (!widget.visible()) continue;
+            var b = widget.bounds();
+            if (b.x() + b.width() <= 0) left.add(b);
+            if (b.x() >= width) right.add(b);
+        }
+        int height = Math.max(body.height(), Math.max(railHeight(left), railHeight(right)) - 14);
+        // The surface has six pixels of horizontal inset on each side.
+        attach(plan, left, 0);
+        attach(plan, right, contentWidth + 12);
+        return plan.canvas(contentWidth, height).build();
+    }
+
+    private static int railHeight(List<DesktopWindowBounds> widgets) {
+        // A side holder can also expose its individual child slots as widgets.
+        widgets.sort(Comparator.comparingInt(DesktopWindowBounds::y)
+                .thenComparing(Comparator.comparingInt(DesktopWindowBounds::height).reversed()));
+        int height = 0, edge = Integer.MIN_VALUE;
+        for (int i = 0; i < widgets.size();) {
+            var b = widgets.get(i);
+            if (b.y() + b.height() <= edge) {
+                widgets.remove(i);
+                continue;
+            }
+            edge = b.y() + b.height();
+            height += b.height() + 2;
+            i++;
+        }
+        return height;
+    }
+
+    private static void attach(DesktopNativeLayout.Builder plan, List<DesktopWindowBounds> widgets, int x) {
+        int y = 6;
+        for (var b : widgets) {
+            plan.exterior((x == 0 ? "left-" : "right-") + y, b, x == 0 ? -b.width() : x, y);
+            y += b.height() + 2;
+        }
+    }
+}

@@ -1,0 +1,137 @@
+package com.salts_inventory_update.compat.mekanism;
+
+import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
+import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
+import com.salts_inventory_update.api.integration.DesktopEnvironment;
+import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
+import com.salts_inventory_update.api.server.desktop.DesktopServerWindowHandler;
+import com.salts_inventory_update.api.server.desktop.DesktopSessions;
+import com.salts_inventory_update.compat.CompatibilityRegistrations;
+import com.salts_inventory_update.compat.RegistrationSet;
+import com.salts_inventory_update.compat.mekanism.mixin.GuiInteractionAccess;
+import com.salts_inventory_update.compat.nativewindows.NativeMenuSupport;
+import java.util.List;
+import mekanism.common.inventory.container.MekanismContainer;
+import mekanism.common.inventory.container.slot.VirtualInventoryContainerSlot;
+import mekanism.common.inventory.container.tile.MekanismTileContainer;
+import mekanism.common.inventory.container.tile.QIODashboardContainer;
+import mekanism.common.network.to_client.container.PacketUpdateContainer;
+import mekanism.common.network.to_server.PacketGuiInteract;
+import mekanism.common.network.to_server.PacketWindowSelect;
+import mekanism.common.tile.base.TileEntityMekanism;
+import mekanism.common.tile.interfaces.ISideConfiguration;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.Slot;
+
+/** Bind each actual menu type once. Tiered machines share the upstream factory. */
+public final class MekanismMachines {
+    private static final RegistrationSet<MenuType<?>> BOUND = RegistrationSet.identity();
+    static final List<String> TILES = List.of(
+            "crusher", "enrichment_chamber", "energized_smelter", "precision_sawmill", "combiner",
+            "metallurgic_infuser", "purification_chamber", "osmium_compressor", "chemical_injection_chamber",
+            "chemical_crystallizer", "chemical_dissolution_chamber", "chemical_infuser", "chemical_oxidizer",
+            "chemical_washer", "electrolytic_separator", "isotopic_centrifuge", "pressurized_reaction_chamber",
+            "rotary_condensentrator", "solar_neutron_activator", "antiprotonic_nucleosynthesizer",
+            "pigment_extractor", "pigment_mixer", "painting_machine", "nutritional_liquifier",
+            "energy_cube", "fluid_tank", "chemical_tank",
+            "factory",
+            "fuelwood_heater", "resistive_heater", "laser_amplifier", "laser_tractor_beam",
+            "electric_pump", "fluidic_plenisher", "formulaic_assemblicator", "oredictionificator",
+            "personal_storage_block", "security_desk", "modification_station", "logistical_sorter",
+            "dimensional_stabilizer", "digital_miner", "seismic_vibrator", "quantum_entangloporter",
+            "teleporter", "qio_drive_array", "qio_importer", "qio_exporter", "qio_redstone_adapter", "qio_dashboard");
+
+    private MekanismMachines() {}
+
+    public static void initializeCommon() {
+        DesktopEnvironment.onServerStarting(server ->
+                CompatibilityRegistrations.register("mekanism", MekanismMachines::bind));
+    }
+
+    private static TileEntityMekanism owner(AbstractContainerMenu menu) {
+        if (menu instanceof MekanismTileContainer<?> tile) return tile.getTileEntity();
+        if (menu instanceof QIODashboardContainer dashboard) return dashboard.getTileEntity();
+        return null;
+    }
+
+    private static boolean accessible(ServerPlayer player, AbstractContainerMenu menu) {
+        var tile = owner(menu);
+        return tile != null && tile.getLevel() == player.level() && menu.stillValid(player)
+                && tile.getBlockPos().closerToCenterThan(player.position(), 8)
+                && ((MekanismContainer) menu).canPlayerAccess(player);
+    }
+
+    static void bind() {
+        for (String path : TILES) {
+            var type = NativeMenuSupport.type("mekanism:" + path);
+            if (type == null || !BOUND.add(type)) continue;
+            NativeMenuSupport.bindNative(type, true, new DesktopMenuBindings.SlotAccess() {
+                @Override public int size(AbstractContainerMenu menu) { return menu.slots.size(); }
+                @Override public boolean isVirtualSlot(AbstractContainerMenu menu, Slot slot) {
+                    return slot instanceof VirtualInventoryContainerSlot;
+                }
+            }, null);
+            DesktopServerApi.registerWindow(type, new DesktopServerWindowHandler<AbstractContainerMenu, Void>() {
+                @Override public boolean supports(ServerPlayer player, AbstractContainerMenu menu) {
+                    return accessible(player, menu);
+                }
+                @Override public boolean usesNativePlayerInventoryQuickMove(AbstractContainerMenu menu) { return true; }
+            });
+            bindControls(type);
+        }
+    }
+
+    private static void bindControls(MenuType<AbstractContainerMenu> type) {
+        DesktopServerApi.registerNativePayload(type, PacketWindowSelect.TYPE.id(), context -> {
+            var player = context.player();
+            if (!context.visible() || !accessible(player, context.menu())) return;
+            var packet = DesktopPayloadCodecs.decode(player.registryAccess(), PacketWindowSelect.STREAM_CODEC, context.data());
+            ((MekanismContainer) context.menu()).setSelectedWindow(player.getUUID(), packet.selectedWindow());
+        });
+        DesktopServerApi.registerNativePayload(type, PacketGuiInteract.TYPE.id(), context -> {
+            var player = context.player();
+            if (!context.visible() || player.isSpectator() || !accessible(player, context.menu())) return;
+            var tile = owner(context.menu());
+            var packet = (GuiInteractionAccess) DesktopPayloadCodecs.decode(player.registryAccess(),
+                    PacketGuiInteract.STREAM_CODEC, context.data());
+            if (!tile.getBlockPos().equals(packet.siu$position())) {
+                context.reject("Mekanism action outside the owning tile");
+                return;
+            }
+            // Mekanism consults player.containerMenu for auxiliary window trackers.
+            // Do not let arbitrary tracker keys grow the per-menu tracking table.
+            var action = packet.siu$action();
+            if (action != null) {
+                int key = packet.siu$value();
+                boolean allowed = switch (action) {
+                    case CONTAINER_TRACK_EJECTOR -> key == MekanismContainer.TRANSPORTER_CONFIG_WINDOW && tile instanceof ISideConfiguration;
+                    case CONTAINER_TRACK_SIDE_CONFIG -> key == MekanismContainer.SIDE_CONFIG_WINDOW && tile instanceof ISideConfiguration;
+                    case CONTAINER_TRACK_UPGRADES -> key == MekanismContainer.UPGRADE_WINDOW && tile.supportsUpgrades();
+                    case CONTAINER_STOP_TRACKING -> key == MekanismContainer.TRANSPORTER_CONFIG_WINDOW
+                            || key == MekanismContainer.SIDE_CONFIG_WINDOW || key == MekanismContainer.UPGRADE_WINDOW;
+                    default -> true;
+                };
+                if (!allowed) {
+                    context.reject("Invalid machine tracker");
+                    return;
+                }
+                DesktopSessions.withSessionTransition(player, context.sessionId(), () -> action.consume(tile, player, key));
+            } else if (packet.siu$itemAction() != null) {
+                packet.siu$itemAction().consume(tile, player, packet.siu$stack());
+            } else {
+                context.reject("Expected a tile action");
+                return;
+            }
+            context.broadcastChanges();
+        });
+    }
+
+    public static boolean forward(ServerPlayer player, AbstractContainerMenu menu, PacketUpdateContainer update) {
+        if (DesktopSessions.activeNetworkMenu(player).orElse(null) != menu
+                || !BOUND.contains(menu.getType()) || update.windowId() != menu.containerId) return false;
+        var bytes = DesktopPayloadCodecs.encode(player.registryAccess(), PacketUpdateContainer.STREAM_CODEC, update);
+        return DesktopSessions.sendSessionPayload(player, DesktopSessions.activeNetworkSessionId(player), update.type().id(), bytes);
+    }
+}

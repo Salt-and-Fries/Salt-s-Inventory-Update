@@ -12,6 +12,7 @@ public final class CompatibilityBootstrap {
         initialize("kibe", "com.salts_inventory_update.compat.kibe.KibeWindows", "initializeCommon");
         initialize("powah", "com.salts_inventory_update.compat.powah.PowahWindows", "initializeCommon");
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("enderio", "com.salts_inventory_update.compat.enderio.EnderMachines", "initializeCommon");
+        if (DesktopEnvironment.isModLoaded("neoforge")) initialize("mekanism", "com.salts_inventory_update.compat.mekanism.MekanismMachines", "initializeCommon");
         initialize("refinedstorage", "com.salts_inventory_update.compat.refined.RefinedWindows", "initializeCommon");
         initialize("storagenetwork", "com.salts_inventory_update.compat.ssn.SsnWindows", "initializeCommon");
         initialize("aether", "com.salts_inventory_update.compat.aether.AetherWindows", "initializeCommon");
@@ -57,6 +58,7 @@ public final class CompatibilityBootstrap {
         initialize("kibe", "com.salts_inventory_update.compat.kibe.KibeClient", "initializeClient");
         initialize("powah", "com.salts_inventory_update.compat.powah.PowahClient", "initializeClient");
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("enderio", "com.salts_inventory_update.compat.enderio.EnderClient", "initializeClient");
+        if (DesktopEnvironment.isModLoaded("neoforge")) initialize("mekanism", "com.salts_inventory_update.compat.mekanism.MekanismClient", "initializeClient");
         initialize("refinedstorage", "com.salts_inventory_update.compat.refined.RefinedClient", "initializeClient");
         initialize("storagenetwork", "com.salts_inventory_update.compat.ssn.SsnClient", "initializeClient");
         initialize("aether", "com.salts_inventory_update.compat.aether.AetherWindows", "initializeClient");
