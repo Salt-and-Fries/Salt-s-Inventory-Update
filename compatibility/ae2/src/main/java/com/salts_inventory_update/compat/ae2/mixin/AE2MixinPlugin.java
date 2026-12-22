@@ -35,6 +35,15 @@ public final class AE2MixinPlugin implements IMixinConfigPlugin {
             if (mixinClassName.endsWith(".ExtendedAeNativePacketsMixin")) {
                 return (target.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) == 0;
             }
+            if (mixinClassName.endsWith(".ContainerUpdatesMixin")
+                    && targetClassName.equals("com.glodblock.github.extendedae.container.ContainerModExportBus")
+                    && "appeng/menu/implementations/UpgradeableMenu".equals(target.superName)) {
+                // 2.2.35 sends an addon packet from its own broadcastChanges. 2.2.44 inherits
+                // ordinary AE2 sync and has no addon method for MixinExtras to wrap.
+                return target.methods.stream().anyMatch(method -> method.desc.equals("()V")
+                        && (method.name.equals("broadcastChanges") || method.name.equals("method_7623")
+                            || method.name.equals("m_38946_")));
+            }
             if (mixinClassName.endsWith(".UnregisteredMenuTypeBuilderMixin")) {
                 return target.methods.stream().anyMatch(method -> method.name.equals("buildUnregistered"));
             }
