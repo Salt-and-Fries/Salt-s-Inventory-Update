@@ -72,13 +72,34 @@ public final class WirelessTerminalPackets {
         }
     }
 
-    private static Object selection(ItemStack stack, byte[] data) throws ReflectiveOperationException {
+    private record Choice(String packetClass, Class<?> argumentType, Object value) {
+        boolean legacy() { return packetClass.equals(LEGACY_CYCLE); }
+
+        void process(Player player) {
+            try {
+                // Legacy constructors allocate a Netty buffer. Only allocate
+                // after the host accepts this exact session transition.
+                var type = Class.forName(packetClass);
+                var packet = type.getConstructor(argumentType).newInstance(value);
+                var buffer = legacy() ? (ByteBuf) type.getMethod("getPacketBuffer").invoke(packet) : null;
+                try {
+                    type.getMethod("processPacketData", Player.class).invoke(packet, player);
+                } finally {
+                    if (buffer != null) buffer.release();
+                }
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("Cannot switch wireless terminal", e);
+            }
+        }
+    }
+
+    private static Choice selection(ItemStack stack, byte[] data) throws ReflectiveOperationException {
         if (stack.isEmpty() || data.length == 0 || data.length > MAX_NAME_BYTES) return null;
         String item = stack.getItem().getClass().getName();
         boolean legacy = item.equals(WT + "wut.ItemWUT");
         if (!legacy && !item.equals(WT + "api.terminal.ItemWUT")) return null;
         if (data.length == 1 && (data[0] == 0 || data[0] == 1)) {
-            return Class.forName(legacy ? LEGACY_CYCLE : CYCLE).getConstructor(boolean.class).newInstance(data[0] == 1);
+            return new Choice(legacy ? LEGACY_CYCLE : CYCLE, boolean.class, data[0] == 1);
         }
         if (legacy) return null;
         var type = Class.forName(DEFINITION);
@@ -89,9 +110,29 @@ public final class WirelessTerminalPackets {
             if (!name.equals(key.invoke(definition))) continue;
             var installed = Class.forName(WT + "api.terminal.WUTHandler").getMethod("hasTerminal", ItemStack.class, type);
             if (!(boolean) installed.invoke(null, stack, definition)) return null;
-            return Class.forName(SELECT).getConstructor(type).newInstance(definition);
+            return new Choice(SELECT, type, definition);
         }
         return null;
+    }
+
+    private static Object currentTerminal(ItemStack stack, boolean legacy) throws ReflectiveOperationException {
+        var type = Class.forName(legacy ? WT + "wut.WUTHandler" : DEFINITION);
+        return type.getMethod(legacy ? "getCurrentTerminal" : "ofOrNull", ItemStack.class).invoke(null, stack);
+    }
+
+    // WTLib changes the stack before trying to open the destination. A failed
+    // handoff must leave the existing host reading its own config on the next
+    // tick (in particular Pattern Access's SHOW_PATTERN_PROVIDERS).
+    private static void restoreTerminal(DesktopServerPayloadContext<?> request, ItemStack stack,
+                                        Object original, boolean legacy) throws ReflectiveOperationException {
+        if (original.equals(currentTerminal(stack, legacy))) return;
+        var handler = Class.forName(WT + (legacy ? "wut.WUTHandler" : "api.terminal.WUTHandler"));
+        var locatorType = Class.forName("appeng.menu.locator." + (legacy ? "MenuLocator" : "ItemMenuHostLocator"));
+        var locator = request.menu().getClass().getMethod("getLocator").invoke(request.menu());
+        handler.getMethod("setCurrentTerminal", Player.class, locatorType, ItemStack.class,
+                        legacy ? String.class : Class.forName(DEFINITION))
+                .invoke(null, request.player(), locator, stack, original);
+        request.reject("Could not open the selected terminal");
     }
 
     public static void switchTerminal(DesktopServerPayloadContext<?> request, ItemStack stack) {
@@ -102,21 +143,28 @@ public final class WirelessTerminalPackets {
             return;
         }
         try {
-            var packet = selection(stack, request.data());
-            if (packet == null) {
+            var choice = selection(stack, request.data());
+            if (choice == null) {
                 request.reject("Terminal not installed on this item");
+                return;
+            }
+            boolean legacy = choice.legacy();
+            var original = currentTerminal(stack, legacy);
+            if (original == null) {
+                request.reject("The active terminal is no longer installed");
                 return;
             }
             var previous = player.containerMenu;
             menu.setCarried(request.carriedStack());
             player.containerMenu = menu;
             try {
-                DesktopSessions.withSessionTransition(player, request.sessionId(), () -> process(player, packet));
+                DesktopSessions.withSessionTransition(player, request.sessionId(), () -> choice.process(player));
             } finally {
                 try {
-                    if (DesktopSessions.hasOpenSessionMatching(player, candidate -> candidate == menu))
+                    if (DesktopSessions.hasOpenSessionMatching(player, candidate -> candidate == menu)) {
+                        restoreTerminal(request, stack, original, legacy);
                         request.setCarriedStack(menu.getCarried());
-                    else menu.setCarried(player.inventoryMenu.getCarried().copy());
+                    } else menu.setCarried(player.inventoryMenu.getCarried().copy());
                     request.broadcastChanges();
                 } finally {
                     if (player.containerMenu == menu) player.containerMenu = previous;
@@ -127,18 +175,4 @@ public final class WirelessTerminalPackets {
         }
     }
 
-    private static void process(Player player, Object packet) {
-        try {
-            var type = packet.getClass();
-            var buffer = type.getName().equals(LEGACY_CYCLE)
-                    ? (ByteBuf) type.getMethod("getPacketBuffer").invoke(packet) : null;
-            try {
-                type.getMethod("processPacketData", Player.class).invoke(packet, player);
-            } finally {
-                if (buffer != null) buffer.release();
-            }
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("Cannot switch wireless terminal", e);
-        }
-    }
 }

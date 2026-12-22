@@ -37,8 +37,8 @@ public final class EnderIoFixture {
             } catch (NoSuchMethodException modern) {
                 var event = Class.forName("net.minecraft.client.input.CharacterEvent");
                 var key = base.getMethod("charTyped", event);
-                var constructor = event.getConstructor(int.class, int.class);
-                for (char c : "Home".toCharArray()) key.invoke(screen, constructor.newInstance((int) c, 0));
+                var constructor = event.getConstructor(int.class);
+                for (char c : "Home".toCharArray()) key.invoke(screen, constructor.newInstance((int) c));
             }
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Coordinate selector keyboard input failed", failure);
