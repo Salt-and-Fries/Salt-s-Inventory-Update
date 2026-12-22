@@ -5,10 +5,10 @@ from . import pack
 
 PROFILES = {"1.21.1": "atm10", "26.1.2": "atm11"}
 NATIVE_FRAMES = {"overlays-filter", "overlays-off"}
-FRAMES = NATIVE_FRAMES | {"overlays-empty", "overlays-new-query", "overlays-chest", "chest"}
+FRAMES = NATIVE_FRAMES | {"overlays-empty", "overlays-new-query", "overlays-chest", "overlays-storage"}
 CHECKS = {"overlays-provider", "overlays-single", "overlays-double", "overlays-typed", "overlays-unfiltered",
           "overlays-change", "overlays-clear", "overlays-native-mode", "overlays-pick", "overlays-close",
-          "chest-captured-session", "overlays-storage", "chest-session-closed"}
+          "overlays-storage-captured-session", "overlays-storage", "overlays-storage-session-closed"}
 
 
 def stage(version, game):

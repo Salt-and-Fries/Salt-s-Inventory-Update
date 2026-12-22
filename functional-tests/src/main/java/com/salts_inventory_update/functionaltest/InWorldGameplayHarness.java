@@ -5740,7 +5740,7 @@ public final class InWorldGameplayHarness {
                 check("overlays-clear", nativeMode() && overlay().frameColor() != 0), 6);
             add("overlays-hide", () -> InventoryDesktopScreen.openOrToggleJei(mc), () -> browser() == null && overlay() == null,
                 () -> check("overlays-close", !nativeMode() && windowKind("INVENTORY") != null), 6);
-            addContainer("chest", "minecraft:chest", 0);
+            addContainer("overlays-storage", "minecraft:chest", 0);
             var close = STEPS.removeLast();
             open("overlays-chest");
             add("overlays-container", () -> { searchClick(); searchClick(); setQuery("crafting table"); },
