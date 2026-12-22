@@ -1370,7 +1370,12 @@ public final class ControlifyGameplayHarness {
             RecipeFilter previousFilter;
             RecipeFilterSettings preferences;
             void open(String name) {
-                add(name,() -> driver.rightTrigger=1,() -> contextualOverlay().active(),() -> {},5);
+                // Release ends input before the panes finish returning to their side layout.
+                // Aim each new press at the real table after its native cursor geometry settles.
+                nativeCursorNeutralReady(name + "-target", () ->
+                    pointAtControl(tableWindow, owner.desktop().contextualBookHint(tableWindow).activationBounds()));
+                add(name, () -> driver.rightTrigger = 1, () -> contextualOverlay().active(),
+                    () -> check(name + "-table-source", tableWindow.equals(contextualOverlay().source())), 5);
             }
             void close(String name) {
                 add(name,() -> {driver.rightTrigger=0;driver.stick(0,0);driver.rightX=driver.rightY=0;},
@@ -1410,12 +1415,11 @@ public final class ControlifyGameplayHarness {
         add("stability-window-wheel-capture",() -> {},() -> true,() -> capture("stability-window-wheel"),2);
         add("stability-window-wheel-release",() -> {driver.trigger=0;driver.stick(0,0);},() -> !owner.radialActive(),() -> {},4);
         selectPair("stability-recipe-table-pair",() -> chestWindow);
-        nativeCursorNeutralReady("stability-hover-crafting-grid",() -> {
+        add("stability-save-filter", () -> {
             fixture.preferences=(RecipeFilterSettings)field(field(owner,"value"),"recipeFilters");
             fixture.previousFilter=fixture.preferences.filter();
             try {fixture.preferences.set(RecipeFilter.ALL);}catch(java.io.IOException failure){throw new IllegalStateException(failure);}
-            pointAtControl(tableWindow,owner.desktop().contextualBookHint(tableWindow).activationBounds());
-        });
+        }, () -> true, () -> {}, 0);
         fixture.open("stability-open-recipe-wheel");
         add("stability-catalog-initial",() -> {},() -> !contextualEntries().isEmpty(),() -> {
             fixture.groups=(java.util.List<?>)field(field(contextualOverlay(),"alphabetCatalog"),"groups");

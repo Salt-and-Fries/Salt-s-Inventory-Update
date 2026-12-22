@@ -34,6 +34,7 @@ FOCUSED_CHECKS = {
         'qol-table-full-hotbar-fallback-output-placement','qol-close-returns-character-inputs',
         'qol-full-inventory-drops-exact-overflow','qol-keyboard-close-also-clears-grid'},
     'wheel-stability': {f'stability-{kind}-{i}' for kind in ['center-unchanged','icons-opaque'] for i in range(18)} | {
+        'stability-open-recipe-wheel-table-source','stability-reopen-recipe-wheel-table-source',
         'stability-refresh-fresh-native-recipes','stability-refresh-reuses-alphabet-order',
         'stability-reopen-fresh-native-recipes','stability-reopen-reuses-alphabet-order',
         'stability-every-window-has-icon','stability-tabs-no-text-labels','stability-tabs-clipped-top-visible-icons',
