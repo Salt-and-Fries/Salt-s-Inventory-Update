@@ -126,6 +126,10 @@ public final class WirelessTerminalFixture {
     }
 
     public record Action(String label, String key, String screen, String mode) {
+        public boolean expandedProcessing() {
+            return screen.equals("ExpWETScreen") && "PROCESSING".equals(mode);
+        }
+
         public void press(Screen source, BiConsumer<Integer, Integer> click) {
             String label = Component.translatable(key).getString();
             var button = source.children().stream().filter(AbstractWidget.class::isInstance)
@@ -150,6 +154,69 @@ public final class WirelessTerminalFixture {
                 return ((Enum<?>) menu.getClass().getMethod("getMode").invoke(menu)).name().equals(mode);
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("Missing wireless encoding mode", failure);
+            }
+        }
+    }
+
+    /** The same non-empty processing pattern and buttons on native and hosted screens. */
+    public enum PatternAmount {
+        DOUBLE("ae2-expanded-double", "mult", 2),
+        HALVE("ae2-expanded-halve", "div", 1);
+
+        public final String label;
+        private final String key;
+        private final int factor;
+
+        PatternAmount(String label, String operation, int factor) {
+            this.label = label;
+            this.key = "gui.expandedae.buttons.pattern." + operation;
+            this.factor = factor;
+        }
+
+        public void press(Screen view, BiConsumer<Integer, Integer> click) {
+            String tooltip = Component.translatable(key, 2).getString();
+            for (var child : view.children()) {
+                if (!(child instanceof AbstractWidget button) || !button.visible || !button.active
+                        || !button.getClass().getSimpleName().equals("ModifyIconButton")) continue;
+                try {
+                    var lines = (List<?>) button.getClass().getMethod("getTooltipMessage").invoke(button);
+                    if (!((Component) lines.get(0)).getString().lines().findFirst().orElse("").equals(tooltip)) continue;
+                    click.accept(button.getX() + 4, button.getY() + 4);
+                    return;
+                } catch (ReflectiveOperationException failure) {
+                    throw new IllegalStateException("Cannot identify Expanded AE quantity buttons", failure);
+                }
+            }
+            throw new IllegalStateException("No Expanded AE quantity button " + tooltip);
+        }
+
+        public static void seed(Object serverMenu) {
+            pattern(serverMenu, 1, true);
+        }
+
+        public static boolean initial(Object menu) {
+            return pattern(menu, 1, false);
+        }
+
+        public boolean matches(Object menu) {
+            return pattern(menu, factor, false);
+        }
+
+        private static boolean pattern(Object menu, int factor, boolean prepare) {
+            try {
+                var stack = Class.forName("appeng.api.stacks.GenericStack");
+                var inventory = Class.forName("appeng.util.ConfigInventory");
+                for (boolean input : List.of(true, false)) {
+                    var accessor = input ? "getEncodedInputsInv" : "getEncodedOutputsInv";
+                    var contents = menu.getClass().getMethod(accessor).invoke(menu);
+                    var item = input ? new ItemStack(Items.RAW_IRON, 3 * factor) : new ItemStack(Items.IRON_INGOT, 2 * factor);
+                    var expected = stack.getMethod("fromItemStack", ItemStack.class).invoke(null, item);
+                    if (prepare) inventory.getMethod("setStack", int.class, stack).invoke(contents, 0, expected);
+                    else if (!expected.equals(inventory.getMethod("getStack", int.class).invoke(contents, 0))) return false;
+                }
+                return true;
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot inspect Expanded AE processing inventory", failure);
             }
         }
     }

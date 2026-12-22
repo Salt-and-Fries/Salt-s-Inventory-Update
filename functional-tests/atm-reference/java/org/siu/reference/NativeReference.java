@@ -39,6 +39,7 @@ import org.siu.fixture.PowahFixture;
 import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.ExtendedAeFixture;
 import org.siu.fixture.WirelessTerminalFixture;
+import org.siu.fixture.WirelessTerminalFixture.PatternAmount;
 import org.siu.fixture.AePartFixture;
 import org.siu.fixture.AeArmorFixture;
 import org.siu.fixture.ReactionChamberFixture;
@@ -216,6 +217,7 @@ final class NativeReference {
                     () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                             && view.getMenu() == mc.player.containerMenu && action.ready(view, view.getMenu()),
                     12, () -> capture(action.label(), id)));
+            if (action.expandedProcessing()) patternAmounts(id);
         }
         if (id.equals("extendedae:pattern_modifier")) {
             for (int page : List.of(1, 2, 3, 0)) {
@@ -229,6 +231,19 @@ final class NativeReference {
             }
         }
         close(name, false);
+    }
+
+    private void patternAmounts(String id) {
+        steps.add(new Step("ae2-expanded-inputs", () -> server(p -> PatternAmount.seed(p.containerMenu)),
+                () -> PatternAmount.initial(mc.player.containerMenu), 5, () -> {}));
+        for (var amount : PatternAmount.values()) {
+            steps.add(new Step(amount.label, () -> amount.press(containerScreen(),
+                    (x, y) -> Client.clickAbsolute(containerScreen(), x, y)),
+                    () -> amount.matches(mc.player.containerMenu), 8, () -> capture(amount.label, id)));
+            steps.add(new Step(amount.label + "-server", () -> server(p -> require(
+                    amount.matches(p.containerMenu), "Server pattern quantity mismatch for " + amount.label)),
+                    () -> true, 3, () -> {}));
+        }
     }
 
     private void container(String name, String id) {

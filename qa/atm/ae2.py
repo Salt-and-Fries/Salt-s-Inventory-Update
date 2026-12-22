@@ -78,7 +78,7 @@ WIRELESS_ACTIONS = {
     **{"ae2-wt-" + mode: (ENCODING, ENCODING, WIRELESS[ENCODING])
        for mode in ("processing", "smithing", "stonecutting", "crafting")},
     **{"ae2-expanded-" + mode: (EXPANDED, EXPANDED, WIRELESS[EXPANDED])
-       for mode in ("processing", "crafting")},
+       for mode in ("processing", "double", "halve", "crafting")},
 }
 CHECKS.update({"ae2-wt-withdraw-authority", "ae2-wt-deposit-authority"})
 CHECKS.add("ae2-void-authority")
@@ -89,6 +89,14 @@ REACTION = {"ae2-reaction-filled", "ae2-reaction-drained"}
 def wireless_actions(version):
     selected = items(version).values()
     return {name: action for name, action in WIRELESS_ACTIONS.items() if action[0] in selected}
+
+
+def checks(version):
+    if version == "1.20.1":
+        return FORGE_CHECKS
+    if version == "1.21.1":
+        return CHECKS | {"ae2-expanded-double-authority", "ae2-expanded-halve-authority"}
+    return CHECKS
 
 
 def frames(version):

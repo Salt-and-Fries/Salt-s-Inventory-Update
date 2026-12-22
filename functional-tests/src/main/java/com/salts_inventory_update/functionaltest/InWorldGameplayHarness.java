@@ -28,6 +28,7 @@ import org.siu.fixture.PowahFixture;
 import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.ExtendedAeFixture;
 import org.siu.fixture.WirelessTerminalFixture;
+import org.siu.fixture.WirelessTerminalFixture.PatternAmount;
 import org.siu.fixture.AePartFixture;
 import org.siu.fixture.AeArmorFixture;
 import org.siu.fixture.ReactionChamberFixture;
@@ -3789,6 +3790,20 @@ public final class InWorldGameplayHarness {
                     return activeWindow != null && field(activeWindow, "apiState") != null
                             && content() != null && action.ready(content(), currentSession().menu());
                 }, () -> capture(action.label()), 12);
+                if (action.expandedProcessing()) patternAmounts();
+            }
+        }
+
+        static void patternAmounts() {
+            add("ae2-expanded-inputs", () -> server(() -> {
+                PatternAmount.seed(serverMenu());
+                return null;
+            }), () -> taskDone() && PatternAmount.initial(currentSession().menu()), () -> {}, 5);
+            for (var amount : PatternAmount.values()) {
+                add(amount.label, () -> amount.press(content(), (x, y) -> clickAt(x, y)),
+                        () -> amount.matches(currentSession().menu()), () -> capture(amount.label), 8);
+                add(amount.label + "-server", () -> server(() -> amount.matches(serverMenu())),
+                        InWorldGameplayHarness::taskDone, () -> check(amount.label + "-authority", Boolean.TRUE.equals(task.join())), 3);
             }
         }
 
@@ -5399,6 +5414,8 @@ public final class InWorldGameplayHarness {
             }, () -> taskDone() && infiniteItems(), () -> check("refoxed-source-released", Boolean.TRUE.equals(task.join())), 8);
             add("refoxed-creative", () -> InventoryDesktopScreen.openOrToggleInventory(mc), () -> windowKind("CREATIVE") != null,
                 () -> { check("refoxed-creative-hidden", !(boolean) field(panel(windowKind("CREATIVE")), "visible")); closeWindows(); }, 9);
+            add("refoxed-survival", () -> server(() -> { command("gamemode survival @a"); return null; }),
+                () -> taskDone() && !infiniteItems() && nativeScreen() == null, () -> {}, 8);
         }
     }
 

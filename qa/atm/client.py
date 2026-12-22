@@ -192,7 +192,7 @@ def gameplay_checks(scenario, mc, expected, report, output, game):
         menus = set(ae2.blocks(mc)) | set(ae2.items(mc)) | {"ae2-reaction-action"}
         required.update(name + "-item-menu" for name in ae2.items(mc))
         frames.update(ae2.frames(mc))
-        required.update(ae2.FORGE_CHECKS if loader == "forge" else ae2.CHECKS)
+        required.update(ae2.checks(mc))
     elif scenario == "ftb":
         menus = set()
         frames.update(ftb.FRAMES)
