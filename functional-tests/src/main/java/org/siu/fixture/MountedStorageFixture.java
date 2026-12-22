@@ -1,0 +1,62 @@
+package org.siu.fixture;
+
+import java.lang.reflect.Array;
+import java.util.function.Function;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+
+/** A powered one-block Create contraption. Assembly, interaction, and restoration belong to Create. */
+public final class MountedStorageFixture {
+    private MountedStorageFixture() {}
+
+    public static void assemble(ServerLevel level, ServerPlayer player, BlockPos origin, String item,
+                                Function<String, Block> lookup) {
+        Block storage = lookup.apply("sophisticatedstorage:" + item);
+        Block bearing = lookup.apply("create:mechanical_bearing");
+        Block motor = lookup.apply("create:creative_motor");
+        level.setBlock(origin.above(), storage.defaultBlockState(), 3);
+        storage.setPlacedBy(level, origin.above(), level.getBlockState(origin.above()), player, new ItemStack(storage.asItem()));
+        level.setBlock(origin, bearing.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.UP), 3);
+        level.setBlock(origin.below(), motor.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.UP), 3);
+    }
+
+    public static Entity rotating(Minecraft mc, BlockPos origin) {
+        var bearing = mc.level.getBlockEntity(origin);
+        if (bearing == null || !mc.level.isEmptyBlock(origin.above())) return null;
+        try {
+            return (Entity) bearing.getClass().getMethod("getMovedContraption").invoke(bearing);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect Create bearing", failure);
+        }
+    }
+
+    public static void interact(int entityId) {
+        try {
+            // Create normally sends this for the clicked local block. The bearing's first
+            // block is its anchor, hence ZERO regardless of the entity's current rotation.
+            var packet = Class.forName("com.simibubi.create.content.contraptions.sync.ContraptionInteractionPacket")
+                    .getConstructor(InteractionHand.class, int.class, BlockPos.class, Direction.class)
+                    .newInstance(InteractionHand.MAIN_HAND, entityId, BlockPos.ZERO, Direction.UP);
+            var payload = Class.forName("net.minecraft.network.protocol.common.custom.CustomPacketPayload");
+            var others = Array.newInstance(payload, 0);
+            Class.forName("net.neoforged.neoforge.network.PacketDistributor")
+                    .getMethod("sendToServer", payload, others.getClass()).invoke(null, packet, others);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot send Create interaction", failure);
+        }
+    }
+
+    public static void disassemble(ServerLevel level, BlockPos origin) {
+        level.removeBlock(origin, false);
+        level.setBlock(origin.below(), Blocks.STONE.defaultBlockState(), 3);
+    }
+}

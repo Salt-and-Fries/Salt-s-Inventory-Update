@@ -6,7 +6,7 @@ gradle.projectsEvaluated {
     def mc = root.providers.gradleProperty('qaMinecraft').get()
     def scenario = root.providers.gradleProperty('qaScenario').get()
     if (System.getenv('RUNNER_ENVIRONMENT') != 'github-hosted' ||
-            !(mc in ['1.21.1', '26.1.2', '26.2', '26.3']) || !(scenario in ['atm10', 'atm11', 'powah', 'tanks', 'mobile', 'aeaddons', 'cc', 'aetherii']))
+            !(mc in ['1.21.1', '26.1.2', '26.2', '26.3']) || !(scenario in ['atm10', 'atm11', 'powah', 'tanks', 'mobile', 'mounted', 'aeaddons', 'cc', 'aetherii']))
         throw new GradleException('Native comparison captures require a hosted ATM fixture')
     def directory = new File(System.getenv('RUNNER_TEMP'), scenario).canonicalFile
     def game = new File(directory, 'game')

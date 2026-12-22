@@ -28,7 +28,10 @@ public final class MovingStorageFixture {
             if (riding) {
                 String folder = modern ? "equine" : "horse";
                 Class<?> type = Class.forName("net.minecraft.world.entity.animal." + folder + ".Donkey");
-                var donkey = (Mob) type.getConstructor(EntityType.class, Level.class).newInstance(EntityType.DONKEY, level);
+                // The two pack releases declare DONKEY on EntityType. The probe also
+                // compiles on later targets that moved the constant to EntityTypes.
+                var donkey = (Mob) type.getConstructor(EntityType.class, Level.class)
+                        .newInstance(EntityType.class.getField("DONKEY").get(null), level);
                 donkey.setPos(x, y, z);
                 donkey.setNoAi(true);
                 type.getMethod("setTamed", boolean.class).invoke(donkey, true);

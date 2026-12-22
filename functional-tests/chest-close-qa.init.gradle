@@ -18,7 +18,7 @@ gradle.projectsEvaluated {
     def upstreamOnly = root.providers.gradleProperty('qaUpstreamOnly').map { it.toBoolean() }.getOrElse(false)
     if (upstreamOnly && !dedicatedServer) throw new GradleException('Upstream baseline requires a dedicated server')
     def fullScenario = root.providers.gradleProperty('qaScenario').getOrElse('core')
-    def stagedClient = fullGameplay && fullScenario in ['atm10','atm11','powah','waystones','tanks','ftb','esm','aeaddons','cc','cosmetic','aetherii','advancements']
+    def stagedClient = fullGameplay && fullScenario in ['atm10','atm11','powah','waystones','tanks','mounted','ftb','esm','aeaddons','cc','cosmetic','aetherii','advancements','attributes']
     if (fullGameplay && !stagedClient && !(fullScenario in ['core','extension-empty','toms','sophisticated','ae2','ae2-atlas','browser-jei','browser-rei','browser-emi']))
         throw new GradleException('Unsupported full gameplay scenario')
     def tomsPickup = root.providers.gradleProperty('qaTomsPickupOnly').map { it.toBoolean() }.getOrElse(false)

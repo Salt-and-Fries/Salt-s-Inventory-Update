@@ -32,21 +32,28 @@ CHECKS = {"tank-survival", "tank-hosted-layout", "tank-client-empty", "tank-four
           "tank-pump-enable-alignment", "tank-pump-enable-server", "tank-pump-disable-alignment", "tank-pump-disable-server",
           "tank-pump-server", "tank-pump-tab", "sophisticated-netherite-tank-captured-session",
           "sophisticated-netherite-tank-api-definition", "sophisticated-netherite-tank-session-closed"}
-MOBILE_FRAMES = {"moving-tank", "moving-tank-filled", "moving-tank-drained",
-                 "moving-barrel", "moving-barrel-settings", "moving-barrel-returned",
-                 "moving-limited", "moving-limited-settings", "moving-limited-returned"}
-MOBILE_CHECKS = {label + "-hosted" for label in MOBILE_FRAMES if label not in {"moving-tank-filled", "moving-tank-drained"}}
-MOBILE_CHECKS.update({"moving-tank-fill-authority", "moving-tank-drain-authority", "moving-tank-source-closed",
-                      "moving-barrel-source-closed", "moving-limited-source-closed"})
+VEHICLE_MENUS = {"tank", "barrel", "barrel-settings", "barrel-returned", "limited", "limited-settings", "limited-returned"}
+VEHICLE_FRAMES = VEHICLE_MENUS | {"tank-filled", "tank-drained"}
+VEHICLE_CHECKS = {name + "-hosted" for name in VEHICLE_MENUS} | {
+    "tank-fill-authority", "tank-drain-authority", "tank-source-closed", "barrel-source-closed", "limited-source-closed"}
+MOUNTED_FRAMES = {"mounted-" + name for name in VEHICLE_FRAMES}
+MOUNTED_CHECKS = {"mounted-" + name for name in VEHICLE_CHECKS} | {"tank-survival"}
+MOUNTED_CHECKS.update(f"mounted-{kind}-restored" for kind in ("tank", "barrel", "limited"))
 RIDING = {"horse-tank": "tank", "horse-barrel": "storage", "horse-limited": "limited_barrel"}
+MOBILE_FRAMES = {"moving-" + name for name in VEHICLE_FRAMES}
+MOBILE_CHECKS = {"moving-" + name for name in VEHICLE_CHECKS}
 MOBILE_FRAMES.update(label + suffix for label in RIDING for suffix in ("", "-saddled"))
 MOBILE_CHECKS.update(label + suffix for label in RIDING for suffix in (
     "-mounted-input", "-hosted", "-matched-vehicle", "-authority", "-toggle-input", "-toggle", "-source-closed"))
 
 
-def stage(version, game):
+def stage(version, game, *, mounted=False):
     if version in PACK_PROFILES:
         source, releases = PACK_PROFILES[version]
+        if mounted:
+            # ATM10's Create release includes Flywheel, Ponder and Registrate.
+            releases = {mod: release for mod, release in releases.items() if mod != "sophisticatedstorageinmotion"}
+            releases.update({"sophisticatedstoragecreateintegration": "0.1.25.260", "create": "6.0.10"})
         lock = pack.read_lock(source)
         neo = lock["neoforge"]
         pins = {item["path"]: item for item in lock["files"]}
@@ -60,5 +67,5 @@ def stage(version, game):
     for item in selection:
         pack.download(item, game)
     # Sophisticated mods omit the final build number in their NeoForge metadata.
-    expected = {mod: release.rsplit(".", 1)[0] for mod, release in releases.items()}
+    expected = {mod: release if mod == "create" else release.rsplit(".", 1)[0] for mod, release in releases.items()}
     return neo, expected, {"source": source, "files": selection}

@@ -15,7 +15,7 @@ PINS = {
     "1.21.1": ("atm10", {
         "ae2": "19.2.20", "guideme": "21.1.22", "geckolib": "4.9.6", "glodium": "1.21-2.2-neoforge",
         "advanced_ae": "1.6.12-1.21.1", "ae2addonlib": "1.0.3-1.21.1",
-        "extendedae": "1.21-2.2.44-neoforge", "megacells": "4.11.0",
+        "extendedae": "1.21-2.2.44-neoforge", "megacells": "4.11.0", "expandedae": "2.1.4",
         "ae2wtlib": "19.6.1", "ae2wtlib_api": "19.6.1",
     }),
     "26.1.2": ("atm11", {
@@ -33,6 +33,8 @@ def stage(version, game):
     projects = [223794, 1173950, 388172, 957920, 1084104, 892005, 459929]
     if "megacells" in expected:
         projects.append(622112)
+    if "expandedae" in expected:
+        projects.append(1213351)
     files = {item["project"]: item for item in lock["files"]}
     selection = [files[project] for project in projects]
     for item in selection:
@@ -50,6 +52,7 @@ def blocks(version):
     if version == "1.21.1":
         owners["extendedae"].append("ex_inscriber")
         owners["megacells"] = ["mega_interface", "mega_pattern_provider"]
+        owners["expandedae"] = ["exp_io_port", "exp_pattern_provider"]
     else:
         owners["extendedae"].append("pulverizer")
     return {"ae2-" + name: owner + ":" + name for owner, names in owners.items() for name in names}

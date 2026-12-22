@@ -14,6 +14,7 @@ VERSIONS = ROOT / "compatibility/ae2/versions"
 SCREENS = "assets/ae2/screens/"
 ADVANCED = 1084104
 EXTENDEDAE = 892005
+EXPANDEDAE = 1213351
 MEGACELLS = 622112
 WIRELESS = 459929
 
@@ -60,6 +61,23 @@ class AtmAddonStylesTest(unittest.TestCase):
         fragments = set()
         if pin["project"] == ADVANCED:
             self.check_advanced(styles, desktop, mc)
+        elif pin["project"] == EXPANDEDAE:
+            fragments.update(("terminals/exp_encoding_terminal_base.json", "terminals/encoding/modify_processing.json"))
+            entry = "terminals/exp_encoding_terminal.json"
+            self.assertEqual(fragments, include_paths(entry, styles[entry]))
+            self.assertEqual(styles["terminals/exp_encoding_terminal_base.json"]["terminalStyle"]["bottom"]["srcRect"],
+                             [0, 71, 195, 180])
+            self.assertEqual(set(styles["terminals/encoding/modify_processing.json"]["widgets"]),
+                             {"processingCycleOutput", "mult2", "mult3", "mult8", "div2", "div3", "div8"})
+            self.assertIn("io_port.json", styles["exp_io_port.json"]["includes"])
+            self.assertEqual(desktop("exp_io_port.json")["desktop"], desktop("io_port.json")["desktop"])
+            for name in (entry, "expandedae/wireless_exp_encoding_terminal.json"):
+                self.assertEqual(desktop(name)["desktop"], desktop("terminals/pattern_encoding_terminal.json")["desktop"])
+            provider = "exp_pattern_provider.json"
+            body = desktop(provider)["desktop"]
+            self.assertEqual([body["width"], body["height"] + body["inventoryCut"]],
+                             styles[provider]["background"]["srcRect"][2:])
+            self.assertLessEqual(styles[provider]["slots"]["STORAGE"]["top"] + 16, body["height"])
         elif pin["project"] == EXTENDEDAE:
             fragments.add("pattern_modifier_inventory.json")
             self.assertIn("pattern_modifier_inventory.json", styles["pattern_modifier.json"]["includes"])
@@ -159,7 +177,7 @@ class AtmAddonStylesTest(unittest.TestCase):
         self.assertNotIn("slots", overlay)
 
     def test_pack_addons(self):
-        for name, projects in (("atm10", (ADVANCED, EXTENDEDAE, MEGACELLS, WIRELESS)),
+        for name, projects in (("atm10", (ADVANCED, EXTENDEDAE, EXPANDEDAE, MEGACELLS, WIRELESS)),
                                ("atm11", (ADVANCED, EXTENDEDAE, WIRELESS))):
             lock = pack.read_lock(name)
             files = {entry["project"]: entry for entry in lock["files"]}

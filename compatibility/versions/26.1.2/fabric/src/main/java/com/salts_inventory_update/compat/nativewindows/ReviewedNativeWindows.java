@@ -5,6 +5,7 @@ import com.salts_inventory_update.compat.RegistrationSet;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import com.google.gson.Gson;
 import com.salts_inventory_update.api.client.desktop.*;
@@ -174,6 +175,34 @@ public final class ReviewedNativeWindows {
                     }
                     @Override public boolean mouseReleased(DesktopInputContext<AbstractContainerMenu, Void> c, MouseButtonEvent event) {
                         return release(c, event.x(), event.y(), event.button());
+                    }
+                });
+        });
+        launchers.attributes("apothic_attributes", bindings -> {
+            DesktopClientApi.registerBuiltinAttachment(
+                Identifier.fromNamespaceAndPath("salts_inventory_compat", "apothic_attributes/character"),
+                DesktopWorkspaceWindow.Kind.CHARACTER, () -> new AttributePanel(bindings) {
+                    @Override protected void draw(Renderable part, DesktopRenderContext<AbstractContainerMenu, Void> c) {
+                        part.extractRenderState(c.nativeGraphics(), c.mouseX(), c.mouseY(), 0f);
+                    }
+                    @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu, Void> c,
+                                                          MouseButtonEvent event, boolean twice) {
+                        var part = hit(c, event.x(), event.y());
+                        return part != null && part.mouseClicked(event, twice);
+                    }
+                    @Override public boolean mouseDragged(DesktopInputContext<AbstractContainerMenu, Void> c,
+                                                          MouseButtonEvent event, double dx, double dy) {
+                        var part = drag(c);
+                        return part != null && part.mouseDragged(event, dx, dy);
+                    }
+                    @Override public boolean mouseReleased(DesktopInputContext<AbstractContainerMenu, Void> c, MouseButtonEvent event) {
+                        cancelPointer(c);
+                        return false;
+                    }
+                    @Override public boolean mouseScrolled(DesktopInputContext<AbstractContainerMenu, Void> c,
+                                                           double x, double y, double dx, double dy) {
+                        var part = scroll(c, x, y);
+                        return part != null && part.mouseScrolled(x, y, dx, dy);
                     }
                 });
         });

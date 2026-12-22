@@ -10,7 +10,7 @@ from . import ae2, aetherii, cc, client, tanks
 
 
 PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-")))
-PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES)
+PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mounted-1.21.1",)
 MOBILE_MENUS = {
     **{label: "sophisticatedstorage:tank" for label in ("sophisticated-netherite-tank", "tank-pump-disabled", "tank-advanced-pump")},
     **{label: "sophisticatedstorageinmotion:moving_tank" for label in
@@ -20,6 +20,11 @@ MOBILE_MENUS = {
        for suffix in ("", "-settings", "-returned")},
     **{label + suffix: f"sophisticatedstorageinmotion:moving_{menu}"
        for label, menu in tanks.RIDING.items() for suffix in ("", "-saddled")},
+}
+MOUNTED_MENUS = {
+    label.replace("moving-", "mounted-"): menu.replace("sophisticatedstorageinmotion:moving_",
+                                                       "sophisticatedstoragecreateintegration:mounted_")
+    for label, menu in MOBILE_MENUS.items() if label.startswith("moving-")
 }
 PACK_BLOCKS = {
     "ae2-sky_stone_chest": "ae2:sky_stone_chest",
@@ -32,6 +37,7 @@ SCREEN_PACKAGES = {
     "aether_ii": "com.aetherteam.aetherii.client.gui.screen.inventory.",
     "computercraft": "dan200.computercraft.client.gui.",
     "advanced_ae": "net.pedroksl.advanced_ae.client.gui.",
+    "expandedae": "lu.kolja.expandedae.screen.ExpIOPortScreen",
     "extendedae": "com.glodblock.github.extendedae.client.gui.",
     # Both stationary MEGA Cells blocks use upstream AE2 screens.
     "megacells": "appeng.client.",
@@ -51,6 +57,8 @@ def blocks(scenario, minecraft, cable_boundary=False):
         return {"sophisticated-tank": "sophisticatedstorage:tank"}
     if scenario == "mobile":
         return {"sophisticated-netherite-tank": "sophisticatedstorage:netherite_tank"}
+    if scenario == "mounted":
+        return {}
     if scenario == "powah":
         selected = {"powah-" + key: "powah:" + key + ("_starter" if key == "energy_cable" else "_basic")
                     for key in client.POWAH}
@@ -73,6 +81,8 @@ def verify(plan, expected, output):
         if mods.get(mod) != version:
             raise RuntimeError(f"Expected {mod} {version}, observed {mods.get(mod)}")
     required = {name: SCREEN_PACKAGES[block.split(":")[0]] for name, block in plan["blocks"].items()}
+    if "ae2-exp_pattern_provider" in required:
+        required["ae2-exp_pattern_provider"] = "appeng.client.gui.implementations.PatternProviderScreen"
     if plan["scenario"] == "powah":
         for name in client.POWAH_FRAMES:
             required[name] = SCREEN_PACKAGES["powah"]
@@ -84,6 +94,9 @@ def verify(plan, expected, output):
     elif plan["scenario"] == "mobile":
         for name, menu in MOBILE_MENUS.items():
             required[name] = "net.p3pp3rf1y." + menu.split(":")[0] + ".client.gui."
+    elif plan["scenario"] == "mounted":
+        for name in MOUNTED_MENUS:
+            required[name] = "net.p3pp3rf1y.sophisticatedstoragecreateintegration.client."
     elif plan["scenario"].startswith("atm"):
         for mod in ("jei", "powah", "sophisticatedstorage", "ftblibrary", "mousetweaks"):
             if mod not in mods:
@@ -100,6 +113,8 @@ def verify(plan, expected, output):
             raise RuntimeError(f"Unexpected native screen or scale for {label}: {frame}")
         if label in plan["blocks"] and frame["block"] != plan["blocks"][label]:
             raise RuntimeError("Wrong fixture block for " + label)
+        if label.startswith("ae2-exp_") and frame["menu"] != plan["blocks"][label]:
+            raise RuntimeError("Wrong Expanded AE menu for " + label)
         if plan["scenario"] == "powah" and label in client.POWAH_FRAMES:
             source = client.POWAH_FRAMES[label]
             menu = {"ender_gate": "ender_cell", "thermo_generator": "thermo"}.get(source, source)
@@ -114,6 +129,11 @@ def verify(plan, expected, output):
                       else "sophisticatedstorage:netherite_tank")
             if frame["menu"] != MOBILE_MENUS[label] or frame["block"] != source:
                 raise RuntimeError("Wrong mobile storage menu for " + label)
+        if plan["scenario"] == "mounted" and label in MOUNTED_MENUS:
+            source = label.split("-")[1]
+            block = "limited_barrel_2" if source == "limited" else source
+            if frame["menu"] != MOUNTED_MENUS[label] or frame["block"] != "sophisticatedstorage:" + block:
+                raise RuntimeError("Wrong Create storage menu for " + label)
         image = output / "screenshots" / (label + ".png")
         if not image.is_file() or image.is_symlink() or not 1000 < image.stat().st_size < 12_000_000:
             raise RuntimeError("Missing native framebuffer for " + label)

@@ -22,6 +22,7 @@ import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.*;
+import org.siu.fixture.MountedStorageFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
 
@@ -3610,9 +3611,9 @@ public final class InWorldGameplayHarness {
     }
     private static boolean isStagedClient() {
         return SCENARIO.equals("atm10") || SCENARIO.equals("atm11") || SCENARIO.equals("powah")
-            || SCENARIO.equals("aeaddons") || SCENARIO.equals("waystones") || SCENARIO.equals("tanks")
+            || SCENARIO.equals("aeaddons") || SCENARIO.equals("waystones") || SCENARIO.equals("tanks") || SCENARIO.equals("mounted")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
-            || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii");
+            || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii") || SCENARIO.equals("attributes");
     }
 
     private static final class ComputerCraftProbe {
@@ -3727,6 +3728,7 @@ public final class InWorldGameplayHarness {
         static void checkHeader(String label) {
             switch (label) {
                 case "ae2-adv_pattern_provider", "ae2-small_adv_pattern_provider", "ae2-ex_interface",
+                     "ae2-exp_pattern_provider", "ae2-mega_pattern_provider",
                      "ae2-oversize_interface", "ae2-ex_pattern_provider", "ae2-ex_molecular_assembler",
                      "ae2-wireless_connect" -> add(label + "-header", () -> {}, () -> true, () -> {
                     Object state = field(activeWindow, "apiState");
@@ -3914,6 +3916,8 @@ public final class InWorldGameplayHarness {
                 addContainer("ae2-ex_inscriber", "extendedae:ex_inscriber", 0);
                 for (String name : List.of("mega_interface", "mega_pattern_provider"))
                     addContainer("ae2-" + name, "megacells:" + name, 0);
+                for (String name : List.of("exp_io_port", "exp_pattern_provider"))
+                    addContainer("ae2-" + name, "expandedae:" + name, 0);
             } else {
                 addContainer("ae2-pulverizer", "extendedae:pulverizer", 0);
             }
@@ -3932,11 +3936,15 @@ public final class InWorldGameplayHarness {
             new CosmeticArmorProbe().schedule();
             return;
         }
+        if (SCENARIO.equals("attributes")) {
+            new AttributeProbe().schedule();
+            return;
+        }
         if (SCENARIO.equals("advancements")) {
             new AdvancementProbe().schedule();
             return;
         }
-        if (SCENARIO.equals("tanks")) {
+        if (SCENARIO.equals("tanks") || SCENARIO.equals("mounted")) {
             add("tank-seed", () -> server(() -> {
                 command("gamemode survival @a");
                 player().getInventory().setItem(9, new ItemStack(Items.WATER_BUCKET));
@@ -3944,6 +3952,10 @@ public final class InWorldGameplayHarness {
                 return null;
             }), () -> taskDone() && !infiniteItems() && mc.player.inventoryMenu.getSlot(9).getItem().is(Items.WATER_BUCKET),
                 () -> check("tank-survival", !infiniteItems() && mc.player.getMainHandItem().isEmpty()), 8);
+            if (SCENARIO.equals("mounted")) {
+                new MovingStorageProbe().schedule();
+                return;
+            }
             addContainer("sophisticated-tank", "sophisticatedstorage:tank", 0);
             add("tank-pump-seed", () -> server(() -> {
                 var pump = (net.minecraft.world.item.Item) registryValue("ITEM", "sophisticatedstorage:advanced_pump_upgrade");
@@ -4172,30 +4184,51 @@ public final class InWorldGameplayHarness {
         }, () -> ((Optional<?>) call(tankTabs(), "getOpenTab")).isPresent(), () -> capture("tank-advanced-pump"), 10);
     }
 
-    /** The two exported packs include In Motion. Use its installed storage and actual client interact packet. */
+    /** Exercise the same layouts on In Motion entities and on a rotating Create bearing. */
     private static final class MovingStorageProbe {
+        private final boolean mounted = SCENARIO.equals("mounted");
         private int vehicleId;
+        private String storage;
 
         private void schedule() {
-            open("moving-tank", "tank", "MovingTankEntityContainerMenu", "TANK");
-            addTankInventory("moving-tank");
-            add("moving-tank-water", () -> {
+            String prefix = mounted ? "mounted-" : "moving-";
+            String menu = mounted ? "Mounted" : "Moving";
+            String tank = prefix + "tank";
+            open(tank, "tank", mounted ? "MountedTankContainerMenu" : "MovingTankEntityContainerMenu", "TANK");
+            addTankInventory(tank);
+            add(tank + "-water", () -> {
                 double[] point = slotPoint(0, 9, windowKind("INVENTORY"));
                 clickAt(point[0], point[1]);
             }, () -> tankClientReady(false), () -> {}, 6);
-            addTankTransfer("moving-tank", true);
-            addTankTransfer("moving-tank", false);
-            add("moving-tank-stow", InWorldGameplayHarness::storeInPlayer,
+            addTankTransfer(tank, true);
+            addTankTransfer(tank, false);
+            add(tank + "-stow", InWorldGameplayHarness::storeInPlayer,
                 () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
-            remove("moving-tank");
-            barrel("moving-barrel", "barrel", "MovingStorage", "STANDARD", "SETTINGS");
-            barrel("moving-limited", "limited_barrel_2", "MovingLimitedBarrel", "LIMITED_BARREL", "LIMITED_BARREL_SETTINGS");
+            remove(tank);
+            barrel(prefix + "barrel", "barrel", menu + "Storage", "STANDARD", "SETTINGS");
+            barrel(prefix + "limited", "limited_barrel_2", menu + "LimitedBarrel", "LIMITED_BARREL", "LIMITED_BARREL_SETTINGS");
+            if (mounted) return;
             horse("horse-tank", "tank", "MovingTankEntityContainerMenu", "TANK");
             horse("horse-barrel", "barrel", "MovingStorageContainerMenu", "STANDARD");
             horse("horse-limited", "limited_barrel_2", "MovingLimitedBarrelContainerMenu", "LIMITED_BARREL");
         }
 
         private void open(String label, String item, String menuName, String layout) {
+            if (mounted) {
+                add(label + "-assemble", () -> {
+                    closeWindows();
+                    storage = "sophisticatedstorage:" + item;
+                    server(() -> {
+                        MountedStorageFixture.assemble(serverLevel(), player(), origin, item,
+                                id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
+                        return null;
+                    });
+                }, () -> taskDone() && MountedStorageFixture.rotating(mc, origin) != null,
+                        () -> vehicleId = MountedStorageFixture.rotating(mc, origin).getId(), 10);
+                add(label + "-use", () -> MountedStorageFixture.interact(vehicleId),
+                        () -> showing(menuName), () -> inspect(label, layout), 12);
+                return;
+            }
             boolean riding = label.startsWith("horse-");
             add(label + "-spawn", () -> {
                 closeWindows();
@@ -4273,10 +4306,14 @@ public final class InWorldGameplayHarness {
 
         private void remove(String label) {
             add(label + "-remove", () -> server(() -> {
-                serverLevel().getEntity(vehicleId).discard();
+                if (mounted) MountedStorageFixture.disassemble(serverLevel(), origin);
+                else serverLevel().getEntity(vehicleId).discard();
                 return null;
             }), () -> taskDone() && sessions().isEmpty() && mc.level.getEntity(vehicleId) == null,
-                () -> check(label + "-source-closed", windowSession(activeSession.sessionId()) == null), 8);
+                () -> {
+                    check(label + "-source-closed", windowSession(activeSession.sessionId()) == null);
+                    if (mounted) check(label + "-restored", mc.level.getBlockState(origin.above()).getBlock() == registryValue("BLOCK", storage));
+                }, 8);
         }
     }
 
@@ -4411,6 +4448,130 @@ public final class InWorldGameplayHarness {
                 capture("ftb-return");
             }, 12);
             addContainer("ftb-machine", "minecraft:furnace", 0);
+        }
+    }
+
+    private static final class AttributeProbe {
+        private static final Class<?> GUI = ClassFor("dev.shadowsoffire.apothic_attributes.client.AttributesGui");
+        private static final Class<?> CONFIG = ClassFor("dev.shadowsoffire.apothic_attributes.ALConfig");
+        private static final Class<?> ATTACHMENT = ClassFor("com.salts_inventory_update.compat.nativewindows.AttributePanel");
+        private Object original;
+        private int count, wheel, initialX, initialY;
+
+        private Object panel() {
+            var attachments = ((List<?>) field(windowKind("CHARACTER"), "builtinAttachments")).stream()
+                .filter(ATTACHMENT::isInstance).toList();
+            if (attachments.size() != 1) throw new IllegalStateException("Attributes panel count " + attachments.size());
+            return field(attachments.get(0), "panel");
+        }
+
+        private boolean open() { return panel() != null && (boolean) field(panel(), "open"); }
+        private int x() { return number(panel(), "leftPos"); }
+        private int y() { return number(panel(), "topPos"); }
+        private int entries() { return ((List<?>) field(panel(), "data")).size(); }
+        private int index() { return number(panel(), "startIndex"); }
+        private int buttonX(String name) { return (int) call(field(panel(), name), "getX") + 5; }
+        private int buttonY(String name) { return (int) call(field(panel(), name), "getY") + 5; }
+        private void press(String name) { clickAt(buttonX(name), buttonY(name)); }
+        private boolean aligned() {
+            Object owner = windowKind("CHARACTER");
+            return open() && x() >= 0 && y() >= 0 && x() + 133 == number(owner, "x") && y() == number(owner, "y")
+                && buttonX("hideUnchangedBtn") == x() + 12 && buttonY("hideUnchangedBtn") == y() + 156
+                && buttonX("toggleBtn") > number(owner, "x") && buttonY("toggleBtn") > number(owner, "y");
+        }
+
+        private void option(boolean enabled) {
+            try {
+                CONFIG.getField("enableAttributesGui").setBoolean(null, enabled);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot change the isolated attributes setting", failure);
+            }
+        }
+
+        private void mode(String name, boolean creative) {
+            add("attributes-mode-" + name, () -> {
+                closeWindows();
+                server(() -> { command("gamemode " + name + " @a"); return null; });
+            }, () -> taskDone() && infiniteItems() == creative, () -> {}, 6);
+        }
+
+        void schedule() {
+            add("attributes-setup", () -> server(() -> {
+                command("gamemode survival @a");
+                command("effect give @a minecraft:strength infinite 1 true");
+                return null;
+            }), () -> taskDone() && !infiniteItems(), () -> {}, 8);
+            add("attributes-vanilla-open", () -> setNativeScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)),
+                () -> nativeScreen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen, () -> {
+                    var panels = ((List<?>) call(nativeScreen(), "children")).stream().filter(GUI::isInstance).toList();
+                    check("attributes-native-button", panels.size() == 1 && (boolean) field(CONFIG, "enableAttributesGui"));
+                    original = panels.get(0);
+                }, 12);
+            add("attributes-vanilla-expand", () -> pressUiButton(field(original, "toggleBtn")),
+                () -> (boolean) field(original, "open"), () -> {
+                    count = ((List<?>) field(original, "data")).size();
+                    check("attributes-native-data", count > 6 && (boolean) field(GUI, "wasOpen"));
+                    capture("attributes-native");
+                }, 9);
+            add("attributes-vanilla-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null, () -> {}, 5);
+            add("attributes-character-open", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
+                () -> windowKind("CHARACTER") != null, () -> {
+                    check("attributes-inherited", open() && panel() != original && entries() == count);
+                    check("attributes-alignment", aligned());
+                    original = null;
+                    capture("attributes-character");
+                }, 14);
+            add("attributes-hover", () -> hudPointerAt(x() + 45, y() + 24), () -> true, () -> {
+                check("attributes-owner-hover", call(panel(), "getHoveredSlot", x() + 45, y() + 24) != null);
+                capture("attributes-tooltip");
+            }, 8);
+            add("attributes-scroll", () -> scroll(x() + 45, y() + 24, -1), () -> true, () -> {
+                wheel = index();
+                check("attributes-wheel", wheel == 1);
+            }, 5);
+            add("attributes-unrelated-wheel", () -> scroll(buttonX("toggleBtn"), buttonY("toggleBtn"), -1), () -> true,
+                () -> check("attributes-outside-wheel", index() == wheel), 5);
+            add("attributes-start-drag", () -> {
+                mouse("mouseClicked", x() + 116, y() + 20, left(), 0, 0);
+                mouse("mouseDragged", x() + 116, y() + 134, left(), 0, 114);
+            }, () -> true, () -> check("attributes-drag", (boolean) field(panel(), "scrolling") && index() > wheel), 5);
+            add("attributes-release-outside", () -> mouse("mouseReleased", x() + 145, y() + 120, left(), 0, 0), () -> true,
+                () -> check("attributes-release", !(boolean) field(panel(), "scrolling")), 5);
+            add("attributes-filter-on", () -> press("hideUnchangedBtn"), () -> true, () -> {
+                check("attributes-filter", (boolean) field(GUI, "hideUnchanged") && entries() > 0 && entries() < count);
+                capture("attributes-filtered");
+            }, 9);
+            add("attributes-filter-off", () -> press("hideUnchangedBtn"), () -> true, () ->
+                check("attributes-unfilter", !(boolean) field(GUI, "hideUnchanged") && entries() == count), 9);
+            add("attributes-drag-owner", () -> {
+                Object owner = windowKind("CHARACTER");
+                initialX = x(); initialY = y();
+                if ((boolean) field(owner, "locked")) clickWindowControl(owner, "LOCK");
+                moveQaWindow(owner, 216, 75);
+            }, () -> true, () -> {
+                check("attributes-move", aligned() && (x() != initialX || y() != initialY));
+                capture("attributes-moved");
+            }, 9);
+            add("attributes-close-panel", () -> press("toggleBtn"), () -> true, () -> {
+                check("attributes-collapse", !open() && !(boolean) field(GUI, "wasOpen"));
+                wheel = index();
+            }, 6);
+            add("attributes-closed-scroll", () -> scroll(number(windowKind("CHARACTER"), "x") - 85,
+                number(windowKind("CHARACTER"), "y") + 35, 1), () -> true, () -> check("attributes-closed-wheel", index() == wheel), 5);
+            add("attributes-open-panel", () -> press("toggleBtn"), () -> true,
+                () -> check("attributes-expand", aligned() && carried() == 0), 7);
+            add("attributes-setting-off", () -> option(false), () -> true, () -> check("attributes-disabled", panel() == null), 5);
+            add("attributes-setting-on", () -> option(true), () -> true, () -> check("attributes-reenabled", aligned()), 6);
+            mode("creative", true);
+            add("attributes-creative", () -> InventoryDesktopScreen.openOrToggleCharacter(mc), () -> windowKind("CHARACTER") != null,
+                () -> check("attributes-creative-hidden", panel() == null), 8);
+            mode("survival", false);
+            add("attributes-return", () -> InventoryDesktopScreen.openOrToggleCharacter(mc), () -> windowKind("CHARACTER") != null,
+                () -> check("attributes-restored", aligned() && entries() == count), 10);
+            add("attributes-cleanup", () -> {
+                closeWindows();
+                server(() -> { command("effect clear @a minecraft:strength"); return null; });
+            }, () -> taskDone() && screen() == null, () -> {}, 5);
         }
     }
 
@@ -5598,7 +5759,7 @@ public final class InWorldGameplayHarness {
         }
         if (!isStagedClient()) SaltsInventoryConfig.update(config->{config.enableMod=true;config.openUnlocked=true;config.allowResizing=true;config.expandableInventory=true;if(MANUAL_MOUSE_TWEAKS)config.hasSeenInstructionsWindow=true;});
         else SaltsInventoryConfig.update(config -> config.hasSeenInstructionsWindow = true);
-        if (SCENARIO.equals("tanks")) {
+        if (SCENARIO.equals("tanks") || SCENARIO.equals("mounted")) {
             SaltsInventoryConfig.update(config -> config.openUnlocked = true);
             com.salts_inventory_update.SaltsInventoryRuntime.setDetailedConsoleLogs(true);
         }

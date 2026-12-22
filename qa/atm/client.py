@@ -8,16 +8,16 @@ import re
 import shutil
 import subprocess
 
-from . import advancements, ae2, aetherii, cc, cosmetic, esm, ftb, pack, tanks
+from . import advancements, ae2, aetherii, attributes, cc, cosmetic, esm, ftb, pack, tanks
 
 
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "build/ci-reports"
 PROFILES = ("atm10-client", "atm11-client", "powah-26.2", "powah-26.3",
-            "waystones-1.21.1", "waystones-26.1.2", "tanks-1.21.1", "tanks-26.1.2",
+            "waystones-1.21.1", "waystones-26.1.2", "tanks-1.21.1", "tanks-26.1.2", "mounted-1.21.1",
             "ftb-1.21.1", "ftb-26.1.2", "tanks-26.2", "tanks-26.3", "esm-1.21.1", "esm-26.1.2",
             "aeaddons-1.21.1", "aeaddons-26.1.2", "cc-1.21.1", "cosmetic-1.21.1", "aetherii-26.1.2",
-            "advancements-1.21.1", "advancements-26.1.2")
+            "advancements-1.21.1", "advancements-26.1.2", "attributes-1.21.1", "attributes-26.1.2")
 POWAH = ("energy_cell", "energy_discharger", "ender_cell", "energy_hopper", "furnator",
          "magmator", "player_transmitter", "solar_panel", "thermo_generator", "ender_gate", "energy_cable", "reactor")
 POWAH_FRAMES = {
@@ -73,10 +73,11 @@ def prepare(profile, directory):
         mc = version
         neo, expected, receipt = aetherii.stage(game)
         write(EVIDENCE / "aetherii-fixtures.json", receipt)
-    elif scenario == "advancements":
+    elif scenario in ("advancements", "attributes"):
         mc = version
-        neo, expected, receipt = advancements.stage(version, game)
-        write(EVIDENCE / "advancements-fixtures.json", receipt)
+        fixture = advancements if scenario == "advancements" else attributes
+        neo, expected, receipt = fixture.stage(version, game)
+        write(EVIDENCE / f"{scenario}-fixtures.json", receipt)
     elif scenario == "cosmetic":
         mc = version
         neo, expected, receipt = cosmetic.stage(version, game)
@@ -97,9 +98,9 @@ def prepare(profile, directory):
         mc = version
         neo, expected, receipt = ftb.stage(version, game)
         write(EVIDENCE / "ftb-fixtures.json", receipt)
-    elif scenario == "tanks":
+    elif scenario in ("tanks", "mounted"):
         mc = version
-        neo, expected, receipt = tanks.stage(version, game)
+        neo, expected, receipt = tanks.stage(version, game, mounted=scenario == "mounted")
         write(EVIDENCE / "tank-fixtures.json", receipt)
     else:
         mc = version
@@ -140,12 +141,15 @@ def gameplay_checks(scenario, mc, expected, report, output, game):
         required.update(name + suffix for name in POWAH_FRAMES for suffix in ("-initial", "-authority", "-server"))
     elif scenario == "aetherii":
         menus = set(aetherii.BLOCKS)
-        frames.update({"aetherii-inventory", "aetherii-guidebook"})
+        frames.update({"aetherii-inventory", "aetherii-guidebook", "aetherii-forge-name", "aetherii-forge-applied",
+                       "crafting-output", "furnace-output"})
+        required.update({"aetherii-forge-renamed", "crafting-consumes-four-planks", "furnace-server-result"})
         required.update({"aetherii-guidebook-real-menu", "aetherii-button-drag", "aetherii-guidebook-close"})
-    elif scenario == "advancements":
+    elif scenario in ("advancements", "attributes"):
         menus = set()
-        frames.update(advancements.FRAMES)
-        required.update(advancements.CHECKS)
+        fixture = advancements if scenario == "advancements" else attributes
+        frames.update(fixture.FRAMES)
+        required.update(fixture.CHECKS)
     elif scenario == "cosmetic":
         menus = {"cosmetic-armor"}
         frames.update(cosmetic.FRAMES)
@@ -166,6 +170,10 @@ def gameplay_checks(scenario, mc, expected, report, output, game):
         menus = set()
         frames.update(esm.FRAMES)
         required.update(esm.CHECKS)
+    elif scenario == "mounted":
+        menus = set()
+        frames.update(tanks.MOUNTED_FRAMES)
+        required.update(tanks.MOUNTED_CHECKS)
     elif scenario == "tanks":
         menus = {"sophisticated-tank"}
         frames.update(tanks.FRAMES)

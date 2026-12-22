@@ -11,10 +11,16 @@ final class AddonHeader {
         switch (screen.getClass().getName()) {
             case "net.pedroksl.advanced_ae.client.gui.AdvPatternProviderScreen",
                  "net.pedroksl.advanced_ae.client.gui.SmallAdvPatternProviderScreen",
+                 "appeng.client.gui.implementations.PatternProviderScreen",
                  "com.glodblock.github.extendedae.client.gui.GuiExInterface",
                  "com.glodblock.github.extendedae.client.gui.GuiExPatternProvider",
                  "com.glodblock.github.extendedae.client.gui.GuiExMolecularAssembler",
                  "com.glodblock.github.extendedae.client.gui.GuiWirelessConnector" -> {
+                if (screen.getClass().getName().equals("appeng.client.gui.implementations.PatternProviderScreen")) {
+                    var id = net.minecraft.core.registries.BuiltInRegistries.MENU.getKey(screen.getMenu().getType());
+                    if (id == null || !(id.getNamespace().equals("megacells") || id.getNamespace().equals("expandedae")))
+                        return original;
+                }
                 // More and Close take 2 x 11, a gap of 3, right inset 2 and title clearance 6.
                 if (Minecraft.getInstance().font.width(screen.desktopManagementTitle()) > right - left - 33) {
                     return titleY + 10;

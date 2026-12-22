@@ -36,6 +36,7 @@ import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import org.siu.fixture.MountedStorageFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
 
@@ -80,7 +81,7 @@ public final class NativeReference {
                 () -> Client.screen(mc) == null, 15, () -> {}));
         steps.add(new Step("world-fixture", () -> server(this::platform), () -> origin != null, 10, () -> {}));
         if (plan.scenario.startsWith("atm")) inventory("pack-inventory", 20);
-        if (plan.scenario.equals("tanks") || plan.scenario.equals("mobile")) {
+        if (plan.scenario.equals("tanks") || plan.scenario.equals("mobile") || plan.scenario.equals("mounted")) {
             steps.add(new Step("tank-seed", () -> server(p -> {
                 p.getInventory().setItem(9, new ItemStack(Items.WATER_BUCKET));
                 if (plan.scenario.equals("mobile"))
@@ -92,7 +93,7 @@ public final class NativeReference {
         plan.blocks.forEach((name, id) -> {
             if (!name.equals(BOUNDARY)) container(name, id);
         });
-        if (plan.scenario.equals("mobile")) new MobileReference().schedule();
+        if (plan.scenario.equals("mobile") || plan.scenario.equals("mounted")) new MobileReference().schedule();
         steps.add(new Step("resource-pack-reload", () -> pending = mc.reloadResourcePacks(),
                 () -> !Client.overlay(mc), 15, () -> {}));
         inventory("inventory-after-resource-reload", 10);
@@ -240,14 +241,20 @@ public final class NativeReference {
         private static final String CART = "sophisticatedstorageinmotion:storage_minecart";
         private static final String DONKEY = "minecraft:donkey";
         private static final String PUMP = "sophisticatedstorage:advanced_pump_upgrade";
+        private final boolean mounted = plan.scenario.equals("mounted");
         private int vehicleId;
+        private String mountedBlock;
 
         private void schedule() {
-            vehicle("moving-tank", "tank", "MovingTankEntityContainerMenu");
-            tankInteraction("moving-tank", CART);
-            remove("moving-tank");
-            barrel("moving-barrel", "barrel", "MovingStorage");
-            barrel("moving-limited", "limited_barrel_2", "MovingLimitedBarrel");
+            String prefix = mounted ? "mounted-" : "moving-";
+            String menu = mounted ? "Mounted" : "Moving";
+            String tank = prefix + "tank";
+            vehicle(tank, "tank", mounted ? "MountedTankContainerMenu" : "MovingTankEntityContainerMenu");
+            tankInteraction(tank, mounted ? "sophisticatedstorage:tank" : CART);
+            remove(tank);
+            barrel(prefix + "barrel", "barrel", menu + "Storage");
+            barrel(prefix + "limited", "limited_barrel_2", menu + "LimitedBarrel");
+            if (mounted) return;
             horse("horse-tank", "tank", "MovingTankEntityContainerMenu");
             horse("horse-barrel", "barrel", "MovingStorageContainerMenu");
             horse("horse-limited", "limited_barrel_2", "MovingLimitedBarrelContainerMenu");
@@ -256,6 +263,17 @@ public final class NativeReference {
         private void vehicle(String name, String storage, String menuName) {
             boolean riding = name.startsWith("horse-");
             String item = "sophisticatedstorage:" + storage;
+            if (mounted) {
+                steps.add(new Step("assemble-" + name, () -> server(p ->
+                        MountedStorageFixture.assemble(Client.level(p), p, origin, storage, Client::block)),
+                        () -> MountedStorageFixture.rotating(mc, origin) != null, 10, () -> {
+                            vehicleId = MountedStorageFixture.rotating(mc, origin).getId();
+                            mountedBlock = item;
+                        }));
+                steps.add(new Step("interact-" + name, () -> MountedStorageFixture.interact(vehicleId),
+                        () -> showing(menuName), 12, () -> capture(name, item)));
+                return;
+            }
             steps.add(new Step("spawn-" + name, () -> server(p -> vehicleId = MovingStorageFixture.spawn(
                     Client.level(p), p, origin, Client.item(item), riding, plan.minecraft.startsWith("26."))),
                     () -> MovingStorageFixture.ready(mc.level.getEntity(vehicleId), Client.item(item))
@@ -292,18 +310,26 @@ public final class NativeReference {
         }
 
         private void remove(String name) {
-            steps.add(new Step("remove-" + name, () -> server(p -> Client.level(p).getEntity(vehicleId).discard()),
+            steps.add(new Step("remove-" + name, () -> server(p -> {
+                if (mounted) MountedStorageFixture.disassemble(Client.level(p), origin);
+                else Client.level(p).getEntity(vehicleId).discard();
+            }),
                 () -> mc.level.getEntity(vehicleId) == null && Client.screen(mc) == null
                         && mc.player.containerMenu == mc.player.inventoryMenu, 8,
-                () -> server(p -> require(p.containerMenu == p.inventoryMenu, "Server retained removed " + name))));
+                () -> server(p -> {
+                    require(p.containerMenu == p.inventoryMenu, "Server retained removed " + name);
+                    if (mounted) require(Client.level(p).getBlockState(origin.above()).getBlock() == Client.block(mountedBlock),
+                            "Create did not restore " + name);
+                })));
         }
 
         private void barrel(String name, String item, String menu) {
             vehicle(name, item, menu + "ContainerMenu");
+            String source = mounted ? "sophisticatedstorage:" + item : CART;
             steps.add(new Step(name + "-settings", () -> clickTab("StorageSettingsTab"),
-                () -> showing(menu + "SettingsContainerMenu"), 12, () -> capture(name + "-settings", CART)));
+                () -> showing(menu + "SettingsContainerMenu"), 12, () -> capture(name + "-settings", source)));
             steps.add(new Step(name + "-escape", () -> Client.escape(containerScreen()),
-                () -> showing(menu + "ContainerMenu"), 12, () -> capture(name + "-returned", CART)));
+                () -> showing(menu + "ContainerMenu"), 12, () -> capture(name + "-returned", source)));
             remove(name);
         }
 

@@ -11,6 +11,7 @@ import java.util.function.Consumer;
 /** Register independently. Only a successfully installed launcher reserves space for later controls. */
 final class CharacterLaunchers {
     private WaystoneBindings waystones;
+    private MufflerBindings muffler;
 
     // Callback names are compiler-generated and change between builds. Require a unique exact signature.
     static Method callback(Class<?> handler, Class<?>... args) throws NoSuchMethodException {
@@ -37,8 +38,17 @@ final class CharacterLaunchers {
 
     void muffler(boolean legacy, BiConsumer<MufflerBindings, WaystoneBindings> register) {
         if (!DesktopEnvironment.isModLoaded("extremesoundmuffler")) return;
-        CompatibilityRegistrations.register("extremesoundmuffler", () ->
-            register.accept(MufflerBindings.bind(legacy), waystones));
+        CompatibilityRegistrations.register("extremesoundmuffler", () -> {
+            var bindings = MufflerBindings.bind(legacy);
+            register.accept(bindings, waystones);
+            muffler = bindings;
+        });
+    }
+
+    void attributes(String mod, Consumer<AttributePanel.Bindings> register) {
+        if (!DesktopEnvironment.isModLoaded(mod)) return;
+        CompatibilityRegistrations.register(mod, () ->
+            register.accept(AttributePanel.Bindings.bind(mod, muffler, waystones)));
     }
 
     void cosmetics(BiConsumer<CosmeticArmorButton.Bindings, WaystoneBindings> register) {
