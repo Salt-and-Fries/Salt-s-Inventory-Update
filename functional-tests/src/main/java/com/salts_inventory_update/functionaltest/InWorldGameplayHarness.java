@@ -3923,7 +3923,16 @@ public final class InWorldGameplayHarness {
                     capture(label);
                 }, 16);
                 checkHeader(label);
-                if (menu.equals(AeArmorFixture.CONFIG)) continue;
+                if (menu.equals(AeArmorFixture.CONFIG)) {
+                    for (boolean enabled : List.of(false, true)) {
+                        String action = enabled ? "ae2-armor-enabled" : "ae2-armor-disabled";
+                        add(action, () -> AeArmorFixture.toggle(content(), (x, y) -> clickAt(x, y)),
+                                () -> AeArmorFixture.selected(content()) == enabled, () -> capture(action), 10);
+                        add(action + "-server", () -> server(() -> AeArmorFixture.enabled(player()) == enabled),
+                                InWorldGameplayHarness::taskDone, () -> check(action + "-authority", Boolean.TRUE.equals(task.join())), 3);
+                    }
+                    continue;
+                }
                 add("close-" + label, InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {
                     check(label + "-session-closed", sessions().isEmpty());
                     if (menu.equals(AeArmorFixture.STYLE))

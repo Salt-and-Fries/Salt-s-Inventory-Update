@@ -102,6 +102,7 @@ def verify(plan, expected, output):
         required.update({name: view for name, (_, _, view) in ae2.wireless_actions(plan["minecraft"]).items()})
         required.update({name: item_screens["extendedae:pattern_modifier"] for name in ae2.PATTERN_PAGES})
         required["ae2-void-matter"] = item_screens["extendedae:void_cell"]
+        required.update(dict.fromkeys(ae2.ARMOR_TOGGLES, ae2.ARMOR_SCREENS["ae2-quantum_armor_config"]))
         required.update({name: ae2.ADVANCED + "ReactionChamberScreen" for name in ae2.REACTION})
         for name in ae2.WORK_AREA:
             required[name] = SCREEN_PACKAGES["extendedae"] + (
@@ -160,6 +161,8 @@ def verify(plan, expected, output):
             raise RuntimeError("Page change left its Pattern Modifier session")
         if label == "ae2-void-matter" and not frame["block"] == frame["menu"] == "extendedae:void_cell":
             raise RuntimeError("Mode change left its Void Cell session")
+        if label in ae2.ARMOR_TOGGLES and (frame["block"], frame["menu"]) != (ae2.HELMET, "advanced_ae:quantum_armor_config"):
+            raise RuntimeError("Upgrade toggle left the equipped Quantum Helmet's menu")
         if label.startswith("ae2-exp_"):
             # Expanded AE 2.1.4 registers its own factory but constructs AE2's
             # IOPortMenu, which passes its own TYPE to the superclass.

@@ -24,6 +24,8 @@ EXTENDED = "extendedae:wireless_ex_pat"
 EXPANDED = "expandedae:wireless_exp_encoding_terminal"
 ADVANCED = "net.pedroksl.advanced_ae.client.gui."
 HELMET = "advanced_ae:quantum_helmet"
+ARMOR_TOGGLES = {"ae2-armor-enabled", "ae2-armor-disabled"}
+CHECKS.update(name + "-authority" for name in ARMOR_TOGGLES)
 ARMOR_SCREENS = {
     "ae2-quantum_armor_config": ADVANCED + "QuantumArmorConfigScreen",
     "ae2-quantum_armor_style_config": ADVANCED + "QuantumArmorStyleConfigScreen",
@@ -81,7 +83,7 @@ def wireless_actions(version):
 
 
 def frames(version):
-    return REACTION | WORK_AREA | PATTERN_PAGES | set(wireless_actions(version)) | {"ae2-void-matter"}
+    return REACTION | WORK_AREA | PATTERN_PAGES | ARMOR_TOGGLES | set(wireless_actions(version)) | {"ae2-void-matter"}
 
 
 PINS = {

@@ -127,7 +127,17 @@ final class NativeReference {
                     && view.getMenu() == mc.player.containerMenu && mc.player.containerMenu != mc.player.inventoryMenu
                     && BuiltInRegistries.MENU.getKey(view.getMenu().getType()).toString().equals("advanced_ae:" + name.substring(4)),
                     16, () -> capture(name, id)));
-            if (!name.equals("ae2-" + AeArmorFixture.CONFIG)) close(name, false);
+            if (name.equals("ae2-" + AeArmorFixture.CONFIG)) {
+                for (boolean enabled : List.of(false, true)) {
+                    String label = enabled ? "ae2-armor-enabled" : "ae2-armor-disabled";
+                    steps.add(new Step(label, () -> AeArmorFixture.toggle(containerScreen(),
+                            (x, y) -> Client.clickAbsolute(containerScreen(), x, y)),
+                            () -> AeArmorFixture.selected(containerScreen()) == enabled, 10, () -> capture(label, id)));
+                    steps.add(new Step(label + "-server", () -> server(p -> require(
+                            AeArmorFixture.enabled(p) == enabled, "Equipped upgrade did not change at " + label)),
+                            () -> true, 3, () -> {}));
+                }
+            } else close(name, false);
             return;
         }
         if (name.startsWith("ae2-part-")) {

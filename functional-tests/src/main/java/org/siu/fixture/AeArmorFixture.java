@@ -62,9 +62,41 @@ public final class AeArmorFixture {
     }
 
     public static void palette(Screen source, BiConsumer<Integer, Integer> click) {
-        var button = source.children().stream().filter(AbstractWidget.class::isInstance)
-                .map(AbstractWidget.class::cast).filter(w -> w.visible && w.active
-                        && w.getClass().getSimpleName().equals("PaletteButton")).findFirst().orElseThrow();
+        var button = button(source, "PaletteButton");
         click.accept(button.getX() + button.getWidth() / 2, button.getY() + button.getHeight() / 2);
+    }
+
+    public static void toggle(Screen source, BiConsumer<Integer, Integer> click) {
+        var button = button(source, "AECheckbox");
+        click.accept(button.getX() + button.getWidth() / 2, button.getY() + button.getHeight() / 2);
+    }
+
+    private static AbstractWidget button(Screen source, String name) {
+        var buttons = source.children().stream().filter(AbstractWidget.class::isInstance)
+                .map(AbstractWidget.class::cast).filter(w -> w.visible && w.active
+                        && w.getClass().getSimpleName().equals(name)).toList();
+        if (buttons.size() != 1) throw new IllegalStateException("Expected one visible armor " + name);
+        return buttons.get(0);
+    }
+
+    public static boolean selected(Screen view) {
+        try {
+            var button = button(view, "AECheckbox");
+            return (boolean) button.getClass().getMethod("isSelected").invoke(button);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read the Portable Workbench checkbox", failure);
+        }
+    }
+
+    public static boolean enabled(ServerPlayer player) {
+        var stack = player.getItemBySlot(EquipmentSlot.HEAD);
+        var item = stack.getItem();
+        try {
+            var upgrade = Class.forName("net.pedroksl.advanced_ae.common.items.upgrades.UpgradeType");
+            return (boolean) item.getClass().getMethod("isUpgradeEnabled", ItemStack.class, upgrade)
+                    .invoke(item, stack, upgrade.getField("WORKBENCH").get(null));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read the equipped Portable Workbench upgrade", failure);
+        }
     }
 }

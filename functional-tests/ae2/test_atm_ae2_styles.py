@@ -219,6 +219,12 @@ class AtmAddonStylesTest(unittest.TestCase):
         return {processing} if legacy else {processing, base}
 
     def check_extended(self, styles, desktop, mc):
+        cell = styles["void_cell.json"]
+        overlay = desktop("void_cell.json")
+        self.assertEqual(cell["background"]["srcRect"], [0, 0, 121, 60])
+        self.assertEqual(overlay["desktop"]["width"], 131)
+        self.assertEqual(overlay["desktop"]["height"], 60)
+        self.assertEqual(overlay["text"]["dialog_title"]["text"], cell["text"]["dialog_title"]["text"])
         dimensions = {"vacuum_interface.json": (176, 166, 87), "set_work_area.json": (122, 75, 0)}
         if mc == "26.1.2":
             dimensions["pulverizer.json"] = (176, 85, 87)
