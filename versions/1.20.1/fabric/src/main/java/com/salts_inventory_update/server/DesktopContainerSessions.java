@@ -2697,7 +2697,7 @@ public final class DesktopContainerSessions {
                         : new SlotSource(session.sessionId, menu, source, session);
                     moveSortStack(player, sessions, origin, toStorage ? menu : player.inventoryMenu, targets, budget, onePerSource);
                 }, (owner, slot) -> {
-                    if (!sessions.allowOperation(player, "click", 1.0D)) return false;
+                    if (!sessions.operationRate.tryConsume(System.nanoTime())) return false;
                     boolean outside = slot == AbstractContainerMenu.SLOT_CLICKED_OUTSIDE;
                     clickMenu(0, player, sessions, owner, slot, outside ? 0 : 1,
                         outside ? ClickType.PICKUP : ClickType.THROW, player.inventoryMenu.getCarried());
