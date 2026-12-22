@@ -37,6 +37,7 @@ import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.ExtendedAeFixture;
 import org.siu.fixture.WirelessTerminalFixture;
+import org.siu.fixture.AePartFixture;
 import org.siu.fixture.ReactionChamberFixture;
 
 /** Comparison fixture. The installed client and server own screen creation, interaction and rendering. */
@@ -110,6 +111,17 @@ final class NativeReference {
     }
 
     private void heldItem(String name, String id) {
+        if (name.startsWith("ae2-part-")) {
+            steps.add(new Step("mount-" + name, () -> server(p ->
+                    AePartFixture.mount(mc.getSingleplayerServer(), p, origin, id, Client::item)),
+                    () -> AePartFixture.ready(mc, origin, Client.item(id)), 14, () -> {}));
+            steps.add(new Step("open-" + name, () -> AePartFixture.use(mc, origin),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                            && mc.player.containerMenu != mc.player.inventoryMenu && view.getMenu() == mc.player.containerMenu,
+                    15, () -> capture(name, id)));
+            close(name, false);
+            return;
+        }
         steps.add(new Step("seed-" + name, () -> server(p -> {
             if (WirelessTerminalFixture.ITEMS.contains(id)) {
                 WirelessTerminalFixture.prepare(mc.getSingleplayerServer(), p, origin, id, Client::item);

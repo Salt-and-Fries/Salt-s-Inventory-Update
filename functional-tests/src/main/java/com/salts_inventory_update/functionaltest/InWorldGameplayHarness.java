@@ -27,6 +27,7 @@ import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.ExtendedAeFixture;
 import org.siu.fixture.WirelessTerminalFixture;
+import org.siu.fixture.AePartFixture;
 import org.siu.fixture.ReactionChamberFixture;
 
 /** Opt-in in-world QA. Uses disposable worlds, real menu capture, GUI callbacks,
@@ -3869,6 +3870,8 @@ public final class InWorldGameplayHarness {
                 if (item.equals(WirelessTerminalFixture.EXPANDED) && !VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) continue;
                 addItemIntegration("ae2-" + item.substring(item.indexOf(':') + 1), item);
             }
+            for (String item : AePartFixture.items(VersionInfo.MINECRAFT_VERSION))
+                addItemIntegration("ae2-part-" + item.substring(item.indexOf(':') + 1), item);
         }
 
         static boolean accepts(int index, int button) {
@@ -6062,10 +6065,20 @@ public final class InWorldGameplayHarness {
     }
     private static void addItemIntegration(String label,String itemId){
         boolean aeTool = SCENARIO.equals("aeaddons");
+        boolean mounted = aeTool && label.startsWith("ae2-part-");
+        BooleanSupplier ready = () -> {
+            var item = (net.minecraft.world.item.Item) registryValue("ITEM", itemId);
+            return mounted ? AePartFixture.ready(mc, origin, item) : mc.player.getMainHandItem().getItem() == item;
+        };
         add("seed-"+label,()->{
             closeWindows();server(()->{
                 var p=player();Object item=registryValue("ITEM",itemId);
                 if(item==null)throw new IllegalStateException("Missing fixture item "+itemId);
+                if (mounted) {
+                    AePartFixture.mount(mc.getSingleplayerServer(), p, origin, itemId,
+                            id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                    return null;
+                }
                 if (aeTool && WirelessTerminalFixture.ITEMS.contains(itemId)) {
                     WirelessTerminalFixture.prepare(mc.getSingleplayerServer(), p, origin, itemId,
                             id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
@@ -6083,11 +6096,12 @@ public final class InWorldGameplayHarness {
                 p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,stack);
                 p.inventoryMenu.broadcastFullState();return null;
             });
-        },()->taskDone()&&mc.player.getItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND).getItem()==registryValue("ITEM",itemId),
-                ()->{},itemId.equals(WirelessTerminalFixture.CRAFTING) ? 35 : 8);
+        },()->taskDone() && ready.getAsBoolean(),
+                ()->{},mounted ? 14 : itemId.equals(WirelessTerminalFixture.CRAFTING) ? 35 : 8);
         add("open-"+label,()->{
             if (aeTool) {
-                mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
+                if (mounted) AePartFixture.use(mc, origin);
+                else mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
                 return;
             }
             server(()->{
@@ -6099,8 +6113,9 @@ public final class InWorldGameplayHarness {
             activeSession=sessions().get(sessions().size()-1);activeWindow=windowSession(activeSession.sessionId());
             if (aeTool) {
                 check(label + "-captured-session", activeWindow != null && currentSession().menu() != null);
-                check(label + "-item-menu", currentSession().menu().getType() == registryValue("MENU", WirelessTerminalFixture.menu(itemId))
-                        && mc.player.getMainHandItem().getItem() == registryValue("ITEM", itemId));
+                String menu = mounted ? AePartFixture.menu(itemId) : WirelessTerminalFixture.menu(itemId);
+                check(label + "-item-menu", currentSession().menu().getType() == registryValue("MENU", menu)
+                        && ready.getAsBoolean());
                 check(label + "-window-size-positive", number(activeWindow, "width") > 0 && number(activeWindow, "height") > 0);
             }
             check(label+"-api-definition",field(activeWindow,"apiDefinition")!=null);

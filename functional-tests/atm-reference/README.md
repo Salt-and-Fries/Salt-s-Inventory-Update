@@ -186,6 +186,31 @@ separate from the full-pack runs. The counts below separate assertions from pict
   These runs predate those corrections. They do not cover a populated remote
   catalog, pattern crafting, changing every setting or a multiplayer reconnect.
 
+### AE2 follow-up comparisons
+
+The native runs below used `ef4e8de8`. The packaged runs used `a54b1fef`.
+Both pairs opened the same addon versions from the pack locks at GUI scale 2.
+The checks column excludes capture records.
+
+| Minecraft | Native reference | SIU client | Checks passed | Native / SIU frames |
+| --- | --- | --- | ---: | ---: |
+| 1.21.1 | [51155980841](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51155980841) | [51156303618](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51156303618) | 333 | 51 / 53 |
+| 26.1.2 | [51155988839](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51155988839) | [51156310709](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51156310709) | 288 | 46 / 48 |
+
+The Reaction Chamber now has an independent native bucket reference. Both
+clients filled the left gauge, held an empty bucket, drained the same gauge
+and recovered the water bucket. The right gauge stayed empty. The 1.21.1
+Magnet Filter comparison shows both directional markers pointing at the
+correct mode buttons, with the original pair of 9 × 3 filter banks.
+
+Area Config, Advanced Pattern Encoder and Portable Cell Workbench use a
+second row for desktop controls. The titles, return tabs, cell socket and
+working area remain clear. The Expanded Pattern Provider hover shows the
+native blue highlight over the middle return slot. Quantum Crafter preserves
+the original localized title “Quantum Crafter T.” and moves search to its
+own line above four complete rows. Both versions checked title clearance,
+search bounds and catalog height. The catalog was empty in these captures.
+
 ## Adding a case
 
 Add a case label and block ID to `qa/atm/reference.py` and its integrated counterpart

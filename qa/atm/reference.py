@@ -89,6 +89,7 @@ def verify(plan, expected, output):
     item_screens = {
         **sticks.SCREENS,
         **ae2.WIRELESS,
+        **ae2.PARTS,
         "advanced_ae:adv_pattern_encoder": ae2.ADVANCED + "AdvPatternEncoderScreen",
         "extendedae:config_modifier": "com.glodblock.github.extendedae.client.gui.GuiConfigModifier",
         "extendedae:pattern_modifier": "com.glodblock.github.extendedae.client.gui.GuiPatternModifier",

@@ -31,6 +31,26 @@ WIRELESS = {
 }
 CRAFTING_MENU = "ae2wtlib:wireless_crafting_terminal"
 ITEM_MENUS = {CRAFTING: CRAFTING_MENU, EXTENDED: "extendedae:u_wireless_ex_pattern_access_terminal"}
+PARTS = {
+    **{"extendedae:" + name: "com.glodblock.github.extendedae.client.gui.Gui" + screen for name, screen in {
+        "mod_export_bus": "ModExportBus", "mod_storage_bus": "ModStorageBus",
+        "precise_export_bus": "PreciseExportBus", "precise_storage_bus": "PreciseStorageBus",
+        "tag_export_bus": "TagExportBus", "tag_storage_bus": "TagStorageBus",
+        "threshold_export_bus": "ThresholdExportBus", "threshold_level_emitter": "ThresholdLevelEmitter",
+        "ex_export_bus_part": "ExIOBus", "ex_import_bus_part": "ExIOBus",
+        "active_formation_plane": "ActiveFormationPlane", "smart_annihilation_plane": "SmartAnnihilationPlane",
+        "ex_pattern_access_part": "ExPatternTerminal",
+    }.items()},
+    "advanced_ae:stock_export_bus_part": ADVANCED + "StockExportBusScreen",
+    "advanced_ae:advanced_io_bus_part": ADVANCED + "AdvancedIOBusScreen",
+    "advanced_ae:import_export_bus_part": ADVANCED + "ImportExportBusScreen",
+    "advanced_ae:quantum_crafter_terminal": ADVANCED + "QuantumCrafterTermScreen",
+    "advanced_ae:quantum_crafter_terminal_part": ADVANCED + "QuantumCrafterTermScreen",
+    "megacells:cell_dock": "gripe._90.megacells.client.screen.CellDockScreen",
+    "expandedae:exp_encoding_terminal": "lu.kolja.expandedae.terminal.ExpEncodingTerminalScreen",
+}
+ITEM_MENUS.update({item: item.removesuffix("_part") for item in PARTS})
+ITEM_MENUS["extendedae:ex_pattern_access_part"] = "extendedae:ex_pattern_access_terminal"
 WIRELESS_ACTIONS = {
     **{"ae2-wt-" + action: (CRAFTING, CRAFTING_MENU, WIRELESS[CRAFTING]) for action in ("withdraw", "deposit")},
     "ae2-wt-settings": (CRAFTING, CRAFTING_MENU, WT + "wct.WirelessTerminalSettingsScreen"),
@@ -110,4 +130,12 @@ def items(version):
         tools["ae2-portable_cell_workbench"] = "megacells:portable_cell_workbench"
     tools.update({"ae2-" + item.split(":")[1]: item for item in WIRELESS
                   if item != EXPANDED or "expandedae" in PINS[version][1]})
+    quantum = "quantum_crafter_terminal" if version == "1.21.1" else "quantum_crafter_terminal_part"
+    for item in PARTS:
+        owner, name = item.split(":")
+        if owner not in PINS[version][1]:
+            continue
+        if name.startswith("quantum_crafter_terminal") and name != quantum:
+            continue
+        tools["ae2-part-" + name] = item
     return tools
