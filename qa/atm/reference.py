@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aetherii, cc, client, craftingtweaks, enderio, energized, forge, overlays, sections, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-", "enderio-", "energized-", "overlays-", "sections-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-", "enderio-", "energized-", "overlays-", "patchouli-", "sections-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "decoration-")))
 MOBILE_MENUS = {
@@ -74,7 +74,7 @@ def blocks(scenario, minecraft, cable_boundary=False):
         if minecraft == "1.21.11":
             return {}
         return {"sophisticated-netherite-tank": "sophisticatedstorage:netherite_tank"}
-    if scenario in ("mounted", "mountedpack", "backpack", "overlays", "sections", "sticks"):
+    if scenario in ("mounted", "mountedpack", "backpack", "overlays", "patchouli", "sections", "sticks"):
         return {}
     if scenario == "powah":
         selected = {"powah-" + key: "powah:" + key + ("_starter" if key == "energy_cable" else "_basic")
@@ -165,6 +165,13 @@ def verify(plan, expected, output):
     elif plan["scenario"] == "overlays":
         for name in overlays.NATIVE_FRAMES:
             required[name] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
+    elif plan["scenario"] == "enderio":
+        for name in enderio.CONTROLS:
+            required[name] = SCREEN_PACKAGES["enderio"]
+    elif plan["scenario"] == "patchouli":
+        required["patchouli-inventory"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
+        required["patchouli-hover"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
+        required["patchouli-book"] = "vazkii.patchouli.client.book.gui.GuiBook"
     elif plan["scenario"] == "sections":
         for name in sections.NATIVE_FRAMES:
             required[name] = "net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen"
@@ -209,6 +216,8 @@ def verify(plan, expected, output):
             raise RuntimeError("Wrong battery minecart for " + label)
         if label in energized.BLOCKS and frame["menu"] != "energizedpower:" + label.removeprefix("energy-"):
             raise RuntimeError("Wrong Energized Power menu for " + label)
+        if label in enderio.CONTROLS and not frame["block"] == frame["menu"] == "enderio:alloy_smelter":
+            raise RuntimeError("Wrong smelter for " + label)
         if label in enderio.BLOCKS and (frame["block"], frame["menu"]) != (enderio.BLOCKS[label], "enderio:" + label[4:]):
             raise RuntimeError("Wrong Ender IO route for " + label)
         if label in energized.CONTROLS and not frame["block"] == frame["menu"] == energized.CONTROLS[label]:

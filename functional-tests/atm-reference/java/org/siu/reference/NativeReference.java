@@ -96,6 +96,7 @@ final class NativeReference {
         }
         if (plan.scenario.equals("sections")) creativeSections();
         if (plan.scenario.equals("overlays")) searchOverlays();
+        if (plan.scenario.equals("patchouli")) patchouli();
         if (plan.scenario.equals("tanks") || plan.scenario.equals("mobile") || plan.scenario.startsWith("mounted")) {
             steps.add(new Step("tank-seed", () -> server(p -> {
                 p.getInventory().setItem(9, new ItemStack(Items.WATER_BUCKET));
@@ -123,6 +124,33 @@ final class NativeReference {
         steps.add(new Step(name, () -> Client.screen(mc, new InventoryScreen(mc.player)),
                 () -> Client.screen(mc) instanceof InventoryScreen, delay, () -> capture(name, "")));
         close(name, false);
+    }
+
+    private net.minecraft.client.gui.components.Button patchouliButton() {
+        for (var child : containerScreen().children())
+            if (child instanceof net.minecraft.client.gui.components.Button button
+                && child.getClass().getName().equals("vazkii.patchouli.client.gui.GuiButtonInventoryBook")) return button;
+        throw new IllegalStateException("Patchouli did not replace the native inventory recipe button");
+    }
+
+    private void patchouli() {
+        steps.add(new Step("patchouli-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+            () -> Client.screen(mc) instanceof InventoryScreen, 15, () -> capture("patchouli-inventory", "")));
+        steps.add(new Step("patchouli-hover", () -> {
+            var widget = patchouliButton();
+            pointer(mc, containerScreen(), widget.getX() + 8, widget.getY() + 8);
+        }, () -> true, 8, () -> capture("patchouli-hover", "")));
+        steps.add(new Step("patchouli-book", () -> {
+            var widget = patchouliButton();
+            Client.clickAbsolute(containerScreen(), widget.getX() + 8, widget.getY() + 8);
+        }, () -> Client.screen(mc) != null && Client.screen(mc).getClass().getName().startsWith("vazkii.patchouli.client.book.gui.GuiBook"),
+            10, () -> {
+                frames.put("patchouli-book", new Frame("", Client.screen(mc).getClass().getName(), "", 0,
+                    mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+                saveFrame("patchouli-book");
+            }));
+        steps.add(new Step("close-patchouli", () -> Client.screen(mc).onClose(),
+            () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 6, () -> {}));
     }
 
     private void searchOverlays() {
@@ -1150,6 +1178,10 @@ final class NativeReference {
                 : BuiltInRegistries.MENU.getKey(menu.getType()).toString();
         frames.put(name, new Frame(block, screen.getClass().getName(), key, menu.slots.size(),
                 mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+        saveFrame(name);
+    }
+
+    private void saveFrame(String name) {
         var saved = new CompletableFuture<Void>();
         pending = saved;
         Client.capture(mc, image -> {

@@ -3,6 +3,7 @@ from . import pack
 
 
 PROFILES = {"1.21.1": ("atm10", "8.2.15-beta"), "26.1.2": ("atm11", "9.0.8-alpha")}
+CONTROLS = {"eio-control-mode", "eio-control-redstone", "eio-control-io", "eio-control-io-closed"}
 BLOCKS = {
     "eio-" + menu: "enderio:" + {"slice_n_splice": "slice_and_splice",
                                 "capacitor_bank": "basic_capacitor_bank"}.get(menu, menu)

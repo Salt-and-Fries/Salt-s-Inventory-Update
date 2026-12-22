@@ -20,7 +20,10 @@ public final class BackpackInventorySlots {
         return switch (handler) {
             case PlayerInventoryProvider.MAIN_INVENTORY -> slot >= 0 && slot < Inventory.INVENTORY_SIZE ? slot : -1;
             case PlayerInventoryProvider.OFFHAND_INVENTORY -> slot == 0 ? Inventory.SLOT_OFFHAND : -1;
-            case PlayerInventoryProvider.ARMOR_INVENTORY -> slot == 0 ? chestSlot() : -1;
+            // The worn-item provider uses a single slot. The Fabric ports also pass
+            // the armor list index when opening directly from a hovered chest slot.
+            case PlayerInventoryProvider.ARMOR_INVENTORY ->
+                    slot == 0 || slot == chestSlot() - Inventory.INVENTORY_SIZE ? chestSlot() : -1;
             default -> -1;
         };
     }

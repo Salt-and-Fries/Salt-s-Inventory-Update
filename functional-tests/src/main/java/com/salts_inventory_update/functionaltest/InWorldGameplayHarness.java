@@ -5329,6 +5329,36 @@ public final class InWorldGameplayHarness {
             add("backpack-unlocked", () -> server(() -> !backpackLocked(player()) && player().inventoryMenu.getCarried().isEmpty()
                     && player().getInventory().getItem(9).getItem() == registryValue("ITEM", "sophisticatedbackpacks:backpack")),
                     InWorldGameplayHarness::taskDone, () -> check("backpack-server-release", Boolean.TRUE.equals(task.join())), 4);
+            equippedBackpack("backpack-chest", 9, 38, 6);
+            equippedBackpack("backpack-offhand", 38, 40, 45);
+        }
+
+        private void equippedBackpack(String label, int from, int inventorySlot, int menuSlot) {
+            add(label + "-equip", () -> server(() -> {
+                var inventory = player().getInventory();
+                if (!inventory.getItem(inventorySlot).isEmpty()) throw new IllegalStateException("Occupied equipment slot");
+                inventory.setItem(inventorySlot, inventory.removeItemNoUpdate(from));
+                inventory.setChanged();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(from).isEmpty()
+                    && mc.player.getInventory().getItem(inventorySlot).getItem() == registryValue("ITEM", "sophisticatedbackpacks:backpack"),
+                    () -> {}, 8);
+            add(label + "-character", InWorldGameplayHarness::accessoryOpen,
+                    () -> windowKind("CHARACTER") != null && windowKind("INVENTORY") != null, () -> {}, 8);
+            add(label + "-target", () -> hoverBackpack(slotPoint(0, menuSlot, windowKind("CHARACTER"))),
+                    () -> true, () -> {}, 5);
+            add(label + "-open", MovingStorageProbe::backpackKey, () -> showing("BackpackContainer"), () -> {
+                check(label + "-locked", com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(mc.player, inventorySlot)
+                        && !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(mc.player, from)
+                        && currentSession().menu().getSlot(1).getItem().getItem() == registryValue("ITEM", MountedStorageFixture.CHILD));
+                capture(label);
+            }, 12);
+            add(label + "-authority", () -> server(() ->
+                    com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(player(), inventorySlot)
+                    && !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(player(), from)),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-server-lock", Boolean.TRUE.equals(task.join())), 4);
+            add(label + "-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(),
+                    () -> check(label + "-released", !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(mc.player, inventorySlot)), 6);
         }
 
         private void nestedBackpack(String label) {
