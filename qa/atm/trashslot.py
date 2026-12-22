@@ -11,7 +11,7 @@ CHECKS = {"trashslot-original", "trashslot-visible", "trashslot-attachment-curso
           "trashslot-deposit-all", "trashslot-undo-all", "trashslot-key", "trashslot-key-all",
           "trashslot-server-source-rejected", "trashslot-shift-held", "trashslot-disabled", "trashslot-reenabled",
           "trashslot-move", "trashslot-creative-hidden", "trashslot-restored", "trashslot-cold-open",
-          "trashslot-position", "trashslot-saved-position", "trashslot-toggle-help"}
+          "trashslot-position", "trashslot-saved-position", "trashslot-toggle-help", "trashslot-empty-icon"}
 
 
 def stage(version, game):

@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 final class AetherIIGuidebookTest {
     @Test void nativeLauncherMovesWithInventoryAndLeavesOuterCornersAvailable() {
-        var tab = AetherIIGuidebook.bounds(178, 86, 100, 22);
+        var tab = AetherIIGuidebook.bounds(178, 86, 100, 22, null, List.of()).get(0);
         assertEquals(39, tab.x());
         assertEquals(88, tab.y());
         assertTrue(tab.visual() && tab.interactive() && tab.constrainsWindow());

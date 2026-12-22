@@ -4872,6 +4872,29 @@ public final class InWorldGameplayHarness {
         private int x() { return (int) call(panel(), "x") + 8; }
         private int y() { return (int) call(panel(), "y") + 8; }
         private int stored() { return ((net.minecraft.world.inventory.Slot) call(HANDLER, "getTrashSlot")).getItem().getCount(); }
+        private void captureEmpty() {
+            int left = x() - 8, top = y() - 8, screenWidth = mc.getWindow().getGuiScaledWidth();
+            CAPTURE_CHECKS.put("trashslot-inventory", path -> {
+                try {
+                    var image = javax.imageio.ImageIO.read(path.toFile());
+                    double scale = (double) image.getWidth() / screenWidth;
+                    int glyph = 0, plate = 0;
+                    for (int y = 0; y < 16; y++) {
+                        for (int x = 0; x < 16; x++) {
+                            int color = image.getRGB((int) ((left + x + .5) * scale), (int) ((top + y + .5) * scale));
+                            int green = color >> 8 & 255;
+                            if (green < 90) glyph++;
+                            if (green >= 115 && green < 165) plate++;
+                        }
+                    }
+                    record("trashslot-empty-icon", glyph >= 20 && plate >= 100 ? "PASS" : "FAIL",
+                        glyph + " glyph and " + plate + " plate pixels in the visible empty slot");
+                } catch (java.io.IOException failure) {
+                    throw new IllegalStateException("Cannot read empty trash slot capture", failure);
+                }
+            });
+            capture("trashslot-inventory");
+        }
         private int count(int slot) { return mc.player.inventoryMenu.getSlot(slot).getItem().getCount(); }
         private boolean active() {
             Object owner = windowKind("INVENTORY");
@@ -4943,7 +4966,7 @@ public final class InWorldGameplayHarness {
                 }, 10);
             add("trashslot-vanilla-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null, () -> {}, 5);
             add("trashslot-open", () -> InventoryDesktopScreen.openOrToggleInventory(mc), () -> windowKind("INVENTORY") != null,
-                () -> { check("trashslot-visible", active() && stored() == 0); capture("trashslot-inventory"); }, 12);
+                () -> { check("trashslot-visible", active() && stored() == 0); captureEmpty(); }, 12);
             add("trashslot-pickup", () -> point(9, true), () -> carried() == 4, () -> {
                 var context = (DesktopWindowContext<?, ?>) call(screen(), "apiContext", windowKind("INVENTORY"),
                     null, Integer.MIN_VALUE, Integer.MIN_VALUE);

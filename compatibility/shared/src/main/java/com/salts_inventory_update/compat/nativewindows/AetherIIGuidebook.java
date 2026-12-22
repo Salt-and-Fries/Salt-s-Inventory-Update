@@ -3,6 +3,7 @@ package com.salts_inventory_update.compat.nativewindows;
 import com.salts_inventory_update.api.client.desktop.*;
 import java.lang.reflect.Method;
 import java.util.List;
+import java.util.WeakHashMap;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -11,6 +12,9 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /** The Aether II guidebook owns its tabs, equipment menu and server transition. */
 abstract class AetherIIGuidebook implements DesktopBuiltinAttachment {
+    private static final WeakHashMap<DesktopWindowHandle, DesktopWindowRegion> LOCATIONS = new WeakHashMap<>();
+    static DesktopWindowRegion location(DesktopWindowHandle handle) { return LOCATIONS.get(handle); }
+    private DesktopWindowHandle window;
     static Method factory() {
         try {
             return Class.forName("com.aetherteam.aetherii.client.event.hooks.RenderHooks")
@@ -50,24 +54,35 @@ abstract class AetherIIGuidebook implements DesktopBuiltinAttachment {
     private void clear() {
         owner = null;
         button = null;
+        hide();
+    }
+    private void hide() {
+        if (window != null) LOCATIONS.remove(window);
+        window = null;
         area = List.of();
     }
 
     @Override public void suspended(DesktopWindowContext<AbstractContainerMenu, Void> c) { clear(); }
     @Override public void closed(DesktopWindowContext<AbstractContainerMenu, Void> c) { clear(); }
 
-    static DesktopWindowRegion bounds(int width, int height, int buttonWidth, int buttonHeight) {
-        return DesktopWindowRegion.visualAndInteractive((width - buttonWidth) / 2, height + 2,
-                buttonWidth, buttonHeight).withRole(DesktopHitRole.CONTROL);
+    static List<DesktopWindowRegion> bounds(int width, int height, int buttonWidth, int buttonHeight,
+                                             DesktopWindowRegion trash, List<DesktopWindowRegion> previous) {
+        return InventoryFooter.place((width - buttonWidth) / 2, height + 2, buttonWidth, buttonHeight,
+            width, trash, null, previous);
     }
 
     @Override public List<DesktopWindowRegion> regions(DesktopWindowContext<AbstractContainerMenu, Void> c) {
-        if (button == null || !button.visible) return List.of();
-        int width = button.getWidth(), height = button.getHeight();
-        if (area.isEmpty() || area.get(0).x() != (c.windowWidth() - width) / 2
-                || area.get(0).y() != c.windowHeight() + 2
-                || area.get(0).width() != width || area.get(0).height() != height)
-            area = List.of(bounds(c.windowWidth(), c.windowHeight(), width, height));
+        if (button == null || !button.visible) {
+            hide();
+            return area;
+        }
+        var placed = bounds(c.windowWidth(), c.windowHeight(), button.getWidth(), button.getHeight(),
+            TrashSlotPanel.location(c.windowHandle()), area);
+        if (placed != area) {
+            area = placed;
+            window = c.windowHandle();
+            LOCATIONS.put(window, area.get(0));
+        }
         return area;
     }
 

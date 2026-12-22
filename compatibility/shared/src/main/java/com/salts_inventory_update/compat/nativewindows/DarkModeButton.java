@@ -124,26 +124,18 @@ abstract class DarkModeButton implements DesktopBuiltinAttachment {
     }
 
     // Rebase the native bottom-left offsets on the Inventory footer, outside slots.
-    static int placement(int desired, int y, int width, DesktopWindowRegion trash) {
-        int x = Math.max(0, Math.min(width - WIDTH, desired));
-        if (trash != null && trash.y() < y + HEIGHT && trash.y() + trash.height() > y
-                && trash.x() < x + WIDTH && trash.x() + trash.width() > x) {
-            int before = trash.x() - WIDTH - 2;
-            int after = trash.x() + trash.width() + 2;
-            return before >= 0 && (after + WIDTH > width || x - before <= after - x) ? before : after;
-        }
-        return x;
+    static List<DesktopWindowRegion> placement(int desired, int y, int width, DesktopWindowRegion trash,
+                                                DesktopWindowRegion book, List<DesktopWindowRegion> previous) {
+        return InventoryFooter.place(desired, y, WIDTH, HEIGHT, width, trash, book, previous);
     }
 
     private boolean position(DesktopWindowContext<AbstractContainerMenu, Void> c) {
         if (widget == null) return false;
         int y = c.windowHeight() + Math.max(2, Math.min(16, bottom));
-        int x = placement(left, y, c.windowWidth(), TrashSlotPanel.location(c.windowHandle()));
-        widget.setX(c.windowX() + x);
-        widget.setY(c.windowY() + y);
-        if (area.isEmpty() || area.get(0).x() != x || area.get(0).y() != y) {
-            area = List.of(DesktopWindowRegion.visualAndInteractive(x, y, WIDTH, HEIGHT).withRole(DesktopHitRole.CONTROL));
-        }
+        area = placement(left, y, c.windowWidth(), TrashSlotPanel.location(c.windowHandle()),
+            AetherIIGuidebook.location(c.windowHandle()), area);
+        widget.setX(c.windowX() + area.get(0).x());
+        widget.setY(c.windowY() + area.get(0).y());
         return true;
     }
 

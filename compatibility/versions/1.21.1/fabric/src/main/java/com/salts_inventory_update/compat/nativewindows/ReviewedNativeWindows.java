@@ -126,8 +126,14 @@ public final class ReviewedNativeWindows {
             DesktopClientApi.registerBuiltinAttachment(channel, DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY,
                 () -> new TrashSlotPanel(bindings) {
                     @Override protected void emptyIcon(DesktopRenderContext<AbstractContainerMenu, Void> c, int x, int y) {
-                        c.texture(ResourceLocation.fromNamespaceAndPath("trashslot", "textures/item/trashcan.png"), x, y,
-                            0, 0, 16, 16, 16, 16, 16, 16);
+                        // TrashSlot draws its plate at +1 on the legacy depth buffer.
+                        var pose = c.nativeGraphics().pose();
+                        pose.pushPose();
+                        try {
+                            pose.translate(0, 0, 2);
+                            c.texture(ResourceLocation.fromNamespaceAndPath("trashslot", "textures/item/trashcan.png"), x, y,
+                                0, 0, 16, 16, 16, 16, 16, 16);
+                        } finally { pose.popPose(); }
                     }
                     @Override protected boolean send(DesktopInputContext<AbstractContainerMenu, Void> c, byte[] data) {
                         return c.sendPayload(channel, data);
