@@ -18,7 +18,7 @@ gradle.projectsEvaluated {
     def upstreamOnly = root.providers.gradleProperty('qaUpstreamOnly').map { it.toBoolean() }.getOrElse(false)
     if (upstreamOnly && !dedicatedServer) throw new GradleException('Upstream baseline requires a dedicated server')
     def fullScenario = root.providers.gradleProperty('qaScenario').getOrElse('core')
-    def stagedClient = fullGameplay && fullScenario in ['atm10','atm11','tweaks','powah','waystones','tanks','mounted','mountedpack','mobile','backpack','decoration','ftb','esm','aeaddons','aefabric','cc','cosmetic','aetherii','enderio','energized','advancements','attributes','darkmode','refoxed','fuel','patchouli','essentials','overlays','sections','toolbelt','beltslot','sticks','trashslot']
+    def stagedClient = fullGameplay && fullScenario in ['atm10','atm11','tweaks','powah','waystones','tanks','mounted','mountedpack','mobile','backpack','decoration','ftb','esm','aeaddons','aefabric','cc','cosmetic','aetherii','enderio','endfilter','energized','advancements','attributes','darkmode','refoxed','fuel','patchouli','essentials','overlays','sections','toolbelt','beltslot','sticks','trashslot']
     if (fullGameplay && !stagedClient && !(fullScenario in ['core','extension-empty','toms','sophisticated','ae2','ae2-atlas','browser-jei','browser-rei','browser-emi']))
         throw new GradleException('Unsupported full gameplay scenario')
     def tomsPickup = root.providers.gradleProperty('qaTomsPickupOnly').map { it.toBoolean() }.getOrElse(false)
@@ -221,6 +221,9 @@ public final class ChestCloseQaMod { public ChestCloseQaMod() {} }
             }
             systemProperties(run.systemProperties.findAll { name, value -> !(name in ['fabric.classPathGroups', 'fml.modFolders']) })
             systemProperty('max.bg.threads', '2')
+            // Match the original Fabric AE2 fixture and Loader 0.19.5's release
+            // order. ExtendedAE 1.0.2 needs WTLib's universal terminal first.
+            if (loader == 'fabric' && fullScenario == 'aefabric') systemProperty('fabric.debug.disableModShuffle', 'true')
             if (root.providers.gradleProperty('qaTrace').getOrElse('false') == 'true') systemProperty('salts_inventory_update.desktopTrace','true')
             if (loader == 'fabric' && !dedicatedServer) systemProperty('fabric.classPathGroups', qa.output.files.collect { it.absolutePath }.join(File.pathSeparator))
             if (loader != 'fabric') {

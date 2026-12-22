@@ -13,6 +13,13 @@ public final class EnderIoFixture {
 
     private EnderIoFixture() {}
 
+    public static String filterMenu(String item) {
+        if (item.equals("enderio:redstone_counting_filter")) return "enderio:redstone_count_filter";
+        if (item.startsWith("enderio:redstone_") && !item.equals("enderio:redstone_timer_filter"))
+            return "enderio:redstone_and_filter";
+        return item;
+    }
+
     public static List<Setting> settings() {
         return List.of(new Setting("mode", "getMode", 69), new Setting("redstone", "getRedstoneControl", 51));
     }

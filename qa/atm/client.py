@@ -22,7 +22,7 @@ PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "powah-26.2", "pow
             "backpack-1.20.1", "backpack-1.21.1", "backpack-1.21.11", "backpack-26.1.2", "backpack-26.2", "backpack-26.3",
             "decoration-1.20.1", "decoration-1.21.1", "decoration-1.21.11", "decoration-26.1.2", "decoration-26.2", "decoration-26.3",
             "ftb-1.21.1", "ftb-26.1.2", "tanks-26.2", "tanks-26.3", "esm-1.21.1", "esm-26.1.2",
-            "aeaddons-1.20.1", "aeaddons-1.21.1", "aeaddons-26.1.2", "cc-1.21.1", "cosmetic-1.21.1", "aetherii-26.1.2", "energized-26.1.2", "enderio-1.20.1", "enderio-1.21.1", "enderio-26.1.2",
+            "aeaddons-1.20.1", "aeaddons-1.21.1", "aeaddons-26.1.2", "cc-1.21.1", "cosmetic-1.21.1", "aetherii-26.1.2", "energized-26.1.2", "endfilter-1.21.1", "endfilter-26.1.2", "enderio-1.20.1", "enderio-1.21.1", "enderio-26.1.2",
             *(f"{name}-{mc}" for name, panel in PANELS.items() for mc in panel.PROFILES))
 POWAH = ("energy_cell", "energy_discharger", "ender_cell", "energy_hopper", "furnator",
          "magmator", "player_transmitter", "solar_panel", "thermo_generator", "ender_gate", "energy_cable", "reactor")
@@ -108,7 +108,7 @@ def prepare(profile, directory):
         mc = version
         runtime, expected, receipt = cc.stage(game)
         write(EVIDENCE / "cc-fixtures.json", receipt)
-    elif scenario in ("aeaddons", "enderio"):
+    elif scenario in ("aeaddons", "enderio", "endfilter"):
         mc = version
         destination = directory / "forge-inputs" if loader == "forge" else game
         runtime, expected, receipt = (ae2 if scenario == 'aeaddons' else enderio).stage(version, destination)
@@ -176,6 +176,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update({"powah-energy_cable-arm-hit", "powah-energy_cable-south-arm", "powah-reactor-assembled"})
         frames.update(POWAH_FRAMES)
         required.update(name + suffix for name in POWAH_FRAMES for suffix in ("-initial", "-authority", "-server"))
+    elif scenario == "endfilter":
+        menus = set(enderio.FILTERS)
+        required.update(name + suffix for name in menus for suffix in (
+            "-menu-type", "-client-lock", "-server-lock", "-released"))
     elif scenario == "enderio":
         menus = set(enderio.blocks(mc))
         frames.update(enderio.controls(mc))
@@ -371,8 +375,9 @@ def launch(profile):
     receipt = {"sha": os.environ["GITHUB_SHA"], "profile": profile, "status": "started"}
     write(EVIDENCE / "run.json", receipt)
     mc, fixture, expected = prepare(profile, directory)
-    if scenario in ("energized", "enderio"):
-        stations = enderio.blocks(mc) if scenario == "enderio" else energized.BLOCKS
+    if scenario in ("energized", "enderio", "endfilter"):
+        stations = (enderio.FILTERS if scenario == "endfilter" else
+                    enderio.blocks(mc) if scenario == "enderio" else energized.BLOCKS)
         os.environ["SIU_QA_STATIONS"] = ",".join(f"{label}={block}" for label, block in stations.items())
     loader = "fabric" if profile in fabric.PROFILES else loader_for(mc)
     output = ROOT / "build/gameplay-qa/packaged-native" / f"{mc}-{loader}-{run}"

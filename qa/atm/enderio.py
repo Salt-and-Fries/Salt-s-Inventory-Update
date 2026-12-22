@@ -5,6 +5,22 @@ from . import pack
 FORGE = {"project": 64578, "file": 7726916, "path": "mods/EnderIO-1.20.1-6.2.18-beta-all.jar",
          "size": 8086393, "sha512": "343b5b06a5dd2d8c0d08743229a153d75d19f6587f6a6b4d3a26873cf754d24c2f9e8a113e168f4b1258a10f132d9f820feb6a030bd111ab5377916a64dcb9dc"}
 PROFILES = {"1.21.1": ("atm10", "8.2.15-beta"), "26.1.2": ("atm11", "9.0.8-alpha")}
+FILTERS = {"eio-" + item: "enderio:" + item for item in (
+    "basic_item_filter", "advanced_item_filter", "big_item_filter", "big_advanced_item_filter",
+    "limited_item_filter", "basic_fluid_filter", "basic_soul_filter", "redstone_timer_filter",
+    "redstone_counting_filter", "redstone_and_filter", "redstone_or_filter", "redstone_nor_filter",
+    "redstone_nand_filter", "redstone_xor_filter", "redstone_xnor_filter",
+)}
+
+
+def filter_menu(item):
+    if item == "enderio:redstone_counting_filter":
+        return "enderio:redstone_count_filter"
+    if item.startswith("enderio:redstone_") and item != "enderio:redstone_timer_filter":
+        return "enderio:redstone_and_filter"
+    return item
+
+
 CONTROLS = {"eio-control-mode", "eio-control-redstone", "eio-control-io", "eio-control-io-closed"}
 BLOCKS = {
     "eio-" + menu: "enderio:" + {"slice_n_splice": "slice_and_splice",

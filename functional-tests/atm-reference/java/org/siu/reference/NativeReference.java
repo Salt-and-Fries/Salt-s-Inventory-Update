@@ -329,13 +329,14 @@ final class NativeReference {
                 p.getInventory().setItem(9, new ItemStack(Client.item(EnergizedFixture.insert(id))));
             p.inventoryMenu.broadcastFullState();
         }), () -> mc.player.getMainHandItem().is(Client.item(id)), id.equals(WirelessTerminalFixture.CRAFTING) ? 35 : 8, () -> {}));
-        if (id.equals(EnergizedFixture.TELEPORTER)) steps.add(new Step("sneak-" + name,
+        boolean sneak = id.equals(EnergizedFixture.TELEPORTER) || plan.scenario.equals("endfilter");
+        if (sneak) steps.add(new Step("sneak-" + name,
                 () -> mc.options.keyShift.setDown(true), () -> mc.player.isShiftKeyDown(), 6, () -> {}));
         steps.add(new Step("open-" + name, () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                         && mc.player.containerMenu != mc.player.inventoryMenu && view.getMenu() == mc.player.containerMenu,
                 15, () -> {
-                    if (id.equals(EnergizedFixture.TELEPORTER)) mc.options.keyShift.setDown(false);
+                    if (sneak) mc.options.keyShift.setDown(false);
                     require(mc.player.getMainHandItem().is(Client.item(id)), "Held item changed at " + name);
                     capture(name, id);
                 }));
@@ -352,7 +353,7 @@ final class NativeReference {
             steps.add(new Step("reopen-" + name, () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
                     () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && view.getMenu() == mc.player.containerMenu
                             && view.getMenu().getSlot(36).getItem().is(Client.item(item)), 10, () -> {
-                        if (id.equals(EnergizedFixture.TELEPORTER)) mc.options.keyShift.setDown(false);
+                        if (sneak) mc.options.keyShift.setDown(false);
                         capture(name + "-loaded", id);
                     }));
             steps.add(new Step("verify-" + name, () -> server(p -> require(p.getInventory().getItem(9).isEmpty()
@@ -873,6 +874,7 @@ final class NativeReference {
             steps.add(new Step("backpack-seed", () -> server(p -> {
                 p.getInventory().setItem(9, new ItemStack(Client.item(item)));
                 p.getInventory().setItem(10, new ItemStack(Client.item(tank)));
+                p.getInventory().setItem(11, new ItemStack(Items.WATER_BUCKET));
                 MountedStorageFixture.seedBackpack(p, Client::item);
             }), () -> mc.player.getInventory().getItem(13).is(Client.item(MountedStorageFixture.CHILD)), 6, () -> {}));
             steps.add(new Step("backpack-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
@@ -883,7 +885,7 @@ final class NativeReference {
             }, () -> hovering(9), 6, () -> capture("backpack-target", item)));
             steps.add(new Step("backpack", () -> MountedStorageFixture.openBackpackNative(containerScreen(), plan.minecraft, false, loaded.containsKey("fabricloader")),
                     () -> showing("BackpackContainer"), 10, () -> capture("backpack", item)));
-            steps.add(new Step("backpack-tank-pickup", this::tankInput,
+            steps.add(new Step("backpack-tank-pickup", () -> tankInput(10),
                     () -> mc.player.containerMenu.getCarried().is(Client.item(tank)), 6, () -> {}));
             for (boolean install : new boolean[]{true, false}) {
                 String label = install ? "backpack-tank-installed" : "backpack-tank-removed";
@@ -897,18 +899,51 @@ final class NativeReference {
                         require((int) read(p.containerMenu, "getColumnsTaken") == columns
                                 && MountedStorageFixture.firstUpgrade(p.containerMenu).hasItem() == install,
                                 "Backpack tank did not update on server")), () -> true, 3, () -> {}));
+                if (install) backpackWater(item);
             }
-            steps.add(new Step("backpack-tank-return", this::tankInput, () -> mc.player.containerMenu.getCarried().isEmpty()
+            steps.add(new Step("backpack-tank-return", () -> tankInput(10), () -> mc.player.containerMenu.getCarried().isEmpty()
                     && mc.player.getInventory().getItem(10).is(Client.item(tank)), 8, () -> {}));
             nestedBackpack("backpack", item);
             close("backpack", false);
         }
 
-        private void tankInput() {
+        private void tankInput(int index) {
             var slot = mc.player.containerMenu.slots.stream()
-                    .filter(s -> s.container == mc.player.getInventory() && s.getContainerSlot() == 10)
+                    .filter(s -> s.container == mc.player.getInventory() && s.getContainerSlot() == index)
                     .findFirst().orElseThrow();
             Client.click(containerScreen(), slot);
+        }
+
+        private void backpackWater(String source) {
+            boolean fabric = loaded.containsKey("fabricloader");
+            steps.add(new Step("backpack-water-pickup", () -> tankInput(11),
+                    () -> mc.player.containerMenu.getCarried().is(Items.WATER_BUCKET), 6, () -> {}));
+            for (boolean fill : new boolean[] {true, false}) {
+                String label = fill ? "backpack-tank-filled" : "backpack-tank-drained";
+                var bucket = fill ? Items.BUCKET : Items.WATER_BUCKET;
+                steps.add(new Step(label, () -> {
+                    var controls = (java.util.Map<?, ?>) storageField(fabric ? "inventoryParts" : "inventoryControls");
+                    require(controls.size() == 1, "Expected one backpack tank gauge");
+                    var gauge = controls.values().iterator().next();
+                    try {
+                        var pos = gauge.getClass().getDeclaredField("pos");
+                        pos.setAccessible(true);
+                        var position = pos.get(gauge);
+                        Client.hover(mc, containerScreen(), 0, 0);
+                        Client.click(containerScreen(), (int) read(position, "x") + 18, (int) read(position, "y") + 12);
+                    } catch (ReflectiveOperationException failure) {
+                        throw new IllegalStateException("Cannot locate native backpack tank", failure);
+                    }
+                }, () -> mc.player.containerMenu.getCarried().is(bucket)
+                        && MountedStorageFixture.backpackWater(mc.player.containerMenu, fabric, fill),
+                        10, () -> capture(label, source)));
+                steps.add(new Step(label + "-server", () -> server(p ->
+                        require(MountedStorageFixture.backpackWater(p.containerMenu, fabric, fill)
+                                && p.containerMenu.getCarried().is(bucket) && p.containerMenu.getCarried().getCount() == 1,
+                                "Unexpected native backpack tank state")), () -> true, 3, () -> {}));
+            }
+            steps.add(new Step("backpack-water-return", () -> tankInput(11), () -> mc.player.containerMenu.getCarried().isEmpty()
+                    && mc.player.getInventory().getItem(11).is(Items.WATER_BUCKET), 8, () -> {}));
         }
 
         private void nestedBackpack(String name, String source) {

@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aetherii, cc, client, craftingtweaks, enderio, energized, forge, overlays, sections, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-", "enderio-", "energized-", "overlays-", "patchouli-", "sections-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "patchouli-", "sections-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -56,6 +56,8 @@ SCREEN_PACKAGES = {
 def blocks(scenario, minecraft, cable_boundary=False):
     if scenario == "tweaks":
         return {"table-workbench": "minecraft:crafting_table"}
+    if scenario == "endfilter":
+        return {}
     if scenario == "enderio":
         return enderio.blocks(minecraft)
     if scenario == "energized":
@@ -102,6 +104,7 @@ def verify(plan, expected, output):
     required = {name: SCREEN_PACKAGES[block.split(":")[0]] for name, block in plan["blocks"].items()}
     item_screens = {
         **sticks.SCREENS,
+        **dict.fromkeys(enderio.FILTERS.values(), "com.enderio."),
         "energizedpower:inventory_charger": "me.jddev0.ep.screen.InventoryChargerScreen",
         "energizedpower:inventory_teleporter": "me.jddev0.ep.screen.InventoryTeleporterScreen",
         **(ae2.FORGE_WIRELESS if plan["minecraft"] == "1.20.1" else ae2.WIRELESS),
@@ -209,6 +212,8 @@ def verify(plan, expected, output):
             key = item.split(":")[1].removesuffix("_part")
             expected_item_menu = "ae2:" + {"ex_pattern_access": "ex_pattern_access_terminal",
                                            "wireless_ex_pat": "u_wireless_ex_pattern_access_terminal"}.get(key, key)
+        if plan["scenario"] == "endfilter" and item:
+            expected_item_menu = enderio.filter_menu(item)
         if item == ae2.HELMET:
             expected_item_menu = "advanced_ae:" + label.removeprefix("ae2-")
         if item and (frame["block"] != item or frame["menu"] != expected_item_menu):
@@ -273,7 +278,8 @@ def verify(plan, expected, output):
         if plan["scenario"] == "backpack" and label in tanks.PORTABLE_FRAMES:
             if frame["menu"] != "sophisticatedbackpacks:backpack" or frame["block"] != "sophisticatedbackpacks:backpack":
                 raise RuntimeError("Wrong portable backpack menu for " + label)
-            if frame["slots"] != {"backpack-child": 90, "backpack-tank-installed": 57}.get(label, 63):
+            if frame["slots"] != {"backpack-child": 90, "backpack-tank-installed": 57,
+                                  "backpack-tank-filled": 57, "backpack-tank-drained": 57}.get(label, 63):
                 raise RuntimeError("Wrong backpack tier for " + label)
         if plan["scenario"] == "mountedpack" and label in tanks.BACKPACK_FRAMES:
             menu = "sophisticatedbackpackscreateintegration:mounted_backpack"
@@ -315,6 +321,7 @@ def launch(profile, cable_boundary=False):
     output.mkdir()
     plan = {"scenario": scenario, "minecraft": mc, "blocks": blocks(scenario, mc, cable_boundary),
             "items": ae2.items(mc) if scenario == "aeaddons" else ae2.FABRIC_ITEMS if scenario == "aefabric" else
+                     enderio.FILTERS if scenario == "endfilter" else
                      sticks.ITEMS if scenario == "sticks" else
                      energized.ITEMS if scenario == "energized" else {}}
     client.write(output / "plan.json", plan)

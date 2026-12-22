@@ -49,7 +49,7 @@ navigation geometry, without changing ordinary styles.
 
 | Minecraft / loader | AE2 build input | Additional hosted add-on profile |
 | --- | --- | --- |
-| 1.20.1 Fabric | 15.4.11 | — |
+| 1.20.1 Fabric | 15.4.11 | 15.4.12 with Fabric ports |
 | 1.20.1 Forge | 15.4.11 | 15.4.12 with legacy ports |
 | 1.21.1 NeoForge | 19.2.18 | 19.2.20 from ATM10 8.8 |
 | 26.1.2 NeoForge | 26.1.13-beta | 26.1.16-beta from ATM11 1.0.0 |
@@ -58,8 +58,12 @@ navigation geometry, without changing ordinary styles.
 
 Build inputs come from [coverage-targets.json](../coverage-targets.json).
 The [release inventory](../../docs/release/compatibility-pins.csv) separately
-lists AE2 15.4.12 on both legacy loaders. The Forge profile exercises that
-release and gives no new evidence for 1.20.1 Fabric.
+lists AE2 15.4.12 on both legacy loaders. The Forge and Fabric profiles
+exercise that release separately. Fabric's ExtendedAE 1.0.2 uses different
+packages and fewer terminals than the Forge port. The Fabric profile pairs
+it with AE2WTLib 15.2.1 and MEGA Cells 2.4.6. See the
+[comparison notes](../../functional-tests/atm-reference/README.md#fabric-ae2-load-order)
+for the upstream initialization dependency.
 
 The [hosted patch checks](../../functional-tests/ae2/test_atm_ae2.py) apply the
 reviewed deltas to each pack's AE2 archive and the corresponding build pin.

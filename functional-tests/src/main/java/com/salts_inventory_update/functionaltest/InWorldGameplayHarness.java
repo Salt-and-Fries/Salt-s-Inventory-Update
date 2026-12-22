@@ -3720,7 +3720,7 @@ public final class InWorldGameplayHarness {
             || AE_ADDONS || SCENARIO.equals("waystones") || SCENARIO.equals("tanks") || SCENARIO.startsWith("mounted")
             || SCENARIO.equals("mobile") || SCENARIO.equals("backpack") || SCENARIO.equals("decoration")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
-            || SCENARIO.equals("energized") || SCENARIO.equals("enderio") || SCENARIO.equals("tweaks") || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii")
+            || SCENARIO.equals("energized") || SCENARIO.equals("enderio") || SCENARIO.equals("endfilter") || SCENARIO.equals("tweaks") || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii")
             || SCENARIO.equals("refoxed") || SCENARIO.equals("fuel") || SCENARIO.equals("essentials") || SCENARIO.equals("patchouli") || SCENARIO.equals("overlays") || SCENARIO.equals("sections")
             || SCENARIO.equals("toolbelt") || SCENARIO.equals("beltslot")
             || SCENARIO.equals("darkmode") || SCENARIO.equals("attributes") || SCENARIO.equals("trashslot");
@@ -4538,12 +4538,13 @@ public final class InWorldGameplayHarness {
             addContainer("table-workbench", "minecraft:crafting_table", 0);
             return;
         }
-        if (SCENARIO.equals("energized") || SCENARIO.equals("enderio")) {
+        if (SCENARIO.equals("energized") || SCENARIO.equals("enderio") || SCENARIO.equals("endfilter")) {
             for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 var pair = entry.split("=", 2);
-                addContainer(pair[0], pair[1], 0);
+                if (SCENARIO.equals("endfilter")) addItemIntegration(pair[0], pair[1]);
+                else addContainer(pair[0], pair[1], 0);
             }
-            if (SCENARIO.equals("enderio")) return;
+            if (!SCENARIO.equals("energized")) return;
             for (var cart : EnergizedFixture.Cart.values()) addBatteryCart(cart);
             addItemIntegration("energy-inventory_charger", "energizedpower:inventory_charger");
             addItemIntegration("energy-inventory_teleporter", EnergizedFixture.TELEPORTER);
@@ -5355,6 +5356,7 @@ public final class InWorldGameplayHarness {
                 player().getInventory().setItem(9, new ItemStack(item));
                 player().getInventory().setItem(10, new ItemStack((net.minecraft.world.item.Item)
                         registryValue("ITEM", "sophisticatedbackpacks:tank_upgrade")));
+                player().getInventory().setItem(11, new ItemStack(Items.WATER_BUCKET));
                 MountedStorageFixture.seedBackpack(player(), id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                 return null;
             }), () -> taskDone() && !infiniteItems() && !mc.player.getInventory().getItem(13).isEmpty(),
@@ -5422,12 +5424,45 @@ public final class InWorldGameplayHarness {
                 add(label + "-verify", () -> server(() -> backpackColumns(serverMenu(), columns)
                         && MountedStorageFixture.firstUpgrade(serverMenu()).hasItem() == install),
                         InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 4);
+                if (install) backpackWater();
             }
             add("backpack-tank-return", () -> {
                 double[] p = slotPoint(0, 10, windowKind("INVENTORY"));
                 clickAt(p[0], p[1]);
             }, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
                     && mc.player.getInventory().getItem(10).getItem() == registryValue("ITEM", upgradeId), () -> {}, 8);
+        }
+
+        private void backpackWater() {
+            boolean fabric = "fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"));
+            Runnable bucket = () -> {
+                var p = slotPoint(0, 11, windowKind("INVENTORY"));
+                clickAt(p[0], p[1]);
+            };
+            add("backpack-water-pickup", bucket, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                    && tankCursor((ItemStack) field(screen(), "sharedCarried"), false), () -> {}, 6);
+            for (boolean fill : new boolean[] {true, false}) {
+                String label = fill ? "backpack-tank-filled" : "backpack-tank-drained";
+                add(label, () -> {
+                    Object layout = field(field(activeWindow, "apiState"), "layout");
+                    var controls = (List<?>) call(layout, "inventoryControls");
+                    Object gauge = controls.get(0);
+                    int x = (int) call(gauge, "getX"), y = (int) call(gauge, "getY");
+                    int width = (int) call(gauge, "getWidth"), height = (int) call(gauge, "getHeight");
+                    check(label + "-gauge", controls.size() == 1 && width == 18 && x > slotPoint(6)[0] + 8
+                            && x + width <= number(activeWindow, "x") + number(activeWindow, "width"));
+                    hudPointerAt(mc.getWindow().getGuiScaledWidth() - 4, 4);
+                    clickAt(x + width / 2.0, y + height / 2.0);
+                }, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                        && tankCursor((ItemStack) field(screen(), "sharedCarried"), fill)
+                        && MountedStorageFixture.backpackWater(currentSession().menu(), fabric, fill),
+                        () -> capture(label), 10);
+                add(label + "-verify", () -> server(() -> MountedStorageFixture.backpackWater(serverMenu(), fabric, fill)
+                        && tankCursor(player().inventoryMenu.getCarried(), fill)), InWorldGameplayHarness::taskDone,
+                        () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 4);
+            }
+            add("backpack-water-return", bucket, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                    && mc.player.getInventory().getItem(11).is(Items.WATER_BUCKET), () -> {}, 8);
         }
 
         private void equippedBackpack(String label, int from, int inventorySlot, int menuSlot) {
@@ -7941,7 +7976,9 @@ public final class InWorldGameplayHarness {
 
     private static void addItemIntegration(String label,String itemId){
         boolean energy = SCENARIO.equals("energized");
-        boolean sneak = itemId.equals(EnergizedFixture.TELEPORTER);
+        boolean filter = SCENARIO.equals("endfilter");
+        boolean protect = energy || filter;
+        boolean sneak = filter || itemId.equals(EnergizedFixture.TELEPORTER);
         boolean aeTool = AE_ADDONS;
         boolean mounted = aeTool && label.startsWith("ae2-part-");
         BooleanSupplier ready = () -> {
@@ -7981,7 +8018,7 @@ public final class InWorldGameplayHarness {
         if (sneak) add("sneak-" + label, () -> mc.options.keyShift.setDown(true),
                 () -> mc.player.isShiftKeyDown(), () -> {}, 6);
         add("open-"+label,()->{
-            if (aeTool || energy) {
+            if (aeTool || protect) {
                 if (mounted) AePartFixture.use(mc, origin);
                 else mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
                 return;
@@ -7994,14 +8031,14 @@ public final class InWorldGameplayHarness {
         },()->taskDone()&&!sessions().isEmpty(),()->{
             activeSession=sessions().get(sessions().size()-1);activeWindow=windowSession(activeSession.sessionId());
             if (sneak) mc.options.keyShift.setDown(false);
-            if (energy) {
+            if (protect) {
                 check(label + "-client-lock", com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
             }
-            if (aeTool || energy) {
+            if (aeTool || protect) {
                 check(label + "-captured-session", activeWindow != null && currentSession().menu() != null);
-                String menu = energy ? itemId : mounted ? AePartFixture.menu(itemId, VersionInfo.MINECRAFT_VERSION)
+                String menu = filter ? EnderIoFixture.filterMenu(itemId) : energy ? itemId : mounted ? AePartFixture.menu(itemId, VersionInfo.MINECRAFT_VERSION)
                         : WirelessTerminalFixture.menu(itemId, VersionInfo.MINECRAFT_VERSION);
-                check(label + (energy ? "-menu-type" : "-item-menu"), currentSession().menu().getType() == registryValue("MENU", menu)
+                check(label + (protect ? "-menu-type" : "-item-menu"), currentSession().menu().getType() == registryValue("MENU", menu)
                         && ready.getAsBoolean());
                 if (label.equals("ae2-part-active_formation_plane")) {
                     check(label + "-placement-mode", call(currentSession().menu(), "getPlaceMode") instanceof Enum<?>);
@@ -8016,7 +8053,7 @@ public final class InWorldGameplayHarness {
             }
             capture(label);
         },15);
-        if (energy) add("source-" + label, () -> server(() ->
+        if (protect) add("source-" + label, () -> server(() ->
                 com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server-lock", Boolean.TRUE.equals(task.join())), 4);
         if (energy) insertAndReopen(label, itemId, ready);
@@ -8031,8 +8068,8 @@ public final class InWorldGameplayHarness {
             addSophisticatedSettings();
         }
         add("close-"+label,InWorldGameplayHarness::closeWindows,()->sessions().isEmpty(),()->{
-            if (aeTool || energy) check(label + "-session-closed", sessions().isEmpty());
-            if (energy) check(label + "-released", ready.getAsBoolean() && carried() == 0
+            if (aeTool || protect) check(label + "-session-closed", sessions().isEmpty());
+            if (protect) check(label + "-released", ready.getAsBoolean() && carried() == 0
                     && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
         },5);
     }

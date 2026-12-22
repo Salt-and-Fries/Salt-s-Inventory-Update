@@ -292,6 +292,20 @@ shows the same two gauges, bucket indicators and tank levels. The hosted
 screen now attaches to incoming tank updates after its gauges are initialized.
 Both bucket transfers were confirmed against the server.
 
+### Fabric AE2 load order
+
+At `fb3a89a0`, [native 51182801287](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51182801287)
+captured 43 frames while [SIU 51182793526](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51182793526)
+crashed before opening a world. ExtendedAE 1.0.2 calls `WUTHandler.addTerminal`
+while AE2 initializes its add-ons. The handler builds a stack of AE2WTLib
+15.2.1's `UNIVERSAL_TERMINAL`, still null if ExtendedAE initializes first.
+Both logs identify Fabric Loader 0.19.5. Its `ModResolver.resolve` sorts the
+chosen mods by id. `FabricLoaderImpl.setup` shuffles that list only in a
+development environment. Both `aefabric-1.20.1-fabric` fixtures now use
+`fabric.debug.disableModShuffle=true` to keep the shipping order
+(`ae2wtlib` before `extendedae`). No mod entrypoint is replaced or skipped.
+Randomized developer launches can still hit this upstream dependency.
+
 ## Adding a case
 
 Add a case label and block ID to `qa/atm/reference.py` and its integrated counterpart
