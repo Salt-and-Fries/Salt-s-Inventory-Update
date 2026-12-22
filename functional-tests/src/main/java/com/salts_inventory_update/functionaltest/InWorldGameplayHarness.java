@@ -27,6 +27,7 @@ import org.siu.fixture.DecorationFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.EnergizedFixture;
+import org.siu.fixture.CraftingTweakFixture;
 import org.siu.fixture.ExtendedAeFixture;
 import org.siu.fixture.WirelessTerminalFixture;
 import org.siu.fixture.WirelessTerminalFixture.PatternAmount;
@@ -3530,6 +3531,23 @@ public final class InWorldGameplayHarness {
         if (label.equals("aetherii-arkenium_forge")) AetherIIProbe.rename();
         if (label.equals("aetherii-artisans_bench")) AetherIIProbe.cutStone();
         if(label.equals("sophisticated-tank")) addTankInteractions();
+        if (label.equals("table-workbench")) {
+            add("table-seed", () -> server(() -> {
+                CraftingTweakFixture.seed(serverMenu());
+                return null;
+            }), () -> taskDone() && currentSession().menu().getSlot(1).getItem().getCount() == 7,
+                    () -> capture("table-seed"), 8);
+            for (var action : CraftingTweakFixture.values()) {
+                add(action.label, () -> {
+                    int x = number(activeWindow, "x") - 10;
+                    int y = number(activeWindow, "y") + number(activeWindow, "height") - 51;
+                    clickAt(x, y + action.row * 18);
+                }, () -> action.matches(currentSession().menu(), mc.player), () -> capture(action.label), 8);
+                add(action.label + "-authority", () -> server(() -> action.matches(serverMenu(), player())),
+                        InWorldGameplayHarness::taskDone,
+                        () -> check(action.label + "-server", Boolean.TRUE.equals(task.join()) && carried() == 0), 4);
+            }
+        }
         if(label.equals("sophisticated-decoration")) addDecorationTable();
         if(label.equals("sophisticated-netherite-tank")) addTankPumpInteractions();
         if (label.equals("ae2-reaction-action")) AdvancedAeProbe.transfer();
@@ -3654,7 +3672,7 @@ public final class InWorldGameplayHarness {
             || SCENARIO.equals("aeaddons") || SCENARIO.equals("waystones") || SCENARIO.equals("tanks") || SCENARIO.startsWith("mounted")
             || SCENARIO.equals("mobile") || SCENARIO.equals("backpack") || SCENARIO.equals("decoration")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
-            || SCENARIO.equals("energized") || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii")
+            || SCENARIO.equals("energized") || SCENARIO.equals("tweaks") || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii")
             || SCENARIO.equals("refoxed") || SCENARIO.equals("toolbelt") || SCENARIO.equals("beltslot")
             || SCENARIO.equals("darkmode") || SCENARIO.equals("attributes") || SCENARIO.equals("trashslot");
     }
@@ -4355,6 +4373,10 @@ public final class InWorldGameplayHarness {
     }
 
     private static void addStagedClientInteractions() {
+        if (SCENARIO.equals("tweaks")) {
+            addContainer("table-workbench", "minecraft:crafting_table", 0);
+            return;
+        }
         if (SCENARIO.equals("energized")) {
             for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 var pair = entry.split("=", 2);

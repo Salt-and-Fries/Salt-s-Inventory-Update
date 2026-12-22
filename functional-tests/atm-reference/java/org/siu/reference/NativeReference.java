@@ -38,6 +38,7 @@ import org.siu.fixture.DecorationFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.EnergizedFixture;
+import org.siu.fixture.CraftingTweakFixture;
 import org.siu.fixture.ExtendedAeFixture;
 import org.siu.fixture.WirelessTerminalFixture;
 import org.siu.fixture.WirelessTerminalFixture.PatternAmount;
@@ -332,6 +333,18 @@ final class NativeReference {
         if (id.equals("extendedae:vacuum_interface")) vacuumArea(id);
         if (id.equals("advanced_ae:reaction_chamber")) reactionChamber(id);
         if (id.equals("sophisticatedstorage:tank")) tankInteraction("tank", id);
+        if (name.equals("table-workbench")) {
+            steps.add(new Step("table-seed", () -> server(p -> CraftingTweakFixture.seed(p.containerMenu)),
+                    () -> mc.player.containerMenu.getSlot(1).getItem().getCount() == 7, 8, () -> capture("table-seed", id)));
+            for (var action : CraftingTweakFixture.values()) {
+                steps.add(new Step(action.label, () -> {
+                    var first = mc.player.containerMenu.getSlot(1);
+                    Client.click(containerScreen(), first.x - 11, first.y + action.row * 18 + 8);
+                }, () -> action.matches(mc.player.containerMenu, mc.player), 8, () -> capture(action.label, id)));
+                steps.add(new Step(action.label + "-server", () -> server(p -> require(
+                        action.matches(p.containerMenu, p), "Wrong server grid after " + action.label)), () -> true, 3, () -> {}));
+            }
+        }
         if (id.equals("sophisticatedstorage:decoration_table")) decorationTable(id);
         if (id.equals("sophisticatedstorage:netherite_tank")) new MobileReference().pump(id);
         if (name.equals("energy-fluid_tank_small")) energyTank(id);

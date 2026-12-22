@@ -6,10 +6,10 @@ import os
 from pathlib import Path
 import struct
 
-from . import ae2, aetherii, cc, client, energized, forge, sections, sticks, tanks
+from . import ae2, aetherii, cc, client, craftingtweaks, energized, forge, sections, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-", "energized-", "sections-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-", "energized-", "sections-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "decoration-")))
 MOBILE_MENUS = {
@@ -34,6 +34,7 @@ PACK_BLOCKS = {
     "powah-furnator": "powah:furnator_basic",
 }
 SCREEN_PACKAGES = {
+    "minecraft": "net.minecraft.client.gui.screens.inventory.CraftingScreen",
     "ae2": "appeng.client.",
     "energizedpower": "me.jddev0.ep.screen.",
     "aether_ii": "com.aetherteam.aetherii.client.gui.screen.inventory.",
@@ -49,6 +50,8 @@ SCREEN_PACKAGES = {
 
 
 def blocks(scenario, minecraft, cable_boundary=False):
+    if scenario == "tweaks":
+        return {"table-workbench": "minecraft:crafting_table"}
     if scenario == "energized":
         return energized.BLOCKS
     if scenario == "aetherii":
@@ -115,6 +118,8 @@ def verify(plan, expected, output):
                 "GuiVacuumInterface" if name == "ae2-work-return" else "subgui.WorkAreaConfig")
     if "ae2-exp_pattern_provider" in required:
         required["ae2-exp_pattern_provider"] = "appeng.client.gui.implementations.PatternProviderScreen"
+    if plan["scenario"] == "tweaks":
+        required.update(dict.fromkeys(craftingtweaks.FRAMES, SCREEN_PACKAGES["minecraft"]))
     if plan["scenario"] == "energized":
         required.update({name: SCREEN_PACKAGES["energizedpower"] for name in energized.CONTROLS | energized.CARTS})
         required.update({name + "-loaded": item_screens[item] for name, item in energized.ITEMS.items()})
@@ -175,6 +180,8 @@ def verify(plan, expected, output):
             raise RuntimeError("Wrong wireless subview or transition for " + label)
         if label in ae2.WORK_AREA and not frame["block"] == frame["menu"] == "extendedae:vacuum_interface":
             raise RuntimeError("Work area left its Vacuum Interface session")
+        if label in craftingtweaks.FRAMES and (frame["menu"], frame["block"]) != ("minecraft:crafting", "minecraft:crafting_table"):
+            raise RuntimeError("Wrong crafting table for " + label)
         if label in energized.CARTS and not frame["block"] == frame["menu"] == energized.CARTS[label]:
             raise RuntimeError("Wrong battery minecart for " + label)
         if label in energized.BLOCKS and frame["menu"] != "energizedpower:" + label.removeprefix("energy-"):

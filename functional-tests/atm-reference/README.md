@@ -245,6 +245,30 @@ used `83a0cda5`. These are targeted, pack-pinned clients at GUI scale 2.
   Comparing these frames does not establish that editing and persisting a
   custom tint works or that every bus and upgrade action has been exercised.
 
+### Terminal labels, pattern amounts and Crafting Tree
+
+| Minecraft | Native reference | SIU client | Passed / native frames / SIU frames |
+| --- | --- | --- | --- |
+| 1.21.1 | [51167115249](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51167115249) at `7e39a43c` | [51167379446](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51167379446) at `34c17de1` | 574 / 84 / 86 |
+| 26.1.2 | [51161751383](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51161751383) at `83a0cda5` | [51167386609](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51167386609) at `34c17de1` | 496 / 72 / 74 |
+| 1.21.1 with Crafting Tree | [51168974480](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51168974480) at `48b8fede` | [51169055549](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51169055549) at `48b8fede` | 583 / 90 / 92 |
+
+The first two comparisons show the full Smart Annihilation Plane, Precise
+Storage Bus, Threshold Level Emitter and Active Formation Plane titles and
+the wired and wireless Extended Pattern Access names. The wireless crafting
+footer retains its label and all three buttons inside the frame. On 1.21.1
+Expanded AE's ×2 control took the pattern from 3 raw iron and 2 ingots to
+6 and 4. The ÷2 control restored 3 and 2. Both server amounts matched.
+
+The Crafting Tree pair requested one iron block using a powered ME network
+and a pattern provider. Both displayed the nine-ingot dependency, a 27-byte
+plan and a disabled Start button with no CPU. Opening Settings preserved all
+three toggles and returning twice restored the same confirmation and stock.
+The hosted settings panel removes the unused space under the third toggle.
+Its white hammer was hard to see on the return tab at `48b8fede`. The later
+change to AE2's boxed tab style needs its own frame review. These cases do
+not demonstrate execution on a CPU, export to a file or a large graph.
+
 ## Adding a case
 
 Add a case label and block ID to `qa/atm/reference.py` and its integrated counterpart
