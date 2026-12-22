@@ -57,6 +57,16 @@ synthetic case under `--cable-boundary`, after reload, and fails on disconnectio
 For gameplay, both fixtures now raycast from the player's eyes to a cable arm connected
 to a Basic Energy Cell and check the non-default South side.
 
+All four connected-arm runs passed at `dc2e537f7156047b4f1ba50e8f47295beaf0746a`.
+The four cable frames show the same left selector, centered South label and right
+settings button. SIU surrounds the entire original row with a frame and title bar.
+Each run also completed the other nine machine openings, closes and resource reload.
+
+| Minecraft | Native | SIU |
+| --- | --- | --- |
+| 26.2 | [51137430300](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51137430300) | [51137446446](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51137446446) |
+| 26.3 | [51137437052](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51137437052) | [51137454623](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51137454623) |
+
 These focused comparisons do not establish filled-machine behavior, reactor assembly,
 tab or channel interactions, tooltip accuracy, other GUI scales or full-pack performance.
 

@@ -51,10 +51,7 @@ final class Client {
     }
 
     static void hover(Minecraft mc, AbstractContainerScreen<?> screen, int localX, int localY) {
-        var window = mc.getWindow();
-        org.lwjgl.glfw.GLFW.glfwSetCursorPos(window.getWindow(),
-                (screen.getGuiLeft() + localX) * window.getGuiScale(),
-                (screen.getGuiTop() + localY) * window.getGuiScale());
+        NativeReference.pointer(mc, screen, screen.getGuiLeft() + localX, screen.getGuiTop() + localY);
     }
 
     static void capture(Minecraft mc, Consumer<NativeImage> save) {

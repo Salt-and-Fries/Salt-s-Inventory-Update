@@ -128,6 +128,23 @@ public final class NativeReference {
         close(name, true);
     }
 
+    // Match InWorldGameplayHarness.hudPointerAt, including Minecraft versions without GLFW.
+    static void pointer(Minecraft mc, AbstractContainerScreen<?> screen, int x, int y) {
+        var window = mc.getWindow();
+        try {
+            var mouse = mc.mouseHandler;
+            var px = mouse.getClass().getDeclaredField("xpos");
+            var py = mouse.getClass().getDeclaredField("ypos");
+            px.setAccessible(true);
+            py.setAccessible(true);
+            px.setDouble(mouse, (double) x * window.getScreenWidth() / window.getGuiScaledWidth());
+            py.setDouble(mouse, (double) y * window.getScreenHeight() / window.getGuiScaledHeight());
+            screen.mouseMoved(x, y);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot move the native cursor", failure);
+        }
+    }
+
     private void tankInteraction(String id) {
         steps.add(new Step("tank-pickup", () -> {
             var menu = mc.player.containerMenu;

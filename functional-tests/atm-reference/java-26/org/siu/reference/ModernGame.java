@@ -46,9 +46,6 @@ abstract class ModernGame {
     }
 
     static void hover(Minecraft mc, AbstractContainerScreen<?> screen, int localX, int localY) {
-        var window = mc.getWindow();
-        org.lwjgl.glfw.GLFW.glfwSetCursorPos(window.handle(),
-                (screen.getLeftPos() + localX) * window.getGuiScale(),
-                (screen.getTopPos() + localY) * window.getGuiScale());
+        NativeReference.pointer(mc, screen, screen.getLeftPos() + localX, screen.getTopPos() + localY);
     }
 }
