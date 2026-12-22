@@ -20,6 +20,7 @@ import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.LineNumberNode;
+import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.analysis.Analyzer;
 import org.objectweb.asm.tree.analysis.BasicVerifier;
@@ -159,6 +160,9 @@ public final class OptionalAbiMain {
             }
         }
         plugin.preApply(name, node, mixin, null);
+        if (name.equals("appeng.client.gui.AEBaseScreen") && upstream.getName().contains("-26.1.")) {
+            verifySlotHighlights(node, !originals.isEmpty());
+        }
         for (var entry : originals.entrySet()) {
             var instructions = Arrays.asList(entry.getKey().instructions.toArray());
             int start = instructions.size() - entry.getValue().size();
@@ -172,6 +176,24 @@ public final class OptionalAbiMain {
             } catch (Exception invalid) {
                 throw new AssertionError("Invalid patch in " + name + "." + method.name + method.desc, invalid);
             }
+        }
+    }
+
+    private static void verifySlotHighlights(ClassNode screen, boolean nativeOverrides) {
+        var renderer = screen.methods.stream().filter(method -> method.name.equals("extractDesktopRealSlots")
+                && method.desc.contains("java/util/function/Function")).findFirst().orElseThrow();
+        var calls = Arrays.stream(renderer.instructions.toArray()).filter(MethodInsnNode.class::isInstance)
+                .map(MethodInsnNode.class::cast).filter(call -> call.name.startsWith("extractSlotHighlight")
+                        || call.name.equals("blitSprite") || call.name.equals("extractSlot")).toList();
+        if (!calls.stream().map(call -> call.name).toList()
+                .equals(List.of("extractSlotHighlightBack", "extractSlot", "extractSlotHighlightFront")))
+            throw new AssertionError("Desktop slots must use one native highlight pair around slot contents");
+        for (var call : List.of(calls.getFirst(), calls.getLast())) {
+            if (!call.owner.equals(screen.name) || call.getOpcode() != Opcodes.INVOKEVIRTUAL
+                    || !call.desc.equals("(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"))
+                throw new AssertionError("Invalid highlight dispatch " + call.name);
+            boolean defined = screen.methods.stream().anyMatch(m -> m.name.equals(call.name) && m.desc.equals(call.desc));
+            if (nativeOverrides != defined) throw new AssertionError("Unexpected highlight owner " + call.name);
         }
     }
 

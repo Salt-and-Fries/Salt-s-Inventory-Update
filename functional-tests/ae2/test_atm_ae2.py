@@ -4,9 +4,12 @@ Dispatch remote.yml with suite=unit and profile=functional-tests/ae2/test_atm_ae
 The native jars are data for ASM. Never put them on the executing classpath.
 """
 import hashlib
+import importlib
+import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -110,3 +113,18 @@ class AtmAe2Test(unittest.TestCase):
 
     def test_atm11(self):
         self.exercise("26.1.2")
+
+    def test_atm11_slot_renderer_reproduces_from_transfer(self):
+        def renderer(minecraft):
+            path = (AE2 / "versions" / minecraft /
+                    "neoforge/src/main/resources/ae2-native-patches/appeng/client/gui/AEBaseScreen.json")
+            return next(m for m in json.loads(path.read_bytes())["methods"]
+                        if m["name"] == "extractDesktopRealSlots" and "java/util/function/Function" in m["desc"])
+
+        sys.path.insert(0, str(ROOT / "tools"))
+        try:
+            transfer = importlib.import_module("transfer-ae2-native-deltas")
+        finally:
+            sys.path.pop(0)
+        source = transfer.remap_pipeline(renderer("26.3"))
+        self.assertEqual(renderer("26.1.2"), transfer.adapt_added_method(source, "26.1.2-neoforge"))

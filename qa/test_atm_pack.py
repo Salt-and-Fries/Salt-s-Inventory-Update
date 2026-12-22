@@ -26,7 +26,7 @@ def pin(fid, path, data):
 class PackLocks(unittest.TestCase):
     def test_release_pins(self):
         distinct = {}
-        projects = set()
+        projects = {folder: set() for folder in pack.DIRECTORIES}
         for code, export, mc, loader, mods, shaders, total, ae2 in [
             ("atm10", 10433859, "1.21.1", "21.1.268", 493, 4, 1483156599, 9676922),
             ("atm11", 10472650, "26.1.2", "26.1.2.130", 317, 6, 914794770, 10466986),
@@ -42,10 +42,12 @@ class PackLocks(unittest.TestCase):
                 by_project = {f["project"]: f["file"] for f in files}
                 self.assertEqual(by_project[223794], ae2)
                 self.assertEqual(by_project.get(282001), 5714512 if code == "atm10" else None)
-                projects.update(by_project)
                 for f in files:
+                    projects[f["path"].split("/")[0]].add(f["project"])
                     self.assertEqual(f, distinct.setdefault(f["file"], f))
-        self.assertEqual(len(projects), 563)
+        self.assertEqual({key: len(ids) for key, ids in projects.items()},
+                         {"mods": 563, "shaderpacks": 6, "resourcepacks": 2})
+        self.assertEqual(len(set().union(*projects.values())), 571)
         self.assertEqual(len(distinct), 817)
 
     def test_untrusted_destinations_cannot_be_downloaded(self):

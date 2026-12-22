@@ -106,6 +106,25 @@ def adapt_added_method(method, target):
     """Translate only newly added integration code to the older Minecraft ABI."""
     method = copy.deepcopy(method)
     instructions = method['instructions']
+    if (target == '26.1.2-neoforge' and method['name'] == 'extractDesktopRealSlots'
+            and method['desc'].endswith('Ljava/util/function/Function;)V')):
+        # Delegate to the screen inside the existing hover/slot guards. AE2
+        # 26.1.16-beta sizes its own highlights and paints the AppEngSlot back
+        # after its icon. Earlier versions inherit the vanilla sprite methods.
+        for side in ('back', 'front'):
+            sprite = 'container/slot_highlight_' + side
+            (start,) = [i - 2 for i, op in enumerate(instructions) if op.get('constant', {}).get('value') == sprite]
+            end = next(i for i in range(start, len(instructions)) if instructions[i].get('name') == 'blitSprite')
+            if [op['op'] for op in instructions[start:end+1]] != [
+                    25, 178, 18, -1, 184, 25, 180, 7, 100, 25, 180, 7, 100, 16, 16, -1, 182]:
+                raise ValueError('Unreviewed AE2 slot highlight sequence: ' + sprite)
+            instructions[start:end+1] = [
+                {'type': 2, 'op': 25, 'var': 0},
+                {'type': 2, 'op': 25, 'var': 1},
+                {'type': 5, 'op': 182, 'owner': 'appeng/client/gui/AEBaseScreen',
+                 'name': 'extractSlotHighlight' + side.title(),
+                 'desc': '(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V', 'interface': False}]
+        g.validate_labels(method)
     for index in range(len(instructions)-1, -1, -1):
         instruction = instructions[index]
         if instruction.get('owner') == 'net/minecraft/client/input/MouseButtonEvent' and instruction.get('name') == 'button':
