@@ -73,9 +73,9 @@ RIDING = {"horse-tank": "tank", "horse-barrel": "storage", "horse-limited": "lim
 MOBILE_FRAMES = {"moving-" + name for name in VEHICLE_FRAMES}
 MOBILE_CHECKS = {"moving-" + name for name in VEHICLE_CHECKS}
 MOBILE_FRAMES.update(label + suffix for label in RIDING for suffix in ("", "-saddled"))
-MOBILE_CHECKS.update(label + suffix for label in RIDING for suffix in (
-    "-mounted-input", "-hosted", "-matched-vehicle", "-saddle-filter", "-saddle-hit", "-authority", "-toggle-input", "-toggle", "-reopen-input",
-    "-reopen", "-dismount", "-dismount-nearby", "-source-closed"))
+RIDER_CHECKS = {"-mounted-input", "-hosted", "-matched-vehicle", "-authority", "-toggle-input", "-toggle",
+                "-reopen-input", "-reopen", "-dismount", "-dismount-nearby", "-source-closed"}
+MOBILE_CHECKS.update(label + suffix for label in RIDING for suffix in RIDER_CHECKS | {"-saddle-filter", "-saddle-hit"})
 
 
 def mobile_evidence(version):
@@ -83,6 +83,9 @@ def mobile_evidence(version):
     if version == "1.21.11":
         return tuple({key for key in names if not key.startswith(("moving-tank", "horse-tank"))}
                      for names in (MOBILE_FRAMES, MOBILE_CHECKS))
+    if version.startswith("26."):
+        llama = {"llama-barrel" + suffix for suffix in RIDER_CHECKS | {"-carpet-filter", "-carpet-hit"}}
+        return MOBILE_FRAMES | {"llama-barrel", "llama-barrel-carpeted"}, MOBILE_CHECKS | llama
     return MOBILE_FRAMES, MOBILE_CHECKS
 
 

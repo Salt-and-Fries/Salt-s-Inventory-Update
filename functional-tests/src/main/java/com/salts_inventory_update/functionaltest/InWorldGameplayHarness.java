@@ -4559,6 +4559,10 @@ public final class InWorldGameplayHarness {
             if (hasTank) horse("horse-tank", "tank", "MovingTankEntityContainerMenu", "TANK");
             horse("horse-barrel", "barrel", "MovingStorageContainerMenu", "STANDARD");
             horse("horse-limited", "limited_barrel_2", "MovingLimitedBarrelContainerMenu", "LIMITED_BARREL");
+            // The 26.x saddle repair must leave the separate body equipment branch untouched.
+            if (VersionInfo.MINECRAFT_VERSION.startsWith("26.")) {
+                horse("llama-barrel", "barrel", "MovingStorageContainerMenu", "STANDARD");
+            }
         }
 
         private void tank(String tank) {
@@ -4592,12 +4596,13 @@ public final class InWorldGameplayHarness {
                         () -> showing(menuName), () -> inspect(label, layout), 12);
                 return;
             }
-            boolean riding = label.startsWith("horse-");
+            var kind = MovingStorageFixture.Vehicle.forProbe(label);
+            boolean riding = kind != MovingStorageFixture.Vehicle.CART;
             add(label + "-spawn", () -> {
                 closeWindows();
                 server(() -> MovingStorageFixture.spawn(serverLevel(), player(), origin,
                         (net.minecraft.world.item.Item) registryValue("ITEM", "sophisticatedstorage:" + item),
-                        riding, VersionInfo.MINECRAFT_VERSION));
+                        kind, VersionInfo.MINECRAFT_VERSION));
             }, () -> {
                 if (!taskDone() || !mc.player.getMainHandItem().isEmpty()) return false;
                 var vehicle = mc.level.getEntity((int) task.join());
@@ -4620,6 +4625,10 @@ public final class InWorldGameplayHarness {
         }
 
         private void horse(String label, String item, String menu, String layout) {
+            var kind = MovingStorageFixture.Vehicle.forProbe(label);
+            var equipment = kind.equipment();
+            boolean llama = kind == MovingStorageFixture.Vehicle.LLAMA;
+            String action = label + (llama ? "-carpet" : "-saddle");
             open(label, item, menu, layout);
             addTankInventory(label);
             add(label + "-pickup", () -> {
@@ -4627,14 +4636,15 @@ public final class InWorldGameplayHarness {
                 double[] point = slotPoint(0, 10, windowKind("INVENTORY"));
                 clickAt(point[0], point[1]);
             }, () -> !DesktopContainerClient.hasPendingSlotMutations()
-                    && ((ItemStack) field(screen(), "sharedCarried")).is(Items.SADDLE), () -> {}, 5);
-            add(label + "-saddle", () -> {
+                    && ((ItemStack) field(screen(), "sharedCarried")).is(equipment), () -> {}, 5);
+            add(action, () -> {
                 var model = currentSession().menu();
-                var saddle = MovingStorageFixture.saddle(model);
-                check(label + "-saddle-filter", !saddle.mayPlace(new ItemStack(Items.COBBLESTONE))
-                        && saddle.mayPlace(new ItemStack(Items.SADDLE)));
-                int id = com.salts_inventory_update.api.desktop.DesktopMenuBindings.indexOf(model, saddle);
-                // The saddle on a barrel hangs below the ordinary slot search rectangle.
+                var slot = MovingStorageFixture.equipmentSlot(model);
+                check(action + "-filter", !slot.mayPlace(new ItemStack(Items.COBBLESTONE))
+                        && (!llama || !slot.mayPlace(new ItemStack(Items.SADDLE)))
+                        && slot.mayPlace(new ItemStack(equipment)));
+                int id = com.salts_inventory_update.api.desktop.DesktopMenuBindings.indexOf(model, slot);
+                // Mount equipment on a barrel hangs below the ordinary slot search rectangle.
                 // Use the publisher's portrait coordinates for the center of the cell.
                 var panel = call(field(field(activeWindow, "apiState"), "screen"), "getHorseControlRectangle");
                 double x = ((Number) call(panel, "getX")).intValue() + 16;
@@ -4646,14 +4656,14 @@ public final class InWorldGameplayHarness {
                     y = gauge[1] - 45 + 24 + 50;
                 }
                 Object hit = call(screen(), "slotAt", x, y);
-                check(label + "-saddle-hit", hit != null && ((Number) call(hit, "sessionId")).intValue() == activeSession.sessionId()
+                check(action + "-hit", hit != null && ((Number) call(hit, "sessionId")).intValue() == activeSession.sessionId()
                         && ((Number) call(hit, "slotId")).intValue() == id);
                 clickAt(x, y);
             }, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
-                    && MovingStorageFixture.saddle(currentSession().menu()).getItem().is(Items.SADDLE),
-                    () -> capture(label + "-saddled"), 8);
-            add(label + "-verify", () -> server(() -> MovingStorageFixture.saddle(serverMenu()).getItem().is(Items.SADDLE)
-                    && !MovingStorageFixture.saddle(serverMenu()).mayPlace(new ItemStack(Items.SADDLE))
+                    && MovingStorageFixture.equipmentSlot(currentSession().menu()).getItem().is(equipment),
+                    () -> capture(label + (llama ? "-carpeted" : "-saddled")), 8);
+            add(label + "-verify", () -> server(() -> MovingStorageFixture.equipmentSlot(serverMenu()).getItem().is(equipment)
+                    && !MovingStorageFixture.equipmentSlot(serverMenu()).mayPlace(new ItemStack(Items.SADDLE))
                     && player().inventoryMenu.getCarried().isEmpty() && player().getInventory().getItem(10).isEmpty()),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 3);
             add(label + "-toggle", () -> check(label + "-toggle-input", InventoryDesktopScreen.openOrToggleRiddenInventory(mc)),

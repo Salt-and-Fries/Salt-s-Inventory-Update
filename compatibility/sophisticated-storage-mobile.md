@@ -163,9 +163,14 @@ appeared on 26.1.2. From 1.21.11 the In Motion artwork supplies only the
 transparent equipment icon. SIU now draws a slot background for each
 active equipment cell on these versions, leaving the four native tank
 cells and older releases' complete equipment artwork intact.
+The [1.21.11 rerun](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51157470576)
+at `5343099f93243557c9d0c6a2415b268fed774af3` passed the same 84 checks
+and produced 14 captures. In `horse-barrel` the ghost icon now sits inside
+the recessed well. In `horse-limited-saddled` the equipped item fills the
+same well below the two large storage cells.
 
 The [26.1.2 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51150691203)
-at the same revision and [SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51151130306)
+at `f065242ce2b02d83483dc76de383e2b1453dac46` and [SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51151130306)
 at `c02ecabfeb76e26a079acb9249a9a9122a22c632` both failed at the first
 saddle click. The original In Motion `MixinAbstractChestedHorse$2.mayPlace`
 casts the anonymous equipment slot itself to `AbstractChestedHorse` when
@@ -176,8 +181,11 @@ invalid cast.
 checks the actual In Motion bytecode before enabling the repair on 26.x
 NeoForge. It looks for that specific receiver, cast and tag in the original
 slot method. A missing add-on or a corrected method bypasses the repair.
-The two moving menu factories then bind only the single saddle slot to its
-actual horse on both client and server. The replacement retains the
+An [initial repair](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51156823227)
+at `8bdf70ff4a6443f5e629de2205088c2ff3295641` targeted both moving menu
+constructors and failed to replace the broken slot. The shared horse
+equipment factory now binds the saddle slot to its actual horse for
+all three moving inventories on client and server. The replacement retains the
 publisher's inventory, equipment callbacks, pickup policy and active state.
 It checks the horse's saddle eligibility, the item and the empty slot.
 Other equipment and vehicles use the original slots.
@@ -230,7 +238,10 @@ file, installer tool and mapping file. Native reference launches omit SIU
 and its gameplay driver. The [first three fixture checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51155958786)
 passed at `ef4e8de852f2e0ae5f39defe61de0b8f5fced315`. They verified
 input selection, the menu expectations by release and rejection of changed
-inputs. They did not launch Minecraft.
+inputs. The [expanded five checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51158062657)
+at `9470ac578d158906e97c1775fd284c0772b8b252` also verified the upstream
+artifact hashes before remapping and isolation of Create and In Motion
+fixtures. These checks did not launch Minecraft.
 
 At `73c2d24226082eba72240fb59101a5a2dd49089b`, the [stationary reference](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51156716450)
 and [mobile reference](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51156710641)

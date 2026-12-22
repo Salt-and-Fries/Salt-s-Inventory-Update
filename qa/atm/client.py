@@ -209,8 +209,9 @@ def gameplay_checks(scenario, mc, expected, report, output, game):
         frames.update(tanks.FRAMES)
         required.update(tanks.CHECKS)
         if mc in tanks.PACK_PROFILES or mc == "1.20.1":
-            frames.update(tanks.MOBILE_FRAMES)
-            required.update(tanks.MOBILE_CHECKS)
+            vehicle_frames, vehicle_checks = tanks.mobile_evidence(mc)
+            frames.update(vehicle_frames)
+            required.update(vehicle_checks)
     elif scenario == "waystones":
         menus = set()
         frames.update({"waystones-native", "waystones-character", "waystones-selection", "waystones-creative"})

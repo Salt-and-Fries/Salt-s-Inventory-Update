@@ -38,6 +38,8 @@ class ForgeFixtureTests(unittest.TestCase):
                 frames, checks = tanks.mobile_evidence(version)
                 self.assertEqual("moving-tank-filled" in frames, has_tank)
                 self.assertEqual("horse-tank-saddle-filter" in checks, has_tank)
+                self.assertEqual("llama-barrel-carpeted" in frames, version.startswith("26."))
+                self.assertEqual("llama-barrel-carpet-filter" in checks, version.startswith("26."))
                 self.assertIn("moving-limited-loaded", frames)
                 self.assertIn("horse-barrel-authority", checks)
                 if has_tank:

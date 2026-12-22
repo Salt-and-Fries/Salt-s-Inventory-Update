@@ -18,6 +18,24 @@ import net.minecraft.world.level.Level;
 public final class MovingStorageFixture {
     private MovingStorageFixture() {}
 
+    public enum Vehicle {
+        CART, DONKEY, LLAMA;
+
+        public static Vehicle forProbe(String label) {
+            if (label.startsWith("horse-")) return DONKEY;
+            if (label.startsWith("llama-")) return LLAMA;
+            return CART;
+        }
+
+        public Item equipment() {
+            return switch (this) {
+                case DONKEY -> Items.SADDLE;
+                case LLAMA -> Items.RED_CARPET;
+                case CART -> throw new IllegalStateException("Minecart has no equipment slot");
+            };
+        }
+    }
+
     public static void seedBarrel(ServerPlayer player) {
         var inventory = player.getInventory();
         if (!inventory.getItem(11).isEmpty()) throw new IllegalStateException("Barrel input slot was occupied");
@@ -34,7 +52,7 @@ public final class MovingStorageFixture {
     }
 
     public static int spawn(ServerLevel level, ServerPlayer player, BlockPos origin, Item storage,
-                            boolean riding, String minecraft) {
+                            Vehicle kind, String minecraft) {
         // Keep the previous tank in place. Replacing it drops the tank and its
         // installed pump into the player's inventory as they approach the cart.
         BlockPos position = origin.north();
@@ -42,21 +60,23 @@ public final class MovingStorageFixture {
         double x = position.getX() + 0.5, y = position.getY(), z = position.getZ() + 0.5;
         try {
             Entity vehicle;
+            boolean riding = kind != Vehicle.CART;
             if (riding) {
                 String folder = minecraft.equals("1.21.1") || minecraft.equals("1.20.1") ? "horse" : "equine";
-                Class<?> type = Class.forName("net.minecraft.world.entity.animal." + folder + ".Donkey");
+                String animal = kind == Vehicle.LLAMA ? "Llama" : "Donkey";
+                Class<?> type = Class.forName("net.minecraft.world.entity.animal." + folder + "." + animal);
                 Class<?> types = switch (minecraft) {
                     case "26.2", "26.3" -> Class.forName("net.minecraft.world.entity.EntityTypes");
                     default -> EntityType.class;
                 };
-                var donkey = (Mob) type.getConstructor(EntityType.class, Level.class)
-                        .newInstance(types.getField("DONKEY").get(null), level);
-                donkey.setPos(x, y, z);
-                donkey.setNoAi(true);
-                type.getMethod("setTamed", boolean.class).invoke(donkey, true);
-                player.getInventory().setItem(10, new ItemStack(Items.SADDLE));
+                var mount = (Mob) type.getConstructor(EntityType.class, Level.class)
+                        .newInstance(types.getField(kind.name()).get(null), level);
+                mount.setPos(x, y, z);
+                mount.setNoAi(true);
+                type.getMethod("setTamed", boolean.class).invoke(mount, true);
+                player.getInventory().setItem(10, new ItemStack(kind.equipment()));
                 player.inventoryMenu.broadcastChanges();
-                vehicle = donkey;
+                vehicle = mount;
             } else {
                 var type = Class.forName("net.p3pp3rf1y.sophisticatedstorageinmotion.entity.StorageMinecart");
                 vehicle = (Entity) type.getConstructor(Level.class, double.class, double.class, double.class)
@@ -82,15 +102,15 @@ public final class MovingStorageFixture {
         }
     }
 
-    public static Slot saddle(AbstractContainerMenu menu) {
+    public static Slot equipmentSlot(AbstractContainerMenu menu) {
         try {
             List<?> extra = (List<?>) menu.getClass().getMethod("getExtraSlots").invoke(menu);
-            int saddle = menu.getClass().getSimpleName().equals("MovingTankEntityContainerMenu") ? 4 : 0;
-            if (extra.size() != saddle + 1 || !((Slot) extra.get(saddle)).isActive())
-                throw new IllegalStateException("Missing active donkey equipment slot");
-            return (Slot) extra.get(saddle);
+            int index = menu.getClass().getSimpleName().equals("MovingTankEntityContainerMenu") ? 4 : 0;
+            if (extra.size() != index + 1 || !((Slot) extra.get(index)).isActive())
+                throw new IllegalStateException("Missing active mount equipment slot");
+            return (Slot) extra.get(index);
         } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Cannot locate donkey equipment slot", failure);
+            throw new IllegalStateException("Cannot locate mount equipment slot", failure);
         }
     }
 }

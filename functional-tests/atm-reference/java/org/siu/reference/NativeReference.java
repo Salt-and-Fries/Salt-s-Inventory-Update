@@ -410,7 +410,8 @@ final class NativeReference {
         }
 
         private void vehicle(String name, String storage, String menuName) {
-            boolean riding = name.startsWith("horse-");
+            var kind = MovingStorageFixture.Vehicle.forProbe(name);
+            boolean riding = kind != MovingStorageFixture.Vehicle.CART;
             String item = "sophisticatedstorage:" + storage;
             if (mounted) {
                 steps.add(new Step("assemble-" + name, () -> {
@@ -425,7 +426,7 @@ final class NativeReference {
                 return;
             }
             steps.add(new Step("spawn-" + name, () -> server(p -> vehicleId = MovingStorageFixture.spawn(
-                    Client.level(p), p, origin, Client.item(item), riding, plan.minecraft)),
+                    Client.level(p), p, origin, Client.item(item), kind, plan.minecraft)),
                     () -> MovingStorageFixture.ready(mc.level.getEntity(vehicleId), Client.item(item))
                             && (!riding || mc.player.getVehicle() == mc.level.getEntity(vehicleId)), 10, () -> {}));
             steps.add(new Step("interact-" + name, () -> {
@@ -442,12 +443,12 @@ final class NativeReference {
                 Client.click(containerScreen(), source);
             }, () -> mc.player.containerMenu.getCarried().is(Items.SADDLE), 5, () -> {}));
             steps.add(new Step(name + "-saddle", () -> Client.click(containerScreen(),
-                    MovingStorageFixture.saddle(mc.player.containerMenu)),
+                    MovingStorageFixture.equipmentSlot(mc.player.containerMenu)),
                     () -> mc.player.containerMenu.getCarried().isEmpty()
-                            && MovingStorageFixture.saddle(mc.player.containerMenu).getItem().is(Items.SADDLE),
+                            && MovingStorageFixture.equipmentSlot(mc.player.containerMenu).getItem().is(Items.SADDLE),
                     8, () -> capture(name + "-saddled", DONKEY)));
             steps.add(new Step(name + "-verify", () -> server(p ->
-                    require(MovingStorageFixture.saddle(p.containerMenu).getItem().is(Items.SADDLE)
+                    require(MovingStorageFixture.equipmentSlot(p.containerMenu).getItem().is(Items.SADDLE)
                             && p.containerMenu.getCarried().isEmpty() && p.getInventory().getItem(10).isEmpty(),
                             "Missing server equipment for " + name)), () -> true, 3, () -> {}));
             close(name, false);
