@@ -12,9 +12,9 @@ if [[ $profile == ftb-sidebar ]]; then
   exit 0
 fi
 if [[ $profile == sophisticated-tank ]]; then
-  args=()
+  args=(':compatibility:1.21.11:neoforge:test' --tests '*SophisticatedMobile*Test')
   for target in 1.20.1:forge 1.21.1:neoforge 26.1.2:neoforge 26.2:neoforge 26.3:neoforge; do
-    args+=(":compatibility:$target:test" --tests '*SophisticatedTank*Test')
+    args+=(":compatibility:$target:test" --tests '*SophisticatedTank*Test' --tests '*SophisticatedMobile*Test')
   done
   ./gradlew --no-daemon --max-workers=2 --continue "${args[@]}"
   python .github/ci/junit-summary.py

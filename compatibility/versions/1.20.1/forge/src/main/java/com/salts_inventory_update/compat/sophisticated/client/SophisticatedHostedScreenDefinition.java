@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.sophisticated.client;
 
+import net.minecraft.world.entity.animal.horse.AbstractChestedHorse;
 import com.salts_inventory_update.compat.sophisticated.mixin.AbstractContainerScreenAccessor;
 import com.salts_inventory_update.compat.sophisticated.SophisticatedStorageCompat;
 import java.util.ArrayList;
@@ -341,6 +342,11 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         if (!(context.state() instanceof State state)) {
             return;
         }
+        if (state.horse) {
+            var screen = (AbstractContainerScreenAccessor) (Object) state.screen;
+            SophisticatedMobileScreen.drawHorse(state.screen, SophisticatedMobileScreen.horsePanel(context), () ->
+                screen.salts_inventory_update$storageBackground(internal.rawGraphics().unwrap(), 0, context.mouseX(), context.mouseY()));
+        }
         Rect2i leftRailFrame = upgradeRailFrame(
             context,
             state.layout == null ? List.of() : state.layout.slots,
@@ -398,7 +404,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             var screen = (AbstractContainerScreenAccessor) (Object) state.screen;
             SophisticatedTankScreen.withOrigin(context, state.screen,
                 ((StorageContainerMenuBase<?>) context.model()).getExtraSlots(), true, () ->
-                screen.salts_inventory_update$tankBackground(graphics.unwrap(), 0, context.mouseX(), context.mouseY()));
+                screen.salts_inventory_update$storageBackground(graphics.unwrap(), 0, context.mouseX(), context.mouseY()));
         }
         renderSlotBackgrounds(context, state, layout, graphics);
         if (layout.scrollbar != null) {
@@ -889,7 +895,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             widgets.sideMoveDx,
             widgets.sideMoveDy
         );
-        placeExtraSlots(state, menu, placed, panelSlots, baseDx, baseDy);
+        placeExtraSlots(context, state, menu, placed, panelSlots, baseDx, baseDy);
 
         Rect2i grid = new Rect2i(gridX, gridY, columns * SLOT, visibleRows * SLOT);
         Rect2i scrollbar = scrolling
@@ -934,7 +940,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             widgets.sideMoveDy
         );
         if (state.tank == null) {
-            placeExtraSlots(state, menu, placed, panelSlots, baseDx, baseDy);
+            placeExtraSlots(context, state, menu, placed, panelSlots, baseDx, baseDy);
         } else {
             var containers = menu.getExtraSlots();
             for (int i = 0; i < containers.size(); i++) {
@@ -1234,6 +1240,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
     }
 
     private static void placeExtraSlots(
+        DesktopWindowContext<?, ?> context,
         State state,
         StorageContainerMenuBase<?> menu,
         List<PlacedSlot> placed,
@@ -1247,6 +1254,15 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         }
         for (Slot slot : menu.getExtraSlots()) {
             if (panelSlots.contains(slot) || !existing.add(slot)) {
+                continue;
+            }
+            if (state.horse) {
+                Rect2i panel = SophisticatedMobileScreen.horsePanel(context);
+                if (slot.isActive()) {
+                    placeSlot(state, placed, slot, panel.getX() + 8, panel.getY() + 42, SlotGroup.EXTRA, true);
+                } else {
+                    hideSlot(state, slot);
+                }
                 continue;
             }
             SlotPosition original = state.originalSlots.get(slot);
@@ -1279,6 +1295,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         List<Rect2i> visual = new ArrayList<>();
         interactive.add(grid);
         visual.add(grid);
+        if (state.horse) visual.add(SophisticatedMobileScreen.horsePanel(context));
         if (scrollbar != null) {
             interactive.add(scrollbar);
             visual.add(scrollbar);
@@ -1378,6 +1395,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         List<Rect2i> inventoryControls
     ) {
         List<Rect2i> result = new ArrayList<>();
+        if (state.horse) result.add(SophisticatedMobileScreen.horsePanel(context));
         Rect2i leftRail = upgradeRailFrame(context, placed, components.upgradeSwitches());
         if (leftRail == null) {
             leftRail = settingsTemplateRailFrame(context, state, components.templatePersistence());
@@ -2069,6 +2087,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
     public static final class State {
         private final LayoutKind kind;
         private final AbstractContainerScreen<?> screen;
+        private final boolean horse;
         private final SophisticatedScreenAccess access;
         private final Map<Slot, SlotPosition> originalSlots = new IdentityHashMap<>();
         private final Map<Slot, Integer> slotOrder = new IdentityHashMap<>();
@@ -2099,6 +2118,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         ) {
             this.kind = kind;
             this.screen = screen;
+            this.horse = kind != LayoutKind.TANK && SophisticatedMobileScreen.hasHorse(screen.getMenu(), AbstractChestedHorse.class);
             this.access = access;
             this.screenWidth = screenWidth;
             this.screenHeight = screenHeight;

@@ -53,6 +53,13 @@ public final class SophisticatedLegacyMessageBridge {
     }
 
     public static boolean sendToClient(PacketHandler handler, ServerPlayer player, Object message) {
+        // The add-ons' contents and openness broadcasts target UUID-based world caches, not the
+        // player's current menu. Keep them on their native channel, including during transitions.
+        String owner = handler.getClass().getName();
+        if (owner.equals("net.p3pp3rf1y.sophisticatedstorageinmotion.network.StorageInMotionPacketHandler")
+                || owner.equals("net.p3pp3rf1y.sophisticatedstoragecreateintegration.network.StorageCreatePacketHandler")) {
+            return false;
+        }
         DesktopServerPayloadContext<AbstractContainerMenu> context = SERVER_CONTEXT.get();
         if (context == null || context.player() != player) {
             int sessionId = DesktopSessions.activeNetworkSessionId(player);
@@ -206,6 +213,10 @@ public final class SophisticatedLegacyMessageBridge {
 
         public static boolean sendToServer(PacketHandler handler, Object message) {
             DesktopInputContext<?, ?> context = SophisticatedHostedScreenBridge.inputContext();
+            if (context != null && MobileStorageRoute.isReturnAction(message)) {
+                context.sendPayload(SophisticatedStorageCompat.MOBILE_ACTION, new byte[0]);
+                return true;
+            }
             return context != null && context.sendPayload(CHANNEL, encode(handler, message));
         }
 

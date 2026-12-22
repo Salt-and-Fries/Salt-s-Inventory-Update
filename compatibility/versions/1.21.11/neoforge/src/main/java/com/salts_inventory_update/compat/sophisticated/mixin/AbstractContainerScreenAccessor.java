@@ -12,6 +12,15 @@ import net.minecraft.world.inventory.Slot;
 
 @Mixin(AbstractContainerScreen.class)
 public interface AbstractContainerScreenAccessor {
+    @Accessor("inventoryLabelX")
+    void salts_inventory_update$setInventoryLabelX(int value);
+
+    @Accessor("inventoryLabelY")
+    void salts_inventory_update$setInventoryLabelY(int value);
+
+    @Invoker("renderBg")
+    void salts_inventory_update$storageBackground(GuiGraphics graphics, float partialTick, int mouseX, int mouseY);
+
     @Accessor("leftPos")
     int salts_inventory_update$leftPos();
 

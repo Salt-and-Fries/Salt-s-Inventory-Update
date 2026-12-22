@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.sophisticated.client;
 
+import net.p3pp3rf1y.sophisticatedcore.common.gui.StorageContainerMenuBase;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -28,7 +29,7 @@ final class SophisticatedLimitedBarrelRendering {
         int bodyX,
         int bodyY
     ) {
-        if (!(menu instanceof StorageContainerMenu storageMenu)) {
+        if (!(menu instanceof StorageContainerMenuBase<?> storageMenu)) {
             return;
         }
         graphics.pose().pushMatrix();
@@ -39,7 +40,8 @@ final class SophisticatedLimitedBarrelRendering {
                 screen.getImageWidth(),
                 storageMenu,
                 graphics,
-                storageMenu::getSlotFillPercentage
+                slot -> storageMenu instanceof StorageContainerMenu stationary
+                    ? stationary.getSlotFillPercentage(slot) : SophisticatedMobileScreen.fill(storageMenu, slot)
             );
         } finally {
             graphics.pose().popMatrix();

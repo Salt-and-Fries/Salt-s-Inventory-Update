@@ -42,12 +42,13 @@ public enum SophisticatedTank {
         return menuClass.equals(menu.getClass().getName());
     }
 
+    static boolean mobile(AbstractContainerMenu menu) {
+        return MOVING.matches(menu) || MOUNTED.matches(menu);
+    }
+
     static String entitySource(StorageContainerMenuBase<?> menu, byte[] openingData) {
-        if (!MOVING.matches(menu) && !MOUNTED.matches(menu)) {
-            throw new IllegalArgumentException("Unsupported mobile tank " + menu.getClass().getName());
-        }
         var entity = menu.getEntity().orElseThrow(() -> new IllegalArgumentException("Tank has no entity"));
-        return TankSource.key(entity.getUUID(), entity.getId(), MOUNTED.matches(menu), openingData);
+        return MobileStorageRoute.key(entity.getUUID(), entity.getId(), MOUNTED.matches(menu), true, openingData);
     }
 
     AbstractContainerMenu open(int id, Inventory inventory, FriendlyByteBuf buffer) {
@@ -87,7 +88,7 @@ public enum SophisticatedTank {
     }
 
     public static void applyUpdate(AbstractContainerMenu menu, byte[] bytes) {
-        if (!BLOCK.matches(menu) && !MOVING.matches(menu) && !MOUNTED.matches(menu)) return;
+        if (!BLOCK.matches(menu) && !mobile(menu)) return;
         var update = TankUpdate.decode(bytes);
         if (menu.containerId != update.containerId()) return;
         try {

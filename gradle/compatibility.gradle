@@ -58,6 +58,11 @@ gradle.projectsEvaluated {
         extension.sourceSets.main.java.srcDir(root.file('compatibility/shared/src/main/java'))
         def storageTank = (extension.name == 'forge' && extension.parent.name == '1.20.1') ||
             (extension.name == 'neoforge' && extension.parent.name in ['1.21.1', '26.1.2', '26.2', '26.3'])
+        def mobileStorage = storageTank || (extension.name == 'neoforge' && extension.parent.name == '1.21.11')
+        if (mobileStorage) {
+            extension.sourceSets.main.java.srcDir(root.file('compatibility/sophisticated-mobile/src/main/java'))
+            extension.sourceSets.test.java.srcDir(root.file('compatibility/sophisticated-mobile/src/test/java'))
+        }
         if (storageTank) {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/sophisticated-tank/src/main/java'))
             extension.sourceSets.test.java.srcDir(root.file('compatibility/sophisticated-tank/src/test/java'))
@@ -299,7 +304,7 @@ gradle.projectsEvaluated {
         extension.tasks.withType(JavaCompile).configureEach { dependsOn(apiJar) }
         def localNativeTests = extension.name in ['forge', 'neoforge'] &&
             root.file("compatibility/versions/${extension.parent.name}/${extension.name}/src/test/java").isDirectory()
-        if (ae2NativeTests.isDirectory() || localNativeTests || modernPowah || storageTank) {
+        if (ae2NativeTests.isDirectory() || localNativeTests || modernPowah || mobileStorage) {
             extension.sourceSets.test.java.srcDir(ae2NativeTests)
             extension.sourceSets.test.compileClasspath += extension.sourceSets.main.compileClasspath
             extension.sourceSets.test.runtimeClasspath += extension.sourceSets.main.runtimeClasspath

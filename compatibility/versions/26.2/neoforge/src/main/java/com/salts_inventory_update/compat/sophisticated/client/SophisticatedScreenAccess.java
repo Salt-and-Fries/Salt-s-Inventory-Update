@@ -21,8 +21,8 @@ import net.p3pp3rf1y.sophisticatedcore.client.gui.controls.WidgetBase;
  * detached Salt window.</p>
  */
 public interface SophisticatedScreenAccess {
-    interface TankBackground {
-        void salts_inventory_update$tankBackground(GuiGraphicsExtractor graphics, float partialTick, int mouseX, int mouseY);
+    interface StorageBackground {
+        void salts_inventory_update$storageBackground(GuiGraphicsExtractor graphics, float partialTick, int mouseX, int mouseY);
     }
 
     Components components();

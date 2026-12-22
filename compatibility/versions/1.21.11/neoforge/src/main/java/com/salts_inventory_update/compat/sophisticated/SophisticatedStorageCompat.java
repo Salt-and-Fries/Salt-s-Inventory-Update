@@ -1,5 +1,9 @@
 package com.salts_inventory_update.compat.sophisticated;
 
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.resources.Identifier;
+import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
+import com.salts_inventory_update.compat.sophisticated.client.SophisticatedMobileScreen;
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 
 import io.netty.buffer.Unpooled;
@@ -28,6 +32,7 @@ import net.p3pp3rf1y.sophisticatedstorage.init.ModBlocks;
 import net.p3pp3rf1y.sophisticatedstorage.network.OpenStorageInventoryPayload;
 
 public final class SophisticatedStorageCompat {
+    public static final Identifier MOBILE_ACTION = Identifier.fromNamespaceAndPath("salts_inventory_compat", "mobile_storage_inventory");
     private SophisticatedStorageCompat() {
     }
 
@@ -41,6 +46,16 @@ public final class SophisticatedStorageCompat {
         registerMain(limited);
         registerSettings(settings);
         registerSettings(limitedSettings);
+        SophisticatedMobileStorage.forEach((route, type) -> {
+            if (route.settings()) {
+                registerSettings(type);
+                DesktopServerApi.registerPayload(type, MOBILE_ACTION, context ->
+                    SophisticatedMobileStorage.returnFromSettings(route, context,
+                        IPayloadContext.class, SophisticatedCoreCompat.officialPayloadContext(context.player())));
+            } else {
+                registerMain(type);
+            }
+        });
         registerOpenStorage(settings);
         registerOpenStorage(limitedSettings);
     }
@@ -82,7 +97,7 @@ public final class SophisticatedStorageCompat {
         } else if (menu instanceof StorageSettingsContainerMenu settings) {
             pos = settings.getBlockPosition();
         } else {
-            throw new IllegalArgumentException("Unsupported native storage menu " + menu.getClass().getName());
+            return SophisticatedMobileStorage.source(player, menu, openingData);
         }
         return DesktopSessions.blockSourceKey(player, pos);
     }
@@ -117,6 +132,18 @@ public final class SophisticatedStorageCompat {
             MenuType<LimitedBarrelContainerMenu> limited = ModBlocks.LIMITED_BARREL_CONTAINER_TYPE.get();
             MenuType<StorageSettingsContainerMenu> settings = ModBlocks.SETTINGS_CONTAINER_TYPE.get();
             MenuType<LimitedBarrelSettingsContainerMenu> limitedSettings = ModBlocks.LIMITED_BARREL_SETTINGS_CONTAINER_TYPE.get();
+
+            SophisticatedMobileStorage.forEach((route, type) -> {
+                DesktopMenuFactories.register(type, (minecraft, player, id, data) ->
+                    fromOpeningData(minecraft, data, buffer -> SophisticatedMobileStorage.open(route, id, player.getInventory(), buffer)));
+                var layout = route.limited()
+                    ? (route.settings() ? SophisticatedHostedScreenDefinition.LayoutKind.LIMITED_BARREL_SETTINGS
+                                        : SophisticatedHostedScreenDefinition.LayoutKind.LIMITED_BARREL)
+                    : (route.settings() ? SophisticatedHostedScreenDefinition.LayoutKind.SETTINGS
+                                        : SophisticatedHostedScreenDefinition.LayoutKind.STANDARD);
+                DesktopClientApi.registerWindow(type, new SophisticatedHostedScreenDefinition<>(layout,
+                    (menu, inventory, title) -> SophisticatedMobileScreen.create(route, menu, inventory, title)));
+            });
 
             DesktopMenuFactories.register(storage, (minecraft, player, id, data) ->
                 fromOpeningData(minecraft, data, buffer -> StorageContainerMenu.fromBuffer(id, player.getInventory(), buffer))

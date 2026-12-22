@@ -25,7 +25,7 @@ public interface AbstractContainerScreenAccessor {
     void salts_inventory_update$setTopPos(int value);
 
     @Invoker("renderBg")
-    void salts_inventory_update$tankBackground(GuiGraphics graphics, float partialTick, int mouseX, int mouseY);
+    void salts_inventory_update$storageBackground(GuiGraphics graphics, float partialTick, int mouseX, int mouseY);
 
     @Accessor("leftPos")
     int salts_inventory_update$leftPos();
