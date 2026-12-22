@@ -16,6 +16,18 @@ final class EnergizedPowerWindowsTest {
                               new DesktopNativeView.Slot(36, cell, false, true)), List.of());
     }
 
+    private interface IConfigurableMenu {}
+    private static class UpgradableEnergyStorageMenu {}
+    private static class ConfigurableIOUpgradableEnergyStorageMenu extends UpgradableEnergyStorageMenu {}
+    private static class LegacyFurnace extends UpgradableEnergyStorageMenu implements IConfigurableMenu {}
+    private static class Furnace extends ConfigurableIOUpgradableEnergyStorageMenu implements IConfigurableMenu {}
+
+    @Test void distinguishesTheTwoPublisherFamilies() {
+        assertEquals(Controls.UPGRADE, EnergizedPowerWindows.controls(UpgradableEnergyStorageMenu.class));
+        assertEquals(Controls.CONFIGURABLE, EnergizedPowerWindows.controls(LegacyFurnace.class));
+        assertEquals(Controls.IO, EnergizedPowerWindows.controls(Furnace.class));
+    }
+
     @Test void onlyDrawsRealControlsAndPreservesTheirHitTargets() {
         var view = view(176, 166, true);
         for (var controls : Controls.values()) {

@@ -39,20 +39,26 @@ final class EnergizedPowerWindows {
 
     enum Controls {
         NONE(), REDSTONE("redstone"), UPGRADE("upgrade"),
-        PLACER("upgrade", "redstone", "comparator"),
+        CONFIGURABLE("upgrade", "redstone", "comparator"),
         IO("upgrade", "redstone", "comparator", "io");
 
         final String[] buttons;
         Controls(String... buttons) { this.buttons = buttons; }
     }
 
-    private static Controls controls(Class<?> menu) {
+    static Controls controls(Class<?> menu) {
+        boolean configurable = false;
         for (Class<?> type = menu; type != null; type = type.getSuperclass()) {
+            // In the 2.x releases all configurable upgradable machines share
+            // the ordinary superclass. Only the 3.x IO family has the fourth button.
+            for (var contract : type.getInterfaces()) {
+                if (contract.getSimpleName().equals("IConfigurableMenu")) configurable = true;
+            }
             switch (type.getSimpleName()) {
                 case "ConfigurableIOUpgradableEnergyStorageMenu": return Controls.IO;
-                case "BlockPlacerMenu": return Controls.PLACER;
                 case "TransformerMenu": return Controls.REDSTONE;
-                case "UpgradableEnergyStorageMenu": return Controls.UPGRADE;
+                case "UpgradableEnergyStorageMenu":
+                    return configurable ? Controls.CONFIGURABLE : Controls.UPGRADE;
             }
         }
         return Controls.NONE;
@@ -70,7 +76,9 @@ final class EnergizedPowerWindows {
         }
         if (left == width || top <= 28 || width < 176) return NativeWindowPolish.machine(view);
         // Preserve the full native gauge heights, pattern selectors and socket rims.
-        var machine = new DesktopWindowBounds(5, 16, width - 10, top - 28);
+        // The panel spans [6, 172) at stock width. Preserve its one-pixel
+        // offset from center without letting it resize the frame horizontally.
+        var machine = new DesktopWindowBounds(4, 16, width - 8, top - 28);
         for (var slot : view.slots()) {
             if (slot.player() || !slot.active()) continue;
             var b = slot.bounds();
@@ -83,7 +91,7 @@ final class EnergizedPowerWindows {
         if (controls == Controls.IO && !inventory) {
             // The native I/O label and controls replace the disabled inventory.
             layout.keep("sides", new DesktopWindowBounds(left - 1, top - 11, 166, 88),
-                    left - 6, machine.height() + 2);
+                    left - 5, machine.height() + 2);
         }
         for (int i = 0; i < controls.buttons.length; i++) {
             int y = 2 + i * 24;
