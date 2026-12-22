@@ -3347,9 +3347,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
         if (builtinPoint) {
             this.bringToFront(window);
-            this.setApiKeyboardFocus(null);
+            this.setApiKeyboardFocus(window);
             // Occlusion blocks hidden base cells, not controls rendered by the subview.
-            if (this.apiMouseClicked(window, event, doubleClick)) return true;
+            if (this.apiMouseClicked(window, event, doubleClick)) {
+                this.captureApiPointer(window, event);
+                return true;
+            }
             SlotHit hit = window.slotAt(this, event.x(), event.y());
             if (hit != null) this.handleSlotMouseClicked(hit, event, doubleClick, previousClickedSlotKey);
             return true;

@@ -8,13 +8,20 @@ final class TankPanel {
     static final int GAUGE_WIDTH = 18;
     static final int GAUGE_HEIGHT = 90;
     static final int HEIGHT = GAUGE_Y + GAUGE_HEIGHT;
+    static final int CONTAINER_COUNT = 4;
+    // MovingTankScreen anchors its native horse portrait and equipment to the inventory
+    // label. Use the space beside the four bucket cells after separating the player grid.
+    static final int HORSE_X = WIDTH - 88;
+    static final int HORSE_Y = HEIGHT - 66;
+    static final int HORSE_LABEL_X = GAUGE_X + HORSE_X + 98;
+    static final int HORSE_LABEL_Y = HORSE_Y - 28;
 
     private int button = -1;
 
     // The native menu creates these four slots once. Their live x/y values may already
     // contain the previous window offset when Minecraft rebuilds the screen after resize.
-    static int itemX(int index) { return 32 - GAUGE_X + index % 2 * 21; }
-    static int itemY(int index) { return 58 + index / 2 * 32; }
+    static int itemX(int index) { return index < CONTAINER_COUNT ? 32 - GAUGE_X + index % 2 * 21 : HORSE_X + 8; }
+    static int itemY(int index) { return index < CONTAINER_COUNT ? 58 + index / 2 * 32 : HORSE_Y + 42; }
 
     static boolean overGauge(int contentX, int contentY, double x, double y) {
         return x >= contentX && x < contentX + GAUGE_WIDTH

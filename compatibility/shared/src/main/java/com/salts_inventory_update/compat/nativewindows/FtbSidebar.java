@@ -35,6 +35,7 @@ abstract class FtbSidebar implements DesktopBuiltinAttachment {
     private DesktopWindowEnvironment environment;
     private AbstractWidget widget;
     private int pressed = -1;
+    private boolean editing;
     private List<DesktopWindowRegion> area = List.of();
 
     FtbSidebar(Bindings bindings) { this.bindings = bindings; }
@@ -53,6 +54,7 @@ abstract class FtbSidebar implements DesktopBuiltinAttachment {
             // this screen or fire global screen events on the player's behalf.
             inventory = new InventoryScreen(current);
         }
+        if (editing && !c.keyboardFocused()) resetWidget();
         try {
             if (!(boolean) bindings.visible().invoke(null, inventory)) {
                 resetWidget();
@@ -68,6 +70,7 @@ abstract class FtbSidebar implements DesktopBuiltinAttachment {
         widget = null;
         area = List.of();
         pressed = -1;
+        editing = false;
     }
 
     private void clear() {
@@ -112,19 +115,30 @@ abstract class FtbSidebar implements DesktopBuiltinAttachment {
     }
 
     protected final AbstractWidget press(DesktopInputContext<AbstractContainerMenu, Void> c, double x, double y, int button) {
-        if (pressed != -1 || !occludes(c, x, y) || !c.carriedStack().isEmpty()) return null;
+        if (!occludes(c, x, y)) {
+            if (editing) resetWidget();
+            return null;
+        }
+        if (pressed != -1 || !c.carriedStack().isEmpty()) return null;
         pressed = button;
         return widget;
     }
 
     protected final boolean accepted(boolean accepted) {
         if (!accepted) pressed = -1;
+        else if (pressed == 1) editing = !editing;
         return accepted;
     }
 
-    protected final AbstractWidget release(int button) {
+    protected final AbstractWidget release(int button, double x, double y) {
         if (pressed != button) return null;
         pressed = -1;
+        // FTB dispatches the last drawn hover target on release. A pointer
+        // can leave the grid between two frames, before hover is refreshed.
+        if (!widget.isMouseOver(x, y)) {
+            if (editing) resetWidget();
+            return null;
+        }
         return widget;
     }
 }

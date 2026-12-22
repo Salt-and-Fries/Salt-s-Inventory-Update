@@ -931,7 +931,12 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         } else {
             var containers = menu.getExtraSlots();
             for (int i = 0; i < containers.size(); i++) {
-                placeSlot(state, placed, containers.get(i),
+                Slot slot = containers.get(i);
+                if (i >= TankPanel.CONTAINER_COUNT && !slot.isActive()) {
+                    hideSlot(state, slot);
+                    continue;
+                }
+                placeSlot(state, placed, slot,
                     context.contentX() + TankPanel.itemX(i), context.contentY() + TankPanel.itemY(i),
                     SlotGroup.EXTRA, true);
             }
@@ -2095,6 +2100,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         }
 
         private void captureNativeGeometry(AbstractContainerMenu menu) {
+            if (this.tank != null) SophisticatedTankScreen.anchorHorsePanel(this.screen);
             this.originalSlots.clear();
             this.slotOrder.clear();
             this.hostedSlotPositions.clear();

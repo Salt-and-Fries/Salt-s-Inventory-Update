@@ -3291,7 +3291,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
         if (window != null) {
             this.bringToFront(window);
-            this.setApiKeyboardFocus(window.apiDefinition == null ? null : window);
+            this.setApiKeyboardFocus(window.apiDefinition == null && window.builtinAttachments.isEmpty() ? null : window);
 
             if (this.beginSurfaceInteraction(window, event, doubleClick)) return true;
             WindowControl control = titleControl;
@@ -10606,7 +10606,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         }
 
         try {
-            window.apiPressCaptureRevision = window.apiInputRevision;
             boolean handled = ((DesktopWindowDefinition) window.apiDefinition).mouseClicked(this.apiContext(window, null, (int) event.x(), (int) event.y()), event, doubleClick);
             if (!window.apiDisposed) {
                 this.commitApiSurface(window);

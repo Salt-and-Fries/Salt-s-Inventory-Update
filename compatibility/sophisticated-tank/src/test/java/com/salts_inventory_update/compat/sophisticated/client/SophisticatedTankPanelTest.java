@@ -29,6 +29,18 @@ class SophisticatedTankPanelTest {
         }
     }
 
+    @Test void movingHorsePortraitClearsCellsAndLabelsAndUsesTheNativeEquipmentOrigin() {
+        assertTrue(TankPanel.HORSE_X > TankPanel.itemX(3) + 17);
+        assertTrue(TankPanel.HORSE_Y > TankPanel.GAUGE_Y + 13 + 9);
+        assertEquals(TankPanel.WIDTH, TankPanel.HORSE_X + 88);
+        assertEquals(TankPanel.HEIGHT, TankPanel.HORSE_Y + 66);
+        // Donkey saddle and llama equipment occupy the same origin. Only one can be active.
+        for (int index : new int[] {4, 5}) {
+            assertEquals(TankPanel.HORSE_LABEL_X - 90 - TankPanel.GAUGE_X, TankPanel.itemX(index));
+            assertEquals(TankPanel.HORSE_LABEL_Y + 70, TankPanel.itemY(index));
+        }
+    }
+
     @Test void onlyTheOwnedReleaseCanTransferAndOnlyOnce() {
         var panel = new TankPanel();
         assertFalse(panel.press(0, 0, 25, 58, 0));

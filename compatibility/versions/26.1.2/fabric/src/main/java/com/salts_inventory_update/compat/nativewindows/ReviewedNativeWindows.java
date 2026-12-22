@@ -97,7 +97,7 @@ public final class ReviewedNativeWindows {
                         }
                         @Override public boolean mouseReleased(DesktopInputContext<AbstractContainerMenu, Void> c,
                                                                MouseButtonEvent event) {
-                            var widget = release(event.button());
+                            var widget = release(event.button(), event.x(), event.y());
                             return widget != null && widget.mouseReleased(event);
                         }
                     });

@@ -1,10 +1,26 @@
-"""Hosted Sophisticated Storage tank profiles pinned to the two audited client exports."""
+"""Hosted Sophisticated Storage tank profiles for both packs and later NeoForge ports."""
 from . import pack
 
 
-PROFILES = {
+PACK_PROFILES = {
     "1.21.1": ("atm10", {"sophisticatedcore": "1.5.51.2541", "sophisticatedstorage": "1.6.30.2280"}),
     "26.1.2": ("atm11", {"sophisticatedcore": "1.5.53.2545", "sophisticatedstorage": "1.5.146.2286"}),
+}
+# Pin the audited CurseForge files outside the two pack manifests as well.
+# The runtime reports only the three-part version, so verify all four parts on download.
+PORT_PROFILES = {
+    "26.2": ("26.2.0.90", {
+        "sophisticatedcore": ("1.5.51.2546", 10467223, 1980538,
+            "fbb5db3423a06e588aad62f1c48a58ee91bdbd5866812aa049877e16dafd1b8a39e1d1efc206f92784de14f13932c5634ac7c719f7566087a30b2f49dfdbd2b9"),
+        "sophisticatedstorage": ("1.5.146.2287", 10466932, 2212448,
+            "52dd1d2153f97fccd1c91cab76c0ee35188aec5a19a00175e32abb9ac81c5a3b2923def79baae1673479834d7d8eae461de67b1a4be53d960e05afd4f340af6d"),
+    }),
+    "26.3": ("26.3.0.100", {
+        "sophisticatedcore": ("1.5.53.2547", 10466885, 1954996,
+            "f2f4021f2593c1ca46abc1057b2ccbd256adc5c55e1dfeb0a502dd5401fc5bbb53d9c83330f4f56ec3baf2cb0af6c292ba420b0f7c277660cec733232c359972"),
+        "sophisticatedstorage": ("1.5.147.2288", 10466931, 2206658,
+            "335eb50c18b16960ac3fc9db7f366de3340345abc9c2a91facd3aca5dbf8fdbbda5ce7ace915e32912de66e74fd24a9703358cabfb3fb25bd9107f93c7e0cec8"),
+    }),
 }
 FRAMES = {"tank-filled", "tank-fluid-tooltip", "tank-drained"}
 CHECKS = {"tank-survival", "tank-hosted-layout", "tank-client-empty", "tank-four-slot-targets",
@@ -13,12 +29,20 @@ CHECKS = {"tank-survival", "tank-hosted-layout", "tank-client-empty", "tank-four
 
 
 def stage(version, game):
-    source, releases = PROFILES[version]
-    lock = pack.read_lock(source)
-    pins = {item["path"]: item for item in lock["files"]}
-    selection = [pins[f"mods/{mod}-{version}-{release}.jar"] for mod, release in releases.items()]
+    if version in PACK_PROFILES:
+        source, releases = PACK_PROFILES[version]
+        lock = pack.read_lock(source)
+        neo = lock["neoforge"]
+        pins = {item["path"]: item for item in lock["files"]}
+        selection = [pins[f"mods/{mod}-{version}-{release}.jar"] for mod, release in releases.items()]
+    else:
+        source = "curseforge"
+        neo, files = PORT_PROFILES[version]
+        releases = {mod: release for mod, (release, *_) in files.items()}
+        selection = [{"path": f"mods/{mod}-{version}-{release}.jar", "file": fid, "size": size, "sha512": sha}
+                     for mod, (release, fid, size, sha) in files.items()]
     for item in selection:
         pack.download(item, game)
     # These two mods omit the final build number in their NeoForge metadata.
     expected = {mod: release.rsplit(".", 1)[0] for mod, release in releases.items()}
-    return lock["neoforge"], expected, {"source": source, "files": selection}
+    return neo, expected, {"source": source, "files": selection}

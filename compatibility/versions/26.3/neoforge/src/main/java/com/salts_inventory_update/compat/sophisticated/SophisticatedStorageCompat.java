@@ -44,12 +44,13 @@ public final class SophisticatedStorageCompat {
 
         registerMain(storage);
         registerMain(limited);
-        var tank = SophisticatedTank.type();
-        if (tank != null) {
+        for (var route : SophisticatedTank.values()) {
+            var tank = route.type();
+            if (tank == null) continue;
             registerMain(tank);
             // Bucket inputs and outputs have fixed roles. Never reorder them as a sortable inventory.
             DesktopMenuBindings.registerStorage(tank, (menu, slot) -> false);
-            DesktopServerApi.registerPayload(tank, TANK_ACTION, SophisticatedTank::interact);
+            DesktopServerApi.registerPayload(tank, TANK_ACTION, route::interact);
         }
         registerSettings(settings);
         registerSettings(limitedSettings);
@@ -93,6 +94,8 @@ public final class SophisticatedStorageCompat {
             pos = storage.getBlockPosition().orElseThrow(() -> new IllegalArgumentException("Storage has no block position"));
         } else if (menu instanceof StorageSettingsContainerMenu settings) {
             pos = settings.getBlockPosition();
+        } else if (menu instanceof StorageContainerMenuBase<?> mobile) {
+            return SophisticatedTank.entitySource(mobile, openingData);
         } else {
             throw new IllegalArgumentException("Unsupported native storage menu " + menu.getClass().getName());
         }
@@ -130,13 +133,15 @@ public final class SophisticatedStorageCompat {
             MenuType<StorageSettingsContainerMenu> settings = ModBlocks.SETTINGS_CONTAINER_TYPE.get();
             MenuType<LimitedBarrelSettingsContainerMenu> limitedSettings = ModBlocks.LIMITED_BARREL_SETTINGS_CONTAINER_TYPE.get();
 
-            var tank = SophisticatedTank.type();
-            if (tank != null) {
+            for (var route : SophisticatedTank.values()) {
+                var tank = route.type();
+                if (tank == null) continue;
                 DesktopMenuFactories.register(tank, (minecraft, player, id, data) ->
-                    fromOpeningData(minecraft, data, buffer -> SophisticatedTank.open(id, player.getInventory(), buffer))
+                    fromOpeningData(minecraft, data, buffer -> route.open(id, player.getInventory(), buffer))
                 );
                 DesktopClientApi.registerWindow(tank, new SophisticatedHostedScreenDefinition<>(
-                    SophisticatedHostedScreenDefinition.LayoutKind.TANK, SophisticatedTankScreen::create));
+                    SophisticatedHostedScreenDefinition.LayoutKind.TANK,
+                    (menu, inventory, title) -> SophisticatedTankScreen.create(route, menu, inventory, title)));
             }
 
             DesktopMenuFactories.register(storage, (minecraft, player, id, data) ->

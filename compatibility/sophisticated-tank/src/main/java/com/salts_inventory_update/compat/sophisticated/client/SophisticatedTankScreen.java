@@ -1,6 +1,7 @@
 package com.salts_inventory_update.compat.sophisticated.client;
 
 import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
+import com.salts_inventory_update.compat.sophisticated.SophisticatedTank;
 import com.salts_inventory_update.compat.sophisticated.mixin.AbstractContainerScreenAccessor;
 import java.util.Collection;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -12,15 +13,16 @@ import net.p3pp3rf1y.sophisticatedcore.common.gui.StorageContainerMenuBase;
 
 /** Keep TankScreen's native gauge, labels, XP formatting, ghost cells, arrows and tooltips. */
 public final class SophisticatedTankScreen {
-    private static final String SCREEN = "net.p3pp3rf1y.sophisticatedstorage.client.gui.TankScreen";
     private static Object drawing;
 
     private SophisticatedTankScreen() { }
 
-    public static AbstractContainerScreen<?> create(AbstractContainerMenu menu, Inventory inventory, Component title) {
+    public static AbstractContainerScreen<?> create(SophisticatedTank route, AbstractContainerMenu menu,
+            Inventory inventory, Component title) {
         try {
-            return (AbstractContainerScreen<?>) Class.forName(SCREEN)
-                .getConstructor(StorageContainerMenuBase.class, Inventory.class, Component.class)
+            Class<?> parameter = route == SophisticatedTank.BLOCK ? StorageContainerMenuBase.class : menu.getClass();
+            return (AbstractContainerScreen<?>) Class.forName(route.screenClass)
+                .getConstructor(parameter, Inventory.class, Component.class)
                 .newInstance(menu, inventory, title);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Cannot create Sophisticated Storage tank screen", e);
@@ -30,6 +32,13 @@ public final class SophisticatedTankScreen {
     /** Only suppress the inherited storage background inside this exact client render call. */
     public static boolean drawingPanel(Object screen) {
         return drawing == screen;
+    }
+
+    static void anchorHorsePanel(AbstractContainerScreen<?> screen) {
+        if (!screen.getClass().getName().equals(SophisticatedTank.MOVING.screenClass)) return;
+        var access = (AbstractContainerScreenAccessor) (Object) screen;
+        access.salts_inventory_update$setInventoryLabelX(TankPanel.HORSE_LABEL_X);
+        access.salts_inventory_update$setInventoryLabelY(TankPanel.HORSE_LABEL_Y);
     }
 
     static void withOrigin(DesktopWindowContext<?, ?> context, AbstractContainerScreen<?> screen,
