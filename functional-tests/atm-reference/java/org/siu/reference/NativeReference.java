@@ -491,7 +491,18 @@ final class NativeReference {
         if (name.equals(EnderIoFixture.SMELTER)) {
             boolean forge = plan.minecraft.equals("1.20.1");
             if (!forge) for (var setting : EnderIoFixture.settings()) {
-                steps.add(new Step(setting.name, () -> setting.wheel(containerScreen()),
+                steps.add(new Step(setting.name, () -> {
+                    var view = containerScreen();
+                    if (plan.minecraft.equals("26.1.2")) {
+                        setting.start(view.getMenu());
+                        Client.click(view, EnderIoFixture.BUTTON_X, setting.y);
+                        var chooser = Client.screen(mc);
+                        require(chooser != null && chooser.getClass().getSimpleName().equals("SelectionScreen"),
+                                "Ender IO did not open its picker");
+                        Client.clickAbsolute(chooser, 2, 2);
+                        require(Client.screen(mc) == view, "Ender IO lost the parent on picker close");
+                    } else setting.wheel(view);
+                },
                         () -> setting.changed(mc.player.containerMenu), 10, () -> capture(setting.name, id)));
                 steps.add(new Step(setting.name + "-authority", () -> server(p ->
                         require(setting.stored(p.containerMenu), "Server mismatch for " + setting.name)),

@@ -44,11 +44,11 @@ abstract class ClassicGame {
                 (int) NativeReference.screenField(screen, "topPos") + localY, button);
     }
 
-    static void clickAbsolute(AbstractContainerScreen<?> screen, double x, double y) {
+    static void clickAbsolute(net.minecraft.client.gui.screens.Screen screen, double x, double y) {
         clickAbsolute(screen, x, y, 0);
     }
 
-    private static void clickAbsolute(AbstractContainerScreen<?> screen, double x, double y, int button) {
+    private static void clickAbsolute(net.minecraft.client.gui.screens.Screen screen, double x, double y, int button) {
         screen.mouseMoved(x, y);
         screen.mouseClicked(x, y, button);
         screen.mouseReleased(x, y, button);

@@ -3523,7 +3523,7 @@ public final class InWorldGameplayHarness {
             if (connectedCable) check(label+"-south-arm",
                     call(currentSession().menu(), "getSide") == net.minecraft.core.Direction.SOUTH);
             check(label+"-window-size-positive",((Number)field(activeWindow,"width")).intValue()>0 && ((Number)field(activeWindow,"height")).intValue()>0);
-            if(label.startsWith("toms-")||label.startsWith("sophisticated-")||label.startsWith("ae2-")||label.startsWith("powah-")||label.startsWith("cc-")||label.startsWith("aetherii-")||label.startsWith("energy-"))check(label+"-api-definition",field(activeWindow,"apiDefinition")!=null);
+            if(label.startsWith("toms-")||label.startsWith("sophisticated-")||label.startsWith("ae2-")||label.startsWith("powah-")||label.startsWith("cc-")||label.startsWith("aetherii-")||label.startsWith("energy-")||label.startsWith("eio-"))check(label+"-api-definition",field(activeWindow,"apiDefinition")!=null);
             if(label.equals("toms-level_emitter")||label.equals("toms-inventory_cable_connector")) {
                 Object context=call(screen(),"apiContext",activeWindow,null,0,0);
                 int rightExtent=label.equals("toms-level_emitter")?164:166,bottomExtent=label.equals("toms-level_emitter")?62:148;

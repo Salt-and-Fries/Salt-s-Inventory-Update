@@ -18,6 +18,9 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Pseudo
 @Mixin(targets = "com.enderio.core.common.menu.BaseEnderMenu", remap = false)
 abstract class EnderMenuMixin implements MachineLayer {
+    @Unique private boolean siu$hosted;
+    @Override public void siu$host() { siu$hosted = true; }
+    @Override public boolean siu$hosted() { return siu$hosted; }
     @Unique private java.util.function.BooleanSupplier siu$labels;
     @Override public void siu$trackLabels(java.util.function.BooleanSupplier labels) { siu$labels = labels; }
     @Override public boolean siu$labels() { return siu$labels != null && siu$labels.getAsBoolean(); }

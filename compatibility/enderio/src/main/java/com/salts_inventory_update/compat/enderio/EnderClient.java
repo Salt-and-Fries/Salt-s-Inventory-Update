@@ -6,10 +6,11 @@ import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.desktop.DesktopMenuFactories;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
-import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 import com.salts_inventory_update.compat.CompatibilityRegistrations;
+import com.salts_inventory_update.compat.nativewindows.EnderStationLayout;
 import com.salts_inventory_update.compat.nativewindows.MockupNativeTemplate;
 import com.salts_inventory_update.compat.nativewindows.NativeMenuSupport;
 import io.netty.buffer.Unpooled;
@@ -49,6 +50,11 @@ public final class EnderClient {
     abstract static class MachineTemplate extends MockupNativeTemplate<Void> {
         MachineTemplate(MachineLayer layer) {
             super(view -> layout(view, layer));
+            layer.siu$host();
+        }
+
+        @Override public boolean retainPlayerSlot(DesktopNativeContext<AbstractContainerMenu, Void> context, int id) {
+            return context.model().getSlot(id).getContainerSlot() >= 36;
         }
 
         @Override public String layoutRevision(DesktopWindowContext<AbstractContainerMenu, Void> context) {
@@ -65,28 +71,8 @@ public final class EnderClient {
     }
 
     private static DesktopNativeLayout layout(DesktopNativeView view, MachineLayer layer) {
-        var image = view.imageBounds();
-        // Only some stations print a title and an inventory caption. The others use that
-        // same space for real buttons and energy gauges.
-        boolean labelled = layer.siu$labels();
-        int top = labelled ? 17 : 4;
-        int player = view.slots().stream().filter(DesktopNativeView.Slot::player)
-                .mapToInt(slot -> slot.bounds().y()).min().orElse(image.height());
-        int bottom = player - (labelled ? 12 : 4);
-        for (var slot : view.slots()) {
-            if (slot.player() || !slot.active()) continue;
-            var box = slot.bounds();
-            top = Math.min(top, box.y());
-            bottom = Math.max(bottom, box.y() + box.height());
-        }
-        var panel = layer.siu$panelBounds();
-        boolean below = panel != null && panel.y() >= top && panel.y() + panel.height() > player;
-        if (below) bottom = Math.min(bottom, panel.y());
-        var body = new DesktopWindowBounds(4, top, image.width() - 8, bottom - top);
-        var layout = DesktopNativeLayout.builder().keep("station", body, 0, 0);
-        // XP Obelisk replaces the body in place. Other I/O scenes replace the
-        // native inventory, which is omitted from a desktop machine window.
-        if (below) layout.keep("io", panel, panel.x() - body.x(), body.height() + 3);
-        return layout.build();
+        var menu = (AbstractContainerMenu) layer;
+        return EnderStationLayout.build(view, layer.siu$labels(),
+                id -> menu.getSlot(id).getContainerSlot() >= 36, layer.siu$panelBounds());
     }
 }
