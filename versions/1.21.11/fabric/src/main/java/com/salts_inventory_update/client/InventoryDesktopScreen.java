@@ -185,6 +185,7 @@ import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserRecipe;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserSortStage;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTransferPlan;
+import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserView;
 import com.salts_inventory_update.inventory.InventoryExpansion;
 import com.salts_inventory_update.api.desktop.DesktopItemSources;
@@ -13489,7 +13490,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         if (window.kind == WindowKind.CHARACTER) {
             return true;
         }
-        return window.kind == WindowKind.CONTAINER && window.session != null && window.session.recipeTransferSupported();
+        return window.kind == WindowKind.CONTAINER && window.session != null
+            && (window.session.recipeTransferSupported()
+                || this.jeiAccess() instanceof RecipeBrowserNativeTransfer provider
+                    && provider.supportsNativeTransfer(window.containerMenu()));
     }
 
     private void logJeiTransferDiagnostic(String key, String message, Object... args) {
@@ -13558,6 +13562,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     }
 
     private JeiRecipeTransferAvailability jeiRecipeTransferAvailability(JeiRecipeTransferTarget target) {
+        var nativeAction = target.plan().nativeAction();
+        if (nativeAction != null) return new JeiRecipeTransferAvailability(nativeAction.enabled(), List.of());
         List<Integer> missing = target.plan().missingInputIndexes(this.jeiTransferAvailableStacks(target));
         return new JeiRecipeTransferAvailability(missing.isEmpty(), missing);
     }
@@ -13722,6 +13728,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     }
 
     private void sendJeiRecipeTransfer(JeiRecipeTransferTarget target, boolean maxTransfer) {
+        var nativeAction = target.plan().nativeAction();
+        if (nativeAction != null) {
+            if (nativeAction.enabled()) nativeAction.transfer().accept(maxTransfer);
+            return;
+        }
         Identifier recipeId = Identifier.tryParse(target.recipe().recipeId());
         if (recipeId == null) {
             DesktopDebug.trace("client JEI transfer dropped recipe={} reason=missing-server-recipe-id", target.recipe().uid());

@@ -2,11 +2,22 @@ package com.salts_inventory_update.api.client.recipebrowser;
 
 import java.util.List;
 import net.minecraft.world.item.ItemStack;
+import org.jspecify.annotations.Nullable;
 
-public record RecipeBrowserTransferPlan(RecipeBrowserTransferRect button, List<Integer> recipeSlotIds, List<RecipeBrowserTransferSlot> requirements) {
+public record RecipeBrowserTransferPlan(RecipeBrowserTransferRect button, List<Integer> recipeSlotIds,
+                                        List<RecipeBrowserTransferSlot> requirements,
+                                        @Nullable RecipeBrowserNativeTransfer.Action nativeAction) {
+    public RecipeBrowserTransferPlan(RecipeBrowserTransferRect button, List<Integer> recipeSlotIds,
+                                     List<RecipeBrowserTransferSlot> requirements) {
+        this(button, recipeSlotIds, requirements, null);
+    }
+
     public RecipeBrowserTransferPlan {
         recipeSlotIds = List.copyOf(recipeSlotIds);
         requirements = List.copyOf(requirements);
+        if (nativeAction != null && (!recipeSlotIds.isEmpty() || !requirements.isEmpty())) {
+            throw new IllegalArgumentException("A native transfer owns its inputs and destinations");
+        }
     }
 
     /** Client preview only. The server still checks placement, source permissions and recipe identity. */

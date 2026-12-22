@@ -73,6 +73,22 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
         return List.copyOf(result);
     }
     private static final Map<UUID, State> OPEN = new HashMap<>();
+
+    public static boolean hasRecipeTarget(AEBaseMenu menu) {
+        var owner = OPEN.get(menu.desktopSyncId());
+        return owner != null && owner.model == menu && owner.handle != null && owner.handle.isOpen()
+                && owner.payloadSender != null && !owner.closeAfterPayloads
+                && !(owner.content instanceof appeng.client.gui.AESubScreen<?, ?>);
+    }
+
+    public static void transferRecipe(AEBaseMenu menu, Runnable action) {
+        if (!hasRecipeTarget(menu)) return;
+        var owner = OPEN.get(menu.desktopSyncId());
+        NativeMenuPacketScope.run(menu, action);
+        menu.flushDesktopActions((channel, data) -> queueNativePayload(owner, channel, data));
+        drainPayloads(owner);
+    }
+
     static void sendAddonPayload(AEBaseMenu menu,net.minecraft.resources.ResourceLocation channel,byte[] bytes) {
         var owner=OPEN.get(menu.desktopSyncId());
         if(owner==null||owner.model!=menu||owner.handle==null||!owner.handle.isOpen()||owner.addonPayload==null)return;

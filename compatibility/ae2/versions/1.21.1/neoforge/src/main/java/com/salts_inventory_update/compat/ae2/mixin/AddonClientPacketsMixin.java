@@ -1,5 +1,11 @@
 package com.salts_inventory_update.compat.ae2.mixin;
 
+import appeng.core.network.ServerboundPacket;
+import appeng.core.network.serverbound.FillCraftingGridFromRecipePacket;
+import appeng.core.network.serverbound.InventoryActionPacket;
+import appeng.menu.AEBaseMenu;
+import com.salts_inventory_update.compat.ae2.menu.MenuPacketScope;
+import com.salts_inventory_update.compat.recipebrowser.NativeRecipeMenu;
 import com.salts_inventory_update.compat.ae2.nativeview.RequesterDesktop;
 import com.salts_inventory_update.compat.ae2.menu.AdvancedAePackets;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -14,7 +20,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class AddonClientPacketsMixin {
     @Inject(method="sendToServer",at=@At("HEAD"),cancellable=true,remap=false)
     private static void salts$addonAction(CustomPacketPayload packet, CustomPacketPayload[] additional, CallbackInfo ci) {
-        if (additional.length == 0 && (RequesterDesktop.routePacket(packet) || AdvancedAePackets.routeAction(packet))) {
+        if (additional.length != 0) return;
+        if (MenuPacketScope.current() instanceof AEBaseMenu menu && menu instanceof NativeRecipeMenu
+                && menu.desktopSyncId() != null
+                && (packet instanceof FillCraftingGridFromRecipePacket || packet instanceof InventoryActionPacket)) {
+            // CraftingHelper and EncodingHelper bypass AEBaseMenu.sendPacketToServer.
+            menu.sendPacketToServer((ServerboundPacket) packet);
+            ci.cancel();
+        } else if (RequesterDesktop.routePacket(packet) || AdvancedAePackets.routeAction(packet)) {
             ci.cancel();
         }
     }

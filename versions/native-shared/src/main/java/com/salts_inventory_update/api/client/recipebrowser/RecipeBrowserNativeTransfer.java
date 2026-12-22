@@ -1,0 +1,26 @@
+package com.salts_inventory_update.api.client.recipebrowser;
+
+import java.util.Objects;
+import java.util.function.Consumer;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+
+/**
+ * Opt-in for browser providers that can invoke a menu's own transfer protocol.
+ * Use this for network inventories and ghost patterns which are not transfers
+ * between ordinary item slots. Merely opting in grants no server authority.
+ */
+public interface RecipeBrowserNativeTransfer extends RecipeBrowserAccess {
+    /** A fast client-thread eligibility check. The provider must own a live menu. */
+    boolean supportsNativeTransfer(AbstractContainerMenu menu);
+
+    /**
+     * A single preview and invocation bound to the represented menu and recipe.
+     * The argument to transfer is the user's max-transfer request. Revalidate
+     * the menu before sending through its existing authorized transport.
+     */
+    record Action(boolean enabled, Consumer<Boolean> transfer) {
+        public Action {
+            Objects.requireNonNull(transfer);
+        }
+    }
+}

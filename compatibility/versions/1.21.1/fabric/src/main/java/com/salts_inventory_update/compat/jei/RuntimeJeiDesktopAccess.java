@@ -15,7 +15,9 @@ import java.util.Optional;
 import java.util.Set;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserAccess;
+import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer;
+import com.salts_inventory_update.api.integration.DesktopEnvironment;
+import com.salts_inventory_update.compat.recipebrowser.NativeRecipeMenu;
 import com.salts_inventory_update.compat.recipebrowser.RecipeOrder;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserCategory;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry;
@@ -44,6 +46,7 @@ import mezz.jei.api.recipe.IRecipeManager;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandler;
+import mezz.jei.api.recipe.transfer.IRecipeTransferError;
 import mezz.jei.api.recipe.transfer.IRecipeTransferInfo;
 import mezz.jei.api.runtime.IJeiKeyMapping;
 import mezz.jei.api.runtime.IIngredientFilter;
@@ -67,7 +70,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import org.jspecify.annotations.Nullable;
 
-final class RuntimeRecipeBrowserAccess implements RecipeBrowserAccess {
+final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer {
+    private static final String AE_HANDLERS = "tamaized.ae2jeiintegration.integration.modules.jei.transfer.";
+    private final boolean aeJei = DesktopEnvironment.isModLoaded("ae2jeiintegration");
     private record HitGeometry(com.salts_inventory_update.api.client.desktop.DesktopWindowBounds artwork,
                                com.salts_inventory_update.api.client.desktop.DesktopWindowBounds hit) { }
     private final java.util.Map<IRecipeSlotDrawable,HitGeometry> controllerHitBounds=new java.util.WeakHashMap<>();
@@ -309,6 +314,34 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserAccess {
     }
 
     @Override
+    public boolean supportsNativeTransfer(AbstractContainerMenu menu) {
+        return aeJei && menu instanceof NativeRecipeMenu target && target.siu$hasRecipeTarget();
+    }
+
+    private @Nullable RecipeBrowserTransferPlan nativeTransferPlan(AbstractContainerMenu menu,
+            IRecipeLayoutDrawable<?> layout, IRecipeTransferHandler<AbstractContainerMenu, Object> handler) {
+        String name = handler.getClass().getName();
+        if (!(name.equals(AE_HANDLERS + "UseCraftingRecipeTransfer")
+                || name.equals(AE_HANDLERS + "EncodePatternTransferHandler"))) return null;
+        var player = Minecraft.getInstance().player;
+        var rect = layout.getRecipeTransferButtonArea();
+        if (player == null || rect.getWidth() <= 0 || rect.getHeight() <= 0) return null;
+        var slots = layout.getRecipeSlotsView();
+        var recipe = layout.getRecipe();
+        // The native handler knows the ME network and virtual pattern slots.
+        // JEI's preview never performs transfers or sends an action.
+        var preview = handler.transferRecipe(menu, recipe, slots, player, false, false);
+        if (preview != null && preview.getType() == IRecipeTransferError.Type.INTERNAL) return null;
+        var action = new Action(preview == null || preview.getType().allowsTransfer, maximum -> {
+            if (player != Minecraft.getInstance().player || !supportsNativeTransfer(menu)) return;
+            ((NativeRecipeMenu) menu).siu$invokeRecipeTransfer(() ->
+                    handler.transferRecipe(menu, recipe, slots, player, maximum, true));
+        });
+        return new RecipeBrowserTransferPlan(new RecipeBrowserTransferRect(rect.getX(), rect.getY(),
+                rect.getWidth(), rect.getHeight()), List.of(), List.of(), action);
+    }
+
+    @Override
     public RecipeBrowserTransferPlan recipeTransferPlan(RecipeBrowserRecipe recipe, AbstractContainerMenu menu) {
         if (recipe == null || menu == null) {
             this.debugTransfer("plan-null-input", "plan skipped reason=null-input recipe={} menu={}", recipe == null ? "null" : recipe.uid(), this.describeMenu(menu));
@@ -329,6 +362,7 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserAccess {
             return null;
         }
 
+        if (supportsNativeTransfer(menu)) return nativeTransferPlan(menu, layout, handler);
         Object rawRecipe = layout.getRecipe();
         List<IRecipeSlotView> inputSlots = layout.getRecipeSlotsView().getSlotViews(RecipeIngredientRole.INPUT);
         TransferPlanSlots transferSlots = this.transferPlanSlots(handler, menu, rawRecipe, inputSlots);
