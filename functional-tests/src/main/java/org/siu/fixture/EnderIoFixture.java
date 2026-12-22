@@ -6,12 +6,62 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /** One wheel notch selects the next value without opening Ender IO's large chooser. */
 public final class EnderIoFixture {
+    public static final String SELECTOR = "enderio:coordinate_selector";
+    public static final String PRINTOUT = "enderio:location_printout";
     public static final int BUTTON_X = 162;
     public static final int IO_Y = 33;
     public static final String SMELTER = "eio-alloy_smelter";
     public static final String PANEL = "eio-control-io";
 
     private EnderIoFixture() {}
+
+    public static void prepareSelector(net.minecraft.world.entity.player.Player player, net.minecraft.world.item.Item item) {
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(item));
+        player.getInventory().setItem(9, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.PAPER, 2));
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    public static void useSelector(net.minecraft.client.Minecraft minecraft, net.minecraft.core.BlockPos origin) {
+        var pos = origin.below();
+        minecraft.gameMode.useItemOn(minecraft.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos).add(0, 0.5, 0),
+                        net.minecraft.core.Direction.UP, pos, false));
+    }
+
+    public static void typeName(net.minecraft.client.gui.screens.Screen screen) {
+        try {
+            var base = net.minecraft.client.gui.screens.Screen.class;
+            try {
+                var key = base.getMethod("charTyped", char.class, int.class);
+                for (char c : "Home".toCharArray()) key.invoke(screen, c, 0);
+            } catch (NoSuchMethodException modern) {
+                var event = Class.forName("net.minecraft.client.input.CharacterEvent");
+                var key = base.getMethod("charTyped", event);
+                var constructor = event.getConstructor(int.class, int.class);
+                for (char c : "Home".toCharArray()) key.invoke(screen, constructor.newInstance((int) c, 0));
+            }
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Coordinate selector keyboard input failed", failure);
+        }
+    }
+
+    public static boolean named(AbstractContainerMenu menu, net.minecraft.core.BlockPos origin) {
+        return "Home".equals(read(menu, "getName")) && origin.below().equals(read(read(menu, "getSelection"), "pos"));
+    }
+
+    public static boolean printed(net.minecraft.world.entity.player.Player player, net.minecraft.world.item.Item printout) {
+        int sheets = 0;
+        int printed = 0;
+        for (int i = 0; i < 36; i++) {
+            var stack = player.getInventory().getItem(i);
+            if (stack.is(net.minecraft.world.item.Items.PAPER)) sheets += stack.getCount();
+            if (stack.is(printout)) {
+                if (!stack.getHoverName().getString().equals("Home")) return false;
+                printed += stack.getCount();
+            }
+        }
+        return sheets == 1 && printed == 1;
+    }
 
     public static String filterMenu(String item) {
         if (item.equals("enderio:redstone_counting_filter")) return "enderio:redstone_count_filter";

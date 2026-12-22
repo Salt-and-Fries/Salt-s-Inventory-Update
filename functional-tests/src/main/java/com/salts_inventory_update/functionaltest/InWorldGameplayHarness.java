@@ -4574,6 +4574,7 @@ public final class InWorldGameplayHarness {
                 if (SCENARIO.equals("endfilter")) addItemIntegration(pair[0], pair[1]);
                 else addContainer(pair[0], pair[1], 0);
             }
+            if (SCENARIO.equals("endfilter")) enderCoordinates();
             if (!SCENARIO.equals("energized")) return;
             for (var cart : EnergizedFixture.Cart.values()) addBatteryCart(cart);
             addItemIntegration("energy-inventory_charger", "energizedpower:inventory_charger");
@@ -8350,6 +8351,36 @@ public final class InWorldGameplayHarness {
                     && player().getInventory().getItem(9).isEmpty()
                     && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player());
         }), InWorldGameplayHarness::taskDone, () -> check(label + "-server-restored", Boolean.TRUE.equals(task.join())), 4);
+    }
+
+    private static void enderCoordinates() {
+        var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        var selector = (net.minecraft.world.item.Item) registryValue("ITEM", EnderIoFixture.SELECTOR);
+        var printout = (net.minecraft.world.item.Item) registryValue("ITEM", EnderIoFixture.PRINTOUT);
+        add("eio-paper", () -> server(() -> {
+            EnderIoFixture.prepareSelector(player(), selector);
+            return null;
+        }), () -> taskDone() && mc.player.getMainHandItem().is(selector), () -> {}, 8);
+        add("eio-coordinate-open", () -> EnderIoFixture.useSelector(mc, origin), () -> sessions().size() == 1, () -> {
+            activeSession = sessions().get(0);
+            activeWindow = windowSession(activeSession.sessionId());
+            check("eio-coordinate-source", activeSession.menu().getType() == registryValue("MENU", "enderio:coordinate")
+                    && com.salts_inventory_update.api.desktop.DesktopItemSources.isHandLocked(mc.player, hand));
+        }, 10);
+        add("eio-coordinate-type", () -> {
+            int x = number(activeWindow, "x") + number(activeWindow, "width") / 2;
+            clickAt(x, number(activeWindow, "y") + 46);
+            EnderIoFixture.typeName(screen());
+        }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> capture("eio-coordinate"), 9);
+        add("eio-coordinate-sync", () -> server(() -> EnderIoFixture.named(serverMenu(), origin)),
+                InWorldGameplayHarness::taskDone, () -> check("eio-coordinate-server", Boolean.TRUE.equals(task.join())), 5);
+        add("eio-coordinate-ok", () -> clickAt(number(activeWindow, "x") + number(activeWindow, "width") / 2 + 68,
+                number(activeWindow, "y") + 112), () -> sessions().isEmpty() && EnderIoFixture.printed(mc.player, printout),
+                () -> check("eio-coordinate-release", mc.player.getMainHandItem().is(selector)
+                        && !com.salts_inventory_update.api.desktop.DesktopItemSources.isHandLocked(mc.player, hand)), 10);
+        add("eio-coordinate-consume", () -> server(() -> EnderIoFixture.printed(player(), printout)),
+                InWorldGameplayHarness::taskDone, () -> check("eio-coordinate-balance", Boolean.TRUE.equals(task.join())), 5);
+        add("eio-coordinate-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 4);
     }
 
     private static void editEnderFilter(String label, EnderIoFixture.Edit edit) {

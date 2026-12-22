@@ -118,6 +118,7 @@ final class NativeReference {
         if (plan.scenario.equals("transmog")) transmogCharacter();
         if (plan.scenario.equals("energized")) for (var cart : EnergizedFixture.Cart.values()) batteryCart(cart);
         plan.items.forEach(this::heldItem);
+        if (plan.scenario.equals("endfilter")) enderCoordinates();
         if (plan.scenario.equals("mobile") || plan.scenario.startsWith("mounted")) new MobileReference().schedule();
         if (plan.scenario.equals("backpack")) new MobileReference().portableBackpack();
         steps.add(new Step("resource-pack-reload", () -> pending = mc.reloadResourcePacks(),
@@ -523,6 +524,26 @@ final class NativeReference {
         steps.add(new Step("ae2-tree-stock", () -> server(p -> require(
                 WirelessTerminalFixture.serverStock(mc.getSingleplayerServer(), origin, WirelessTerminalFixture.STOCK),
                 "Inspecting a plan consumed ME stock")), () -> true, 3, () -> {}));
+    }
+
+    private void enderCoordinates() {
+        var selector = Client.item(EnderIoFixture.SELECTOR);
+        var printout = Client.item(EnderIoFixture.PRINTOUT);
+        steps.add(new Step("eio-paper", () -> server(p -> EnderIoFixture.prepareSelector(p, selector)),
+                () -> mc.player.getMainHandItem().is(selector), 8, () -> {}));
+        steps.add(new Step("eio-selector", () -> EnderIoFixture.useSelector(mc, origin),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                        && view.getMenu() == mc.player.containerMenu, 10, () -> {}));
+        steps.add(new Step("eio-name", () -> {
+            Client.click(containerScreen(), 88, 30);
+            EnderIoFixture.typeName(containerScreen());
+        }, () -> true, 8, () -> capture("eio-coordinate", EnderIoFixture.SELECTOR)));
+        steps.add(new Step("eio-server-name", () -> server(p -> require(EnderIoFixture.named(p.containerMenu, origin),
+                "Incorrect coordinate or printout name")), () -> true, 5, () -> {}));
+        steps.add(new Step("eio-ok", () -> Client.click(containerScreen(), 156, 96),
+                () -> Client.screen(mc) == null && EnderIoFixture.printed(mc.player, printout), 10, () -> {}));
+        steps.add(new Step("eio-consumed", () -> server(p -> require(EnderIoFixture.printed(p, printout),
+                "Incorrect printout or paper count")), () -> true, 5, () -> {}));
     }
 
     private void editEnderFilter(String name, String id, EnderIoFixture.Edit edit) {

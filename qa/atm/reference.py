@@ -120,6 +120,7 @@ def verify(plan, expected, output):
         "megacells:portable_cell_workbench": "gripe._90.megacells.client.screen.PortableCellWorkbenchScreen",
     }
     if plan["scenario"] == "endfilter":
+        required["eio-coordinate"] = "com.enderio."
         required.update({name + "-loaded": item_screens[enderio.FILTERS[name]] for name in enderio.EDITED_FILTERS})
     if plan["scenario"] == "aefabric":
         item_screens.update(ae2.FABRIC_PARTS | ae2.FABRIC_WIRELESS)
@@ -249,6 +250,8 @@ def verify(plan, expected, output):
             raise RuntimeError("Wrong battery minecart for " + label)
         if label in energized.BLOCKS and frame["menu"] != "energizedpower:" + label.removeprefix("energy-"):
             raise RuntimeError("Wrong Energized Power menu for " + label)
+        if label == "eio-coordinate" and frame["menu"] != "enderio:coordinate":
+            raise RuntimeError("Coordinate selector did not open its native editor")
         if label in enderio.CONTROLS and not frame["block"] == frame["menu"] == "enderio:alloy_smelter":
             raise RuntimeError("Wrong smelter for " + label)
         if label in plan["blocks"] and label.startswith("eio-") and frame["menu"] != "enderio:" + label[4:]:

@@ -47,6 +47,10 @@ public final class PickerPopup {
         if (button != 0 && button != 1) return false;
         var source = context.nativeSourceAt(x, y).orElse(null);
         if (source == null || source.regionId().equals("io")) return false;
+        if (source.regionId().equals("confirm") && button == 0) {
+            context.windowHandle().close();
+            return true;
+        }
         if (source.regionId().equals("back") && button == 0) {
             // A hand filter's native Back calls Player.closeContainer(), which closes
             // the player's vanilla menu rather than the detached filter. EnderCore

@@ -26,7 +26,7 @@ public final class EnderMachines {
     private static final RegistrationSet<MenuType<?>> BOUND = RegistrationSet.identity();
     static final Set<String> FILTERS = Set.of("basic_item_filter", "advanced_item_filter", "big_item_filter",
             "big_advanced_item_filter", "limited_item_filter", "basic_fluid_filter", "basic_soul_filter",
-            "redstone_timer_filter", "redstone_count_filter", "redstone_and_filter");
+            "redstone_timer_filter", "redstone_count_filter", "redstone_and_filter", "chemical_filter");
     private static final Set<String> CHANNEL_ITEMS = Set.of("redstone_or_filter", "redstone_nor_filter",
             "redstone_and_filter", "redstone_nand_filter", "redstone_xor_filter", "redstone_xnor_filter");
     static final List<String> STATIONS = List.of(
@@ -46,6 +46,8 @@ public final class EnderMachines {
     static void bind() {
         for (var path : STATIONS) bind(path, false);
         for (var path : FILTERS) bind(path, true);
+        var coordinates = NativeMenuSupport.type(CoordinateBinding.MENU);
+        if (coordinates != null && BOUND.add(coordinates)) CoordinateBinding.bind(coordinates);
     }
 
     private static void bind(String path, boolean filter) {
@@ -100,6 +102,7 @@ public final class EnderMachines {
             // The same filter editors also open against a conduit. Such menus have no held source.
             if (stack.isEmpty() || !key.getNamespace().equals("enderio")) return null;
             boolean matches = switch (path) {
+                case "chemical_filter" -> key.getPath().equals("basic_chemical_filter");
                 case "redstone_count_filter" -> key.getPath().equals("redstone_counting_filter");
                 case "redstone_and_filter" -> CHANNEL_ITEMS.contains(key.getPath());
                 default -> key.getPath().equals(path);

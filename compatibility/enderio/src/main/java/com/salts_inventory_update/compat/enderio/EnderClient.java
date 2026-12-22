@@ -2,6 +2,11 @@ package com.salts_inventory_update.compat.enderio;
 
 import com.enderio.core.common.menu.BaseEnderMenu;
 import com.enderio.core.common.network.menu.ClientboundSyncSlotDataPacket;
+import com.enderio.enderio.api.attachment.CoordinateSelection;
+import com.enderio.enderio.content.tools.coordinate_selector.CoordinateMenu;
+import com.enderio.enderio.init.EIOItems;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import com.salts_inventory_update.compat.enderio.mixin.CoordinateAccess;
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.desktop.DesktopMenuFactories;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
@@ -51,9 +56,27 @@ public final class EnderClient {
                 var type = NativeMenuSupport.type("enderio:" + path);
                 if (type != null) types.add(type);
             }
+            var coordinates = NativeMenuSupport.type(CoordinateBinding.MENU);
+            if (coordinates != null) {
+                types.add(coordinates);
+                DesktopMenuFactories.register(coordinates, (minecraft, player, id, data) -> {
+                    var buffer = DesktopPayloadCodecs.wrap(Unpooled.wrappedBuffer(data), player.registryAccess());
+                    try {
+                        var selection = CoordinateSelection.STREAM_CODEC.decode(buffer);
+                        // Both publisher versions write "name == null", i.e. a new printout.
+                        // Their client factory instead treats true as an existing printout.
+                        boolean creating = buffer.readBoolean();
+                        String name = buffer.readUtf(50);
+                        return new CoordinateMenu(id, selection, creating ? null : name);
+                    } finally {
+                        buffer.release();
+                    }
+                });
+            }
             DesktopClientApi.registerNativeMatcher(EnderTemplate.ID, 100, types, lookup -> true,
                     lookup -> lookup.menu() instanceof MachineLayer layer
-                            ? new EnderTemplate(layer) : new RedstoneFilter(lookup.menu()));
+                            ? new EnderTemplate(layer)
+                            : lookup.menu() instanceof CoordinateMenu ? new Coordinates() : new RedstoneFilter(lookup.menu()));
         }));
     }
 
@@ -79,6 +102,19 @@ public final class EnderClient {
 
         @Override public void resized(DesktopWindowContext<AbstractContainerMenu, PickerPopup> context) {
             context.state().dismiss(PickerPopup.ID);
+        }
+    }
+
+    private static final class Coordinates extends PickerTemplate {
+        Coordinates() {
+            super(view -> DesktopNativeLayout.builder()
+                    .keep("sheet", new DesktopWindowBounds(4, 4, 168, 108), 0, 0)
+                    .move("confirm", new DesktopWindowBounds(146, 86, 20, 20), 142, 82).build());
+        }
+
+        @Override public Component title(DesktopWindowContext<AbstractContainerMenu, PickerPopup> context) {
+            return (((CoordinateAccess) context.model()).siu$printout()
+                    ? EIOItems.LOCATION_PRINTOUT.get() : EIOItems.COORDINATE_SELECTOR.get()).getDefaultInstance().getHoverName();
         }
     }
 

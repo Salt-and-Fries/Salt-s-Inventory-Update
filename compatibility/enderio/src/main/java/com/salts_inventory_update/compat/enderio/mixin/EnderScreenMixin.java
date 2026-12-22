@@ -2,8 +2,7 @@ package com.salts_inventory_update.compat.enderio.mixin;
 
 import com.enderio.core.client.gui.widgets.BaseEnumPickerWidget;
 import com.enderio.enderio.client.foundation.widgets.ioconfig.IOConfigOverlay;
-import com.enderio.enderio.content.filters.fluid.FluidFilterSlot;
-import com.enderio.enderio.content.filters.soul.SoulFilterSlot;
+import com.enderio.enderio.content.filters.FilterSlot;
 import com.enderio.enderio.content.machines.obelisks.ObeliskMenu;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeRenderTarget;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeSlotDecorations;
@@ -29,7 +28,7 @@ abstract class EnderScreenMixin implements DesktopNativeSlotDecorations {
         if (menu instanceof ObeliskMenu<?> obelisk)
             return id == 1 && obelisk.getBlockEntity().requiresFilter();
         var slot = menu.getSlot(id);
-        return slot instanceof FluidFilterSlot || slot instanceof SoulFilterSlot;
+        return slot instanceof FilterSlot<?>;
     }
 
     @Shadow protected boolean shouldRenderLabels;
