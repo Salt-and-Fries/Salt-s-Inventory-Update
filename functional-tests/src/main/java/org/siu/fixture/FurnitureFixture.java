@@ -6,7 +6,8 @@ import net.minecraft.world.item.Items;
 
 /** Real pack block uses. Each block must support pickup and return in the same menu. */
 public enum FurnitureFixture {
-    MACAW("macaw", "mcwfurnitures:oak_drawer_counter", "mcwfurnitures:example_chest"),
+    // The registered example_chest is not used by StorageTileEntity.createMenu in either pack.
+    MACAW("macaw", "mcwfurnitures:oak_drawer_counter", "minecraft:generic_9x3"),
     DRAWER("handcrafted", "handcrafted:oak_drawer", "minecraft:generic_9x3"),
     OVEN("oven", "handcrafted:oven", "minecraft:smoker"),
     CABINET("cabinet", "storagedelight:glass_oak_cabinet", "minecraft:generic_9x3"),

@@ -185,7 +185,7 @@ def prepare(profile, directory):
 
 
 def furniture(minecraft):
-    routes = {"furniture-macaw": ("mcwfurnitures:oak_drawer_counter", "mcwfurnitures:example_chest")}
+    routes = {"furniture-macaw": ("mcwfurnitures:oak_drawer_counter", "minecraft:generic_9x3")}
     if minecraft == "1.21.1":
         routes.update({
             "furniture-handcrafted": ("handcrafted:oak_drawer", "minecraft:generic_9x3"),

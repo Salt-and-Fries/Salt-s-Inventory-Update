@@ -37,7 +37,7 @@ PACK_BLOCKS = {
 }
 SCREEN_PACKAGES = {
     "minecraft": "net.minecraft.client.gui.screens.inventory.CraftingScreen",
-    "mcwfurnitures": "com.mcwfurnitures.kikoz.storage.FurnitureStorageScreeen",
+    "mcwfurnitures": "net.minecraft.client.gui.screens.inventory.ContainerScreen",
     "handcrafted": "net.minecraft.client.gui.screens.inventory.",
     "storagedelight": "net.minecraft.client.gui.screens.inventory.ContainerScreen",
     "ae2": "appeng.client.",
