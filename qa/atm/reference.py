@@ -37,6 +37,9 @@ PACK_BLOCKS = {
 }
 SCREEN_PACKAGES = {
     "minecraft": "net.minecraft.client.gui.screens.inventory.CraftingScreen",
+    "mcwfurnitures": "com.mcwfurnitures.kikoz.storage.FurnitureStorageScreeen",
+    "handcrafted": "net.minecraft.client.gui.screens.inventory.",
+    "storagedelight": "net.minecraft.client.gui.screens.inventory.ContainerScreen",
     "ae2": "appeng.client.",
     "enderio": "com.enderio.",
     "energizedpower": "me.jddev0.ep.screen.",
@@ -91,7 +94,7 @@ def blocks(scenario, minecraft, cable_boundary=False):
         if cable_boundary:
             selected["powah-energy_cable-synthetic-boundary"] = selected.pop("powah-energy_cable")
         return selected
-    return PACK_BLOCKS
+    return {**PACK_BLOCKS, **{name: block for name, (block, _) in client.furniture(minecraft).items()}}
 
 
 def verify(plan, expected, output):
@@ -270,6 +273,13 @@ def verify(plan, expected, output):
             raise RuntimeError("Wrong Energized Power menu for " + label)
         if label in ("eio-coordinate", "eio-printout") and frame["menu"] != "enderio:coordinate":
             raise RuntimeError("Coordinate selector did not open its native editor")
+        if label.startswith("furniture-"):
+            _, menu = client.furniture(plan["minecraft"])[label]
+            if frame["menu"] != menu or frame["slots"] != (39 if menu == "minecraft:smoker" else 63):
+                raise RuntimeError("Unexpected furniture route " + label)
+            if menu.startswith("minecraft:") and not frame["screen"].endswith(
+                    ".SmokerScreen" if menu == "minecraft:smoker" else ".ContainerScreen"):
+                raise RuntimeError("Wrong inherited furniture screen " + label)
         if label in enderio.SIGNALS:
             owner = enderio.SIGNALS[label]
             if (frame["block"], frame["menu"]) != (owner, enderio.filter_menu(owner)):

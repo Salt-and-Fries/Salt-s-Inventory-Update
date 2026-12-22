@@ -43,6 +43,7 @@ import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.EnderIoFixture;
+import org.siu.fixture.FurnitureFixture;
 import org.siu.fixture.EnderIoFixture.Bundle;
 import org.siu.fixture.CraftingTweakFixture;
 import org.siu.fixture.ExtendedAeFixture;
@@ -783,6 +784,17 @@ final class NativeReference {
                 12, () -> capture(name, id)));
         if (id.equals("transmog:transmogrification_table")) transmogTable(id);
         if (id.equals("ae2:sky_stone_chest")) chestInteraction(id);
+        if (name.startsWith("furniture-")) {
+            var fixture = java.util.Arrays.stream(FurnitureFixture.values())
+                    .filter(f -> f.label.equals(name)).findFirst().orElseThrow();
+            for (boolean held : new boolean[]{true, false}) {
+                String action = name + (held ? "-pickup" : "-return");
+                steps.add(new Step(action, () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                        () -> mc.player.containerMenu.getCarried().getCount() == (held ? 32 : 0), 7, () -> {}));
+                steps.add(new Step(action + "-server", () -> server(p ->
+                        fixture.assertServer(p.containerMenu, p.containerMenu.getCarried(), held)), () -> true, 4, () -> {}));
+            }
+        }
         if (name.equals("stash-chest")) new MobileReference().stashChest(id);
         if (id.equals("extendedae:vacuum_interface")) vacuumArea(id);
         if (id.equals("advanced_ae:reaction_chamber")) reactionChamber(id);
@@ -1656,7 +1668,7 @@ final class NativeReference {
                 container.setItem(0, new ItemStack(Client.item("minecraft:music_disc_13")));
             } else if (!id.startsWith("aether_ii:") && !id.startsWith("energizedpower:") && !id.startsWith("computercraft:computer_") && !id.startsWith("computercraft:turtle_")
                     && container.getContainerSize() > 0) {
-                container.setItem(0, new ItemStack(Items.DIRT, 32));
+                container.setItem(0, FurnitureFixture.sample(id));
             }
         }
         if (id.equals("ae2:sky_stone_chest")) {

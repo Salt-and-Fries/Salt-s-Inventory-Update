@@ -179,6 +179,18 @@ def prepare(profile, directory):
     return mc, fixture, {loader: runtime, **expected}
 
 
+def furniture(minecraft):
+    routes = {"furniture-macaw": ("mcwfurnitures:oak_drawer_counter", "mcwfurnitures:example_chest")}
+    if minecraft == "1.21.1":
+        routes.update({
+            "furniture-handcrafted": ("handcrafted:oak_drawer", "minecraft:generic_9x3"),
+            "furniture-oven": ("handcrafted:oven", "minecraft:smoker"),
+            "furniture-cabinet": ("storagedelight:glass_oak_cabinet", "minecraft:generic_9x3"),
+            "furniture-delight": ("storagedelight:oak_drawer", "minecraft:generic_9x3"),
+        })
+    return routes
+
+
 def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     if (report["scenario"] != scenario or report["minecraft"] != mc or report["loader"] != loader
             or report["failures"] or any(r["status"] == "FAIL" for r in report["results"])):
@@ -346,6 +358,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     else:
         menus = {"ae2-sky_stone_chest", "ae2-drive", "sophisticated-barrel", "powah-furnator"}
         frames.update({"pack-inventory", "pack-character", "pack-jei", "pack-jei-filter", "ae2-sky-chest-pickup"})
+        # These storage blocks can inherit a built-in window without an API definition.
+        frames.update(furniture(mc))
+        required.update(name + "-" + suffix for name in furniture(mc) for suffix in (
+            "route", "captured-session", "window-size-positive", "pickup-balance", "return-balance", "session-closed"))
         frames.update({"pack-creative", "creative-tab-search", "pack-creative-filter"})
         required.update({"pack-creative-clear-tabs", "pack-creative-bottom-hit"})
         if scenario == "atm11":

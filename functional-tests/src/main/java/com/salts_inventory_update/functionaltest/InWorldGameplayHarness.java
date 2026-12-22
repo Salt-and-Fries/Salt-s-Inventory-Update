@@ -32,6 +32,7 @@ import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.EnderIoFixture;
+import org.siu.fixture.FurnitureFixture;
 import org.siu.fixture.EnderIoFixture.Bundle;
 import org.siu.fixture.CraftingTweakFixture;
 import org.siu.fixture.ExtendedAeFixture;
@@ -3467,7 +3468,7 @@ public final class InWorldGameplayHarness {
                         container.setItem(1, ComputerCraftProbe.stack("paper"));
                     } else if (label.equals("cc-disk")) {
                         container.setItem(0, ComputerCraftProbe.stack("music_disc_13"));
-                    } else if (!blockId.startsWith("aether_ii:") && !blockId.startsWith("enderio:") && !blockId.startsWith("energizedpower:") && container.getContainerSize() > 0) container.setItem(0, new ItemStack(Items.DIRT, 32));
+                    } else if (!blockId.startsWith("aether_ii:") && !blockId.startsWith("enderio:") && !blockId.startsWith("energizedpower:") && container.getContainerSize() > 0) container.setItem(0, FurnitureFixture.sample(blockId));
                 }
                 if (label.equals("ae2-sky_stone_chest")) {
                     call(call(entity,"getInternalInventory"),"setItemDirect",0,new ItemStack(Items.DIRT,32));
@@ -3606,6 +3607,21 @@ public final class InWorldGameplayHarness {
             }
             if(label.equals("toms-inventory_cable_connector_filtered"))addTomLegacyConnectorControls();
             if(label.equals("toms-level_emitter"))addTomLegacyEmitterControls();
+        }
+        if (label.startsWith("furniture-")) {
+            var fixture = java.util.Arrays.stream(FurnitureFixture.values())
+                    .filter(f -> f.label.equals(label)).findFirst().orElseThrow();
+            add(label + "-menu", () -> {}, () -> fixture.matches(currentSession().menu().getSlot(0).getItem()),
+                    () -> check(label + "-route", currentSession().menu().getType() == registryValue("MENU", fixture.menu)), 6);
+            for (boolean held : new boolean[] {true, false}) {
+                String action = label + (held ? "-pickup" : "-return");
+                add(action, () -> clickSlot(0, left()), () -> carried() == (held ? 32 : 0)
+                        && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 7);
+                add(action + "-server", () -> server(() -> {
+                    fixture.assertServer(serverMenu(), player().inventoryMenu.getCarried(), held);
+                    return true;
+                }), InWorldGameplayHarness::taskDone, () -> check(action + "-balance", Boolean.TRUE.equals(task.join())), 4);
+            }
         }
         if(label.equals("ae2-sky_stone_chest")) {
             add("ae2-native-slot-pickup",()->clickSlot(0,left()),()->carried()==32,()->{
@@ -4825,6 +4841,10 @@ public final class InWorldGameplayHarness {
         addContainer("ae2-drive", "ae2:drive", 0);
         addContainer("sophisticated-barrel", "sophisticatedstorage:barrel", 0);
         addContainer("powah-furnator", "powah:furnator_basic", 0);
+        for (var furniture : FurnitureFixture.values()) {
+            if (SCENARIO.equals("atm10") || furniture == FurnitureFixture.MACAW)
+                addContainer(furniture.label, furniture.block, 0);
+        }
     }
 
     private static void addPackCreativeSearch() {
