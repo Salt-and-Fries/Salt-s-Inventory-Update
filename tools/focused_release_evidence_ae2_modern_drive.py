@@ -1,6 +1,7 @@
 """Exact modern Drive QA derivation; no production layout change or weak pass."""
 from pathlib import Path
 import json,re
+from ae2_runtime import atlas_group
 from focused_release_evidence import checked
 from full_suite_provenance import sources,digest_inputs,sha,verify_bundle
 import focused_release_evidence_ae2_drive_gutter as native
@@ -37,7 +38,7 @@ def verify_attempt(root,entry,case,original_verify):
     assert runtime['report']['file']==(folder/'results.json').relative_to(root).as_posix()
     verify_bundle(root,runtime['atlas_archive'],runtime['atlas_files'])
     report=json.loads(checked(root,runtime['report']).read_text());actual=Path(report['runDirectory']).resolve()
-    assert runtime['FML_group']==native.atlas_group(root,folder,actual,runtime['runtime_copies'],runtime['loaded_code_sources'])
+    assert runtime['FML_group']==atlas_group(root,folder,actual,runtime['runtime_copies'],runtime['loaded_code_sources'])
     completed=(folder/'atlas/completed.txt').read_text();match=re.fullmatch(r'Registered containers: (\d+)\s*',completed)
     assert match and int(match[1])>20,'A passive/focused Drive probe cannot qualify the complete atlas'
     controls=list((folder/'atlas').glob('*-me-drive.controls.json'));assert len(controls)==1

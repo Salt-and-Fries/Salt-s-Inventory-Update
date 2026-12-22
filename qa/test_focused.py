@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import focused
@@ -243,19 +244,43 @@ class EvidenceTests(unittest.TestCase):
                 self.assertFalse(focused.verify_previous(self.row, other, self.artifacts))
             verify.assert_not_called()
 
+    def drive_runtime(self, mc, *, relocated):
+        row = catalog()[f"{mc}:neoforge:ae2-drive"]
+        folder = focused.ROOT / "build/gameplay-qa/packaged-native" / f"{mc}-neoforge-fixture"
+        path = folder / "atlas/manifest.csv"
+        path.parent.mkdir(parents=True)
+        path.write_text("menu\nae2:drive")
+        runtime = focused.ROOT / "runtime"
+        group = runtime / "qa-launch-mods"
+        group.mkdir(parents=True)
+        (runtime / "mods").mkdir()
+        copies = {}
+        for _, jar in focused.artifact_paths(row):
+            jar.parent.mkdir(parents=True)
+            kind = jar.parent.name
+            with zipfile.ZipFile(jar, "w") as archive:
+                owner = "SaltsInventoryUpdate" if kind == "core" else "compat/CompatibilityBootstrap"
+                archive.writestr(f"com/salts_inventory_update/{owner}.class", b"shipped")
+            target = group if relocated and kind == "compatibility" else runtime / "mods"
+            copies[kind] = target / jar.name
+            copies[kind].write_bytes(jar.read_bytes())
+        observation = group / "qa.jar"
+        with zipfile.ZipFile(observation, "w") as archive:
+            archive.writestr("com/salts_inventory_update/compat/ae2/qa/DesktopAtlasQa.class", b"qa")
+            archive.writestr("com/salts_inventory_update/functionaltest/InWorldGameplayHarness.class", b"qa")
+        compat = copies["compatibility"]
+        (folder / "qa-runtime-group.json").write_text(json.dumps(dict(
+            purpose="AE2 observation and metadata overlay; no duplicated production classes",
+            archives=[dict(file=str(p), sha256=focused.provenance.sha(p)) for p in (observation, compat)])))
+        (folder / "results.json").write_text(json.dumps(dict(
+            scenario="ae2-atlas", minecraft=mc, loader="neoforge", failures=0,
+            coreCodeSource=copies["core"].as_uri(), compatibilityCodeSource=observation.as_uri(),
+            results=[dict(name="ae2-atlas-focused-container", status="PASS")], runDirectory=str(runtime))))
+        return row, path, compat
+
     def test_wrong_atlas_target_or_count_rejected(self):
-        row = catalog()["26.3:neoforge:ae2-drive"]
         with tempfile.TemporaryDirectory() as tmp, patch.object(focused, "ROOT", Path(tmp)):
-            path = Path(tmp) / "build/gameplay-qa/packaged-native/26.3-neoforge-fixture/atlas/manifest.csv"
-            path.parent.mkdir(parents=True)
-            (path.parents[1] / "results.json").write_text(json.dumps(dict(
-                results=[dict(name="ae2-atlas-focused-container", status="PASS")], runDirectory=tmp)))
-            for _, jar in focused.artifact_paths(row):
-                jar.parent.mkdir(parents=True)
-                jar.write_bytes(b"same")
-                copied = Path(tmp) / "mods" / jar.name
-                copied.parent.mkdir(exist_ok=True)
-                copied.write_bytes(b"same")
+            row, path, copied = self.drive_runtime("26.3", relocated=False)
             for menus in ("ae2:craftingcpu", "ae2:drive\nae2:drive", ""):
                 path.write_text("menu\n" + menus)
                 with self.assertRaises(RuntimeError):
@@ -264,6 +289,57 @@ class EvidenceTests(unittest.TestCase):
             focused.check_feature(row, "fixture")
             copied.write_bytes(b"different")
             with self.assertRaises(AssertionError):
+                focused.check_feature(row, "fixture")
+
+    def test_legacy_atlas_group_rejects_shadow_copy_and_duplicate_production_class(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(focused, "ROOT", Path(tmp)):
+            row, path, compat = self.drive_runtime("1.21.1", relocated=True)
+            focused.check_feature(row, "fixture")
+            shadow = compat.parents[1] / "mods" / compat.name
+            shadow.write_bytes(compat.read_bytes())
+            with self.assertRaisesRegex(AssertionError, "duplicate group relocation"):
+                focused.check_feature(row, "fixture")
+            shadow.unlink()
+            receipt = path.parents[1] / "qa-runtime-group.json"
+            group = json.loads(receipt.read_text())
+            observation = group["archives"][0]
+            with zipfile.ZipFile(observation["file"], "a") as archive:
+                archive.writestr("com/salts_inventory_update/compat/CompatibilityBootstrap.class", b"replacement")
+            observation["sha256"] = focused.provenance.sha(observation["file"])
+            receipt.write_text(json.dumps(group))
+            with self.assertRaisesRegex(AssertionError, "duplicates production classes"):
+                focused.check_feature(row, "fixture")
+
+    def test_processed_fabric_atlas_sources_are_bound_to_their_mods(self):
+        row = catalog()["1.20.1:fabric:ae2-drive"]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(focused, "ROOT", Path(tmp)):
+            root = Path(tmp)
+            runtime = root / "runtime"
+            (runtime / "mods").mkdir(parents=True)
+            processed = runtime / ".fabric/processedMods"
+            processed.mkdir(parents=True)
+            folder = root / "build/gameplay-qa/packaged-native/1.20.1-fabric-fixture"
+            (folder / "atlas").mkdir(parents=True)
+            (folder / "atlas/manifest.csv").write_text("menu\nae2:drive")
+            report = dict(scenario="ae2-atlas", minecraft="1.20.1", loader="fabric", failures=0,
+                          results=[dict(name="ae2-atlas-focused-container", status="PASS")],
+                          runDirectory=str(runtime))
+            for _, jar in focused.artifact_paths(row):
+                jar.parent.mkdir(parents=True)
+                kind = jar.parent.name
+                owner = "SaltsInventoryUpdate" if kind == "core" else "compat/CompatibilityBootstrap"
+                remapped = processed / jar.name
+                for destination, body in ((jar, b"original"), (remapped, b"remapped")):
+                    with zipfile.ZipFile(destination, "w") as archive:
+                        archive.writestr("fabric.mod.json", json.dumps(dict(id=jar.name.split("-")[0])))
+                        archive.writestr(f"com/salts_inventory_update/{owner}.class", body)
+                (runtime / "mods" / jar.name).write_bytes(jar.read_bytes())
+                report[kind + "CodeSource"] = remapped.as_uri()
+            (folder / "results.json").write_text(json.dumps(report))
+            focused.check_feature(row, "fixture")
+            report["compatibilityCodeSource"] = report["coreCodeSource"]
+            (folder / "results.json").write_text(json.dumps(report))
+            with self.assertRaisesRegex(AssertionError, "Wrong processed Fabric atlas subject"):
                 focused.check_feature(row, "fixture")
 
     def test_stale_and_ambiguous_dist_fail(self):

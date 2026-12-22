@@ -82,24 +82,34 @@ def bundle(root,inputs,folder='qa-inputs'):
     verify_bundle(root,ref,inputs);return ref
 
 
-def runtime_subject(root,folder,runtime,name,expected,loader):
-    root=Path(root).resolve();folder=Path(folder);runtime=Path(runtime);copied=runtime/'mods'/Path(name).name
-    if sha(copied)==expected:return dict(file=relative(root,copied),sha256=expected,subject_sha256=expected,mode='exact-packaged-copy')
+def runtime_subject(root,folder,runtime,name,expected,loader,*,relocated=False):
+    """Verify shipped bytes, following Forge's mapping destination even after FML grouping."""
+    root=Path(root).resolve();folder=Path(folder);runtime=Path(runtime).resolve()
+    mapped=runtime/'mods'/Path(name).name
+    copied=mapped
+    if relocated:
+        assert loader in {'forge','neoforge'} and not mapped.exists(),'Unexpected or duplicate group relocation'
+        copied=runtime/'qa-launch-mods'/mapped.name
+    assert copied.resolve().is_relative_to(runtime),'Production archive outside isolated runtime'
+    digest=sha(copied)
+    if digest==expected:return dict(file=relative(root,copied),sha256=expected,subject_sha256=expected,mode='exact-packaged-copy')
     assert loader=='forge','Actual complete-suite runtime copy differs'
     lineage=folder/'forge-remap-lineage.json';data=json.loads(lineage.read_text())
     assert data['schema_version']==1 and data['operation']=='SRG_TO_MCP'
-    matches=[v for v in data['artifacts'] if Path(v['mapped']).resolve()==copied.resolve()]
+    matches=[v for v in data['artifacts'] if Path(v['mapped']).resolve()==mapped.resolve()]
     assert len(matches)==1,'Exact Forge mapped copy must have one lineage row'
     row=matches[0];original=Path(row['original']).resolve()
     assert original== (runtime/'original-mods'/copied.name).resolve(),'Forge source must be the preserved original copy'
     assert row['original_sha256']==expected and sha(original)==expected,'Forge remap source differs from shipping subject'
-    assert row['mapped_sha256']==sha(copied),'Forge mapped bytes changed'
+    assert row['mapped_sha256']==digest,'Forge mapped bytes changed'
     for key in ['installer_tools','mappings']:assert sha(data[key])==data[key+'_sha256'],('Forge remap tool/input changed',key)
     spec=importlib.util.spec_from_file_location('full_suite_forge_resource_contract',root/'tools/remap-controlify-forge-qa.py')
     module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module);module.verify_resources(original,copied)
-    return dict(file=relative(root,copied),sha256=sha(copied),subject_sha256=expected,mode='declared-Forge-SRG_TO_MCP-QA-copy',
+    result=dict(file=relative(root,copied),sha256=digest,subject_sha256=expected,mode='declared-Forge-SRG_TO_MCP-QA-copy',
         original=dict(file=relative(root,original),sha256=expected),lineage=dict(file=relative(root,lineage),sha256=sha(lineage)),
         transformation=dict(operation=data['operation'],**{k:data[k] for k in ['installer_tools','installer_tools_sha256','mappings','mappings_sha256']}))
+    if relocated:result['mapped_before_group']=str(mapped)
+    return result
 
 
 def ordinary_report(root,case,entry):

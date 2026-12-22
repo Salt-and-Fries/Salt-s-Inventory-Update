@@ -5,11 +5,12 @@ all inputs and captures, the exact replacement, native slot geometry and
 non-overlapping controls. Native runtime/Q A archives are measured separately.
 """
 from pathlib import Path
-import ast,importlib.util,json,re
+import ast,json,re
 
 from focused_release_evidence import checked, reference
 from full_suite_provenance import (sources, digest_inputs, sha, bundle,
-    ordinary_dependencies, loaded_code_source, runtime_subject)
+    ordinary_dependencies)
+from ae2_runtime import atlas_group, atlas_runtime
 
 KIND='legacy-AE2-Drive-native-safe-gutter-v1'
 NATIVE_KIND='AE2-native-atlas-runtime-observation-v1'
@@ -94,54 +95,14 @@ def verify_drive_geometry(controls,geometry,window):
     return True
 
 
-def atlas_subject(root,folder,runtime,name,expected,loader):
-    if (runtime/'mods'/Path(name).name).is_file():return runtime_subject(root,folder,runtime,name,expected,loader)
-    actual=runtime/'qa-launch-mods'/Path(name).name
-    assert actual.is_file()and loader in {'forge','neoforge'}
-    if sha(actual)==expected:return dict(file=actual.relative_to(root).as_posix(),sha256=expected,subject_sha256=expected,mode='exact-packaged-copy')
-    assert loader=='forge'
-    lineage=folder/'forge-remap-lineage.json';data=json.loads(lineage.read_text());original=runtime/'original-mods'/Path(name).name
-    assert data['schema_version']==1 and data['operation']=='SRG_TO_MCP'and sha(original)==expected
-    rows=[v for v in data['artifacts']if Path(v['original']).resolve()==original.resolve()and Path(v['mapped']).resolve()==(runtime/'mods'/Path(name).name).resolve()]
-    assert len(rows)==1 and rows[0]['original_sha256']==expected and rows[0]['mapped_sha256']==sha(actual)
-    for k in ['installer_tools','mappings']:assert sha(data[k])==data[k+'_sha256']
-    spec=importlib.util.spec_from_file_location('atlas_original_resource_verifier',root/'tools/remap-controlify-forge-qa.py');module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module);module.verify_resources(original,actual)
-    return dict(file=actual.relative_to(root).as_posix(),sha256=sha(actual),subject_sha256=expected,mode='declared-Forge-SRG_TO_MCP-QA-copy',
-        original=reference(root,original),lineage=reference(root,lineage),mapped_before_group=str(runtime/'mods'/Path(name).name),
-        transformation=dict(operation=data['operation'],**{k:data[k]for k in ['installer_tools','installer_tools_sha256','mappings','mappings_sha256']}))
-
-
-def atlas_group(root,folder,runtime,copies,loaded):
-    path=folder/'qa-runtime-group.json';data=json.loads(path.read_text())
-    assert data['purpose']=='AE2 observation and metadata overlay; no duplicated production classes'and len(data['archives'])==2
-    classes=[];qa=[];archives=[]
-    for row in data['archives']:
-        p=Path(row['file']).resolve();assert p.is_relative_to(runtime)and sha(p)==row['sha256']
-        with __import__('zipfile').ZipFile(p)as z:
-            names=z.namelist();assert len(names)==len(set(names))and z.testzip()is None
-            classes.append({n for n in names if n.endswith('.class')})
-            if 'com/salts_inventory_update/compat/ae2/qa/DesktopAtlasQa.class'in names:
-                assert 'com/salts_inventory_update/functionaltest/InWorldGameplayHarness.class'in names;qa.append(reference(root,p))
-        archives.append(reference(root,p))
-    assert len(qa)==1 and not(classes[0]&classes[1])
-    implementation=next(v for v in copies if '/salts_inventory_compat-'in v['file'])
-    assert implementation['file']in {v['file']for v in archives}
-    assert loaded['compatibilityCodeSource']['file']in {v['file']for v in archives}
-    return dict(receipt=reference(root,path),archives=archives,QA_archive=qa[0],duplicate_production_classes=0,
-        compatibility_source_scope='Observed FML group protection domain; production classes reside in the separately verified Compatibility archive, with no duplicate classes in the observation archive.')
-
-
 def native_evidence(root,case,entry):
     """Use the existing full-suite runtime contracts with the atlas's real path."""
     root=Path(root).resolve();mc,loader=case['minecraft'],case['loader']
     folder=root/'build/gameplay-qa/packaged-native'/(mc+'-'+loader+'-'+entry['run_id'])
     report=folder/'results.json';data=json.loads(report.read_text())
-    assert data['failures']==0 and data['scenario']=='ae2-atlas' and data['minecraft']==mc and data['loader']==loader
-    assert data['results'] and not any(v['status'] in {'FAIL','FAILED','ERROR'}for v in data['results'])
-    runtime=Path(data['runDirectory']).resolve();assert runtime.is_relative_to(root)
+    copies,loaded,group=atlas_runtime(root,folder,data,case,case['artifacts'])
+    runtime=Path(data['runDirectory']).resolve()
     dependencies=ordinary_dependencies(root,folder,runtime,case,'ae2-atlas')
-    loaded={k:loaded_code_source(root,runtime,data[k])for k in ['coreCodeSource','compatibilityCodeSource']}
-    copies=[atlas_subject(root,folder,runtime,n,digest,loader)for n,digest in case['artifacts'].items()]
     binaries={}
     if loader=='fabric':
         hits=re.findall(r'^PACKAGED_QA_PROJECT_CLASSPATH=\[(.*)\]\s*$',(folder/'launch.log').read_text(errors='replace'),re.MULTILINE)
@@ -153,7 +114,7 @@ def native_evidence(root,case,entry):
                 if f.is_file():binaries[f.relative_to(root).as_posix()]=sha(f)
         assert any(n.endswith('/DesktopAtlasQa.class')for n in binaries)
     else:
-        group=atlas_group(root,folder,runtime,copies,loaded);qa=checked(root,group['QA_archive']);binaries[qa.relative_to(root).as_posix()]=sha(qa)
+        qa=checked(root,group['QA_archive']);binaries[qa.relative_to(root).as_posix()]=sha(qa)
     files=[p for p in (folder/'atlas').iterdir()if p.is_file()]
     atlas={p.relative_to(root).as_posix():sha(p)for p in files}
     result=dict(scope='Actual complete native AE2 atlas, production copies and post-run observation binaries',

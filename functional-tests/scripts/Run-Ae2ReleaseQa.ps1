@@ -4,9 +4,9 @@ param(
     [switch]$CpuLifecycle,
     [ValidatePattern('^[a-z0-9-]+$')][string]$RunId
 )
-$gradleWrapper = Join-Path (Join-Path $PSScriptRoot '../..') $(if ($IsLinux) { 'gradlew' } else { 'gradlew.bat' })
 $ErrorActionPreference='Stop'
 $repo=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
+$gradleWrapper = Join-Path $repo $(if ($IsLinux) { 'gradlew' } else { 'gradlew.bat' })
 $output=Join-Path $repo "build/gameplay-qa/packaged-native/$Minecraft-$Loader-$RunId"
 New-Item -ItemType Directory -Path $output -Force | Out-Null
 if(Test-Path -LiteralPath (Join-Path $output 'results.json')){throw 'Choose a fresh run ID'}

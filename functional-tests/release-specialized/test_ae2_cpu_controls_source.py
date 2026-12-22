@@ -117,6 +117,9 @@ class CpuControlsSource(unittest.TestCase):
             self.assertIn('qa.java.setSrcDirs', (folder/'cpu-controls.init.gradle').read_text())
             self.assertIn('functional-tests/ae2-release-qa.init.gradle',prepared['script'].read_text())
             self.assertIn('cpu-controls.init.gradle',prepared['script'].read_text())
+            generated = prepared['script'].read_text()
+            self.assertIn('$gradleWrapper = Join-Path $repo ', generated)
+            self.assertNotIn('$PSScriptRoot', generated)
         self.assertEqual(wrapper.read_bytes(),before)
 
 

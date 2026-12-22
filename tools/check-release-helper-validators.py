@@ -116,7 +116,8 @@ def main():
            'run_mi_storage.py','prepare_mi_storage.py','mi_storage_features.py','mi_storage_observer.py','test_mi_storage_data.py',
            'run_mi_infrastructure.py','prepare_mi_infrastructure.py','mi_infrastructure_features.py','mi_infrastructure_observer.py','test_mi_infrastructure_data.py',
            'run_mi_multiblock.py','prepare_mi_multiblock.py','mi_multiblock_features.py','mi_multiblock_observer.py','test_mi_multiblock_data.py']],
-        'tools/full_suite_provenance.py','tools/run-full-validation.py','functional-tests/release-archive/test_full_suite_provenance.py',
+        'tools/full_suite_provenance.py','tools/ae2_runtime.py','tools/project_versions.py',
+        'tools/run-full-validation.py','functional-tests/release-archive/test_full_suite_provenance.py',
         *['functional-tests/release-specialized/'+v for v in
           ['ae2_child_observer.py','ae2_settings_features.py','prepare_ae2_settings.py','run_ae2_settings.py','test_ae2_settings_data.py',
            'ae2_quantum_observer.py','ae2_quantum_features.py','prepare_ae2_quantum.py','run_ae2_quantum.py','test_ae2_quantum_data.py',

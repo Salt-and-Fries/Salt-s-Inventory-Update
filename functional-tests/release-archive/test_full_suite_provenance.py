@@ -69,6 +69,29 @@ class FullSuiteProvenance(unittest.TestCase):
             with self.assertRaises(AssertionError):runtime_subject(root,folder,runtime,'core.jar',sha(source),'fabric')
             with self.assertRaises(AssertionError):runtime_subject(root,folder,runtime,'core.jar','0'*64,'forge')
 
+    def test_grouped_forge_jar_requires_both_mapped_lineage_and_final_bytes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder, runtime, source, mapped, path, data = self.forge(root)
+            actual = runtime / 'qa-launch-mods' / mapped.name
+            actual.parent.mkdir()
+            mapped.rename(actual)
+            def observe():
+                return runtime_subject(root, folder, runtime, source.name, sha(source), 'forge', relocated=True)
+            result = observe()
+            self.assertEqual(result['mapped_before_group'], str(mapped))
+            self.assertEqual(result['file'], actual.relative_to(root).as_posix())
+            self.assertEqual(result['sha256'], sha(actual))
+            data['artifacts'][0]['mapped'] = str(actual)
+            path.write_text(json.dumps(data))
+            with self.assertRaisesRegex(AssertionError, 'one lineage row'):
+                observe()
+            data['artifacts'][0]['mapped'] = str(mapped)
+            path.write_text(json.dumps(data))
+            actual.write_bytes(b'changed after relocation')
+            with self.assertRaisesRegex(AssertionError, 'mapped bytes changed'):
+                observe()
+
     def test_changed_forge_tool_output_or_operation_is_refused(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);folder,runtime,source,mapped,path,data=self.forge(root);expected=sha(source)

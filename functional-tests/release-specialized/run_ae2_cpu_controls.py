@@ -1,9 +1,10 @@
 """Separate native CPU control qualification; original complete-suite QA is intact."""
 from pathlib import Path
-import argparse,datetime,hashlib,importlib.util,json,os,re,shutil,subprocess,sys,traceback,zipfile
+import argparse,datetime,hashlib,json,os,re,shutil,subprocess,sys,traceback,zipfile
 
 ROOT=Path(__file__).resolve().parents[2]
 sys.path[:0]=[str(ROOT/'tools'),str(ROOT/'functional-tests/project-everything-regression')]
+from ae2_runtime import atlas_subject, atlas_group
 from ae2_cpu_controls_source import BASE,TARGETS,enhance,preserves_base,validate_controls
 from qa_runtime import runtime_lock
 from subject_artifacts import current_subjects
@@ -60,35 +61,13 @@ gradle.projectsEvaluated {
     return dict(script=script,inputs=[*sorted(generated.rglob('*.java')),init,script],original_shared=source_hashes)
 
 
-def capture_subject(runtime,folder,name,expected,loader):
-    paths=[p for p in [runtime/'mods'/name,runtime/'qa-launch-mods'/name]if p.is_file()]
-    assert len(paths)==1,'Missing or duplicate actual production subject'
-    actual=paths[0];digest=sha(actual)
-    if digest==expected:return dict(file=provenance.relative(ROOT,actual),sha256=digest,subject_sha256=expected,mode='exact-packaged-copy')
-    assert loader=='forge','Unexpected transformed production subject'
-    lineage=folder/'forge-remap-lineage.json';data=read(lineage)
-    assert data['schema_version']==1 and data['operation']=='SRG_TO_MCP'
-    original=(runtime/'original-mods'/name).resolve();assert sha(original)==expected
-    rows=[v for v in data['artifacts']if Path(v['original']).resolve()==original and
-        Path(v['mapped']).resolve()==(runtime/'mods'/name).resolve()]
-    assert len(rows)==1 and rows[0]['original_sha256']==expected and rows[0]['mapped_sha256']==digest
-    for key in ['installer_tools','mappings']:assert sha(data[key])==data[key+'_sha256']
-    spec=importlib.util.spec_from_file_location('cpu_controls_forge_resource_contract',ROOT/'tools/remap-controlify-forge-qa.py')
-    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module);module.verify_resources(original,actual)
-    return dict(file=provenance.relative(ROOT,actual),sha256=digest,subject_sha256=expected,
-        mode='declared-Forge-SRG_TO_MCP-with-recorded-optional-QA-group-relocation',
-        original=reference(ROOT,original),lineage=reference(ROOT,lineage),
-        mapped_before_optional_group=str((runtime/'mods'/name).resolve()),
-        transformation=dict(operation=data['operation'],**{k:data[k]for k in ['installer_tools','installer_tools_sha256','mappings','mappings_sha256']}))
-
-
-def capture_fml_group(folder,runtime,subjects,copies,loaded):
-    from focused_release_evidence_ae2_drive_gutter import atlas_group
-    group=atlas_group(ROOT,folder,runtime,copies,loaded)
-    core=[v for v in copies if Path(v['file']).name==subjects['core'][0]]
-    assert len(core)==1
-    assert loaded['coreCodeSource']['file']==core[0]['file']and loaded['coreCodeSource']['sha256']==core[0]['sha256']
-    return group
+def capture_subject(runtime, folder, name, expected, loader, minecraft):
+    # The archived CPU report records the pre-group path for every remapped subject.
+    copy = atlas_subject(ROOT, folder, runtime, name, expected, loader, minecraft)
+    if 'transformation' in copy:
+        copy['mode'] = 'declared-Forge-SRG_TO_MCP-with-recorded-optional-QA-group-relocation'
+        copy['mapped_before_optional_group'] = copy.pop('mapped_before_group', str(runtime / 'mods' / name))
+    return copy
 
 
 def capture_runtime(folder,target,subjects):
@@ -97,13 +76,13 @@ def capture_runtime(folder,target,subjects):
     assert type(report['failures'])is int and report['failures']==0 and report['results']
     assert any(v['status']=='PASS'for v in report['results'])and not any(v['status']in {'FAIL','FAILED','ERROR'}for v in report['results'])
     runtime=Path(report['runDirectory']).resolve();assert runtime.is_relative_to(ROOT)
-    copies=[capture_subject(runtime,folder,name,digest,loader)for name,digest in subjects.values()]
+    copies=[capture_subject(runtime,folder,name,digest,loader,mc)for name,digest in subjects.values()]
     loaded={key:provenance.loaded_code_source(ROOT,runtime,report[key])for key in ['coreCodeSource','compatibilityCodeSource']}
     fabric_lineage=None;fml_group=None
     if loader=='fabric':
         from ae2_cpu_fabric_lineage import derive
         fabric_lineage=derive(ROOT,folder,subjects,copies,loaded)
-    else:fml_group=capture_fml_group(folder,runtime,subjects,copies,loaded)
+    else:fml_group=atlas_group(ROOT,folder,runtime,copies,loaded)
     dependencies=provenance.ordinary_dependencies(ROOT,folder,runtime,dict(minecraft=mc,loader=loader),'ae2-atlas')
     binaries={};logs=(folder/'launch.log').read_text(errors='replace')
     if loader=='fabric':
@@ -117,18 +96,11 @@ def capture_runtime(folder,target,subjects):
         lifecycle=[ROOT/p for p in binaries if p.endswith('/com/salts_inventory_update/compat/ae2/qa/NativeCpuLifecycleQa.class')]
         assert len(lifecycle)==1 and b'verifyAdditionalControls'in lifecycle[0].read_bytes()
     else:
-        group=read(folder/'qa-runtime-group.json');archives=group['archives']
-        assert len(archives)==2
-        for value in archives:assert sha(value['file'])==value['sha256']
-        observed=[]
-        for value in archives:
-            with zipfile.ZipFile(value['file'])as jar:
-                member='com/salts_inventory_update/compat/ae2/qa/NativeCpuLifecycleQa.class'
-                if member in jar.namelist():
-                    assert b'verifyAdditionalControls'in jar.read(member);observed.append(value)
-        assert len(observed)==1
-        binary=Path(observed[0]['file']);binaries[provenance.relative(ROOT,binary)]=sha(binary)
-        assert any(v['file']==provenance.relative(ROOT,Path(a['file']))for v in copies for a in archives)
+        binary = ROOT / fml_group['QA_archive']['file']
+        member = 'com/salts_inventory_update/compat/ae2/qa/NativeCpuLifecycleQa.class'
+        with zipfile.ZipFile(binary) as jar:
+            assert b'verifyAdditionalControls' in jar.read(member)
+        binaries[fml_group['QA_archive']['file']] = fml_group['QA_archive']['sha256']
     return dict(report=reference(ROOT,folder/'results.json'),runtime_copies=copies,loaded_code_sources=loaded,
         fabric_lineage=fabric_lineage,FML_group=fml_group,dependency_evidence=dependencies,qa_binaries=binaries,qa_binary_archive=provenance.bundle(ROOT,binaries,'qa-binaries'))
 
@@ -160,7 +132,7 @@ def verify_run(root,summary,expected):
     assert (report['minecraft'],report['loader'],report['scenario'])==(mc,loader,'ae2-atlas')and report['failures']==0
     assert report['results']and any(v['status']=='PASS'for v in report['results'])and not any(v['status']in {'FAIL','FAILED','ERROR'}for v in report['results'])
     actual=Path(report['runDirectory']).resolve();assert actual.is_relative_to(root)
-    copies=[capture_subject(actual,report_path.parent,name,digest,loader)for name,digest in expected.values()]
+    copies=[capture_subject(actual,report_path.parent,name,digest,loader,mc)for name,digest in expected.values()]
     assert copies==runtime['runtime_copies']
     assert runtime['loaded_code_sources']=={key:provenance.loaded_code_source(root,actual,report[key])for key in ['coreCodeSource','compatibilityCodeSource']}
     if loader=='fabric':
@@ -168,7 +140,7 @@ def verify_run(root,summary,expected):
         assert runtime['fabric_lineage']==derive(root,report_path.parent,expected,copies,runtime['loaded_code_sources'])
     else:
         assert runtime.get('fabric_lineage')is None
-        assert runtime['FML_group']==capture_fml_group(report_path.parent,actual,expected,copies,runtime['loaded_code_sources'])
+        assert runtime['FML_group']==atlas_group(root,report_path.parent,actual,copies,runtime['loaded_code_sources'])
     if 'evidence_repair'in summary:
         repair=summary['evidence_repair'];assert repair['schema']=='native-CPU-archival-followup-v1'and repair['no_new_native_execution']is True
         original=read(checked(repair['original_failed_summary']))

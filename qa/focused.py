@@ -17,6 +17,7 @@ from timing import PARENT_SCENARIOS, fallback_seconds, read_timings
 
 sys.path.insert(0, str(ROOT / "tools"))
 import full_suite_provenance as provenance
+from ae2_runtime import atlas_runtime
 from project_versions import filename
 from qa_runtime import GRADLE, runtime_lock
 
@@ -147,6 +148,8 @@ def check_feature(row, run_id):
                 or report["loader"] != row["loader"] or report["failures"] != 0
                 or not report["results"] or report["completeCoreFeatureSuite"] != (row["name"] == "complete-core")):
             raise RuntimeError("Wrong source scenario or unsuccessful test report")
+    elif drive:
+        atlas_runtime(ROOT, folder, report, row, subjects(row, check_build=False))
     else:
         for _, jar in artifact_paths(row):
             provenance.runtime_subject(ROOT, folder, report["runDirectory"], jar.name,
