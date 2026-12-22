@@ -98,6 +98,15 @@ class AtmAddonStylesTest(unittest.TestCase):
         print(f"{pin['path']}: {len(styles) - len(fragments)} desktop documents and {len(fragments)} fragments")
 
     def check_wireless_grids(self, styles, desktop, mc):
+        if mc != "1.20.1":
+            crafting = "wtlib/wireless_crafting_terminal.json"
+            overlay = desktop(crafting)
+            key = "crafting_grid_title"
+            self.assertEqual(overlay["text"][key]["text"], styles[crafting]["text"][key]["text"])
+            for name in ("wirelessTerminalSettingsButton", "magnetCardMenuButton", "trashButton"):
+                widget = overlay["widgets"][name]
+                self.assertGreaterEqual(widget["bottom"] - widget["height"], overlay["desktop"]["inventoryCut"] + 8)
+                self.assertLessEqual(widget["bottom"], overlay["slots"]["CRAFTING_RESULT"]["bottom"] - 20)
         # Modern Magnet Filter has two framed grids, each with a small pointer
         # toward its own button. Keep the complete banks and leave the buttons live.
         legacy = mc == "1.20.1"
@@ -219,6 +228,10 @@ class AtmAddonStylesTest(unittest.TestCase):
         return {processing} if legacy else {processing, base}
 
     def check_extended(self, styles, desktop, mc):
+        pattern = "ex_pattern_access_terminal.json"
+        self.assertIn(pattern, styles["wireless_ex_pat.json"]["includes"])
+        for name in (pattern, "wireless_ex_pat.json"):
+            self.assertEqual(desktop(name)["text"]["dialog_title"], styles[pattern]["text"]["dialog_title"])
         cell = styles["void_cell.json"]
         overlay = desktop("void_cell.json")
         self.assertEqual(cell["background"]["srcRect"], [0, 0, 121, 60])
@@ -296,3 +309,15 @@ class AtmAddonStylesTest(unittest.TestCase):
         for loader, project, file, path, size, digest in LEGACY:
             with self.subTest(archive=path):
                 self.exercise("1.20.1", loader, dict(project=project, file=file, path=path, size=size, sha512=digest))
+
+    def test_later_wireless_terminals(self):
+        for mc, file, path, size, digest in (
+            ("26.2", 9032646, "ae2wtlib-26.2.0-beta.jar", 246949,
+             "a1ff8a5551dfa07a59e9167fb5c9e9f16f715072e4057ce4ec635189ebfd3948"
+             "face5b86f3279d1e7042f72b1ea4d72909093eefdae1f8bb9c5b8a98fde60ff3"),
+            ("26.3", 10237220, "ae2wtlib-26.3.3-beta.jar", 248534,
+             "269394e2d283fd21aae32238aee3f69065596c2823788027b62b2656aae8eda8"
+             "2de0830b2f014d882ec79bae3479a18f1afcb87cee541c270dedc64c4b278c6a"),
+        ):
+            with self.subTest(archive=path):
+                self.exercise(mc, "neoforge", dict(project=WIRELESS, file=file, path=path, size=size, sha512=digest))

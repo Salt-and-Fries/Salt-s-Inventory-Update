@@ -34,6 +34,9 @@
   },
   "text": {
     "crafting_grid_title": {
+      "text": {
+        "translate": "gui.ae2.CraftingTerminal"
+      },
       "position": {
         "left": 8,
         "bottom": 177
@@ -51,19 +54,19 @@
     },
     "wirelessTerminalSettingsButton": {
       "left": 112,
-      "bottom": 114,
+      "bottom": 116,
       "width": 16,
       "height": 16
     },
     "magnetCardMenuButton": {
       "left": 130,
-      "bottom": 114,
+      "bottom": 116,
       "width": 16,
       "height": 16
     },
     "trashButton": {
       "left": 148,
-      "bottom": 114,
+      "bottom": 116,
       "width": 16,
       "height": 16
     }

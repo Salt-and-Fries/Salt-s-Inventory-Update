@@ -3847,6 +3847,9 @@ public final class InWorldGameplayHarness {
                      "ae2-exp_pattern_provider", "ae2-mega_pattern_provider", "ae2-portable_cell_workbench",
                      "ae2-work-area", "ae2-adv_pattern_encoder", "ae2-wireless_quantum_crafter_terminal",
                      "ae2-void_cell", "ae2-quantum_armor_config",
+                     "ae2-part-precise_storage_bus", "ae2-part-threshold_level_emitter",
+                     "ae2-part-active_formation_plane", "ae2-part-smart_annihilation_plane",
+                     "ae2-part-ex_pattern_access_part", "ae2-wireless_ex_pat",
                      "ae2-oversize_interface", "ae2-ex_pattern_provider", "ae2-ex_molecular_assembler",
                      "ae2-wireless_connect" -> add(label + "-header", () -> {}, () -> true, () -> {
                     Object state = field(activeWindow, "apiState");

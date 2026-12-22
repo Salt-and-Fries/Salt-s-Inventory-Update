@@ -3,7 +3,7 @@ package com.salts_inventory_update.compat.ae2.nativeview;
 import appeng.client.gui.AEBaseScreen;
 import net.minecraft.client.Minecraft;
 
-/** These native panels leave a second line clear before their first label or row of slots. */
+/** These native panels leave space for controls at the right of their second line. */
 final class AddonHeader {
     private AddonHeader() { }
 
@@ -19,6 +19,12 @@ final class AddonHeader {
                  "com.glodblock.github.extendedae.client.gui.GuiVoidCell",
                  "com.glodblock.github.extendedae.client.gui.GuiExPatternProvider",
                  "com.glodblock.github.extendedae.client.gui.GuiExMolecularAssembler",
+                 "com.glodblock.github.extendedae.client.gui.GuiPreciseStorageBus",
+                 "com.glodblock.github.extendedae.client.gui.GuiThresholdLevelEmitter",
+                 "com.glodblock.github.extendedae.client.gui.GuiActiveFormationPlane",
+                 "com.glodblock.github.extendedae.client.gui.GuiSmartAnnihilationPlane",
+                 "com.glodblock.github.extendedae.client.gui.GuiExPatternTerminal",
+                 "com.glodblock.github.extendedae.xmod.wt.GuiWirelessExPAT",
                  "com.glodblock.github.extendedae.client.gui.subgui.WorkAreaConfig",
                  "com.glodblock.github.extendedae.client.gui.GuiWirelessConnector" -> {
                 if (screen.getClass().getName().equals("appeng.client.gui.implementations.PatternProviderScreen")) {

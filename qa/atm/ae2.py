@@ -15,6 +15,9 @@ PATTERN_PAGES = {f"ae2-pattern-page-{page}" for page in range(4)}
 CHECKS.update(name + "-authority" for name in PATTERN_PAGES)
 CHECKS.update(name + "-" + check for name in ("ae2-work-area", "ae2-adv_pattern_encoder",
               "ae2-void_cell", "ae2-quantum_armor_config",
+              "ae2-part-precise_storage_bus", "ae2-part-threshold_level_emitter",
+              "ae2-part-active_formation_plane", "ae2-part-smart_annihilation_plane",
+              "ae2-part-ex_pattern_access_part", "ae2-wireless_ex_pat",
               "ae2-wireless_quantum_crafter_terminal") for check in ("full-title", "title-clearance"))
 CHECKS.update({"ae2-wireless_quantum_crafter_terminal-search", "ae2-wireless_quantum_crafter_terminal-rows"})
 CRAFTING = "ae2:wireless_crafting_terminal"
