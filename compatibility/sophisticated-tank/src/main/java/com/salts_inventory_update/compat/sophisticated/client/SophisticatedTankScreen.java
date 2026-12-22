@@ -2,7 +2,7 @@ package com.salts_inventory_update.compat.sophisticated.client;
 
 import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
 import com.salts_inventory_update.compat.sophisticated.mixin.AbstractContainerScreenAccessor;
-import java.util.List;
+import java.util.Collection;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -33,15 +33,14 @@ public final class SophisticatedTankScreen {
     }
 
     static void withOrigin(DesktopWindowContext<?, ?> context, AbstractContainerScreen<?> screen,
-            boolean background, Runnable paint) {
+            Collection<Slot> slots, boolean background, Runnable paint) {
         var access = (AbstractContainerScreenAccessor) (Object) screen;
         int oldX = access.salts_inventory_update$leftPos();
         int oldY = access.salts_inventory_update$topPos();
         int left = context.contentX() - TankPanel.GAUGE_X;
         int top = context.contentY();
-        List<Slot> slots = ((StorageContainerMenuBase<?>) context.model()).getExtraSlots();
         // The host already placed these slots in screen space. Preserve their absolute
-        // positions when changing the origin used by TankScreen to paint their frames.
+        // positions when TankScreen paints frames or recomputes the hovered upgrade slot.
         Object previous = drawing;
         try {
             if (background) drawing = screen;
@@ -57,7 +56,7 @@ public final class SophisticatedTankScreen {
         }
     }
 
-    private static void translate(List<Slot> slots, int dx, int dy) {
+    private static void translate(Collection<Slot> slots, int dx, int dy) {
         for (Slot slot : slots) {
             ((SophisticatedSlotPositionAccess) slot).salts_inventory_update$setPosition(slot.x + dx, slot.y + dy);
         }

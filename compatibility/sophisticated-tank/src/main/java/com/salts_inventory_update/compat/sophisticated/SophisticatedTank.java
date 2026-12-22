@@ -44,7 +44,7 @@ public final class SophisticatedTank {
             return;
         }
         try {
-            var storage = ((StorageContainerMenu) menu).getStorageWrapper();
+            var storage = ((StorageContainerMenu) menu).getStorageBlockEntity().getStorageWrapper();
             var handler = Class.forName("net.p3pp3rf1y.sophisticatedstorage.block.TankStorageWrapper")
                 .getMethod("getContainerHandler").invoke(storage);
             Class.forName("net.p3pp3rf1y.sophisticatedcore.upgrades.tank.TankContainerHandler")

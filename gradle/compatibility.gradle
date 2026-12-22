@@ -305,9 +305,11 @@ gradle.projectsEvaluated {
             extension.sourceSets.test.runtimeClasspath += extension.sourceSets.main.runtimeClasspath
             if (localNativeTests) extension.sourceSets.test.runtimeClasspath += extension.sourceSets.main.compileClasspath
             if (extension.parent.name == '1.20.1') {
-                extension.sourceSets.test.runtimeClasspath += extension.files(extension.provider {
-                    extension.sourceSets.main.compileClasspath.files.findAll { it.name.startsWith('ae2-') && it.name.endsWith('.jar') }
-                })
+                // Preserve the Forge mapping task dependency. Resolving .files in
+                // a provider runs the SRG transform while Gradle builds the task graph.
+                extension.sourceSets.test.runtimeClasspath += extension.sourceSets.main.compileClasspath.filter {
+                    it.name.startsWith('ae2-') && it.name.endsWith('.jar')
+                }
             }
             extension.dependencies.add('testImplementation', 'org.junit.jupiter:junit-jupiter:5.11.4')
             extension.dependencies.add('testRuntimeOnly', 'org.junit.platform:junit-platform-launcher:1.11.4')

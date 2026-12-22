@@ -47,6 +47,8 @@ public final class SophisticatedStorageCompat {
         var tank = SophisticatedTank.type();
         if (tank != null) {
             registerMain(tank);
+            // Bucket inputs and outputs have fixed roles. Never reorder them as a sortable inventory.
+            DesktopMenuBindings.registerStorage(tank, (menu, slot) -> false);
             DesktopServerApi.registerPayload(tank, TANK_ACTION, SophisticatedTank::interact);
         }
         registerSettings(settings);

@@ -393,7 +393,8 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
 
         if (state.tank != null) {
             var screen = (AbstractContainerScreenAccessor) (Object) state.screen;
-            SophisticatedTankScreen.withOrigin(context, state.screen, true, () ->
+            SophisticatedTankScreen.withOrigin(context, state.screen,
+                ((StorageContainerMenuBase<?>) context.model()).getExtraSlots(), true, () ->
                 screen.salts_inventory_update$tankBackground(graphics.unwrap(), 0, context.mouseX(), context.mouseY()));
         }
         renderSlotBackgrounds(context, state, layout, graphics);
@@ -500,7 +501,8 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         Runnable tooltip = () -> context.state().access.extractNativeTooltip(internal.rawGraphics(), mouseX, mouseY);
         SophisticatedHostedScreenBridge.withRendering(0, 0, () -> {
             if (context.state().tank != null) {
-                SophisticatedTankScreen.withOrigin(context, context.state().screen, false, tooltip);
+                SophisticatedTankScreen.withOrigin(context, context.state().screen,
+                    context.state().hostedSlotPositions.keySet(), false, tooltip);
             } else {
                 tooltip.run();
             }
@@ -570,6 +572,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         }
         if (placed == null && state.tank != null
             && state.tank.press(context.contentX(), context.contentY(), event.x(), event.y(), event.button())) {
+            if (!DesktopClientApi.canDispatchOptimisticMutationNow()) state.tank.cancel();
             unfocusSearch(state);
             return true;
         }
