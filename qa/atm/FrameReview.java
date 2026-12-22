@@ -26,6 +26,7 @@ class FrameReview {
         }
         var notes = new StringBuilder("frame,observation\n");
         var sheet = new Sheet();
+        var overview = new Overview();
         int count = 0;
         for (var file : files) {
             Path left = ROOT.resolve("native").resolve(file);
@@ -46,10 +47,12 @@ class FrameReview {
             }
             notes.append(label).append(',').append(observation).append('\n');
             sheet.add(label + "    " + observation, a, b, label.startsWith("energy-"));
+            if (a.getWidth() == 1280 && a.getHeight() == 900) overview.add(label, a, b);
             count++;
         }
         if (count == 0) throw new IOException("No corresponding frames");
         sheet.flush();
+        overview.flush();
         Files.writeString(REPORT.resolve("frames.csv"), notes.toString());
         System.out.println("Paired " + count + " frames out of " + files.size() + " unique names");
     }
@@ -102,6 +105,43 @@ class FrameReview {
             }
         }
         return best + " of " + (w * h) + " body pixels differ at shift (" + dx + " " + dy + ")";
+    }
+
+    // Scale-2 captures reduced to GUI pixels for scanning a whole set of
+    // centered windows. Keep the full pairs for inspecting details and edges.
+    static final class Overview {
+        static final int ROW = 360, WIDTH = 640, COLUMNS = 3;
+        BufferedImage page;
+        Graphics2D canvas;
+        int used, number;
+
+        void add(String label, BufferedImage a, BufferedImage b) throws IOException {
+            if (page == null) {
+                page = new BufferedImage(WIDTH * COLUMNS, ROW * 5, BufferedImage.TYPE_INT_RGB);
+                canvas = page.createGraphics();
+                canvas.setColor(Color.WHITE);
+                canvas.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 14));
+            }
+            int x = WIDTH * (used % COLUMNS);
+            int y = ROW * (used / COLUMNS);
+            canvas.drawString("Original  |  SIU   " + label, x + 5, y + 16);
+            for (var frame : new BufferedImage[] {a, b}) {
+                canvas.drawImage(frame, x, y + 22, x + WIDTH / 2, y + ROW,
+                        320, 52, 960, 728, null);
+                x += WIDTH / 2;
+            }
+            if (++used == 5 * COLUMNS) flush();
+        }
+
+        void flush() throws IOException {
+            if (page == null) return;
+            canvas.dispose();
+            int rows = (used + COLUMNS - 1) / COLUMNS;
+            ImageIO.write(page.getSubimage(0, 0, page.getWidth(), ROW * rows), "png",
+                    REPORT.resolve("overview-%03d.png".formatted(++number)).toFile());
+            page = null;
+            used = 0;
+        }
     }
 
     static final class Sheet {
