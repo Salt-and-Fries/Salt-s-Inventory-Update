@@ -3543,6 +3543,7 @@ public final class InWorldGameplayHarness {
         if (label.equals("aetherii-arkenium_forge")) AetherIIProbe.rename();
         if (label.equals("aetherii-artisans_bench")) AetherIIProbe.cutStone();
         if(label.equals("sophisticated-tank")) addTankInteractions();
+        if(label.equals("stash-chest")) MovingStorageProbe.stashChest();
         if (label.equals("table-workbench")) {
             add("table-seed", () -> server(() -> {
                 CraftingTweakFixture.seed(serverMenu());
@@ -5542,10 +5543,13 @@ public final class InWorldGameplayHarness {
                         check("stash-space-geometry", bounds.x() + 8 == target[0] && bounds.y() + 8 == target[1]
                                 && bounds.width() == 16 && bounds.height() == 16 && context.builtinSlotBounds(0).isEmpty());
                     }
-                    capture(label);
+                    if (index == 10) capture(label);
                 }, 8);
-                if (index == 10) {
-                    add("stash-hover", MovingStorageProbe::stashTarget, () -> true, () -> capture("stash-hint"), 8);
+                String hover = index == 10 ? "stash-hint" : "stash-preview";
+                add(hover + "-hover", MovingStorageProbe::stashTarget, () -> true, () -> capture(hover), 14);
+                if (index == 11) {
+                    add(label + "-marker", () -> hoverBackpack(slotPoint(0, 11, windowKind("INVENTORY"))),
+                            () -> true, () -> capture(label), 6);
                 }
                 add(label + "-deposit", () -> accessoryPlayerClick(9, right()),
                         () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
@@ -5560,11 +5564,39 @@ public final class InWorldGameplayHarness {
             add("stash-reverse-return", () -> accessoryPlayerClick(9, left()),
                     () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
                             && mc.player.inventoryMenu.getSlot(9).hasItem(), () -> {}, 8);
-            add("stash-target", MovingStorageProbe::stashTarget, () -> true, () -> {}, 5);
-            add("stash-open", MovingStorageProbe::backpackKey, () -> showing("BackpackContainer")
-                    && MountedStorageFixture.stashedContents(sessions().get(0).menu()), () -> inspect("stash-contents", "STANDARD"), 10);
-            add("stash-authority", () -> server(() -> MountedStorageFixture.stashedContents(serverMenu())),
-                    InWorldGameplayHarness::taskDone, () -> check("stash-server-contents", Boolean.TRUE.equals(task.join())), 5);
+            stashContents("stash", 7);
+            addContainer("stash-chest", "minecraft:chest", 0);
+            add("stash-reopen", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                    () -> windowKind("INVENTORY") != null, () -> {}, 6);
+            stashContents("stash-chest", 39);
+        }
+
+        private void stashContents(String label, int dirt) {
+            add(label + "-target", MovingStorageProbe::stashTarget, () -> true, () -> {}, 5);
+            add(label + "-open", MovingStorageProbe::backpackKey, () -> showing("BackpackContainer")
+                    && MountedStorageFixture.stashedContents(sessions().get(0).menu(), dirt),
+                    () -> inspect(label + "-contents", "STANDARD"), 10);
+            add(label + "-authority", () -> server(() -> MountedStorageFixture.stashedContents(serverMenu(), dirt)),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-server-contents", Boolean.TRUE.equals(task.join())), 5);
+        }
+
+        private static void stashChest() {
+            addTankInventory("stash-chest");
+            add("stash-chest-pickup", () -> accessoryPlayerClick(9, left()), () -> carried() == 1
+                    && !DesktopContainerClient.hasPendingSlotMutations() && currentSession().menu().getSlot(0).getItem().getCount() == 32,
+                    () -> {
+                var context = (DesktopWindowContext<?, ?>) call(screen(), "apiContext", activeWindow, null, 0, 0);
+                var bounds = context.builtinSlotBounds(0).orElseThrow();
+                var point = slotPoint(0);
+                check("stash-chest-geometry", bounds.x() + 8 == point[0] && bounds.y() + 8 == point[1]);
+                capture("stash-chest-marker");
+            }, 10);
+            add("stash-chest-deposit", () -> clickSlot(0, right()), () -> carried() == 1
+                    && !DesktopContainerClient.hasPendingSlotMutations() && !currentSession().menu().getSlot(0).hasItem(), () -> {}, 8);
+            add("stash-chest-return", () -> accessoryPlayerClick(9, left()), () -> carried() == 0
+                    && !DesktopContainerClient.hasPendingSlotMutations() && mc.player.inventoryMenu.getSlot(9).hasItem(), () -> {}, 8);
+            add("stash-chest-empty", () -> server(() -> !serverMenu().getSlot(0).hasItem()),
+                    InWorldGameplayHarness::taskDone, () -> check("stash-chest-server-empty", Boolean.TRUE.equals(task.join())), 5);
         }
 
         private void portableBackpack() {

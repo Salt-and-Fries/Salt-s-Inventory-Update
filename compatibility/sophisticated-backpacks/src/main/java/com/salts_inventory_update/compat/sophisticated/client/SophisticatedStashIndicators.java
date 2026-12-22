@@ -2,7 +2,9 @@ package com.salts_inventory_update.compat.sophisticated.client;
 
 import com.salts_inventory_update.api.client.desktop.DesktopBuiltinAttachment;
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeRenderContext;
 import com.salts_inventory_update.api.client.desktop.DesktopRenderContext;
+import com.salts_inventory_update.api.client.desktop.DesktopWorkspaceWindow.Kind;
 import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.compat.sophisticated.SophisticatedCoreCompat;
 import net.minecraft.network.chat.Component;
@@ -11,10 +13,19 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.p3pp3rf1y.sophisticatedcore.api.IStashStorageItem;
 import net.p3pp3rf1y.sophisticatedcore.api.IStashStorageItem.StashResult;
+import net.p3pp3rf1y.sophisticatedcore.common.gui.StorageContainerMenuBase;
 
 /** Mirrors the publisher's container foreground event for detached inventories. */
 public final class SophisticatedStashIndicators implements DesktopBuiltinAttachment {
     private static final Component HINT = Component.translatable("item.sophisticatedcore.storage.tooltip.right_click_to_add_to_storage");
+
+    public static void register() {
+        var id = SophisticatedCoreCompat.STASH_INDICATORS;
+        DesktopClientApi.registerBuiltinAttachment(id, Kind.PLAYER_INVENTORY, SophisticatedStashIndicators::new);
+        DesktopClientApi.registerBuiltinAttachment(id.withSuffix("/character"), Kind.CHARACTER, SophisticatedStashIndicators::new);
+        DesktopClientApi.registerBuiltinAttachment(id.withSuffix("/storage"), Kind.STORAGE,
+                menu -> !(menu instanceof StorageContainerMenuBase<?>), SophisticatedStashIndicators::new);
+    }
 
     @Override
     public void render(DesktopRenderContext<AbstractContainerMenu, Void> context) {
@@ -47,8 +58,12 @@ public final class SophisticatedStashIndicators implements DesktopBuiltinAttachm
         int mx = context.mouseX(), my = context.mouseY();
         if (mx >= x - 1 && mx < x + 17 && my >= y - 1 && my < y + 17) {
             var workspace = DesktopClientApi.currentWorkspace().orElse(null);
-            if (workspace != null && workspace.hoveredSlot(context.windowHandle().instanceId(), mx, my) == slot)
-                context.tooltip(HINT, mx, my);
+            if (workspace != null && workspace.hoveredSlot(context.windowHandle().instanceId(), mx, my) == slot
+                    && context instanceof DesktopNativeRenderContext nativeContext) {
+                var contents = ((IStashStorageItem) storage.getItem()).getInventoryTooltip(storage);
+                nativeContext.rawGraphics().setTooltipForNextFrame(context.minecraft().font, java.util.List.of(HINT),
+                        contents, mx, my);
+            }
             return;
         }
         context.text(add ? "+" : "-", x + (add ? 10 : 1), y + (add ? 8 : 0),

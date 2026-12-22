@@ -81,7 +81,9 @@ def blocks(scenario, minecraft, cable_boundary=False):
         if minecraft == "1.21.11":
             return {}
         return {"sophisticated-netherite-tank": "sophisticatedstorage:netherite_tank"}
-    if scenario in ("mounted", "mountedpack", "backpack", "stash", "overlays", "relics", "tooltips", "patchouli", "sections", "sticks"):
+    if scenario == "stash":
+        return {"stash-chest": "minecraft:chest"}
+    if scenario in ("mounted", "mountedpack", "backpack", "overlays", "relics", "tooltips", "patchouli", "sections", "sticks"):
         return {}
     if scenario == "powah":
         selected = {"powah-" + key: "powah:" + key + ("_starter" if key == "energy_cable" else "_basic")
@@ -172,9 +174,9 @@ def verify(plan, expected, output):
         for name in tanks.DECORATION_FRAMES:
             required[name] = "net.p3pp3rf1y.sophisticatedstorage.client.gui.DecorationTableScreen"
     elif plan["scenario"] == "stash":
-        for name in tanks.STASH_FRAMES - {"stash-contents"}:
-            required[name] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
-        required["stash-contents"] = "net.p3pp3rf1y.sophisticatedbackpacks.client.gui.BackpackScreen"
+        required.update(dict.fromkeys(tanks.STASH_INVENTORY, "net.minecraft.client.gui.screens.inventory.InventoryScreen"))
+        required.update(dict.fromkeys(tanks.STASH_CHEST, "net.minecraft.client.gui.screens.inventory.ContainerScreen"))
+        required.update(dict.fromkeys(tanks.STASH_BACKPACK, "net.p3pp3rf1y.sophisticatedbackpacks.client.gui.BackpackScreen"))
     elif plan["scenario"] == "backpack":
         required["backpack-target"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
         for name in tanks.PORTABLE_FRAMES:
@@ -306,7 +308,10 @@ def verify(plan, expected, output):
         if plan["scenario"] == "decoration" and label != "inventory-after-resource-reload":
             if frame["menu"] != "sophisticatedstorage:decoration_table" or frame["block"] != frame["menu"]:
                 raise RuntimeError("Wrong decoration table menu for " + label)
-        if (plan["scenario"] == "backpack" and label in tanks.PORTABLE_FRAMES) or label == "stash-contents":
+        if plan["scenario"] == "stash" and label in tanks.STASH_CHEST:
+            if frame["menu"] != "minecraft:generic_9x3" or frame["block"] != "minecraft:chest" or frame["slots"] != 63:
+                raise RuntimeError("Wrong chest for the stash fixture")
+        if (plan["scenario"] == "backpack" and label in tanks.PORTABLE_FRAMES) or label in tanks.STASH_BACKPACK:
             if frame["menu"] != "sophisticatedbackpacks:backpack" or frame["block"] != "sophisticatedbackpacks:backpack":
                 raise RuntimeError("Wrong portable backpack menu for " + label)
             if frame["slots"] != {"backpack-child": 90, "backpack-tank-installed": 57,

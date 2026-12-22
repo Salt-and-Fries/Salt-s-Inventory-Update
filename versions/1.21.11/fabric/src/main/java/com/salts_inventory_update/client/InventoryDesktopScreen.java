@@ -9296,10 +9296,15 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
                 case INSTRUCTIONS -> this.renderInstructionsWindow(graphics, window, mouseX, mouseY);
             }
 
-            for (var attachment : window.builtinAttachments) {
-                graphics.nextStratum();
+            var foreground = window.builtinAttachments;
+            if (!foreground.isEmpty()) {
                 boolean pointerOwner = this.windowAt(mouseX, mouseY) == window && !this.attachedRecipeBookContains(window, mouseX, mouseY);
-                attachment.render(this.apiContext(window, graphics, pointerOwner ? mouseX : Integer.MIN_VALUE, pointerOwner ? mouseY : Integer.MIN_VALUE));
+                var context = new ApiContext<AbstractContainerMenu, Void>(window, graphics,
+                    pointerOwner ? mouseX : Integer.MIN_VALUE, pointerOwner ? mouseY : Integer.MIN_VALUE);
+                for (var attachment : foreground) {
+                    context.foregroundPending = true;
+                    attachment.render(context);
+                }
             }
             this.renderSurfaceControls(graphics, window, mouseX, mouseY);
             // Native decorations (including AE2) paint their header last. Keep
@@ -19234,6 +19239,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         implements DesktopRenderContext<T, S>, DesktopSlotContext<T, S>, DesktopInputContext<T, S>, DesktopNativeRenderContext {
         private final InventoryWindow window;
         private final @Nullable GuiGraphicsExtractor graphics;
+        private boolean foregroundPending;
         private final int mouseX;
         private final int mouseY;
 
@@ -19252,16 +19258,28 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             this.candidateSurface = candidateSurface;
         }
 
-        private java.util.Map<Integer, DesktopWindowBounds> inventoryBounds;
+        private java.util.Map<Integer, DesktopWindowBounds> gridBounds;
 
         @Override public java.util.Optional<DesktopWindowBounds> builtinSlotBounds(int id) {
             for (var attachment : this.window.builtinAttachments) {
                 var bounds = attachment.builtinSlotBounds((com.salts_inventory_update.api.client.desktop.DesktopWindowContext) this, id);
                 if (bounds.isPresent()) return bounds;
             }
-            if (this.window.kind == WindowKind.INVENTORY) {
-                if (inventoryBounds == null) inventoryBounds = SlotGridLayout.itemBounds(visibleInventoryTargets(window));
-                return java.util.Optional.ofNullable(inventoryBounds.get(id));
+            if (this.window.kind == WindowKind.INVENTORY || this.window.kind == WindowKind.CONTAINER) {
+                if (gridBounds == null) {
+                    if (window.kind == WindowKind.INVENTORY) {
+                        gridBounds = SlotGridLayout.itemBounds(visibleInventoryTargets(window));
+                    } else if (window.apiDefinition == null && isResizableStorageWindow(window)) {
+                        var slots = window.containerSlots();
+                        var layout = storageLayout(window, slots.size());
+                        gridBounds = SlotGridLayout.itemBounds(layout.inventoryTargets(window.containerMenu(), slots,
+                                window.contentX(), window.contentY(), clamp(window.scrollRow, 0, layout.maxScrollRow()),
+                                List.of(), 0, 0));
+                    } else {
+                        gridBounds = java.util.Map.of();
+                    }
+                }
+                return java.util.Optional.ofNullable(gridBounds.get(id));
             }
             return java.util.Optional.empty();
         }
@@ -19269,6 +19287,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         private GuiGraphicsExtractor graphics() {
             if (this.graphics == null) {
                 throw new IllegalStateException("This desktop API context is not in a render pass");
+            }
+            // Clear the previous model's depth once per drawing contributor, including
+            // direct native draws. Input-only and hidden attachments need no new layer.
+            if (this.foregroundPending) {
+                this.foregroundPending = false;
+                this.graphics.nextStratum();
             }
             return this.graphics;
         }

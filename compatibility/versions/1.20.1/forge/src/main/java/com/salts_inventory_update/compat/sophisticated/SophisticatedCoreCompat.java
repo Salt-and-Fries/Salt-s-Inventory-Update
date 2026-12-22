@@ -150,11 +150,11 @@ public final class SophisticatedCoreCompat {
     public static void initializeCommon() {
     }
 
+    public static final net.minecraft.resources.ResourceLocation STASH_INDICATORS =
+            new net.minecraft.resources.ResourceLocation("salts_inventory_compat", "sophisticated_stash");
+
     public static void initializeClient() {
-        var id = new net.minecraft.resources.ResourceLocation("salts_inventory_compat", "sophisticated_stash");
-        com.salts_inventory_update.api.client.desktop.DesktopClientApi.registerBuiltinAttachment(
-                id, com.salts_inventory_update.api.client.desktop.DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY,
-                com.salts_inventory_update.compat.sophisticated.client.SophisticatedStashIndicators::new);
+        com.salts_inventory_update.compat.sophisticated.client.SophisticatedStashIndicators.register();
     }
 
     public static net.p3pp3rf1y.sophisticatedcore.api.IStashStorageItem.StashResult stashResult(

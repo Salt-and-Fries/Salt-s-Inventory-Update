@@ -53,10 +53,10 @@ public final class MountedStorageFixture {
         player.inventoryMenu.broadcastChanges();
     }
 
-    public static boolean stashedContents(AbstractContainerMenu menu) {
+    public static boolean stashedContents(AbstractContainerMenu menu, int dirtCount) {
         var stone = menu.getSlot(0).getItem();
         var dirt = menu.getSlot(1).getItem();
-        return stone.is(Items.STONE) && stone.getCount() == 8 && dirt.is(Items.DIRT) && dirt.getCount() == 7
+        return stone.is(Items.STONE) && stone.getCount() == 8 && dirt.is(Items.DIRT) && dirt.getCount() == dirtCount
                 && menu.getCarried().isEmpty();
     }
 

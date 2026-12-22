@@ -3,6 +3,7 @@ package com.salts_inventory_update.compat.nativewindows;
 import com.salts_inventory_update.api.client.desktop.DesktopBuiltinAttachment;
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.desktop.DesktopInputContext;
+import com.salts_inventory_update.api.client.desktop.DesktopRenderContext;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowHandle;
 import com.salts_inventory_update.api.client.desktop.DesktopWorkspaceWindow;
@@ -12,6 +13,7 @@ import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -25,6 +27,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.client.event.ContainerScreenEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
@@ -93,6 +96,10 @@ public final class RelicsSatchel implements DesktopBuiltinAttachment {
         return bridge.deposit(player, AbstractContainerMenu.SLOT_CLICKED_OUTSIDE, event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT);
     }
 
+    @Override public void render(DesktopRenderContext<AbstractContainerMenu, Void> c) {
+        if (bridge.mirror != null && bridge.live(c.minecraft().screen)) bridge.preview(c);
+    }
+
     @Override public void tick(DesktopWindowContext<AbstractContainerMenu, Void> c) {
         if (bridge.mirror != null && bridge.mirror.owner == c.windowHandle()) bridge.live(c.minecraft().screen);
     }
@@ -152,12 +159,15 @@ public final class RelicsSatchel implements DesktopBuiltinAttachment {
         private final Field active = overlay.getDeclaredField("active");
         private final Field screen = overlay.getDeclaredField("screen");
         private final Field source = overlay.getDeclaredField("slot");
+        private final Field dragSlots = overlay.getDeclaredField("dragSlots");
+        private final Method preview = overlay.getMethod("previewDistribution", GuiGraphics.class, Slot.class, ItemStack.class);
         private Mirror mirror;
 
         Bridge() throws ReflectiveOperationException {
             active.setAccessible(true);
             screen.setAccessible(true);
             source.setAccessible(true);
+            dragSlots.setAccessible(true);
         }
 
         private static void invoke(Method method, Object event) {
@@ -248,11 +258,32 @@ public final class RelicsSatchel implements DesktopBuiltinAttachment {
             if (live(event.getScreen())) mirror.point(event.getMouseX(), event.getMouseY());
         }
 
+        void preview(DesktopRenderContext<AbstractContainerMenu, Void> c) {
+            // Native renderSlot is not called for SIU player cells. Repaint only the
+            // visited cells at the owning window's current bounds, under later windows.
+            var slots = (Map<?, ?>) get(dragSlots, get(active, null));
+            if (slots.isEmpty()) return;
+            for (Object key : slots.keySet()) {
+                var slot = (Slot) key;
+                var bounds = c.builtinSlotBounds(slot.index).orElse(null);
+                if (bounds == null || slot.container != c.minecraft().player.getInventory()
+                        || DesktopItemSources.isSlotLocked(c.minecraft().player, slot)) continue;
+                c.withTransform(bounds.x() - slot.x, bounds.y() - slot.y, 1, () -> {
+                    c.slotBackground(slot.x, slot.y);
+                    try {
+                        var stack = (ItemStack) preview.invoke(null, c.nativeGraphics(), slot, slot.getItem());
+                        c.item(stack, slot.x, slot.y);
+                    } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
+                });
+            }
+        }
+
         void render(ScreenEvent.Render.Post event) {
             if (!live(event.getScreen())) return;
             mirror.size();
             var graphics = event.getGuiGraphics();
             int x = event.getMouseX(), y = event.getMouseY();
+            mirror.point(x, y);
             invoke(foreground, new ContainerScreenEvent.Render.Foreground(mirror, graphics, x, y));
             if (owns(mirror)) invoke(tooltip, new ScreenEvent.Render.Post(mirror, graphics, x, y, event.getPartialTick()));
             else mirror = null;

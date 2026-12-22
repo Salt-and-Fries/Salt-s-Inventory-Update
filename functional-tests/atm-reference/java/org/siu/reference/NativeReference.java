@@ -113,6 +113,7 @@ final class NativeReference {
             }), () -> mc.player.getInventory().getItem(9).is(Items.WATER_BUCKET) && mc.player.getMainHandItem().isEmpty(),
                     8, () -> {}));
         }
+        if (plan.scenario.equals("stash")) new MobileReference().stash();
         plan.blocks.forEach((name, id) -> {
             if (!name.equals(BOUNDARY)) container(name, id);
         });
@@ -123,7 +124,7 @@ final class NativeReference {
         if (plan.scenario.equals("enderio") && !plan.minecraft.equals("1.20.1")) enderBundle();
         if (plan.scenario.equals("mobile") || plan.scenario.startsWith("mounted")) new MobileReference().schedule();
         if (plan.scenario.equals("backpack")) new MobileReference().portableBackpack();
-        if (plan.scenario.equals("stash")) new MobileReference().stash();
+        if (plan.scenario.equals("stash")) new MobileReference().stashReopen();
         steps.add(new Step("resource-pack-reload", () -> pending = mc.reloadResourcePacks(),
                 () -> !Client.overlay(mc), 15, () -> {}));
         inventory("inventory-after-resource-reload", 10);
@@ -725,6 +726,7 @@ final class NativeReference {
                 12, () -> capture(name, id)));
         if (id.equals("transmog:transmogrification_table")) transmogTable(id);
         if (id.equals("ae2:sky_stone_chest")) chestInteraction(id);
+        if (name.equals("stash-chest")) new MobileReference().stashChest(id);
         if (id.equals("extendedae:vacuum_interface")) vacuumArea(id);
         if (id.equals("advanced_ae:reaction_chamber")) reactionChamber(id);
         if (id.equals("expandedae:giga_pattern_provider")) {
@@ -1159,12 +1161,12 @@ final class NativeReference {
                     () -> Client.screen(mc) instanceof InventoryScreen, 10, () -> {}));
             for (int index : new int[]{10, 11}) {
                 String label = index == 10 ? "stash-space" : "stash-match";
-                steps.add(new Step(label, () -> stashClick(index, 0),
-                        () -> mc.player.inventoryMenu.getCarried().is(Items.STONE), 8, () -> capture(label, item)));
-                if (index == 10) {
-                    steps.add(new Step("stash-hint", this::hoverStashTarget,
-                            () -> hovering(9), 8, () -> capture("stash-hint", item)));
-                }
+                steps.add(new Step(label + "-pickup", () -> stashClick(index, 0),
+                        () -> mc.player.inventoryMenu.getCarried().is(Items.STONE), 8, () -> {}));
+                if (index == 10) stashMarker(label, item);
+                String hover = index == 10 ? "stash-hint" : "stash-preview";
+                steps.add(new Step(hover, this::hoverStashTarget, () -> hovering(9), 14, () -> capture(hover, item)));
+                if (index == 11) stashMarker(label, item);
                 steps.add(new Step(label + "-deposit", () -> stashClick(9, 1),
                         () -> mc.player.inventoryMenu.getCarried().isEmpty() && mc.player.inventoryMenu.getSlot(9).getItem().is(Client.item(item)), 8, () -> {}));
             }
@@ -1174,14 +1176,45 @@ final class NativeReference {
                     () -> mc.player.inventoryMenu.getCarried().is(Client.item(item)) && !mc.player.inventoryMenu.getSlot(12).hasItem(), 8, () -> {}));
             steps.add(new Step("stash-reverse-return", () -> stashClick(9, 0),
                     () -> mc.player.inventoryMenu.getCarried().isEmpty() && mc.player.inventoryMenu.getSlot(9).getItem().is(Client.item(item)), 8, () -> {}));
-            steps.add(new Step("stash-target", this::hoverStashTarget,
-                    () -> hovering(9), 6, () -> {}));
-            steps.add(new Step("stash-contents", () -> MountedStorageFixture.openBackpackNative(containerScreen(), plan.minecraft, false, false),
-                    () -> showing("BackpackContainer") && MountedStorageFixture.stashedContents(mc.player.containerMenu),
-                    10, () -> capture("stash-contents", item)));
-            steps.add(new Step("stash-server-contents", () -> server(p -> require(MountedStorageFixture.stashedContents(p.containerMenu),
+            stashContents("stash", item, 7);
+        }
+
+        private void stashMarker(String name, String item) {
+            steps.add(new Step(name, () -> {
+                var slot = mc.player.inventoryMenu.getSlot(10);
+                Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+            }, () -> hovering(10), 6, () -> capture(name, item)));
+        }
+
+        private void stashContents(String label, String item, int dirt) {
+            steps.add(new Step(label + "-target", this::hoverStashTarget, () -> hovering(9), 6, () -> {}));
+            steps.add(new Step(label + "-contents", () -> MountedStorageFixture.openBackpackNative(containerScreen(), plan.minecraft, false, false),
+                    () -> showing("BackpackContainer") && MountedStorageFixture.stashedContents(mc.player.containerMenu, dirt),
+                    10, () -> capture(label + "-contents", item)));
+            steps.add(new Step(label + "-server-contents", () -> server(p -> require(MountedStorageFixture.stashedContents(p.containerMenu, dirt),
                     "Unexpected backpack contents after stashing")), () -> true, 4, () -> {}));
-            close("stash", false);
+            close(label + "-contents", false);
+        }
+
+        private void stashChest(String id) {
+            steps.add(new Step("stash-chest-pickup", () -> tankInput(9),
+                    () -> mc.player.containerMenu.getCarried().is(Client.item("sophisticatedbackpacks:backpack"))
+                            && mc.player.containerMenu.getSlot(0).getItem().getCount() == 32, 8, () -> capture("stash-chest-marker", id)));
+            steps.add(new Step("stash-chest-deposit", () -> {
+                var slot = mc.player.containerMenu.getSlot(0);
+                Client.click(containerScreen(), slot.x + 8, slot.y + 8, 1);
+            }, () -> !mc.player.containerMenu.getSlot(0).hasItem()
+                    && mc.player.containerMenu.getCarried().is(Client.item("sophisticatedbackpacks:backpack")), 8, () -> {}));
+            steps.add(new Step("stash-chest-return", () -> tankInput(9),
+                    () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.inventoryMenu.getSlot(9).hasItem(), 8, () -> {}));
+            steps.add(new Step("stash-chest-server", () -> server(p -> require(!p.containerMenu.getSlot(0).hasItem(),
+                    "Chest contents did not move into the backpack")), () -> true, 4, () -> {}));
+        }
+
+        private void stashReopen() {
+            steps.add(new Step("stash-reopen", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                    () -> Client.screen(mc) instanceof InventoryScreen, 10, () -> {}));
+            stashContents("stash-chest", "sophisticatedbackpacks:backpack", 39);
         }
 
         private void portableBackpack() {
