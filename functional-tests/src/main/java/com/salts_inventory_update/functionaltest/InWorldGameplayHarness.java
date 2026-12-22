@@ -29,6 +29,7 @@ import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.ExtendedAeFixture;
 import org.siu.fixture.WirelessTerminalFixture;
 import org.siu.fixture.WirelessTerminalFixture.PatternAmount;
+import org.siu.fixture.AeCraftingTreeFixture;
 import org.siu.fixture.AePartFixture;
 import org.siu.fixture.AeArmorFixture;
 import org.siu.fixture.ReactionChamberFixture;
@@ -3782,16 +3783,42 @@ public final class InWorldGameplayHarness {
         static void wirelessActions(String item) {
             if (item.equals(WirelessTerminalFixture.CRAFTING)) wirelessStock();
             for (var action : WirelessTerminalFixture.actions(item)) {
-                add(action.label(), () -> action.press(content(), (x, y) -> clickAt(x, y)), () -> {
-                    // Magnet and Trash replace the server menu. Settings stays on the original session.
-                    if (sessions().isEmpty()) return false;
-                    activeSession = sessions().get(sessions().size() - 1);
-                    activeWindow = windowSession(activeSession.sessionId());
-                    return activeWindow != null && field(activeWindow, "apiState") != null
-                            && content() != null && action.ready(content(), currentSession().menu());
-                }, () -> capture(action.label()), 12);
+                add(action.label(), () -> action.press(content(), (x, y) -> clickAt(x, y)),
+                        () -> showingContent() && action.ready(content(), currentSession().menu()),
+                        () -> capture(action.label()), 12);
                 if (action.expandedProcessing()) patternAmounts();
             }
+            if (item.equals(WirelessTerminalFixture.CRAFTING) && VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
+                craftingTree();
+        }
+
+        static boolean showingContent() {
+            // Some buttons replace the server menu. Local subviews keep the same session.
+            if (sessions().isEmpty()) return false;
+            activeSession = sessions().get(sessions().size() - 1);
+            activeWindow = windowSession(activeSession.sessionId());
+            return activeWindow != null && field(activeWindow, "apiState") != null && content() != null;
+        }
+
+        static void craftingTree() {
+            var tree = new AeCraftingTreeFixture();
+            add("ae2-tree-pattern", () -> server(() -> {
+                AeCraftingTreeFixture.prepare(mc.getSingleplayerServer(), origin);
+                return null;
+            }), () -> taskDone() && AeCraftingTreeFixture.recipe((List<?>) call(content(), "desktopSlots")) != null, () -> {}, 6);
+            add(AeCraftingTreeFixture.AMOUNT, () -> {
+                var cell = AeCraftingTreeFixture.recipe((List<?>) call(content(), "desktopSlots"));
+                clickAt((int) call(content(), "getGuiLeft") + cell.x + 8, (int) call(content(), "getGuiTop") + cell.y + 8);
+            }, () -> showingContent() && content().getClass().getSimpleName().equals("CraftAmountScreen"),
+                    () -> capture(AeCraftingTreeFixture.AMOUNT), 10);
+            for (var action : AeCraftingTreeFixture.ACTIONS) {
+                add(action.label(), () -> action.press(content(), (x, y) -> clickAt(x, y)),
+                        () -> showingContent() && tree.ready(action, content(), currentSession().menu()),
+                        () -> capture(action.label()), 12);
+            }
+            add("ae2-tree-stock", () -> server(() -> WirelessTerminalFixture.serverStock(mc.getSingleplayerServer(),
+                            origin, WirelessTerminalFixture.STOCK) && serverMenu().getClass().getSimpleName().equals("CraftConfirmMenu")),
+                    InWorldGameplayHarness::taskDone, () -> check("ae2-tree-authority", Boolean.TRUE.equals(task.join())), 3);
         }
 
         static void patternAmounts() {

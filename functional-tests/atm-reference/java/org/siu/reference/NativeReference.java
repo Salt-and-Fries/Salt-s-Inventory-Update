@@ -40,6 +40,7 @@ import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.ExtendedAeFixture;
 import org.siu.fixture.WirelessTerminalFixture;
 import org.siu.fixture.WirelessTerminalFixture.PatternAmount;
+import org.siu.fixture.AeCraftingTreeFixture;
 import org.siu.fixture.AePartFixture;
 import org.siu.fixture.AeArmorFixture;
 import org.siu.fixture.ReactionChamberFixture;
@@ -242,6 +243,7 @@ final class NativeReference {
                     12, () -> capture(action.label(), id)));
             if (action.expandedProcessing()) patternAmounts(id);
         }
+        if (id.equals(WirelessTerminalFixture.CRAFTING) && plan.minecraft.equals("1.21.1")) craftingTree(id);
         if (id.equals("extendedae:pattern_modifier")) {
             for (int page : List.of(1, 2, 3, 0)) {
                 String label = "ae2-pattern-page-" + page;
@@ -254,6 +256,28 @@ final class NativeReference {
             }
         }
         close(name, false);
+    }
+
+    private void craftingTree(String id) {
+        var tree = new AeCraftingTreeFixture();
+        steps.add(new Step("ae2-tree-pattern", () -> server(p ->
+                AeCraftingTreeFixture.prepare(mc.getSingleplayerServer(), origin)),
+                () -> AeCraftingTreeFixture.recipe(mc.player.containerMenu.slots) != null, 6, () -> {}));
+        steps.add(new Step(AeCraftingTreeFixture.AMOUNT, () -> Client.click(containerScreen(),
+                AeCraftingTreeFixture.recipe(mc.player.containerMenu.slots)),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && view.getMenu() == mc.player.containerMenu
+                        && view.getClass().getSimpleName().equals("CraftAmountScreen"), 10,
+                () -> capture(AeCraftingTreeFixture.AMOUNT, id)));
+        for (var action : AeCraftingTreeFixture.ACTIONS) {
+            steps.add(new Step(action.label(), () -> action.press(containerScreen(),
+                    (x, y) -> Client.clickAbsolute(containerScreen(), x, y)),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                            && view.getMenu() == mc.player.containerMenu && tree.ready(action, view, view.getMenu()),
+                    12, () -> capture(action.label(), id)));
+        }
+        steps.add(new Step("ae2-tree-stock", () -> server(p -> require(
+                WirelessTerminalFixture.serverStock(mc.getSingleplayerServer(), origin, WirelessTerminalFixture.STOCK),
+                "Inspecting a plan consumed ME stock")), () -> true, 3, () -> {}));
     }
 
     private void patternAmounts(String id) {

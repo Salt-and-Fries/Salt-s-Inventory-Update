@@ -68,7 +68,18 @@ PARTS = {
 }
 ITEM_MENUS.update({item: item.removesuffix("_part") for item in PARTS})
 ITEM_MENUS["extendedae:ex_pattern_access_part"] = "extendedae:ex_pattern_access_terminal"
+CRAFT_MENU = "appeng.client.gui.me.crafting."
+TREE_GUI = "com.neuvillette.ae2ct.gui."
+TREE_ACTIONS = {
+    "ae2-tree-amount": (CRAFTING, "ae2:craftamount", CRAFT_MENU + "CraftAmountScreen"),
+    "ae2-tree-confirm": (CRAFTING, "ae2:craftconfirm", CRAFT_MENU + "CraftConfirmScreen"),
+    "ae2-tree-open": (CRAFTING, "ae2:craftconfirm", TREE_GUI + "CraftingTreeScreen"),
+    "ae2-tree-settings": (CRAFTING, "ae2:craftconfirm", TREE_GUI + "SettingScreen"),
+    "ae2-tree-return": (CRAFTING, "ae2:craftconfirm", TREE_GUI + "CraftingTreeScreen"),
+    "ae2-tree-back": (CRAFTING, "ae2:craftconfirm", CRAFT_MENU + "CraftConfirmScreen"),
+}
 WIRELESS_ACTIONS = {
+    **TREE_ACTIONS,
     **{"ae2-wt-" + action: (CRAFTING, CRAFTING_MENU, WIRELESS[CRAFTING]) for action in ("withdraw", "deposit")},
     "ae2-wt-settings": (CRAFTING, CRAFTING_MENU, WT + "wct.WirelessTerminalSettingsScreen"),
     "ae2-wt-magnet": (CRAFTING, "ae2wtlib:magnet", WT + "wct.magnet_card.MagnetScreen"),
@@ -88,14 +99,15 @@ REACTION = {"ae2-reaction-filled", "ae2-reaction-drained"}
 
 def wireless_actions(version):
     selected = items(version).values()
-    return {name: action for name, action in WIRELESS_ACTIONS.items() if action[0] in selected}
+    return {name: action for name, action in WIRELESS_ACTIONS.items() if action[0] in selected
+            and (name not in TREE_ACTIONS or "ae2ct" in PINS[version][1])}
 
 
 def checks(version):
     if version == "1.20.1":
         return FORGE_CHECKS
     if version == "1.21.1":
-        return CHECKS | {"ae2-expanded-double-authority", "ae2-expanded-halve-authority"}
+        return CHECKS | {"ae2-expanded-double-authority", "ae2-expanded-halve-authority", "ae2-tree-authority"}
     return CHECKS
 
 
@@ -124,7 +136,7 @@ PINS = {
         "ae2": "19.2.20", "guideme": "21.1.22", "geckolib": "4.9.6", "glodium": "1.21-2.2-neoforge",
         "advanced_ae": "1.6.12-1.21.1", "ae2addonlib": "1.0.3-1.21.1",
         "extendedae": "1.21-2.2.44-neoforge", "megacells": "4.11.0", "expandedae": "2.1.4",
-        "ae2wtlib": "19.6.1", "ae2wtlib_api": "19.6.1",
+        "ae2wtlib": "19.6.1", "ae2wtlib_api": "19.6.1", "ae2ct": "1.21.1-1.1.1",
     }),
     "26.1.2": ("atm11", {
         "ae2": "26.1.16-beta", "guideme": "26.1.17-beta", "geckolib": "5.5.3", "glodium": "26.1-1.2-neoforge",
@@ -149,6 +161,8 @@ def stage(version, game):
         projects.append(622112)
     if "expandedae" in expected:
         projects.append(1213351)
+    if "ae2ct" in expected:
+        projects.append(1086241)
     files = {item["project"]: item for item in lock["files"]}
     selection = [files[project] for project in projects]
     for item in selection:
