@@ -118,8 +118,10 @@ final class NativeReference {
     private void creativeSearch() {
         steps.add(new Step("pack-mode-creative", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.CREATIVE)),
             () -> mc.player.isCreative(), 8, () -> {}));
-        // InventoryScreen hands the opening to CreativeModeInventoryScreen just like the inventory key.
-        steps.add(new Step("pack-creative", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+        // Match vanilla's creative handoff directly. With deferred screen events, an intermediate
+        // survival screen can tick after it skips recipe book initialization in creative mode.
+        steps.add(new Step("pack-creative", () -> Client.screen(mc, new CreativeModeInventoryScreen(
+            mc.player, mc.player.connection.enabledFeatures(), mc.options.operatorItemsTab().get())),
             () -> Client.screen(mc) instanceof CreativeModeInventoryScreen, 16, () -> capture("pack-creative", "")));
         steps.add(new Step("creative-tab-search", () -> Client.click(containerScreen(), 178, -14),
             () -> containerScreen().children().stream().anyMatch(child ->
