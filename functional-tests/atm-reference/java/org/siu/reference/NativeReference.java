@@ -90,7 +90,7 @@ public final class NativeReference {
         if (plan.scenario.equals("tanks") || plan.scenario.equals("mobile") || plan.scenario.equals("mounted")) {
             steps.add(new Step("tank-seed", () -> server(p -> {
                 p.getInventory().setItem(9, new ItemStack(Items.WATER_BUCKET));
-                if (plan.scenario.equals("mobile"))
+                if (plan.blocks.containsKey("sophisticated-netherite-tank"))
                     p.getInventory().setItem(10, new ItemStack(Client.item("sophisticatedstorage:advanced_pump_upgrade")));
                 p.inventoryMenu.broadcastChanges();
             }), () -> mc.player.getInventory().getItem(9).is(Items.WATER_BUCKET) && mc.player.getMainHandItem().isEmpty(),
@@ -294,14 +294,17 @@ public final class NativeReference {
         private void schedule() {
             String prefix = mounted ? "mounted-" : "moving-";
             String menu = mounted ? "Mounted" : "Moving";
-            String tank = prefix + "tank";
-            vehicle(tank, "tank", mounted ? "MountedTankContainerMenu" : "MovingTankEntityContainerMenu");
-            tankInteraction(tank, mounted ? "sophisticatedstorage:tank" : CART);
-            remove(tank);
+            boolean hasTank = !plan.minecraft.equals("1.21.11");
+            if (hasTank) {
+                String tank = prefix + "tank";
+                vehicle(tank, "tank", mounted ? "MountedTankContainerMenu" : "MovingTankEntityContainerMenu");
+                tankInteraction(tank, mounted ? "sophisticatedstorage:tank" : CART);
+                remove(tank);
+            }
             barrel(prefix + "barrel", "barrel", menu + "Storage");
             barrel(prefix + "limited", "limited_barrel_2", menu + "LimitedBarrel");
             if (mounted) return;
-            horse("horse-tank", "tank", "MovingTankEntityContainerMenu");
+            if (hasTank) horse("horse-tank", "tank", "MovingTankEntityContainerMenu");
             horse("horse-barrel", "barrel", "MovingStorageContainerMenu");
             horse("horse-limited", "limited_barrel_2", "MovingLimitedBarrelContainerMenu");
         }

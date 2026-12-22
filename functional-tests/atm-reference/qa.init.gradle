@@ -6,7 +6,7 @@ gradle.projectsEvaluated {
     def mc = root.providers.gradleProperty('qaMinecraft').get()
     def scenario = root.providers.gradleProperty('qaScenario').get()
     if (System.getenv('RUNNER_ENVIRONMENT') != 'github-hosted' ||
-            !(mc in ['1.21.1', '26.1.2', '26.2', '26.3']) || !(scenario in ['atm10', 'atm11', 'powah', 'tanks', 'mobile', 'mounted', 'aeaddons', 'cc', 'aetherii', 'sticks']))
+            !(mc in ['1.21.1', '1.21.11', '26.1.2', '26.2', '26.3']) || !(scenario in ['atm10', 'atm11', 'powah', 'tanks', 'mobile', 'mounted', 'aeaddons', 'cc', 'aetherii', 'sticks']))
         throw new GradleException('Native comparison captures require a hosted ATM fixture')
     def directory = new File(System.getenv('RUNNER_TEMP'), scenario).canonicalFile
     def game = new File(directory, 'game')
@@ -18,8 +18,8 @@ gradle.projectsEvaluated {
     observer.java.srcDir(new File(sources, 'java'))
     observer.java.srcDir(root.file('functional-tests/src/main/java/org/siu/fixture'))
     observer.resources.srcDir(new File(sources, 'resources'))
-    observer.java.srcDir(new File(sources, mc == '1.21.1' ? 'java-1.21.1' : 'java-26'))
-    if (mc != '1.21.1')
+    observer.java.srcDir(new File(sources, mc.startsWith('1.') ? "java-${mc}" : 'java-26'))
+    if (mc.startsWith('26.'))
         observer.java.srcDir(new File(sources, mc == '26.1.2' ? 'java-26.1.2' : 'java-26.2+'))
     observer.compileClasspath += target.sourceSets.main.compileClasspath
     def artifact = target.tasks.register('atmReferenceJar', Jar) {

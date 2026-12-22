@@ -152,6 +152,40 @@ the actual native screen is AE2's `IOPortScreen` and the menu is `ae2:ioport`.
 The Expanded Pattern Provider uses AE2's `PatternProviderScreen` with menu
 `expandedae:exp_pattern_provider`. The verifier now checks those exact combinations.
 
+### Hosted interaction review
+
+All four jobs at `41af1525bd5644f69972ced334d4a88e578728f7` passed. They use the
+pack's exact AE dependencies and a small powered network in a clean world. These are
+separate from the full-pack runs. The counts below separate assertions from pictures.
+
+| Minecraft | Native reference | SIU client | Checks passed | Native / SIU frames |
+| --- | --- | --- | ---: | ---: |
+| 1.21.1 | [51151682270](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51151682270) | [51151582611](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51151582611) | 295 | 46 / 50 |
+| 26.1.2 | [51151688700](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51151688700) | [51151571527](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51151571527) | 253 | 41 / 45 |
+
+- Native and hosted clients used the held Wireless Crafting, Pattern Encoding and
+  Pattern Access Terminals. The crafting grid, output, search, scroll bar, upgrades
+  and toolbar remain together. The SIU layout leaves equipment and the player model
+  to Core. The Settings, Magnet and Trash buttons sit below the output. Each opens
+  its own panel and returns to crafting. The five settings and their disabled states
+  are visible. The four encoding tabs changed modes, including the distinct processing
+  and smithing grids. The empty access catalog has a wider search box below its title.
+- Both clients changed the Vacuum Interface X offset from zero to one, checked the
+  server state and returned. The native layout's six values, paired arrows and back
+  tab remain visible. Config Modifier keeps its mode and numeric entry. Pattern
+  Modifier cycles through all four pages with server confirmation. Its mode is
+  displayed below the title. The Clone page retains the target, output and four
+  blank pattern wells.
+- SIU filled and drained the Reaction Chamber input through its visible gauge in
+  survival. The server held 1,000 mB and then zero with the expected bucket in hand.
+  The output remained empty. This had [failed on the preceding revision](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51148604122)
+  because the native gauge widgets were dropped during desktop layout.
+- The comparisons exposed two shortened titles in Area Config and Portable Cell
+  Workbench, missing mode pointers around the Magnet Filter grids, and a missing
+  texture on the hovered Expanded Pattern Provider return slot on 1.21.1.
+  These runs predate those corrections. They do not cover a populated remote
+  catalog, pattern crafting, changing every setting or a multiplayer reconnect.
+
 ## Adding a case
 
 Add a case label and block ID to `qa/atm/reference.py` and its integrated counterpart

@@ -10,7 +10,7 @@ from . import ae2, aetherii, cc, client, sticks, tanks
 
 
 PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-", "sticks-")))
-PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mounted-1.21.1",)
+PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mounted-1.21.1", "mobile-1.21.11")
 MOBILE_MENUS = {
     **{label: "sophisticatedstorage:tank" for label in ("sophisticated-netherite-tank", "tank-pump-disabled", "tank-advanced-pump")},
     **{label: "sophisticatedstorageinmotion:moving_tank" for label in
@@ -56,6 +56,8 @@ def blocks(scenario, minecraft, cable_boundary=False):
     if scenario == "tanks":
         return {"sophisticated-tank": "sophisticatedstorage:tank"}
     if scenario == "mobile":
+        if minecraft == "1.21.11":
+            return {}
         return {"sophisticated-netherite-tank": "sophisticatedstorage:netherite_tank"}
     if scenario in ("mounted", "sticks"):
         return {}
@@ -108,6 +110,8 @@ def verify(plan, expected, output):
             required[name] = SCREEN_PACKAGES["sophisticatedstorage"]
     elif plan["scenario"] == "mobile":
         for name, menu in MOBILE_MENUS.items():
+            if plan["minecraft"] == "1.21.11" and menu in ("sophisticatedstorage:tank", "sophisticatedstorageinmotion:moving_tank"):
+                continue
             required[name] = "net.p3pp3rf1y." + menu.split(":")[0] + ".client.gui."
     elif plan["scenario"] == "mounted":
         for name in MOUNTED_MENUS:
@@ -182,7 +186,7 @@ def launch(profile, cable_boundary=False):
     receipt = {"sha": os.environ["GITHUB_SHA"], "profile": profile, "mode": "native-reference", "status": "started"}
     client.write(client.EVIDENCE / "run.json", receipt)
     # Use identical in-pack add-ons in SIU and native captures.
-    mc, fixture, expected = client.prepare(profile.replace("mobile-", "tanks-"), directory)
+    mc, fixture, expected = client.prepare(profile if profile in client.PROFILES else profile.replace("mobile-", "tanks-"), directory)
     output = directory / "reference"
     output.mkdir()
     plan = {"scenario": scenario, "minecraft": mc, "blocks": blocks(scenario, mc, cable_boundary),

@@ -12,10 +12,10 @@ PACK_PROFILES = {
 # The runtime reports only the three-part version, so verify all four parts on download.
 PORT_PROFILES = {
     "1.21.11": ("21.11.42", {
-        "sophisticatedcore": ("1.5.2.2348", 8985874, 1922197,
-            "60656cc6ebfbe83b0ee6fd18e5fd7c7e714c5e050c07c792709c09eb3089367b07ce4a25557894c47e542ecb147c051d0ec9dc2a950bb8c0c17afe9b77680b87"),
+        "sophisticatedcore": ("1.5.2.2348", 8985874, 1922196,
+            "afee71dd3d4558ca75dedd13bfc5bf2574b58757b9ec527a9643ffde8d1663c36713dab4a91b49c72222e0895ad5d854de3e904195c18aae49e94fd25797d018"),
         "sophisticatedstorage": ("1.5.102.2142", 8985993, 1983530,
-            "10a5c8fb4ca8f6b1d2355697dd9dd37b10779f8d9b4d90bcdd6f1473794a5788dc7bae0c7c544a86e407fbc4bf9b82b342e41c36e6c5c88b1ad221b8c207e000"),
+            "116b6ef184813489c19eda7932f1350c09ff0c5788e28cb77de52930f4defc3cc94a1a9ba1add2bc88ce9f2f7e773c48026608b60a95315d89291b1f3df1cd39"),
     }),
     "26.2": ("26.2.0.90", {
         "sophisticatedcore": ("1.5.51.2546", 10467223, 1980538,
