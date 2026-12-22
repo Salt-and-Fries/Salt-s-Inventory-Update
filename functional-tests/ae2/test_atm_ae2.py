@@ -1,0 +1,112 @@
+"""Hosted AE2 plugin preflight for the ATM10 8.8 and ATM11 1.0.0 distributions.
+
+Dispatch remote.yml with suite=unit and profile=functional-tests/ae2/test_atm_ae2.py.
+The native jars are data for ASM. Never put them on the executing classpath.
+"""
+import hashlib
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import time
+import unittest
+from urllib.error import URLError
+from urllib.request import Request, urlopen
+
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+AE2 = ROOT / "compatibility/ae2"
+MIXIN = Path("java/com/salts_inventory_update/compat/ae2/mixin")
+SEAMS = HERE.parent / "release-archive/optional-native-abi/source"
+CENTRAL = "https://repo.maven.apache.org/maven2"
+LIBRARIES = {
+    f"{CENTRAL}/org/ow2/asm/asm/9.10.1/asm-9.10.1.jar":
+        "ed825d10ab1399c8c0cb669e688cf0c8c82629b4c8399b58352b68e92ca10fcb",
+    f"{CENTRAL}/org/ow2/asm/asm-tree/9.10.1/asm-tree-9.10.1.jar":
+        "3dfb0d5b6a106cd40b5b250e39935fbf2f927f4477546a5369a3ac609cf0506b",
+    f"{CENTRAL}/org/ow2/asm/asm-analysis/9.10.1/asm-analysis-9.10.1.jar":
+        "dede75a21306b65974ecd8f87114ff6970f09fb794157a4ca09ab25c888c2bfc",
+    f"{CENTRAL}/com/google/code/gson/gson/2.14.0/gson-2.14.0.jar":
+        "2cbd119bf1961c28788310963dc80ba65f58cdeec1dd139c8bdb1240faa2c36f",
+    f"{CENTRAL}/org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.jar":
+        "7b751d952061954d5abfed7181c1f645d336091b679891591d63329c622eb832",
+    "https://maven.fabricmc.net/net/fabricmc/sponge-mixin/0.15.4+mixin.0.8.7/sponge-mixin-0.15.4+mixin.0.8.7.jar":
+        "4631f67da980ae2ac9e6e285a7df4680645e2f37a6a14acc775f97982162c2a2",
+}
+
+# Each pack's exact CurseForge file has a byte-identical Modrinth release.
+# Also exercise the reviewed build pin so an ATM change cannot silently displace it.
+TARGETS = {
+    "1.21.1": [
+        ("19.2.18", "KDnFUmMm", "39bc4cf733a4321631e2637a1a6dfd3527135fdac1b572534e6fd1f9eab7a6dd"
+                               "92d56c5fa066263c95149c9b20cabdd1fd3dff80bea515381b1d2d754cad26c3"),
+        # ATM10 file 9676922
+        ("19.2.20", "7Ac6mXbf", "5caab83d4f4134d0161f22307aaf642c6ba89756490a2170986b236efca9ce2b"
+                               "2aa95a1ba82d483227702369bc3cac7aaa4e45fec885059f8b5da4f0d30205b9"),
+    ],
+    "26.1.2": [
+        ("26.1.13-beta", "nVSxZcom", "4c1fda04fc6bb0b5833530624dabc85968191fb9793deb51aaa59759fde86a4c"
+                                    "df877e723d86e38675c4ae506a4ef25cf3951eaada12e4399004805ea6b48daa"),
+        # ATM11 file 10466986
+        ("26.1.16-beta", "7Si4j5q4", "d11f9c7da0c962720ca04a28a39df070133d5a034d96ec053657dbf386651d87"
+                                    "f3d76a05822835a170b444324eac09fdd8b6da6cd9da9b30311836f90c65d5f3"),
+    ],
+}
+
+
+def download(directory, url, expected):
+    for attempt in range(3):
+        try:
+            with urlopen(Request(url, headers={"User-Agent": "Salt-and-Fries/SIU-compatibility"}), timeout=45) as response:
+                data = response.read()
+            break
+        except (URLError, TimeoutError):
+            if attempt == 2:
+                raise
+            time.sleep(2 ** attempt)
+    actual = hashlib.new("sha512" if len(expected) == 128 else "sha256", data).hexdigest()
+    if actual != expected:
+        raise ValueError(f"Unexpected artifact for {url}: {actual}")
+    dest = directory / url.rsplit("/", 1)[1]
+    dest.write_bytes(data)
+    return dest
+
+
+class AtmAe2Test(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.directory = Path(cls.enterClassContext(tempfile.TemporaryDirectory()))
+        cls.libraries = [download(cls.directory, url, pin) for url, pin in LIBRARIES.items()]
+
+    def exercise(self, minecraft):
+        source = AE2 / "versions" / minecraft / "neoforge/src/main"
+        classes = self.directory / minecraft
+        classes.mkdir()
+        subprocess.run([
+            "javac", "-proc:none", "-cp", os.pathsep.join(map(str, self.libraries)), "-d", classes,
+            *sorted((SEAMS / "org").rglob("*.java")), SEAMS / "probe/logging/ProbeProvider.java",
+            HERE / "atm/OptionalAbiMain.java",
+            AE2 / "src/main" / MIXIN / "NativeInstructionCodec.java",
+            AE2 / "src/main" / MIXIN / "NativeClassPatch.java",
+            source / MIXIN / "NativeDesktopPatchPlugin.java",
+            *sorted((source / MIXIN / "nativehooks").glob("*.java")),
+        ], check=True, timeout=60)
+        provider = classes / "META-INF/services/org.slf4j.spi.SLF4JServiceProvider"
+        provider.parent.mkdir(parents=True)
+        provider.write_text("probe.logging.ProbeProvider\n", encoding="utf-8")
+        classpath = os.pathsep.join(map(str, [classes, source / "resources", *self.libraries]))
+        jars = [download(self.directory,
+                         f"https://cdn.modrinth.com/data/XxWD5pD3/versions/{file}/appliedenergistics2-{version}.jar",
+                         pin) for version, file, pin in TARGETS[minecraft]]
+        for jar in jars:
+            for side in ("client", "server"):
+                with self.subTest(jar=jar.name, side=side):
+                    subprocess.run(["java", "-cp", classpath, "probe.OptionalAbiMain", jar, side, jars[0]],
+                                   check=True, timeout=90)
+
+    def test_atm10(self):
+        self.exercise("1.21.1")
+
+    def test_atm11(self):
+        self.exercise("26.1.2")
