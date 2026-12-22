@@ -265,9 +265,32 @@ and a pattern provider. Both displayed the nine-ingot dependency, a 27-byte
 plan and a disabled Start button with no CPU. Opening Settings preserved all
 three toggles and returning twice restored the same confirmation and stock.
 The hosted settings panel removes the unused space under the third toggle.
-Its white hammer was hard to see on the return tab at `48b8fede`. The later
-change to AE2's boxed tab style needs its own frame review. These cases do
-not demonstrate execution on a CPU, export to a file or a large graph.
+Its white hammer was hard to see on the return tab at `48b8fede`. In
+[51173720104](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51173720104)
+at `a7bbfb66`, the white hammer sits on a dark, boxed tab beside the three
+toggles. The same menu still owns the graph on return. These cases do not
+demonstrate execution on a CPU, export to a file or a large graph.
+
+That 1.21.1 job passed 603 checks and captured 96 frames with AE2JEIIntegration
+1.2.1 and JEI 19.76.1.484. The two hovered + buttons showed **Move Items**
+and **Encode pattern**. Crafting spent nine of 17 ingots on the grid, leaving
+eight in the drive. Clearing it restored all 17. Encoding the same recipe
+made nine ghost entries with an iron block preview and all 17 ingots still
+on the server. The recipe browser partially overlapped the terminal's right
+tabs in these captures. The test closed the browser before using those tabs.
+
+### 1.20.1 Forge
+
+The first reference at `1b639d0f` captured eight frames in
+[51171923592](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51171923592).
+The paired SIU run at `a5f1e8ae` passed 83 checks with ten frames in
+[51173504428](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51173504428).
+The Advanced Pattern Providers, Encoder and Quantum Crafter preserved their
+slot groups, upgrades and controls without the joined player inventory.
+Comparing Advanced AE 1.3.6's filled and drained Reaction Chamber frames
+shows the same two gauges, bucket indicators and tank levels. The hosted
+screen now attaches to incoming tank updates after its gauges are initialized.
+Both bucket transfers were confirmed against the server.
 
 ## Adding a case
 

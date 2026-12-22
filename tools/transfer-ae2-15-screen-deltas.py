@@ -14,6 +14,29 @@ FACTORIES = 'appeng/init/client/InitScreens'
 CATALOG = 'appeng/client/gui/me/patternaccess/PatternAccessTermScreen'
 
 
+def forge_terminal_super_call(merged, original):
+    """Keep the ExpandedAE wrap point in MEStorageScreen.keyPressed on Forge 15."""
+    descriptor = '(III)Z'
+    def bridge(node):
+        return node.get('name') == 'siu$desktopKeyPressed' and node.get('desc') == descriptor
+    if merged['class'] == SCREEN:
+        method, = (m for m in merged['methods'] if bridge(m))
+        # AE2 15 inherits vanilla's int overload. Override it in AEBaseScreen
+        # and call the actual parent directly when outside a desktop session.
+        parent, = (n for n in method['instructions'] if n.get('owner') == SCREEN
+                   and n.get('desc') == descriptor and n.get('op') == 183)
+        if any(m['name'] == parent['name'] and m['desc'] == descriptor for m in original['methods']):
+            raise ValueError('Unexpected AE2 keyboard override')
+        method.update(name=parent['name'], access=1)
+        parent['owner'] = 'net/minecraft/client/gui/screens/inventory/AbstractContainerScreen'
+    elif merged['class'].endswith('/MEStorageScreen'):
+        method, = (m for m in merged['methods'] if any(bridge(n) for n in m['instructions']))
+        call, = (n for n in method['instructions'] if bridge(n))
+        if call['op'] != 183 or call['owner'] != SCREEN or method['desc'] != descriptor:
+            raise ValueError('Unexpected terminal keyboard dispatch')
+        call['name'] = method['name']
+
+
 def cpu_renderer_contract(target, native):
     """Branch into desktop drawing; retain the entire installed native body."""
     owner=target['class'];method=copy.deepcopy(native)
@@ -520,6 +543,8 @@ def main():
             merged = menus.remap_runtime(merged, inventories / f'1.20.1-{args.loader}', named_folder, original_named, args.minecraft_mappings, args.minecraft_jar)
         else:
             target = original_target
+        if args.loader == 'forge':
+            forge_terminal_super_call(merged, target)
         try: actual = g.generate(target, merged)
         except ValueError:
             (ROOT/'build/ae2-port/screen-merge-error.json').write_text(json.dumps(merged,indent=2)+'\n',encoding='utf-8')

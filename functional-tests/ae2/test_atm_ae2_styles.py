@@ -52,6 +52,8 @@ class AtmAddonStylesTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             pack.download(pin, Path(temporary))
             with ZipFile(Path(temporary) / pin["path"]) as jar:
+                if loader == "forge" and pin["project"] == EXPANDEDAE:
+                    self.check_expanded_terminal(json.loads(jar.read("mixins.expandedae.refmap.json")))
                 styles = {path.removeprefix(SCREENS): json.loads(jar.read(path))
                           for path in jar.namelist() if path.startswith(SCREENS) and path.endswith(".json")
                           and not path.endswith(("/schema.json", "/exp$schema.json"))}
@@ -323,6 +325,29 @@ class AtmAddonStylesTest(unittest.TestCase):
                          native["background"]["srcRect"][3])
         self.assertNotIn("widgets", overlay)
         self.assertNotIn("slots", overlay)
+
+    def check_expanded_terminal(self, refmap):
+        """ExpandedAE wraps the terminal's original super call in both namespaces."""
+        base = "appeng/client/gui/AEBaseScreen"
+        terminal = "appeng/client/gui/me/common/MEStorageScreen"
+        anchor = f"L{base};keyPressed(III)Z"
+        mapping, = (mapping for owner, mapping in refmap["mappings"].items() if owner.endswith("/MixinMEStorageScreen"))
+        for suffix, name in (("", "keyPressed"), ("-runtime", "m_7933_")):
+            if suffix:
+                self.assertEqual(mapping[anchor], f"L{base};{name}(III)Z")
+                self.assertEqual(mapping["keyPressed"], f"L{terminal};{name}(III)Z")
+            root = VERSIONS / "1.20.1/forge/src/main/resources" / ("ae2-native-patches" + suffix)
+            patch = json.loads((root / (terminal + ".json")).read_bytes())
+            method, = (m for m in patch["changes"] if m["name"] == name and m["desc"] == "(III)Z")
+            # Index 44 is INVOKESPECIAL AEBaseScreen.keyPressed on the sealed method.
+            for edit in method["edits"]:
+                self.assertFalse(edit["from"] <= 44 < edit["to"])
+            base_patch = json.loads((root / (base + ".json")).read_bytes())
+            bridge, = (m for m in base_patch["methods"] if m["name"] == name and m["desc"] == "(III)Z")
+            self.assertEqual(bridge["access"], 1)
+            self.assertEqual([(node["owner"], node["name"]) for node in bridge["instructions"]
+                              if node["op"] == 183 and node["name"] != "<init>"],
+                             [(base, "keyPressed"), ("net/minecraft/client/gui/screens/inventory/AbstractContainerScreen", name)])
 
     def test_pack_addons(self):
         for name, projects in (("atm10", (ADVANCED, EXTENDEDAE, EXPANDEDAE, MEGACELLS, WIRELESS, CRAFTING_TREE)),
