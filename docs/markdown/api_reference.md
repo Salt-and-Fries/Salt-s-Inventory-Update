@@ -390,7 +390,7 @@ public final class DesktopWindowTasks implements AutoCloseable {
 ```java
 public record DesktopWorkspaceWindow(DesktopWindowHandle handle, Kind kind, String title, boolean closable) {
     public enum Kind {
-        PLAYER_INVENTORY, CHARACTER, STORAGE, OTHER
+        PLAYER_INVENTORY, CHARACTER, STORAGE, CRAFTING, OTHER
     }
 }
 ```

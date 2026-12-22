@@ -3751,7 +3751,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
     private boolean handleInventoryMouseShortcut(SlotHit hit, MouseButtonEvent event) {
         var owner = hit.sessionId() == DesktopPackets.PLAYER_MENU_SESSION && hit.menu() == this.playerMenu()
-            ? this.playerShortcutOwner() : this.storageShortcutOwner(hit);
+            ? this.playerShortcutOwner() : this.containerShortcutOwner(hit);
         if (owner != null) for (var attachment : owner.builtinAttachments) {
             if (attachment.inventoryMousePressed(this.apiContext(owner, null, (int) event.x(), (int) event.y()),
                     hit.slotId(), event)) return true;
@@ -5347,7 +5347,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
                         slotId, event)) return true;
             }
         }
-        var storage = this.storageShortcutOwner(hoveredSlot);
+        var storage = this.containerShortcutOwner(hoveredSlot);
         if (storage != null) {
             int slotId = hoveredSlot != null && hoveredSlot.menu() == storage.containerMenu() ? hoveredSlot.slotId() : -1;
             for (var attachment : storage.builtinAttachments) {
@@ -5377,7 +5377,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         return false;
     }
 
-    private @Nullable InventoryWindow storageShortcutOwner(@Nullable SlotHit hit) {
+    private @Nullable InventoryWindow containerShortcutOwner(@Nullable SlotHit hit) {
         if (this.cameraControl || this.apiPointerCaptureWindow != null) return null;
         var owner = hit != null && hit.sessionId() != DesktopPackets.PLAYER_MENU_SESSION
             ? this.windowForSession(hit.sessionId()) : this.apiKeyboardFocusWindow;
@@ -10282,8 +10282,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         if (window.kind == WindowKind.CHARACTER) return DesktopWorkspaceWindow.Kind.CHARACTER;
         if (window.kind == WindowKind.INVENTORY || window.kind == WindowKind.CREATIVE)
             return DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY;
-        if (window.kind == WindowKind.CONTAINER && window.session != null && window.containerMenu() != null
-                && DesktopSortSlots.isStorage(window.containerMenu())) return DesktopWorkspaceWindow.Kind.STORAGE;
+        if (window.kind == WindowKind.CONTAINER && window.session != null) {
+            var menu = window.containerMenu();
+            if (menu instanceof CraftingMenu && window.apiDefinition == null) return DesktopWorkspaceWindow.Kind.CRAFTING;
+            if (menu != null && DesktopSortSlots.isStorage(menu)) return DesktopWorkspaceWindow.Kind.STORAGE;
+        }
         return DesktopWorkspaceWindow.Kind.OTHER;
     }
 

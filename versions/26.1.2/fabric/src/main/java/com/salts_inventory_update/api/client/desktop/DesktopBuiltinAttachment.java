@@ -16,10 +16,10 @@ public interface DesktopBuiltinAttachment {
     default boolean manualCreativeSearchFocus() { return false; }
     /** Right-clicking the creative search field clears the query and focuses the field. */
     default boolean clearCreativeSearchOnRightClick() { return false; }
-    /** Player inventory shortcuts after modal and text input. -1 indicates no hovered player slot. */
+    /** Shortcut on the owner's menu after modal and text input. -1 indicates no hovered slot on that menu. */
     default boolean inventoryKeyPressed(DesktopInputContext<AbstractContainerMenu, Void> c, int slotId,
                                         net.minecraft.client.input.KeyEvent event) { return false; }
-    /** Rebound mouse shortcuts on real player slots, before the ordinary slot gesture. */
+    /** Rebound mouse shortcuts on real slots in the owner's menu, before the ordinary slot gesture. */
     default boolean inventoryMousePressed(DesktopInputContext<AbstractContainerMenu, Void> c, int slotId,
                                           MouseButtonEvent event) { return false; }
     /** Opt-in content replacement. Core retains its frame, guide and effects. */

@@ -128,7 +128,7 @@ public final class DesktopClientApi {
             java.util.function.Supplier<DesktopBuiltinAttachment> factory) {
         Objects.requireNonNull(id); Objects.requireNonNull(kind); Objects.requireNonNull(factory);
         if (kind == DesktopWorkspaceWindow.Kind.OTHER)
-            throw new IllegalArgumentException("Choose the Character or player inventory window");
+            throw new IllegalArgumentException("Choose a character, player inventory, storage or crafting window");
         var registration = new BuiltinRegistration(kind, factory);
         if (BUILTIN_ATTACHMENTS.putIfAbsent(id, registration) != null)
             throw DesktopRegistrationScope.conflict("Built-in attachment already registered: " + id);
