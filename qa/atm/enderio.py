@@ -13,10 +13,18 @@ FILTERS = {"eio-" + item: "enderio:" + item for item in (
 )}
 
 
+def filters(version):
+    if version == "1.21.1":
+        return {**FILTERS, "eio-basic_chemical_filter": "enderio:basic_chemical_filter"}
+    return FILTERS
+
+
 EDITED_FILTERS = {"eio-advanced_item_filter", "eio-basic_fluid_filter"}
 
 
 def filter_menu(item):
+    if item == "enderio:basic_chemical_filter":
+        return "enderio:chemical_filter"
     if item == "enderio:redstone_counting_filter":
         return "enderio:redstone_count_filter"
     if item.startswith("enderio:redstone_") and item != "enderio:redstone_timer_filter":
@@ -57,7 +65,7 @@ def controls(version):
     return CONTROLS | set(BUNDLE)
 
 
-def stage(version, game):
+def stage(version, game, *, with_filters=False):
     if version == "1.20.1":
         pack.download(FORGE, game)
         return "47.4.0", {"enderio": "6.2.18-beta"}, {
@@ -66,7 +74,13 @@ def stage(version, game):
     profile, release = PROFILES[version]
     lock = pack.read_lock(profile)
     pin, = [row for row in lock["files"] if row["project"] == 64578]
-    pack.download(pin, game)
-    return lock["neoforge"], {"enderio": release, "endercore": release}, {
-        "source": profile, "files": [pin], "blocks": BLOCKS,
-    }
+    files = [pin]
+    mods = {"enderio": release, "endercore": release}
+    if with_filters and version == "1.21.1":
+        # The pack's chemical filter lives in Ender IO's bundled Mekanism extension.
+        mekanism, = [row for row in lock["files"] if row["project"] == 268560]
+        files.append(mekanism)
+        mods["mekanism"] = "10.7.19"
+    for file in files:
+        pack.download(file, game)
+    return lock["neoforge"], mods, {"source": profile, "files": files, "blocks": BLOCKS}

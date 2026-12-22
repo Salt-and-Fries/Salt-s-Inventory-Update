@@ -9,6 +9,7 @@
     "EnderMenuMixin"
   ],
   "client": [
+    "CoordinateScreenMixin",
     "PickerAccess",
     "PickerScreenMixin",
     "EnderScreenMixin"

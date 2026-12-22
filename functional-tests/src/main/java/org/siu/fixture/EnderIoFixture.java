@@ -85,6 +85,7 @@ public final class EnderIoFixture {
     }
 
     public static String filterMenu(String item) {
+        if (item.equals("enderio:basic_chemical_filter")) return "enderio:chemical_filter";
         if (item.equals("enderio:redstone_counting_filter")) return "enderio:redstone_count_filter";
         if (item.startsWith("enderio:redstone_") && !item.equals("enderio:redstone_timer_filter"))
             return "enderio:redstone_and_filter";

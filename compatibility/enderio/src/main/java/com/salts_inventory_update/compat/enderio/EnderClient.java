@@ -68,7 +68,7 @@ public final class EnderClient {
                         // Existing printouts are opened with their displayed item name.
                         boolean creating = buffer.readBoolean();
                         String name = buffer.readUtf(50);
-                        return new CoordinateMenu(id, selection, creating || name.isEmpty() ? null : name);
+                        return new HostedCoordinates(id, selection, creating || name.isEmpty() ? null : name);
                     } finally {
                         buffer.release();
                     }
@@ -103,6 +103,12 @@ public final class EnderClient {
 
         @Override public void resized(DesktopWindowContext<AbstractContainerMenu, PickerPopup> context) {
             context.state().dismiss(PickerPopup.ID);
+        }
+    }
+
+    public static final class HostedCoordinates extends CoordinateMenu {
+        HostedCoordinates(int id, CoordinateSelection selection, String name) {
+            super(id, selection, name);
         }
     }
 

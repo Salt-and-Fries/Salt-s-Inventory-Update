@@ -109,7 +109,7 @@ def verify(plan, expected, output):
     required = {name: SCREEN_PACKAGES[block.split(":")[0]] for name, block in plan["blocks"].items()}
     item_screens = {
         **sticks.SCREENS,
-        **dict.fromkeys(enderio.FILTERS.values(), "com.enderio."),
+        **dict.fromkeys(enderio.filters(plan["minecraft"]).values(), "com.enderio."),
         "energizedpower:inventory_charger": "me.jddev0.ep.screen.InventoryChargerScreen",
         "energizedpower:inventory_teleporter": "me.jddev0.ep.screen.InventoryTeleporterScreen",
         **(ae2.FORGE_WIRELESS if plan["minecraft"] == "1.20.1" else ae2.WIRELESS),
@@ -360,7 +360,7 @@ def launch(profile, cable_boundary=False):
     output.mkdir()
     plan = {"scenario": scenario, "minecraft": mc, "blocks": blocks(scenario, mc, cable_boundary),
             "items": ae2.items(mc) if scenario == "aeaddons" else ae2.FABRIC_ITEMS if scenario == "aefabric" else
-                     enderio.FILTERS if scenario == "endfilter" else
+                     enderio.filters(mc) if scenario == "endfilter" else
                      sticks.ITEMS if scenario == "sticks" else
                      energized.ITEMS if scenario == "energized" else {}}
     client.write(output / "plan.json", plan)

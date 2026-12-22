@@ -1019,16 +1019,16 @@ public final class DesktopContainerClient {
             || sessionAuth(sessionId) == null) {
             return false;
         }
-        boolean nativeRename = isRegisteredNativeRename(sessionId, channel);
-        if (nativeRename ? !canAcceptMutationIntent() : !canDispatchOptimisticMutationNow()) {
+        boolean replaceable = isReplaceableNativeValue(sessionId, channel);
+        if (replaceable ? !canAcceptMutationIntent() : !canDispatchOptimisticMutationNow()) {
             return false;
         }
         byte[] intentData = data.clone();
-        String label = nativeRename ? "native-rename" : "custom";
-        // Name edits carry their complete desired value. Keep the newest
+        String label = replaceable ? "native-value:" + channel : "custom";
+        // These edits carry their complete desired value. Keep the newest
         // adjacent unsent edit, without crossing another action or session.
         QueuedMutation last = MUTATION_QUEUE.peekLast();
-        if (nativeRename && last != null && last.label().equals(label)
+        if (replaceable && last != null && last.label().equals(label)
             && last.sessionIds().equals(Set.of(sessionId))) {
             MUTATION_QUEUE.removeLast();
         }
@@ -1046,18 +1046,19 @@ public final class DesktopContainerClient {
                 sessionId, auth.token(), auth.stateId(), channel, intentData
             );
         };
-        boolean queued = nativeRename
+        boolean queued = replaceable
             ? queueMutation(label, Set.of(sessionId), intent)
             : queueMutation("custom", Set.of(sessionId), intent);
-        return nativeRename ? queued : immediateMutationDispatched("custom", queued);
+        return replaceable ? queued : immediateMutationDispatched("custom", queued);
     }
 
-    private static boolean isRegisteredNativeRename(int sessionId, Identifier channel) {
-        if (!channel.toString().equals("minecraft:rename_item")) return false;
+    private static boolean isReplaceableNativeValue(int sessionId, Identifier channel) {
         var scope = com.salts_inventory_update.client.automatic.AutomaticNativeScope.current();
-        return scope != null && scope.input() != null && scope.input().sessionId() == sessionId
-            && com.salts_inventory_update.api.server.desktop.DesktopServerApi.findPayloadHandler(
-                scope.screen().getMenu().getType(), channel) != null;
+        if (scope == null || scope.input() == null || scope.input().sessionId() != sessionId) return false;
+        var handler = com.salts_inventory_update.api.server.desktop.DesktopServerApi.findPayloadHandler(
+            scope.screen().getMenu().getType(), channel);
+        return handler != null && (channel.toString().equals("minecraft:rename_item")
+            || handler instanceof com.salts_inventory_update.api.server.desktop.DesktopServerPayloadHandler.LatestValue<?>);
     }
 
     public static boolean syncCarried(ItemStack carried) {

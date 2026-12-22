@@ -1873,6 +1873,8 @@ public interface DesktopItemInspector {
 import net.minecraft.world.inventory.AbstractContainerMenu;
 public interface DesktopServerPayloadHandler<T extends AbstractContainerMenu> {
     void handle(DesktopServerPayloadContext<T> context);
+    @FunctionalInterface interface LatestValue<T extends AbstractContainerMenu> extends DesktopServerPayloadHandler<T> {
+    }
 }
 ```
 

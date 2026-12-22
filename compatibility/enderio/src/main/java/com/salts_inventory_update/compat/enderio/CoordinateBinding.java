@@ -7,6 +7,7 @@ import com.enderio.enderio.init.EIOItems;
 import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
+import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadHandler;
 import com.salts_inventory_update.api.server.desktop.DesktopServerSessionContext;
 import com.salts_inventory_update.api.server.desktop.DesktopServerWindowHandler;
 import com.salts_inventory_update.compat.enderio.mixin.CoordinateAccess;
@@ -47,7 +48,8 @@ final class CoordinateBinding {
             return new DesktopItemSources.Source(slot, MENU + "/" + slot, stack, candidate ->
                     candidate.is(item) && selection.equals(LocationPrintoutItem.getSelection(candidate)));
         });
-        DesktopServerApi.registerNativePayload(type, ServerboundUpdateCoordinateSelectionNameMenuPacket.TYPE.id(), context -> {
+        DesktopServerApi.registerNativePayload(type, ServerboundUpdateCoordinateSelectionNameMenuPacket.TYPE.id(),
+                (DesktopServerPayloadHandler.LatestValue<AbstractContainerMenu>) context -> {
             if (!context.visible() || !(context.menu() instanceof CoordinateMenu menu)
                     || !menu.stillValid(context.player())) return;
             var packet = DesktopPayloadCodecs.decode(context.player().registryAccess(),

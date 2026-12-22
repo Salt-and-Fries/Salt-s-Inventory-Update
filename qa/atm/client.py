@@ -136,7 +136,10 @@ def prepare(profile, directory):
     elif scenario in ("aeaddons", "enderio", "endfilter"):
         mc = version
         destination = directory / "forge-inputs" if loader == "forge" else game
-        runtime, expected, receipt = (ae2 if scenario == 'aeaddons' else enderio).stage(version, destination)
+        if scenario == "aeaddons":
+            runtime, expected, receipt = ae2.stage(version, destination)
+        else:
+            runtime, expected, receipt = enderio.stage(version, destination, with_filters=scenario == "endfilter")
         if loader == "forge":
             (game / "mods").mkdir(parents=True)
             artifacts = forge.artifacts(destination, receipt["files"])
@@ -205,7 +208,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(POWAH_FRAMES)
         required.update(name + suffix for name in POWAH_FRAMES for suffix in ("-initial", "-authority", "-server"))
     elif scenario == "endfilter":
-        menus = set(enderio.FILTERS)
+        menus = set(enderio.filters(mc))
         frames.update({"eio-coordinate", "eio-printout"})
         required.update({"eio-sheet-source", "eio-sheet-release", "eio-sheet-balance"})
         required.update({"eio-coordinate-source", "eio-coordinate-server", "eio-coordinate-balance", "eio-coordinate-release"})
@@ -434,7 +437,7 @@ def launch(profile):
     write(EVIDENCE / "run.json", receipt)
     mc, fixture, expected = prepare(profile, directory)
     if scenario in ("energized", "enderio", "endfilter"):
-        stations = (enderio.FILTERS if scenario == "endfilter" else
+        stations = (enderio.filters(mc) if scenario == "endfilter" else
                     enderio.blocks(mc) if scenario == "enderio" else energized.BLOCKS)
         os.environ["SIU_QA_STATIONS"] = ",".join(f"{label}={block}" for label, block in stations.items())
     loader = "fabric" if profile in fabric.PROFILES else loader_for(mc)

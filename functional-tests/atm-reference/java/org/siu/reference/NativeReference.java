@@ -620,9 +620,14 @@ final class NativeReference {
         steps.add(new Step("eio-suffix", () -> {
             Client.click(containerScreen(), 121, 30);
             EnderIoFixture.typeName(containerScreen(), "2");
-        }, () -> EnderIoFixture.renamed(mc.player, false), 8, () -> capture("eio-printout", EnderIoFixture.PRINTOUT)));
+        }, () -> containerScreen().children().stream().anyMatch(widget ->
+                widget instanceof net.minecraft.client.gui.components.EditBox box && box.getValue().equals("Home2")),
+                8, () -> capture("eio-printout", EnderIoFixture.PRINTOUT)));
+        // The native editor has no inventory slots. Its client hand refreshes after close.
+        steps.add(new Step("eio-sheet-authority", () -> server(p -> require(EnderIoFixture.renamed(p, false),
+                "Printout name did not reach its server stack")), () -> true, 5, () -> {}));
         steps.add(new Step("eio-sheet-ok", () -> Client.click(containerScreen(), 156, 96),
-                () -> Client.screen(mc) == null, 6, () -> {}));
+                () -> Client.screen(mc) == null && EnderIoFixture.renamed(mc.player, false), 6, () -> {}));
         steps.add(new Step("eio-sheet-stored", () -> server(p -> require(EnderIoFixture.renamed(p, false),
                 "Rename consumed a second sheet or did not persist")), () -> true, 5, () -> {}));
     }
