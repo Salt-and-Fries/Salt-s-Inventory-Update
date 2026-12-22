@@ -2072,7 +2072,6 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         }
 
         private void captureNativeGeometry(AbstractContainerMenu menu) {
-            if (this.tank != null) SophisticatedTankScreen.anchorHorsePanel(this.screen);
             this.originalSlots.clear();
             this.slotOrder.clear();
             this.hostedSlotPositions.clear();

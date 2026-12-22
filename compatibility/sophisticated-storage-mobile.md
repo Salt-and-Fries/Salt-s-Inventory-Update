@@ -45,8 +45,11 @@ port and compile the five tank targets separately from the six mobile targets.
   `fromBuffer` factory, including linked storage data. Runtime entity IDs and
   changing snapshots must never become persistent window identities.
 - Core matches a mounted inventory using `entity:<dimension>:<uuid>`. A
-  mod-specific prefix caused it to miss an already open rider window. Create
-  needs a separate source per block on the same moving structure.
+  mod-specific prefix caused it to miss an already open rider window. A
+  window opened while riding the matching vehicle closes on dismount. The
+  check records the mount only when the window opens, so mounting later
+  cannot cause an on-foot window to close. Create needs a separate source
+  per block on the same moving structure.
 - Settings use the server menu's entity ID and, for Create, its local position.
   Escape and the return tab reuse the publisher's open-inventory action
   inside the current session transition. The client supplies no target.
@@ -109,6 +112,16 @@ pass. The hosted layout replaces that pass. The hosted tick now runs
 `detectSettingsChangeAndReload()` before laying out the current slots. The
 fixture waits for the actual synchronized storage item or block entity and
 an empty main hand before sending the opening packet.
+
+The [next 1.21.1 SIU run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51147709225)
+at `031080be` passed moving tank fill and drain. It failed later on rider
+checks. The [1.21.1 reference](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51148030547)
+at `443cdf83` also exposed a fixture bug. Replacing the upgraded tank with
+air dropped items that the player picked up. The water bucket returned but
+the player's hotbar now contained a tank. The fixture now keeps both
+stationary blocks and spawns the vehicle in its own clear cell. This
+preserves the conservation assertion. The [26.1.2 reference](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51147717404)
+at `031080be` timed out opening the first minecart before the rider cases.
 
 ## Reproduction and remaining checks
 

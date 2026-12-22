@@ -45,10 +45,10 @@ final class CharacterLaunchers {
         });
     }
 
-    void attributes(String mod, Consumer<AttributePanel.Bindings> register) {
+    void attributes(String mod, Class<?> graphics, Consumer<AttributePanel.Bindings> register) {
         if (!DesktopEnvironment.isModLoaded(mod)) return;
         CompatibilityRegistrations.register(mod, () ->
-            register.accept(AttributePanel.Bindings.bind(mod, muffler, waystones)));
+            register.accept(AttributePanel.Bindings.bind(mod, graphics, muffler, waystones)));
     }
 
     void cosmetics(BiConsumer<CosmeticArmorButton.Bindings, WaystoneBindings> register) {

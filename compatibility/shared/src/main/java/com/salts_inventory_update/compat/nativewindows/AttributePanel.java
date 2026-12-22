@@ -12,6 +12,7 @@ import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /** Host AttributesLib's own live list, filter, scrollbar and modifier tooltips beside Character. */
@@ -20,20 +21,27 @@ abstract class AttributePanel implements DesktopBuiltinAttachment {
 
     record Bindings(Constructor<? extends Renderable> constructor, Field enabled, Field offset, Field toggle,
                     Field filter, Field left, Field top, Field scrolling, Field wasOpen, Field swapped,
-                    Method toggleVisibility, Component label, MufflerBindings muffler, WaystoneBindings waystones,
+                    Method toggleVisibility, Method hovered, Method entry, Method tooltip,
+                    Component label, MufflerBindings muffler, WaystoneBindings waystones,
                     boolean accessories) {
-        static Bindings bind(String mod, MufflerBindings muffler, WaystoneBindings waystones) {
+        static Bindings bind(String mod, Class<?> graphics, MufflerBindings muffler, WaystoneBindings waystones) {
             try {
                 String root = "dev.shadowsoffire." + mod + ".";
                 var config = Class.forName(root + "ALConfig", false, AttributePanel.class.getClassLoader());
                 var gui = Class.forName(root + "client.AttributesGui", false, AttributePanel.class.getClassLoader())
                     .asSubclass(Renderable.class);
                 gui.asSubclass(GuiEventListener.class);
+                Method entry = gui.getDeclaredMethod("renderEntry", graphics, AttributeInstance.class,
+                    int.class, int.class, int.class, int.class);
+                Method tooltip = gui.getDeclaredMethod("renderTooltip", graphics, int.class, int.class);
+                entry.setAccessible(true);
+                tooltip.setAccessible(true);
                 return new Bindings(gui.getConstructor(InventoryScreen.class), config.getField("enableAttributesGui"),
                     mod.equals("attributeslib") ? null : config.getField("attributesGuiButtonOffset"),
                     access(gui, "toggleBtn"), access(gui, "hideUnchangedBtn"), access(gui, "leftPos"),
                     access(gui, "topPos"), access(gui, "scrolling"), gui.getField("wasOpen"),
                     access(gui, "swappedFromCurios"), gui.getMethod("toggleVisibility"),
+                    gui.getMethod("getHoveredSlot", int.class, int.class), entry, tooltip,
                     Component.translatable(mod + ".gui.show_attributes"), muffler, waystones,
                     DesktopEnvironment.isModLoaded("accessories"));
             } catch (ReflectiveOperationException failure) {
@@ -163,9 +171,31 @@ abstract class AttributePanel implements DesktopBuiltinAttachment {
 
     protected abstract void draw(Renderable part, DesktopRenderContext<AbstractContainerMenu, Void> c);
 
+    // Upstream wraps every modifier line to leftPos - 16 and places the tooltip left of the
+    // panel. At the desktop edge this becomes zero or negative. Defer only those tooltips.
+    private boolean tooltipOnRight(DesktopWindowContext<AbstractContainerMenu, Void> c) {
+        return c.windowX() - WIDTH - GAP < WIDTH;
+    }
+
+    protected final int pointerX(Renderable part, DesktopRenderContext<AbstractContainerMenu, Void> c) {
+        return part == panel && tooltipOnRight(c) ? Integer.MIN_VALUE : c.mouseX();
+    }
+
     @Override public void render(DesktopRenderContext<AbstractContainerMenu, Void> c) {
         if (!position(c)) return;
         draw(panel, c);
+        if (tooltipOnRight(c) && onPanel(c, c.mouseX(), c.mouseY())) {
+            try {
+                Object row = bindings.hovered.invoke(panel, c.mouseX(), c.mouseY());
+                if (row != null) {
+                    int index = (c.mouseY() - c.windowY() - 14) / 22;
+                    bindings.entry.invoke(panel, c.nativeGraphics(), row, c.windowX() - WIDTH - GAP + 8,
+                        c.windowY() + 16 + index * 22, c.mouseX(), c.mouseY());
+                }
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot highlight attribute", failure);
+            }
+        }
         // Native render repositions the toggle relative to its vanilla parent on every frame.
         position(c);
         if (filter.visible) draw(filter, c);
@@ -185,6 +215,18 @@ abstract class AttributePanel implements DesktopBuiltinAttachment {
         if (!occludes(c, x, y)) return false;
         if (toggle.isMouseOver(x, y)) c.tooltip(bindings.label, x, y);
         else if (filter.isMouseOver(x, y)) c.tooltip(filter.getMessage(), x, y);
+        else if (tooltipOnRight(c)) {
+            int left = c.windowX() - WIDTH - GAP;
+            int right = Math.min(c.environment().viewportWidth() - 4, c.windowX() + 230);
+            try {
+                bindings.left.setInt(panel, right);
+                bindings.tooltip.invoke(panel, c.nativeGraphics(), x - left + right, y);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot display attribute tooltip", failure);
+            } finally {
+                position(c);
+            }
+        }
         return true;
     }
 

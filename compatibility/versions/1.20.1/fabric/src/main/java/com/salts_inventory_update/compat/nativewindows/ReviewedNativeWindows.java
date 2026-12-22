@@ -178,12 +178,12 @@ public final class ReviewedNativeWindows {
                     }
                 });
         });
-        launchers.attributes("attributeslib", bindings -> {
+        launchers.attributes("attributeslib", GuiGraphics.class, bindings -> {
             DesktopClientApi.registerBuiltinAttachment(
                 ResourceIds.of("salts_inventory_compat", "apothic_attributes/character"),
                 DesktopWorkspaceWindow.Kind.CHARACTER, () -> new AttributePanel(bindings) {
                     @Override protected void draw(Renderable part, DesktopRenderContext<AbstractContainerMenu, Void> c) {
-                        part.render(c.nativeGraphics(), c.mouseX(), c.mouseY(), 0f);
+                        part.render(c.nativeGraphics(), pointerX(part, c), c.mouseY(), 0f);
                     }
                     @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu, Void> c,
                                                           MouseButtonEvent event, boolean twice) {

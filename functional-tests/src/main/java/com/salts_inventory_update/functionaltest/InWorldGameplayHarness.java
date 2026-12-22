@@ -3409,10 +3409,12 @@ public final class InWorldGameplayHarness {
         boolean connectedCable = label.equals("powah-energy_cable");
         boolean powah = SCENARIO.equals("powah");
         boolean reactor = label.equals(PowahFixture.REACTOR);
+        java.util.function.Supplier<BlockPos> position = () -> label.equals("sophisticated-netherite-tank")
+                ? origin.south() : origin.offset(offset, 0, 0);
         add("fixture-"+label, () -> {
             closeWindows();
             server(() -> {
-                var p=player(); BlockPos pos=origin.offset(offset,0,0);
+                var p=player(); BlockPos pos=position.get();
                 Object block=registryValue("BLOCK",blockId);
                 if (block==null) throw new IllegalStateException("Missing fixture block "+blockId);
                 var level=serverLevel(p);
@@ -3451,8 +3453,8 @@ public final class InWorldGameplayHarness {
                 return null;
             });
         }, () -> taskDone() && (!reactor || mc.player.getMainHandItem().getCount() == 36 && mc.level.isEmptyBlock(origin))
-                && (!SCENARIO.equals("tanks") || mc.level.getBlockState(origin).getBlock() == registryValue("BLOCK", blockId)
-                        && mc.level.getBlockEntity(origin) != null && mc.player.getMainHandItem().isEmpty()),
+                && (!SCENARIO.equals("tanks") || mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId)
+                        && mc.level.getBlockEntity(position.get()) != null && mc.player.getMainHandItem().isEmpty()),
                 () -> {}, label.equals("toms-inventory_cable_connector")?100:8);
         if (reactor) add("powah-reactor-assembled", () -> PowahFixture.placeReactor(mc, origin),
                 () -> PowahFixture.built(mc, origin), () -> {}, 8);
@@ -3464,7 +3466,7 @@ public final class InWorldGameplayHarness {
                 }
                 // Go through the ordinary client use packet. Opening a provider directly
                 // bypasses mod-specific opening data, checks and side selection.
-                BlockPos pos = origin.offset(offset, 0, 0);
+                BlockPos pos = position.get();
                 // A thin cable has no surface at the block boundary. Aim at the connected
                 // arm so the opening packet has to preserve a non-default direction.
                 var hit = connectedCable ? mc.level.clip(new net.minecraft.world.level.ClipContext(
@@ -3480,7 +3482,7 @@ public final class InWorldGameplayHarness {
                 return;
             }
             server(() -> {
-            var p=player(); var level=serverLevel(p); BlockPos pos=origin.offset(offset,0,0);
+            var p=player(); var level=serverLevel(p); BlockPos pos=position.get();
             Object entity=level.getBlockEntity(pos);
                 Object provider=call(level.getBlockState(pos),"getMenuProvider",level,pos);
                 if(provider==null && entity instanceof net.minecraft.world.MenuProvider) provider=entity;
@@ -4335,7 +4337,21 @@ public final class InWorldGameplayHarness {
             add(label + "-saddle", () -> {
                 var model = currentSession().menu();
                 int id = com.salts_inventory_update.api.desktop.DesktopMenuBindings.indexOf(model, MovingStorageFixture.saddle(model));
-                clickSlot(id, left());
+                // The saddle on a barrel hangs below the ordinary slot search rectangle.
+                // Use the publisher's portrait coordinates for the center of the cell.
+                var panel = call(field(field(activeWindow, "apiState"), "screen"), "getHorseControlRectangle");
+                double x = ((Number) call(panel, "getX")).intValue() + 16;
+                double y = ((Number) call(panel, "getY")).intValue() + 50;
+                if (layout.equals("TANK")) {
+                    // The tank temporarily moves the native origin while painting.
+                    var gauge = tankGauge();
+                    x = gauge[0] - 9 + 74 + 16;
+                    y = gauge[1] - 45 + 24 + 50;
+                }
+                Object hit = call(screen(), "slotAt", x, y);
+                check(label + "-saddle-hit", hit != null && ((Number) call(hit, "sessionId")).intValue() == activeSession.sessionId()
+                        && ((Number) call(hit, "slotId")).intValue() == id);
+                clickAt(x, y);
             }, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
                     && MovingStorageFixture.saddle(currentSession().menu()).getItem().is(Items.SADDLE),
                     () -> capture(label + "-saddled"), 8);
@@ -4646,7 +4662,8 @@ public final class InWorldGameplayHarness {
             add("attributes-cleanup", () -> {
                 closeWindows();
                 server(() -> { command("effect clear @a minecraft:strength"); return null; });
-            }, () -> taskDone() && screen() == null, () -> {}, 5);
+            }, () -> taskDone() && nativeScreen() == null && windowKind("CHARACTER") == null
+                && sessions().isEmpty() && carried() == 0, () -> {}, 5);
         }
     }
 
@@ -5899,7 +5916,6 @@ public final class InWorldGameplayHarness {
         else SaltsInventoryConfig.update(config -> config.hasSeenInstructionsWindow = true);
         if (SCENARIO.equals("tanks") || SCENARIO.equals("mounted")) {
             SaltsInventoryConfig.update(config -> config.openUnlocked = true);
-            com.salts_inventory_update.SaltsInventoryRuntime.setDetailedConsoleLogs(true);
         }
         if (SCENARIO.equals("ae2-atlas")) SaltsInventoryConfig.update(config -> {
             config.openUnlocked=false;  config.expandableInventory=false;

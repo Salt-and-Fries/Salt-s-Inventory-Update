@@ -13,7 +13,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 
 /** Install the same publisher storage item in both clients' disposable vehicles. */
 public final class MovingStorageFixture {
@@ -21,8 +20,11 @@ public final class MovingStorageFixture {
 
     public static int spawn(ServerLevel level, ServerPlayer player, BlockPos origin, Item storage,
                             boolean riding, boolean modern) {
-        level.setBlock(origin, Blocks.AIR.defaultBlockState(), 3);
-        double x = origin.getX() + 0.5, y = origin.getY(), z = origin.getZ() + 0.5;
+        // Keep the previous tank in place. Replacing it drops the tank and its
+        // installed pump into the player's inventory as they approach the cart.
+        BlockPos position = origin.north();
+        if (!level.isEmptyBlock(position)) throw new IllegalStateException("Occupied mobile storage fixture");
+        double x = position.getX() + 0.5, y = position.getY(), z = position.getZ() + 0.5;
         try {
             Entity vehicle;
             if (riding) {

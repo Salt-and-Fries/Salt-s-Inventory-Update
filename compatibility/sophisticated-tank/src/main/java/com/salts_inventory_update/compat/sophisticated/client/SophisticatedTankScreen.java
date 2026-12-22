@@ -34,7 +34,7 @@ public final class SophisticatedTankScreen {
         return drawing == screen;
     }
 
-    static void anchorHorsePanel(AbstractContainerScreen<?> screen) {
+    private static void anchorHorsePanel(AbstractContainerScreen<?> screen) {
         if (!screen.getClass().getName().equals(SophisticatedTank.MOVING.screenClass)) return;
         var access = (AbstractContainerScreenAccessor) (Object) screen;
         access.salts_inventory_update$setInventoryLabelX(TankPanel.HORSE_LABEL_X);
@@ -52,7 +52,12 @@ public final class SophisticatedTankScreen {
         // positions when TankScreen paints frames or recomputes the hovered upgrade slot.
         Object previous = drawing;
         try {
-            if (background) drawing = screen;
+            if (background) {
+                drawing = screen;
+                // Rebuilding the upgrade widgets also resets both inventory label offsets.
+                // Anchor the rider controls in the same pass that draws the native gauge.
+                anchorHorsePanel(screen);
+            }
             access.salts_inventory_update$setLeftPos(left);
             access.salts_inventory_update$setTopPos(top);
             translate(slots, oldX - left, oldY - top);

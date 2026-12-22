@@ -44,7 +44,7 @@ MOBILE_FRAMES = {"moving-" + name for name in VEHICLE_FRAMES}
 MOBILE_CHECKS = {"moving-" + name for name in VEHICLE_CHECKS}
 MOBILE_FRAMES.update(label + suffix for label in RIDING for suffix in ("", "-saddled"))
 MOBILE_CHECKS.update(label + suffix for label in RIDING for suffix in (
-    "-mounted-input", "-hosted", "-matched-vehicle", "-authority", "-toggle-input", "-toggle", "-reopen-input",
+    "-mounted-input", "-hosted", "-matched-vehicle", "-saddle-hit", "-authority", "-toggle-input", "-toggle", "-reopen-input",
     "-reopen", "-dismount", "-dismount-nearby", "-source-closed"))
 
 
