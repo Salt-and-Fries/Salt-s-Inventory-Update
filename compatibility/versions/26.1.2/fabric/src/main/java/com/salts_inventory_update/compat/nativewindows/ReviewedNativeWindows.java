@@ -78,6 +78,10 @@ public final class ReviewedNativeWindows {
         });
     }
     public static void initializeClient() {
+        if (DesktopEnvironment.isModLoaded("malisisswitchesreborn"))
+            CompatibilityRegistrations.register("malisisswitchesreborn", () -> DesktopClientApi.registerBuiltinAttachment(
+                Identifier.fromNamespaceAndPath("salts_inventory_compat", "malisisswitchesreborn/catalogue"),
+                DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY, MalisisCatalogue.bind()));
         if (DesktopEnvironment.isModLoaded("fancytabsections")) CompatibilityRegistrations.register("fancytabsections", () -> {
             var bindings = FancySections.Bindings.bind(GuiGraphicsExtractor.class);
             var textures = new EnumMap<FancySections.Art, Identifier>(FancySections.Art.class);

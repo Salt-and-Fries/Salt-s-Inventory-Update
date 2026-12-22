@@ -71,6 +71,10 @@ public final class ReviewedNativeWindows {
         });
     }
     public static void initializeClient() {
+        if (DesktopEnvironment.isModLoaded("malisisswitchesreborn"))
+            CompatibilityRegistrations.register("malisisswitchesreborn", () -> DesktopClientApi.registerBuiltinAttachment(
+                Identifier.fromNamespaceAndPath("salts_inventory_compat", "malisisswitchesreborn/catalogue"),
+                DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY, MalisisCatalogue.bind()));
         if (DesktopEnvironment.isModLoaded("craftingtweaks")) CompatibilityRegistrations.register("craftingtweaks", () ->
             CraftingControls.install(Identifier.fromNamespaceAndPath("salts_inventory_compat", "craftingtweaks/table"),
                 Identifier.fromNamespaceAndPath("craftingtweaks", "gui.png"), net.minecraft.client.input.KeyEvent::scancode));
