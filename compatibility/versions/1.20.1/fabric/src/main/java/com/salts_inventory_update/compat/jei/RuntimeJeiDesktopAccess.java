@@ -111,7 +111,10 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserAccess {
     @Override
     public List<RecipeBrowserTab> tabs() {
         List<IIngredientType<?>> types = new ArrayList<>(this.manager().getRegisteredIngredientTypes());
-        types.sort(Comparator.comparing(IIngredientType::getUid));
+        // Core defaults to the first ingredient tab unless the player pinned another one.
+        // Pack-specific types can sort before Minecraft and hide ordinary item searches.
+        types.sort(Comparator.comparingInt((IIngredientType<?> type) -> type == VanillaTypes.ITEM_STACK ? 0 : 1)
+                .thenComparing(IIngredientType::getUid));
         List<RecipeBrowserTab> tabs = new ArrayList<>();
         tabs.add(new RecipeBrowserTab(FAVORITES_TAB_UID, Component.literal("Favorites"), null, RecipeBrowserTabKind.FAVORITES));
         tabs.add(new RecipeBrowserTab(RECENT_TAB_UID, Component.literal("Recent"), null, RecipeBrowserTabKind.RECENT));

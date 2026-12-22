@@ -4138,18 +4138,19 @@ public final class InWorldGameplayHarness {
                     check("pack-character-inventory", windowKind("INVENTORY") != null);
                     capture("pack-character");
                 }, 12);
-        add("pack-jei", () -> InventoryDesktopScreen.openOrToggleJei(mc), () -> windowKind("JEI") != null, () -> {
+        add("pack-jei", () -> InventoryDesktopScreen.openOrToggleJei(mc), () -> windowKind("JEI") != null
+                && !"".equals(field(windowKind("JEI"), "jeiSelectedTabUid")), () -> {
             var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
             check("pack-jei-provider", access.isAvailable() && "jei".equals(access.source().id()));
-            searchItemTab = access.tabs().stream().filter(t -> t.uid().toLowerCase(Locale.ROOT).contains("item")
-                    && t.kind() == com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTabKind.INGREDIENTS)
-                    .findFirst().orElseThrow();
+            String items = access.entryForItemStack(new ItemStack(Items.CRAFTING_TABLE)).typeUid();
+            searchItemTab = access.tabs().stream().filter(t -> t.uid().equals(items)).findFirst().orElseThrow();
+            check("pack-jei-default-tab", items.equals(field(windowKind("JEI"), "jeiSelectedTabUid")));
             capture("pack-jei");
         }, 12);
         add("pack-jei-filter", () -> call(screen(), "setJeiSearchText", windowKind("JEI"), "crafting table"),
-                () -> com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access()
-                        .filteredEntries(searchItemTab).stream().anyMatch(entry -> {
-                            var stack = searchItem(entry);
+                () -> searchItemTab.uid().equals(field(windowKind("JEI"), "jeiSelectedTabUid"))
+                        && ((List<?>) call(screen(), "jeiVisibleEntries", windowKind("JEI"))).stream().anyMatch(entry -> {
+                            var stack = searchItem((com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry) entry);
                             return stack != null && stack.is(Items.CRAFTING_TABLE);
                         }), () -> capture("pack-jei-filter"), 15);
         add("pack-jei-restore", () -> call(screen(), "setJeiSearchText", windowKind("JEI"), ""),
