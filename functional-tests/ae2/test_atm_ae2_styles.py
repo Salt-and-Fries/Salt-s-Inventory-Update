@@ -2,11 +2,12 @@
 import json
 from pathlib import Path
 import posixpath
+import runpy
 import tempfile
 import unittest
 from zipfile import ZipFile
 
-from qa.atm import pack
+from qa.atm import ae2, pack
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -21,27 +22,15 @@ CRAFTING_TREE = 1086241
 
 # Legacy releases from the same UI audit. They aren't part of either modern client export.
 LEGACY = [
-    ("forge", CRAFTING_TREE, 7182165, "ae2ct-1.20.1-1.1.1.jar", 242196,
-     "962bc5ff0421a959a0ddac6684e8b97bbcdb84b963c26b983283b1d3750221ae"
-     "31dd5ff7a7db8aa794a62f29f50be6ce659e71de093a674775bb34f2918d3737"),
-    ("forge", EXPANDEDAE, 9225557, "expandedae-1.4.3.jar", 983237,
-     "2c0eb6997e8c88948104e86e1b2e4f7fb6a927df4be507e029c3b3ad8363ca3f"
-     "b5001388229205ad5421c98fb10760090607c9a1a7a1104788171647cb1c06ec"),
-    ("forge", ADVANCED, 8564205, "AdvancedAE-1.3.6-1.20.1.jar", 2486306,
-     "11a675245ce0d18428ceba4524a2e89e037d09d8a932ac5d50594b1a0d88920f"
-     "f8d2dd4622b011c6f51454b211d5e33ca08450882bb6334c47bf693ccbd916ef"),
+    ("fabric", EXTENDEDAE, 5407904, "ExtendedAE-1.20-1.0.2-fabric.jar", 1500656,
+     "89c415a25d4b59e9df3241cdf03f4283ec86cebf39c8cc425e462e45342ebb0b"
+     "b69737015621a801a3925d2b2e3338ea4f6a56c3dc47a08fa1ba78f8fba4123c"),
     ("fabric", WIRELESS, 4936436, "ae2wtlib-15.2.1-fabric.jar", 228542,
      "aa1593f4466370daf2c4acbeea93dbb6249e9aaddaacc0383b0b016067ca4720"
      "2398d89255812fa5758c56e873fbedb23595c1f05be01e9736f978a771332bca"),
-    ("forge", WIRELESS, 7251206, "ae2wtlib-15.3.3-forge.jar", 229518,
-     "f036f278e6d1360147b04f2090829154e75e456f3b2c0af7571b537bf0fd13e9"
-     "7f29211f7a044f9437a171a1c525195737860895118eab70b2b4af54485367d4"),
     ("fabric", MEGACELLS, 6175007, "megacells-fabric-2.4.6-1.20.1.jar", 311129,
      "1a3b63876be10bc8dc4c5fcbb7f9f782e1f7ce42f070cffd871ace519f9ad945"
      "b5cbc28aeb2d810cc8bb671d6fa5dc1dd0188edcb4d2cd00c32a03779402613b"),
-    ("forge", MEGACELLS, 6175008, "megacells-forge-2.4.6-1.20.1.jar", 387196,
-     "a4fe5ee459310785e3bfb2ec7ceab5fb817e2faa26397599cbb6a114147a0199"
-     "254df2e35d110aa31b07379ac36a246fa4d5dac07020384316eb47ba6b322e25"),
 ]
 
 
@@ -75,6 +64,21 @@ class AtmAddonStylesTest(unittest.TestCase):
             self.check_advanced(styles, desktop, mc)
         elif pin["project"] == EXPANDEDAE:
             fragments.update(self.check_expanded(styles, desktop, mc))
+        elif pin["project"] == EXTENDEDAE and mc == "1.20.1":
+            if loader == "forge":
+                fragments.update(f"crafting/{mode}.json" for mode in ("crafting", "smithing", "stonecutting", "anvil"))
+                self.assertLessEqual(fragments, set(styles["ex_crafting_terminal.json"]["includes"]))
+            profiles = runpy.run_path(str(ROOT / "tools/generate-extended-ae-desktop-styles.py"))["profiles"]
+            generated = {name + ".json": doc for name, doc in profiles(styles["pattern_modifier.json"])}
+            for name in styles.keys() - fragments:
+                overlay = desktop(name)
+                self.assertEqual(overlay, generated[name], name)
+                if "titlePosition" in overlay["desktop"]:
+                    self.assertNotIn("text", overlay)
+                    source = "ex_pattern_access_terminal.json" if name == "u_ex_pat.json" else name
+                    key = styles[source]["text"]["dialog_title"]["text"]["translate"]
+                    self.assertTrue(key.startswith("gui.expatternprovider." if loader == "forge" else "gui.extendedae."))
+            self.assertIn("ex_pattern_access_terminal.json", styles["u_ex_pat.json"]["includes"])
         elif pin["project"] == EXTENDEDAE:
             fragments.add("pattern_modifier_inventory.json")
             self.assertIn("pattern_modifier_inventory.json", styles["pattern_modifier.json"]["includes"])
@@ -330,7 +334,10 @@ class AtmAddonStylesTest(unittest.TestCase):
                     self.exercise(lock["minecraft"], "neoforge", files[project])
 
     def test_legacy_addons(self):
-        for loader, project, file, path, size, digest in LEGACY:
+        forge = {project: ("forge", project, file, path, size, digest)
+                 for project, file, path, size, digest in ae2.FORGE_FILES}
+        for loader, project, file, path, size, digest in LEGACY + [
+                forge[key] for key in (CRAFTING_TREE, EXPANDEDAE, ADVANCED, WIRELESS, MEGACELLS, EXTENDEDAE)]:
             with self.subTest(archive=path):
                 self.exercise("1.20.1", loader, dict(project=project, file=file, path=path, size=size, sha512=digest))
 

@@ -7,9 +7,18 @@ public final class LegacyDesktopStyle {
     private LegacyDesktopStyle() { }
 
     public static void prepare(JsonObject document) {
-        if (!document.has("desktop") || !document.has("widgets")) return;
-        var widgets = document.getAsJsonObject("widgets");
+        if (!document.has("desktop")) return;
         var desktop = document.getAsJsonObject("desktop");
+        // AE2 merges whole named text entries. Moving the label in JSON would
+        // replace both the publisher's component and the loader-specific key.
+        if (desktop.has("titlePosition") && document.has("text")) {
+            var text = document.getAsJsonObject("text");
+            if (text.has("dialog_title")) {
+                text.getAsJsonObject("dialog_title").add("position", desktop.remove("titlePosition"));
+            }
+        }
+        if (!document.has("widgets")) return;
+        var widgets = document.getAsJsonObject("widgets");
         if (desktop.has("inventoryCut")) {
             for (int index = 0; index < 4; index++) {
                 String key = "modeTabButton" + index;

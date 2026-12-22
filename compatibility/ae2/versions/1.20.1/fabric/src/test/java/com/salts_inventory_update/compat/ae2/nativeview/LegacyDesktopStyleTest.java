@@ -5,6 +5,24 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class LegacyDesktopStyleTest {
+    @Test void movesInheritedTitlesWithoutReplacingTranslatedOrCustomizedContent() {
+        for (String component : java.util.List.of(
+                "{\"translate\":\"gui.expatternprovider.ex_pattern_access_terminal\"}",
+                "{\"translate\":\"gui.extendedae.ex_pattern_access_terminal\"}",
+                "{\"text\":\"A long custom name for the ME pattern access terminal\",\"bold\":true}")) {
+            var document = JsonParser.parseString("""
+                    {"desktop":{"titlePosition":{"left":21,"top":8}},
+                     "text":{"dialog_title":{"position":{"left":21,"top":11}}}}
+                    """).getAsJsonObject();
+            var title = document.getAsJsonObject("text").getAsJsonObject("dialog_title");
+            title.add("text", JsonParser.parseString(component));
+            LegacyDesktopStyle.prepare(document);
+            LegacyDesktopStyle.prepare(document);
+            assertEquals(JsonParser.parseString(component), title.get("text"));
+            assertEquals(JsonParser.parseString("{\"left\":21,\"top\":8}"), title.get("position"));
+        }
+    }
+
     @Test void horizontalTabHitboxesMatchTheNativeArtworkAndFinalFooter() {
         var document = JsonParser.parseString("{\"desktop\":{\"inventoryCut\":89},\"widgets\":{}}").getAsJsonObject();
         var widgets = document.getAsJsonObject("widgets");

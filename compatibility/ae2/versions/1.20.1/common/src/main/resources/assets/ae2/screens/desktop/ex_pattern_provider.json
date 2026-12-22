@@ -8,17 +8,10 @@
     "resize": "fixed",
     "showTitle": true,
     "preserveAeLayout": true,
-    "inventoryCut": 87
-  },
-  "text": {
-    "dialog_title": {
-      "text": {
-        "translate": "gui.siu.extendedae.ex_pattern_provider"
-      },
-      "position": {
-        "left": 8,
-        "top": -4
-      }
+    "inventoryCut": 87,
+    "titlePosition": {
+      "left": 8,
+      "top": -4
     }
   }
 }
