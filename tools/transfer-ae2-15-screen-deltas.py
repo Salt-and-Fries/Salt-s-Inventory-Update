@@ -102,18 +102,23 @@ def catalog_slot_input_contract(target):
 
 
 def legacy_slot_highlight_contract(target):
-    """Use 1.20.1's actual hover renderer instead of unavailable later sprites."""
-    for method in target['methods']:
-        if method['name'] != 'extractDesktopRealSlots':
-            continue
-        for node in method['instructions']:
-            if node.get('name') == 'blitSprite':
-                node.update(op=184,
-                    owner='com/salts_inventory_update/compat/ae2/nativeview/LegacySlotHighlights',
-                    name='render',
-                    desc='(Lcom/salts_inventory_update/api/client/gui/GuiGraphicsExtractor;'
-                         + node['desc'][1:],
-                    interface=False)
+    """AE2 15 derives the well dimensions from hoveredSlot and takes x, y, z."""
+    (method,) = [m for m in target['methods'] if m['name'] == 'extractDesktopRealSlots'
+                 and m['desc'].endswith('Ljava/util/function/Function;)V')]
+    nodes = method['instructions']
+    (at,) = [i for i, n in enumerate(nodes) if n.get('name') == 'renderSlotHighlight']
+    if ([n['op'] for n in nodes[at-5:at+1]] != [182, 25, 21, 21, 11, 182]
+            or nodes[at-5]['name'] != 'unwrap' or nodes[at-4]['var'] != 7):
+        raise ValueError('Unreviewed AE2 19 native slot highlight')
+    slot = 'net/minecraft/world/inventory/Slot'
+    nodes[at-3:at+1] = [
+        {'type': 4, 'op': 180, 'owner': slot, 'name': 'x', 'desc': 'I'},
+        {'type': 2, 'op': 25, 'var': 7},
+        {'type': 4, 'op': 180, 'owner': slot, 'name': 'y', 'desc': 'I'},
+        {'type': 0, 'op': 3},
+        {'type': 5, 'op': 182, 'owner': SCREEN, 'name': 'renderCustomSlotHighlight',
+         'desc': '(Lnet/minecraft/client/gui/GuiGraphics;III)V', 'interface': False}]
+    g.validate_labels(method)
     return target
 
 

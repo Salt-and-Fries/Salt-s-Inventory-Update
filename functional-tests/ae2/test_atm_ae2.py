@@ -140,17 +140,32 @@ class AtmAe2Test(unittest.TestCase):
     def test_atm11(self):
         self.exercise("26.1.2")
 
-    def test_atm11_slot_renderer_reproduces_from_transfer(self):
-        def renderer(minecraft):
-            path = (AE2 / "versions" / minecraft /
-                    "neoforge/src/main/resources/ae2-native-patches/appeng/client/gui/AEBaseScreen.json")
+    def test_slot_renderers_reproduce_from_transfer(self):
+        def renderer(minecraft, loader="neoforge", suffix=""):
+            path = (AE2 / "versions" / minecraft / loader / "src/main/resources"
+                    / ("ae2-native-patches" + suffix) / "appeng/client/gui/AEBaseScreen.json")
             return next(m for m in json.loads(path.read_bytes())["methods"]
                         if m["name"] == "extractDesktopRealSlots" and "java/util/function/Function" in m["desc"])
 
         sys.path.insert(0, str(ROOT / "tools"))
         try:
             transfer = importlib.import_module("transfer-ae2-native-deltas")
+            ae19 = importlib.import_module("transfer-ae2-legacy-common-deltas")
+            ae15 = importlib.import_module("transfer-ae2-15-screen-deltas")
         finally:
             sys.path.pop(0)
         source = transfer.remap_pipeline(renderer("26.3"))
         self.assertEqual(renderer("26.1.2"), transfer.adapt_added_method(source, "26.1.2-neoforge"))
+        source = ae19.legacy_inventory({"methods": [renderer("26.3")]}, ae19.SCREEN)
+        native = ae19.desktop_graphics_method(source["methods"][0])
+        self.assertEqual(renderer("1.21.1"), native)
+        target = ae15.adapt({"class": ae15.SCREEN, "methods": [native]})
+        ae15.legacy_slot_highlight_contract(target)
+        for loader in ("forge", "fabric"):
+            with self.subTest(loader=loader):
+                self.assertEqual(renderer("1.20.1", loader), target["methods"][0])
+                runtime = renderer("1.20.1", loader, "-runtime")["instructions"]
+                calls = [n for n in runtime if n.get("name") == "renderCustomSlotHighlight"]
+                graphics = "net/minecraft/class_332" if loader == "fabric" else "net/minecraft/client/gui/GuiGraphics"
+                self.assertEqual([(ae15.SCREEN, f"(L{graphics};III)V")], [(n["owner"], n["desc"]) for n in calls])
+                self.assertNotIn("container/slot_highlight_", json.dumps(runtime))

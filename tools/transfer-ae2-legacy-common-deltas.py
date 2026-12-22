@@ -404,6 +404,38 @@ def pick_block_contract():
             'instructions': [{'type': 0, 'op': 3}, {'type': 0, 'op': 172}]}
 
 
+def native_slot_highlight(method):
+    """AE2 19 paints one native, slot-sized overlay after drawing the stack."""
+    nodes = method['instructions']
+    for layer in ('back', 'front'):
+        sprite = 'container/slot_highlight_' + layer
+        (start,) = [i - 2 for i, node in enumerate(nodes) if node.get('constant', {}).get('value') == sprite]
+        end = start + 17
+        if ([n['op'] for n in nodes[start-8:end]] != [
+                25, 25, 180, 166, 25, 182, 153, -1, 25, 1, 18, -1, 184, 25, 180,
+                7, 100, 25, 180, 7, 100, 16, 16, -1, 182]
+                or nodes[start-6]['name'] != 'hoveredSlot' or nodes[start-3]['name'] != 'isHighlightable'
+                or nodes[start-8]['var'] != 7 or nodes[end-1]['name'] != 'blitSprite'):
+            raise ValueError('Unreviewed AE2 slot highlight sequence: ' + sprite)
+        if layer == 'back':
+            # This branch has its own exit label and frame. Do not leave a
+            # second, empty hover check in the loop over every visible slot.
+            if [n['type'] for n in nodes[end:end+2]] != [8, 14]:
+                raise ValueError('Unreviewed AE2 slot highlight exit')
+            del nodes[start-8:end+2]
+        else:
+            nodes[start:end] = [
+                {'type': 2, 'op': 25, 'var': 0}, {'type': 2, 'op': 25, 'var': 1},
+                {'type': 5, 'op': 182, 'owner': GRAPHICS, 'name': 'unwrap',
+                 'desc': f'()L{RAW_GRAPHICS};', 'interface': False},
+                {'type': 2, 'op': 25, 'var': 7},
+                {'type': 2, 'op': 21, 'var': 3}, {'type': 2, 'op': 21, 'var': 4},
+                {'type': 0, 'op': 11},
+                {'type': 5, 'op': 182, 'owner': SCREEN, 'name': 'renderSlotHighlight',
+                 'desc': f'(L{RAW_GRAPHICS};Lnet/minecraft/world/inventory/Slot;IIF)V', 'interface': False}]
+    g.validate_labels(method)
+
+
 def desktop_graphics_method(method):
     """Adapt newly added desktop code; native drawing remains in native methods."""
     method = replace(method, 'net/minecraft/client/gui/GuiGraphicsExtractor', GRAPHICS)
@@ -439,6 +471,8 @@ def desktop_graphics_method(method):
         elif owner == 'appeng/client/gui/ICompositeWidget' and name == 'drawBackgroundLayer':
             node.update(op=184, owner=RENDER_BRIDGE, name='compositeBackground', desc=f'(Lappeng/client/gui/ICompositeWidget;L{GRAPHICS};Lnet/minecraft/client/renderer/Rect2i;Lappeng/client/Point;)V', interface=False)
     method['instructions'] = [x for i, x in enumerate(code) if i not in remove]
+    if method['name'] == 'extractDesktopRealSlots' and method['desc'].endswith('Ljava/util/function/Function;)V'):
+        native_slot_highlight(method)
     return method
 
 

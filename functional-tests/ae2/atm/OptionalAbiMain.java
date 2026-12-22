@@ -214,7 +214,7 @@ public final class OptionalAbiMain {
         var targets = name.equals(CPU_MENU) ? advancedTargets(node, addon) : Map.<String, InjectionTarget>of();
         plugin.preApply(name, node, mixin, null);
         targets.forEach((callback, target) -> target.verify(callback));
-        if (name.equals("appeng.client.gui.AEBaseScreen") && upstream.getName().contains("-26.1.")) {
+        if (name.equals("appeng.client.gui.AEBaseScreen")) {
             verifySlotHighlights(node, !originals.isEmpty());
         }
         for (var entry : originals.entrySet()) {
@@ -238,7 +238,18 @@ public final class OptionalAbiMain {
                 && method.desc.contains("java/util/function/Function")).findFirst().orElseThrow();
         var calls = Arrays.stream(renderer.instructions.toArray()).filter(MethodInsnNode.class::isInstance)
                 .map(MethodInsnNode.class::cast).filter(call -> call.name.startsWith("extractSlotHighlight")
-                        || call.name.equals("blitSprite") || call.name.equals("extractSlot")).toList();
+                        || call.name.equals("blitSprite") || call.name.equals("renderSlotHighlight")
+                        || call.name.equals("extractSlot")).toList();
+        if (upstream.getName().contains("-19.")) {
+            if (!calls.stream().map(call -> call.name).toList().equals(List.of("extractSlot", "renderSlotHighlight")))
+                throw new AssertionError("AE2 19 must paint a single native overlay after slot contents");
+            var call = calls.getLast();
+            if (!call.owner.equals(screen.name) || call.getOpcode() != Opcodes.INVOKEVIRTUAL
+                    || !call.desc.equals("(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/world/inventory/Slot;IIF)V")
+                    || screen.methods.stream().noneMatch(m -> m.name.equals(call.name) && m.desc.equals(call.desc)))
+                throw new AssertionError("Missing AE2 19 native highlight " + call.name + call.desc);
+            return;
+        }
         if (!calls.stream().map(call -> call.name).toList()
                 .equals(List.of("extractSlotHighlightBack", "extractSlot", "extractSlotHighlightFront")))
             throw new AssertionError("Desktop slots must use one native highlight pair around slot contents");
