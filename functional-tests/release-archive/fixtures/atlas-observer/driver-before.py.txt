@@ -1,0 +1,53 @@
+"""Resume all original twelve AE2 atlas/lifecycle profiles, not a focused replay.
+
+An explicit private legacy fixture corrects the disproven y=4 expectation;
+the other ten profiles keep canonical Java, wrappers, actions and assertions.
+All twelve additionally preserve actual post-run native QA/runtime evidence.
+"""
+from pathlib import Path
+import importlib.util, json, msvcrt, sys
+
+root=Path.cwd().resolve();sys.path.insert(0,str(root/'tools'))
+from focused_release_evidence import reference
+import focused_release_evidence_ae2_drive_gutter as evidence
+spec=importlib.util.spec_from_file_location('original_complete_atlas_runner',root/'tools/run-full-validation.py')
+full=importlib.util.module_from_spec(spec);spec.loader.exec_module(full)
+original_plan,original_inputs,original_verify,original_runtime=full.plan,full.qa_fingerprints,full.verify_qa_attempt,full.ordinary_gameplay_evidence
+
+def plan(phase,run_id):
+    rows=original_plan(phase,run_id)
+    if phase!='ae2-atlas':return rows
+    assert len(rows)==12
+    m=json.loads((root/evidence.MANIFEST['file']).read_text())
+    for case in rows:
+        assert case['script']==evidence.BASE
+        if case['minecraft']=='1.20.1' and case['name']=='ae2-atlas':
+            case['script']=m['wrapper']['file']
+            case['qa_derivation']=dict(kind=evidence.KIND,base_script=evidence.BASE,manifest=evidence.MANIFEST)
+        else:
+            case['qa_derivation']=dict(kind=evidence.NATIVE_KIND,base_script=evidence.BASE,
+                observer=reference(root,root/'tools/focused_release_evidence_ae2_drive_gutter.py'))
+    return rows
+
+def inputs(case):
+    kind=case.get('qa_derivation',{}).get('kind')
+    if kind==evidence.KIND:return evidence.expected_inputs(root,case)
+    if kind==evidence.NATIVE_KIND:return evidence.expected_native_inputs(root,case)
+    return original_inputs(case)
+
+def runtime(r,case,entry):
+    if case.get('qa_derivation',{}).get('kind')in {evidence.KIND,evidence.NATIVE_KIND}:
+        return evidence.native_evidence(r,case,entry)
+    return original_runtime(r,case,entry)
+
+def verify(r,entry,case=None):
+    if case and case.get('qa_derivation',{}).get('kind')in {evidence.KIND,evidence.NATIVE_KIND}:
+        return evidence.verify_attempt(r,entry,case,original_verify)
+    return original_verify(r,entry,case)
+
+full.plan,full.qa_fingerprints,full.verify_qa_attempt,full.ordinary_gameplay_evidence=plan,inputs,verify,runtime
+if __name__=='__main__':
+    with(root/'build/project-everything-regression/runtime.lock').open('a+b')as lock:
+        lock.seek(0);msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
+        try:full.main()
+        finally:lock.seek(0);msvcrt.locking(lock.fileno(),msvcrt.LK_UNLCK,1)

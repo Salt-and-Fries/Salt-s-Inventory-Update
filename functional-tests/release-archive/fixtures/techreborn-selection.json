@@ -1,0 +1,110 @@
+{
+  "1201-fabric-create-ae2-v1": [
+    {
+      "filename": "PuzzlesLib-v8.1.36-1.20.1-Fabric.jar"
+    }
+  ],
+  "1201-fabric-inventory-batch-v2": [
+    {
+      "filename": "PuzzlesLib-v8.1.36-1.20.1-Fabric.jar"
+    }
+  ],
+  "1201-fabric-prominent-shop-tail-v1": [
+    {
+      "filename": "RebornCore-5.8.14.jar",
+      "sha512": "4e2234a6cb73caebfe98085e73e2889c50cc0715aeddf799d10e0ee3a21cea222f457845eb9c79074de0dd2ad97f3d57140c3bf626c9d942ed8fd4d636d715c0"
+    },
+    {
+      "filename": "TechReborn-5.8.14.jar",
+      "sha512": "a0c917ba97880b31e3898bc8fb7483b2f649f188b43b4cab7e29d006643c1c2b52212b08d0c270557e50af06cbc92c75209c67626da8d1eb562438dcc1310661"
+    }
+  ],
+  "1201-fabric-specialized-v1": [
+    {
+      "filename": "PuzzlesLib-v8.1.36-1.20.1-Fabric.jar"
+    }
+  ],
+  "1201-fabric-themed-v1": [
+    {
+      "filename": "PuzzlesLib-v8.1.36-1.20.1-Fabric.jar"
+    }
+  ],
+  "1211-fabric-inventory-batch-v1": [
+    {
+      "filename": "polymer-bundled-0.9.19+1.21.1.jar"
+    }
+  ],
+  "1211-fabric-specialized-v3": [
+    {
+      "filename": "kambrik-fabric-8.0.0-beta.2.jar"
+    }
+  ],
+  "1211-fabric-themed-v1": [
+    {
+      "filename": "letsdo-bakery-fabric-2.1.11.jar"
+    }
+  ],
+  "regression-fill-1201-fabric-remaining-inventory-tail-v1": [
+    {
+      "filename": "PuzzlesLib-v8.1.36-1.20.1-Fabric.jar"
+    }
+  ],
+  "regression-fill-1211-fabric-create-and-ae2-v1": [
+    {
+      "filename": "alloyed-3.0.12+1.21.1-fabric.jar"
+    }
+  ],
+  "regression-fill-1211-fabric-remaining-inventory-tail-v2": [
+    {
+      "filename": "kambrik-fabric-8.0.0-beta.2.jar"
+    }
+  ],
+  "regression-recent-00-1211-fabric": [
+    {
+      "filename": "aether-1.21.1-1.5.11-fabric.jar"
+    }
+  ],
+  "regression-recent-02-1211-fabric": [
+    {
+      "filename": "enchanted-fabric-1.21.1-4.2.7.jar"
+    }
+  ],
+  "regression-recent-04-1201-fabric": [
+    {
+      "filename": "ExtendedAE-1.20-1.0.2-fabric.jar"
+    }
+  ],
+  "regression-recent-08-1211-fabric": [
+    {
+      "filename": "kibe-2.3.1-fabric-1.21.1.jar"
+    }
+  ],
+  "regression-recent-12-1211-fabric": [
+    {
+      "filename": "TechReborn-5.11.19.jar",
+      "sha512": "7afde34c9769c7ccb053e8666833ead92cee615655fa187f5301eceac8b56f4d8602340afd2983c2f403ff6b1105f5bc639163b134e11eb64e25c331a224c7cd"
+    }
+  ],
+  "regression-recent-16-1201-fabric": [
+    {
+      "filename": "ad_astra-fabric-1.20.1-1.15.21.jar"
+    }
+  ],
+  "regression-recent-18-1211-fabric": [
+    {
+      "filename": "adastra-1.21.1-1.16.26-fabric.jar"
+    }
+  ],
+  "regression-techreborn-current-1201-fabric": [
+    {
+      "filename": "TechReborn-5.8.15.jar",
+      "sha512": "bc4feb57728ba2bb2332b91f907e7cdfd13d0eb6d1c19f38c51268ecf8bc1d5c8a8e552181d92bf8ef22f5e536d7a3d0575167c6e2536cac51bdb0597c1628a5",
+      "url": "https://cdn.modrinth.com/data/3eMENr4V/versions/5ordAPa5/TechReborn-5.8.15.jar"
+    },
+    {
+      "filename": "RebornCore-5.8.15.jar",
+      "sha512": "74eb4f9614a2d756dc4724789563ebaabed25ff018c324c9e7b375b005e085a161b7a2895e0a1168f43219eaa17254c7f6fb712eb347b86387f5cda3131a3bcf",
+      "url": "https://cdn.modrinth.com/data/3NCrJdj3/versions/sWpmIISP/RebornCore-5.8.15.jar"
+    }
+  ]
+}

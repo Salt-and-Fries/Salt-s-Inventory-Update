@@ -120,6 +120,16 @@ def gradle_tasks(rows):
                    for r in rows if not r.get("source") for kind in r["kinds"]})
 
 
+def stage_subjects(rows):
+    """Stage selected assemblies in a fresh checkout and verify each copy before use."""
+    (ROOT / "dist").mkdir()
+    for row in rows:
+        for built, packaged in artifact_paths(row):
+            packaged.parent.mkdir(exist_ok=True)
+            shutil.copyfile(built, packaged)
+    return [subjects(row) for row in rows]
+
+
 def check_feature(row, run_id):
     drive = row["name"] == "ae2-drive"
     if drive:
@@ -196,14 +206,7 @@ def run(rows, review, previous, refresh, reuse_only=False, stage=False):
             print("Checking selected artifacts with", *tasks, flush=True)
             with (output / "build.log").open("wb") as log:
                 subprocess.run(gradle, cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT, check=True)
-        if stage:
-            # A hosted checkout has no previous release. Stage only the selected production outputs.
-            (ROOT / "dist").mkdir()
-            for row in rows:
-                for built, packaged in artifact_paths(row):
-                    packaged.parent.mkdir(exist_ok=True)
-                    shutil.copyfile(built, packaged)
-        inputs = [subjects(row) for row in rows]
+        inputs = stage_subjects(rows) if stage else [subjects(row) for row in rows]
         for i, (row, result, artifacts) in enumerate(zip(rows, results, inputs), 1):
             if (output / "stop.request").exists():
                 raise RuntimeError("Stopped before the next focused case")

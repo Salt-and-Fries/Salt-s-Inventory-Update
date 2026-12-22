@@ -1,10 +1,11 @@
 """Separate native CPU control qualification; original complete-suite QA is intact."""
 from pathlib import Path
-import argparse,datetime,hashlib,importlib.util,json,msvcrt,os,re,shutil,subprocess,sys,traceback,zipfile
+import argparse,datetime,hashlib,importlib.util,json,os,re,shutil,subprocess,sys,traceback,zipfile
 
 ROOT=Path(__file__).resolve().parents[2]
 sys.path[:0]=[str(ROOT/'tools'),str(ROOT/'functional-tests/project-everything-regression')]
 from ae2_cpu_controls_source import BASE,TARGETS,enhance,preserves_base,validate_controls
+from qa_runtime import runtime_lock
 from subject_artifacts import current_subjects
 from focused_release_evidence import reference
 import full_suite_provenance as provenance
@@ -196,50 +197,48 @@ def main():
         print(json.dumps(dict(target=args.target,original_source=BASE,original_cycles=2,
             additional_modes=['ANY','PLAYER_ONLY','MACHINE_ONLY'],suspend_resume=mc!='1.20.1',
             scope='Additional native widget checks on real held jobs through a separate derived QA copy. No native execution or acceptance by this plan.'),indent=2));return
-    with (ROOT/'build/project-everything-regression/runtime.lock').open('a+b')as lock:
-        lock.seek(0);msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
+    with runtime_lock(ROOT):
+        out=ROOT/'output/release-readiness'/args.run;assert not out.exists();out.mkdir()
+        record=dict(status='preparing',target=args.target,subjects=current_subjects(args.target),
+            started=datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            scope='Supplemental native CPU scheduling selector and applicable Suspend/Resume checks on both genuine jobs. Original two desktop cancellation/lifecycle cycles are preserved. Modern original suspended hold is observed, then native Resume runs while a declared empty-assembler removal holds the job; that prerequisite restores after original Cancel. No client status assignment or input retry. Presentation-only atlas variants remain separate.')
+        def save():(out/'summary.json').write_text(json.dumps(record,indent=2)+'\n')
+        save()
         try:
-            out=ROOT/'output/release-readiness'/args.run;assert not out.exists();out.mkdir()
-            record=dict(status='preparing',target=args.target,subjects=current_subjects(args.target),
-                started=datetime.datetime.now(datetime.timezone.utc).isoformat(),
-                scope='Supplemental native CPU scheduling selector and applicable Suspend/Resume checks on both genuine jobs. Original two desktop cancellation/lifecycle cycles are preserved. Modern original suspended hold is observed, then native Resume runs while a declared empty-assembler removal holds the job; that prerequisite restores after original Cancel. No client status assignment or input retry. Presentation-only atlas variants remain separate.')
-            def save():(out/'summary.json').write_text(json.dumps(record,indent=2)+'\n')
-            save()
-            try:
-                prepared=prepare(out,mc)
-                inputs=provenance.sources(ROOT,dict(script='functional-tests/scripts/Run-Ae2ReleaseQa.ps1'))
-                for p in [Path(__file__),Path(__file__).with_name('ae2_cpu_controls_source.py'),ROOT/'tools/ae2_cpu_fabric_lineage.py',ROOT/'tools/verify-controlify-focused-runtime.py',ROOT/'tools/VerifyFabricRuntimeRemap.java',ROOT/'tools/focused_release_evidence_ae2_drive_gutter.py',*prepared['inputs']]:inputs[p.relative_to(ROOT).as_posix()]=sha(p)
-                record.update(status='running',qa_inputs=inputs,qa_source_archive=provenance.bundle(ROOT,inputs),
-                    original_shared_source_sha256=prepared['original_shared'])
-                command=['pwsh','-NoProfile','-File',str(prepared['script']),'-Minecraft',mc,'-Loader',loader,'-CpuLifecycle','-RunId',args.run]
-                record['command']=command;save()
-                log=out/'driver.log'
-                with log.open('x')as stream:r=subprocess.run(command,cwd=ROOT,stdout=stream,stderr=subprocess.STDOUT,creationflags=subprocess.CREATE_NO_WINDOW if sys.platform=='win32'else 0)
-                record['exit_code']=r.returncode;assert r.returncode==0,'Supplemental native CPU run failed'
-                folder=ROOT/'build/gameplay-qa/packaged-native'/(mc+'-'+loader+'-'+args.run)
-                atlas=folder/'atlas';controls=read(atlas/'cpu-controls.json');lifecycle=read(atlas/'cpu-lifecycle.json')
-                checks=validate_controls(args.target,controls,lifecycle,(folder/'launch.log').read_text(errors='replace'))
-                runtime=capture_runtime(folder,args.target,record['subjects'])
-                assert inputs=={name:sha(ROOT/name)for name in inputs},'CPU source/generated inputs changed during run'
-                assert current_subjects(args.target)==record['subjects'],'Production subjects changed during run'
-                acceptance=out/'native-controls.json'
-                acceptance.write_text(json.dumps(dict(complete=True,checks=checks,
-                    actual_observations=[reference(ROOT,atlas/'cpu-controls.json'),reference(ROOT,atlas/'cpu-lifecycle.json')],
-                    scope=record['scope']),indent=2)+'\n')
-                record.update(status='passed',acceptance=reference(ROOT,acceptance),native_controls=reference(ROOT,atlas/'cpu-controls.json'),
-                    native_lifecycle=reference(ROOT,atlas/'cpu-lifecycle.json'),runtime_evidence=runtime,
-                    original_inner_log=reference(ROOT,folder/'launch.log'),driver_log=reference(ROOT,log),
-                    results=[dict(target=args.target,status='passed',exit_code=0,profile=str(folder.relative_to(ROOT)),
-                        results=dict(cases=1,failed=0,checks=len(checks),ae2_cpu_controls_checked=True,
-                            original_gameplay_records=len(read(folder/'results.json')['results']),native_job_cancellations=2))])
-                # The same public record is serialized before revalidation,
-                # matching the representation future evidence readers consume.
-                verify_run(ROOT,json.loads(json.dumps(record)),current_subjects(args.target))
-            except BaseException as error:
-                record.update(status='failed',error=repr(error),trace=traceback.format_exc());raise
-            finally:
-                record['finished']=datetime.datetime.now(datetime.timezone.utc).isoformat();save()
-        finally:lock.seek(0);msvcrt.locking(lock.fileno(),msvcrt.LK_UNLCK,1)
+            prepared=prepare(out,mc)
+            inputs=provenance.sources(ROOT,dict(script='functional-tests/scripts/Run-Ae2ReleaseQa.ps1'))
+            for p in [Path(__file__),Path(__file__).with_name('ae2_cpu_controls_source.py'),ROOT/'tools/ae2_cpu_fabric_lineage.py',ROOT/'tools/verify-controlify-focused-runtime.py',ROOT/'tools/VerifyFabricRuntimeRemap.java',ROOT/'tools/focused_release_evidence_ae2_drive_gutter.py',*prepared['inputs']]:inputs[p.relative_to(ROOT).as_posix()]=sha(p)
+            record.update(status='running',qa_inputs=inputs,qa_source_archive=provenance.bundle(ROOT,inputs),
+                original_shared_source_sha256=prepared['original_shared'])
+            command=['pwsh','-NoProfile','-File',str(prepared['script']),'-Minecraft',mc,'-Loader',loader,'-CpuLifecycle','-RunId',args.run]
+            record['command']=command;save()
+            log=out/'driver.log'
+            with log.open('x')as stream:r=subprocess.run(command,cwd=ROOT,stdout=stream,stderr=subprocess.STDOUT,creationflags=subprocess.CREATE_NO_WINDOW if sys.platform=='win32'else 0)
+            record['exit_code']=r.returncode;assert r.returncode==0,'Supplemental native CPU run failed'
+            folder=ROOT/'build/gameplay-qa/packaged-native'/(mc+'-'+loader+'-'+args.run)
+            atlas=folder/'atlas';controls=read(atlas/'cpu-controls.json');lifecycle=read(atlas/'cpu-lifecycle.json')
+            checks=validate_controls(args.target,controls,lifecycle,(folder/'launch.log').read_text(errors='replace'))
+            runtime=capture_runtime(folder,args.target,record['subjects'])
+            assert inputs=={name:sha(ROOT/name)for name in inputs},'CPU source/generated inputs changed during run'
+            assert current_subjects(args.target)==record['subjects'],'Production subjects changed during run'
+            acceptance=out/'native-controls.json'
+            acceptance.write_text(json.dumps(dict(complete=True,checks=checks,
+                actual_observations=[reference(ROOT,atlas/'cpu-controls.json'),reference(ROOT,atlas/'cpu-lifecycle.json')],
+                scope=record['scope']),indent=2)+'\n')
+            record.update(status='passed',acceptance=reference(ROOT,acceptance),native_controls=reference(ROOT,atlas/'cpu-controls.json'),
+                native_lifecycle=reference(ROOT,atlas/'cpu-lifecycle.json'),runtime_evidence=runtime,
+                original_inner_log=reference(ROOT,folder/'launch.log'),driver_log=reference(ROOT,log),
+                results=[dict(target=args.target,status='passed',exit_code=0,profile=str(folder.relative_to(ROOT)),
+                    results=dict(cases=1,failed=0,checks=len(checks),ae2_cpu_controls_checked=True,
+                        original_gameplay_records=len(read(folder/'results.json')['results']),native_job_cancellations=2))])
+            # The same public record is serialized before revalidation,
+            # matching the representation future evidence readers consume.
+            verify_run(ROOT,json.loads(json.dumps(record)),current_subjects(args.target))
+        except BaseException as error:
+            record.update(status='failed',error=repr(error),trace=traceback.format_exc());raise
+        finally:
+            record['finished']=datetime.datetime.now(datetime.timezone.utc).isoformat();save()
+
 
 
 if __name__=='__main__':main()

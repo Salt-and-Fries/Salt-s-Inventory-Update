@@ -1,0 +1,2 @@
+# The pre-correction source digests in the retention policy include line endings.
+*.py.txt text eol=lf

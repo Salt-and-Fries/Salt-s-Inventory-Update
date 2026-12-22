@@ -1,0 +1,132 @@
+"""Verify the explicit 1.20.1 Drive expectation correction and native atlas.
+
+Historical y=4 failures stay failed. Later complete atlas runs must retain
+all inputs and captures, the exact replacement, native slot geometry and
+non-overlapping controls. Native runtime/Q A archives are measured separately.
+"""
+from pathlib import Path
+import json, re
+
+from focused_release_evidence import checked, reference
+from full_suite_provenance import (sources, digest_inputs, sha, bundle,
+    ordinary_dependencies, loaded_code_source, runtime_subject)
+
+KIND='legacy-AE2-Drive-native-safe-gutter-v1'
+NATIVE_KIND='AE2-native-atlas-runtime-observation-v1'
+MANIFEST=dict(file='output/release-readiness/ae2-drive-gutter-188-01/manifest.json',
+    sha256='611a74a02121f9a62ea26b10936b7cb4b164d578d7597cb33319f8c95270cd59')
+BASE='functional-tests/scripts/Run-Ae2ReleaseQa.ps1'
+DRIVER='build/release-readiness/run-full-with-drive-gutter-189-01.py'
+
+
+def expected_inputs(root,case):
+    root=Path(root).resolve();m=json.loads(checked(root,MANIFEST).read_text())
+    assert m['schema']==KIND and m['status']=='explicit-fixture-correction-prepared-not-qualified'
+    assert case['qa_derivation']==dict(kind=KIND,base_script=BASE,manifest=MANIFEST)
+    assert case['minecraft']=='1.20.1' and case['loader'] in {'fabric','forge'} and case['name']=='ae2-atlas'
+    assert case['key']=='1.20.1:'+case['loader']+':ae2-atlas'
+    assert case['script']==m['wrapper']['file'] and case['kinds']==['core','compatibility'] and case['gradle'] is False
+    assert case['args']==['-Minecraft','1.20.1','-Loader',case['loader'],'-RunId','{runid}']
+    original=checked(root,m['original_source']).read_text();derived=original
+    for change in m['substitutions']:
+        assert derived.count(change['before'])==1;derived=derived.replace(change['before'],change['after'])
+    assert checked(root,m['derived_source']).read_text()==derived
+    checked(root,m['original_failure']);checked(root,m['diagnostic']);checked(root,m['actual_bounds'])
+    expected=sources(root,dict(case,script=BASE))
+    assert len(expected)==1144 and digest_inputs(expected)==m['original_qa_inputs_sha256']
+    for ref in [*m['derived_files'],m['preparer'],MANIFEST]:
+        checked(root,ref);expected[ref['file']]=ref['sha256']
+    expected[DRIVER]=sha(root/DRIVER)
+    expected['tools/focused_release_evidence_ae2_drive_gutter.py']=sha(__file__)
+    assert len(expected)==1151
+    return dict(sorted(expected.items()))
+
+
+def expected_native_inputs(root,case):
+    root=Path(root).resolve()
+    assert case['name'] in {'ae2-atlas','ae2-cpu-lifecycle'} and case['script']==BASE
+    assert case['qa_derivation']==dict(kind=NATIVE_KIND,base_script=BASE,
+        observer=reference(root,root/'tools/focused_release_evidence_ae2_drive_gutter.py'))
+    args=['-Minecraft',case['minecraft'],'-Loader',case['loader']]
+    if case['name']=='ae2-cpu-lifecycle':args+=['-CpuLifecycle']
+    assert case['args']==args+['-RunId','{runid}']
+    expected=sources(root,case)
+    assert len(expected)==1144 and digest_inputs(expected)=='57c834108359e803dece14e906db7add54bbc09fdd1ae2582acde106c9d04698'
+    for name in [DRIVER,'tools/focused_release_evidence_ae2_drive_gutter.py']:expected[name]=sha(root/name)
+    assert len(expected)==1146
+    return dict(sorted(expected.items()))
+
+
+def verify_drive_geometry(controls,geometry,window):
+    assert len(controls)==5 and [c['kind']for c in controls]==['FOCUS','PIN','LOCK','LINK','CLOSE']
+    slots=[v for k,v in geometry.items() if k.startswith('slot/')]
+    assert len(slots)==10 and sorted(set((v[0],v[1])for v in slots))==[(x,y)for x in [71,89]for y in [14,32,50,68,86]]
+    x,y,w,h=window
+    for c in controls:
+        assert all(type(c[k]) is int for k in ['x','y','width','height'])
+        assert c['y']-y==2 and c['width']==c['height']==11
+        assert x<=c['x'] and y<=c['y'] and c['x']+11<=x+w and c['y']+11<=y+h
+        for sx,sy in slots:
+            rx,ry=x+sx-1,y+sy-1
+            assert not(c['x']<rx+18 and c['x']+11>rx and c['y']<ry+18 and c['y']+11>ry),'Control covers native rim'
+    return True
+
+
+def native_evidence(root,case,entry):
+    """Use the existing full-suite runtime contracts with the atlas's real path."""
+    root=Path(root).resolve();mc,loader=case['minecraft'],case['loader']
+    folder=root/'build/gameplay-qa/packaged-native'/(mc+'-'+loader+'-'+entry['run_id'])
+    report=folder/'results.json';data=json.loads(report.read_text())
+    assert data['failures']==0 and data['scenario']=='ae2-atlas' and data['minecraft']==mc and data['loader']==loader
+    assert data['results'] and not any(v['status'] in {'FAIL','FAILED','ERROR'}for v in data['results'])
+    runtime=Path(data['runDirectory']).resolve();assert runtime.is_relative_to(root)
+    dependencies=ordinary_dependencies(root,folder,runtime,case,'ae2-atlas')
+    loaded={k:loaded_code_source(root,runtime,data[k])for k in ['coreCodeSource','compatibilityCodeSource']}
+    copies=[runtime_subject(root,folder,runtime,n,digest,loader)for n,digest in case['artifacts'].items()]
+    binaries={}
+    if loader=='fabric':
+        hits=re.findall(r'^PACKAGED_QA_PROJECT_CLASSPATH=\[(.*)\]\s*$',(folder/'launch.log').read_text(errors='replace'),re.MULTILINE)
+        assert len(hits)==1
+        for item in hits[0].split(','):
+            p=Path(item.strip()).resolve();assert p.is_relative_to(root) and p.is_dir()
+            for f in p.rglob('*'):
+                if f.is_file():binaries[f.relative_to(root).as_posix()]=sha(f)
+        assert any(n.endswith('/DesktopAtlasQa.class')for n in binaries)
+    else:
+        jars=list((runtime/'mods').glob('chest-close-qa-*.jar'));assert len(jars)==1
+        binaries[jars[0].relative_to(root).as_posix()]=sha(jars[0])
+    files=[p for p in (folder/'atlas').iterdir()if p.is_file()]
+    atlas={p.relative_to(root).as_posix():sha(p)for p in files}
+    return dict(scope='Actual complete native AE2 atlas, production copies and post-run observation binaries',
+        report=reference(root,report),runtime_copies=copies,qa_binaries=binaries,
+        qa_binary_archive=bundle(root,binaries,'qa-binaries'),dependency_evidence=dependencies,
+        loaded_code_sources=loaded,atlas_files=atlas,atlas_archive=bundle(root,atlas,'qa-binaries'))
+
+
+def verify_attempt(root,entry,case,original_verify):
+    root=Path(root).resolve()
+    legacy=case['qa_derivation']['kind']==KIND
+    assert entry['qa_inputs']==(expected_inputs(root,case)if legacy else expected_native_inputs(root,case))
+    original_verify(root,entry,case)
+    runtime=entry['runtime_evidence'];assert 'report'in runtime and 'atlas_archive'in runtime
+    folder=root/'build/gameplay-qa/packaged-native'/(case['minecraft']+'-'+case['loader']+'-'+entry['run_id'])
+    assert runtime['report']['file']==(folder/'results.json').relative_to(root).as_posix()
+    from full_suite_provenance import verify_bundle
+    verify_bundle(root,runtime['atlas_archive'],runtime['atlas_files'])
+    if not legacy:return True
+    completed=(folder/'atlas/completed.txt').read_text();match=re.fullmatch(r'Registered containers: (\d+)\s*',completed)
+    assert match and int(match[1])>20,'Focused Drive observation cannot qualify a complete atlas'
+    candidates=list((folder/'atlas').glob('*-me-drive.controls.json'));assert len(candidates)==1
+    controls=json.loads(candidates[0].read_text());geometry=json.loads(candidates[0].with_name(candidates[0].name.replace('.controls.json','.geometry.json')).read_text())
+    # Geometry/capture metadata uses native window coordinates; the gutter is
+    # independently checked again from the captured control bounds.
+    slots=[v for k,v in geometry.items()if k.startswith('slot/')]
+    assert slots
+    # The captured toolbar/slot geometry is local; the native main window is
+    # independently recorded by the QA manifest's screen coordinates.
+    rows=(folder/'atlas/manifest.csv').read_text().splitlines();header=rows[0].split(',')
+    rows=[dict(zip(header,line.split(',')))for line in rows[1:]if ',me-drive,' in line]
+    assert len(rows)==1, 'Missing original native Drive capture row'
+    row=rows[0]
+    verify_drive_geometry(controls,geometry,[int(row[k])for k in ['x','y','width','height']])
+    return True

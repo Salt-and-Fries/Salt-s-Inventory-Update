@@ -63,13 +63,8 @@ def java_source():
 JAVA = java_source()
 
 
-def prepare(folder, jdk):
-    saved = original.JAVA
-    original.JAVA = java_source()
-    try:
-        return original.prepare(folder, jdk)
-    finally:
-        original.JAVA = saved
+def prepare(folder, jdk=None):
+    return original.prepare(folder, jdk, java_source=JAVA)
 
 
 def mode(target, family):
@@ -88,7 +83,7 @@ def main():
     p.add_argument('--before-ledger', type=Path, required=True)
     p.add_argument('--after-ledger', type=Path, required=True)
     p.add_argument('--before-root', type=Path, required=True)
-    p.add_argument('--jdk', type=Path, default=Path('C:/Program Files/Java/jdk-26'))
+    p.add_argument('--jdk', type=Path, help='Defaults to JAVA_HOME or the JDK providing javac on PATH')
     args = p.parse_args()
     assert args.id and all(c in 'abcdefghijklmnopqrstuvwxyz0123456789-' for c in args.id)
     before, after = json.loads(args.before_ledger.read_text()), json.loads(args.after_ledger.read_text())

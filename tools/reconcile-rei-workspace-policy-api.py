@@ -5,11 +5,16 @@ this isolated test. This is not a Minecraft render or gameplay run. Actual
 native browser checks remain mandatory before the proposed fix is accepted.
 """
 from pathlib import Path
-import argparse, datetime, hashlib, json, re, subprocess, sys, zipfile
+import argparse, datetime, hashlib, json, os, re, subprocess, sys, zipfile
 
-parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--id',required=True);args=parser.parse_args();assert re.fullmatch('[a-z0-9-]+',args.id)
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--id', required=True)
+parser.add_argument('--jdk', type=Path, help='Defaults to JAVA_HOME or the JDK providing javac on PATH')
+args = parser.parse_args()
+assert re.fullmatch('[a-z0-9-]+',args.id)
 r=Path(__file__).resolve().parents[1];sys.path.insert(0,str(r/'tools'))
 from focused_release_evidence import checked, reference
+from qa_runtime import jdk_tools
 out=r/'output/release-readiness'/('rei-workspace-policy-api-contracts-'+args.id);out.mkdir()
 build=r/'build/release-readiness'/('rei-workspace-policy-api-contracts-'+args.id);build.mkdir()
 PROPOSAL={'file': 'output/release-readiness/rei-public-marker-recovery-1529-01/manifest.json', 'sha256': '48318bd2c186a70d07bc72dc4d3869e71c3b5abc52cf220c9b41a09e40d063b5'}
@@ -19,7 +24,7 @@ proposal=checked(r,PROPOSAL);p=json.loads(proposal.read_text())
 baseline=json.loads(checked(r,BASELINE_LEDGER).read_text())
 source_snapshot=json.loads(checked(r,BASELINE_SOURCE).read_text())
 assert p['status']=='prepared-and-applied-not-compiled' and p['schema']=='exact-REI-public-workspace-marker-policy-v2'
-jdk=Path('C:/Program Files/Java/jdk-26/bin')
+javac, java, javap = jdk_tools(args.jdk)
 record=dict(status='running-isolated-API-contracts',created=datetime.datetime.now(datetime.timezone.utc).isoformat(),
     driver=reference(r,Path(__file__)),proposal=reference(r,proposal),baseline_ledger=BASELINE_LEDGER,baseline_source=BASELINE_SOURCE,rows=[],scope=__doc__)
 destination=out/'manifest.json'
@@ -28,7 +33,7 @@ save()
 for pin in p['primary_jars']:
     target=pin['target'];mc,loader=target.split('/');jar=checked(r,pin['jar'])
     base=build/target.replace('/','-');src=base/'src';classes=base/'classes';src.mkdir(parents=True);classes.mkdir()
-    result=subprocess.run([str(jdk/'javap.exe'),'-p','-c','-classpath',str(jar),
+    result=subprocess.run([str(javap),'-p','-c','-classpath',str(jar),
         'me.shedaniel.rei.api.client.registry.screen.OverlayDecider','me.shedaniel.rei.RoughlyEnoughItemsCoreClient'],capture_output=True,text=True)
     assert result.returncode==0,result.stderr
     primary=out/(target.replace('/','-')+'-primary-api.txt');primary.write_text(result.stdout)
@@ -90,10 +95,10 @@ public class PolicyContract {
     plugin='SaltsReiClientPlugin'if loader=='fabric'else'SaltsReiForgeClientPlugin'
     with zipfile.ZipFile(old_jar)as z:b=z.read('com/salts_inventory_update/compat/rei/'+plugin+'.class')
     release=int.from_bytes(b[6:8],'big')-44
-    compile_args=[str(jdk/'javac.exe'),'--release',str(release),'-cp',str(jar),'-d',str(classes),*[str(f)for f in src.rglob('*.java')]]
+    compile_args=[str(javac),'--release',str(release),'-cp',str(jar),'-d',str(classes),*[str(f)for f in src.rglob('*.java')]]
     compiled=subprocess.run(compile_args,capture_output=True,text=True);log=out/(target.replace('/','-')+'-compile.log');log.write_text(compiled.stdout+compiled.stderr)
     assert compiled.returncode==0,(target,compiled.stderr)
-    run=subprocess.run([str(jdk/'java.exe'),'-cp',str(classes)+';'+str(jar),'com.salts_inventory_update.compat.rei.PolicyContract'],capture_output=True,text=True)
+    run=subprocess.run([str(java),'-cp',os.pathsep.join(map(str, (classes, jar))),'com.salts_inventory_update.compat.rei.PolicyContract'],capture_output=True,text=True)
     runtime_log=out/(target.replace('/','-')+'-contracts.log');runtime_log.write_text(run.stdout+run.stderr)
     assert run.returncode==0 and run.stdout.strip()=='SEVEN_EXACT_REI_POLICY_CONTRACTS_PASSED',(target,run.stderr)
     policy_class=classes/'com/salts_inventory_update/compat/rei/WorkspaceReiOverlayPolicy.class'
@@ -114,8 +119,8 @@ public class PolicyContract {
     for label,data in [('old',old_text),('new',checked(r,plugin_row['prepared_source']).read_bytes())]:
         plugin_src=base/(label+'-plugin-src')/(plugin+'.java');plugin_src.parent.mkdir();plugin_src.write_bytes(data)
         plugin_classes=base/(label+'-plugin-classes');plugin_classes.mkdir()
-        cp=';'.join(str(v)for v in [classes,jar,old_artifacts['core'],old_artifacts['compatibility']])
-        command=[str(jdk/'javac.exe'),'--release',str(release),'-cp',cp,'-d',str(plugin_classes),str(plugin_src)]
+        cp=os.pathsep.join(str(v)for v in [classes,jar,old_artifacts['core'],old_artifacts['compatibility']])
+        command=[str(javac),'--release',str(release),'-cp',cp,'-d',str(plugin_classes),str(plugin_src)]
         result=subprocess.run(command,capture_output=True,text=True)
         log=out/(target.replace('/','-')+'-'+label+'-plugin-compile.log');log.write_text(result.stdout+result.stderr)
         assert result.returncode==0,(target,label,result.stderr)

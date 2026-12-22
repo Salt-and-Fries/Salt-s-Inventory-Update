@@ -231,7 +231,7 @@ def derive(root, folder, build_record, diagnostic_record, current_identity, reta
     # binary cannot establish that the actual archive payloads are equivalent.
     inspector_path = root / ('tools/reconcile-final-render-rei-delta.py'if rei else 'tools/reconcile-core-final-delta.py' if book_amendment else 'tools/reconcile-core-diagnostic-delta.py')
     inspector = load(inspector_path)
-    tool = inspector.prepare(folder, Path('C:/Program Files/Java/jdk-26'))
+    tool = inspector.prepare(folder)
     preserved_root = checked(root, build['preserved_build14']).parent
     old_ledger = reference(root, preserved_root / 'candidate-integrity.json')
     assert old_ledger['sha256'] == before['integrity_sha256']

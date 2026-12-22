@@ -4,7 +4,6 @@ import argparse,collections,csv,hashlib,json,re,sys,zipfile
 
 ROOT=Path(__file__).resolve().parents[1];OUT=ROOT/'output/release-readiness'
 sys.path.insert(0,str(ROOT/'functional-tests/project-everything-regression'))
-from run_mod_matrix import FIXTURES
 from reconcile_results import identity
 from subject_artifacts import current_subjects,subjects_match
 from release_candidate_identity import current as current_candidate
@@ -89,6 +88,7 @@ def acceptance(case,menus):
     return 'Establish the publisher-native prerequisites from the retained original entry; test the actual mutable controls/transfers/output or explicitly prove a read-only/native-screen contract. Opening/policy checks alone are insufficient.', 'retained native capture and corresponding focused feature driver'
 
 def main():
+    from run_mod_matrix import FIXTURES
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--generation',default='build13')
     args=parser.parse_args();assert re.fullmatch(r'build[0-9]+',args.generation)

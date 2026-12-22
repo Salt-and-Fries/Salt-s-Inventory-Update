@@ -3,7 +3,7 @@ set -euo pipefail
 
 # These fixture tests run against checked-in code and synthetic observations.
 # Keep historical release archives and Minecraft launches out of this suite.
-python -m pip install --disable-pip-version-check --only-binary=:all: nbtlib==2.0.4 Pillow==11.3.0
+python -m pip install --disable-pip-version-check --only-binary=:all: -r .github/ci/fixture-requirements.txt
 mkdir -p build/ci-reports
 fixture_tests() {
   local folder=$1

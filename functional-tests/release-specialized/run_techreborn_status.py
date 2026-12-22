@@ -1,13 +1,12 @@
 """Serial exact-publisher Tech Reborn zero-item control/status qualification."""
 from pathlib import Path
-import argparse,datetime,hashlib,importlib.util,json,msvcrt,subprocess,sys,traceback
+import argparse,datetime,hashlib,importlib.util,json,subprocess,sys,traceback
 
 ROOT=Path(__file__).resolve().parents[2]
-sys.path.insert(0,str(ROOT/'functional-tests/project-everything-regression'))
-from run_mod_matrix import FIXTURES
+sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'functional-tests/project-everything-regression')]
+from qa_runtime import runtime_lock
 from run_release_publishers import PARTITIONS
 from subject_artifacts import current_subjects,subjects_match
-from techreborn_status_features import run as features
 
 TARGETS=['1.20.1/fabric','1.21.1/fabric','26.1.2/fabric','26.2/fabric','26.3/fabric']
 
@@ -15,11 +14,11 @@ TARGETS=['1.20.1/fabric','1.21.1/fabric','26.1.2/fabric','26.2/fabric','26.3/fab
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def selection(target,fixture_name=None):
+def selection(target, fixture_name=None, *, root, fixtures):
     assert target in TARGETS
     candidates=[]
-    for cohort,name in enumerate(FIXTURES[target]):
-        manifest=ROOT/'build/all-target-rollout/fixtures'/name/'fixture.json'
+    for cohort,name in enumerate(fixtures[target]):
+        manifest=root/'build/all-target-rollout/fixtures'/name/'fixture.json'
         if any(a['filename'].lower().startswith('techreborn-')for a in json.loads(manifest.read_text())['artifacts']):
             candidates.append((cohort,name,manifest))
     assert candidates,'No exact supported Tech Reborn publisher fixture'
@@ -27,7 +26,7 @@ def selection(target,fixture_name=None):
         candidates=[v for v in candidates if v[1]==fixture_name]
         assert len(candidates)==1,'Explicit fixture must be a reviewed Tech Reborn cohort for this exact target'
     cohort,fixture,manifest=candidates[0]
-    if fixture in PARTITIONS:manifest=ROOT/'build/blocked-setup-recovery/fixtures'/PARTITIONS[fixture]
+    if fixture in PARTITIONS:manifest=root/'build/blocked-setup-recovery/fixtures'/PARTITIONS[fixture]
     return cohort,fixture,manifest
 
 
@@ -36,11 +35,14 @@ def main():
     parser.add_argument('--target',choices=TARGETS,required=True);parser.add_argument('--plan-only',action='store_true')
     parser.add_argument('--fixture-name',help='Select an existing reviewed cohort without changing its original index or prerequisites')
     args=parser.parse_args();assert args.run and all(c in 'abcdefghijklmnopqrstuvwxyz0123456789-'for c in args.run)
-    mc,loader=args.target.split('/');cohort,fixture,manifest=selection(args.target,args.fixture_name)
+    from run_mod_matrix import FIXTURES
+    mc, loader = args.target.split('/')
+    cohort, fixture, manifest = selection(args.target, args.fixture_name, root=ROOT, fixtures=FIXTURES)
     if args.plan_only:
         print(json.dumps(dict(target=args.target,fixture=fixture,cohort=cohort,manifest=str(manifest.relative_to(ROOT)),
             groups=['elevator','launchpad','player_detector','basic_solar_panel'],
             scope='Native zero-item settings/status; no teleportation, launching or detector automation claim'),indent=2));return
+    from techreborn_status_features import run as features
     out=ROOT/'output/release-readiness'/args.run;assert not out.exists();out.mkdir()
     inputs=[Path(__file__).with_name(v)for v in ['run_techreborn_status.py','techreborn_status_features.py','techreborn_status_observer.py','prepare_techreborn_status.py',
         'mowzie_features.py','native_item_serialization.py']]
@@ -55,8 +57,7 @@ def main():
         started_at=datetime.datetime.now(datetime.timezone.utc).isoformat())
     def save():(out/'summary.json').write_text(json.dumps(record,indent=2)+'\n')
     save()
-    with(ROOT/'build/project-everything-regression/runtime.lock').open('a+b')as lock:
-        lock.seek(0);lock.write(b'0');lock.flush();lock.seek(0);msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
+    with runtime_lock(ROOT):
         try:
             prepare=[sys.executable,str(Path(__file__).with_name('prepare_techreborn_status.py')),'--minecraft',mc,'--loader',loader,
                 '--fixture',str(manifest),'--run',args.run+'-'+str(cohort)]
@@ -83,7 +84,6 @@ def main():
             record.update(status='failed',error=repr(error),trace=traceback.format_exc());raise
         finally:
             record['finished_at']=datetime.datetime.now(datetime.timezone.utc).isoformat();save()
-            lock.seek(0);msvcrt.locking(lock.fileno(),msvcrt.LK_UNLCK,1)
 
 
 if __name__=='__main__':main()

@@ -3,9 +3,10 @@
 Diagnostic evidence only: a failed login is never a menu functional pass.
 """
 from pathlib import Path
-import argparse,datetime,hashlib,json,msvcrt,os,subprocess,sys,time,traceback
-from run_mod_matrix import ROOT,finish
-from run_native_charm_probe import pins
+import argparse,datetime,hashlib,json,os,subprocess,sys,time,traceback
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'tools'))
+from qa_runtime import runtime_lock
 
 
 def bumblezone_login_failure(log):
@@ -15,6 +16,8 @@ def bumblezone_login_failure(log):
 
 
 def main():
+    from run_mod_matrix import finish
+    from run_native_charm_probe import pins
     p=argparse.ArgumentParser();p.add_argument('--run',required=True);a=p.parse_args()
     mc='26.1.2';fixture='regression-fill-2612-fabric-inventory-batch'
     baseline=ROOT/'build/remaining-ui-audit/gameplay/26.1.2-fabric-siu-project-everything-fill-01-c4-4/staged-artifacts.json'
@@ -26,10 +29,7 @@ def main():
          'baseline':baseline.relative_to(ROOT).as_posix(),'checks':[]}
     def save():report.write_text(json.dumps(row,indent=2)+'\n')
     save()
-    with (ROOT/'build/project-everything-regression/runtime.lock').open('a+b') as lock:
-        while True:
-            try:lock.seek(0);msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1);break
-            except OSError:time.sleep(2)
+    with runtime_lock(ROOT, wait=True):
         try:
             row.update(status='preparing',started_at=datetime.datetime.now(datetime.timezone.utc).isoformat());save()
             prep=ROOT/'build/project-everything-regression'/(a.run+'-prepare.log')
@@ -85,7 +85,6 @@ def main():
         except Exception as error:row.update(status='diagnostic-error',error=repr(error),trace=traceback.format_exc())
         finally:
             row['finished_at']=datetime.datetime.now(datetime.timezone.utc).isoformat();save()
-            msvcrt.locking(lock.fileno(),msvcrt.LK_UNLCK,1)
     print(json.dumps(row),flush=True)
 
 

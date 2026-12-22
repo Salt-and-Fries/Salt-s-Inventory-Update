@@ -113,15 +113,14 @@ def java_source():
 
 JAVA=java_source()
 
-def prepare(folder,jdk):
+def prepare(folder,jdk=None):
     folder=Path(folder)
-    saved=core.original.JAVA;core.original.JAVA=java_source()
-    try:tool=core.original.prepare(folder,jdk)
-    finally:core.original.JAVA=saved
+    tool=core.original.prepare(folder, jdk, java_source=java_source())
     identity='strict-'+uuid.uuid4().hex
     generator=ROOT/'tools/reconcile-rei-workspace-policy-api.py'
     log=folder/'independent-policy-compilation.log'
-    with log.open('x')as stream:result=subprocess.run([sys.executable,str(generator),'--id',identity],cwd=ROOT,stdout=stream,stderr=subprocess.STDOUT)
+    command = [sys.executable, str(generator), '--id', identity, '--jdk', str(Path(tool['javac']).parent.parent)]
+    with log.open('x')as stream:result=subprocess.run(command,cwd=ROOT,stdout=stream,stderr=subprocess.STDOUT)
     assert result.returncode==0,'Independent pinned-API/plugin compiler failed: '+str(log)
     manifest=ROOT/'output/release-readiness'/('rei-workspace-policy-api-contracts-'+identity)/'manifest.json'
     data=json.loads(manifest.read_text());assert data['status']=='twelve-pinned-API-policy-contracts-passed-not-native-gameplay'and len(data['rows'])==12 and data['checks']==84
@@ -153,7 +152,7 @@ def main():
     assert before['status']==after['status']=='passed' and len(before['artifacts'])==len(after['artifacts'])==36
     key=lambda v:(v['minecraft'],v['loader'],v['family']);old={key(v):v for v in before['artifacts']};new={key(v):v for v in after['artifacts']}
     assert len(old)==len(new)==36 and set(old)==set(new)
-    folder=ROOT/'build/release-readiness'/('final-render-rei-bytecode-'+args.id);tool=prepare(folder,Path('C:/Program Files/Java/jdk-26'))
+    folder=ROOT/'build/release-readiness'/('final-render-rei-bytecode-'+args.id);tool=prepare(folder)
     destination=ROOT/'output/release-readiness'/('final-render-rei-bytecode-'+args.id+'.json');assert not destination.exists()
     record=dict(status='running-strict-final-correction-delta',tool=tool,records=[],inspector=reference(ROOT,Path(__file__).resolve()),limits=__doc__)
     try:

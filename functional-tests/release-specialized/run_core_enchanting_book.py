@@ -1,9 +1,10 @@
 """Run the original ordinary Core smoke plus book rendering before/after reload."""
 from pathlib import Path
-import argparse, datetime, json, msvcrt, subprocess, sys, traceback, zipfile
+import argparse, datetime, json, subprocess, sys, traceback, zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / 'tools'), str(ROOT / 'functional-tests/project-everything-regression')]
+from qa_runtime import runtime_lock
 import full_suite_provenance as provenance
 from focused_release_evidence import reference, checked
 from release_candidate_identity import current
@@ -72,57 +73,53 @@ def main():
     parser.add_argument('--run', required=True)
     args = parser.parse_args()
     assert args.run and all(c in 'abcdefghijklmnopqrstuvwxyz0123456789-' for c in args.run)
-    with (ROOT / 'build/project-everything-regression/runtime.lock').open('a+b') as lock:
-        lock.seek(0); msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+    with runtime_lock(ROOT):
+        out = ROOT / 'output/release-readiness' / args.run
+        out.mkdir()
+        subjects = {'core': current_subjects(args.target)['core']}
+        case = descriptor(args.target, subjects)
+        record = dict(status='preparing', target=args.target, run_id=args.run, subjects=subjects, base_case=case,
+            started=datetime.datetime.now(datetime.timezone.utc).isoformat(), candidate_identity=current(ROOT, verify_worktree=True))
+        def save(): (out / 'summary.json').write_text(json.dumps(record, indent=2) + '\n')
+        save()
         try:
-            out = ROOT / 'output/release-readiness' / args.run
-            out.mkdir()
-            subjects = {'core': current_subjects(args.target)['core']}
-            case = descriptor(args.target, subjects)
-            record = dict(status='preparing', target=args.target, run_id=args.run, subjects=subjects, base_case=case,
-                started=datetime.datetime.now(datetime.timezone.utc).isoformat(), candidate_identity=current(ROOT, verify_worktree=True))
-            def save(): (out / 'summary.json').write_text(json.dumps(record, indent=2) + '\n')
+            java = out / 'java/com/salts_inventory_update/functionaltest/InWorldGameplayHarness.java'
+            java.parent.mkdir(parents=True)
+            java.write_text(derive_java((ROOT / BASE_JAVA).read_text()))
+            init = out / 'book-observations.init.gradle'
+            init.write_text(init_source(ROOT, out))
+            wrapper = out / 'Run-BookObservations.ps1'
+            wrapper.write_text(script((ROOT / BASE).read_text(), ROOT, init))
+            inputs = provenance.sources(ROOT, case)
+            for path in [Path(__file__), Path(__file__).with_name('enchanting_book_12111.py'), Path(__file__).with_name('core_render_diagnostic.py'), java, init, wrapper]:
+                inputs[path.relative_to(ROOT).as_posix()] = provenance.sha(path)
+            record.update(status='running', qa_provenance_schema=provenance.SCHEMA, qa_inputs=inputs,
+                qa_source_archive=provenance.bundle(ROOT, inputs), executed_wrapper=reference(ROOT, wrapper),
+                derived_init=reference(ROOT, init), derived_java=reference(ROOT, java))
+            mc, loader = args.target.split('/')
+            command = ['pwsh', '-NoProfile', '-File', str(wrapper), '-Minecraft', mc, '-Loader', loader, '-Scenario', 'core', '-RunId', args.run]
+            record['command'] = command
             save()
-            try:
-                java = out / 'java/com/salts_inventory_update/functionaltest/InWorldGameplayHarness.java'
-                java.parent.mkdir(parents=True)
-                java.write_text(derive_java((ROOT / BASE_JAVA).read_text()))
-                init = out / 'book-observations.init.gradle'
-                init.write_text(init_source(ROOT, out))
-                wrapper = out / 'Run-BookObservations.ps1'
-                wrapper.write_text(script((ROOT / BASE).read_text(), ROOT, init))
-                inputs = provenance.sources(ROOT, case)
-                for path in [Path(__file__), Path(__file__).with_name('enchanting_book_12111.py'), Path(__file__).with_name('core_render_diagnostic.py'), java, init, wrapper]:
-                    inputs[path.relative_to(ROOT).as_posix()] = provenance.sha(path)
-                record.update(status='running', qa_provenance_schema=provenance.SCHEMA, qa_inputs=inputs,
-                    qa_source_archive=provenance.bundle(ROOT, inputs), executed_wrapper=reference(ROOT, wrapper),
-                    derived_init=reference(ROOT, init), derived_java=reference(ROOT, java))
-                mc, loader = args.target.split('/')
-                command = ['pwsh', '-NoProfile', '-File', str(wrapper), '-Minecraft', mc, '-Loader', loader, '-Scenario', 'core', '-RunId', args.run]
-                record['command'] = command
-                save()
-                log = out / 'driver.log'
-                with log.open('x') as stream:
-                    result = subprocess.run(command, cwd=ROOT, stdout=stream, stderr=subprocess.STDOUT)
-                record.update(exit_code=result.returncode, log=log.relative_to(ROOT).as_posix(), log_sha256=provenance.sha(log))
-                save()
-                assert result.returncode == 0, 'Actual native book workflow failed; preserve the result'
-                record['runtime_evidence'] = provenance.ordinary_gameplay_evidence(ROOT, case, record)
-                acceptance = out / 'book-rendering-acceptance.json'
-                acceptance.write_text(json.dumps(observe(ROOT, record), indent=2) + '\n')
-                assert inputs == {name: provenance.sha(ROOT / name) for name in inputs}
-                assert current_subjects(args.target)['core'] == subjects['core']
-                record.update(status='passed', acceptance=reference(ROOT, acceptance))
-                save()
-                verify_run(ROOT, json.loads((out / 'summary.json').read_text()), subjects)
-            except BaseException as error:
-                record.update(status='failed', error=repr(error), trace=traceback.format_exc())
-                raise
-            finally:
-                record['finished'] = datetime.datetime.now(datetime.timezone.utc).isoformat()
-                save()
+            log = out / 'driver.log'
+            with log.open('x') as stream:
+                result = subprocess.run(command, cwd=ROOT, stdout=stream, stderr=subprocess.STDOUT)
+            record.update(exit_code=result.returncode, log=log.relative_to(ROOT).as_posix(), log_sha256=provenance.sha(log))
+            save()
+            assert result.returncode == 0, 'Actual native book workflow failed; preserve the result'
+            record['runtime_evidence'] = provenance.ordinary_gameplay_evidence(ROOT, case, record)
+            acceptance = out / 'book-rendering-acceptance.json'
+            acceptance.write_text(json.dumps(observe(ROOT, record), indent=2) + '\n')
+            assert inputs == {name: provenance.sha(ROOT / name) for name in inputs}
+            assert current_subjects(args.target)['core'] == subjects['core']
+            record.update(status='passed', acceptance=reference(ROOT, acceptance))
+            save()
+            verify_run(ROOT, json.loads((out / 'summary.json').read_text()), subjects)
+        except BaseException as error:
+            record.update(status='failed', error=repr(error), trace=traceback.format_exc())
+            raise
         finally:
-            lock.seek(0); msvcrt.locking(lock.fileno(), msvcrt.LK_UNLCK, 1)
+            record['finished'] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+            save()
 
 
 if __name__ == '__main__':

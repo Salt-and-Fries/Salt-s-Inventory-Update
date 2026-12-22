@@ -1,7 +1,9 @@
 """Reproduce flagged cases with corrected fixtures, then cover missing publishers."""
 from pathlib import Path
-import argparse,json,msvcrt,subprocess,sys,time
-from run_mod_matrix import FIXTURES,ROOT
+import argparse,json,subprocess,sys
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'tools'))
+from qa_runtime import runtime_lock
 from reconcile_results import identity
 from subject_artifacts import current_subjects,subjects_match
 OUT=ROOT/'output/project-everything-regression'
@@ -18,6 +20,7 @@ def revision_requires_retest(fixture,artifacts):
     return False
 
 def main():
+    from run_mod_matrix import FIXTURES
     p=argparse.ArgumentParser();p.add_argument('--source',required=True);p.add_argument('--run',required=True);p.add_argument('--fill-run');p.add_argument('--plan-only',action='store_true')
     p.add_argument('--failed-cases-only',action='store_true',help='Replay only recorded failed cases on unchanged subjects; a changed subject still requires a whole cohort.')
     p.add_argument('--include-bound-slot-gaps',action='store_true',help='Also replay limited-barrel opening-only checks made before the observer used public custom slot bindings.')
@@ -91,13 +94,7 @@ def main():
     if a.plan_only:
         print(len(jobs),'cohorts require follow-up;',sum(not only for _,_,only in jobs),'require full replay')
         return
-    with (ROOT/'build/project-everything-regression/runtime.lock').open('a+b') as lock:
-        lock.seek(0);lock.write(b'0');lock.flush();lock.seek(0)
-        while True:
-            try:msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1);break
-            except OSError:
-                if not a.wait_for_runtime:raise
-                time.sleep(2)
+    with runtime_lock(ROOT, wait=a.wait_for_runtime):
         for index,(target,fixture,only) in enumerate(jobs):
             name=a.run+'-j'+str(index);cohort=FIXTURES[target].index(fixture)
             production=target.endswith(('/fabric','/forge'));script='run_production_matrix.py' if production else 'run_mod_matrix.py'
@@ -113,7 +110,6 @@ def main():
             matrix=OUT/(name+('-production-mod-matrix.json' if production else '-mod-matrix.json'))
             if matrix.exists():row['results']=json.loads(matrix.read_text())
             report.write_text(json.dumps(rows,indent=2));print('RETRY END',target,row['status'],flush=True)
-        msvcrt.locking(lock.fileno(),msvcrt.LK_UNLCK,1)
     if a.fill_run:
         args=[sys.executable,str(Path(__file__).with_name('run_everything.py')),'--run',a.fill_run]
         for r in json.loads((OUT/'coverage-fill-fixtures.json').read_text()):args+=['--fixture',r['fixture']]

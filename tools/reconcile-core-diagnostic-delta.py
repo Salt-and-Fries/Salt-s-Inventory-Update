@@ -7,8 +7,12 @@ new class. Every other instruction/member/resource must remain unchanged.
 """
 from pathlib import Path
 import argparse,datetime,hashlib,json,os,shutil,subprocess,sys,zipfile
+from urllib.request import urlopen
 
 ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
+from qa_runtime import jdk_tools
+
 MAIN='com/salts_inventory_update/client/InventoryDesktopScreen.class'
 JAVA=r'''
 import java.nio.file.*;
@@ -124,16 +128,42 @@ final class CoreDiagnosticDelta implements Opcodes {
 def sha(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def prepare(folder,jdk):
-    """Copy exact local ASM9.9.1 bytes and compile a separate inspection helper."""
-    folder=Path(folder);folder.mkdir(parents=True,exist_ok=False);libs=folder/'libraries';libs.mkdir();copies=[]
-    cache=Path(os.environ['USERPROFILE'])/'.gradle/caches/modules-2/files-2.1/org.ow2.asm'
-    for artifact in ['asm','asm-tree']:
-        jars=list((cache/artifact/'9.9.1').glob('*/'+artifact+'-9.9.1.jar'));assert len(jars)==1
-        dest=libs/jars[0].name;shutil.copy2(jars[0],dest);assert sha(dest)==sha(jars[0]);copies.append(dest)
-    source=folder/'CoreDiagnosticDelta.java';source.write_text(JAVA)
+ASM_VERSION = '9.9.1'
+ASM_SHA256 = {
+    'asm': '6f3828a215c920059a5efa2fb55c233d6c54ec5cadca99ce1b1bdd10077c7ddd',
+    'asm-tree': '0f3555096b720b820bbacab0b515589bee0200bee099bda14c561738ae837ba1',
+}
+
+
+def asm_libraries(folder):
+    """Use the pinned inspector libraries even in a fresh runner with no Gradle cache."""
+    folder.mkdir()
+    gradle = Path(os.environ.get('GRADLE_USER_HOME', Path.home() / '.gradle'))
+    cache = gradle / 'caches/modules-2/files-2.1/org.ow2.asm'
+    copies = []
+    for artifact, digest in ASM_SHA256.items():
+        dest = folder / f'{artifact}-{ASM_VERSION}.jar'
+        cached = (cache / artifact / ASM_VERSION).glob('*/' + dest.name)
+        source = next((jar for jar in cached if sha(jar) == digest), None)
+        if source is None:
+            url = f'https://maven-central.storage-download.googleapis.com/maven2/org/ow2/asm/{artifact}/{ASM_VERSION}/{dest.name}'
+            with urlopen(url, timeout=45) as response, dest.open('xb') as output:
+                shutil.copyfileobj(response, output)
+        else:
+            shutil.copyfile(source, dest)
+        if sha(dest) != digest:
+            raise ValueError(f'Unexpected bytes for {dest.name}')
+        copies.append(dest)
+    return copies
+
+
+def prepare(folder, jdk=None, *, java_source=None):
+    """Compile the inspector in isolation with a single JDK and verified libraries."""
+    compiler, runtime, _ = jdk_tools(jdk)
+    folder=Path(folder);folder.mkdir(parents=True,exist_ok=False)
+    copies = asm_libraries(folder / 'libraries')
+    source=folder/'CoreDiagnosticDelta.java';source.write_text(JAVA if java_source is None else java_source)
     classes=folder/'classes';classes.mkdir();classpath=os.pathsep.join(str(p)for p in copies)
-    compiler=Path(jdk)/'bin/javac.exe';runtime=Path(jdk)/'bin/java.exe';assert compiler.is_file()and runtime.is_file()
     command=[str(compiler),'--release','17','-cp',classpath,'-d',str(classes),str(source)]
     result=subprocess.run(command,capture_output=True,text=True);log=folder/'compile.log';log.write_text(result.stdout+result.stderr)
     assert result.returncode==0,'Inspection helper compilation failed: '+str(log)
@@ -151,7 +181,7 @@ def execute(tool,*args):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--id',required=True)
-    p.add_argument('--jdk',type=Path,default=Path('C:/Program Files/Java/jdk-26'))
+    p.add_argument('--jdk',type=Path,help='Defaults to JAVA_HOME or the JDK providing javac on PATH')
     p.add_argument('--prepare-only',action='store_true');p.add_argument('--before-ledger',type=Path);p.add_argument('--after-ledger',type=Path)
     p.add_argument('--before-root',type=Path);a=p.parse_args();assert a.id and all(c in 'abcdefghijklmnopqrstuvwxyz0123456789-'for c in a.id)
     folder=ROOT/'build/release-readiness'/('core-log-bytecode-'+a.id);tool=prepare(folder,a.jdk)

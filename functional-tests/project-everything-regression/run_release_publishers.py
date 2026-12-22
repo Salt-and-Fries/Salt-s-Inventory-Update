@@ -4,8 +4,10 @@ No case limits or mod selections. Failed attempts remain immutable. Resume start
 a new disposable runtime for that job; it never resends a failed menu input.
 """
 from pathlib import Path
-import argparse,datetime,hashlib,json,msvcrt,subprocess,sys
-from run_mod_matrix import FIXTURES,ROOT
+import argparse,datetime,hashlib,json,subprocess,sys
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'tools'))
+from qa_runtime import runtime_lock
 from subject_artifacts import current_subjects
 
 PARTITIONS={
@@ -16,6 +18,7 @@ PARTITIONS={
 
 def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 def plan():
+    from run_mod_matrix import FIXTURES
     jobs=[]
     for target,fixtures in FIXTURES.items():
         for cohort,name in enumerate(fixtures):
@@ -63,40 +66,38 @@ def main():
     def save():path.write_text(json.dumps(record,indent=2)+'\n')
     save()
     if a.plan_only:print('Planned',len(jobs),'jobs; all original exact publisher binaries retained by target');return
-    with (ROOT/'build/project-everything-regression/runtime.lock').open('a+b') as lock:
-        lock.seek(0);lock.write(b'0');lock.flush();lock.seek(0);msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
-        try:
-            record['status']='running';save()
-            for job in jobs:
-                previous=[v for v in record['attempts'] if v['job']==job['id']]
-                if previous and previous[-1]['status']=='passed':
-                    old=previous[-1]
-                    assert old['subjects']=={k:list(v) for k,v in current_subjects(job['target']).items()},'Previously passed subject changed; choose a fresh campaign'
-                    assert all(digest(ROOT/q)==sha for q,sha in old['qa_inputs'].items()),'Previously passed QA input changed; choose a fresh campaign'
-                    continue
-                name=a.run+'-'+job['id']+'-a'+str(len(previous)+1)
-                for key in ['manifest','original_manifest']:assert digest(ROOT/job[key])==job[key+'_sha256']
-                production=job['target'].endswith(('/fabric','/forge'))
-                script='run_production_matrix.py' if production else 'run_mod_matrix.py'
-                args=[sys.executable,str(Path(__file__).with_name(script)),'--run',name,'--target',job['target'],'--cohort',str(job['cohort'])]
-                if job['partition']:
-                    assert production;args+=['--fixture-manifest',str(ROOT/job['manifest'])]
-                log=ROOT/'build/release-readiness'/(name+'.log');assert not log.exists()
-                inputs={str(q.relative_to(ROOT)):digest(q) for q in Path(__file__).parent.iterdir() if q.is_file() and q.suffix in {'.py','.txt','.inc','.java','.gradle'}}
-                attempt=dict(job=job['id'],run=name,status='running',arguments=args[1:],log=str(log.relative_to(ROOT)),
-                    subjects=current_subjects(job['target']),qa_inputs=inputs,started=datetime.datetime.now(datetime.timezone.utc).isoformat())
-                record['attempts'].append(attempt);save();print('START',name,flush=True)
-                with log.open('x') as stream:completed=subprocess.run(args,cwd=ROOT,stdout=stream,stderr=subprocess.STDOUT)
-                suffix='-production-mod-matrix.json' if production else '-mod-matrix.json'
-                matrix=ROOT/'output/project-everything-regression'/(name+suffix)
-                if matrix.exists():attempt['results']=json.loads(matrix.read_text())
-                unchanged=all(digest(ROOT/q)==sha for q,sha in inputs.items())
-                same_subjects=current_subjects(job['target'])==attempt['subjects']
-                attempt.update(status='passed' if completed.returncode==0 and unchanged and same_subjects else 'failed',exit_code=completed.returncode,
-                    qa_inputs_unchanged=unchanged,subjects_unchanged=same_subjects,finished=datetime.datetime.now(datetime.timezone.utc).isoformat())
-                save();print(attempt['status'],name,flush=True)
-                if attempt['status']!='passed':record['status']='failed';save();raise RuntimeError('Preserved failed publisher job '+job['id'])
-            record['status']='complete-discovery-results-need-case-disposition';save()
-        finally:lock.seek(0);msvcrt.locking(lock.fileno(),msvcrt.LK_UNLCK,1)
+    with runtime_lock(ROOT):
+        record['status']='running';save()
+        for job in jobs:
+            previous=[v for v in record['attempts'] if v['job']==job['id']]
+            if previous and previous[-1]['status']=='passed':
+                old=previous[-1]
+                assert old['subjects']=={k:list(v) for k,v in current_subjects(job['target']).items()},'Previously passed subject changed; choose a fresh campaign'
+                assert all(digest(ROOT/q)==sha for q,sha in old['qa_inputs'].items()),'Previously passed QA input changed; choose a fresh campaign'
+                continue
+            name=a.run+'-'+job['id']+'-a'+str(len(previous)+1)
+            for key in ['manifest','original_manifest']:assert digest(ROOT/job[key])==job[key+'_sha256']
+            production=job['target'].endswith(('/fabric','/forge'))
+            script='run_production_matrix.py' if production else 'run_mod_matrix.py'
+            args=[sys.executable,str(Path(__file__).with_name(script)),'--run',name,'--target',job['target'],'--cohort',str(job['cohort'])]
+            if job['partition']:
+                assert production;args+=['--fixture-manifest',str(ROOT/job['manifest'])]
+            log=ROOT/'build/release-readiness'/(name+'.log');assert not log.exists()
+            inputs={str(q.relative_to(ROOT)):digest(q) for q in Path(__file__).parent.iterdir() if q.is_file() and q.suffix in {'.py','.txt','.inc','.java','.gradle'}}
+            attempt=dict(job=job['id'],run=name,status='running',arguments=args[1:],log=str(log.relative_to(ROOT)),
+                subjects=current_subjects(job['target']),qa_inputs=inputs,started=datetime.datetime.now(datetime.timezone.utc).isoformat())
+            record['attempts'].append(attempt);save();print('START',name,flush=True)
+            with log.open('x') as stream:completed=subprocess.run(args,cwd=ROOT,stdout=stream,stderr=subprocess.STDOUT)
+            suffix='-production-mod-matrix.json' if production else '-mod-matrix.json'
+            matrix=ROOT/'output/project-everything-regression'/(name+suffix)
+            if matrix.exists():attempt['results']=json.loads(matrix.read_text())
+            unchanged=all(digest(ROOT/q)==sha for q,sha in inputs.items())
+            same_subjects=current_subjects(job['target'])==attempt['subjects']
+            attempt.update(status='passed' if completed.returncode==0 and unchanged and same_subjects else 'failed',exit_code=completed.returncode,
+                qa_inputs_unchanged=unchanged,subjects_unchanged=same_subjects,finished=datetime.datetime.now(datetime.timezone.utc).isoformat())
+            save();print(attempt['status'],name,flush=True)
+            if attempt['status']!='passed':record['status']='failed';save();raise RuntimeError('Preserved failed publisher job '+job['id'])
+        record['status']='complete-discovery-results-need-case-disposition';save()
+
 
 if __name__=='__main__':main()

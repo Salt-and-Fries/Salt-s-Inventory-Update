@@ -6,8 +6,9 @@ if [[ $profile =~ ^(qa|tools|functional-tests/[a-z0-9-]+|controlify/versions/26\
   git ls-files --error-unmatch -- "$profile" >/dev/null
   case "$profile" in
     controlify/*) python -m pip install --only-binary=:all: Pillow==11.3.0 ;;
-    functional-tests/release-specialized/*|functional-tests/release-multiplayer/*)
-      python -m pip install --only-binary=:all: nbtlib==2.0.4 Pillow==11.3.0 ;;
+    functional-tests/*)
+      python -m pip install --disable-pip-version-check --only-binary=:all: -r .github/ci/fixture-requirements.txt
+      python -B qa/unit_subjects.py "$profile" ;;
   esac
   python -B -m unittest discover -v -s "$(dirname "$profile")" -p "$(basename "$profile")" 2>&1 | tee build/ci-reports/unit.txt
   grep -Eq '^Ran [1-9][0-9]* tests? in ' build/ci-reports/unit.txt

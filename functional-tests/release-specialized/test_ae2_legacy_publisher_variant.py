@@ -1,11 +1,31 @@
 """Focused pin-selection corruption checks; these do not launch Minecraft."""
 from pathlib import Path
 import copy,hashlib,json,tempfile,unittest
+from unittest.mock import patch
 import ae2_legacy_publisher_variant as variant
 import run_ae2_cpu_controls_legacy_variant as cpu
+from fixture_inputs import pinned_download
 
 
 class LegacyPublisherTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        # Use the real reviewed bytes without replacing a staged mixed-mod cohort.
+        targets = json.loads((variant.ROOT / 'compatibility/coverage-targets.json').read_text())['targets']
+        pin = next(row for row in targets if (row['minecraft'], row['loader']) == ('1.20.1', 'fabric'))['integrations']['ae2']
+        assert pin['filename'] == variant.FILENAME and pin['sha512'] == variant.SHA512
+        jar = pinned_download(pin['download_url'], variant.SHA512)
+        parent = variant.ROOT / 'build/release-readiness'
+        parent.mkdir(parents=True, exist_ok=True)
+        work = cls.enterClassContext(tempfile.TemporaryDirectory(dir=parent))
+        manifest = Path(work) / 'fixture.json'
+        manifest.write_text(json.dumps(dict(minecraft='1.20.1', loader='fabric', artifacts=[
+            dict(filename=pin['filename'], sha512=pin['sha512'], path=jar.relative_to(variant.ROOT).as_posix())
+        ])))
+        relative = manifest.relative_to(variant.ROOT).as_posix()
+        cls.enterClassContext(patch.object(variant, 'FIXTURE', relative))
+        cls.enterClassContext(patch.object(cpu, 'FIXTURE', relative))
+
     def fixture(self):
         return dict(minecraft='1.20.1',loader='fabric',scenario='ae2-atlas',runtime={'fabric_loader':'0.19.5'},
             artifacts=[dict(filename='appliedenergistics2-fabric-15.4.12.jar',path='unchanged-original.jar',sha512='original'),dict(filename='energy-3.0.0.jar',sha512='preserved')],
@@ -86,7 +106,7 @@ class LegacyPublisherTests(unittest.TestCase):
             with self.assertRaises(AssertionError):variant.verify_runtime_artifacts(d,[row])
 
     def test_cpu_original_derived_wrapper_and_java_preserved(self):
-        parent=variant.ROOT/'build/release-readiness';parent.mkdir(exist_ok=True)
+        parent=variant.ROOT/'build/release-readiness'
         with tempfile.TemporaryDirectory(dir=parent)as d:
             p=Path(d);original=p/'original';original.mkdir();result=cpu.ORIGINAL_PREPARE(original,'1.20.1')
             expected=result['script'].read_text().replace((original/'cpu-controls.init.gradle').relative_to(variant.ROOT).as_posix(),'DECLARED_INIT')

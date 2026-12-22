@@ -26,19 +26,16 @@ public class InventoryDesktopScreen {
 class CoreDiagnosticDelta(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.temp=tempfile.TemporaryDirectory(dir=ROOT/'build/release-readiness')
-        cls.folder=Path(cls.temp.name).resolve();assert cls.folder.is_relative_to(ROOT/'build/release-readiness')
-        cls.tool=audit.prepare(cls.folder/'inspector',Path('C:/Program Files/Java/jdk-26'))
+        temp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(temp.cleanup)
+        cls.folder = Path(temp.name)
+        cls.tool = audit.prepare(cls.folder / 'inspector')
         cls.old=cls.compile('old',OLD,'false,false,mouseX,mouseY')
         cls.new=cls.compile('new',NEW,'mouseX,mouseY')
         cls.swapped=cls.compile('swapped',NEW,'mouseY,mouseX')
         cls.other=cls.compile('other',NEW,'mouseX,mouseY',other=8)
         cls.partial=cls.compile('partial',NEW,'false,mouseX,mouseY')
         cls.field=cls.compile('field',NEW,'mouseX,mouseY',field=True)
-
-    @classmethod
-    def tearDownClass(cls):
-        assert cls.folder.is_relative_to(ROOT/'build/release-readiness');cls.temp.cleanup()
 
     @classmethod
     def compile(cls,name,message,args,other=7,field=False):

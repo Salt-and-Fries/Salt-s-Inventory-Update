@@ -30,9 +30,10 @@ public class InventoryDesktopScreen {
 class CoreFinalDelta(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.temp = tempfile.TemporaryDirectory(dir=ROOT / 'build/release-readiness')
-        cls.folder = Path(cls.temp.name)
-        cls.tool = audit.prepare(cls.folder / 'inspector', Path('C:/Program Files/Java/jdk-26'))
+        temp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(temp.cleanup)
+        cls.folder = Path(temp.name)
+        cls.tool = audit.prepare(cls.folder / 'inspector')
         cls.old = cls.compile('old', OLD, 'false,false,mouseX,mouseY', audit.OLD_BOOK)
         cls.new = cls.compile('new', NEW, 'mouseX,mouseY', audit.NEW_BOOK)
         cls.logger = cls.compile('logger', NEW, 'mouseX,mouseY', audit.OLD_BOOK)
@@ -41,10 +42,6 @@ class CoreFinalDelta(unittest.TestCase):
         cls.other = cls.compile('other', NEW, 'mouseX,mouseY', audit.NEW_BOOK, other=8)
         cls.outside = cls.compile('outside', OLD, 'false,false,mouseX,mouseY', 'unrelated', outside=True)
         cls.duplicate = cls.compile('duplicate', OLD, 'false,false,mouseX,mouseY', audit.OLD_BOOK, outside=True)
-
-    @classmethod
-    def tearDownClass(cls):
-        cls.temp.cleanup()
 
     @classmethod
     def compile(cls, name, message, arguments, book, other=7, outside=False):

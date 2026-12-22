@@ -25,6 +25,10 @@ def fixture(target='1.21.1/neoforge'):
 
 
 class CpuControlsSource(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        (ROOT / 'build/release-readiness').mkdir(parents=True, exist_ok=True)
+
     def test_additive_separate_copy_preserves_every_original_lifecycle_statement(self):
         base=(ROOT/BASE).read_text()
         for mc in {v.split('/')[0]for v in TARGETS}:

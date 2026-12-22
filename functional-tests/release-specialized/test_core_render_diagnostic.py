@@ -8,6 +8,10 @@ ROW='client render container desktop=7 window=Chest menu=minecraft:generic_9x3 s
 
 
 class CoreRenderDiagnostic(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        (ROOT / 'build/release-readiness').mkdir(parents=True, exist_ok=True)
+
     def test_numeric_coordinates_and_ansi_timestamp_wrapping_are_observations(self):
         rows='[Render thread/INFO] [desktop-detail] '+ROW+'\n\x1b[32m[desktop-detail] '+ROW.replace('103,-17','-1,0')+'\x1b[0m'
         result=validate_log(rows);self.assertEqual(result['render_rows'],2)
