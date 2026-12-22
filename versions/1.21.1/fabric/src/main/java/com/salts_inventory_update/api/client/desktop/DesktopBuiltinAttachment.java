@@ -15,6 +15,12 @@ public interface DesktopBuiltinAttachment {
     default boolean manualCreativeSearchFocus() { return false; }
     /** Right-clicking the creative search field clears the query and focuses the field. */
     default boolean clearCreativeSearchOnRightClick() { return false; }
+    /**
+     * Enter any item-rendering state specific to creative category and search cells.
+     * Return the matching cleanup, or null when unused. The grid invokes cleanups in
+     * reverse order, even on failure. Nested draws must each balance their own state.
+     */
+    default @Nullable Runnable beginCreativeCatalog() { return null; }
     /** Shortcut on the owner's menu after modal and text input. -1 indicates no hovered slot on that menu. */
     default boolean inventoryKeyPressed(DesktopInputContext<AbstractContainerMenu, Void> c, int slotId,
                                         com.salts_inventory_update.api.client.input.KeyEvent event) { return false; }

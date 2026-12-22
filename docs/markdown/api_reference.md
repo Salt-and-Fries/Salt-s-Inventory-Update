@@ -524,6 +524,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 public interface DesktopBuiltinAttachment {
     default boolean manualCreativeSearchFocus();
     default boolean clearCreativeSearchOnRightClick();
+    default @Nullable Runnable beginCreativeCatalog();
     default boolean inventoryKeyPressed(DesktopInputContext<AbstractContainerMenu, Void> c, int slotId, net.minecraft.client.input.KeyEvent event);
     default boolean inventoryOutsidePressed(DesktopInputContext<AbstractContainerMenu, Void> c, MouseButtonEvent event);
     default boolean inventoryMousePressed(DesktopInputContext<AbstractContainerMenu, Void> c, int slotId, MouseButtonEvent event);
@@ -1008,7 +1009,7 @@ public record DesktopHelpPage(String title, String iconText, List<Section> secti
 ```java
 import java.nio.ByteBuffer;
 import net.minecraft.world.item.ItemStack;
-public record DesktopInspection(int sessionId, int slotId, ItemStack target) {
+public record DesktopInspection(int sessionId, int slotId, ItemStack target, int ownerTop) {
     public boolean request();
 }
 ```

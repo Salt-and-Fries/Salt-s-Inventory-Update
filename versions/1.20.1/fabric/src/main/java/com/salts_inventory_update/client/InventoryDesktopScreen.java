@@ -1079,7 +1079,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
                             || DesktopMenuBindings.isVirtualSlot(hit.menu(), slot)
                             || !slot.isActive() || !slot.hasItem() || slot instanceof net.minecraft.world.inventory.ResultSlot
                             || !slot.mayPickup(player) || DesktopItemSources.isSlotLocked(player, slot)) return java.util.Optional.empty();
-                    return java.util.Optional.of(new DesktopInspection(hit.sessionId(), hit.slotId(), slot.getItem().copy()));
+                    return java.util.Optional.of(new DesktopInspection(hit.sessionId(), hit.slotId(), slot.getItem().copy(), window.y));
                 }
                 if (window.kind != WindowKind.CHARACTER || player.isCreative()) return java.util.Optional.empty();
                 int left = characterContentX(window) + CHARACTER_MODEL_X;
@@ -1090,7 +1090,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
                 for (var attachment : window.builtinAttachments) {
                     if (attachment.replacesContent(context) || attachment.occludes(context, x, y)) return java.util.Optional.empty();
                 }
-                return java.util.Optional.of(new DesktopInspection(DesktopPackets.PLAYER_MENU_SESSION, -1, ItemStack.EMPTY));
+                return java.util.Optional.of(new DesktopInspection(DesktopPackets.PLAYER_MENU_SESSION, -1, ItemStack.EMPTY, window.y));
             }
             @Override public java.util.List<com.salts_inventory_update.api.client.desktop.DesktopWorkspaceWindow> windows() {
                 return List.copyOf(InventoryDesktopScreen.this.windows).stream().filter(w -> !w.apiDisposed && !w.companionHidden)
@@ -11481,11 +11481,15 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         int gridX = creativePanelX(window) + CREATIVE_GRID_X;
         int gridY = creativePanelY(window) + CREATIVE_GRID_Y;
         ItemStack[] visible = CreativeCatalog.copyViewport(items, firstIndex, CREATIVE_GRID_COLUMNS * CREATIVE_GRID_ROWS);
-        for (int i = 0; i < visible.length; i++) {
-            int x = gridX + i % CREATIVE_GRID_COLUMNS * SLOT_SIZE;
-            int y = gridY + i / CREATIVE_GRID_COLUMNS * SLOT_SIZE;
-            this.renderCreativeItemSlot(graphics, visible[i], x, y, mouseX, mouseY);
-        }
+        var tab = this.selectedCreativeTab(window, false);
+        if (tab == null) return;
+        CreativeCatalog.draw(window.builtinAttachments, tab.getType(), () -> {
+            for (int i = 0; i < visible.length; i++) {
+                int x = gridX + i % CREATIVE_GRID_COLUMNS * SLOT_SIZE;
+                int y = gridY + i / CREATIVE_GRID_COLUMNS * SLOT_SIZE;
+                this.renderCreativeItemSlot(graphics, visible[i], x, y, mouseX, mouseY);
+            }
+        });
 
         this.renderCreativeScrollbar(graphics, window, layout);
     }
