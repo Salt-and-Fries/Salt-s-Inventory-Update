@@ -6,14 +6,22 @@ import appeng.client.gui.AEBaseScreen;
 import appeng.client.gui.ICompositeWidget;
 import appeng.client.gui.WidgetContainer;
 import appeng.client.gui.style.WidgetStyle;
+import appeng.client.gui.widgets.TabButton;
 import java.util.Map;
 import net.minecraft.client.gui.components.AbstractWidget;
 
-/** Keep native add-on controls through AE2's clearing and repopulation of a desktop screen. */
+/** Keep native add-on controls when AE2 clears and repopulates a desktop screen. */
 final class AddonWidgets {
     private AddonWidgets() {}
 
     static boolean restoreAfterInit(AEBaseScreen<?> screen) {
+        if (screen.getClass().getName().equals("com.neuvillette.ae2ct.gui.SettingScreen")) {
+            // The settings page uses a white hammer in place of AE2's BACK
+            // arrow. The white CORNER tab would obscure that icon too.
+            var widgets = (Map<?, ?>) field(field(screen, "widgets"), "widgets");
+            ((TabButton) widgets.get("back")).setStyle(TabButton.Style.BOX);
+            return false;
+        }
         if (!screen.getClass().getName().equals("net.pedroksl.advanced_ae.client.gui.ReactionChamberScreen")) return false;
         // Reaction Chamber creates both gauges inside init(), outside the widget container.
         // Their original callbacks, fluid state and native placement must survive each rebuild.

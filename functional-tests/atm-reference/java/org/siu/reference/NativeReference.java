@@ -208,10 +208,9 @@ final class NativeReference {
                 }));
         if (plan.scenario.equals("energized")) {
             String item = EnergizedFixture.insert(id);
-            steps.add(new Step(name + "-pickup", () -> Client.click(containerScreen(), 16, 92),
+            steps.add(new Step(name + "-pickup", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
                     () -> mc.player.containerMenu.getCarried().is(Client.item(item)), 5, () -> {}));
-            steps.add(new Step(name + "-insert", () -> Client.click(containerScreen(),
-                    id.equals(EnergizedFixture.TELEPORTER) ? 88 : 52, 43),
+            steps.add(new Step(name + "-insert", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(36)),
                     () -> mc.player.containerMenu.getSlot(36).getItem().is(Client.item(item))
                             && mc.player.containerMenu.getCarried().isEmpty(), 6, () -> {}));
             close(name + "-save", false);
