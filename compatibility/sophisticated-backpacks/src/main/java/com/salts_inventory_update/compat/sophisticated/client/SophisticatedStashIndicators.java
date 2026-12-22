@@ -2,7 +2,6 @@ package com.salts_inventory_update.compat.sophisticated.client;
 
 import com.salts_inventory_update.api.client.desktop.DesktopBuiltinAttachment;
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
-import com.salts_inventory_update.api.client.desktop.DesktopNativeRenderContext;
 import com.salts_inventory_update.api.client.desktop.DesktopRenderContext;
 import com.salts_inventory_update.api.client.desktop.DesktopWorkspace;
 import com.salts_inventory_update.api.client.desktop.DesktopWorkspaceWindow.Kind;
@@ -60,9 +59,8 @@ public final class SophisticatedStashIndicators implements DesktopBuiltinAttachm
         int mx = context.mouseX(), my = context.mouseY();
         if (mx >= x - 1 && mx < x + 17 && my >= y - 1 && my < y + 17) {
             var workspace = DesktopClientApi.currentWorkspace().orElse(null);
-            if (workspace != null && ownsHover(workspace, context, slot, mx, my)
-                    && context instanceof DesktopNativeRenderContext nativeContext) {
-                nativeContext.rawGraphics().setTooltipForNextFrame(context.minecraft().font, java.util.List.of(HINT),
+            if (workspace != null && ownsHover(workspace, context, slot, mx, my)) {
+                context.rawGraphics().setTooltipForNextFrame(context.minecraft().font, java.util.List.of(HINT),
                         item.getInventoryTooltip(storage), mx, my);
             }
             return;

@@ -486,6 +486,58 @@ is separate from the bag. One discrepancy was visible when holding a
 bucket. The iron backpack in the original inventory had a yellow
 stash indicator that the detached inventory lacked.
 
+At `2e23e0df`, the same 98 checks and 15 frames passed on
+[Forge 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51193328678),
+[NeoForge 1.21.11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51193334648),
+[26.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51193340142)
+and [26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51193346374).
+In all four `backpack-tank-filled` frames the blue fill sits at the
+bottom of a three-row gauge beside seven storage columns. The inventory
+has a yellow plus over the compatible iron backpack, while the open
+backpack remains unmarked. The Fabric port evidence appears below.
+
+### Stash indicators and contents preview
+
+The publisher renders the markers during vanilla container foreground
+events. Separate desktop windows do not receive that pass. The
+[attachment](sophisticated-backpacks/src/main/java/com/salts_inventory_update/compat/sophisticated/client/SophisticatedStashIndicators.java)
+uses the same storage item's capacity check, the real source lock,
+the normal authorized slot click and the native contents tooltip.
+A yellow plus identifies available space and a green plus a matching
+item. The minus marks an item a carried bag can accept. Only valid
+targets show the right-click hint while the cursor holds a stack.
+For example, an empty slot under a carried bag has no action and
+retains the ordinary desktop tooltip suppression.
+
+The existing `builtinSlotBounds` now resolves visible logical slots in
+the player inventory and plain resizable storage grids. It shares the
+grid's scrolling, filtering and hotbar coordinates. A render context
+builds the lookup only on first use. Sophisticated's hosted storage
+uses its own placed cells directly. The [grid test](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51193322264)
+at `2e23e0df` ran four cases with no skips.
+
+The first [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51194328983)
+and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51194335664)
+comparisons paired `570676a5` originals with `975ecf95` desktop frames.
+Both desktop runs passed 29 checks. The hint and a yellow marker appeared,
+but the original hint also included a preview. The revised probe pauses
+on the target until the publisher's contents request has had time to
+complete, then moves the pointer to expose the matching marker.
+
+At `59838923` each desktop ran 50 checks and captured 11 frames.
+
+| Minecraft | Original | SIU | Comparison |
+| --- | --- | --- | --- |
+| 1.21.1 | [51194597522](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51194597522) | [51194584942](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51194584942) | Both previews show the localized title, the yellow inventory heading and three stone while the cursor holds five more. |
+| 26.1.2 | [51194603935](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51194603935) | [51194590853](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51194590853) | Both show a green plus at the bag's lower right and a green minus at the chest stack's upper left, clear of the count. |
+
+The probe checks eight stone and seven dirt in the first two bag cells.
+After stashing another 32 dirt directly from a vanilla chest, the server
+reports an empty chest. The reopened backpack contains eight stone and
+39 dirt on both sides. These scenarios use the pack versions in isolation.
+The later hover guard for overlapping custom storage windows still needs
+a dedicated stacked-window capture.
+
 ### Curios back slot
 
 The vanilla inventory lock could not protect an equipped backpack in
@@ -717,6 +769,10 @@ switch in the left rail, clear of the tabs.
   hover hint and right-click to deposit. Repeat with five more stone.
   Carry the backpack and right-click seven dirt, return the backpack
   to its slot and press B over it. Check for eight stone and seven dirt.
+  Close the menu, carry the bag over a chest stack of 32 dirt and
+  right-click. Confirm the chest is empty and the reopened bag has
+  39 dirt. With another window in front of a hosted storage cell, check
+  the hint only appears over the frontmost eligible item.
 - On those six targets compare `decoration-` and `reference-decoration-`
   followed by the version. Insert a barrel, choose the main tint, confirm
   a color, clear it and toggle inheritance off and back on. Supply cobblestone in the top
