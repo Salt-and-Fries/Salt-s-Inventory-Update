@@ -3508,7 +3508,7 @@ public final class InWorldGameplayHarness {
             activeWindow=windowSession(activeSession.sessionId());
             check(label+"-captured-session",activeWindow!=null && currentSession().menu()!=null);
             if (label.startsWith("energy-")) check(label + "-menu-type",
-                    currentSession().menu().getType() == registryValue("MENU", blockId));
+                    currentSession().menu().getType() == registryValue("MENU", "energizedpower:" + label.substring(7)));
             if (connectedCable) check(label+"-south-arm",
                     call(currentSession().menu(), "getSide") == net.minecraft.core.Direction.SOUTH);
             check(label+"-window-size-positive",((Number)field(activeWindow,"width")).intValue()>0 && ((Number)field(activeWindow,"height")).intValue()>0);
@@ -3532,6 +3532,7 @@ public final class InWorldGameplayHarness {
         if (label.equals("ae2-vacuum_interface")) AdvancedAeProbe.workArea();
         if (label.equals("ae2-quantum_crafter")) AdvancedAeProbe.rejectTankAction();
         if (SCENARIO.equals("aeaddons")) AdvancedAeProbe.checkHeader(label);
+        if (label.equals("energy-fluid_tank_small")) addEnergyTank();
         if (label.startsWith("energy-")) for (var control : EnergizedFixture.controls(label)) {
             add(control.label, () -> {
                 control.start(currentSession().menu());
@@ -4229,8 +4230,10 @@ public final class InWorldGameplayHarness {
 
     private static void addStagedClientInteractions() {
         if (SCENARIO.equals("energized")) {
-            for (String path : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(","))
-                addContainer("energy-" + path, "energizedpower:" + path, 0);
+            for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
+                var pair = entry.split("=", 2);
+                addContainer(pair[0], pair[1], 0);
+            }
             return;
         }
         if (SCENARIO.equals("sticks")) {
@@ -4406,6 +4409,37 @@ public final class InWorldGameplayHarness {
             closeWindows();
             server(() -> { command("gamemode survival @a"); return null; });
         }, () -> taskDone() && !infiniteItems() && nativeScreen() == null, () -> {}, 8);
+    }
+
+    private static void addEnergyTank() {
+        add("energy-water", () -> server(() -> {
+            if (!EnergizedFixture.amount(serverMenu(), 0)) throw new IllegalStateException("Expected empty tank");
+            player().getInventory().setItem(9, new ItemStack(Items.WATER_BUCKET));
+            player().inventoryMenu.broadcastFullState();
+            return null;
+        }), () -> taskDone() && mc.player.inventoryMenu.getSlot(9).getItem().is(Items.WATER_BUCKET), () -> {}, 6);
+        addTankInventory("energy");
+        add("energy-water-pickup", () -> {
+            var point = slotPoint(0, 9, windowKind("INVENTORY"));
+            clickAt(point[0], point[1]);
+        }, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                && tankCursor((ItemStack) field(screen(), "sharedCarried"), false), () -> {}, 6);
+        for (boolean fill : List.of(true, false)) {
+            String label = "energy-control-" + (fill ? "fill" : "drain");
+            int amount = fill ? 1000 : 0;
+            add(label, () -> {
+                int x = number(activeWindow, "x") + number(activeWindow, "width") / 2;
+                int y = number(activeWindow, "y") + 47;
+                mouse("mouseClicked", x, y, fill ? left() : right(), 0, 0);
+                mouse("mouseReleased", x, y, fill ? left() : right(), 0, 0);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations() && EnergizedFixture.amount(currentSession().menu(), amount)
+                    && tankCursor((ItemStack) field(screen(), "sharedCarried"), fill), () -> capture(label), 10);
+            add(label + "-authority", () -> server(() -> EnergizedFixture.amount(serverMenu(), amount)
+                    && tankCursor(player().inventoryMenu.getCarried(), fill)),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 3);
+        }
+        add("energy-water-return", InWorldGameplayHarness::storeInPlayer, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                && carried() == 0 && tankCursor(mc.player.inventoryMenu.getSlot(9).getItem(), false), () -> {}, 6);
     }
 
     private static void addPowahInteraction(PowahFixture.Action action) {

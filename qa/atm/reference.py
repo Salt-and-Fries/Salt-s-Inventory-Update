@@ -159,6 +159,8 @@ def verify(plan, expected, output):
             raise RuntimeError("Wrong wireless subview or transition for " + label)
         if label in ae2.WORK_AREA and not frame["block"] == frame["menu"] == "extendedae:vacuum_interface":
             raise RuntimeError("Work area left its Vacuum Interface session")
+        if label in energized.BLOCKS and frame["menu"] != "energizedpower:" + label.removeprefix("energy-"):
+            raise RuntimeError("Wrong Energized Power menu for " + label)
         if label in energized.CONTROLS and not frame["block"] == frame["menu"] == energized.CONTROLS[label]:
             raise RuntimeError("Unexpected Energized Power control owner for " + label)
         if label in ae2.REACTION and not frame["block"] == frame["menu"] == "advanced_ae:reaction_chamber":

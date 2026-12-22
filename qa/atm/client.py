@@ -317,7 +317,7 @@ def launch(profile):
     write(EVIDENCE / "run.json", receipt)
     mc, fixture, expected = prepare(profile, directory)
     if scenario == "energized":
-        os.environ["SIU_QA_STATIONS"] = ",".join(energized.STATIONS)
+        os.environ["SIU_QA_STATIONS"] = ",".join(f"{label}={block}" for label, block in energized.BLOCKS.items())
     loader = loader_for(mc)
     output = ROOT / "build/gameplay-qa/packaged-native" / f"{mc}-{loader}-{run}"
     game, log = directory / "game", directory / "launch.log"

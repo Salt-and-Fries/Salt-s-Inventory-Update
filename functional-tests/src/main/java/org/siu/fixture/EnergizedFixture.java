@@ -7,6 +7,15 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 public final class EnergizedFixture {
     private EnergizedFixture() {}
 
+    public static boolean amount(AbstractContainerMenu menu, int millibuckets) {
+        try {
+            Object fluid = menu.getClass().getMethod("getFluid", int.class).invoke(menu, 0);
+            return ((Number) fluid.getClass().getMethod("getAmount").invoke(fluid)).intValue() == millibuckets;
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot read Energized Power tank", error);
+        }
+    }
+
     public static List<Control> controls(String name) {
         return switch (name) {
             case "energy-powered_furnace" -> List.of(

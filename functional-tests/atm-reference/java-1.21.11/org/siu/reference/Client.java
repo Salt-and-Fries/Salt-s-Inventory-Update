@@ -64,8 +64,16 @@ final class Client {
         screen.keyPressed(new KeyEvent(256, 0, 0));
     }
 
+    static void click(AbstractContainerScreen<?> screen, int localX, int localY, int button) {
+        clickAbsolute(screen, screen.getGuiLeft() + localX, screen.getGuiTop() + localY, button);
+    }
+
     static void clickAbsolute(AbstractContainerScreen<?> screen, double x, double y) {
-        var event = new MouseButtonEvent(x, y, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
+        clickAbsolute(screen, x, y, 0);
+    }
+
+    private static void clickAbsolute(AbstractContainerScreen<?> screen, double x, double y, int button) {
+        var event = new MouseButtonEvent(x, y, new MouseButtonInfo(button, 0));
         screen.mouseMoved(x, y);
         screen.mouseClicked(event, false);
         screen.mouseReleased(event);
