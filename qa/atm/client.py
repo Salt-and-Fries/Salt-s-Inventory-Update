@@ -1,4 +1,4 @@
-"""GitHub-only NeoForge and Forge game profiles. Ship neither the driver nor any pack files."""
+"""GitHub-only game profiles. Ship neither the driver nor any pack files."""
 import argparse
 import hashlib
 import json
@@ -8,13 +8,15 @@ import re
 import shutil
 import subprocess
 
+from . import fabric
+
 from . import advancements, ae2, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, overlays, pack, refoxed, sections, sticks, tanks, toolbelt, trashslot
 
 
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "build/ci-reports"
 PANELS = {"tweaks": craftingtweaks, "advancements": advancements, "attributes": attributes, "darkmode": darkmode, "refoxed": refoxed, "fuel": fuel, "overlays": overlays, "sections": sections, "toolbelt": toolbelt, "beltslot": beltslot, "trashslot": trashslot, "sticks": sticks}
-PROFILES = ("atm10-client", "atm11-client", "powah-26.2", "powah-26.3",
+PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "powah-26.2", "powah-26.3",
             "waystones-1.21.1", "waystones-26.1.2", "tanks-1.20.1", "tanks-1.21.1", "tanks-26.1.2", "mounted-1.21.1",
             "mounted-1.20.1", "mountedpack-1.20.1", "mountedpack-1.21.1", "mobile-1.21.11", "mobile-26.2", "mobile-26.3",
             "backpack-1.20.1", "backpack-1.21.1", "backpack-1.21.11", "backpack-26.1.2", "backpack-26.2", "backpack-26.3",
@@ -66,13 +68,19 @@ def loader_for(version):
 
 
 def prepare(profile, directory):
-    scenario, version = profile.split("-")
+    scenario, version = profile.removesuffix("-fabric").split("-")
     game = directory / "game"
     loader = loader_for(version)
     artifacts = []
     staging = directory / "staging.json"
     pack.hosted_paths(game, staging)
     directory.mkdir(parents=True, exist_ok=True)
+    if profile in fabric.PROFILES:
+        data, expected = fabric.stage(version, scenario, directory)
+        fixture = directory / "fixture.json"
+        write(fixture, data)
+        write(EVIDENCE / "fabric-fixtures.json", data)
+        return version, fixture, expected
     if scenario in pack.LOCKS:
         subprocess.run(["bash", ".github/ci/atm-stage.sh", scenario], check=True)
         record = json.loads(staging.read_bytes())
@@ -143,8 +151,7 @@ def prepare(profile, directory):
     return mc, fixture, {loader: runtime, **expected}
 
 
-def gameplay_checks(scenario, mc, expected, report, output, game):
-    loader = loader_for(mc)
+def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     if (report["scenario"] != scenario or report["minecraft"] != mc or report["loader"] != loader
             or report["failures"] or any(r["status"] == "FAIL" for r in report["results"])):
         raise RuntimeError("Wrong or failing gameplay report")
@@ -155,13 +162,15 @@ def gameplay_checks(scenario, mc, expected, report, output, game):
     staged = json.loads((output / "staged-artifacts.json").read_bytes())["artifacts"]
     if loader == "forge":
         write(EVIDENCE / "forge-remap-lineage.json", forge.verify(staged, game, output))
+    if loader == "fabric":
+        write(EVIDENCE / "fabric-code-sources.json", fabric.verify(staged, game, report))
     for family, key in [("core", "coreCodeSource"), ("compatibility", "compatibilityCodeSource")]:
         entry, = [r for r in staged if r["family"] == family]
         if loader == "neoforge":
             with (game / "mods" / entry["filename"]).open("rb") as stream:
                 if hashlib.file_digest(stream, "sha256").hexdigest() != entry["sha256"]:
                     raise RuntimeError("Changed runtime JAR for " + family)
-        if entry["filename"] not in report[key]:
+        if loader != "fabric" and entry["filename"] not in report[key]:
             raise RuntimeError("Wrong code source for " + family)
     required = {"integrated-server-connected", "authenticated-desktop-ready", "extension-present",
                 "desktop-ready-after-resource-reload", "inventory-after-resource-reload", "final-state-and-save"}
@@ -360,7 +369,7 @@ def launch(profile):
     if scenario in ("energized", "enderio"):
         stations = enderio.BLOCKS if scenario == "enderio" else energized.BLOCKS
         os.environ["SIU_QA_STATIONS"] = ",".join(f"{label}={block}" for label, block in stations.items())
-    loader = loader_for(mc)
+    loader = "fabric" if profile in fabric.PROFILES else loader_for(mc)
     output = ROOT / "build/gameplay-qa/packaged-native" / f"{mc}-{loader}-{run}"
     game, log = directory / "game", directory / "launch.log"
     print(f"Launching {scenario} {mc} with {expected}", flush=True)
@@ -384,7 +393,7 @@ def launch(profile):
         if not complete:
             raise RuntimeError("No successful in-world summary")
         report = json.loads((output / "results.json").read_bytes())
-        gameplay_checks(scenario, mc, expected, report, output, game)
+        gameplay_checks(scenario, mc, loader, expected, report, output, game)
         receipt.update(status="passed", expected=expected, elapsedMs=report["elapsedMs"])
         print(json.dumps(receipt))
         write(EVIDENCE / "run.json", receipt)

@@ -1,0 +1,109 @@
+"""Prepare isolated Fabric ports and record both distribution and runtime archives."""
+import hashlib
+import json
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+from urllib.request import Request, urlopen
+from zipfile import ZipFile
+
+
+LOCK = Path(__file__).resolve().parents[2] / "compatibility/coverage-targets.json"
+FEATURES = {
+    "backpack": ("sophisticated-core", "sophisticated-backpacks"),
+    "decoration": ("sophisticated-core", "sophisticated-storage"),
+}
+# This dependency is listed by project ID without a release in the coverage lock.
+CONFIG_PORT = {
+    "1.20.1": ("HvR3IdRE", "ForgeConfigAPIPort-v8.0.3-1.20.1-Fabric.jar",
+               "15144d6d7b74dfbe2eede6e3b0aa0c841670be1bd6121608bc28f3b1e46846ccd36b506060a081c988da96cf46fce8bf2e55601e3934b9a52d22dc2fa6cbfd32"),
+    "1.21.1": ("N5qzq0XV", "ForgeConfigAPIPort-v21.1.6-1.21.1-Fabric.jar",
+               "cd9296e78ba969f7aed6e3692aa25eb61c102c79c55ca5f9592576bacaa26feab5d5d48fa30cf07ca852e0f1d42afc4d4558feff69a67b225183d2bc15898cf9"),
+}
+PROFILES = tuple(f"{scenario}-{mc}-fabric" for scenario in FEATURES for mc in CONFIG_PORT)
+
+
+def selection(mc, scenario):
+    target, = [t for t in json.loads(LOCK.read_bytes())["targets"]
+               if t["minecraft"] == mc and t["loader"] == "fabric"]
+    files = [target["integrations"][name] for name in FEATURES[scenario]]
+    release, filename, digest = CONFIG_PORT[mc]
+    files.append({"project_id": "ohNO6lps", "version_id": release, "filename": filename, "sha512": digest})
+    provided = {"P7dR8mSH", *(f["project_id"] for f in files)}  # Loom supplies Fabric API.
+    for pin in files:
+        for dep in pin.get("dependencies", []):
+            if dep["dependency_type"] == "required" and dep["project_id"] not in provided:
+                raise RuntimeError(f"Missing required Fabric dependency {dep}")
+    return target["qa_runtime"], files
+
+
+def metadata(path):
+    with ZipFile(path) as archive:
+        manifest = json.loads(archive.read("fabric.mod.json"), strict=False)
+    return manifest["id"], manifest["version"]
+
+
+def download(pin, destination):
+    url = f"https://cdn.modrinth.com/data/{pin['project_id']}/versions/{pin['version_id']}/{pin['filename']}"
+    req = Request(url, headers={"User-Agent": "SIU-Compatibility-QA/1.0"})
+    with urlopen(req, timeout=90) as response:
+        data = response.read(32 * 1024 * 1024 + 1)
+    if len(data) > 32 * 1024 * 1024 or hashlib.sha512(data).hexdigest() != pin["sha512"]:
+        raise RuntimeError("Unverified Fabric archive " + pin["filename"])
+    with destination.open("xb") as target:
+        target.write(data)
+
+
+def stage(mc, scenario, directory):
+    runtime, files = selection(mc, scenario)
+    expected = {"fabricloader": runtime["fabric_loader"], "fabric-api": runtime["fabric_api"]}
+    inputs = directory / "fabric-inputs"
+    inputs.mkdir()
+    (directory / "game/mods").mkdir(parents=True)
+    artifacts = []
+    for pin in files:
+        name = pin["filename"]
+        if Path(name).name != name or not name.endswith(".jar"):
+            raise RuntimeError("Unexpected Fabric archive name")
+        path = inputs / name
+        download(pin, path)
+        mod, version = metadata(path)
+        if mod in expected:
+            raise RuntimeError("Duplicate Fabric mod " + mod)
+        expected[mod] = version
+        artifacts.append({"coordinate": f"maven.modrinth:{pin['project_id']}:{pin['version_id']}",
+                          "filename": name, "path": str(path), "sha512": pin["sha512"]})
+    return {"minecraft": mc, "loader": "fabric", "runtime": runtime,
+            "scenario": scenario, "artifacts": artifacts}, expected
+
+
+def sha256(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def verify(staged, game, report):
+    """Fabric Loader remaps intermediary JARs under the game directory before class loading."""
+    mods = game / "mods"
+    if {p.name for p in mods.glob("*.jar")} != {entry["filename"] for entry in staged}:
+        raise RuntimeError("Fabric fixture contains unexpected or missing mods")
+    for entry in staged:
+        original = mods / entry["filename"]
+        if original.is_symlink() or sha256(original) != entry["sha256"] or sha256(Path(entry["file"])) != entry["sha256"]:
+            raise RuntimeError("Changed staged Fabric input " + original.name)
+        mod, version = metadata(original)
+        if report["loadedMods"].get(mod) != version:
+            raise RuntimeError("Fabric did not load the expected " + mod)
+    sources = {}
+    for family, mod in [("core", "salts_inventory_update"), ("compatibility", "salts_inventory_compat")]:
+        entry, = [r for r in staged if r["family"] == family]
+        source = urlsplit(report[family + "CodeSource"])
+        path = Path(unquote(source.path))
+        if (source.scheme != "file" or source.netloc or path.resolve() != path or path.suffix != ".jar"
+                or path.parent != game / ".fabric/processedMods" or not path.name.startswith(mod + "-")):
+            raise RuntimeError(f"Unexpected remap location for {mod}: {path}")
+        original = metadata(mods / entry["filename"])
+        if original[0] != mod or metadata(path) != original:
+            raise RuntimeError("Wrong Fabric code source for " + family)
+        sources[family] = {"original": entry["filename"], "originalSha256": entry["sha256"],
+                           "remapped": path.name, "remappedSha256": sha256(path)}
+    return sources
