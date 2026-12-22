@@ -1,5 +1,8 @@
 package com.salts_inventory_update.compat.sophisticated;
 
+import com.salts_inventory_update.compat.sophisticated.client.MountedBackpackWindow;
+import net.minecraft.resources.ResourceLocation;
+
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 
 import java.security.MessageDigest;
@@ -27,6 +30,9 @@ import net.p3pp3rf1y.sophisticatedcore.common.gui.SettingsContainerMenu;
 import net.p3pp3rf1y.sophisticatedcore.common.gui.StorageContainerMenuBase;
 
 public final class SophisticatedBackpacksCompat {
+    public static final ResourceLocation MOUNTED_ACTION =
+            ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", "mounted_backpack_inventory");
+
     private SophisticatedBackpacksCompat() {
     }
 
@@ -35,6 +41,7 @@ public final class SophisticatedBackpacksCompat {
         MenuType<BackpackSettingsContainerMenu> settings = ModItems.SETTINGS_CONTAINER_TYPE.get();
 
         SophisticatedBackpackItemLocks.register(backpack, settings);
+        MountedBackpack.register();
 
         SophisticatedCoreCompat.registerMainMenu(backpack);
         SophisticatedCoreCompat.registerSettingsMenu(settings);
@@ -99,6 +106,16 @@ public final class SophisticatedBackpacksCompat {
     /** Keep screen types out of common-side reflective method resolution. */
     private static final class ClientRegistration {
         private static void initialize() {
+            for (var route : MountedBackpack.values()) {
+                var type = route.type();
+                if (type == null) continue;
+                DesktopMenuFactories.register(type, (minecraft, player, containerId, data) ->
+                    fromOpeningData(minecraft, data, buffer -> route.open(containerId, player.getInventory(), buffer)));
+                var kind = route == MountedBackpack.SETTINGS ? SophisticatedHostedScreenDefinition.LayoutKind.SETTINGS
+                        : SophisticatedHostedScreenDefinition.LayoutKind.STANDARD;
+                DesktopClientApi.registerWindow(type, new SophisticatedHostedScreenDefinition<>(kind,
+                    (menu, inventory, title) -> MountedBackpackWindow.create(route, menu, inventory, title)));
+            }
             MenuType<BackpackContainer> backpack = ModItems.BACKPACK_CONTAINER_TYPE.get();
             MenuType<BackpackSettingsContainerMenu> settings = ModItems.SETTINGS_CONTAINER_TYPE.get();
             DesktopMenuFactories.register(backpack, (minecraft, player, containerId, data) ->

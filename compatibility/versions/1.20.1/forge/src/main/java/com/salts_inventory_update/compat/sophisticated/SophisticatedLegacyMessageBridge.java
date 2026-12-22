@@ -63,9 +63,10 @@ public final class SophisticatedLegacyMessageBridge {
         DesktopServerPayloadContext<AbstractContainerMenu> context = SERVER_CONTEXT.get();
         if (context == null || context.player() != player) {
             int sessionId = DesktopSessions.activeNetworkSessionId(player);
-            return sessionId > 0 && DesktopSessions.sendSessionPayload(player, sessionId, CHANNEL, encode(handler, message));
+            return sessionId > 0 && DesktopSessions.sendSessionPayload(player, sessionId, CHANNEL,
+                    encode(handler, message, NetworkDirection.PLAY_TO_CLIENT));
         }
-        context.sendToClient(CHANNEL, encode(handler, message));
+        context.sendToClient(CHANNEL, encode(handler, message, NetworkDirection.PLAY_TO_CLIENT));
         return true;
     }
 
@@ -101,7 +102,7 @@ public final class SophisticatedLegacyMessageBridge {
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
-    private static byte[] encode(PacketHandler handler, Object message) {
+    private static byte[] encode(PacketHandler handler, Object message, NetworkDirection direction) {
         FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
         try {
             Object type = ((Map) get(BY_TYPE, handler)).get(message.getClass());
@@ -109,7 +110,7 @@ public final class SophisticatedLegacyMessageBridge {
                 throw new IllegalArgumentException("Unregistered Sophisticated message " + message.getClass().getName());
             }
             String handlerName = handler.getClass().getName();
-            validateHandlerName(handlerName);
+            validateHandlerName(handlerName, direction);
             buffer.writeUtf(handlerName, MAX_HANDLER_NAME);
             buffer.writeVarInt((Integer) invoke(type, "id"));
             BiConsumer encoder = (BiConsumer) invoke(type, "encoder");
@@ -131,7 +132,7 @@ public final class SophisticatedLegacyMessageBridge {
         FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.wrappedBuffer(data));
         try {
             String handlerName = buffer.readUtf(MAX_HANDLER_NAME);
-            validateHandlerName(handlerName);
+            validateHandlerName(handlerName, direction);
             PacketHandler handler = handler(handlerName);
             int id = buffer.readVarInt();
             Object type = ((Map) get(BY_ID, handler)).get(id);
@@ -161,7 +162,11 @@ public final class SophisticatedLegacyMessageBridge {
         }
     }
 
-    private static void validateHandlerName(String name) {
+    private static void validateHandlerName(String name, NetworkDirection direction) {
+        // The mounted client-info message updates the render state of the active menu.
+        // Serverbound navigation goes through the separate validated slot action.
+        if (direction == NetworkDirection.PLAY_TO_CLIENT
+                && name.equals("net.p3pp3rf1y.sophisticatedbackpackscreateintegration.network.BackpackCreatePacketHandler")) return;
         if (!(name.equals("net.p3pp3rf1y.sophisticatedcore.network.PacketHandler")
             || name.equals("net.p3pp3rf1y.sophisticatedbackpacks.network.SBPPacketHandler")
             || name.equals("net.p3pp3rf1y.sophisticatedstorage.network.StoragePacketHandler"))) {
@@ -213,11 +218,15 @@ public final class SophisticatedLegacyMessageBridge {
 
         public static boolean sendToServer(PacketHandler handler, Object message) {
             DesktopInputContext<?, ?> context = SophisticatedHostedScreenBridge.inputContext();
+            if (context != null && MountedBackpack.isReturn(message)) {
+                context.sendPayload(SophisticatedBackpacksCompat.MOUNTED_ACTION, new byte[0]);
+                return true;
+            }
             if (context != null && MobileStorageRoute.isReturnAction(message)) {
                 context.sendPayload(SophisticatedStorageCompat.MOBILE_ACTION, new byte[0]);
                 return true;
             }
-            return context != null && context.sendPayload(CHANNEL, encode(handler, message));
+            return context != null && context.sendPayload(CHANNEL, encode(handler, message, NetworkDirection.PLAY_TO_SERVER));
         }
 
         public static void handleClient(Minecraft minecraft, AbstractContainerMenu menu, ResourceLocation channel, byte[] data) {

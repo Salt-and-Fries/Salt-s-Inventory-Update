@@ -1,5 +1,7 @@
 package com.salts_inventory_update.compat.sophisticated.client;
 
+import com.salts_inventory_update.compat.sophisticated.MountedBackpack;
+import com.salts_inventory_update.compat.sophisticated.SophisticatedBackpacksCompat;
 import com.salts_inventory_update.compat.sophisticated.SophisticatedStorageCompat;
 import com.salts_inventory_update.compat.sophisticated.MobileStorageRoute;
 import java.lang.reflect.InvocationTargetException;
@@ -172,6 +174,10 @@ public final class SophisticatedHostedScreenBridge {
 
     public static boolean sendToServer(CustomPacketPayload first, CustomPacketPayload[] additional) {
         DesktopInputContext<?, ?> context = INPUT.get();
+        if (context != null && additional.length == 0 && MountedBackpack.isReturn(first)) {
+            context.sendPayload(SophisticatedBackpacksCompat.MOUNTED_ACTION, new byte[0]);
+            return true;
+        }
         if (context != null && additional.length == 0 && MobileStorageRoute.isReturnAction(first)) {
             context.sendPayload(SophisticatedStorageCompat.MOBILE_ACTION, new byte[0]);
             return true;

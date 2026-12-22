@@ -190,6 +190,15 @@ publisher's inventory, equipment callbacks, pickup policy and active state.
 It checks the horse's saddle eligibility, the item and the empty slot.
 Other equipment and vehicles use the original slots.
 
+The [26.1.2 repair run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51159084194)
+at `9d12fa04121da16a8243e8d369a0c101bda5cde8` passed 170 steps and
+checks with 26 frames. The native `horse-tank` frame shows the transparent
+ghost icon beside the inventory. In SIU the same icon has a recessed cell
+beside the tank and `horse-tank-saddled` shows the saddle both there and
+on the donkey. The barrel and limited barrel also accepted the first
+saddle, rejected another and closed after dismount. This repair requires
+the Compatibility JAR on both sides when using the affected releases.
+
 ### Create contraption comparison
 
 Both [native](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51148391968)
@@ -255,7 +264,26 @@ and moving gauges read 0/0 mB. Compare the donkey's empty tank with the
 original's 0/8,000 mB and the corresponding recessed saddle wells. The
 1.20.1 desktop tick and immediate broadcasts called the menu without
 associating its network session. Forge's menu update handler therefore
-looked for the tank on the player's ordinary container.
+looked for the tank on the player's ordinary container. Both broadcasts
+now carry the same session context as the newer versions. This preserves
+the existing Forge message bridge and original menu handler.
+
+At `7e201462e13b9837e8da21a6568d25c0d61f1c42` the [Forge tank and In Motion checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51158818564)
+passed with 170 steps and checks plus 26 frames. The paired `tank-filled`
+images show 1,000/8,000 mB and blue water at the base of the gauge.
+The two `tank-advanced-pump` views show 128,000 mB capacity, the switch
+beside the fifth cell, all four pump controls and the four filters.
+SIU leaves room between the pump and the player inventory.
+
+The [Forge Create original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51158831574)
+and [SIU checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51158824478)
+at the same revision passed with 13 frames each. SIU recorded 65 passing
+steps and checks. Both `mounted-limited-loaded` images show the full
+64-item stack and 6% and 0% bars with the player's water bucket intact.
+The restored block and stack checks passed. Both Create launches logged
+an unsupported GLSL 4.60 shader on the hosted renderer, which supports
+through 4.50. The game continued and the menus rendered. These captures
+do not establish graphics performance on a player's GPU.
 
 ## Reproduction and remaining checks
 
@@ -269,6 +297,8 @@ looked for the tank on the player's ordinary container.
   `mobile-26.3` to exercise the same SIU minecart
   and rider scenarios on the later releases. The corresponding `tanks-`
   profiles use only Sophisticated Core and Storage, without In Motion.
+  The 26.x In Motion fixtures also open a llama barrel, check that its
+  equipment slot rejects saddles and equip a red carpet through the cell.
 - Use `mounted-1.20.1` and `reference-mounted-1.20.1` for Create on Forge.
   Use `mounted-1.21.1` and `reference-mounted-1.21.1` for the ATM10 mechanical
   bearing, local block interaction, settings and disassembly. A minecart

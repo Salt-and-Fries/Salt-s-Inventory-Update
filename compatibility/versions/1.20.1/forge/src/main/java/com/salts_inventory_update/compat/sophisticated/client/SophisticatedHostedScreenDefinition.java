@@ -1,5 +1,7 @@
 package com.salts_inventory_update.compat.sophisticated.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import com.salts_inventory_update.compat.sophisticated.MountedBackpack;
 import java.util.UUID;
 import net.minecraft.world.entity.animal.horse.AbstractChestedHorse;
 import com.salts_inventory_update.compat.sophisticated.mixin.AbstractContainerScreenAccessor;
@@ -549,6 +551,11 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         if (layout == null) {
             return false;
         }
+        if (MountedBackpack.MAIN.matches(state.screen.getMenu()) && state.screen.getFocused() == null) {
+            var hovered = interactiveSlotAt(state, layout, event.x(), event.y());
+            if (hovered != null && MountedBackpackWindow.openChild(context, hovered.slot,
+                    InputConstants.Type.MOUSE.getOrCreate(event.button()))) return true;
+        }
         if (layout.scrollbar != null && contains(layout.scrollbar, event.x(), event.y())) {
             if (event.button() != GLFW.GLFW_MOUSE_BUTTON_LEFT) {
                 return true;
@@ -774,6 +781,9 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             return false;
         }
         AbstractContainerScreen<?> screen = context.state().screen;
+        if (MountedBackpack.MAIN.matches(screen.getMenu()) && screen.getFocused() == null
+                && MountedBackpackWindow.openChild(context, screen.getSlotUnderMouse(),
+                        InputConstants.getKey(event.key(), event.scancode()))) return true;
         if (screen.getFocused() == null && context.minecraft().options.keyInventory.matches(event.key(), event.scancode())) {
             return false;
         }

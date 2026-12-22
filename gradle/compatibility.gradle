@@ -67,6 +67,9 @@ gradle.projectsEvaluated {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/sophisticated-mobile/src/main/java'))
             extension.sourceSets.test.java.srcDir(root.file('compatibility/sophisticated-mobile/src/test/java'))
         }
+        if (storageTank && extension.parent.name in ['1.20.1', '1.21.1']) {
+            extension.sourceSets.main.java.srcDir(root.file('compatibility/sophisticated-mobile/src/create/java'))
+        }
         if (storageTank) {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/sophisticated-tank/src/main/java'))
             extension.sourceSets.test.java.srcDir(root.file('compatibility/sophisticated-tank/src/test/java'))

@@ -1,6 +1,7 @@
 package com.salts_inventory_update.compat.sophisticated.server;
 
 import com.salts_inventory_update.compat.sophisticated.TankUpdate;
+import com.salts_inventory_update.compat.sophisticated.MountedBackpackInfo;
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 
 import java.lang.reflect.InvocationTargetException;
@@ -43,6 +44,7 @@ public final class SophisticatedServerPayloadBridge {
     private static boolean canCapture(CustomPacketPayload payload) {
         String id = payload.type().id().toString();
         return id.equals(TankUpdate.CHANNEL)
+            || id.equals(MountedBackpackInfo.CHANNEL)
             || id.equals("sophisticatedcore:sync_empty_slot_icons")
             || id.equals("sophisticatedcore:sync_additional_slot_info")
             || id.equals("sophisticatedcore:sync_slot_change_error")
@@ -53,6 +55,8 @@ public final class SophisticatedServerPayloadBridge {
         byte[] data;
         if (TankUpdate.CHANNEL.equals(payload.type().id().toString())) {
             data = TankUpdate.encode(payload);
+        } else if (MountedBackpackInfo.CHANNEL.equals(payload.type().id().toString())) {
+            data = encode(player, payload, MountedBackpackInfo.codec());
         } else if (payload instanceof SyncEmptySlotIconsPayload value) {
             data = encode(player, value, SyncEmptySlotIconsPayload.STREAM_CODEC);
         } else if (payload instanceof SyncAdditionalSlotInfoPayload value) {
