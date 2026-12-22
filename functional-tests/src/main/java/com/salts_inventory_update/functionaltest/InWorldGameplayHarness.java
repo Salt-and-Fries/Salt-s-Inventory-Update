@@ -8605,7 +8605,7 @@ public final class InWorldGameplayHarness {
         add("eio-coordinate-type", () -> {
             int x = number(activeWindow, "x") + number(activeWindow, "width") / 2;
             clickAt(x, number(activeWindow, "y") + 46);
-            EnderIoFixture.typeName(screen());
+            EnderIoFixture.typeName(screen(), "Home");
         }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> capture("eio-coordinate"), 9);
         add("eio-coordinate-sync", () -> server(() -> EnderIoFixture.named(serverMenu(), origin)),
                 InWorldGameplayHarness::taskDone, () -> check("eio-coordinate-server", Boolean.TRUE.equals(task.join())), 5);
@@ -8616,6 +8616,31 @@ public final class InWorldGameplayHarness {
         add("eio-coordinate-consume", () -> server(() -> EnderIoFixture.printed(player(), printout)),
                 InWorldGameplayHarness::taskDone, () -> check("eio-coordinate-balance", Boolean.TRUE.equals(task.join())), 5);
         add("eio-coordinate-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 4);
+        add("eio-sheet", () -> server(() -> {
+            EnderIoFixture.holdPrintout(player(), printout, true);
+            return null;
+        }), () -> taskDone() && mc.player.getMainHandItem().is(printout) && mc.player.getOffhandItem().is(printout),
+                () -> {}, 8);
+        add("eio-crouch", () -> mc.options.keyShift.setDown(true), () -> mc.player.isShiftKeyDown(), () -> {}, 6);
+        add("eio-rename", () -> mc.gameMode.useItem(mc.player, hand), () -> sessions().size() == 1, () -> {
+            mc.options.keyShift.setDown(false);
+            activeSession = sessions().get(0);
+            activeWindow = windowSession(activeSession.sessionId());
+            check("eio-sheet-source", activeSession.menu().getType() == registryValue("MENU", "enderio:coordinate")
+                    && com.salts_inventory_update.api.desktop.DesktopItemSources.isHandLocked(mc.player, hand)
+                    && !com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(mc.player));
+        }, 10);
+        add("eio-suffix", () -> {
+            clickAt(number(activeWindow, "x") + number(activeWindow, "width") / 2 + 33,
+                    number(activeWindow, "y") + 46);
+            EnderIoFixture.typeName(screen(), "2");
+        }, () -> EnderIoFixture.renamed(mc.player, true), () -> capture("eio-printout"), 9);
+        add("eio-sheet-ok", () -> clickAt(number(activeWindow, "x") + number(activeWindow, "width") / 2 + 68,
+                number(activeWindow, "y") + 112), () -> sessions().isEmpty(),
+                () -> check("eio-sheet-release", !com.salts_inventory_update.api.desktop.DesktopItemSources.isHandLocked(mc.player, hand)), 8);
+        add("eio-sheet-stored", () -> server(() -> EnderIoFixture.renamed(player(), true)),
+                InWorldGameplayHarness::taskDone, () -> check("eio-sheet-balance", Boolean.TRUE.equals(task.join())), 5);
+        add("eio-sheet-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 4);
     }
 
     private static void editEnderFilter(String label, EnderIoFixture.Edit edit) {

@@ -451,3 +451,85 @@ Each run records its own tested revision. A passed case applies to that configur
   distinguishes preview from a committed change. [Omni Cells layout checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51187135970)
   passed at `0a885073`. The later [portable ABI check](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51187470414) failed
   on newer clients, so the layout result alone cannot establish compatibility.
+
+## Ender IO machine controls and filters
+
+- `410fd6c0` retains the relocated ghost icons and strips the extra charger
+  bevel. [Geometry](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51187869009), [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51187891883),
+  [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51187884631) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51187876970) were exercised separately.
+  See the [charger and obelisk pairs](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51189459291).
+- The initial native filter runs on [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51188318460) and
+  [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51188326792) put seven diamonds and a water bucket into ghost
+  slots without consuming them. On [both](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51188300896) [desktop runs](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51188309516)
+  the original Back button closed the vanilla menu while leaving the SIU session
+  alive. The opted-in native widget hook now routes the action to the owner.
+  [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51190443804) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51190449714) passed cursor, source lock,
+  inversion, close and saved filter checks. Compare [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51191894444)
+  and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51191639747). These runs predate the coordinate editor.
+- [27 stations on 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51190455378) and [27 on 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51190461464)
+  opened from their blocks, with menu IDs checked. The alloy smelter exercise
+  changed modes and redstone settings on the server, selected a new value from
+  the picker and dismissed it without losing the machine, then expanded and
+  collapsed the I/O scene. [Original 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51190468074) and
+  [original 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51190474885) supplied [paired 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51192065577) and
+  [paired 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51191797722) captures. The picker extends outside the frame,
+  armor slots remain next to the charger and the relocated obelisk retains
+  its filter icon. The NIARD requires experimental content absent from the
+  default pack worlds.
+- The [first selector run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51191633100) exposed an invalid wildcard menu
+  binding. Corrected the type in `975ecf95`. The [next attempt](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51192943512)
+  then failed client reconstruction. The original selector passes an empty
+  string for a new sheet and writes the same boolean as an existing printout.
+  The desktop now recognizes the empty name. [Native 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51193219902)
+  opened, named and printed a sheet. [Native 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51193226250) stopped at a
+  two-argument character constructor, which changed to one argument.
+
+## Inventory overlays, portable sources and equipment
+
+- [Source leases](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51189267912), [menu resilience](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51189274413) and
+  [the API reference](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51189281188) passed at `00f7bdab`. Worn backpacks
+  on [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51190258914) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51189584745) exercised the Curios
+  source lock, hotkey, forced replacement and release.
+- [NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51187485098) and [NeoForge 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51187493154) at
+  `24e988bb` covered tank installation, transfer, removal and reopening.
+  [1.21.1 pairs](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51188933047) and [26.1.2 pairs](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51188939603) show the
+  reserved columns. A server rebuild had left the client at 68 slots when
+  there were only 64. Fabric also needed column updates before the slot
+  payload so storage could not overlap player cells. [Fabric 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51190779578)
+  and [Fabric 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51190787070) each passed 98 checks with 15 frames at
+  `35afbf02`. [Slot grid tests](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51193322264) covered visible cells.
+- At `975ecf95` backpack stash interactions passed on [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51192968658)
+  and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51192975015). The [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51192826492) [views](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51192833389)
+  additionally showed a preview. Later runs cover previews and chest slots.
+- Transmog's server preview was correct but local recalculation could erase
+  it during a fuel update. The station also needed its opening data bound
+  after registration. The [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51192981813) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51192987970)
+  runs exercised 38 checks and six frames each against [original 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51187417807)
+  and [original 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51187433037). The helmet retained the golden
+  appearance on the character while remaining a diamond helmet.
+- Better Advanced Tooltips passed [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51189288089) and
+  [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51189293927) against [original 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51187448436) and
+  [original 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51187463404). [Pairs](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51190821080) [for both](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51190827655)
+  distinguish the plain Oak Log label from category lines and the advanced ID.
+
+## Portable AE2 and addons
+
+- [Portable ABI](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51188735937) and [ledger validation](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51188741733)
+  passed at `8717fed9`. [Omni Cells on 26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51188926776) exercised
+  17 iron ingots out and back with six upgrade slots and five toolbar
+  controls. [Original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51190239950) and [paired views](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51191645725)
+  show the desktop's five-row minimum for the upgrade rail.
+- [Original 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51190562118), [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51190556207),
+  [26.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51193238033) and [Fabric 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51190568587) exercised universal
+  terminal switching. [Desktop Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51191785064) and the [layout rerun](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51192993969)
+  passed. On [26.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51191791533) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51192956285) the previous
+  terminal read a setting unsupported by the new selection. WTLib uses an
+  AE2 hotkey for this operation on those versions. `05c0582f` routes the
+  request through the source session. [Style checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51194316059)
+  cover the Quantum Armor title.
+- The [Forge original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51189651740) stopped while constructing the Omni
+  Cells client host with server-only storage. [Desktop Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51190270986)
+  progressed through the portable cell but failed opening ExpandedAE's
+  name editor. A desktop success cannot establish original-game parity
+  for a view the upstream build cannot display.
+

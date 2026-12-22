@@ -28,17 +28,38 @@ public final class EnderIoFixture {
                         net.minecraft.core.Direction.UP, pos, false));
     }
 
-    public static void typeName(net.minecraft.client.gui.screens.Screen screen) {
+    public static void holdPrintout(net.minecraft.world.entity.player.Player player,
+                                    net.minecraft.world.item.Item printout, boolean secondSheet) {
+        for (int i = 0; i < 36; i++) {
+            var stack = player.getInventory().getItem(i);
+            if (!stack.is(printout)) continue;
+            player.getInventory().setItem(i, player.getMainHandItem());
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
+            if (secondSheet) player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, stack.copy());
+            player.inventoryMenu.broadcastFullState();
+            return;
+        }
+        throw new IllegalStateException("Printed sheet missing");
+    }
+
+    public static boolean renamed(net.minecraft.world.entity.player.Player player, boolean secondSheet) {
+        var paper = player.getInventory().getItem(9);
+        return paper.is(net.minecraft.world.item.Items.PAPER) && paper.getCount() == 1
+                && "Home2".equals(player.getMainHandItem().getHoverName().getString())
+                && (!secondSheet || "Home".equals(player.getOffhandItem().getHoverName().getString()));
+    }
+
+    public static void typeName(net.minecraft.client.gui.screens.Screen screen, String text) {
         try {
             var base = net.minecraft.client.gui.screens.Screen.class;
             try {
                 var key = base.getMethod("charTyped", char.class, int.class);
-                for (char c : "Home".toCharArray()) key.invoke(screen, c, 0);
+                for (char c : text.toCharArray()) key.invoke(screen, c, 0);
             } catch (NoSuchMethodException modern) {
                 var event = Class.forName("net.minecraft.client.input.CharacterEvent");
                 var key = base.getMethod("charTyped", event);
                 var constructor = event.getConstructor(int.class);
-                for (char c : "Home".toCharArray()) key.invoke(screen, constructor.newInstance((int) c));
+                for (char c : text.toCharArray()) key.invoke(screen, constructor.newInstance((int) c));
             }
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Coordinate selector keyboard input failed", failure);

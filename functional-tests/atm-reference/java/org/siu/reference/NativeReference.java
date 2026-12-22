@@ -600,7 +600,7 @@ final class NativeReference {
                         && view.getMenu() == mc.player.containerMenu, 10, () -> {}));
         steps.add(new Step("eio-name", () -> {
             Client.click(containerScreen(), 88, 30);
-            EnderIoFixture.typeName(containerScreen());
+            EnderIoFixture.typeName(containerScreen(), "Home");
         }, () -> true, 8, () -> capture("eio-coordinate", EnderIoFixture.SELECTOR)));
         steps.add(new Step("eio-server-name", () -> server(p -> require(EnderIoFixture.named(p.containerMenu, origin),
                 "Incorrect coordinate or printout name")), () -> true, 5, () -> {}));
@@ -608,6 +608,22 @@ final class NativeReference {
                 () -> Client.screen(mc) == null && EnderIoFixture.printed(mc.player, Client.item(EnderIoFixture.PRINTOUT)), 10, () -> {}));
         steps.add(new Step("eio-consumed", () -> server(p -> require(EnderIoFixture.printed(p, Client.item(EnderIoFixture.PRINTOUT)),
                 "Incorrect printout or paper count")), () -> true, 5, () -> {}));
+        steps.add(new Step("eio-sheet", () -> server(p ->
+                EnderIoFixture.holdPrintout(p, Client.item(EnderIoFixture.PRINTOUT), false)),
+                () -> mc.player.getMainHandItem().is(Client.item(EnderIoFixture.PRINTOUT)), 8, () -> {}));
+        steps.add(new Step("eio-crouch", () -> mc.options.keyShift.setDown(true),
+                () -> mc.player.isShiftKeyDown(), 6, () -> {}));
+        steps.add(new Step("eio-rename", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && view.getMenu() == mc.player.containerMenu,
+                10, () -> mc.options.keyShift.setDown(false)));
+        steps.add(new Step("eio-suffix", () -> {
+            Client.click(containerScreen(), 121, 30);
+            EnderIoFixture.typeName(containerScreen(), "2");
+        }, () -> EnderIoFixture.renamed(mc.player, false), 8, () -> capture("eio-printout", EnderIoFixture.PRINTOUT)));
+        steps.add(new Step("eio-sheet-ok", () -> Client.click(containerScreen(), 156, 96),
+                () -> Client.screen(mc) == null, 6, () -> {}));
+        steps.add(new Step("eio-sheet-stored", () -> server(p -> require(EnderIoFixture.renamed(p, false),
+                "Rename consumed a second sheet or did not persist")), () -> true, 5, () -> {}));
     }
 
     private void editEnderFilter(String name, String id, EnderIoFixture.Edit edit) {
