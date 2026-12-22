@@ -783,6 +783,7 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
         layout(context);
 
         return input(context, () -> ExtendedAeLayout.clickActionSlot(context.state().content,event)
+                || LegacyPickBlock.namePattern(context.state().content, event.x(), event.y(), event.button())
                 || context.state().content.siu$desktopMouseClicked(event, doubleClick));
     }
 
