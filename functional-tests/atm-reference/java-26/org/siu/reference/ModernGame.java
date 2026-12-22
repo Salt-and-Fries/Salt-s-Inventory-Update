@@ -50,7 +50,7 @@ abstract class ModernGame {
     }
 
     static void escape(AbstractContainerScreen<?> screen) {
-        screen.keyPressed(new net.minecraft.client.input.KeyEvent(256, 0, 0));
+        screen.keyPressed(new net.minecraft.client.input.KeyEvent(InputConstants.KEY_ESCAPE, 0, 0));
     }
 
     static void click(AbstractContainerScreen<?> screen, int localX, int localY, int button) {
@@ -58,7 +58,7 @@ abstract class ModernGame {
     }
 
     static void clickAbsolute(net.minecraft.client.gui.screens.Screen screen, double x, double y) {
-        clickAbsolute(screen, x, y, 0);
+        clickAbsolute(screen, x, y, InputConstants.MOUSE_BUTTON_LEFT);
     }
 
     private static void clickAbsolute(net.minecraft.client.gui.screens.Screen screen, double x, double y, int button) {
