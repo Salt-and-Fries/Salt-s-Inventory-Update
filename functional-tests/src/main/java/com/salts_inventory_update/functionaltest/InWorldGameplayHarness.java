@@ -4395,7 +4395,18 @@ public final class InWorldGameplayHarness {
         add("pack-mode-creative", () -> server(() -> { command("gamemode creative @a"); return null; }),
             () -> taskDone() && infiniteItems(), () -> {}, 8);
         add("pack-creative", () -> InventoryDesktopScreen.openOrToggleCreative(mc),
-            () -> windowKind("CREATIVE") != null, () -> capture("pack-creative"), 16);
+            () -> windowKind("CREATIVE") != null, () -> {
+                if (SCENARIO.equals("atm11")) {
+                    var tab = (net.minecraft.world.item.CreativeModeTab) registryValue("CREATIVE_MODE_TAB", "theurgy:theurgy");
+                    // The last item follows both duplicates in Theurgy's generator. Check it to catch early returns.
+                    for (String path : List.of("list_filter", "attribute_filter", "the_hermetica")) {
+                        var item = (net.minecraft.world.item.Item) registryValue("ITEM", "theurgy:" + path);
+                        check("pack-theurgy-" + path, tab != null && item != null && tab.getDisplayItems().stream()
+                            .filter(stack -> stack.is(item)).count() == 1);
+                    }
+                }
+                capture("pack-creative");
+            }, 16);
         addCreativeTabCheck("Search");
         add("pack-creative-type", () -> {
             check("pack-creative-manual-focus", field(screen(), "editingCreativeSearchWindow") == null);

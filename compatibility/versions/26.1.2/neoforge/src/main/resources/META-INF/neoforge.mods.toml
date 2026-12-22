@@ -24,6 +24,9 @@ config = "${mod_id}.ssn-transport.mixins.json"
 [[mixins]]
 config = "${mod_id}.powah.mixins.json"
 
+[[mixins]]
+config = "${mod_id}.theurgy.mixins.json"
+
 [[dependencies.${mod_id}]]
 modId = "neoforge"
 type = "required"
