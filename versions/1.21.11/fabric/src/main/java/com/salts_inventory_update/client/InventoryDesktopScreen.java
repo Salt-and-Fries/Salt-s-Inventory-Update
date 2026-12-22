@@ -979,6 +979,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     private @Nullable PendingSlotClick pendingSlotClick;
     private @Nullable DragDistribution dragDistribution;
     private @Nullable SlotKey lastClickedSlotKey;
+    private @Nullable SlotKey lastInventoryDragSlot;
     private boolean lastSlotClickHadCarried;
     private @Nullable PendingPickupAll pendingPickupAll;
     private @Nullable PendingQuickMoveAll pendingQuickMoveAll;
@@ -3221,6 +3222,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        this.lastInventoryDragSlot = null;
         this.refreshAttachedWindows();
         MouseTweaksState inputPreview = this.mouseTweaksState;
         if (inputPreview != null) inputPreview.begin();
@@ -3634,6 +3636,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         if (apiDragWindow != null && this.apiMouseDragged(apiDragWindow, event, dx, dy)) {
             return true;
         }
+        if (this.lastInventoryDragSlot != null && this.handleInventoryDrag(event)) return true;
 
         if (this.pendingSlotClick != null) {
             this.updateDragDistribution(event.x(), event.y());
@@ -3648,6 +3651,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
+        this.lastInventoryDragSlot = null;
         MouseTweaksState inputPreview = this.mouseTweaksState;
         if (inputPreview != null) inputPreview.begin();
         try {
@@ -3791,6 +3795,25 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         if (owner != null) for (var attachment : owner.builtinAttachments) {
             if (attachment.inventoryMousePressed(this.apiContext(owner, null, (int) event.x(), (int) event.y()),
                     hit.slotId(), event)) return true;
+        }
+        if (owner != null) this.lastInventoryDragSlot = SlotKey.of(hit);
+        return false;
+    }
+
+    private boolean handleInventoryDrag(MouseButtonEvent event) {
+        var hit = this.slotAt(event.x(), event.y());
+        if (hit == null) return false;
+        var key = SlotKey.of(hit);
+        if (key.equals(this.lastInventoryDragSlot)) return false;
+        this.lastInventoryDragSlot = key;
+        var owner = hit.sessionId() == DesktopPackets.PLAYER_MENU_SESSION && hit.menu() == this.playerMenu()
+            ? this.playerShortcutOwner() : this.containerShortcutOwner(hit);
+        if (owner != null) for (var attachment : owner.builtinAttachments) {
+            if (attachment.inventoryMouseDragged(this.apiContext(owner, null, (int) event.x(), (int) event.y()),
+                    hit.slotId(), event)) {
+                if (this.pendingSlotClick != null) this.clearPendingSlotClick(false, "attachment-drag");
+                return true;
+            }
         }
         return false;
     }
@@ -8183,6 +8206,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     }
 
     private void clearSlotInteractionState(String reason) {
+        this.lastInventoryDragSlot = null;
         if (this.pendingSlotClick != null
             || this.dragDistribution != null
             || this.dragStartSlot != null
@@ -18703,6 +18727,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         }
         SlotHit current = this.slotHit(SlotKey.of(proxy.hit));
         if (current == null || current.slot() != proxy.hit.slot()) return;
+        // Mouse Tweaks already handled this crossing. Do not send a second drag gesture.
+        if (this.lastInventoryDragSlot != null) this.lastInventoryDragSlot = SlotKey.of(current);
         this.slotClicked(current, button, input);
     }
 
@@ -19582,7 +19608,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
                 InventoryDesktopScreen.this.renderItemStack(this.graphics(), dragPreview.stack(), x, y, slot.index, dragPreview.countText());
             } else if (slot.hasItem()) {
                 InventoryDesktopScreen.this.renderItemStack(this.graphics(), slot.getItem(), x, y, slot.index);
-            } else if (slot.getNoItemIcon() != null) {
+            } else if (slot.getNoItemIcon() != null
+                    && !com.salts_inventory_update.client.automatic.NativeSlotDecorations.captured(this.window.apiState, slot)) {
                 InventoryDesktopScreen.this.blitSprite(this.graphics(), slot.getNoItemIcon(), x, y, SLOT_ITEM_SIZE, SLOT_ITEM_SIZE);
             }
             if (InventoryDesktopScreen.this.searchOverlay != null) InventoryDesktopScreen.this.tintSearchSlot(this.graphics(), slot.getItem(), x, y);

@@ -22,6 +22,10 @@ public interface DesktopBuiltinAttachment {
     /** Rebound mouse shortcuts on real slots in the owner's menu, before the ordinary slot gesture. */
     default boolean inventoryMousePressed(DesktopInputContext<AbstractContainerMenu, Void> c, int slotId,
                                           MouseButtonEvent event) { return false; }
+    /** Called once on entering a different real slot during a slot press. A handled drag
+     * cancels pending native slot distribution. A mouse release or cancellation disarms it. */
+    default boolean inventoryMouseDragged(DesktopInputContext<AbstractContainerMenu, Void> c, int slotId,
+                                          MouseButtonEvent event) { return false; }
     /** Exclusive internal page: suspend other Character contributions and close attached windows. */
     default boolean isolatesContent() { return false; }
     /** Optional complete built-in frame size, including its title strip. */

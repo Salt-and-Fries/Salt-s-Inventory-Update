@@ -23,6 +23,13 @@ class NativeModalLayerTest {
     private final DesktopNativeView.Slot input = new DesktopNativeView.Slot(10,
         new DesktopWindowBounds(99, 106, 18, 18), false, true);
 
+    @Test void optInCannotCaptureRealItemsOrUnrelatedEmptyCells() {
+        assertTrue(NativeSlotDecorations.accepts(index -> index == 1, 1, false));
+        assertFalse(NativeSlotDecorations.accepts(index -> index == 1, 12, false));
+        assertFalse(NativeSlotDecorations.accepts(index -> fail("Occupied slot was queried"), 1, true));
+        assertFalse(NativeSlotDecorations.capture(new Object(), null));
+    }
+
     @Test void onlyUncoveredRowsArePaintedUsingTheOriginalItemOrigin() {
         DesktopNativeModal picker = () -> new DesktopWindowBounds(63, 23, 124, 94);
         NativeModalLayer.slot(context, input, 301, 201, true, NativeModalLayer.bounds(picker));

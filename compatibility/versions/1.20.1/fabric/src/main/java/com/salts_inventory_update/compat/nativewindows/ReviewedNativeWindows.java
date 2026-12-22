@@ -41,6 +41,9 @@ public final class ReviewedNativeWindows {
             DesktopServerApi.registerStorageAction(ResourceIds.of("salts_inventory_compat", "invtweaks/storage"),
                 RefoxedStorage.bind(true, playerSort));
         });
+        if (DesktopEnvironment.isModLoaded("inventoryessentials")) CompatibilityRegistrations.register("inventoryessentials", () ->
+            DesktopServerApi.registerStorageAction(ResourceIds.of("salts_inventory_compat", "inventoryessentials/menu"),
+                EssentialsActions.bind(net.minecraft.world.item.ItemStack::isSameItemSameTags)));
         if (DesktopEnvironment.isModLoaded("trashslot")) CompatibilityRegistrations.register("trashslot", () ->
             DesktopServerApi.registerPlayerPayload(ResourceIds.of("salts_inventory_compat", "trashslot/inventory"),
                 TrashActions.bind(TrashActions.Release.LEGACY,
@@ -176,6 +179,44 @@ public final class ReviewedNativeWindows {
                         @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu, Void> c,
                                                               MouseButtonEvent event, boolean twice) {
                             return click(c, event.x(), event.y(), event.button());
+                        }
+                    });
+            }
+        });
+        if (DesktopEnvironment.isModLoaded("inventoryessentials")) CompatibilityRegistrations.register("inventoryessentials", () -> {
+            var channel = ResourceIds.of("salts_inventory_compat", "inventoryessentials/menu");
+            var bindings = EssentialsControls.Bindings.bind(net.minecraft.world.item.ItemStack::isSameItemSameTags,
+                null);
+            for (boolean storage : new boolean[]{false, true}) {
+                var id = ResourceIds.of("salts_inventory_compat",
+                    storage ? "inventoryessentials/storage" : "inventoryessentials/player");
+                DesktopClientApi.registerBuiltinAttachment(id, storage
+                    ? DesktopWorkspaceWindow.Kind.STORAGE : DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY,
+                    () -> new EssentialsControls(bindings) {
+                        @Override protected boolean send(DesktopInputContext<AbstractContainerMenu, Void> c, byte[] data) {
+                            return c.sendPayload(channel, data);
+                        }
+                        @Override protected boolean transfer(DesktopInputContext<AbstractContainerMenu, Void> c, int slot,
+                                java.util.function.Function<DesktopInputContext.TransferTarget, byte[]> data) {
+                            return c.sendTransferPayload(slot, channel, data);
+                        }
+                        @Override protected boolean drop(DesktopInputContext<AbstractContainerMenu, Void> c, int slot) {
+                            return c.clickSlot(slot, 1, net.minecraft.world.inventory.ClickType.THROW);
+                        }
+                        @Override protected boolean pick(DesktopInputContext<AbstractContainerMenu, Void> c, int slot, int button) {
+                            return c.clickSlot(slot, button, net.minecraft.world.inventory.ClickType.PICKUP);
+                        }
+                        @Override public boolean inventoryKeyPressed(DesktopInputContext<AbstractContainerMenu, Void> c,
+                                int slot, com.salts_inventory_update.api.client.input.KeyEvent event) {
+                            return shortcut(c, slot, false, event, event.key(), event.scancode(), event.modifiers());
+                        }
+                        @Override public boolean inventoryMousePressed(DesktopInputContext<AbstractContainerMenu, Void> c,
+                                int slot, MouseButtonEvent event) {
+                            return shortcut(c, slot, true, event, event.button(), 0, 0);
+                        }
+                        @Override public boolean inventoryMouseDragged(DesktopInputContext<AbstractContainerMenu, Void> c,
+                                int slot, MouseButtonEvent event) {
+                            return drag(c, slot, event.button());
                         }
                     });
             }

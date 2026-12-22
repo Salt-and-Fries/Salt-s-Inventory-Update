@@ -68,7 +68,7 @@ abstract class RefoxedButton implements DesktopBuiltinAttachment {
         byte[] request(Player owner, AbstractContainerMenu storage) {
             if (ranks == null) return new byte[1];
             try {
-                if (storage != null) return RefoxedStorage.order(storage, (Comparator<ItemStack>) order.invoke(null));
+                if (storage != null) return StorageRanks.order(storage, (Comparator<ItemStack>) order.invoke(null));
                 var order = (IntList) ranks.invoke(null, owner, true);
                 byte[] data = new byte[RefoxedSort.SLOTS];
                 for (int i = 0; i < data.length; i++) data[i] = (byte) order.getInt(i);

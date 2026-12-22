@@ -525,6 +525,7 @@ public interface DesktopBuiltinAttachment {
     default boolean clearCreativeSearchOnRightClick();
     default boolean inventoryKeyPressed(DesktopInputContext<AbstractContainerMenu, Void> c, int slotId, net.minecraft.client.input.KeyEvent event);
     default boolean inventoryMousePressed(DesktopInputContext<AbstractContainerMenu, Void> c, int slotId, MouseButtonEvent event);
+    default boolean inventoryMouseDragged(DesktopInputContext<AbstractContainerMenu, Void> c, int slotId, MouseButtonEvent event);
     default boolean isolatesContent();
     default java.util.Optional<DesktopWindowSize> windowSize();
     default boolean mouseReleased(DesktopInputContext<AbstractContainerMenu, Void> c, MouseButtonEvent event);
@@ -1128,6 +1129,16 @@ public record DesktopNativeRegion(String id, DesktopWindowBounds source, int x, 
 import java.util.Optional;
 public record DesktopNativeRenderTarget(int pixelWidth, int pixelHeight, double guiScale) {
     public static Optional<DesktopNativeRenderTarget> current();
+}
+```
+
+## DesktopNativeSlotDecorations
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativeSlotDecorations.java).
+
+```java
+public interface DesktopNativeSlotDecorations {
+    boolean desktopDecorateEmptySlot(int menuSlotId);
 }
 ```
 

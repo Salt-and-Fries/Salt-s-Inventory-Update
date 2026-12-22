@@ -32,6 +32,9 @@ public final class ReviewedNativeWindows {
         CompatibilityRegistrations.register("energizedpower", EnergizedPowerSources::initialize);
         CompatibilityRegistrations.register("toolbelt", ToolBeltSources::initialize);
         CompatibilityRegistrations.register("energizedpower", EnergizedPowerActions::initialize);
+        if (DesktopEnvironment.isModLoaded("inventoryessentials")) CompatibilityRegistrations.register("inventoryessentials", () ->
+            DesktopServerApi.registerStorageAction(Identifier.fromNamespaceAndPath("salts_inventory_compat", "inventoryessentials/menu"),
+                EssentialsActions.bind(net.minecraft.world.item.ItemStack::isSameItemSameComponents)));
         if (DesktopEnvironment.isModLoaded("trashslot")) CompatibilityRegistrations.register("trashslot", () ->
             DesktopServerApi.registerPlayerPayload(Identifier.fromNamespaceAndPath("salts_inventory_compat", "trashslot/inventory"),
                 TrashActions.bind(TrashActions.Release.INPUT,
@@ -144,6 +147,44 @@ public final class ReviewedNativeWindows {
                     });
             });
         }
+        if (DesktopEnvironment.isModLoaded("inventoryessentials")) CompatibilityRegistrations.register("inventoryessentials", () -> {
+            var channel = Identifier.fromNamespaceAndPath("salts_inventory_compat", "inventoryessentials/menu");
+            var bindings = EssentialsControls.Bindings.bind(net.minecraft.world.item.ItemStack::isSameItemSameComponents,
+                net.minecraft.client.input.InputWithModifiers.class);
+            for (boolean storage : new boolean[]{false, true}) {
+                var id = Identifier.fromNamespaceAndPath("salts_inventory_compat",
+                    storage ? "inventoryessentials/storage" : "inventoryessentials/player");
+                DesktopClientApi.registerBuiltinAttachment(id, storage
+                    ? DesktopWorkspaceWindow.Kind.STORAGE : DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY,
+                    () -> new EssentialsControls(bindings) {
+                        @Override protected boolean send(DesktopInputContext<AbstractContainerMenu, Void> c, byte[] data) {
+                            return c.sendPayload(channel, data);
+                        }
+                        @Override protected boolean transfer(DesktopInputContext<AbstractContainerMenu, Void> c, int slot,
+                                java.util.function.Function<DesktopInputContext.TransferTarget, byte[]> data) {
+                            return c.sendTransferPayload(slot, channel, data);
+                        }
+                        @Override protected boolean drop(DesktopInputContext<AbstractContainerMenu, Void> c, int slot) {
+                            return c.clickSlot(slot, 1, net.minecraft.world.inventory.ClickType.THROW);
+                        }
+                        @Override protected boolean pick(DesktopInputContext<AbstractContainerMenu, Void> c, int slot, int button) {
+                            return c.clickSlot(slot, button, net.minecraft.world.inventory.ClickType.PICKUP);
+                        }
+                        @Override public boolean inventoryKeyPressed(DesktopInputContext<AbstractContainerMenu, Void> c,
+                                int slot, net.minecraft.client.input.KeyEvent event) {
+                            return shortcut(c, slot, false, event, 0, 0, 0);
+                        }
+                        @Override public boolean inventoryMousePressed(DesktopInputContext<AbstractContainerMenu, Void> c,
+                                int slot, MouseButtonEvent event) {
+                            return shortcut(c, slot, true, event, event.button(), 0, 0);
+                        }
+                        @Override public boolean inventoryMouseDragged(DesktopInputContext<AbstractContainerMenu, Void> c,
+                                int slot, MouseButtonEvent event) {
+                            return drag(c, slot, event.button());
+                        }
+                    });
+            }
+        });
         if (DesktopEnvironment.isModLoaded("trashslot")) CompatibilityRegistrations.register("trashslot", () -> {
             var channel = Identifier.fromNamespaceAndPath("salts_inventory_compat", "trashslot/inventory");
             var bindings = TrashBindings.bind(TrashActions.Release.INPUT, GuiGraphics.class,

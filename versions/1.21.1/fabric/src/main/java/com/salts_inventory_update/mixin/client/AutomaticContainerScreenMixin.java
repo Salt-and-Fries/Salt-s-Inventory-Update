@@ -1,6 +1,7 @@
 package com.salts_inventory_update.mixin.client;
 
 import com.salts_inventory_update.client.automatic.AutomaticNativeScope;
+import com.salts_inventory_update.client.automatic.NativeSlotDecorations;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.ClickType;
@@ -33,7 +34,7 @@ public abstract class AutomaticContainerScreenMixin {
         target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;renderSlot(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/world/inventory/Slot;)V"))
     private void salts_inventory_update$captureArtworkOnly(AbstractContainerScreen<?> screen, GuiGraphics graphics,
             Slot slot) {
-        if (!AutomaticNativeScope.capturingSlots(screen))
+        if (!AutomaticNativeScope.capturingSlots(screen) || NativeSlotDecorations.capture(screen, slot))
             ((AutomaticContainerScreenAccessor)screen).salts_inventory_update$drawNativeSlot(graphics, slot);
     }
     @Inject(method = "renderLabels", at = @At("HEAD"), cancellable = true)
@@ -47,6 +48,7 @@ public abstract class AutomaticContainerScreenMixin {
     @Inject(method = "renderSlot", at = @At("HEAD"), cancellable = true)
     private void salts_inventory_update$sharedSlot(GuiGraphics graphics, Slot slot, CallbackInfo ci) {
         if (!AutomaticNativeScope.owns(this)) return;
+        if (AutomaticNativeScope.capturingSlots(this) && NativeSlotDecorations.capture(this, slot)) return;
         AutomaticNativeScope.renderSlot(this, graphics, slot); ci.cancel();
     }
     @Inject(method = "slotClicked", at = @At("HEAD"), cancellable = true)
