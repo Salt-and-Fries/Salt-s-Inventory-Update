@@ -47,6 +47,32 @@ final class EnergizedPowerWindowsTest {
         }
     }
 
+    @Test void advancedPumpHasFourDistinctInteractiveMetersEvenWithThePlayerGridRemoved() {
+        for (boolean inventory : new boolean[]{true, false}) {
+            var original = view(248, 166, inventory);
+            var pump = new DesktopNativeView("me.jddev0.ep.screen.AdvancedFluidPumpScreen",
+                    original.imageBounds(), original.automaticBounds(),
+                    List.of(new DesktopNativeView.Slot(0, new DesktopWindowBounds(34, 83, 18, 18), true, inventory),
+                            new DesktopNativeView.Slot(36, new DesktopWindowBounds(106, 34, 18, 18), false, true)),
+                    List.of());
+            var plan = EnergizedPowerWindows.layout(pump, Controls.IO);
+            assertTrue(plan.placements(pump.slots().get(0).bounds()).isEmpty() || !inventory);
+            for (int i = 0; i < 4; i++) {
+                int x = 205 + i % 2 * 18, y = 16 + i / 2 * 54;
+                var meters = plan.placements(new DesktopWindowBounds(x, y, 18, 54));
+                assertEquals(1, meters.size());
+                var meter = meters.get(0).bounds();
+                assertEquals(201 + 18 * i + plan.padding(), meter.x());
+                assertEquals(plan.padding(), meter.y());
+                for (int dy : new int[]{1, 52}) {
+                    var source = plan.sourceAt(meter.x() + 8, meter.y() + dy).orElseThrow();
+                    assertEquals(x + 8, source.x());
+                    assertEquals(y + dy, source.y());
+                }
+            }
+        }
+    }
+
     @Test void configurationReplacesTheInventoryWithoutRepositioningTheMachine() {
         for (int width : new int[] {176, 230}) for (int height : new int[] {166, 206, 224, 242}) {
             var before = EnergizedPowerWindows.layout(view(width, height, true), Controls.IO);

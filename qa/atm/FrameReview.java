@@ -54,8 +54,7 @@ class FrameReview {
         System.out.println("Paired " + count + " frames out of " + files.size() + " unique names");
     }
 
-    // Upstream EP 3.0.13 uses a 176-wide frame and an 84-high player region.
-    // At scale 2 compare the middle 162 pixels of the original artwork (excluding
+    // At scale 2 compare the working area of the original artwork (excluding
     // bevel, header, side controls and player area) under a rigid translation.
     // Report differences, including animation or hover, without assuming a cause.
     static String compareMachine(String label, BufferedImage a, BufferedImage b) {
@@ -66,12 +65,28 @@ class FrameReview {
             case "energy-assembling_machine" -> 170;
             default -> 166;
         };
-        int w = 324, h = (height - 112) * 2, x = 478, top = 450 - height + 32;
-        int best = w * h + 1, dx = 0, dy = 0;
+        boolean pump = label.equals("energy-advanced_fluid_pump");
+        int width = switch (label) {
+            case "energy-advanced_fluid_pump" -> 248;
+            case "energy-fluid_pump", "energy-elite_charger", "energy-elite_uncharger",
+                    "energy-elite_powered_furnace" -> 230;
+            default -> 176;
+        };
+        int w = (width - 14) * 2, h = (height - 112) * 2, x = 640 - w / 2, top = 450 - height + 32;
         var art = a.getRGB(x, top, w, h, null, 0, w);
+        if (pump) {
+            // In SIU the lower two tanks continue the first row horizontally.
+            var expanded = new int[(w + 72) * h];
+            for (int j = 0; j < h; j++) {
+                System.arraycopy(art, j * w, expanded, j * (w + 72), w);
+            }
+            a.getRGB(x + w - 72, top + h, 72, h, expanded, w, w + 72);
+            w += 72;
+        }
+        int best = w * h + 1, dx = 0, dy = 0;
         var screen = b.getRGB(0, 0, b.getWidth(), b.getHeight(), null, 0, b.getWidth());
         for (int y = 40; y <= 450; y += 2) {
-            for (int offset = -24; offset <= 24; offset += 2) {
+            for (int offset = pump ? -72 : -24; offset <= 24; offset += 2) {
                 int diff = 0;
                 for (int j = 0; j < h && diff < best; j++) {
                     int pos = (y + j) * b.getWidth() + x + offset;
@@ -97,10 +112,10 @@ class FrameReview {
             // Contact sheets only focus the machine area. The source jobs retain
             // the full HUD, player inventory and any remote tooltips.
             boolean focus = machine && a.getWidth() == 1280 && a.getHeight() == 900;
-            int x = focus ? 380 : 0;
-            int y = focus ? 100 : 0;
+            int x = focus ? 310 : 0;
+            int y = focus ? 10 : 0;
             int w = a.getWidth() - x * 2;
-            int h = focus ? 470 : a.getHeight();
+            int h = focus ? 590 : a.getHeight();
             int row = h + 30;
             if (page != null && (page.getWidth() != w * 2 || used + row > page.getHeight())) flush();
             if (page == null) {

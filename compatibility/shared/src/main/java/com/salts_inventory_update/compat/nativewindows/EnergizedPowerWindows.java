@@ -88,7 +88,16 @@ final class EnergizedPowerWindows {
                     b.y() + b.height() > machine.y() + machine.height())
                 return NativeWindowPolish.machine(view);
         }
-        var layout = DesktopNativeLayout.builder().keep("machine", machine, 0, 0);
+        var layout = DesktopNativeLayout.builder();
+        if (width == 248 && view.screenType().endsWith(".AdvancedFluidPumpScreen")) {
+            // Tanks 2 and 3 sit beside the original player inventory. Continue
+            // the top row from left to right, retaining the original 18 x 54
+            // wells, the trailing border and the same source for hit testing.
+            layout.keep("machine", new DesktopWindowBounds(4, 16, 237, 54), 0, 0);
+            layout.keep("lower-tanks", new DesktopWindowBounds(205, 70, 39, 54), 237, 0);
+        } else {
+            layout.keep("machine", machine, 0, 0);
+        }
         if (controls == Controls.IO && !inventory) {
             // The native I/O label and controls replace the disabled inventory.
             layout.keep("sides", new DesktopWindowBounds(left - 1, top - 11, 166, 88),
