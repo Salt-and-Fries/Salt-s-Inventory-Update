@@ -5266,7 +5266,8 @@ public final class InWorldGameplayHarness {
 
         private static void mouseBackpack(double[] point) {
             Object binding = field(ClassFor("net.p3pp3rf1y.sophisticatedbackpacks.client.KeybindHandler"), "BACKPACK_OPEN_KEYBIND");
-            Object old = call(binding, "getKey");
+            Object old = "fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"))
+                    ? field(binding, "key") : call(binding, "getKey");
             int button = 4;
             call(binding, "setKey", call(enumValue("com.mojang.blaze3d.platform.InputConstants$Type", "MOUSE"), "getOrCreate", button));
             try {

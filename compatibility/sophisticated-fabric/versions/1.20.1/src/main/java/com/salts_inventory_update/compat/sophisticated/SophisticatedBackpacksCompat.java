@@ -90,7 +90,8 @@ public final class SophisticatedBackpacksCompat {
             );
             DesktopClientApi.registerWindow(
                 backpack,
-                new SophisticatedHostedScreenDefinition<>(SophisticatedHostedScreenDefinition.LayoutKind.STANDARD, BackpackScreen::constructScreen)
+                new SophisticatedHostedScreenDefinition<>(SophisticatedHostedScreenDefinition.LayoutKind.STANDARD,
+                    BackpackScreen::constructScreen, mapping)
             );
             DesktopClientApi.registerWindow(
                 settings,

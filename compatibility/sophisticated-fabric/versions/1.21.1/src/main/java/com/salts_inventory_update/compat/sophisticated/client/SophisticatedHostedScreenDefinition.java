@@ -92,10 +92,17 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
 
     private final LayoutKind kind;
     private final ScreenFactory<T> factory;
+    private final net.minecraft.client.KeyMapping storageShortcut;
 
     public SophisticatedHostedScreenDefinition(LayoutKind kind, ScreenFactory<T> factory) {
+        this(kind, factory, null);
+    }
+
+    public SophisticatedHostedScreenDefinition(LayoutKind kind, ScreenFactory<T> factory,
+                                                net.minecraft.client.KeyMapping storageShortcut) {
         this.kind = kind;
         this.factory = factory;
+        this.storageShortcut = storageShortcut;
     }
 
     @Override
@@ -727,6 +734,10 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         if (!context.focused()) {
             return false;
         }
+        // Fabric normally sends this to a pre-screen callback. Vanilla's container screen
+        // consumes unhandled keys, so leave the matching key for the desktop attachment.
+        if (storageShortcut != null && storageShortcut.matches(event.key(), event.scancode())
+                && !wantsTextInput(context)) return false;
         AbstractContainerScreen<?> screen = context.state().screen;
         if (screen.getFocused() == null && context.minecraft().options.keyInventory.matches(event.key(), event.scancode())) {
             return false;
