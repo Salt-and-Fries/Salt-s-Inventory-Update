@@ -1524,13 +1524,16 @@ public enum RecipeBrowserMode {
 `com.salts_inventory_update.api.client.recipebrowser`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/recipebrowser/RecipeBrowserNativeTransfer.java).
 
 ```java
+import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 public interface RecipeBrowserNativeTransfer extends RecipeBrowserAccess {
     boolean supportsNativeTransfer(AbstractContainerMenu menu);
-    record Action(boolean enabled, Consumer<Boolean> transfer) {
-        public Action(boolean enabled, Consumer<Boolean> transfer);
+    record Action(boolean enabled, Supplier<List<Component>> tooltip, Consumer<Boolean> transfer) {
+        public Action(boolean enabled, Supplier<List<Component>> tooltip, Consumer<Boolean> transfer);
     }
 }
 ```
@@ -1596,9 +1599,9 @@ public enum RecipeBrowserTabKind {
 import java.util.List;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
-public record RecipeBrowserTransferPlan(RecipeBrowserTransferRect button, List<Integer> recipeSlotIds, List<RecipeBrowserTransferSlot> requirements, @Nullable RecipeBrowserNativeTransfer.Action nativeAction) {
+public record RecipeBrowserTransferPlan(RecipeBrowserTransferRect button, List<Integer> recipeSlotIds, List<RecipeBrowserTransferSlot> requirements, RecipeBrowserNativeTransfer.@Nullable Action nativeAction) {
     public RecipeBrowserTransferPlan(RecipeBrowserTransferRect button, List<Integer> recipeSlotIds, List<RecipeBrowserTransferSlot> requirements);
-    public RecipeBrowserTransferPlan(RecipeBrowserTransferRect button, List<Integer> recipeSlotIds, List<RecipeBrowserTransferSlot> requirements, @Nullable RecipeBrowserNativeTransfer.Action nativeAction);
+    public RecipeBrowserTransferPlan(RecipeBrowserTransferRect button, List<Integer> recipeSlotIds, List<RecipeBrowserTransferSlot> requirements, RecipeBrowserNativeTransfer.@Nullable Action nativeAction);
     public List<Integer> missingInputIndexes(List<ItemStack> available);
     public static boolean canSupplyInputs(List<ItemStack> available, List<List<ItemStack>> inputs);
 }

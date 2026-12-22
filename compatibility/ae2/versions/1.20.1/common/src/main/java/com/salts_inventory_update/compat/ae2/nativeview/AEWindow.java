@@ -445,15 +445,7 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
             }
         }
         int titleY = Math.max(0, title.getY() + ExtendedAeLayout.inset(content));
-        if (switch (content.getClass().getName()) {
-            case "net.pedroksl.advanced_ae.client.gui.AdvPatternEncoderScreen",
-                 "net.pedroksl.advanced_ae.client.gui.AdvPatternProviderScreen",
-                 "net.pedroksl.advanced_ae.client.gui.SmallAdvPatternProviderScreen" -> true;
-            default -> false;
-        }
-                && net.minecraft.client.Minecraft.getInstance().font.width(content.desktopManagementTitle())
-                        > right - title.getX() - DesktopChromeMetrics.SALT.controlsWidth(2) - 6)
-            top = titleY + 10;
+        top = AddonHeader.controlTop(content, right, title.getX(), titleY, top);
         return new DesktopChromeMetrics(Math.max(19, top + 11), Math.max(0, title.getX()), titleY,
                 11, 11, 3, context.windowWidth() - right + 2, top, 3);
     }

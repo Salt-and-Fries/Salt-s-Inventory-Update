@@ -11,19 +11,21 @@ class RecipeBrowserNativeTransferTest {
     private static final RecipeBrowserTransferSlot INPUT = new RecipeBrowserTransferSlot(0, 3, List.of());
 
     @Test void nativeActionsCannotClaimSlotTransfers() {
-        var action = new RecipeBrowserNativeTransfer.Action(true, ignored -> fail("Constructing a plan must not send"));
+        var action = new RecipeBrowserNativeTransfer.Action(true, List::of, ignored -> fail("Constructing a plan must not send"));
         assertThrows(IllegalArgumentException.class,
                 () -> new RecipeBrowserTransferPlan(BUTTON, List.of(3), List.of(), action));
         assertThrows(IllegalArgumentException.class,
                 () -> new RecipeBrowserTransferPlan(BUTTON, List.of(), List.of(INPUT), action));
-        assertThrows(NullPointerException.class, () -> new RecipeBrowserNativeTransfer.Action(false, null));
+        assertThrows(NullPointerException.class, () -> new RecipeBrowserNativeTransfer.Action(false, List::of, null));
+        assertThrows(NullPointerException.class, () -> new RecipeBrowserNativeTransfer.Action(false, null, ignored -> {}));
     }
 
     @Test void previewIsSideEffectFreeAndShiftIsForwarded() {
         var requests = new ArrayList<Boolean>();
         var plan = new RecipeBrowserTransferPlan(BUTTON, List.of(), List.of(),
-                new RecipeBrowserNativeTransfer.Action(true, requests::add));
+                new RecipeBrowserNativeTransfer.Action(true, List::of, requests::add));
         assertTrue(plan.nativeAction().enabled());
+        assertTrue(plan.nativeAction().tooltip().get().isEmpty());
         assertTrue(requests.isEmpty());
         plan.nativeAction().transfer().accept(false);
         plan.nativeAction().transfer().accept(true);

@@ -2,6 +2,24 @@
 
 These contracts are in `com.salts_inventory_update.api.server.desktop` on every supported Minecraft/loader target. Recipe interpretation belongs to the integrating mod. Salt resolves the recipe on the server and asks the registered menu handler to approve its normalized ingredient requirements and destination slots.
 
+## Menus with their own transfer protocol
+
+Network inventories and ghost patterns can have a native recipe operation that
+cannot be expressed as a list of slot transfers. A client browser provider can
+implement `RecipeBrowserNativeTransfer` in `api.client.recipebrowser`. Return
+`true` from `supportsNativeTransfer` only for a live menu that the provider
+can address. Return a `RecipeBrowserTransferPlan` with an `Action` and two
+empty slot lists for an eligible recipe. A plan cannot combine both routes.
+
+The action reports whether the button is enabled, supplies translated feedback
+on hover and receives the player's maximum-transfer flag on activation. Layout
+and hover queries must leave all inventories unchanged. Revalidate the same
+menu and player on activation, then invoke the menu's ordinary authenticated
+server protocol. This API grants no server permissions. For example, AE2's
+crafting terminal takes real items from network storage while its encoder
+copies ingredients into ghost slots. Neither operation uses the slot handler
+below.
+
 ## Handler and request
 
 ```java

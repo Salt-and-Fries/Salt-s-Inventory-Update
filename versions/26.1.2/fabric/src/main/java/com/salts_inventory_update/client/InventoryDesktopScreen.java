@@ -17808,6 +17808,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             }
             JeiRecipeTransferButtonHit transferHit = this.jeiRecipeTransferButtonAt(jeiWindow, mouseX, mouseY);
             if (transferHit != null) {
+                var nativeAction = transferHit.target().plan().nativeAction();
+                if (nativeAction != null) {
+                    graphics.setComponentTooltipForNextFrame(this.font, nativeAction.tooltip().get(), mouseX, mouseY);
+                    return;
+                }
                 List<Component> tooltip = new ArrayList<>();
                 tooltip.add(Component.literal("Move items"));
                 if (!transferHit.availability().craftable()) {

@@ -3842,7 +3842,8 @@ public final class InWorldGameplayHarness {
                         com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode.RECIPES);
                 moveQaWindow(window, Math.max(8, number(screen(), "width") - number(window, "width") - 8), 20);
             }, () -> windowKind("JEI") != null && ironGrid(currentSession().menu(), crafting, false), () -> {}, 10);
-            add(label, () -> {
+            var point = new double[2];
+            add(label + "-hover", () -> {
                 Object window = windowKind("JEI");
                 Object category = call(screen(), "selectedRecipeBrowserCategory", window);
                 var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
@@ -3856,11 +3857,17 @@ public final class InWorldGameplayHarness {
                     Object hit = call(screen(), "jeiRecipeTransferButtonAt", window, x, y);
                     if (hit == null || !Boolean.TRUE.equals(call(call(hit, "availability"), "craftable"))) continue;
                     check(label + "-target", call(call(hit, "target"), "menu") == currentSession().menu());
-                    clickAt(x, y);
+                    check(label + "-tooltip", !plan.nativeAction().tooltip().get().isEmpty());
+                    point[0] = x;
+                    point[1] = y;
+                    hudPointerAt(x, y);
+                    call(screen(), "mouseMoved", x, y);
                     return;
                 }
                 throw new IllegalStateException("No AE2 JEI transfer button for nine iron ingots on " + currentSession().menu());
-            }, () -> ironGrid(currentSession().menu(), crafting, true), () -> capture(label), 12);
+            }, () -> ironGrid(currentSession().menu(), crafting, false), () -> capture(label + "-hover"), 9);
+            add(label, () -> clickAt(point[0], point[1]), () -> ironGrid(currentSession().menu(), crafting, true),
+                    () -> capture(label), 12);
             // Crafting withdraws nine real items. Encoding copies the same recipe
             // to ghost slots without removing anything from network storage.
             jeiAuthority(label, crafting, true);

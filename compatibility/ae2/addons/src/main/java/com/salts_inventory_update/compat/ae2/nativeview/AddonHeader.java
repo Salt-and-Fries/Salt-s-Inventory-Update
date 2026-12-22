@@ -25,22 +25,20 @@ final class AddonHeader {
                  "com.glodblock.github.extendedae.client.gui.GuiActiveFormationPlane",
                  "com.glodblock.github.extendedae.client.gui.GuiSmartAnnihilationPlane",
                  "com.glodblock.github.extendedae.client.gui.GuiExPatternTerminal",
+                 "com.glodblock.github.extendedae.client.gui.GuiWirelessExPAT",
+                 "com.glodblock.github.extendedae.xmod.wt.GuiUWirelessExPAT",
                  "com.glodblock.github.extendedae.xmod.wt.GuiWirelessExPAT",
                  "com.glodblock.github.extendedae.client.gui.subgui.WorkAreaConfig",
                  "com.glodblock.github.extendedae.client.gui.GuiWirelessConnector" -> {
                 if (screen.getClass().getName().equals("appeng.client.gui.implementations.PatternProviderScreen")) {
                     var id = net.minecraft.core.registries.BuiltInRegistries.MENU.getKey(screen.getMenu().getType());
-                    if (id == null || !(id.getNamespace().equals("megacells") || id.getNamespace().equals("expandedae")))
+                    // AE2 15's MenuTypeBuilder registers both add-ons under ae2.
+                    if (id == null || !(id.getNamespace().equals("megacells") || id.getNamespace().equals("expandedae")
+                            || id.toString().equals("ae2:mega_pattern_provider") || id.toString().equals("ae2:exp_pattern_provider")))
                         return original;
                 }
                 // The manager includes a gap after the last control too. Reserve
                 // the same six pixels of title clearance that AEWindow applies.
                 int available = right - left - DesktopChromeMetrics.SALT.controlsWidth(2) - 6;
                 if (Minecraft.getInstance().font.width(screen.desktopManagementTitle()) > available) {
-                    return titleY + 10;
-                }
-            }
-        }
-        return original;
-    }
-}
+                    return titleY + 1

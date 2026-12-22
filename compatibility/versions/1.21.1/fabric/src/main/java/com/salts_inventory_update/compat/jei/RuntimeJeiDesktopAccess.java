@@ -33,6 +33,7 @@ import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTransfer
 import com.salts_inventory_update.compat.CompatibilityLog;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.IRecipeLayoutDrawable;
+import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.gui.inputs.IJeiInputHandler;
 import mezz.jei.api.gui.inputs.IJeiUserInput;
 import mezz.jei.api.gui.ingredient.IRecipeSlotDrawable;
@@ -332,13 +333,32 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer {
         // JEI's preview never performs transfers or sends an action.
         var preview = handler.transferRecipe(menu, recipe, slots, player, false, false);
         if (preview != null && preview.getType() == IRecipeTransferError.Type.INTERNAL) return null;
-        var action = new Action(preview == null || preview.getType().allowsTransfer, maximum -> {
+        var action = new Action(preview == null || preview.getType().allowsTransfer,
+                () -> nativeTransferTooltip(preview, name), maximum -> {
             if (player != Minecraft.getInstance().player || !supportsNativeTransfer(menu)) return;
             ((NativeRecipeMenu) menu).siu$invokeRecipeTransfer(() ->
                     handler.transferRecipe(menu, recipe, slots, player, maximum, true));
         });
         return new RecipeBrowserTransferPlan(new RecipeBrowserTransferRect(rect.getX(), rect.getY(),
                 rect.getWidth(), rect.getHeight()), List.of(), List.of(), action);
+    }
+
+    private List<Component> nativeTransferTooltip(@Nullable IRecipeTransferError preview, String handler) {
+        // The pack JEI exposes its builder through IGuiHelper. The older JEI
+        // compile target has the same builder interface but no factory yet.
+        if (preview != null && invoke(runtime.getJeiHelpers().getGuiHelper(), "createTooltipBuilder") instanceof ITooltipBuilder builder) {
+            preview.getTooltip(builder);
+            var lines = new ArrayList<Component>();
+            for (var line : builder.getLines()) {
+                line.left().ifPresent(text -> lines.add(text instanceof Component component
+                        ? component : Component.literal(text.getString())));
+            }
+            if (!lines.isEmpty()) return lines;
+        }
+        var label = Component.translatable(handler.equals(AE_HANDLERS + "EncodePatternTransferHandler")
+                ? "ae2.rei_jei_integration.encode_pattern" : "jei.tooltip.transfer");
+        if (preview != null && !preview.getType().allowsTransfer) label.withStyle(net.minecraft.ChatFormatting.RED);
+        return List.of(label);
     }
 
     @Override

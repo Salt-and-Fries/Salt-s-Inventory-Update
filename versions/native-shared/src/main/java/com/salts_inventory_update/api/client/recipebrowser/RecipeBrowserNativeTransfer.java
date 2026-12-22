@@ -1,7 +1,10 @@
 package com.salts_inventory_update.api.client.recipebrowser;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /**
@@ -15,11 +18,13 @@ public interface RecipeBrowserNativeTransfer extends RecipeBrowserAccess {
 
     /**
      * A single preview and invocation bound to the represented menu and recipe.
-     * The argument to transfer is the user's max-transfer request. Revalidate
+     * Supply the action name or error details lazily on hover. The argument
+     * to transfer is the user's max-transfer request. Revalidate
      * the menu before sending through its existing authorized transport.
      */
-    record Action(boolean enabled, Consumer<Boolean> transfer) {
+    record Action(boolean enabled, Supplier<List<Component>> tooltip, Consumer<Boolean> transfer) {
         public Action {
+            Objects.requireNonNull(tooltip);
             Objects.requireNonNull(transfer);
         }
     }

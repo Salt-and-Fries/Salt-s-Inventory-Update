@@ -110,7 +110,7 @@ def checks(version):
     if version == "1.21.1":
         return CHECKS | {"ae2-expanded-double-authority", "ae2-expanded-halve-authority", "ae2-tree-authority",
                          "ae2-tree-settings-tab", "ae2-jei-clear-authority"} | {
-                             f"{name}-{check}" for name in JEI_TRANSFERS for check in ("target", "authority")}
+                             f"{name}-{check}" for name in JEI_TRANSFERS for check in ("target", "authority", "tooltip")}
     return CHECKS
 
 
@@ -118,7 +118,10 @@ def frames(version):
     if version == "1.20.1":
         return REACTION
     expected = REACTION | WORK_AREA | PATTERN_PAGES | ARMOR_TOGGLES | set(wireless_actions(version)) | {"ae2-void-matter"}
-    return expected | JEI_TRANSFERS if "ae2jeiintegration" in PINS[version][1] else expected
+    if "ae2jeiintegration" in PINS[version][1]:
+        expected.update(JEI_TRANSFERS)
+        expected.update(name + "-hover" for name in JEI_TRANSFERS)
+    return expected
 
 
 FORGE_FILES = [
