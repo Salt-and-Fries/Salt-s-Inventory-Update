@@ -48,7 +48,7 @@ final class TrashBindings {
         context = data ? layout.getMethod("createContext", AbstractContainerScreen.class) : null;
         availability = data ? layout.getMethod("getAvailability") : null;
         var state = TrashActions.type("TrashSlotSaveState");
-        saved = state.getMethod("getInstance");
+        saved = state.getMethod(data ? "getOrLoad" : "getInstance");
         seen = state.getMethod("hasSeenHint", String.class);
         mark = state.getMethod("markHintAsSeen", String.class);
         readSettings = data ? state.getMethod("getSettings", context.getReturnType()) :

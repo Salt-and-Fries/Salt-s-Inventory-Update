@@ -44,9 +44,23 @@ public final class AccessoriesClient {
     public static void closeAttached(UUID owner){EquipmentPanelSelection.DESKTOP.close(owner,ACCESSORIES);}
     private static final class Button implements DesktopBuiltinAttachment {
         private static final int Y=9,SIZE=10;
+        private static final ResourceLocation OPEN = ResourceLocation.fromNamespaceAndPath("accessories", "textures/gui/accessories_open_icon.png");
+        private static final ResourceLocation HOVER = ResourceLocation.fromNamespaceAndPath("accessories", "textures/gui/accessories_open_icon_hovered.png");
+        private static final ResourceLocation BACK = ResourceLocation.fromNamespaceAndPath("accessories", "textures/gui/sprites/widget/8x8/button.png");
+        private static final ResourceLocation HIGHLIGHT = ResourceLocation.fromNamespaceAndPath("accessories", "textures/gui/sprites/widget/8x8/button_highlighted.png");
+        private boolean hasIcons;
+        @Override public void opened(DesktopWindowContext<AbstractContainerMenu, Void> c) {
+            // Older embedded releases have only the widget plate.
+            var resources = c.minecraft().getResourceManager();
+            hasIcons = resources.getResource(OPEN).isPresent() && resources.getResource(HOVER).isPresent();
+        }
         private int x(DesktopWindowContext<?,?> c){return c.contentX()+(com.salts_inventory_update.compat.aether.AetherEquipmentClient.active(c.windowHandle().instanceId())?45:64);}
         private boolean contains(DesktopWindowContext<?,?> c,double x,double y){return x>=x(c)&&x<x(c)+SIZE&&y>=c.contentY()+Y&&y<c.contentY()+Y+SIZE;}
-        @Override public void render(DesktopRenderContext<AbstractContainerMenu,Void> c){String suffix=contains(c,c.mouseX(),c.mouseY())?"_highlighted":"";c.texture(ResourceLocation.fromNamespaceAndPath("accessories","textures/gui/sprites/widget/8x8/button"+suffix+".png"),x(c),c.contentY()+Y,0,0,SIZE,SIZE,8,8,8,8);}
+        @Override public void render(DesktopRenderContext<AbstractContainerMenu, Void> c) {
+            boolean hover = contains(c, c.mouseX(), c.mouseY());
+            if (hasIcons) c.texture(hover ? HOVER : OPEN, x(c) + 1, c.contentY() + Y + 1, 0, 0, 8, 8, 8, 8, 8, 8);
+            else c.texture(hover ? HIGHLIGHT : BACK, x(c), c.contentY() + Y, 0, 0, SIZE, SIZE, 8, 8, 8, 8);
+        }
         @Override public void closed(DesktopWindowContext<AbstractContainerMenu, Void> context) {
             closeAttached(context.windowHandle().instanceId());
         }
