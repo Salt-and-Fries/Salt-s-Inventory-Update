@@ -38,6 +38,12 @@ PORT_PROFILES = {
             "335eb50c18b16960ac3fc9db7f366de3340345abc9c2a91facd3aca5dbf8fdbbda5ce7ace915e32912de66e74fd24a9703358cabfb3fb25bd9107f93c7e0cec8"),
     }),
 }
+FORGE_MOUNTED = {
+    "create": ("6.0.8", 7178761, 19170905,
+        "5b51f5d31437d9bfbf221b67459abd87260d284874e1e23b7ed1d522b23a48059a3b1d2c1c541428da35dc6be15561b4f3c7f36aac6df3a0e8db6a278f6b0316"),
+    "sophisticatedstoragecreateintegration": ("0.1.29.261", 9922502, 177317,
+        "b8c7fb586d783bfff6b39a7529ee2ee06ecb13e56b42a0ed47bd4241f47f15e885304f0e50e7f770942f263ae595567852213819871a6448357b1b4b5ebcb160"),
+}
 PORT_MOBILE = {
     "1.21.11": ("0.10.32.361", 8687972, 427887,
         "240abbf0dec925611b439fe7b9d77bad314b5fc2070a6dd0c567434e6f7ff65b889538f56747ba1db6c6f32947b87f593c849f4c7565294ebbb90a155fadef0b"),
@@ -81,6 +87,8 @@ def mobile_evidence(version):
 
 
 def stage(version, game, *, mounted=False, mobile=False):
+    if mounted and (version not in ("1.20.1", "1.21.1") or mobile):
+        raise ValueError("The Create fixture requires a supported standalone bearing profile")
     if version in PACK_PROFILES:
         source, releases = PACK_PROFILES[version]
         if mounted:
@@ -94,6 +102,9 @@ def stage(version, game, *, mounted=False, mobile=False):
     else:
         source = "curseforge"
         runtime, files = PORT_PROFILES[version]
+        if mounted:
+            files = {mod: pin for mod, pin in files.items() if mod != "sophisticatedstorageinmotion"}
+            files.update(FORGE_MOUNTED)
         if mobile:
             files = {**files, "sophisticatedstorageinmotion": PORT_MOBILE[version]}
         releases = {mod: release for mod, (release, *_) in files.items()}

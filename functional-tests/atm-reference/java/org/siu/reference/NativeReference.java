@@ -375,7 +375,7 @@ final class NativeReference {
                             vehicleId = MountedStorageFixture.rotating(mc, bearing).getId();
                             mountedBlock = item;
                         }));
-                steps.add(new Step("interact-" + name, () -> MountedStorageFixture.interact(vehicleId),
+                steps.add(new Step("interact-" + name, () -> MountedStorageFixture.interact(mc, vehicleId, plan.minecraft),
                         () -> showing(menuName), 12, () -> capture(name, item)));
                 return;
             }

@@ -21,7 +21,8 @@ public final class WirelessTerminalFixture {
     public static final String ACCESS = "ae2wtlib:wireless_pattern_access_terminal";
     public static final String QUANTUM = "advanced_ae:wireless_quantum_crafter_terminal";
     public static final String EXTENDED = "extendedae:wireless_ex_pat";
-    public static final List<String> ITEMS = List.of(CRAFTING, ENCODING, ACCESS, QUANTUM, EXTENDED);
+    public static final String EXPANDED = "expandedae:wireless_exp_encoding_terminal";
+    public static final List<String> ITEMS = List.of(CRAFTING, ENCODING, ACCESS, QUANTUM, EXTENDED, EXPANDED);
     public static final int STOCK = 17;
     private static final String RETURN = "item.ae2.wireless_crafting_terminal";
 
@@ -137,6 +138,11 @@ public final class WirelessTerminalFixture {
             if (screen.equals("WirelessTerminalSettingsScreen")) {
                 return view.children().stream().filter(w -> w.getClass().getSimpleName().equals("AECheckbox")).count() == 5;
             }
+            if (screen.equals("ExpWETScreen")) {
+                long modifiers = view.children().stream().filter(w -> w instanceof AbstractWidget widget
+                        && widget.visible && widget.active && w.getClass().getSimpleName().equals("ModifyIconButton")).count();
+                if (modifiers != ("PROCESSING".equals(mode) ? 6 : 0)) return false;
+            }
             if (mode == null) return true;
             try {
                 return ((Enum<?>) menu.getClass().getMethod("getMode").invoke(menu)).name().equals(mode);
@@ -160,6 +166,9 @@ public final class WirelessTerminalFixture {
                     new Action("ae2-wt-smithing", "gui.ae2.SmithingTablePattern", "WETScreen", "SMITHING_TABLE"),
                     new Action("ae2-wt-stonecutting", "gui.ae2.StonecuttingPattern", "WETScreen", "STONECUTTING"),
                     new Action("ae2-wt-crafting", "gui.ae2.CraftingPattern", "WETScreen", "CRAFTING"));
+            case EXPANDED -> List.of(
+                    new Action("ae2-expanded-processing", "gui.ae2.ProcessingPattern", "ExpWETScreen", "PROCESSING"),
+                    new Action("ae2-expanded-crafting", "gui.ae2.CraftingPattern", "ExpWETScreen", "CRAFTING"));
             default -> List.of();
         };
     }

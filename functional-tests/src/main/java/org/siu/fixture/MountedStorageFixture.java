@@ -63,12 +63,20 @@ public final class MountedStorageFixture {
         }
     }
 
-    public static void interact(int entityId) {
+    public static void interact(Minecraft mc, int entityId, String minecraft) {
         try {
             // Create normally sends this for the clicked local block. The bearing's first
             // block is its anchor, hence ZERO regardless of the entity's current rotation.
-            var packet = Class.forName("com.simibubi.create.content.contraptions.sync.ContraptionInteractionPacket")
-                    .getConstructor(InteractionHand.class, int.class, BlockPos.class, Direction.class)
+            var type = Class.forName("com.simibubi.create.content.contraptions.sync.ContraptionInteractionPacket");
+            if ("1.20.1".equals(minecraft)) {
+                var entity = Class.forName("com.simibubi.create.content.contraptions.AbstractContraptionEntity");
+                var packet = type.getConstructor(entity, InteractionHand.class, BlockPos.class, Direction.class)
+                        .newInstance(mc.level.getEntity(entityId), InteractionHand.MAIN_HAND, BlockPos.ZERO, Direction.UP);
+                var channel = Class.forName("com.simibubi.create.AllPackets").getMethod("getChannel").invoke(null);
+                channel.getClass().getMethod("sendToServer", Object.class).invoke(channel, packet);
+                return;
+            }
+            var packet = type.getConstructor(InteractionHand.class, int.class, BlockPos.class, Direction.class)
                     .newInstance(InteractionHand.MAIN_HAND, entityId, BlockPos.ZERO, Direction.UP);
             var payload = Class.forName("net.minecraft.network.protocol.common.custom.CustomPacketPayload");
             var others = Array.newInstance(payload, 0);

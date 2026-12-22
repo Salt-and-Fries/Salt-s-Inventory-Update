@@ -1383,6 +1383,8 @@ public final class InWorldGameplayHarness {
         }, 10);
     }
     public static boolean syntheticShiftHeld() {return syntheticShift;}
+    private static int simulatedHeldKey = -1;
+    public static boolean syntheticKeyHeld(int key) { return key >= 0 && key == simulatedHeldKey; }
     /** Setup and read-only server observation only. All subsequent gestures come from Computer Use. */
     private static void addManualMouseTweaksFixture() {
         add("manual-configure", () -> SaltsInventoryConfig.update(c -> {
@@ -3632,6 +3634,7 @@ public final class InWorldGameplayHarness {
             || SCENARIO.equals("mobile")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
             || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii")
+            || SCENARIO.equals("toolbelt") || SCENARIO.equals("beltslot")
             || SCENARIO.equals("darkmode") || SCENARIO.equals("attributes") || SCENARIO.equals("trashslot");
     }
 
@@ -3855,13 +3858,15 @@ public final class InWorldGameplayHarness {
             }), () -> taskDone() && !infiniteItems() && mc.player.inventoryMenu.getSlot(9).getItem().is(Items.WATER_BUCKET),
                     () -> check("ae2-reaction-survival", !infiniteItems() && mc.player.getMainHandItem().isEmpty()), 8);
             addContainer("ae2-reaction-action", "advanced_ae:reaction_chamber", 0);
-            for (String tool : List.of("config_modifier", "pattern_modifier"))
+            for (String tool : List.of("config_modifier", "pattern_modifier", "void_cell"))
                 addItemIntegration("ae2-" + tool, "extendedae:" + tool);
             addItemIntegration("ae2-adv_pattern_encoder", "advanced_ae:adv_pattern_encoder");
             if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
                 addItemIntegration("ae2-portable_cell_workbench", "megacells:portable_cell_workbench");
-            for (String item : WirelessTerminalFixture.ITEMS)
+            for (String item : WirelessTerminalFixture.ITEMS) {
+                if (item.equals(WirelessTerminalFixture.EXPANDED) && !VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) continue;
                 addItemIntegration("ae2-" + item.substring(item.indexOf(':') + 1), item);
+            }
         }
 
         static boolean accepts(int index, int button) {
@@ -4188,6 +4193,10 @@ public final class InWorldGameplayHarness {
             new TrashSlotProbe().schedule();
             return;
         }
+        if (SCENARIO.equals("toolbelt") || SCENARIO.equals("beltslot")) {
+            new ToolBeltProbe(SCENARIO.equals("beltslot")).schedule();
+            return;
+        }
         if (SCENARIO.equals("darkmode")) {
             new DarkModeProbe().schedule();
             return;
@@ -4511,7 +4520,7 @@ public final class InWorldGameplayHarness {
                     });
                 }, () -> taskDone() && MountedStorageFixture.rotating(mc, bearing) != null,
                         () -> vehicleId = MountedStorageFixture.rotating(mc, bearing).getId(), 10);
-                add(label + "-use", () -> MountedStorageFixture.interact(vehicleId),
+                add(label + "-use", () -> MountedStorageFixture.interact(mc, vehicleId, VersionInfo.MINECRAFT_VERSION),
                         () -> showing(menuName), () -> inspect(label, layout), 12);
                 return;
             }
@@ -4926,6 +4935,241 @@ public final class InWorldGameplayHarness {
                 closeWindows();
                 server(() -> { lease.close(); return !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(player(), 12); });
             }, InWorldGameplayHarness::taskDone, () -> check("trashslot-lease-released", Boolean.TRUE.equals(task.join())), 5);
+        }
+    }
+
+    private static final class ToolBeltProbe {
+        private static final String ROOT = "dev.gigaherz.toolbelt.";
+        private static final Class<?> CONFIG = ClassFor(ROOT + "ConfigData");
+        private static final Class<?> FINDER = ClassFor(ROOT + "BeltFinder");
+        private static final Class<?> STORAGE = ClassFor(ROOT + "common.BeltContainer");
+        private static final Class<?> SLOT = ClassFor(ROOT + "slot.BeltSlotMenu");
+        private final boolean standalone;
+        private int source;
+        private int equipment;
+
+        ToolBeltProbe(boolean standalone) { this.standalone = standalone; }
+
+        private static net.minecraft.world.item.Item belt() {
+            return (net.minecraft.world.item.Item) registryValue("ITEM", "toolbelt:belt");
+        }
+
+        private static ItemStack equipped(Object owner) {
+            var holder = (Optional<?>) call(FINDER, "findBelt", owner);
+            return holder.isPresent() ? (ItemStack) call(holder.get(), "getBelt") : ItemStack.EMPTY;
+        }
+
+        private static boolean locked(net.minecraft.world.entity.player.Player owner, int slot) {
+            return com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(owner, slot);
+        }
+
+        private static boolean swapped(ItemStack held) {
+            return held.is(Items.IRON_PICKAXE) || held.is(Items.IRON_AXE);
+        }
+
+        private static void pickPlayer(int slot) {
+            double[] p = slotPoint(DesktopPackets.PLAYER_MENU_SESSION, slot, windowKind("INVENTORY"));
+            clickAt(p[0], p[1]);
+        }
+
+        private static void activate(Class<?> expected) {
+            activeSession = sessions().stream().filter(s -> expected.isInstance(s.menu())).findFirst().orElseThrow();
+            activeWindow = windowSession(activeSession.sessionId());
+        }
+
+        private void reference() {
+            var inventory = mc.player.getInventory();
+            // Native client reference only. All interactions below use real server-owned menus.
+            Object menu = standalone ? construct(SLOT, 476, inventory)
+                : construct(STORAGE, 476, inventory, source, mc.player.getMainHandItem().copy());
+            Class<?> screenType = ClassFor(ROOT + (standalone ? "slot.BeltSlotScreen" : "common.BeltScreen"));
+            var title = standalone ? net.minecraft.network.chat.Component.translatable("container.crafting")
+                : mc.player.getMainHandItem().getHoverName();
+            setNativeScreen(construct(screenType, menu, inventory, title));
+        }
+
+        void schedule() {
+            String prefix = standalone ? "beltslot" : "toolbelt";
+            add(prefix + "-seed", () -> {
+                closeWindows();
+                server(() -> {
+                    command("gamemode survival @a");
+                    var p = player();
+                    p.getInventory().clearContent();
+                    p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
+                        standalone ? ItemStack.EMPTY : new ItemStack(belt()));
+                    var inventory = p.getInventory();
+                    source = -1;
+                    for (int i = 0; i < 9; i++) if (inventory.getItem(i).is(belt())) source = i;
+                    inventory.setItem(9, new ItemStack(standalone ? belt() : Items.IRON_PICKAXE));
+                    inventory.setItem(10, new ItemStack(Items.IRON_AXE));
+                    p.inventoryMenu.broadcastFullState();
+                    return null;
+                });
+            }, () -> taskDone() && !infiniteItems() && mc.player.inventoryMenu.getSlot(10).getItem().is(Items.IRON_AXE),
+                () -> check(standalone ? "beltslot-standalone" : "toolbelt-curios-auto",
+                    (boolean) field(CONFIG, "customBeltSlotEnabled") == standalone && (standalone || source >= 0)), 10);
+            add(prefix + "-baseline", this::reference, () -> nativeScreen() != null,
+                () -> capture(prefix + "-native"), 10);
+            add(prefix + "-baseline-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null, () -> {}, 6);
+            if (standalone) slotRoute();
+            else curiosRoute();
+        }
+
+        private void slotRoute() {
+            add("beltslot-open", () -> dispatchMovementKey("KEY_V", "PRESS"), () -> !sessions().isEmpty(), () -> {
+                dispatchMovementKey("KEY_V", "RELEASE");
+                activate(SLOT);
+                equipment = ((Slot) field(activeSession.menu(), "slotBelt")).index;
+                check("beltslot-real-slot", equipment == 46 && slotPoint(equipment) != null
+                    && number(activeWindow, "height") < 90);
+                capture("beltslot-equipment");
+            }, 12);
+            inventory("beltslot");
+            add("beltslot-bad-pick", () -> pickPlayer(10), () -> carried() == 1, () -> {}, 5);
+            add("beltslot-bad-place", () -> clickSlot(equipment, left()), () -> true,
+                () -> check("beltslot-refused", carried() == 1 && !activeSession.menu().getSlot(equipment).hasItem()), 8);
+            add("beltslot-bad-return", () -> pickPlayer(10), () -> carried() == 0, () -> {}, 6);
+            add("beltslot-pick", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 6);
+            add("beltslot-place", () -> clickSlot(equipment, left()), () -> carried() == 0, () -> capture("beltslot-equipped"), 8);
+            add("beltslot-verify", () -> server(() -> equipped(player()).is(belt())), InWorldGameplayHarness::taskDone,
+                () -> check("beltslot-owner", Boolean.TRUE.equals(task.join()) && activeSession.menu().getSlot(equipment).getItem().is(belt())), 6);
+            add("beltslot-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 8);
+            add("beltslot-reopen", () -> dispatchMovementKey("KEY_V", "PRESS"), () -> !sessions().isEmpty(), () -> {
+                dispatchMovementKey("KEY_V", "RELEASE");
+                activate(SLOT);
+                check("beltslot-persisted", activeSession.menu().getSlot(equipment).getItem().is(belt()));
+            }, 10);
+            inventory("beltslot-return");
+            add("beltslot-unequip", () -> clickSlot(equipment, left()), () -> carried() == 1, () -> {}, 6);
+            add("beltslot-store", () -> pickPlayer(9), () -> carried() == 0, () -> {}, 6);
+            add("beltslot-authority", () -> server(() -> equipped(player()).isEmpty()
+                && player().getInventory().getItem(9).is(belt()) && player().getInventory().getItem(10).is(Items.IRON_AXE)),
+                InWorldGameplayHarness::taskDone, () -> check("beltslot-recovered", Boolean.TRUE.equals(task.join())), 6);
+        }
+
+        private static void inventory(String label) {
+            add(label + "-inventory", () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> windowKind("INVENTORY") != null, () -> {
+                var owner = windowKind("INVENTORY");
+                if ((boolean) field(owner, "locked")) clickWindowControl(owner, "LOCK");
+                moveQaWindow(owner, 410, 65);
+            }, 6);
+        }
+
+        private static void openStorage() {
+            mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
+        }
+
+        private void useCurios(String label) {
+            add(label + "-character", InWorldGameplayHarness::accessoryOpen, () -> windowKind("CHARACTER") != null, () -> {}, 8);
+            add(label + "-panel", () -> dispatchMovementKey("KEY_G", "PRESS"), () -> curiosSession() != null, () -> {
+                dispatchMovementKey("KEY_G", "RELEASE");
+                curiosActivate();
+                var belts = ((List<?>) call(activeSession.menu(), "displayedSlots")).stream()
+                    .filter(slot -> call(field(slot, "group"), "id").equals("belt")).toList();
+                if (label.equals("toolbelt-first")) check("toolbelt-single-equipment-slot", belts.size() == 1);
+                equipment = ((Slot) belts.get(0)).index;
+            }, 10);
+        }
+
+        private void curiosRoute() {
+            add("toolbelt-use", ToolBeltProbe::openStorage, () -> !sessions().isEmpty(), () -> {
+                activate(STORAGE);
+                check("toolbelt-two-cells", activeSession.menu().slots.size() == 38
+                    && slotPoint(1)[0] - slotPoint(0)[0] == 18 && number(activeWindow, "height") < 90);
+            }, 12);
+            inventory("toolbelt");
+            add("toolbelt-source", () -> server(() -> locked(player(), source)), InWorldGameplayHarness::taskDone,
+                () -> check("toolbelt-lock-both-sides", Boolean.TRUE.equals(task.join()) && locked(mc.player, source)), 5);
+            for (int i = 0; i < 2; i++) {
+                int index = i;
+                add("toolbelt-pick-" + i, () -> pickPlayer(index + 9), () -> carried() == 1, () -> {}, 6);
+                add("toolbelt-place-" + i, () -> clickSlot(index, left()), () -> carried() == 0, () -> {}, 6);
+            }
+            add("toolbelt-check-items", () -> server(() -> locked(player(), source)
+                && player().getInventory().getItem(9).isEmpty() && player().getInventory().getItem(10).isEmpty()),
+                InWorldGameplayHarness::taskDone, () -> {
+                    check("toolbelt-stored", Boolean.TRUE.equals(task.join()) && locked(mc.player, source)
+                        && activeSession.menu().getSlot(0).getItem().is(Items.IRON_PICKAXE)
+                        && activeSession.menu().getSlot(1).getItem().is(Items.IRON_AXE));
+                    capture("toolbelt-storage");
+                }, 8);
+            add("toolbelt-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null && sessions().isEmpty(), () -> {}, 10);
+            add("toolbelt-hand-to-inventory", () -> server(() -> {
+                var p = player();
+                if (locked(p, source) || !p.getMainHandItem().is(belt()) || !p.getInventory().getItem(9).isEmpty()) return false;
+                p.getInventory().setItem(9, p.getMainHandItem());
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_SHOVEL));
+                p.inventoryMenu.broadcastFullState();
+                return true;
+            }), InWorldGameplayHarness::taskDone, () -> check("toolbelt-source-released", Boolean.TRUE.equals(task.join())
+                && !locked(mc.player, source) && mc.player.getInventory().getItem(9).is(belt())), 8);
+            useCurios("toolbelt-first");
+            add("toolbelt-pick-equipped", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 5);
+            add("toolbelt-equip", () -> clickSlot(equipment, left()), () -> carried() == 0, () -> {}, 8);
+            add("toolbelt-owner", () -> server(() -> equipped(player()).is(belt()) && player().getInventory().getItem(9).isEmpty()),
+                InWorldGameplayHarness::taskDone, () -> {
+                    check("toolbelt-equipment-owner", Boolean.TRUE.equals(task.join())
+                        && activeSession.menu().getSlot(equipment).getItem().is(belt()));
+                    capture("toolbelt-equipped");
+                }, 8);
+            add("toolbelt-world", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null && sessions().isEmpty(), () -> {}, 10);
+            radial();
+            useCurios("toolbelt-second");
+            add("toolbelt-unequip", () -> clickSlot(equipment, left()), () -> carried() == 1, () -> {}, 7);
+            add("toolbelt-return", () -> pickPlayer(9), () -> carried() == 0, () -> {}, 7);
+            add("toolbelt-return-world", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null && sessions().isEmpty(), () -> {}, 10);
+            add("toolbelt-inspect", () -> server(() -> {
+                var p = player();
+                if (!equipped(p).isEmpty() || !swapped(p.getMainHandItem()) || !p.getInventory().getItem(9).is(belt())) return false;
+                var previous = p.getMainHandItem();
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, p.getInventory().getItem(9));
+                p.getInventory().setItem(9, previous);
+                p.inventoryMenu.broadcastFullState();
+                return true;
+            }), () -> taskDone() && mc.player.getMainHandItem().is(belt()), () -> {}, 7);
+            add("toolbelt-reopen", ToolBeltProbe::openStorage, () -> !sessions().isEmpty(), () -> {
+                activate(STORAGE);
+                var tools = Set.of(activeSession.menu().getSlot(0).getItem().getItem(), activeSession.menu().getSlot(1).getItem().getItem(),
+                    mc.player.getInventory().getItem(9).getItem());
+                check("toolbelt-reopen-conservation", tools.equals(Set.of(Items.IRON_PICKAXE, Items.IRON_AXE, Items.DIAMOND_SHOVEL))
+                    && carried() == 0 && locked(mc.player, source));
+                capture("toolbelt-reopened");
+            }, 10);
+            add("toolbelt-dispose", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty() && nativeScreen() == null,
+                () -> check("toolbelt-cleanup", !locked(mc.player, source)), 9);
+        }
+
+        private void radial() {
+            add("toolbelt-hold", () -> {
+                simulatedHeldKey = 82;
+                dispatchMovementKey("KEY_R", "PRESS");
+            }, () -> nativeScreen() != null && nativeScreen().getClass().getName().equals(ROOT + "client.RadialMenuScreen"),
+                () -> {}, 12);
+            add("toolbelt-point", () -> {
+                var menu = field(nativeScreen(), "menu");
+                double radius = ((Number) field(menu, "itemRadius")).doubleValue();
+                hudPointerAt(mc.getWindow().getGuiScaledWidth() * 0.5 + radius * 0.7,
+                    mc.getWindow().getGuiScaledHeight() * 0.5 - radius * 0.7);
+            }, () -> true, () -> {
+                var menu = field(nativeScreen(), "menu");
+                check("toolbelt-selection", (boolean) call(menu, "isReady") && call(menu, "getHoveredItem") != null);
+                capture("toolbelt-radial");
+            }, 8);
+            add("toolbelt-swap", () -> {
+                try {
+                    dispatchMovementMouse("PRESS");
+                    dispatchMovementMouse("RELEASE");
+                } finally {
+                    simulatedHeldKey = -1;
+                    dispatchMovementKey("KEY_R", "RELEASE");
+                }
+            }, () -> nativeScreen() == null, () -> {}, 12);
+            add("toolbelt-swap-result", () -> server(() -> swapped(player().getMainHandItem()) && equipped(player()).is(belt())),
+                InWorldGameplayHarness::taskDone, () -> check("toolbelt-swap-authority",
+                    Boolean.TRUE.equals(task.join()) && swapped(mc.player.getMainHandItem())), 5);
         }
     }
 

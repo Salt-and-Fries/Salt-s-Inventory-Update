@@ -8,15 +8,15 @@ import re
 import shutil
 import subprocess
 
-from . import advancements, ae2, aetherii, attributes, cc, cosmetic, darkmode, esm, forge, ftb, pack, sticks, tanks, trashslot
+from . import advancements, ae2, aetherii, attributes, beltslot, cc, cosmetic, darkmode, esm, forge, ftb, pack, sticks, tanks, toolbelt, trashslot
 
 
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "build/ci-reports"
-PANELS = {"advancements": advancements, "attributes": attributes, "darkmode": darkmode, "trashslot": trashslot, "sticks": sticks}
+PANELS = {"advancements": advancements, "attributes": attributes, "darkmode": darkmode, "toolbelt": toolbelt, "beltslot": beltslot, "trashslot": trashslot, "sticks": sticks}
 PROFILES = ("atm10-client", "atm11-client", "powah-26.2", "powah-26.3",
             "waystones-1.21.1", "waystones-26.1.2", "tanks-1.20.1", "tanks-1.21.1", "tanks-26.1.2", "mounted-1.21.1",
-            "mobile-1.21.11", "mobile-26.2", "mobile-26.3",
+            "mounted-1.20.1", "mobile-1.21.11", "mobile-26.2", "mobile-26.3",
             "ftb-1.21.1", "ftb-26.1.2", "tanks-26.2", "tanks-26.3", "esm-1.21.1", "esm-26.1.2",
             "aeaddons-1.21.1", "aeaddons-26.1.2", "cc-1.21.1", "cosmetic-1.21.1", "aetherii-26.1.2",
             *(f"{name}-{mc}" for name, panel in PANELS.items() for mc in panel.PROFILES))
@@ -179,7 +179,7 @@ def gameplay_checks(scenario, mc, expected, report, output, game):
     elif scenario == "aeaddons":
         menus = set(ae2.blocks(mc)) | set(ae2.items(mc)) | {"ae2-reaction-action"}
         required.update(name + "-item-menu" for name in ae2.items(mc))
-        frames.update(ae2.FRAMES)
+        frames.update(ae2.frames(mc))
         required.update(ae2.CHECKS)
     elif scenario == "ftb":
         menus = set()

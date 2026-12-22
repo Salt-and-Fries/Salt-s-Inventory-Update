@@ -29,6 +29,7 @@ public final class ReviewedNativeWindows {
     private ReviewedNativeWindows() { }
 
     public static void initializeCommon() {
+        CompatibilityRegistrations.register("toolbelt", ToolBeltSources::initialize);
         if (DesktopEnvironment.isModLoaded("trashslot")) CompatibilityRegistrations.register("trashslot", () ->
             DesktopServerApi.registerPlayerPayload(ResourceIds.of("salts_inventory_compat", "trashslot/inventory"),
                 TrashActions.bind(TrashActions.Release.LEGACY,
@@ -62,6 +63,7 @@ public final class ReviewedNativeWindows {
         });
     }
     public static void initializeClient() {
+        CompatibilityRegistrations.register("toolbelt", ToolBeltWindows::install);
         CompatibilityRegistrations.register("computercraft", ComputerCraftWindows::install);
         CompatibilityRegistrations.register("easyanvils", () -> {
             EasyAnvilsActions.install();

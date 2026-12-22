@@ -10,7 +10,7 @@ from . import ae2, aetherii, cc, client, forge, sticks, tanks
 
 
 PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-", "sticks-")))
-PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mounted-1.21.1", "mobile-1.21.11", "mobile-1.20.1")
+PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mounted-1.21.1", "mounted-1.20.1", "mobile-1.21.11", "mobile-1.20.1")
 MOBILE_MENUS = {
     **{label: "sophisticatedstorage:tank" for label in ("sophisticated-netherite-tank", "tank-pump-disabled", "tank-advanced-pump")},
     **{label: "sophisticatedstorageinmotion:moving_tank" for label in
@@ -89,11 +89,12 @@ def verify(plan, expected, output):
         "advanced_ae:adv_pattern_encoder": ae2.ADVANCED + "AdvPatternEncoderScreen",
         "extendedae:config_modifier": "com.glodblock.github.extendedae.client.gui.GuiConfigModifier",
         "extendedae:pattern_modifier": "com.glodblock.github.extendedae.client.gui.GuiPatternModifier",
+        "extendedae:void_cell": "com.glodblock.github.extendedae.client.gui.GuiVoidCell",
         "megacells:portable_cell_workbench": "gripe._90.megacells.client.screen.PortableCellWorkbenchScreen",
     }
     required.update({name: item_screens[item] for name, item in plan["items"].items()})
     if plan["scenario"] == "aeaddons":
-        required.update({name: view for name, (_, _, view) in ae2.WIRELESS_ACTIONS.items()})
+        required.update({name: view for name, (_, _, view) in ae2.wireless_actions(plan["minecraft"]).items()})
         required.update({name: item_screens["extendedae:pattern_modifier"] for name in ae2.PATTERN_PAGES})
         required.update({name: ae2.ADVANCED + "ReactionChamberScreen" for name in ae2.REACTION})
         for name in ae2.WORK_AREA:

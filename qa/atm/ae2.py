@@ -20,12 +20,14 @@ CRAFTING = "ae2:wireless_crafting_terminal"
 ENCODING = "ae2wtlib:wireless_pattern_encoding_terminal"
 ACCESS = "ae2wtlib:wireless_pattern_access_terminal"
 EXTENDED = "extendedae:wireless_ex_pat"
+EXPANDED = "expandedae:wireless_exp_encoding_terminal"
 ADVANCED = "net.pedroksl.advanced_ae.client.gui."
 WT = "de.mari_023.ae2wtlib."
 WIRELESS = {
     CRAFTING: WT + "wct.WCTScreen", ENCODING: WT + "wet.WETScreen", ACCESS: WT + "wat.WATScreen",
     "advanced_ae:wireless_quantum_crafter_terminal": ADVANCED + "QuantumCrafterWirelessTermScreen",
     EXTENDED: "com.glodblock.github.extendedae.xmod.wt.GuiWirelessExPAT",
+    EXPANDED: "lu.kolja.expandedae.terminal.wtlib.ExpWETScreen",
 }
 CRAFTING_MENU = "ae2wtlib:wireless_crafting_terminal"
 ITEM_MENUS = {CRAFTING: CRAFTING_MENU, EXTENDED: "extendedae:u_wireless_ex_pattern_access_terminal"}
@@ -38,10 +40,20 @@ WIRELESS_ACTIONS = {
        for action in ("settings", "magnet", "trash")},
     **{"ae2-wt-" + mode: (ENCODING, ENCODING, WIRELESS[ENCODING])
        for mode in ("processing", "smithing", "stonecutting", "crafting")},
+    **{"ae2-expanded-" + mode: (EXPANDED, EXPANDED, WIRELESS[EXPANDED])
+       for mode in ("processing", "crafting")},
 }
 CHECKS.update({"ae2-wt-withdraw-authority", "ae2-wt-deposit-authority"})
 REACTION = {"ae2-reaction-filled", "ae2-reaction-drained"}
-FRAMES = REACTION | WORK_AREA | PATTERN_PAGES | set(WIRELESS_ACTIONS)
+
+
+def wireless_actions(version):
+    selected = items(version).values()
+    return {name: action for name, action in WIRELESS_ACTIONS.items() if action[0] in selected}
+
+
+def frames(version):
+    return REACTION | WORK_AREA | PATTERN_PAGES | set(wireless_actions(version))
 
 
 PINS = {
@@ -92,9 +104,10 @@ def blocks(version):
 
 
 def items(version):
-    tools = {"ae2-" + name: "extendedae:" + name for name in ("config_modifier", "pattern_modifier")}
+    tools = {"ae2-" + name: "extendedae:" + name for name in ("config_modifier", "pattern_modifier", "void_cell")}
     tools["ae2-adv_pattern_encoder"] = "advanced_ae:adv_pattern_encoder"
     if version == "1.21.1":
         tools["ae2-portable_cell_workbench"] = "megacells:portable_cell_workbench"
-    tools.update({"ae2-" + item.split(":")[1]: item for item in WIRELESS})
+    tools.update({"ae2-" + item.split(":")[1]: item for item in WIRELESS
+                  if item != EXPANDED or "expandedae" in PINS[version][1]})
     return tools
