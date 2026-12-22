@@ -15,7 +15,6 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.BundleItem;
 import net.minecraft.world.item.ItemStack;
 
 /** Use the active Kuma bindings and Inventory Essentials config on real desktop slots. */
@@ -23,8 +22,8 @@ abstract class EssentialsControls implements DesktopBuiltinAttachment {
     static final class Bindings {
         private final Map<Byte, Field> keys = new LinkedHashMap<>();
         private final EssentialsActions rules;
-        private final Method key, mouse, held, config, comparator;
-        private final Field drag, mode, bundles, defaultOrder;
+        private final Method key, mouse, held, config, comparator, bundle;
+        private final Field drag, outside, mode, bundles, defaultOrder;
         private final boolean events;
 
         static Bindings bind(BiPredicate<ItemStack, ItemStack> same, Class<?> input) {
@@ -45,6 +44,7 @@ abstract class EssentialsControls implements DesktopBuiltinAttachment {
             keys.put(DROP, mappings.getField("keyBulkDrop"));
             keys.put(SORT, mappings.getField("keySortInventory"));
             drag = mappings.getField("keyDragTransfer");
+            outside = mappings.getField("keyScreenBulkDrop");
             for (var field : mappings.getFields()) if (field.getName().equals("keyRestockContainer")) {
                 keys.put(RESTOCK, field);
                 keys.put(REFILL, mappings.getField("keyRestockInventory"));
@@ -60,6 +60,7 @@ abstract class EssentialsControls implements DesktopBuiltinAttachment {
             var fields = config.getReturnType().getFields();
             mode = java.util.Arrays.stream(fields).filter(f -> f.getName().equals("inventorySorting")).findFirst().orElse(null);
             bundles = java.util.Arrays.stream(fields).filter(f -> f.getName().equals("enableBundleDrag")).findFirst().orElse(null);
+            bundle = bundles == null || mode == null ? null : type("InventoryUtils").getMethod("isBundle", ItemStack.class);
             if (mode == null) {
                 defaultOrder = type("client.ClientInventorySorting").getDeclaredField("defaultComparator");
                 defaultOrder.setAccessible(true);
@@ -100,6 +101,7 @@ abstract class EssentialsControls implements DesktopBuiltinAttachment {
     protected abstract boolean send(DesktopInputContext<AbstractContainerMenu, Void> c, byte[] data);
     protected abstract boolean transfer(DesktopInputContext<AbstractContainerMenu, Void> c, int slot,
         java.util.function.Function<DesktopInputContext.TransferTarget, byte[]> data);
+    protected abstract boolean armor(DesktopInputContext<AbstractContainerMenu, Void> c, int slot, byte op);
     protected abstract boolean drop(DesktopInputContext<AbstractContainerMenu, Void> c, int slot);
     protected abstract boolean pick(DesktopInputContext<AbstractContainerMenu, Void> c, int slot, int button);
 
@@ -118,6 +120,28 @@ abstract class EssentialsControls implements DesktopBuiltinAttachment {
         return !(slot.container instanceof Inventory);
     }
 
+    protected final boolean outside(DesktopInputContext<AbstractContainerMenu, Void> c, Object event, int code) {
+        if (c.carriedStack().isEmpty() || !active(c)) return false;
+        try {
+            var binding = bindings.outside.get(null);
+            if (binding == null || !bindings.rules.enabled(OUTSIDE)
+                    || !(boolean) bindings.mouse.invoke(binding, bindings.events ? event : code)) return false;
+            return send(c, new byte[]{OUTSIDE, c.model() instanceof InventoryMenu ? INTERNAL : WITHDRAW});
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot process Inventory Essentials outside drop", failure);
+        }
+    }
+
+    private boolean armorGesture(DesktopInputContext<AbstractContainerMenu, Void> c, Slot slot, byte op) {
+        if (!(c.model() instanceof InventoryMenu) || op != EACH && op != ALL || slot == null
+                || !slot.hasItem() || slot.index < 5 || slot.index > 44) return false;
+        if (slot.index < 9) return true;
+        for (int i = 5; i <= 8; i++) {
+            if (c.model().getSlot(i).mayPlace(slot.getItem())) return true;
+        }
+        return false;
+    }
+
     protected final boolean shortcut(DesktopInputContext<AbstractContainerMenu, Void> c, int id, boolean pointer,
                                      Object event, int code, int scan, int modifiers) {
         if (!c.carriedStack().isEmpty()) return false;
@@ -132,6 +156,8 @@ abstract class EssentialsControls implements DesktopBuiltinAttachment {
             }
             if (id < 0 || id > Short.MAX_VALUE) return false;
             var anchor = c.menuSlot(id);
+            boolean equipment = armorGesture(c, anchor, op);
+            if (equipment && armor(c, id, op)) return true;
             if (!valid(c, anchor) || !bindings.rules.allowAnchor(op, anchor)) return false;
             if (op == SORT) {
                 if (player && anchor.getContainerSlot() < 9) return false;
@@ -147,6 +173,8 @@ abstract class EssentialsControls implements DesktopBuiltinAttachment {
                 return true;
             }
             return transfer(c, id, target -> {
+                // Never reinterpret a declined armor gesture as an inventory-wide move.
+                if (equipment && target != DesktopInputContext.TransferTarget.STORAGE) return null;
                 byte route = player ? target == DesktopInputContext.TransferTarget.STORAGE ? DEPOSIT : INTERNAL
                     : target == DesktopInputContext.TransferTarget.HOTBAR ? HOTBAR : WITHDRAW;
                 return new byte[] {op, route, (byte) (id >>> 8), (byte) id};
@@ -154,6 +182,11 @@ abstract class EssentialsControls implements DesktopBuiltinAttachment {
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot process Inventory Essentials shortcut", failure);
         }
+    }
+
+    /** Releases before the upstream bundle tag extension use only the vanilla tag. */
+    protected boolean isBundle(ItemStack stack) throws ReflectiveOperationException {
+        return bindings.bundle != null && (boolean) bindings.bundle.invoke(null, stack);
     }
 
     protected final boolean drag(DesktopInputContext<AbstractContainerMenu, Void> c, int id, int button) {
@@ -164,7 +197,7 @@ abstract class EssentialsControls implements DesktopBuiltinAttachment {
             if ((boolean) bindings.held.invoke(bindings.drag.get(null))) {
                 return c.carriedStack().isEmpty() && slot.hasItem() && bindings.rules.enabled(DRAG) && c.quickMoveSlot(id);
             }
-            if (bindings.bundles != null && c.carriedStack().getItem() instanceof BundleItem
+            if (bindings.bundles != null && !c.carriedStack().isEmpty() && isBundle(c.carriedStack())
                     && bindings.bundles.getBoolean(bindings.config.invoke(null)) && slot.hasItem() == (button == 0))
                 return pick(c, id, button);
             return false;

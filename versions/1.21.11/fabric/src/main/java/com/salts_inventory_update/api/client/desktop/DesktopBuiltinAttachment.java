@@ -19,6 +19,10 @@ public interface DesktopBuiltinAttachment {
     /** Shortcut on the owner's menu after modal and text input. -1 indicates no hovered slot on that menu. */
     default boolean inventoryKeyPressed(DesktopInputContext<AbstractContainerMenu, Void> c, int slotId,
                                         net.minecraft.client.input.KeyEvent event) { return false; }
+    /** A carried survival stack was clicked outside all windows. Only the visible player
+     * inventory or its focused storage receives this event. Return true to replace the ordinary drop. */
+    default boolean inventoryOutsidePressed(DesktopInputContext<AbstractContainerMenu, Void> c,
+                                            MouseButtonEvent event) { return false; }
     /** Rebound mouse shortcuts on real slots in the owner's menu, before the ordinary slot gesture. */
     default boolean inventoryMousePressed(DesktopInputContext<AbstractContainerMenu, Void> c, int slotId,
                                           MouseButtonEvent event) { return false; }

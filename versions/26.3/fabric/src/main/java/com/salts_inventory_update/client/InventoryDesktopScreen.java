@@ -3269,7 +3269,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             // Rebound shortcuts can use auxiliary buttons that have no vanilla slot gesture.
             if (this.popupControlAt(event.x(), event.y()) != null) return false;
             SlotHit hit = this.slotAt(event.x(), event.y());
-            return hit != null && this.handleInventoryMouseShortcut(hit, event);
+            if (hit != null) return this.handleInventoryMouseShortcut(hit, event);
+            return !this.sharedCarried.isEmpty() && this.windowAt(event.x(), event.y()) == null
+                && this.handleInventoryOutsidePress(event);
         }
 
         ControlHit popupHit = this.popupControlAt(event.x(), event.y());
@@ -3504,7 +3506,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         }
 
         if ((this.hasWindows() || this.hotbarOnly) && !this.sharedCarried.isEmpty()) {
-            this.dropCarriedOutside(event.button());
+            if (!this.handleInventoryOutsidePress(event)) this.dropCarriedOutside(event.button());
             return true;
         }
 
@@ -3791,6 +3793,21 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             } finally {
             if (inputPreview != null) inputPreview.end();
         }
+    }
+
+    private boolean handleInventoryOutsidePress(MouseButtonEvent event) {
+        var inventory = this.playerShortcutOwner();
+        if (inventory == null || inventory.kind != WindowKind.INVENTORY || this.minecraft == null
+                || this.minecraft.player == null || this.minecraft.player.isSpectator() || isCreativePlayer(this.minecraft)) return false;
+        var owner = this.focusedWindow();
+        if (owner == null) owner = inventory;
+        if (owner != inventory && (owner.kind != WindowKind.CONTAINER || owner.session == null
+                || !this.sessions.contains(owner.session) || owner.apiDisposed || this.isCompanion(owner)
+                || owner.containerMenu() == null || !DesktopSortSlots.isStorage(owner.containerMenu()))) return false;
+        for (var attachment : this.builtinAttachments(owner)) {
+            if (attachment.inventoryOutsidePressed(this.apiContext(owner, null, (int) event.x(), (int) event.y()), event)) return true;
+        }
+        return false;
     }
 
     private boolean handleInventoryMouseShortcut(SlotHit hit, MouseButtonEvent event) {

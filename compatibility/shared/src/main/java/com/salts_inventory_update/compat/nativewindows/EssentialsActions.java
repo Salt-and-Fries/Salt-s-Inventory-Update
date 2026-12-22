@@ -12,11 +12,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
 import java.util.function.IntPredicate;
 import java.util.function.Predicate;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.InventoryMenu;
@@ -26,12 +28,12 @@ import net.minecraft.world.item.ItemStack;
 /** Inventory Essentials normally targets player.containerMenu. Resolve the authenticated desktop menu instead. */
 final class EssentialsActions implements DesktopStorageAction {
     static final byte SORT = 0, SINGLE = 1, TYPE = 2, EACH = 3, ALL = 4,
-        RESTOCK = 5, REFILL = 6, DUMP = 7, CONSOLIDATE = 8, DROP = 9, DRAG = 10;
+        RESTOCK = 5, REFILL = 6, DUMP = 7, CONSOLIDATE = 8, DROP = 9, DRAG = 10, OUTSIDE = 11;
     static final byte DEPOSIT = 1, WITHDRAW = 2, HOTBAR = 3, INTERNAL = 4;
     private static final Comparator<ItemStack> STABLE = (a, b) -> 0;
-    private final Method active, sameInventory;
+    private final Method active, sameInventory, armorSet;
     private final Map<Byte, Field> options = new HashMap<>();
-    private final Field allowEmpty;
+    private final Field allowEmpty, armor;
     private final Set<?> ignoredSlots, ignoredMenus, ignoredTypes;
     final Equivalence<ItemStack> items;
 
@@ -56,6 +58,9 @@ final class EssentialsActions implements DesktopStorageAction {
         options.put(ALL, config.getField("enableBulkTransferAll"));
         options.put(DROP, config.getField("enableBulkDrop"));
         options.put(DRAG, config.getField("enableShiftDrag"));
+        options.put(OUTSIDE, options.get(DROP));
+        armor = config.getField("bulkTransferArmorSets");
+        armorSet = type("InventoryUtils").getMethod("findMatchingArmorSetSlots", AbstractContainerMenu.class, Slot.class);
         for (var field : config.getFields()) if (field.getName().equals("enableMiddleClickSort")) options.put(SORT, field);
         allowEmpty = config.getField("allowBulkTransferAllOnEmptySlot");
         sameInventory = type("InventoryUtils").getMethod("isSameInventory", Slot.class, Slot.class, boolean.class);
@@ -101,12 +106,62 @@ final class EssentialsActions implements DesktopStorageAction {
     }
 
     @Override public boolean acceptsPlayerInventory() { return true; }
+    @Override public boolean acceptsCarried() { return true; }
+
+    static boolean armorRequest(byte[] data) {
+        return data.length == 2 && (data[0] == EACH || data[0] == ALL) && data[1] >= 5 && data[1] <= 44;
+    }
+
+    private boolean available(ServerPlayer player, Slot slot) {
+        return eligible(slot) && slot.container == player.getInventory() && slot.isActive()
+            && (!slot.hasItem() || slot.mayPickup(player)) && !DesktopItemSources.isSlotLocked(player, slot);
+    }
+
+    private Slot emptyInventorySlot(ServerPlayer player, ItemStack item) {
+        for (int index = 9; index <= 44; index++) {
+            var slot = player.inventoryMenu.getSlot(index);
+            if (!slot.hasItem() && available(player, slot) && slot.mayPlace(item)) return slot;
+        }
+        return null;
+    }
+
+    // Use the upstream armor family matcher. Exchange only real, unlocked player-menu
+    // slots. This leaves the shared carried stack untouched even when one piece cannot move.
+    void equip(ServerPlayer player, byte[] data, BiConsumer<Slot, ItemStack> write) {
+        var menu = player.inventoryMenu;
+        if (!armorRequest(data) || player.isCreative() || player.isSpectator() || player.containerMenu != menu
+                || !menu.getCarried().isEmpty() || !accepts(menu)) return;
+        var anchor = menu.getSlot(data[1]);
+        if (!available(player, anchor) || !anchor.hasItem()) return;
+        try {
+            if (!enabled(data[0]) || !armor.getBoolean(active.invoke(null))) return;
+            var matches = (Map<?, ?>) armorSet.invoke(null, menu, anchor);
+            var pieces = List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET);
+            if (pieces.stream().noneMatch(piece -> matches.get(piece) == anchor)) return;
+            boolean remove = data[1] < 9;
+            for (int i = 0; i < pieces.size(); i++) {
+                var gear = menu.getSlot(5 + i);
+                if (!available(player, gear) || remove && !gear.hasItem()) continue;
+                var slot = remove ? emptyInventorySlot(player, gear.getItem()) : (Slot) matches.get(pieces.get(i));
+                if (slot == null || slot.index < 9 || slot.index > 44 || menu.getSlot(slot.index) != slot
+                        || !available(player, slot) || !remove && (!slot.hasItem() || slot.getItem().getCount() != 1
+                            || !gear.mayPlace(slot.getItem())) || gear.hasItem() && !slot.mayPlace(gear.getItem())) continue;
+                var equipped = gear.getItem().copy();
+                var candidate = slot.getItem().copy();
+                write.accept(slot, equipped);
+                write.accept(gear, candidate);
+            }
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect Inventory Essentials armor set", failure);
+        }
+    }
 
     static boolean valid(byte[] data, int size, boolean internal) {
         if (data.length == 0 || size <= 0) return false;
         return switch (data[0]) {
             case SORT -> StorageRanks.valid(data, size);
             case CONSOLIDATE -> data.length == 1;
+            case OUTSIDE -> data.length == 2 && data[1] == (internal ? INTERNAL : WITHDRAW);
             case RESTOCK, REFILL, DUMP -> !internal && data.length == 1;
             case SINGLE, TYPE, EACH, ALL -> data.length == 4 && (internal
                 ? data[1] == INTERNAL : data[1] >= DEPOSIT && data[1] <= HOTBAR);
@@ -121,6 +176,10 @@ final class EssentialsActions implements DesktopStorageAction {
         try {
             byte op = data[0];
             if (!enabled(op == CONSOLIDATE ? SORT : op)) return null;
+            if (op == OUTSIDE) return new DropMatching(internal ? List.of() :
+                ids(menu.slots, slot -> !(slot.container instanceof Inventory) && eligible(slot)),
+                index -> eligible(player.inventoryMenu.getSlot(index < 9 ? index + 36 : index)));
+            if (!player.inventoryMenu.getCarried().isEmpty()) return null;
             var storage = menu.slots.stream().filter(slot -> eligible(slot) && (internal
                 ? slot.container == player.getInventory() && slot.getContainerSlot() >= 9 && slot.getContainerSlot() < 36
                 : !(slot.container instanceof Inventory))).toList();

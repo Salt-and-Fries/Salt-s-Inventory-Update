@@ -32,9 +32,12 @@ public final class ReviewedNativeWindows {
         CompatibilityRegistrations.register("energizedpower", EnergizedPowerSources::initialize);
         CompatibilityRegistrations.register("toolbelt", ToolBeltSources::initialize);
         CompatibilityRegistrations.register("energizedpower", EnergizedPowerActions::initialize);
-        if (DesktopEnvironment.isModLoaded("inventoryessentials")) CompatibilityRegistrations.register("inventoryessentials", () ->
-            DesktopServerApi.registerStorageAction(Identifier.fromNamespaceAndPath("salts_inventory_compat", "inventoryessentials/menu"),
-                EssentialsActions.bind(net.minecraft.world.item.ItemStack::isSameItemSameComponents)));
+        if (DesktopEnvironment.isModLoaded("inventoryessentials")) CompatibilityRegistrations.register("inventoryessentials", () -> {
+            var rules = EssentialsActions.bind(net.minecraft.world.item.ItemStack::isSameItemSameComponents);
+            DesktopServerApi.registerStorageAction(Identifier.fromNamespaceAndPath("salts_inventory_compat", "inventoryessentials/menu"), rules);
+            DesktopServerApi.registerPlayerPayload(Identifier.fromNamespaceAndPath("salts_inventory_compat", "inventoryessentials/armor"),
+                (player, data) -> rules.equip(player, data, (slot, item) -> slot.setByPlayer(item, slot.getItem().copy())));
+        });
         if (DesktopEnvironment.isModLoaded("trashslot")) CompatibilityRegistrations.register("trashslot", () ->
             DesktopServerApi.registerPlayerPayload(Identifier.fromNamespaceAndPath("salts_inventory_compat", "trashslot/inventory"),
                 TrashActions.bind(TrashActions.Release.INPUT,
@@ -151,18 +154,31 @@ public final class ReviewedNativeWindows {
             var channel = Identifier.fromNamespaceAndPath("salts_inventory_compat", "inventoryessentials/menu");
             var bindings = EssentialsControls.Bindings.bind(net.minecraft.world.item.ItemStack::isSameItemSameComponents,
                 net.minecraft.client.input.InputWithModifiers.class);
-            for (boolean storage : new boolean[]{false, true}) {
-                var id = Identifier.fromNamespaceAndPath("salts_inventory_compat",
-                    storage ? "inventoryessentials/storage" : "inventoryessentials/player");
-                DesktopClientApi.registerBuiltinAttachment(id, storage
-                    ? DesktopWorkspaceWindow.Kind.STORAGE : DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY,
+            var equipment = Identifier.fromNamespaceAndPath("salts_inventory_compat", "inventoryessentials/armor");
+            for (var kind : java.util.List.of(DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY,
+                    DesktopWorkspaceWindow.Kind.STORAGE, DesktopWorkspaceWindow.Kind.CHARACTER)) {
+                String owner = kind == DesktopWorkspaceWindow.Kind.STORAGE ? "storage" :
+                    kind == DesktopWorkspaceWindow.Kind.CHARACTER ? "character" : "player";
+                var id = Identifier.fromNamespaceAndPath("salts_inventory_compat", "inventoryessentials/" + owner);
+                DesktopClientApi.registerBuiltinAttachment(id, kind,
                     () -> new EssentialsControls(bindings) {
+                        @Override protected boolean isBundle(net.minecraft.world.item.ItemStack stack) {
+                            return stack.is(net.minecraft.tags.ItemTags.BUNDLES);
+                        }
                         @Override protected boolean send(DesktopInputContext<AbstractContainerMenu, Void> c, byte[] data) {
                             return c.sendPayload(channel, data);
                         }
                         @Override protected boolean transfer(DesktopInputContext<AbstractContainerMenu, Void> c, int slot,
                                 java.util.function.Function<DesktopInputContext.TransferTarget, byte[]> data) {
                             return c.sendTransferPayload(slot, channel, data);
+                        }
+                        @Override public boolean inventoryOutsidePressed(DesktopInputContext<AbstractContainerMenu, Void> c,
+                                MouseButtonEvent event) {
+                            return outside(c, event, event.button());
+                        }
+                        @Override protected boolean armor(DesktopInputContext<AbstractContainerMenu, Void> c, int slot, byte op) {
+                            return c.sendTransferPayload(slot, equipment, target -> target == DesktopInputContext.TransferTarget.STORAGE
+                                ? null : new byte[]{op, (byte) slot});
                         }
                         @Override protected boolean drop(DesktopInputContext<AbstractContainerMenu, Void> c, int slot) {
                             return c.clickSlot(slot, 1, net.minecraft.world.inventory.ClickType.THROW);

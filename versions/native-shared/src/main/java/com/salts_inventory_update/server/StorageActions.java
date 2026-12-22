@@ -19,13 +19,48 @@ import net.minecraft.world.item.ItemStack;
 final class StorageActions {
     private StorageActions() {}
 
+    private record Match(AbstractContainerMenu menu, Slot slot, ItemStack initial) {}
+
+    private static void dropMatching(ServerPlayer player, AbstractContainerMenu menu, List<Slot> storage,
+                                     DesktopStorageAction.DropMatching request,
+                                     BiPredicate<ItemStack, ItemStack> sameItem,
+                                     BiPredicate<AbstractContainerMenu, Integer> drop) {
+        var inventory = player.inventoryMenu;
+        var stack = inventory.getCarried().copy();
+        if (stack.isEmpty() || player.isCreative() || player.isSpectator()
+                || DesktopItemSourceLocks.matchesLockedSource(player, stack)) return;
+        var matches = new ArrayList<Match>();
+        if (menu != inventory) for (var slot : storage) {
+            if (slot.hasItem() && sameItem.test(stack, slot.getItem()))
+                matches.add(new Match(menu, slot, slot.getItem().copy()));
+        }
+        for (var slot : inventory.slots) {
+            int i = slot.getContainerSlot();
+            if (slot.container == player.getInventory() && i >= 0 && i < 36 && request.playerSlots().test(i)
+                    && slot.hasItem() && sameItem.test(stack, slot.getItem()))
+                matches.add(new Match(inventory, slot, slot.getItem().copy()));
+        }
+        // Never throw a fresh stack produced by a preceding menu callback.
+        if (!ItemStack.matches(stack, inventory.getCarried())) return;
+        if (!drop.test(inventory, AbstractContainerMenu.SLOT_CLICKED_OUTSIDE)) return;
+        for (var match : matches) {
+            if (!inventory.getCarried().isEmpty() || !menu.stillValid(player)) return;
+            var slot = match.slot();
+            if (DesktopMenuBindings.slot(match.menu(), slot.index) == slot && slot.isActive()
+                    && !DesktopMenuBindings.isVirtualSlot(match.menu(), slot) && slot.mayPickup(player)
+                    && !DesktopItemSourceLocks.isSlotLocked(player, slot)
+                    && ItemStack.matches(match.initial(), slot.getItem()) && !drop.test(match.menu(), slot.index)) return;
+        }
+    }
+
     interface Move {
         void transfer(Slot source, boolean toStorage, List<Slot> targets, boolean onePerSource);
     }
 
     static void execute(ServerPlayer player, AbstractContainerMenu menu, DesktopStorageAction.Request request,
                         List<Slot> eligible, BiPredicate<ItemStack, ItemStack> sameItem,
-                        BiConsumer<List<Slot>, Comparator<ItemStack>> sort, Move move) {
+                        BiConsumer<List<Slot>, Comparator<ItemStack>> sort, Move move,
+                        BiPredicate<AbstractContainerMenu, Integer> drop) {
         List<Slot> storage = eligible;
         var range = request.storageRange();
         if (range != null) {
@@ -38,6 +73,10 @@ final class StorageActions {
                 var slot = DesktopMenuBindings.slot(menu, index);
                 if (available.remove(slot)) storage.add(slot);
             }
+        }
+        if (request instanceof DesktopStorageAction.DropMatching matching) {
+            dropMatching(player, menu, storage, matching, sameItem, drop);
+            return;
         }
         if (storage.isEmpty()) return;
         if (request instanceof DesktopStorageAction.Sort order) {

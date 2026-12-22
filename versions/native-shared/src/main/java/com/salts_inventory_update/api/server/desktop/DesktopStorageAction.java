@@ -27,8 +27,23 @@ public interface DesktopStorageAction {
      */
     default boolean acceptsPlayerInventory() { return false; }
 
-    sealed interface Request permits Sort, Transfer {
+    /** Only DropMatching can be accepted with a survival cursor. All other actions require an empty cursor. */
+    default boolean acceptsCarried() { return false; }
+
+    sealed interface Request permits Sort, Transfer, DropMatching {
         @Nullable List<Integer> storageRange();
+    }
+
+    /**
+     * Throw a survival cursor followed by exact matches from the selected storage and player ranges.
+     * The predicate receives inventory indices 0 through 35. Core rechecks item components and slot
+     * permissions before each native click. Equipment, crafting and inactive slots never participate.
+     */
+    record DropMatching(@Nullable List<Integer> storageRange, IntPredicate playerSlots) implements Request {
+        public DropMatching {
+            if (storageRange != null) storageRange = List.copyOf(storageRange);
+            Objects.requireNonNull(playerSlots);
+        }
     }
 
     record Sort(@Nullable List<Integer> storageRange, Comparator<ItemStack> order) implements Request {

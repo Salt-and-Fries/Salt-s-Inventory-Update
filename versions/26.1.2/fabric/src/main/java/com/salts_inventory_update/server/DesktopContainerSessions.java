@@ -3777,10 +3777,11 @@ public final class DesktopContainerSessions {
     private static void storageAction(ServerPlayer player, PlayerSessions sessions, @Nullable Session session,
         DesktopCustomPayload payload, com.salts_inventory_update.api.server.desktop.DesktopStorageAction storageAction) {
         var menu = session == null ? player.inventoryMenu : session.menu;
-        if (player.containerMenu != player.inventoryMenu || !player.inventoryMenu.getCarried().isEmpty()
-                || !menu.getCarried().isEmpty() || session != null && !DesktopSortSlots.isStorage(menu)) return;
+        boolean carrying = !player.inventoryMenu.getCarried().isEmpty();
+        if (player.containerMenu != player.inventoryMenu || carrying && !storageAction.acceptsCarried()
+                || session != null && (!menu.getCarried().isEmpty() || !DesktopSortSlots.isStorage(menu))) return;
         var request = storageAction.resolve(player, menu, payload.data());
-        if (request == null) return;
+        if (request == null || carrying != (request instanceof com.salts_inventory_update.api.server.desktop.DesktopStorageAction.DropMatching)) return;
         var slots = inventorySortSlots(player, menu, session == null);
         var budget = new QuickMoveWorkBudget(MAX_QUICK_MOVE_TRANSACTION_WORK);
         runGestureMutation(player, sessions, "storage-action", () -> {
@@ -3791,6 +3792,12 @@ public final class DesktopContainerSessions {
                         ? new SlotSource(DesktopPackets.PLAYER_MENU_SESSION, player.inventoryMenu, source, null)
                         : new SlotSource(session.sessionId, menu, source, session);
                     moveSortStack(player, sessions, origin, toStorage ? menu : player.inventoryMenu, targets, budget, onePerSource);
+                }, (owner, slot) -> {
+                    if (!sessions.allowOperation(player, "click", 1.0D)) return false;
+                    boolean outside = slot == AbstractContainerMenu.SLOT_CLICKED_OUTSIDE;
+                    clickMenu(0, player, sessions, owner, slot, outside ? 0 : 1,
+                        outside ? ContainerInput.PICKUP : ContainerInput.THROW, player.inventoryMenu.getCarried());
+                    return true;
                 });
             broadcastGesture(player, sessions);
         });

@@ -524,6 +524,7 @@ public interface DesktopBuiltinAttachment {
     default boolean manualCreativeSearchFocus();
     default boolean clearCreativeSearchOnRightClick();
     default boolean inventoryKeyPressed(DesktopInputContext<AbstractContainerMenu, Void> c, int slotId, net.minecraft.client.input.KeyEvent event);
+    default boolean inventoryOutsidePressed(DesktopInputContext<AbstractContainerMenu, Void> c, MouseButtonEvent event);
     default boolean inventoryMousePressed(DesktopInputContext<AbstractContainerMenu, Void> c, int slotId, MouseButtonEvent event);
     default boolean inventoryMouseDragged(DesktopInputContext<AbstractContainerMenu, Void> c, int slotId, MouseButtonEvent event);
     default boolean isolatesContent();
@@ -1847,8 +1848,12 @@ import org.jspecify.annotations.Nullable;
 public interface DesktopStorageAction {
     @Nullable Request resolve(ServerPlayer player, AbstractContainerMenu menu, byte[] data);
     default boolean acceptsPlayerInventory();
-    sealed interface Request permits Sort, Transfer {
+    default boolean acceptsCarried();
+    sealed interface Request permits Sort, Transfer, DropMatching {
         @Nullable List<Integer> storageRange();
+    }
+    record DropMatching(@Nullable List<Integer> storageRange, IntPredicate playerSlots) implements Request {
+        public DropMatching(@Nullable List<Integer> storageRange, IntPredicate playerSlots);
     }
     record Sort(@Nullable List<Integer> storageRange, Comparator<ItemStack> order) implements Request {
         public Sort(@Nullable List<Integer> storageRange, Comparator<ItemStack> order);
