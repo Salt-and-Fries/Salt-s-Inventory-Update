@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.sophisticated.client;
 
+import com.salts_inventory_update.compat.sophisticated.SophisticatedStorageCompat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -119,6 +120,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
 
     @Override
     public DesktopWindowSize defaultSize(DesktopWindowSetupContext<T> context) {
+        if (this.kind == LayoutKind.TANK) return saltSize(TankPanel.WIDTH, TankPanel.HEIGHT);
         if (this.kind == LayoutKind.STANDARD && context.model() instanceof StorageContainerMenuBase<?> storage) {
             int rows = Math.max(1, storage.getNumberOfRows());
             int columns = Math.max(1, (storage.getNumberOfStorageInventorySlots() + rows - 1) / rows);
@@ -241,6 +243,10 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         var visited=Collections.newSetFromMap(new IdentityHashMap<GuiEventListener,Boolean>());
         for(var widget:state.access.components().interactiveWidgets()) collectControllerRects(widget,controls,visited);
         controls.addAll(state.layout.inventoryControls);
+        if (state.tank != null) {
+            controls.add(new Rect2i(context.contentX(), context.contentY() + TankPanel.GAUGE_Y,
+                TankPanel.GAUGE_WIDTH, TankPanel.GAUGE_HEIGHT));
+        }
         for (Rect2i rect : controls) {
             result.add(DesktopWindowRegion.interactive(rect.getX()-context.windowX(),rect.getY()-context.windowY(),
                 rect.getWidth(),rect.getHeight()).withRole(com.salts_inventory_update.api.client.desktop.DesktopHitRole.CONTROL));
@@ -314,6 +320,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         int height = minecraft.getWindow().getGuiScaledHeight();
         if (state.screenWidth != width || state.screenHeight != height) {
             state.screen.resize(width, height);
+            if (state.tank != null) state.tank.cancel();
             state.screenWidth = width;
             state.screenHeight = height;
             state.captureNativeGeometry(context.model());
@@ -383,6 +390,11 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         }
         GuiGraphicsExtractor graphics = internal.rawGraphics();
 
+        if (state.tank != null) {
+            var screen = (SophisticatedScreenAccess.TankBackground) state.access;
+            SophisticatedTankScreen.withOrigin(context, state.screen, true, () ->
+                screen.salts_inventory_update$tankBackground(graphics, 0, context.mouseX(), context.mouseY()));
+        }
         renderSlotBackgrounds(context, state, layout, graphics);
         if (layout.scrollbar != null) {
             DesktopWidgets.renderScrollbar(
@@ -489,9 +501,14 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         if (layout == null || !layout.containsVisual(mouseX, mouseY)) {
             return false;
         }
-        SophisticatedHostedScreenBridge.withRendering(0, 0, () ->
-            context.state().access.extractNativeTooltip(internal.rawGraphics(), mouseX, mouseY)
-        );
+        Runnable tooltip = () -> context.state().access.extractNativeTooltip(internal.rawGraphics(), mouseX, mouseY);
+        SophisticatedHostedScreenBridge.withRendering(0, 0, () -> {
+            if (context.state().tank != null) {
+                SophisticatedTankScreen.withOrigin(context, context.state().screen, false, tooltip);
+            } else {
+                tooltip.run();
+            }
+        });
         return true;
     }
 
@@ -555,6 +572,11 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             unfocusSearch(state);
             return false;
         }
+        if (placed == null && state.tank != null
+            && state.tank.press(context.contentX(), context.contentY(), event.x(), event.y(), event.button())) {
+            unfocusSearch(state);
+            return true;
+        }
         if (placed == null && contains(layout.grid, event.x(), event.y())) {
             // Empty cells in a resized or filtered final row belong to Salt's grid, not the
             // centered native screen. Forwarding them can make the native coordinates look like
@@ -602,6 +624,13 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
     @Override
     public boolean mouseReleased(DesktopInputContext<T, State> context, MouseButtonEvent event) {
         State state = context.state();
+        if (state.tank != null && state.tank.active()) {
+            if (state.tank.release(context.contentX(), context.contentY(), event.x(), event.y(),
+                    event.button(), context.carriedStack().getCount()) && DesktopClientApi.canDispatchOptimisticMutationNow()) {
+                context.sendPayload(SophisticatedStorageCompat.TANK_ACTION, new byte[0]);
+            }
+            return true;
+        }
         boolean scrollbarWasDragging = state.scrollbarDragging;
         state.scrollbarDragging = false;
         if (scrollbarWasDragging) {
@@ -638,6 +667,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         if (!(context.state() instanceof State state)) {
             return;
         }
+        if (state.tank != null) state.tank.cancel();
         state.scrollbarDragging = false;
         state.nativePointerActive = false;
         state.nativePointerOwner = null;
@@ -649,6 +679,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
     public boolean mouseDragged(DesktopInputContext<T, State> context, MouseButtonEvent event, double dx, double dy) {
         State state = context.state();
         Layout layout = state.layout;
+        if (state.tank != null && state.tank.active()) return true;
         if (state.scrollbarDragging && layout != null) {
             updateScrollFromPointer(state, layout, event.y());
             return true;
@@ -784,6 +815,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         hidePlayerSlots(state);
         Layout layout = switch (this.kind) {
             case STANDARD -> standardLayout(context, state);
+            case TANK -> fixedStorageLayout(context, state, false);
             case LIMITED_BARREL -> fixedStorageLayout(context, state, true);
             case SETTINGS -> settingsLayout(context, state, false);
             case LIMITED_BARREL_SETTINGS -> settingsLayout(context, state, true);
@@ -863,7 +895,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             return Layout.empty(context);
         }
         List<PlacedSlot> placed = new ArrayList<>();
-        int bodyX = context.contentX();
+        int bodyX = context.contentX() - (state.tank != null ? TankPanel.GAUGE_X : 0);
         int bodyY = limited ? context.contentY() - LIMITED_BODY_TOP_CROP : context.contentY();
         int baseDx = bodyX - state.screen.getLeftPos();
         int baseDy = bodyY - state.screen.getTopPos();
@@ -891,8 +923,19 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             widgets.sideMoveDx,
             widgets.sideMoveDy
         );
-        placeExtraSlots(state, menu, placed, panelSlots, baseDx, baseDy);
-        Rect2i grid = boundsOf(placed, SlotGroup.MAIN, new Rect2i(context.contentX(), context.contentY(), 1, 1));
+        if (state.tank == null) {
+            placeExtraSlots(state, menu, placed, panelSlots, baseDx, baseDy);
+        } else {
+            var containers = menu.getExtraSlots();
+            for (int i = 0; i < containers.size(); i++) {
+                placeSlot(state, placed, containers.get(i),
+                    context.contentX() + TankPanel.itemX(i), context.contentY() + TankPanel.itemY(i),
+                    SlotGroup.EXTRA, true);
+            }
+        }
+        Rect2i grid = state.tank == null
+            ? boundsOf(placed, SlotGroup.MAIN, new Rect2i(context.contentX(), context.contentY(), 1, 1))
+            : new Rect2i(context.contentX(), context.contentY() + TankPanel.GAUGE_Y, TankPanel.WIDTH, TankPanel.GAUGE_HEIGHT);
         List<Rect2i> inventoryControls = positionInventoryControls(
             state,
             grid.getX() + grid.getWidth() + 1,
@@ -1974,6 +2017,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
 
     public enum LayoutKind {
         STANDARD,
+        TANK,
         LIMITED_BARREL,
         SETTINGS,
         LIMITED_BARREL_SETTINGS;
@@ -2003,6 +2047,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         private int screenHeight;
         private int scrollRow;
         private boolean scrollbarDragging;
+        private final @Nullable TankPanel tank;
         private boolean nativePointerActive;
         private @Nullable GuiEventListener nativePointerOwner;
         private @Nullable UpgradeInventoryControlBase nativeInventoryControlOwner;
@@ -2022,10 +2067,14 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             this.access = access;
             this.screenWidth = screenWidth;
             this.screenHeight = screenHeight;
+            this.tank = kind == LayoutKind.TANK ? new TankPanel() : null;
             this.legacyScrollbarGutterMigrationPending = kind == LayoutKind.STANDARD;
             int contentWidth = Math.max(MIN_CONTENT_WIDTH, screen.getImageWidth());
             int contentHeight;
-            if (kind == LayoutKind.LIMITED_BARREL_SETTINGS) {
+            if (kind == LayoutKind.TANK) {
+                contentWidth = TankPanel.WIDTH;
+                contentHeight = TankPanel.HEIGHT;
+            } else if (kind == LayoutKind.LIMITED_BARREL_SETTINGS) {
                 contentHeight = 92;
             } else if (kind == LayoutKind.SETTINGS && screen instanceof SettingsScreen settings) {
                 int rows = Math.max(1, DesktopWidgets.rowsForCount(

@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.sophisticated.mixin;
 
+import com.salts_inventory_update.compat.sophisticated.client.SophisticatedTankScreen;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -32,7 +33,16 @@ import net.p3pp3rf1y.sophisticatedcore.client.gui.controls.ToggleButton;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.controls.WidgetBase;
 
 @Mixin(value = StorageScreenBase.class, remap = false)
-public abstract class StorageScreenBaseMixin implements SophisticatedScreenAccess {
+public abstract class StorageScreenBaseMixin implements SophisticatedScreenAccess, SophisticatedScreenAccess.TankBackground {
+    @Override
+    @Invoker("extractBg")
+    public abstract void salts_inventory_update$tankBackground(GuiGraphicsExtractor graphics, float partialTick, int mouseX, int mouseY);
+
+    @Inject(method = "extractBg", at = @At("HEAD"), cancellable = true, remap = false)
+    private void salts_inventory_update$omitTankInventoryBackground(CallbackInfo ci) {
+        if (SophisticatedTankScreen.drawingPanel(this)) ci.cancel();
+    }
+
     @Shadow private UpgradeSettingsTabControl settingsTabControl;
     @Shadow private Button sortButton;
     @Shadow private ToggleButton<?> sortByButton;

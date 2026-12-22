@@ -56,6 +56,12 @@ gradle.projectsEvaluated {
 
     extensionTargets.each { extension ->
         extension.sourceSets.main.java.srcDir(root.file('compatibility/shared/src/main/java'))
+        def storageTank = (extension.name == 'forge' && extension.parent.name == '1.20.1') ||
+            (extension.name == 'neoforge' && extension.parent.name in ['1.21.1', '26.1.2', '26.2', '26.3'])
+        if (storageTank) {
+            extension.sourceSets.main.java.srcDir(root.file('compatibility/sophisticated-tank/src/main/java'))
+            extension.sourceSets.test.java.srcDir(root.file('compatibility/sophisticated-tank/src/test/java'))
+        }
         // Powah 7, 8 and 9 share the same menu, packet and atlas contracts.
         def modernPowah = extension.name == 'neoforge' && extension.parent.name in ['26.1.2', '26.2', '26.3']
         if (modernPowah) {
@@ -293,7 +299,7 @@ gradle.projectsEvaluated {
         extension.tasks.withType(JavaCompile).configureEach { dependsOn(apiJar) }
         def localNativeTests = extension.name in ['forge', 'neoforge'] &&
             root.file("compatibility/versions/${extension.parent.name}/${extension.name}/src/test/java").isDirectory()
-        if (ae2NativeTests.isDirectory() || localNativeTests || modernPowah) {
+        if (ae2NativeTests.isDirectory() || localNativeTests || modernPowah || storageTank) {
             extension.sourceSets.test.java.srcDir(ae2NativeTests)
             extension.sourceSets.test.compileClasspath += extension.sourceSets.main.compileClasspath
             extension.sourceSets.test.runtimeClasspath += extension.sourceSets.main.runtimeClasspath

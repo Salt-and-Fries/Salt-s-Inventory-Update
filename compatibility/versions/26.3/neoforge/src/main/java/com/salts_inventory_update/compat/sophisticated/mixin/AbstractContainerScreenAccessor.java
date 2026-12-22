@@ -12,6 +12,18 @@ import net.minecraft.world.inventory.Slot;
 
 @Mixin(AbstractContainerScreen.class)
 public interface AbstractContainerScreenAccessor {
+    @Accessor("leftPos")
+    void salts_inventory_update$setLeftPos(int value);
+
+    @Accessor("topPos")
+    void salts_inventory_update$setTopPos(int value);
+
+    @Accessor("leftPos")
+    int salts_inventory_update$leftPos();
+
+    @Accessor("topPos")
+    int salts_inventory_update$topPos();
+
     @Accessor("hoveredSlot")
     void salts_inventory_update$setHoveredSlot(Slot slot);
 

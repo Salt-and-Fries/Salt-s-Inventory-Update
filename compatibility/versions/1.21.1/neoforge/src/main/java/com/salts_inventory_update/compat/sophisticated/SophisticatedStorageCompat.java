@@ -1,5 +1,8 @@
 package com.salts_inventory_update.compat.sophisticated;
 
+import net.minecraft.resources.ResourceLocation;
+import com.salts_inventory_update.compat.sophisticated.client.SophisticatedTankScreen;
+import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 
 import io.netty.buffer.Unpooled;
@@ -28,6 +31,8 @@ import net.p3pp3rf1y.sophisticatedstorage.init.ModBlocks;
 import net.p3pp3rf1y.sophisticatedstorage.network.OpenStorageInventoryPayload;
 
 public final class SophisticatedStorageCompat {
+    public static final ResourceLocation TANK_ACTION = ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", SophisticatedTank.CHANNEL);
+
     private SophisticatedStorageCompat() {
     }
 
@@ -39,6 +44,11 @@ public final class SophisticatedStorageCompat {
 
         registerMain(storage);
         registerMain(limited);
+        var tank = SophisticatedTank.type();
+        if (tank != null) {
+            registerMain(tank);
+            DesktopServerApi.registerPayload(tank, TANK_ACTION, SophisticatedTank::interact);
+        }
         registerSettings(settings);
         registerSettings(limitedSettings);
         registerOpenStorage(settings);
@@ -117,6 +127,15 @@ public final class SophisticatedStorageCompat {
             MenuType<LimitedBarrelContainerMenu> limited = ModBlocks.LIMITED_BARREL_CONTAINER_TYPE.get();
             MenuType<StorageSettingsContainerMenu> settings = ModBlocks.SETTINGS_CONTAINER_TYPE.get();
             MenuType<LimitedBarrelSettingsContainerMenu> limitedSettings = ModBlocks.LIMITED_BARREL_SETTINGS_CONTAINER_TYPE.get();
+
+            var tank = SophisticatedTank.type();
+            if (tank != null) {
+                DesktopMenuFactories.register(tank, (minecraft, player, id, data) ->
+                    fromOpeningData(minecraft, data, buffer -> SophisticatedTank.open(id, player.getInventory(), buffer))
+                );
+                DesktopClientApi.registerWindow(tank, new SophisticatedHostedScreenDefinition<>(
+                    SophisticatedHostedScreenDefinition.LayoutKind.TANK, SophisticatedTankScreen::create));
+            }
 
             DesktopMenuFactories.register(storage, (minecraft, player, id, data) ->
                 fromOpeningData(minecraft, data, buffer -> StorageContainerMenu.fromBuffer(id, player.getInventory(), buffer))

@@ -1,5 +1,7 @@
 package com.salts_inventory_update.compat.sophisticated.client;
 
+import com.salts_inventory_update.compat.sophisticated.SophisticatedTank;
+import com.salts_inventory_update.compat.sophisticated.TankUpdate;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 
@@ -12,6 +14,10 @@ public final class SophisticatedHostedScreenPayloads {
     }
 
     public static void apply(Minecraft minecraft, AbstractContainerMenu menu, ResourceLocation channel, byte[] data) {
+        if (TankUpdate.CHANNEL.equals(channel.toString())) {
+            SophisticatedTank.applyUpdate(menu, data);
+            return;
+        }
         String namespace = channel.getNamespace();
         String className = switch (namespace) {
             case "sophisticatedcore" -> "com.salts_inventory_update.compat.sophisticated.client.SophisticatedCoreClientState";

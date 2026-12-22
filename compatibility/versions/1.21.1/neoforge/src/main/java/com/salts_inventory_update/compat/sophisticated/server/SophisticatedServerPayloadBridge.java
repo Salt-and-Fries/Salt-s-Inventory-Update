@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.sophisticated.server;
 
+import com.salts_inventory_update.compat.sophisticated.TankUpdate;
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 
 import java.lang.reflect.InvocationTargetException;
@@ -41,7 +42,8 @@ public final class SophisticatedServerPayloadBridge {
 
     private static boolean canCapture(CustomPacketPayload payload) {
         String id = payload.type().id().toString();
-        return id.equals("sophisticatedcore:sync_empty_slot_icons")
+        return id.equals(TankUpdate.CHANNEL)
+            || id.equals("sophisticatedcore:sync_empty_slot_icons")
             || id.equals("sophisticatedcore:sync_additional_slot_info")
             || id.equals("sophisticatedcore:sync_slot_change_error")
             || id.equals("sophisticatedbackpacks:sync_client_info");
@@ -49,7 +51,9 @@ public final class SophisticatedServerPayloadBridge {
 
     private static void captureOne(ServerPlayer player, int sessionId, CustomPacketPayload payload) {
         byte[] data;
-        if (payload instanceof SyncEmptySlotIconsPayload value) {
+        if (TankUpdate.CHANNEL.equals(payload.type().id().toString())) {
+            data = TankUpdate.encode(payload);
+        } else if (payload instanceof SyncEmptySlotIconsPayload value) {
             data = encode(player, value, SyncEmptySlotIconsPayload.STREAM_CODEC);
         } else if (payload instanceof SyncAdditionalSlotInfoPayload value) {
             data = encode(player, value, SyncAdditionalSlotInfoPayload.STREAM_CODEC);
