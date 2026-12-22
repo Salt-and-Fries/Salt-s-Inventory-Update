@@ -6,10 +6,10 @@ import os
 from pathlib import Path
 import struct
 
-from . import client, tanks
+from . import ae2, client, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "powah-", "tanks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "powah-", "tanks-", "aeaddons-")))
 PACK_BLOCKS = {
     "ae2-sky_stone_chest": "ae2:sky_stone_chest",
     "ae2-drive": "ae2:drive",
@@ -18,12 +18,18 @@ PACK_BLOCKS = {
 }
 SCREEN_PACKAGES = {
     "ae2": "appeng.client.",
+    "advanced_ae": "net.pedroksl.advanced_ae.client.gui.",
+    "extendedae": "com.glodblock.github.extendedae.client.gui.",
+    # Both stationary MEGA Cells blocks use upstream AE2 screens.
+    "megacells": "appeng.client.",
     "sophisticatedstorage": "net.p3pp3rf1y.",
     "powah": "owmii.powah.",
 }
 
 
-def blocks(scenario, cable_boundary=False):
+def blocks(scenario, minecraft, cable_boundary=False):
+    if scenario == "aeaddons":
+        return ae2.blocks(minecraft)
     if scenario == "tanks":
         return {"sophisticated-tank": "sophisticatedstorage:tank"}
     if scenario == "powah":
@@ -50,7 +56,7 @@ def verify(plan, expected, output):
     required = {name: SCREEN_PACKAGES[block.split(":")[0]] for name, block in plan["blocks"].items()}
     if plan["scenario"] == "tanks":
         required.update({name: SCREEN_PACKAGES["sophisticatedstorage"] for name in tanks.FRAMES})
-    elif plan["scenario"] != "powah":
+    elif plan["scenario"].startswith("atm"):
         for mod in ("jei", "powah", "sophisticatedstorage", "ftblibrary", "mousetweaks"):
             if mod not in mods:
                 raise RuntimeError("Missing pack mod " + mod)
@@ -90,7 +96,7 @@ def launch(profile, cable_boundary=False):
     mc, fixture, expected = client.prepare(profile, directory)
     output = directory / "reference"
     output.mkdir()
-    plan = {"scenario": scenario, "minecraft": mc, "blocks": blocks(scenario, cable_boundary)}
+    plan = {"scenario": scenario, "minecraft": mc, "blocks": blocks(scenario, mc, cable_boundary)}
     client.write(output / "plan.json", plan)
     run = "reference-" + os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"]
     command = [

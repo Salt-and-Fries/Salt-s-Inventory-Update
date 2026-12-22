@@ -8,14 +8,15 @@ import re
 import shutil
 import subprocess
 
-from . import ftb, pack, tanks
+from . import ae2, esm, ftb, pack, tanks
 
 
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "build/ci-reports"
 PROFILES = ("atm10-client", "atm11-client", "powah-26.2", "powah-26.3",
             "waystones-1.21.1", "waystones-26.1.2", "tanks-1.21.1", "tanks-26.1.2",
-            "ftb-1.21.1", "ftb-26.1.2", "tanks-26.2", "tanks-26.3")
+            "ftb-1.21.1", "ftb-26.1.2", "tanks-26.2", "tanks-26.3", "esm-1.21.1", "esm-26.1.2",
+            "aeaddons-1.21.1", "aeaddons-26.1.2")
 POWAH = ("energy_cell", "energy_discharger", "ender_cell", "energy_hopper", "furnator",
          "magmator", "player_transmitter", "solar_panel", "thermo_generator", "energy_cable")
 REDACT = re.compile(r"authorization|password|access[_-]?token|api[_-]?key|secret|sessionid|bearer "
@@ -62,6 +63,14 @@ def prepare(profile, directory):
         mc, neo, expected = record["minecraft"], record["neoforge"], record["expectedModules"]
     elif scenario == "waystones":
         mc, neo, expected = waystones_fixture(version, game)
+    elif scenario == "aeaddons":
+        mc = version
+        neo, expected, receipt = ae2.stage(version, game)
+        write(EVIDENCE / "aeaddons-fixtures.json", receipt)
+    elif scenario == "esm":
+        mc = version
+        neo, expected, receipt = esm.stage(version, game)
+        write(EVIDENCE / "esm-fixtures.json", receipt)
     elif scenario == "ftb":
         mc = version
         neo, expected, receipt = ftb.stage(version, game)
@@ -105,10 +114,16 @@ def gameplay_checks(scenario, mc, expected, report, output, game):
     if scenario == "powah":
         menus = {"powah-" + name for name in POWAH}
         required.update({"powah-energy_cable-arm-hit", "powah-energy_cable-south-arm"})
+    elif scenario == "aeaddons":
+        menus = set(ae2.blocks(mc))
     elif scenario == "ftb":
         menus = set()
         frames.update(ftb.FRAMES)
         required.update(ftb.CHECKS)
+    elif scenario == "esm":
+        menus = set()
+        frames.update(esm.FRAMES)
+        required.update(esm.CHECKS)
     elif scenario == "tanks":
         menus = {"sophisticated-tank"}
         frames.update(tanks.FRAMES)

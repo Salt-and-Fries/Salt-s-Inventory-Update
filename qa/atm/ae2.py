@@ -1,0 +1,46 @@
+"""Real AE menu owners from the two pack releases, without unrelated integrations."""
+from . import pack
+
+
+PINS = {
+    "1.21.1": ("atm10", {
+        "ae2": "19.2.20", "guideme": "21.1.22", "geckolib": "4.9.6", "glodium": "1.21-2.2-neoforge",
+        "advanced_ae": "1.6.12-1.21.1", "ae2addonlib": "1.0.3-1.21.1",
+        "extendedae": "1.21-2.2.44-neoforge", "megacells": "4.11.0",
+        "ae2wtlib": "19.6.1", "ae2wtlib_api": "19.6.1",
+    }),
+    "26.1.2": ("atm11", {
+        "ae2": "26.1.16-beta", "guideme": "26.1.17-beta", "geckolib": "5.5.3", "glodium": "26.1-1.2-neoforge",
+        "advanced_ae": "26.1.7", "ae2addonlib": "26.1.3-alpha", "extendedae": "26.1-1.1.3-neoforge",
+        "ae2wtlib": "26.1.4-beta", "ae2wtlib_api": "26.1.4-beta",
+    }),
+}
+
+
+def stage(version, game):
+    source, expected = PINS[version]
+    lock = pack.read_lock(source)
+    # AE2 Addon Lib and the Wireless Terminals API are included by their publishers.
+    projects = [223794, 1173950, 388172, 957920, 1084104, 892005, 459929]
+    if "megacells" in expected:
+        projects.append(622112)
+    files = {item["project"]: item for item in lock["files"]}
+    selection = [files[project] for project in projects]
+    for item in selection:
+        pack.download(item, game)
+    return lock["neoforge"], expected, {"source": source, "files": selection}
+
+
+def blocks(version):
+    owners = {
+        "advanced_ae": ["reaction_chamber", "adv_pattern_provider", "small_adv_pattern_provider", "quantum_crafter"],
+        "extendedae": ["vacuum_interface", "crystal_assembler", "circuit_cutter", "caner", "ex_drive",
+                       "ex_interface", "ex_io_port", "ex_molecular_assembler", "ex_pattern_provider",
+                       "ingredient_buffer", "oversize_interface", "wireless_connect", "wireless_hub"],
+    }
+    if version == "1.21.1":
+        owners["extendedae"].append("ex_inscriber")
+        owners["megacells"] = ["mega_interface", "mega_pattern_provider"]
+    else:
+        owners["extendedae"].append("pulverizer")
+    return {"ae2-" + name: owner + ":" + name for owner, names in owners.items() for name in names}

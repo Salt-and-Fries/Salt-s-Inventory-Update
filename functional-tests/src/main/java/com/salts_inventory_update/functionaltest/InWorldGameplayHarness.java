@@ -3583,10 +3583,26 @@ public final class InWorldGameplayHarness {
     }
     private static boolean isStagedClient() {
         return SCENARIO.equals("atm10") || SCENARIO.equals("atm11") || SCENARIO.equals("powah")
-            || SCENARIO.equals("waystones") || SCENARIO.equals("tanks") || SCENARIO.equals("ftb");
+            || SCENARIO.equals("aeaddons") || SCENARIO.equals("waystones") || SCENARIO.equals("tanks") || SCENARIO.equals("ftb");
     }
 
     private static void addStagedClientInteractions() {
+        if (SCENARIO.equals("aeaddons")) {
+            for (String name : List.of("reaction_chamber", "adv_pattern_provider", "small_adv_pattern_provider", "quantum_crafter"))
+                addContainer("ae2-" + name, "advanced_ae:" + name, 0);
+            for (String name : List.of("vacuum_interface", "crystal_assembler", "circuit_cutter", "caner", "ex_drive",
+                    "ex_interface", "ex_io_port", "ex_molecular_assembler", "ex_pattern_provider",
+                    "ingredient_buffer", "oversize_interface", "wireless_connect", "wireless_hub"))
+                addContainer("ae2-" + name, "extendedae:" + name, 0);
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+                addContainer("ae2-ex_inscriber", "extendedae:ex_inscriber", 0);
+                for (String name : List.of("mega_interface", "mega_pattern_provider"))
+                    addContainer("ae2-" + name, "megacells:" + name, 0);
+            } else {
+                addContainer("ae2-pulverizer", "extendedae:pulverizer", 0);
+            }
+            return;
+        }
         if (SCENARIO.equals("ftb")) {
             new FtbProbe().schedule();
             return;
