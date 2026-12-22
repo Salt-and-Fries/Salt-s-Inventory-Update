@@ -5,7 +5,15 @@ import org.joml.*;
 /** Rebuild concrete vanilla picture states so the native renderer still recognizes their type. */
 final class NativePictureStates {
     private NativePictureStates(){}
-    static PictureInPictureRenderState move(PictureInPictureRenderState source,Matrix3x2fc transform,ScreenRectangle clip) {
+    static @org.jspecify.annotations.Nullable PictureInPictureRenderState move(PictureInPictureRenderState source,Matrix3x2fc transform,ScreenRectangle clip) {
+        if (source instanceof com.salts_inventory_update.api.client.desktop.DesktopNativePicture<?> adapter) {
+            var target = NativePicturePlacement.place(source.x0(), source.y0(), source.x1(), source.y1(),
+                source.scissorArea(), transform, clip);
+            if (target == null) return null;
+            var moved = (PictureInPictureRenderState) target.move(adapter);
+            target.validate(moved.x0(), moved.y0(), moved.x1(), moved.y1(), moved.scissorArea());
+            return moved;
+        }
         if(source instanceof net.minecraft.client.gui.render.state.pip.GuiBookModelRenderState s)return new net.minecraft.client.gui.render.state.pip.GuiBookModelRenderState(s.bookModel(),s.texture(),s.open(),s.flip(),java.lang.Math.round(transform.transformPosition(s.x0(),s.y0(),new Vector2f()).x),java.lang.Math.round(transform.transformPosition(s.x0(),s.y0(),new Vector2f()).y),java.lang.Math.round(transform.transformPosition(s.x1(),s.y0(),new Vector2f()).x),java.lang.Math.round(transform.transformPosition(s.x0(),s.y1(),new Vector2f()).y),s.scale()*(float)java.lang.Math.hypot(transform.m00(),transform.m01()),NativeFrameBuffer.clip(s.scissorArea(),transform,clip),NativeFrameBuffer.clip(s.bounds(),transform,clip));
         if(source instanceof net.minecraft.client.gui.render.state.pip.GuiBannerResultRenderState s)return new net.minecraft.client.gui.render.state.pip.GuiBannerResultRenderState(s.flag(),s.baseColor(),s.resultBannerPatterns(),java.lang.Math.round(transform.transformPosition(s.x0(),s.y0(),new Vector2f()).x),java.lang.Math.round(transform.transformPosition(s.x0(),s.y0(),new Vector2f()).y),java.lang.Math.round(transform.transformPosition(s.x1(),s.y0(),new Vector2f()).x),java.lang.Math.round(transform.transformPosition(s.x0(),s.y1(),new Vector2f()).y),NativeFrameBuffer.clip(s.scissorArea(),transform,clip),NativeFrameBuffer.clip(s.bounds(),transform,clip));
         if(source instanceof net.minecraft.client.gui.render.state.pip.GuiProfilerChartRenderState s)return new net.minecraft.client.gui.render.state.pip.GuiProfilerChartRenderState(s.chartData(),java.lang.Math.round(transform.transformPosition(s.x0(),s.y0(),new Vector2f()).x),java.lang.Math.round(transform.transformPosition(s.x0(),s.y0(),new Vector2f()).y),java.lang.Math.round(transform.transformPosition(s.x1(),s.y0(),new Vector2f()).x),java.lang.Math.round(transform.transformPosition(s.x0(),s.y1(),new Vector2f()).y),NativeFrameBuffer.clip(s.scissorArea(),transform,clip),NativeFrameBuffer.clip(s.bounds(),transform,clip));

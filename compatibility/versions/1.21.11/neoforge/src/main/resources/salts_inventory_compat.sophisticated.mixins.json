@@ -16,6 +16,8 @@
   "client": [
     "AbstractContainerScreenAccessor",
     "DecorationTableScreenMixin",
+    "DecorationTablePictureMixin",
+    "StorageBlockPictureMixin",
     "BlockConverterRecipeControlMixin",
     "ClientPacketDistributorMixin",
     "CraftingUpgradeTabMixin",

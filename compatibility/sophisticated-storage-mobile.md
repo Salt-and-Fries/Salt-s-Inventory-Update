@@ -379,6 +379,51 @@ search, sort and transfer controls sit together under the title. The
 client and server returned to the parent with the child and Inception
 upgrade installed. Stopping the bearing restored the first stack.
 
+### Portable backpack comparisons
+
+The [1.21.1 reference](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51168956057)
+and [26.1.2 reference](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51168965946)
+at `48b8fede` use the publisher’s key handler. Compare the title, Inception
+toggle, count tooltip and two tabs in `backpack-parent` on 1.21.1. In
+`backpack-child` on 26.1.2 the original breadcrumb, 54 iron backpack cells,
+two upgrade sockets and settings tab remain. SIU groups the five toolbar
+buttons below the title and separates the player slots. The parent stays
+in its original player slot throughout.
+
+The first [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51168603651)
+and [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51168612845)
+checks at `314169c2` disconnected on the child. The native factory looked
+for the parent in the client’s active vanilla menu and received an empty
+wrapper. The server sent 92 slots, while the client reconstructed just 36.
+The [transition factory](../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopMenuFactories.java)
+now supplies the replaced session’s menu when the authenticated source
+matches. Only the [backpack menu factories](sophisticated-backpacks/src/main/java/com/salts_inventory_update/compat/sophisticated/client/BackpackMenus.java)
+expose that parent during native construction, restoring the previous
+player menu in a `finally` block. Slot-count validation remains in force.
+
+At `1b639d0f`, [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51171979341)
+and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51171986222)
+each recorded 48 passes and eight frames, including the nested transition,
+client and server source locks, return to parent, close and reopen with
+a side mouse button, and lock release. These runs used the audited pack
+versions of Core and Backpacks without the rest of either pack.
+
+### Decoration Table
+
+The [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51171505362)
+and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51171513940)
+checks at `5fffd9f5` showed that the first inheritance arrow toggled locally
+while the server kept its original setting. The 1.21.1 result preview also
+timed out. The decoration controls use a separate publisher packet. A
+successful slot transfer does not prove these controls work. The
+[decoration integration](sophisticated-decoration/src) forwards single
+tint and inheritance actions to the owning menu. Both 1.20.1 channels use
+message zero followed by NBT. Newer versions have their own payload codec.
+Starting at 1.21.11, the slot field uses named parts instead of integers.
+The picker’s original center assumes a 250 × 226 canvas that includes the
+player inventory. Centering the picker among the four material rows
+keeps confirm, clear and cancel inside the detached workspace.
+
 ## Reproduction and remaining checks
 
 - Use `tanks-1.20.1`, `tanks-1.21.1` or `tanks-26.1.2` and the matching `reference-tanks-` and
@@ -412,6 +457,11 @@ upgrade installed. Stopping the bearing restored the first stack.
   Check the outer slot remains locked in both menus. Escape returns to
   the parent. B over an empty cell closes it and releases the lock.
   Rebind the shortcut to a side mouse button and reopen both items.
+- On those six targets compare `decoration-` and `reference-decoration-`
+  followed by the version. Insert a barrel, choose the main tint, confirm
+  a color, clear it and toggle inheritance. Supply cobblestone in the top
+  material slot. Check the preview and output, then take the barrel and
+  confirm that material was consumed and the original barrel is gone.
 - Additional manual checks include independent players on a dedicated server,
   linked storage across dimension changes, llama equipment before 26.x and resizing
   while dragging a fluid container.

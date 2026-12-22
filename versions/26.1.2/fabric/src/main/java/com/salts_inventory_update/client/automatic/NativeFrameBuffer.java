@@ -41,7 +41,10 @@ final class NativeFrameBuffer implements AutoCloseable {
                 var a=(AutomaticTextStateAccessor)(Object)s;
                 output.addText(new GuiTextRenderState(a.salts_inventory_update$font(),a.salts_inventory_update$text(),new Matrix3x2f(transform).mul(s.pose),a.salts_inventory_update$x(),a.salts_inventory_update$y(),a.salts_inventory_update$color(),a.salts_inventory_update$backgroundColor(),a.salts_inventory_update$dropShadow(),a.salts_inventory_update$includeEmpty(),clip(s.scissor,transform,outputClip)));
             });
-            each(node.salts_inventory_update$picturesInPictureStates(),s->output.addPicturesInPictureState(NativePictureStates.move(s,transform,outputClip)));
+            each(node.salts_inventory_update$picturesInPictureStates(), s -> {
+                var picture = NativePictureStates.move(s, transform, outputClip);
+                if (picture != null) output.addPicturesInPictureState(picture);
+            });
             output.up();
         },GuiRenderState.TraverseRange.ALL);
     }

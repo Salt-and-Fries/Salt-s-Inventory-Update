@@ -32,6 +32,8 @@ gradle.projectsEvaluated {
         target.sourceSets.test.java.srcDir(root.file("versions/${target.parent.name}/tests"))
         target.sourceSets.test.java.srcDir(root.file('functional-tests/src/test/java'))
         if (target.parent.name != "1.20.1") target.sourceSets.test.java.srcDir(root.file("versions/modern-shared/src/test/java"))
+        if (!(target.parent.name in ['1.20.1', '1.21.1']))
+            target.sourceSets.test.java.srcDir(root.file("versions/identifier-shared/src/test/java"))
         target.sourceSets.test.compileClasspath += target.sourceSets.main.compileClasspath
         target.sourceSets.test.runtimeClasspath += target.sourceSets.main.runtimeClasspath
         target.dependencies.add('testImplementation', 'org.junit.jupiter:junit-jupiter:5.11.4')
@@ -75,6 +77,10 @@ gradle.projectsEvaluated {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/sophisticated-decoration/src/main/java'))
             extension.sourceSets.main.java.srcDir(root.file("compatibility/sophisticated-decoration/src/${transport}/java"))
             extension.sourceSets.main.java.srcDir(root.file("compatibility/sophisticated-decoration/src/${parts}/java"))
+            if (!legacyInput) {
+                def rotation = extension.parent.name in ['1.21.11', '26.1.2'] ? 'parentRotation' : 'manualRotation'
+                extension.sourceSets.main.java.srcDir(root.file("compatibility/sophisticated-decoration/src/${rotation}/java"))
+            }
             extension.sourceSets.test.java.srcDir(root.file('compatibility/sophisticated-decoration/src/test/java'))
         }
         if (mobileStorage) {
