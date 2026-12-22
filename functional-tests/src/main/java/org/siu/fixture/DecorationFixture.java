@@ -30,6 +30,24 @@ public final class DecorationFixture {
     public static Slot storage(AbstractContainerMenu menu) { return slot(menu, "getStorageSlot"); }
     public static Slot result(AbstractContainerMenu menu) { return slot(menu, "getResultSlot"); }
 
+    public static boolean pickerOpen(Object screen) {
+        try {
+            var field = screen.getClass().getDeclaredField("colorPicker");
+            field.setAccessible(true);
+            return field.get(screen) != null;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Decoration screen missing color picker", e);
+        }
+    }
+
+    public static int color(AbstractContainerMenu menu) {
+        try {
+            return (int) menu.getClass().getMethod("getMainColor").invoke(menu);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Decoration menu missing tint state", e);
+        }
+    }
+
     public static boolean inherited(AbstractContainerMenu menu) {
         try {
             return (boolean) menu.getClass().getMethod("isSlotMaterialInherited", int.class).invoke(menu, 1);

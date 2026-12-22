@@ -35,6 +35,8 @@ public final class SophisticatedStorageCompat {
         MenuType<LimitedBarrelSettingsContainerMenu> limitedSettings = ModBlocks.LIMITED_BARREL_SETTINGS_CONTAINER_TYPE;
 
         registerMain(storage);
+        DecorationSync.register(ModBlocks.DECORATION_TABLE_CONTAINER_TYPE, net.p3pp3rf1y.sophisticatedcore.network.PacketHandler.CHANNEL_NAME,
+            (menu, slot) -> true);
         registerMain(limited);
         registerSettings(settings);
         registerSettings(limitedSettings);

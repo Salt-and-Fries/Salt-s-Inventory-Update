@@ -46,6 +46,8 @@ public final class SophisticatedStorageCompat {
         MenuType<LimitedBarrelSettingsContainerMenu> limitedSettings = ModBlocks.LIMITED_BARREL_SETTINGS_CONTAINER_TYPE.get();
 
         registerMain(storage);
+        DecorationSync.register(ModBlocks.DECORATION_TABLE_CONTAINER_TYPE.get(), true,
+            (menu, slot) -> menu.isInheritanceSlotActive(slot));
         registerMain(limited);
         for (var route : SophisticatedTank.values()) {
             var tank = route.type();

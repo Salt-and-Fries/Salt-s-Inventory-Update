@@ -221,7 +221,7 @@ def gameplay_checks(scenario, mc, expected, report, output, game):
     elif scenario == "decoration":
         menus = {"sophisticated-decoration"}
         frames.update(tanks.DECORATION_FRAMES)
-        required.update({"decoration-survival", "decoration-workspace", "decoration-toggle-authority",
+        required.update({"decoration-survival", "decoration-workspace", "decoration-tint-authority", "decoration-toggle-authority",
                          "decoration-output", "decoration-recipe-authority"})
     elif scenario == "backpack":
         menus = set()

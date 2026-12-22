@@ -70,6 +70,12 @@ gradle.projectsEvaluated {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/sophisticated-backpacks/src/main/java'))
             extension.sourceSets.test.java.srcDir(root.file('compatibility/sophisticated-backpacks/src/test/java'))
             extension.sourceSets.main.java.srcDir(root.file("compatibility/sophisticated-backpacks/src/${input}/java"))
+            def transport = extension.parent.name == '1.20.1' ? 'channel' : 'payload'
+            def parts = legacyInput ? 'indexed' : 'named'
+            extension.sourceSets.main.java.srcDir(root.file('compatibility/sophisticated-decoration/src/main/java'))
+            extension.sourceSets.main.java.srcDir(root.file("compatibility/sophisticated-decoration/src/${transport}/java"))
+            extension.sourceSets.main.java.srcDir(root.file("compatibility/sophisticated-decoration/src/${parts}/java"))
+            extension.sourceSets.test.java.srcDir(root.file('compatibility/sophisticated-decoration/src/test/java'))
         }
         if (mobileStorage) {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/sophisticated-mobile/src/main/java'))

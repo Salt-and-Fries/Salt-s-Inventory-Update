@@ -36,7 +36,8 @@ public final class SophisticatedMixinPlugin implements IMixinConfigPlugin {
             || mixinClassName.endsWith(".ServerGamePacketListenerItemLockMixin")) {
             return this.backpacksEnabled;
         }
-        if (mixinClassName.endsWith(".SophisticatedStorageOpenersMixin")) {
+        if (mixinClassName.endsWith(".SophisticatedStorageOpenersMixin")
+            || mixinClassName.endsWith(".DecorationTableScreenMixin")) {
             return this.storageEnabled;
         }
         return this.enabled;

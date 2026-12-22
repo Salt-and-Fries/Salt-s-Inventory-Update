@@ -258,7 +258,7 @@ public final class SophisticatedCoreCompat {
         return slot.getContainerSlot();
     }
 
-    static void registerSync(MenuType<?> menuType) {
+    private static void registerSync(MenuType<?> menuType) {
         register(menuType, SyncContainerClientDataPayload.TYPE.id(), SyncContainerClientDataPayload.STREAM_CODEC, (context, payload) -> {
             if (payload.data() == null) {
                 return;

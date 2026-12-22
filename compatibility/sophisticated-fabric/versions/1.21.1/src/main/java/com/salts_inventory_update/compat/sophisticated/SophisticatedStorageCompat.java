@@ -44,7 +44,8 @@ public final class SophisticatedStorageCompat {
         registerSettings(limitedSettings);
         registerOpenStorage(settings);
         registerOpenStorage(limitedSettings);
-        SophisticatedCoreCompat.registerSync(ModBlocks.DECORATION_TABLE_CONTAINER_TYPE.get());
+        DecorationSync.register(ModBlocks.DECORATION_TABLE_CONTAINER_TYPE.get(), false,
+            (menu, slot) -> true);
     }
 
     public static void initializeClient() {

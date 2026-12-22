@@ -908,12 +908,33 @@ final class NativeReference {
         steps.add(new Step("decoration-barrel", () -> Client.click(containerScreen(), DecorationFixture.storage(mc.player.containerMenu)),
                 () -> mc.player.containerMenu.getCarried().isEmpty() && DecorationFixture.inherited(mc.player.containerMenu)
                         && DecorationFixture.storage(mc.player.containerMenu).getItem().is(barrel), 8, () -> capture("decoration-barrel", source)));
+        Runnable openPicker = () -> {
+            var menu = mc.player.containerMenu;
+            Client.click(containerScreen(), menu.getSlot(8).x + 8, menu.getSlot(1).y + 8);
+        };
+        steps.add(new Step("decoration-picker", openPicker, () -> DecorationFixture.pickerOpen(containerScreen()), 5,
+                () -> capture("decoration-picker", source)));
+        // The 114 × 84 picker is centered on the original 250 × 226 screen.
+        steps.add(new Step("decoration-tint", () -> {
+            Client.click(containerScreen(), 92, 95);
+            Client.click(containerScreen(), 101, 145);
+        }, () -> !DecorationFixture.pickerOpen(containerScreen()) && DecorationFixture.color(mc.player.containerMenu) != -1,
+                5, () -> capture("decoration-tint", source)));
+        steps.add(new Step("decoration-server-tint", () -> {
+            int color = DecorationFixture.color(mc.player.containerMenu);
+            server(p -> require(color != -1 && DecorationFixture.color(p.containerMenu) == color, "Native tint mismatch"));
+        }, () -> true, 3, () -> {}));
+        steps.add(new Step("decoration-reopen-picker", openPicker, () -> DecorationFixture.pickerOpen(containerScreen()), 5, () -> {}));
+        steps.add(new Step("decoration-clear", () -> Client.click(containerScreen(), 125, 145),
+                () -> !DecorationFixture.pickerOpen(containerScreen()) && DecorationFixture.color(mc.player.containerMenu) == -1,
+                5, () -> {}));
         steps.add(new Step("decoration-toggle", () -> {
             var first = mc.player.containerMenu.getSlot(0);
             Client.click(containerScreen(), first.x + 8, first.y + 23);
         }, () -> !DecorationFixture.inherited(mc.player.containerMenu), 8, () -> capture("decoration-toggle", source)));
         steps.add(new Step("decoration-server-toggle", () -> server(p ->
-                require(!DecorationFixture.inherited(p.containerMenu), "Native inheritance change didn't reach server")),
+                require(!DecorationFixture.inherited(p.containerMenu) && DecorationFixture.color(p.containerMenu) == -1,
+                        "Native inheritance or tint clear didn't reach server")),
                 () -> true, 3, () -> {}));
         steps.add(new Step("decoration-pickup-material", () -> Client.click(containerScreen(), mc.player.containerMenu.slots.stream()
                 .filter(s -> s.getItem().is(Items.COBBLESTONE)).findFirst().orElseThrow()),

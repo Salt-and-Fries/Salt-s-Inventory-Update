@@ -4752,12 +4752,38 @@ public final class InWorldGameplayHarness {
                 () -> carried() == 0 && DesktopContainerClient.canDispatchOptimisticMutationNow()
                         && DecorationFixture.storage(currentSession().menu()).getItem().is(decorationBarrel())
                         && DecorationFixture.inherited(currentSession().menu()), () -> capture("decoration-barrel"), 8);
+        double[] picker = new double[2];
+        Runnable openPicker = () -> {
+            var menu = currentSession().menu();
+            var point = slotPoint(0);
+            double left = point[0] - menu.getSlot(0).x - 8;
+            double top = point[1] - menu.getSlot(0).y - 8;
+            // Center on the decoration cells, excluding the detached player inventory.
+            picker[0] = left + 125;
+            picker[1] = top + (menu.getSlot(0).y + menu.getSlot(3).y + 16 - 84) / 2;
+            clickAt(left + menu.getSlot(8).x + 8, top + menu.getSlot(1).y + 8);
+        };
+        java.util.function.BooleanSupplier pickerOpen = () ->
+                DecorationFixture.pickerOpen(field(field(activeWindow, "apiState"), "screen"));
+        add("decoration-picker", openPicker, pickerOpen, () -> capture("decoration-picker"), 5);
+        add("decoration-tint", () -> {
+            clickAt(picker[0] - 33, picker[1] + 24);
+            clickAt(picker[0] - 24, picker[1] + 74);
+        }, () -> !pickerOpen.getAsBoolean() && DecorationFixture.color(currentSession().menu()) != -1,
+                () -> capture("decoration-tint"), 5);
+        add("decoration-tint-check", () -> {
+            int color = DecorationFixture.color(currentSession().menu());
+            server(() -> color != -1 && DecorationFixture.color(serverMenu()) == color);
+        }, InWorldGameplayHarness::taskDone, () -> check("decoration-tint-authority", Boolean.TRUE.equals(task.join())), 3);
+        add("decoration-reopen-picker", openPicker, pickerOpen, () -> {}, 5);
+        add("decoration-clear", () -> clickAt(picker[0], picker[1] + 74),
+                () -> !pickerOpen.getAsBoolean() && DecorationFixture.color(currentSession().menu()) == -1, () -> {}, 5);
         add("decoration-toggle", () -> {
             var point = slotPoint(0);
             clickAt(point[0], point[1] + 15);
         }, () -> !DecorationFixture.inherited(currentSession().menu()) && DesktopContainerClient.canDispatchOptimisticMutationNow(),
                 () -> capture("decoration-toggle"), 8);
-        add("decoration-toggle-check", () -> server(() -> !DecorationFixture.inherited(serverMenu())),
+        add("decoration-toggle-check", () -> server(() -> !DecorationFixture.inherited(serverMenu()) && DecorationFixture.color(serverMenu()) == -1),
                 InWorldGameplayHarness::taskDone, () -> check("decoration-toggle-authority", Boolean.TRUE.equals(task.join())), 3);
         add("decoration-pickup-block", () -> {
             var point = slotPoint(0, 10, windowKind("INVENTORY"));

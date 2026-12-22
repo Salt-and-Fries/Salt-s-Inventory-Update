@@ -70,7 +70,8 @@ PORT_BACKPACK = {
         "c03fa7ae832073058e17d9ac7219ecf7b8ec53e6a28dee94fb53cc0b52e894cb5319480eecb9106cf61c18515b5aa78ec223573eb512e137869458059350b411"),
 }
 NATIVE_FRAMES = {"tank-filled", "tank-fluid-tooltip", "tank-drained"}
-DECORATION_FRAMES = {"decoration-barrel", "decoration-toggle", "decoration-preview", "decoration-output"}
+DECORATION_FRAMES = {"decoration-barrel", "decoration-picker", "decoration-tint", "decoration-toggle",
+                     "decoration-preview", "decoration-output"}
 FRAMES = NATIVE_FRAMES | {"sophisticated-netherite-tank", "tank-advanced-pump", "tank-pump-disabled"}
 CHECKS = {"tank-survival", "tank-hosted-layout", "tank-client-empty", "tank-four-slot-targets",
           "tank-picked-water", "tank-release-outside", "tank-fill-authority", "tank-drain-authority",
