@@ -380,7 +380,7 @@ final class NativeReference {
             if (powah && PowahFixture.prepare(name, Client.level(p), origin, p, Client.block(id),
                     Client::item, Client::block)) return;
             place(p, id);
-            if (id.equals("sophisticatedstorage:decoration_table")) DecorationFixture.seed(p, Client.item(DecorationFixture.BARREL));
+            if (id.equals("sophisticatedstorage:decoration_table")) DecorationFixture.seed(p, decorationBarrel());
             if (name.equals(CABLE)) {
                 var level = Client.level(p);
                 var pos = origin.south();
@@ -952,11 +952,17 @@ final class NativeReference {
             server.getCommands().performPrefixedCommand(source, command);
     }
 
-    private void decorationTable(String source) {
+    // The loader constructs the plan before modded item registration. Resolve only during play.
+    private static net.minecraft.world.item.Item decorationBarrel() {
         var barrel = Client.item(DecorationFixture.BARREL);
+        require(barrel != null && barrel != Items.AIR, "Missing " + DecorationFixture.BARREL);
+        return barrel;
+    }
+
+    private void decorationTable(String source) {
         steps.add(new Step("decoration-pickup-barrel", () -> Client.click(containerScreen(), mc.player.containerMenu.slots.stream()
-                .filter(s -> s.getItem().is(barrel)).findFirst().orElseThrow()),
-                () -> mc.player.containerMenu.getCarried().is(barrel), 5, () -> {
+                .filter(s -> s.getItem().is(decorationBarrel())).findFirst().orElseThrow()),
+                () -> mc.player.containerMenu.getCarried().is(decorationBarrel()), 5, () -> {
                     var input = DecorationFixture.storage(mc.player.containerMenu);
                     Client.hover(mc, containerScreen(), input.x + 8, input.y + 8);
                 }));
@@ -968,9 +974,9 @@ final class NativeReference {
         steps.add(new Step("decoration-input-check", () -> {
             var menu = mc.player.containerMenu;
             var input = DecorationFixture.storage(menu).getItem();
-            require(menu.getCarried().isEmpty() && input.is(barrel) && DecorationFixture.inherited(menu),
+            require(menu.getCarried().isEmpty() && input.is(decorationBarrel()) && DecorationFixture.inherited(menu),
                     "Native barrel input=" + input + " cursor=" + menu.getCarried() + " inherited=" + DecorationFixture.inherited(menu));
-            server(p -> require(DecorationFixture.storage(p.containerMenu).getItem().is(barrel)
+            server(p -> require(DecorationFixture.storage(p.containerMenu).getItem().is(decorationBarrel())
                     && p.containerMenu.getCarried().isEmpty() && DecorationFixture.inherited(p.containerMenu),
                     "Native barrel input did not reach the server"));
         }, () -> true, 3, () -> {}));
@@ -1014,15 +1020,15 @@ final class NativeReference {
                 .filter(s -> s.getItem().is(Items.COBBLESTONE)).findFirst().orElseThrow()),
                 () -> mc.player.containerMenu.getCarried().getCount() == DecorationFixture.MATERIAL_COUNT, 5, () -> {}));
         steps.add(new Step("decoration-preview", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
-                () -> mc.player.containerMenu.getCarried().isEmpty() && DecorationFixture.result(mc.player.containerMenu).getItem().is(barrel),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && DecorationFixture.result(mc.player.containerMenu).getItem().is(decorationBarrel()),
                 8, () -> capture("decoration-preview", source)));
         steps.add(new Step("decoration-output", () -> Client.click(containerScreen(), DecorationFixture.result(mc.player.containerMenu)),
-                () -> mc.player.containerMenu.getCarried().is(barrel) && DecorationFixture.consumed(mc.player.containerMenu),
+                () -> mc.player.containerMenu.getCarried().is(decorationBarrel()) && DecorationFixture.consumed(mc.player.containerMenu),
                 8, () -> capture("decoration-output", source)));
         steps.add(new Step("decoration-store", () -> Client.click(containerScreen(), mc.player.containerMenu.slots.stream()
                 .filter(s -> s.container == mc.player.getInventory() && s.getContainerSlot() == 9).findFirst().orElseThrow()),
                 () -> mc.player.containerMenu.getCarried().isEmpty(), 5, () -> server(p ->
-                    require(DecorationFixture.consumed(p.containerMenu) && p.getInventory().getItem(9).is(barrel)
+                    require(DecorationFixture.consumed(p.containerMenu) && p.getInventory().getItem(9).is(decorationBarrel())
                             && p.getInventory().getItem(10).isEmpty(), "Native barrel or material accounting mismatch"))));
     }
 
