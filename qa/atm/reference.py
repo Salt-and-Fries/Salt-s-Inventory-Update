@@ -226,7 +226,10 @@ def verify(plan, expected, output):
     hashes = {}
     for label, prefix in required.items():
         frame = report["frames"][label]
-        if not frame["screen"].startswith(prefix) or frame["guiScale"] != 2:
+        # Relics 0.8 WindowMixin uses calculateScale(0) for its description only.
+        # At 1280×900 that is 3. Relics 0.12 rounds an odd auto-scale down to 2.
+        auto_scaled = plan["scenario"] == "relics" and label == "relics-research" and plan["minecraft"] == "1.20.1"
+        if not frame["screen"].startswith(prefix) or frame["guiScale"] != (3 if auto_scaled else 2):
             raise RuntimeError(f"Unexpected native screen or scale for {label}: {frame}")
         if label in {"transmog-table", "transmog-preview", "transmog-used"} and (
                 frame["block"], frame["menu"]) != ("transmog:transmogrification_table", "transmog:transmog"):

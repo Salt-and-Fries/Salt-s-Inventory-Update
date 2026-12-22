@@ -299,12 +299,12 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(tanks.PORTABLE_CHECKS)
     elif scenario == "stash":
         menus = set()
-        frames.update(tanks.STASH_FRAMES)
+        frames.update(tanks.STASH_FRAMES | {"stash-hosted-hover", "stash-overlap"})
         required.update({"stash-survival", "stash-space-geometry", "stash-space-deposit", "stash-match-deposit",
                          "stash-reverse-deposit", "stash-contents-hosted", "stash-server-contents",
                          "stash-chest-captured-session", "stash-chest-geometry", "stash-chest-deposit",
                          "stash-chest-server-empty", "stash-chest-session-closed", "stash-chest-contents-hosted",
-                         "stash-chest-server-contents"})
+                         "stash-chest-server-contents", "stash-front-owner", "stash-overlap-authority"})
     elif scenario == "wornpack":
         menus = set()
         frames.update({"wornpack-equipped", "wornpack", "wornpack-locked", "wornpack-released", "wornpack-reopened"})

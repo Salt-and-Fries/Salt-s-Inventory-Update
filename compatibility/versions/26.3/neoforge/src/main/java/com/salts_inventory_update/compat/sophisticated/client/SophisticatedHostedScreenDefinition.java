@@ -26,7 +26,6 @@ import com.salts_inventory_update.api.client.desktop.DesktopWindowSetupContext;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowSize;
 import com.salts_inventory_update.api.client.desktop.widget.DesktopWidgets;
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
-import com.salts_inventory_update.api.client.desktop.DesktopNativeRenderContext;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowPresentation;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowRegion;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
@@ -343,9 +342,6 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
 
     @Override
     public void renderBehindFrame(DesktopRenderContext<?, ?> context) {
-        if (!(context instanceof DesktopNativeRenderContext internal)) {
-            return;
-        }
         updateLayout(context);
         if (!(context.state() instanceof State state)) {
             return;
@@ -353,7 +349,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         if (state.horse) {
             var screen = (SophisticatedScreenAccess.StorageBackground) state.access;
             SophisticatedMobileScreen.drawHorse(state.screen, SophisticatedMobileScreen.horsePanel(context), () ->
-                screen.salts_inventory_update$storageBackground(internal.rawGraphics(), 0, context.mouseX(), context.mouseY()));
+                screen.salts_inventory_update$storageBackground(context.rawGraphics(), 0, context.mouseX(), context.mouseY()));
         }
         Rect2i leftRailFrame = upgradeRailFrame(
             context,
@@ -388,23 +384,20 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
                 );
             }
             SophisticatedHostedScreenBridge.withSaltTabBackgrounds(() ->
-                sideTabs.extractRenderState(internal.rawGraphics(), context.mouseX(), context.mouseY(), 0.0F)
+                sideTabs.extractRenderState(context.rawGraphics(), context.mouseX(), context.mouseY(), 0.0F)
             );
         }
     }
 
     @Override
     public void render(DesktopRenderContext<T, State> context) {
-        if (!(context instanceof DesktopNativeRenderContext internal)) {
-            return;
-        }
         updateLayout(context);
         State state = context.state();
         Layout layout = state.layout;
         if (layout == null) {
             return;
         }
-        GuiGraphicsExtractor graphics = internal.rawGraphics();
+        GuiGraphicsExtractor graphics = context.rawGraphics();
 
         if (state.tank != null) {
             var screen = (SophisticatedScreenAccess.StorageBackground) state.access;
@@ -517,15 +510,12 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
 
     @Override
     public boolean appendTooltip(DesktopRenderContext<T, State> context, int mouseX, int mouseY) {
-        if (!(context instanceof DesktopNativeRenderContext internal)) {
-            return false;
-        }
         updateLayout(context);
         Layout layout = context.state().layout;
         if (layout == null || !layout.containsVisual(mouseX, mouseY)) {
             return false;
         }
-        Runnable tooltip = () -> context.state().access.extractNativeTooltip(internal.rawGraphics(), mouseX, mouseY);
+        Runnable tooltip = () -> context.state().access.extractNativeTooltip(context.rawGraphics(), mouseX, mouseY);
         SophisticatedHostedScreenBridge.withRendering(0, 0, () -> {
             if (context.state().tank != null) {
                 SophisticatedTankScreen.withOrigin(context, context.state().screen,

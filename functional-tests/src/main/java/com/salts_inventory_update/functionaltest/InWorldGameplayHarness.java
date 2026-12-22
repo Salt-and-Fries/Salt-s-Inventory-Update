@@ -5551,8 +5551,8 @@ public final class InWorldGameplayHarness {
                         double[] target = slotPoint(0, 9, window);
                         check("stash-space-geometry", bounds.x() + 8 == target[0] && bounds.y() + 8 == target[1]
                                 && bounds.width() == 16 && bounds.height() == 16 && context.builtinSlotBounds(0).isEmpty());
+                        capture(label);
                     }
-                    if (index == 10) capture(label);
                 }, 8);
                 String hover = index == 10 ? "stash-hint" : "stash-preview";
                 add(hover + "-hover", MovingStorageProbe::stashTarget, () -> true, () -> capture(hover), 14);
@@ -5578,6 +5578,46 @@ public final class InWorldGameplayHarness {
             add("stash-reopen", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                     () -> windowKind("INVENTORY") != null, () -> {}, 6);
             stashContents("stash-chest", 39);
+            stashOverlap();
+        }
+
+        private static void stashOverlap() {
+            addTankInventory("stash-overlap");
+            add("stash-spare", () -> server(() -> {
+                var bag = (net.minecraft.world.item.Item) registryValue("ITEM", MountedStorageFixture.CHILD);
+                player().getInventory().setItem(10, new ItemStack(bag));
+                player().inventoryMenu.broadcastChanges();
+                return null;
+            }), () -> taskDone() && mc.player.inventoryMenu.getSlot(10).hasItem(), () -> {}, 6);
+            add("stash-spare-pickup", () -> accessoryPlayerClick(10, left()),
+                    () -> carried() == 1 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+            double[] point = new double[2];
+            add("stash-hosted-hover", () -> {
+                var target = slotPoint(1);
+                point[0] = target[0];
+                point[1] = target[1];
+                hoverBackpack(point);
+            }, () -> carried() == 1, () -> capture("stash-hosted-hover"), 10);
+            add("stash-overlap", () -> {
+                var inventory = windowKind("INVENTORY");
+                var context = (DesktopWindowContext<?, ?>) call(screen(), "apiContext", inventory, null, 0, 0);
+                var empty = slotPoint(0, 10, inventory);
+                context.windowHandle().moveTo(number(inventory, "x") + (int) (point[0] - empty[0]),
+                        number(inventory, "y") + (int) (point[1] - empty[1]));
+                hoverBackpack(point);
+            }, () -> {
+                var hit = call(screen(), "slotAt", point[0], point[1]);
+                return hit != null && (int) call(hit, "sessionId") == 0 && (int) call(hit, "slotId") == 10;
+            }, () -> {
+                check("stash-front-owner", carried() == 1 && !mc.player.inventoryMenu.getSlot(10).hasItem());
+                capture("stash-overlap");
+            }, 8);
+            add("stash-spare-return", () -> accessoryPlayerClick(10, left()),
+                    () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                            && mc.player.inventoryMenu.getSlot(10).hasItem(), () -> {}, 6);
+            add("stash-overlap-check", () -> server(() -> MountedStorageFixture.stashedContents(serverMenu(), 39)
+                            && player().inventoryMenu.getSlot(10).hasItem()), InWorldGameplayHarness::taskDone,
+                    () -> check("stash-overlap-authority", Boolean.TRUE.equals(task.join())), 4);
         }
 
         private void stashContents(String label, int dirt) {
