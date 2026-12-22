@@ -1,0 +1,39 @@
+package com.salts_inventory_update.compat.refined;
+
+import com.refinedmods.refinedstorage.common.support.packet.c2s.GridAutocraftingTasksSubscriptionPacket;
+import com.refinedmods.refinedstorage.common.support.packet.s2c.GridAutocraftingTaskAddedPacket;
+import com.refinedmods.refinedstorage.common.support.packet.s2c.GridAutocraftingTaskRemovedPacket;
+import com.refinedmods.refinedstorage.common.support.packet.s2c.GridAutocraftingTasksUpdatePacket;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
+
+final class RefinedVersion {
+    private RefinedVersion() {}
+
+    static Identifier id() {
+        return Identifier.fromNamespaceAndPath("salts_inventory_compat", "refinedstorage/windows");
+    }
+
+    static void bindGrid(MenuType<AbstractContainerMenu> type) {
+        RefinedWindows.bind(type, GridAutocraftingTasksSubscriptionPacket.PACKET_TYPE,
+                GridAutocraftingTasksSubscriptionPacket.STREAM_CODEC, GridAutocraftingTasksSubscriptionPacket::handle);
+    }
+
+    static void registerUpdates() {
+        RefinedUpdates.register(GridAutocraftingTaskAddedPacket.PACKET_TYPE, GridAutocraftingTaskAddedPacket.class,
+                GridAutocraftingTaskAddedPacket.STREAM_CODEC, GridAutocraftingTaskAddedPacket::handle);
+        RefinedUpdates.register(GridAutocraftingTaskRemovedPacket.PACKET_TYPE, GridAutocraftingTaskRemovedPacket.class,
+                GridAutocraftingTaskRemovedPacket.STREAM_CODEC, GridAutocraftingTaskRemovedPacket::handle);
+        RefinedUpdates.register(GridAutocraftingTasksUpdatePacket.PACKET_TYPE, GridAutocraftingTasksUpdatePacket.class,
+                GridAutocraftingTasksUpdatePacket.STREAM_CODEC, GridAutocraftingTasksUpdatePacket::handle);
+    }
+
+    static final class View extends RefinedClient.Template {
+        @Override public void customPayload(DesktopWindowContext<AbstractContainerMenu, Void> context,
+                                            Identifier channel, byte[] data) {
+            RefinedUpdates.apply(context.minecraft().player, context.model(), channel.toString(), data);
+        }
+    }
+}

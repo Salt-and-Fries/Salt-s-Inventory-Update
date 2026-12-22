@@ -1,0 +1,125 @@
+package com.salts_inventory_update.compat.refined;
+
+import com.refinedmods.refinedstorage.common.support.packet.PacketHandler;
+import com.refinedmods.refinedstorage.common.support.packet.c2s.*;
+import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
+import com.salts_inventory_update.api.integration.DesktopEnvironment;
+import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
+import com.salts_inventory_update.api.server.desktop.DesktopSessions;
+import com.salts_inventory_update.compat.CompatibilityRegistrations;
+import com.salts_inventory_update.compat.RegistrationSet;
+import com.salts_inventory_update.compat.nativewindows.NativeMenuSupport;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
+
+/** RS operations address the player's current menu, never a block position or network id.
+ * Route only that menu's own operations through the authenticated native window.
+ * Use the publisher's original codecs, permissions, resource types and storage strategies. */
+public final class RefinedWindows {
+    private static final RegistrationSet<MenuType<?>> INSTALLED = RegistrationSet.identity();
+    private static final Set<String> GRIDS = Set.of("grid", "crafting_grid", "pattern_grid",
+            "portable_grid_block", "portable_grid_item", "wireless_grid");
+    private static final List<String> MENUS = List.of("controller", "disk_drive", "disk_interface",
+            "grid", "crafting_grid", "pattern_grid", "portable_grid_block", "portable_grid_item", "wireless_grid",
+            "item_storage_block", "fluid_storage_block", "interface", "detector", "wireless_transmitter",
+            "network_transmitter", "importer", "exporter", "external_storage", "destructor", "constructor",
+            "storage_monitor", "autocrafter", "autocrafter_manager", "autocrafting_monitor",
+            "wireless_autocrafting_monitor", "security_manager", "relay", "security_card",
+            "fallback_security_card", "regulator_upgrade");
+
+    private RefinedWindows() {}
+
+    public static void initializeCommon() {
+        DesktopEnvironment.onServerStarting(server -> CompatibilityRegistrations.register("refinedstorage",
+                RefinedWindows::install));
+    }
+
+    static synchronized Set<MenuType<?>> install() {
+        var available = new LinkedHashSet<MenuType<?>>();
+        for (String name : MENUS) {
+            var type = NativeMenuSupport.type("refinedstorage:" + name);
+            if (type == null) continue;
+            available.add(type);
+            if (!INSTALLED.add(type)) continue;
+            bind(type, PropertyChangePacket.PACKET_TYPE, PropertyChangePacket.STREAM_CODEC, PropertyChangePacket::handle);
+            if (GRIDS.contains(name)) {
+                RefinedVersion.bindGrid(type);
+                bind(type, GridExtractPacket.PACKET_TYPE, GridExtractPacket.STREAM_CODEC, GridExtractPacket::handle);
+                bind(type, GridInsertPacket.PACKET_TYPE, GridInsertPacket.STREAM_CODEC, GridInsertPacket::handle);
+                bind(type, GridScrollPacket.PACKET_TYPE, GridScrollPacket.STREAM_CODEC, GridScrollPacket::handle);
+                bind(type, AutocraftingPreviewRequestPacket.PACKET_TYPE, AutocraftingPreviewRequestPacket.STREAM_CODEC, AutocraftingPreviewRequestPacket::handle);
+                bind(type, AutocraftingPreviewMaxAmountRequestPacket.PACKET_TYPE, AutocraftingPreviewMaxAmountRequestPacket.STREAM_CODEC, AutocraftingPreviewMaxAmountRequestPacket::handle);
+                bind(type, AutocraftingPreviewCancelRequestPacket.PACKET_TYPE, AutocraftingPreviewCancelRequestPacket.STREAM_CODEC, (packet, ctx) -> AutocraftingPreviewCancelRequestPacket.handle(ctx));
+                bind(type, AutocraftingRequestPacket.PACKET_TYPE, AutocraftingRequestPacket.STREAM_CODEC, AutocraftingRequestPacket::handle);
+            }
+            switch (name) {
+                case "crafting_grid" -> {
+                    bind(type, CraftingGridClearPacket.PACKET_TYPE, CraftingGridClearPacket.STREAM_CODEC, CraftingGridClearPacket::handle);
+                    bind(type, CraftingGridRecipeTransferPacket.PACKET_TYPE, CraftingGridRecipeTransferPacket.STREAM_CODEC, CraftingGridRecipeTransferPacket::handle);
+                }
+                case "pattern_grid" -> {
+                    resources(type);
+                    bind(type, PatternGridClearPacket.PACKET_TYPE, PatternGridClearPacket.STREAM_CODEC, (packet, ctx) -> PatternGridClearPacket.handle(ctx));
+                    bind(type, PatternGridCreatePatternPacket.PACKET_TYPE, PatternGridCreatePatternPacket.STREAM_CODEC, (packet, ctx) -> PatternGridCreatePatternPacket.handle(ctx));
+                    bind(type, PatternGridAllowedAlternativesChangePacket.PACKET_TYPE, PatternGridAllowedAlternativesChangePacket.STREAM_CODEC, PatternGridAllowedAlternativesChangePacket::handle);
+                    bind(type, PatternGridCraftingRecipeTransferPacket.PACKET_TYPE, PatternGridCraftingRecipeTransferPacket.STREAM_CODEC, PatternGridCraftingRecipeTransferPacket::handle);
+                    bind(type, PatternGridProcessingRecipeTransferPacket.PACKET_TYPE, PatternGridProcessingRecipeTransferPacket.STREAM_CODEC, PatternGridProcessingRecipeTransferPacket::handle);
+                    bind(type, PatternGridSmithingTableRecipeTransferPacket.PACKET_TYPE, PatternGridSmithingTableRecipeTransferPacket.STREAM_CODEC, PatternGridSmithingTableRecipeTransferPacket::handle);
+                    bind(type, PatternGridStonecutterRecipeTransferPacket.PACKET_TYPE, PatternGridStonecutterRecipeTransferPacket.STREAM_CODEC, PatternGridStonecutterRecipeTransferPacket::handle);
+                }
+                case "autocrafting_monitor", "wireless_autocrafting_monitor" -> {
+                    bind(type, AutocraftingMonitorCancelPacket.PACKET_TYPE, AutocraftingMonitorCancelPacket.STREAM_CODEC, AutocraftingMonitorCancelPacket::handle);
+                    bind(type, AutocraftingMonitorCancelAllPacket.PACKET_TYPE, AutocraftingMonitorCancelAllPacket.STREAM_CODEC, (packet, ctx) -> AutocraftingMonitorCancelAllPacket.handle(ctx));
+                }
+                case "autocrafter" -> bind(type, AutocrafterNameChangePacket.PACKET_TYPE, AutocrafterNameChangePacket.STREAM_CODEC, AutocrafterNameChangePacket::handle);
+                case "detector", "regulator_upgrade" -> {
+                    resources(type);
+                    bind(type, SingleAmountChangePacket.PACKET_TYPE, SingleAmountChangePacket.STREAM_CODEC, SingleAmountChangePacket::handle);
+                }
+                case "security_card", "fallback_security_card" -> {
+                    if (name.equals("security_card"))
+                        bind(type, SecurityCardBoundPlayerPacket.PACKET_TYPE, SecurityCardBoundPlayerPacket.STREAM_CODEC, SecurityCardBoundPlayerPacket::handle);
+                    bind(type, SecurityCardPermissionPacket.PACKET_TYPE, SecurityCardPermissionPacket.STREAM_CODEC, SecurityCardPermissionPacket::handle);
+                    bind(type, SecurityCardResetPermissionPacket.PACKET_TYPE, SecurityCardResetPermissionPacket.STREAM_CODEC, SecurityCardResetPermissionPacket::handle);
+                }
+                case "disk_drive", "disk_interface", "interface", "importer", "exporter", "external_storage",
+                     "destructor", "constructor", "storage_monitor", "item_storage_block", "fluid_storage_block" -> resources(type);
+            }
+        }
+        return Set.copyOf(available);
+    }
+
+    private static void resources(MenuType<AbstractContainerMenu> type) {
+        bind(type, ResourceSlotChangePacket.PACKET_TYPE, ResourceSlotChangePacket.STREAM_CODEC, ResourceSlotChangePacket::handle);
+        bind(type, ResourceSlotAmountChangePacket.PACKET_TYPE, ResourceSlotAmountChangePacket.STREAM_CODEC, ResourceSlotAmountChangePacket::handle);
+        bind(type, ResourceFilterSlotChangePacket.PACKET_TYPE, ResourceFilterSlotChangePacket.STREAM_CODEC, ResourceFilterSlotChangePacket::handle);
+        bind(type, FilterSlotChangePacket.PACKET_TYPE, FilterSlotChangePacket.STREAM_CODEC, FilterSlotChangePacket::handle);
+    }
+
+    static <P extends CustomPacketPayload> void bind(MenuType<AbstractContainerMenu> type,
+            CustomPacketPayload.Type<P> channel, StreamCodec<? super RegistryFriendlyByteBuf, P> codec, PacketHandler<P> handler) {
+        DesktopServerApi.registerNativePayload(type, channel.id(), context -> {
+            P packet = DesktopPayloadCodecs.decode(context.player().registryAccess(), codec, context.data());
+            var menu = context.menu();
+            if (packet instanceof GridScrollPacket scroll && (scroll.slotIndex() < -1 || scroll.slotIndex() >= menu.slots.size())) {
+                context.reject("Invalid Refined Storage grid scroll index");
+                return;
+            }
+            DesktopSessions.withSessionTransition(context.player(), context.sessionId(), () -> {
+                menu.setCarried(context.carriedStack());
+                try {
+                    handler.handle(packet, context::player);
+                } finally {
+                    context.setCarriedStack(menu.getCarried());
+                }
+            });
+            context.broadcastChanges();
+        });
+    }
+}

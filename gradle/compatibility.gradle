@@ -62,6 +62,16 @@ gradle.projectsEvaluated {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/energized-power/src/main/java'))
         if (extension.parent.name in ['1.21.11', '26.1.2'])
             extension.sourceSets.main.java.srcDir(root.file('compatibility/aether-ii/src/main/java'))
+        def refined = ['1.21.1': [neoforge: 'lHHiI26k', fabric: 'PMoDGaFz'],
+                       '26.1.2': [neoforge: 'P12kjgPK', fabric: 'kRu67Bk2']][extension.parent.name]?.get(extension.name)
+        if (refined != null) {
+            extension.sourceSets.main.java.srcDir(root.file('compatibility/refined-storage/src/main/java'))
+            extension.sourceSets.test.java.srcDir(root.file('compatibility/refined-storage/src/test/java'))
+            def mapped = extension.name == 'fabric' && extension.parent.name == '1.21.1'
+            extension.dependencies.add(mapped ? 'modCompileOnly' : 'compileOnly', "maven.modrinth:KDvYkUg3:${refined}") {
+                transitive = false
+            }
+        }
         def thaumaturge = ['1.21.1': '9815157', '26.1.2': '9428045'][extension.parent.name]
         if (extension.name == 'neoforge' && thaumaturge != null) {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/thaumaturge/src/main/java'))
