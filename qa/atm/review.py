@@ -1,0 +1,54 @@
+"""Pair two successful packaged capture jobs. Never run downloaded game or mod code."""
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+ROOT = Path("build/atm-review")
+
+
+def load(run, reference):
+    repo = os.environ["GITHUB_REPOSITORY"]
+    meta = json.loads(subprocess.check_output(["gh", "api", f"repos/{repo}/actions/runs/{run}"]))
+    if (meta["event"] != "workflow_dispatch" or meta["conclusion"] != "success"
+            or meta["head_repository"]["full_name"] != repo or meta["head_branch"] != os.environ["GITHUB_REF_NAME"]
+            or meta["path"] != ".github/workflows/remote.yml"):
+        raise ValueError(f"Run {run} must be a successful remote dispatch on the selected branch")
+    match = re.fullmatch(r"packaged ([a-z0-9.\-]+) · .*", meta["display_title"])
+    if not match or match[1].startswith("reference-") != reference:
+        raise ValueError(f"Wrong packaged client for run {run}")
+    sha = meta["head_sha"]
+    artifact = f"captures-{match[1]}-{sha}-{meta['run_attempt']}"
+    directory = ROOT / ("native" if reference else "desktop")
+    subprocess.run(["gh", "run", "download", run, "-R", repo, "-n", artifact, "-D", directory], check=True)
+    receipt = json.loads((directory / "run.json").read_bytes())
+    if (receipt["sha"] != sha or receipt["status"] != "passed"
+            or receipt["profile"] != match[1].removeprefix("reference-")
+            or (receipt.get("mode") == "native-reference") != reference):
+        raise ValueError(f"Receipt does not match the requested job {run}")
+    return {"run": run, "sha": sha, "profile": receipt["profile"], "expected": receipt["expected"]}
+
+
+def main(profile):
+    match = re.fullmatch(r"review-([0-9]+)-([0-9]+)", profile)
+    if not match:
+        raise ValueError("Use review-<original run ID>-<SIU run ID>")
+    original = load(match[1], True)
+    desktop = load(match[2], False)
+    if original["profile"] != desktop["profile"] or original["expected"] != desktop["expected"]:
+        raise ValueError("Game profile or mod pins differ")
+    report = ROOT / "report"
+    report.mkdir()
+    metadata = {"comparison": os.environ["GITHUB_SHA"], "original": original, "desktop": desktop}
+    (report / "sources.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
+    with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
+        print(f"Comparing {original['profile']} with {metadata['comparison']}", file=out)
+        for key in ("original", "desktop"):
+            info = metadata[key]
+            print(f"- [{key} {info['sha']}](https://github.com/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{info['run']})", file=out)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])
