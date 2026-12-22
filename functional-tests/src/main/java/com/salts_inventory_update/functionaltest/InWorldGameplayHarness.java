@@ -4849,6 +4849,7 @@ public final class InWorldGameplayHarness {
         private static final Class<?> ACTIONS = ClassFor("com.salts_inventory_update.compat.nativewindows.TrashActions");
         private com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks.Lease lease;
         private int oldX, oldY, oldWindowX, oldWindowY;
+        private int savedX, savedY;
 
         private Object panel(String kind) {
             var matches = ((List<?>) field(windowKind(kind), "builtinAttachments")).stream().filter(PANEL::isInstance).toList();
@@ -4861,7 +4862,11 @@ public final class InWorldGameplayHarness {
         private int stored() { return ((net.minecraft.world.inventory.Slot) call(HANDLER, "getTrashSlot")).getItem().getCount(); }
         private int count(int slot) { return mc.player.inventoryMenu.getSlot(slot).getItem().getCount(); }
         private boolean active() {
+            Object owner = windowKind("INVENTORY");
+            var regions = (List<?>) field(panel(), "regions");
             return (boolean) field(panel(), "visible") && x() >= 8 && y() >= 8
+                && regions.size() == 1 && (boolean) call(regions.get(0), "contains", number(owner, "x"), number(owner, "y"),
+                    (double) x(), (double) y())
                 && x() + 8 <= mc.getWindow().getGuiScaledWidth() && y() + 8 <= mc.getWindow().getGuiScaledHeight()
                 && call(screen(), "slotAt", (double) x(), (double) y()) == null;
         }
@@ -4916,6 +4921,9 @@ public final class InWorldGameplayHarness {
                 return com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(owner, 12);
             }), () -> taskDone() && count(9) == 4 && count(12) == 4,
                 () -> check("trashslot-lease", Boolean.TRUE.equals(task.join())), 8);
+            add("trashslot-first-open", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                () -> windowKind("INVENTORY") != null,
+                () -> { check("trashslot-cold-open", active() && stored() == 0); closeWindows(); }, 10);
             add("trashslot-vanilla", () -> setNativeScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)),
                 () -> nativeScreen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen, () -> {
                     check("trashslot-original", (boolean) call(call(HANDLER, "getTrashSlotComponent"), "isVisible"));
@@ -4945,6 +4953,19 @@ public final class InWorldGameplayHarness {
             add("trashslot-left-undo", () -> trash(left()), () -> carried() == 4 && stored() == 0, () -> {}, 7);
             verify("trashslot-undo-all", 4, 0, 0);
             add("trashslot-put-back", () -> point(9, true), () -> carried() == 0 && count(9) == 4, () -> {}, 6);
+            add("trashslot-drag", () -> {
+                oldX = x(); oldY = y();
+                hudPointerAt(oldX, oldY);
+                mouse("mouseClicked", oldX, oldY, left(), 0, 0);
+                mouse("mouseDragged", oldX - 44, oldY, left(), -44, 0);
+                mouse("mouseReleased", oldX - 44, oldY, left(), 0, 0);
+            }, () -> true, () -> {
+                check("trashslot-position", active() && x() < oldX - 20 && Math.abs(y() - oldY) < 8
+                    && field(panel(), "drag") == null && carried() == 0 && stored() == 0);
+                Object owner = windowKind("INVENTORY");
+                savedX = x() - number(owner, "x");
+                savedY = y() - number(owner, "y");
+            }, 7);
             add("trashslot-delete", () -> { point(10, false); key(261, 0); },
                 () -> count(10) == 0 && stored() == 2, () -> {}, 8);
             verify("trashslot-key", 0, 2, 4);
@@ -4964,8 +4985,12 @@ public final class InWorldGameplayHarness {
             }, () -> count(11) == 0 && count(13) == 0,
                 () -> check("trashslot-bulk-skip", count(12) == 4 && count(9) == 4), 8);
             verify("trashslot-key-all", 0, 5, 4);
-            add("trashslot-toggle-off", () -> key(84, 0), () -> true,
-                () -> check("trashslot-disabled", !(boolean) field(panel(), "visible")), 6);
+            add("trashslot-toggle-off", () -> key(84, 0), () -> true, () -> {
+                check("trashslot-disabled", !(boolean) field(panel(), "visible"));
+                Object hint = field(panel(), "hint");
+                check("trashslot-toggle-help", hint != null && "toggledOff".equals(call(hint, "id")));
+                capture("trashslot-toggle-hint");
+            }, 6);
             add("trashslot-toggle-on", () -> key(84, 0), () -> true,
                 () -> check("trashslot-reenabled", active()), 7);
             add("trashslot-window-drag", () -> {
@@ -4983,8 +5008,11 @@ public final class InWorldGameplayHarness {
             add("trashslot-creative", () -> InventoryDesktopScreen.openOrToggleInventory(mc), () -> windowKind("CREATIVE") != null,
                 () -> check("trashslot-creative-hidden", !(boolean) field(panel("CREATIVE"), "visible")), 9);
             mode("survival", false);
-            add("trashslot-return", () -> InventoryDesktopScreen.openOrToggleInventory(mc), () -> windowKind("INVENTORY") != null,
-                () -> check("trashslot-restored", active() && stored() == 5 && count(12) == 4), 9);
+            add("trashslot-return", () -> InventoryDesktopScreen.openOrToggleInventory(mc), () -> windowKind("INVENTORY") != null, () -> {
+                check("trashslot-restored", active() && stored() == 5 && count(12) == 4);
+                Object owner = windowKind("INVENTORY");
+                check("trashslot-saved-position", x() - number(owner, "x") == savedX && y() - number(owner, "y") == savedY);
+            }, 9);
             add("trashslot-cleanup", () -> {
                 closeWindows();
                 server(() -> { lease.close(); return !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(player(), 12); });
