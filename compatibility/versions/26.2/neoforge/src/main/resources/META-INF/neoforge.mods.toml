@@ -15,6 +15,9 @@ description = "${description}"
 [[mixins]]
 config = "${mod_id}.sophisticated.mixins.json"
 
+[[mixins]]
+config = "${mod_id}.powah.mixins.json"
+
 [[dependencies.${mod_id}]]
 modId = "neoforge"
 type = "required"

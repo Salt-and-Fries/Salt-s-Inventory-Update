@@ -13,10 +13,9 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /** Approved working panels, native ghost icons and complete attached controls. */
 public final class PowahClient {
-    private static final DesktopInsets INSETS=new DesktopInsets(7,25,7,7);
     private static final DesktopChromeMetrics METRICS=new DesktopChromeMetrics(22,7,7,11,11,3,5,5,0);
     private static final RegistrationSet<Kind> INSTALLED = new RegistrationSet<>();
-    private static final Map<String,List<DesktopWindowBounds>> MASKS=new HashMap<>();
+    private static final Map<PowahLayout.Atlas,List<DesktopWindowBounds>> MASKS=new HashMap<>();
     private static final Map<AbstractContainerMenu,DesktopInputContext<AbstractContainerMenu,State>> CONTEXTS=new IdentityHashMap<>();
     /** Positional publisher actions can only originate from their matching live
      * native working panel. No unrelated full-screen UI is intercepted. */
@@ -51,60 +50,32 @@ public final class PowahClient {
                 Set.of(type),lookup->true,lookup->new Template(kind));
         }
     }
-    public static void reloadResources(){Minecraft.getInstance().execute(()->{MASKS.clear();PowahChrome.reload();});}
-    static int width(Kind kind,int titleWidth){return Math.max(kind.width,titleWidth+48);}
-    static DesktopWindowBounds box(int x,int y,int w,int h){return new DesktopWindowBounds(x,y,w,h);}
-
-    /** Strip transparent atlas gaps; captured world/dimming is never window material.
-     * Merge identical row runs vertically to keep the exact pixel mask compact. */
-    static List<DesktopWindowBounds> holes(Identifier texture,int sx,int sy,int w,int h) {
-        String key=texture+":"+sx+":"+sy+":"+w+":"+h;
-        return MASKS.computeIfAbsent(key,ignored->{
-            try(var stream=Minecraft.getInstance().getResourceManager().getResource(texture).orElseThrow().open();var image=NativeImage.read(stream)) {
-                var result=new ArrayList<DesktopWindowBounds>();
-                Map<String,int[]> active=new LinkedHashMap<>();
-                for(int y=0;y<h;y++) {
-                    Map<String,int[]> next=new LinkedHashMap<>();
-                    for(int x=0;x<w;) {
-                        if((image.getPixel(sx+x,sy+y)>>>24)!=0){x++;continue;}
-                        int first=x;
-                        while(x<w&&(image.getPixel(sx+x,sy+y)>>>24)==0)x++;
-                        String run=first+":"+(x-first);
-                        int[] old=active.remove(run);
-                        if(old==null)old=new int[]{sx+first,sy+y,x-first,0};
-                        old[3]++;next.put(run,old);
-                    }
-                    for(var r:active.values())result.add(box(r[0],r[1],r[2],r[3]));
-                    active=next;
-                }
-                for(var r:active.values())result.add(box(r[0],r[1],r[2],r[3]));
-                return List.copyOf(result);
-            }catch(IOException failure){throw new IllegalStateException("Powah artwork mask",failure);}
+    public static void reloadResources() {
+        Minecraft.getInstance().execute(() -> {
+            MASKS.clear();
+            PowahChrome.reload();
         });
     }
-    private static DesktopNativeRegion masked(String id,Identifier texture,DesktopWindowBounds source,int atlasX,int atlasY,int dx,int dy,boolean exterior) {
-        var cuts=holes(texture,atlasX,atlasY,source.width(),source.height()).stream()
-            .map(b->box(source.x()+b.x()-atlasX,source.y()+b.y()-atlasY,b.width(),b.height())).toList();
-        return new DesktopNativeRegion(id,source,dx,dy,true,cuts,exterior);
-    }
-    static DesktopNativeLayout layout(Kind kind,int titleWidth) {
-        int w=width(kind,titleWidth),bodyX=(w-INSETS.horizontal()-kind.bodyWidth())/2;
-        var art=Identifier.fromNamespaceAndPath("powah","textures/gui/container/"+kind.art+".png");
-        var builder=DesktopNativeLayout.builder().canvas(w-INSETS.horizontal(),kind.bodyHeight)
-            .region(masked("native-machine",art,box(0,0,kind.bodyWidth(),kind.bodyHeight),0,0,bodyX,0,false));
-        if(kind!=Kind.CABLE) {
-            var buttons=Identifier.fromNamespaceAndPath("lollipop","textures/gui/container/button_ov.png");
-            builder.region(masked("native-energy-faces",buttons,box(176,4,23,25),0,0,w-1,INSETS.top()+4,true));
-            builder.region(masked("native-redstone",buttons,box(176,30,15,16),23,0,w-1,INSETS.top()+30,true));
+
+    private static List<DesktopWindowBounds> readMask(PowahLayout.Atlas atlas) {
+        var texture = Identifier.parse(atlas.path());
+        var resources = Minecraft.getInstance().getResourceManager();
+        try (var stream = resources.getResource(texture).orElseThrow().open();
+             var image = NativeImage.read(stream)) {
+            return atlas.cutouts(image.getWidth(), image.getHeight(), image::getPixel);
+        } catch (IOException failure) {
+            throw new IllegalStateException("Cannot load Powah artwork mask " + texture, failure);
         }
-        if(kind==Kind.REACTOR)builder.region(masked("native-generation-mode",art,box(-15,6,15,16),209,0,-14,INSETS.top()+6,true));
-        return builder.scrollable(false).build();
     }
+
     public static final class State {final PowahChrome chrome=new PowahChrome();}
     private record Template(Kind kind)implements DesktopNativeTemplate<AbstractContainerMenu,State> {
         @Override public State createState(DesktopWindowSetupContext<AbstractContainerMenu> c){return new State();}
-        @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu,State> c){return layout(kind,c.fontWidth(c.originalTitle()));}
-        @Override public DesktopWindowSurface surface(DesktopWindowContext<AbstractContainerMenu,State> c){return new DesktopWindowSurface(DesktopSurfaceMode.SALT,INSETS,true,List.of(),DesktopViewportPolicy.CLAMP);}
+        @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, State> c) {
+            return PowahLayout.compose(kind, c.fontWidth(c.originalTitle()),
+                atlas -> MASKS.computeIfAbsent(atlas, PowahClient::readMask));
+        }
+        @Override public DesktopWindowSurface surface(DesktopWindowContext<AbstractContainerMenu,State> c){return new DesktopWindowSurface(DesktopSurfaceMode.SALT,PowahLayout.INSETS,true,List.of(),DesktopViewportPolicy.CLAMP);}
         @Override public DesktopWindowDecoration<AbstractContainerMenu,State> decoration(DesktopWindowContext<AbstractContainerMenu,State> c){
             return new DesktopWindowDecoration<>() {
                 @Override public DesktopChromeMetrics metrics(){return METRICS;}

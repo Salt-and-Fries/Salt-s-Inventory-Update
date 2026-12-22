@@ -14,7 +14,7 @@ import com.salts_inventory_update.api.client.input.KeyEvent;
 import com.salts_inventory_update.api.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import com.salts_inventory_update.compat.ae2.client.DesktopControlSprites;
+import com.salts_inventory_update.compat.client.DesktopControlSprites;
 import com.salts_inventory_update.compat.ae2.client.DesktopManagementControls;
 
 import appeng.menu.AEBaseMenu;

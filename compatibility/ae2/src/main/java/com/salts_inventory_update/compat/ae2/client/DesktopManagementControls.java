@@ -6,6 +6,7 @@ import com.salts_inventory_update.api.client.desktop.DesktopRenderContext;
 import com.salts_inventory_update.api.client.desktop.DesktopInputContext;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowControl;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowState;
+import com.salts_inventory_update.compat.client.DesktopControlSprites;
 import net.minecraft.network.chat.Component;
 
 /** SIU manager controls, consuming public state and the Core control sprite sheet. */

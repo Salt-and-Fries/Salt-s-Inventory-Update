@@ -16,7 +16,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 
-/** Powah 5.x retains its real menus, item rules, live tiles and native actions. */
+/** NeoForge Powah 7–9 retains its real menus, item rules, live tiles and native actions. */
 public final class PowahWindows {
     public enum Kind {
         REACTOR("reactor", "ReactorMenu", "reactor", 190, 75),

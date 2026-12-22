@@ -59,6 +59,8 @@ def source_paths(mc, loader):
            ROOT/'compatibility/ae2/src/main/java', ROOT/'compatibility/raised/src/main/java',
            ROOT/f'compatibility/ae2/versions/{mc}/common/src/main/java',
            ROOT/f'compatibility/ae2/versions/{mc}/{loader}/src/main/java']
+    if loader=='neoforge' and mc in ('26.1.2','26.2','26.3'):
+        paths.append(ROOT/'compatibility/powah/src/main/java')
     if loader=='fabric':
         paths += [ROOT/'compatibility/fabric-modmenu/src/main/java',
                   ROOT/'compatibility/sophisticated-fabric/src/main/java',

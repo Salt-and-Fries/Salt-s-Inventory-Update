@@ -3,7 +3,7 @@ package com.salts_inventory_update.compat.ae2;
 import com.salts_inventory_update.api.client.desktop.DesktopControlState;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowControl;
-import com.salts_inventory_update.compat.ae2.client.DesktopControlSprites;
+import com.salts_inventory_update.compat.client.DesktopControlSprites;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;

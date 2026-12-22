@@ -14,7 +14,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import com.salts_inventory_update.compat.ae2.client.DesktopControlSprites;
+import com.salts_inventory_update.compat.client.DesktopControlSprites;
 import com.salts_inventory_update.compat.ae2.client.DesktopManagementControls;
 
 import appeng.menu.AEBaseMenu;
