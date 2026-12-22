@@ -8,7 +8,7 @@ import re
 import shutil
 import subprocess
 
-from . import ae2, esm, ftb, pack, tanks
+from . import ae2, cc, esm, ftb, pack, tanks
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -16,7 +16,7 @@ EVIDENCE = ROOT / "build/ci-reports"
 PROFILES = ("atm10-client", "atm11-client", "powah-26.2", "powah-26.3",
             "waystones-1.21.1", "waystones-26.1.2", "tanks-1.21.1", "tanks-26.1.2",
             "ftb-1.21.1", "ftb-26.1.2", "tanks-26.2", "tanks-26.3", "esm-1.21.1", "esm-26.1.2",
-            "aeaddons-1.21.1", "aeaddons-26.1.2")
+            "aeaddons-1.21.1", "aeaddons-26.1.2", "cc-1.21.1")
 POWAH = ("energy_cell", "energy_discharger", "ender_cell", "energy_hopper", "furnator",
          "magmator", "player_transmitter", "solar_panel", "thermo_generator", "energy_cable")
 REDACT = re.compile(r"authorization|password|access[_-]?token|api[_-]?key|secret|sessionid|bearer "
@@ -63,6 +63,10 @@ def prepare(profile, directory):
         mc, neo, expected = record["minecraft"], record["neoforge"], record["expectedModules"]
     elif scenario == "waystones":
         mc, neo, expected = waystones_fixture(version, game)
+    elif scenario == "cc":
+        mc = version
+        neo, expected, receipt = cc.stage(game)
+        write(EVIDENCE / "cc-fixtures.json", receipt)
     elif scenario == "aeaddons":
         mc = version
         neo, expected, receipt = ae2.stage(version, game)
@@ -114,6 +118,10 @@ def gameplay_checks(scenario, mc, expected, report, output, game):
     if scenario == "powah":
         menus = {"powah-" + name for name in POWAH}
         required.update({"powah-energy_cable-arm-hit", "powah-energy_cable-south-arm"})
+    elif scenario == "cc":
+        menus = {"cc-printer", "cc-disk"}
+        frames.update(cc.BLOCKS)
+        required.update(cc.CHECKS)
     elif scenario == "aeaddons":
         menus = set(ae2.blocks(mc))
     elif scenario == "ftb":

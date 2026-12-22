@@ -6,10 +6,10 @@ import os
 from pathlib import Path
 import struct
 
-from . import ae2, client, tanks
+from . import ae2, cc, client, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "powah-", "tanks-", "aeaddons-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "powah-", "tanks-", "aeaddons-", "cc-")))
 PACK_BLOCKS = {
     "ae2-sky_stone_chest": "ae2:sky_stone_chest",
     "ae2-drive": "ae2:drive",
@@ -18,6 +18,7 @@ PACK_BLOCKS = {
 }
 SCREEN_PACKAGES = {
     "ae2": "appeng.client.",
+    "computercraft": "dan200.computercraft.client.gui.",
     "advanced_ae": "net.pedroksl.advanced_ae.client.gui.",
     "extendedae": "com.glodblock.github.extendedae.client.gui.",
     # Both stationary MEGA Cells blocks use upstream AE2 screens.
@@ -28,6 +29,8 @@ SCREEN_PACKAGES = {
 
 
 def blocks(scenario, minecraft, cable_boundary=False):
+    if scenario == "cc":
+        return cc.BLOCKS
     if scenario == "aeaddons":
         return ae2.blocks(minecraft)
     if scenario == "tanks":
