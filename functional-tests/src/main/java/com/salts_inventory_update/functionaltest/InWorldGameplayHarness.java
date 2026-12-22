@@ -5105,7 +5105,8 @@ public final class InWorldGameplayHarness {
     private static void addUpgradeToggle(String upgrade, int row, boolean enable) {
         String label = upgrade + (enable ? "-enable" : "-disable");
         add(label, () -> {
-            Object components = call(field(field(activeWindow, "apiState"), "access"), "components");
+            Object window = windowSession(currentSession().sessionId());
+            Object components = call(field(field(window, "apiState"), "access"), "components");
             var switches = (List<?>) call(components, "upgradeSwitches");
             Object toggle = switches.get(0);
             int x = ((Number) call(toggle, "getX")).intValue(), y = ((Number) call(toggle, "getY")).intValue();
@@ -5470,7 +5471,9 @@ public final class InWorldGameplayHarness {
             for (boolean fill : new boolean[] {true, false}) {
                 String label = fill ? "backpack-tank-filled" : "backpack-tank-drained";
                 add(label, () -> {
-                    Object layout = field(field(activeWindow, "apiState"), "layout");
+                    // A column change can replace the window without changing its session ID.
+                    Object window = windowSession(currentSession().sessionId());
+                    Object layout = field(field(window, "apiState"), "layout");
                     var controls = (List<?>) call(layout, "inventoryControls");
                     Object gauge = controls.get(0);
                     int x = (int) call(gauge, "getX"), y = (int) call(gauge, "getY");
@@ -5478,7 +5481,7 @@ public final class InWorldGameplayHarness {
                     var last = slotPoint(6);
                     check(label + "-gauge", controls.size() == 1 && width == 18 && height == 54
                             && x == last[0] + 18 && y == last[1] - 9
-                            && x + width <= number(activeWindow, "x") + number(activeWindow, "width"));
+                            && x + width <= number(window, "x") + number(window, "width"));
                     hudPointerAt(mc.getWindow().getGuiScaledWidth() - 4, 4);
                     clickAt(x + width / 2.0, y + height / 2.0);
                 }, () -> !DesktopContainerClient.hasPendingSlotMutations()
@@ -5549,7 +5552,8 @@ public final class InWorldGameplayHarness {
             }
             String container = mounted ? "MountedBackpackContainerMenu" : "BackpackContainer";
             add(label + "-hover-child", () -> hoverBackpack(slotPoint(1)),
-                    () -> field(field(field(activeWindow, "apiState"), "screen"), "hoveredSlot") == currentSession().menu().getSlot(1),
+                    () -> field(field(field(windowSession(currentSession().sessionId()), "apiState"), "screen"), "hoveredSlot")
+                            == currentSession().menu().getSlot(1),
                     () -> {}, 6);
             add(label + "-child", MovingStorageProbe::backpackKey,
                     () -> showing(container) && !MountedStorageFixture.firstLevel(sessions().get(0).menu()),
