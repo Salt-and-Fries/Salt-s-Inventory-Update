@@ -6,6 +6,7 @@
   "plugin": "com.salts_inventory_update.compat.nativewindows.mixin.NativeWindowsMixinPlugin",
   "mixins": [
     "RefinedGridWatcherMixin",
+    "RefinedTaskWatcherMixin",
     "RefinedNetworkMixin",
     "ChargerTickMixin",
     "PortableStationOpeningMixin",
