@@ -175,6 +175,15 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
         boolean payloadBusy;
         boolean closeAfterPayloads;
 
+        private boolean awaitingWidgets;
+
+        private void attachReceiver() {
+            awaitingWidgets = false;
+            NativeContentRegistry.register(model.desktopSyncId(), packet -> {
+                if (!AdvancedAePackets.apply(packet, content)) DesktopUpdates.apply(packet, content);
+            });
+        }
+
         void bind(AEBaseMenu menu, Component title) {
             if (model == menu) {
                 return;
@@ -196,9 +205,10 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
                             (appeng.menu.me.networktool.NetworkToolMenu) menu, title)
                     : InitScreens.createDesktopContent(menu, menu.getPlayerInventory(), nativeContentTitle(title)));
             content.loadDesktopPreferences(preferences);
-            NativeContentRegistry.register(menu.desktopSyncId(), packet -> {
-                if (!AdvancedAePackets.apply(packet, content)) DesktopUpdates.apply(packet, content);
-            });
+            // Registration immediately replays the bounded pre-open queue.
+            // Reaction Chamber creates the widgets addressed by those updates in init().
+            awaitingWidgets = AddonWidgets.createsGaugesInInit(content);
+            if (!awaitingWidgets) attachReceiver();
             if (handle != null) {
                 OPEN.put(menu.desktopSyncId(), this);
             }
@@ -640,6 +650,7 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
             }
         }
         ExtendedAeLayout.layout(context.state().content);
+        if (context.state().awaitingWidgets) context.state().attachReceiver();
         var content = context.state().content;
         int titleBottom = context.windowY() + content.desktopManagementTitlePosition().getY() + ExtendedAeLayout.inset(content) + 9;
         int firstControl = context.state().managerControls.stream()

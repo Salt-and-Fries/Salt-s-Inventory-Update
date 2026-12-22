@@ -14,6 +14,10 @@ import net.minecraft.client.gui.components.AbstractWidget;
 final class AddonWidgets {
     private AddonWidgets() {}
 
+    static boolean createsGaugesInInit(AEBaseScreen<?> screen) {
+        return screen.getClass().getName().equals("net.pedroksl.advanced_ae.client.gui.ReactionChamberScreen");
+    }
+
     static boolean restoreAfterInit(AEBaseScreen<?> screen) {
         if (screen.getClass().getName().equals("com.neuvillette.ae2ct.gui.SettingScreen")) {
             // The settings page uses a white hammer in place of AE2's BACK
@@ -22,7 +26,7 @@ final class AddonWidgets {
             ((TabButton) widgets.get("back")).setStyle(TabButton.Style.BOX);
             return false;
         }
-        if (!screen.getClass().getName().equals("net.pedroksl.advanced_ae.client.gui.ReactionChamberScreen")) return false;
+        if (!createsGaugesInInit(screen)) return false;
         // Reaction Chamber creates both gauges inside init(), outside the widget container.
         // Their original callbacks, fluid state and native placement must survive each rebuild.
         Object input = field(screen, "inputSlot");
