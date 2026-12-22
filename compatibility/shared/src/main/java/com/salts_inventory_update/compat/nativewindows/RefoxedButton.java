@@ -168,7 +168,7 @@ abstract class RefoxedButton implements DesktopBuiltinAttachment {
             case RefoxedStorage.WITHDRAW -> "invtweaks.button.quick_stack.to_player";
             default -> storage ? "key.invtweaks_sort_inventory.desc" : "key.invtweaks_sort_player.desc";
         };
-        c.tooltip(Component.translatable(label), x, y);
+        c.tooltip(Component.translatable(label).getString().lines().<Component>map(Component::literal).toList(), x, y);
         return true;
     }
 
