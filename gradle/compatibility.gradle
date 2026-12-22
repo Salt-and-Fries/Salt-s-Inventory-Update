@@ -72,6 +72,8 @@ gradle.projectsEvaluated {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/sophisticated-backpacks/src/main/java'))
             extension.sourceSets.test.java.srcDir(root.file('compatibility/sophisticated-backpacks/src/test/java'))
             extension.sourceSets.main.java.srcDir(root.file("compatibility/sophisticated-backpacks/src/${input}/java"))
+            if (extension.name == 'neoforge')
+                extension.sourceSets.main.java.srcDir(root.file('compatibility/sophisticated-backpacks/src/neoforge/java'))
             def transport = extension.parent.name == '1.20.1' ? 'channel' : 'payload'
             def parts = legacyInput ? 'indexed' : 'named'
             extension.sourceSets.main.java.srcDir(root.file('compatibility/sophisticated-decoration/src/main/java'))

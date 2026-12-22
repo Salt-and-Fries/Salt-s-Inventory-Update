@@ -10,7 +10,7 @@ import com.salts_inventory_update.api.server.desktop.DesktopSessions;
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
@@ -333,7 +333,7 @@ public final class SophisticatedCoreCompat {
         runOfficial(context, action);
     }
 
-    private static IPayloadContext payloadContext(ServerPlayer player) {
+    private static IPayloadContext payloadContext(Player player) {
         return (IPayloadContext) Proxy.newProxyInstance(
             SophisticatedCoreCompat.class.getClassLoader(),
             new Class<?>[] {IPayloadContext.class},
@@ -356,7 +356,7 @@ public final class SophisticatedCoreCompat {
         SophisticatedPayloadRegistration.register(menuType, channel, codec, handler);
     }
 
-    public static IPayloadContext officialPayloadContext(ServerPlayer player) {
+    public static IPayloadContext officialPayloadContext(Player player) {
         return payloadContext(player);
     }
 

@@ -38,7 +38,7 @@ public final class SophisticatedCoreClientState {
         }
     }
 
-    private static <P> P decode(Minecraft minecraft, byte[] data, StreamCodec<? super RegistryFriendlyByteBuf, P> codec) {
+    static <P> P decode(Minecraft minecraft, byte[] data, StreamCodec<? super RegistryFriendlyByteBuf, P> codec) {
         if (minecraft.player == null) {
             throw new IllegalStateException("Cannot decode Sophisticated state without a local player");
         }

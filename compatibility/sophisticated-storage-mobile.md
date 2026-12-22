@@ -67,6 +67,8 @@ port and compile the five tank targets separately from the six mobile targets.
 | Publisher namespace | Registered paths | Source |
 | --- | --- | --- |
 | `sophisticatedstorage` | `tank` | Native tank block position and dimension |
+| `sophisticatedstorage` | `decoration_table` | Native table position, recipe menu and original preview |
+| `sophisticatedbackpacks` | `backpack`, `settings` | Physical parent slot and content identity for item contexts |
 | `sophisticatedstorageinmotion` | `moving_tank`, `moving_storage`, `moving_storage_settings`, `moving_limited_barrel`, `moving_limited_barrel_settings` | Vehicle dimension and UUID |
 | `sophisticatedstoragecreateintegration` | `mounted_tank`, `mounted_storage`, `mounted_storage_settings`, `mounted_limited_barrel`, `mounted_limited_barrel_settings` | Contraption dimension, UUID, local block position and storage family |
 | `sophisticatedbackpackscreateintegration` | `mounted_backpack`, `mounted_backpack_settings` | Contraption dimension, UUID and local block position shared with child backpack |
@@ -420,6 +422,25 @@ at `dcc3f099`, and [26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Upd
 at `64c94166`. The earlier [26.3 attempt](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51173215441)
 failed before launch on the Crafting Tweaks key event accessor.
 
+### Backpack controls and equipment
+
+The desktop now uses a visible character window as the shortcut owner
+when the inventory and creative windows are both closed. Opening both
+windows still dispatches one shortcut. The equipped checks move the same
+bag from slot 9 to the chest slot and then to the offhand, checking
+the physical lock on both the server and client. The character-only
+case uses the chest slot. The offhand case uses the inventory HUD setting
+that displays the offhand inside the character window.
+
+On NeoForge the old client sync bridge changed the inventory stack before
+asking the open backpack if the update applied. This could mask a change
+in the column count used to rebuild the menu. The [shared receiver](sophisticated-backpacks/src/neoforge/java/com/salts_inventory_update/compat/sophisticated/client/SophisticatedBackpackClientState.java)
+checks the menu, slot and payload type before dispatching the original
+publisher handler against the scoped menu. Releases with linked items
+keep their native render data and identity updates. A tank upgrade uses
+two columns. The probe checks 21 storage slots after installation, the
+last visible cell and the return to all 27 slots after removal.
+
 ### Decoration Table
 
 The [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51171505362)
@@ -537,6 +558,24 @@ at `00c60399` logged 63 parent slots on both sides, followed by a 36-slot
 child on the client and a return to the inventory menu on the server.
 The native Fabric captures therefore establish the parent appearance only.
 
+At `6608b50e`, [1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51181941639)
+and [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51181935499)
+both reached the 54-cell iron backpack, returned to the parent and
+reopened both menus with the side mouse button. Both runs then failed
+on the equipment probe. The same [NeoForge run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51181542688)
+at `8267b256` showed that the fixture retained a previous session ID
+while reading the chest, and looked for the offhand in a configuration
+that hides it. The fixture now records the newly opened menu and enables
+the inventory HUD for the offhand stage.
+
+The first Fabric `backpack-inception` comparison also showed the green
+upgrade switch covering the right-hand settings tab. The port had retained
+a translation based on the slot's old position after an upgrade replaced
+its switch. The [shared rail geometry](sophisticated-backpacks/src/main/java/com/salts_inventory_update/compat/sophisticated/client/SophisticatedUpgradeRail.java)
+uses the original row and positions the switch beside the relocated socket
+on the left. The probe checks this alignment and confirms each switch
+state on the server.
+
 ## Reproduction and remaining checks
 
 - Use `tanks-1.20.1`, `tanks-1.21.1` or `tanks-26.1.2` and the matching `reference-tanks-` and
@@ -566,12 +605,15 @@ The native Fabric captures therefore establish the parent appearance only.
 - Use `backpack-` followed by the Minecraft version for the six
   Forge-family targets. Start with only Sophisticated Core and Backpacks
   added to the matching SIU pair. Press B over a backpack in the
-  inventory, install Inception and place an iron backpack in cell two.
+  inventory. Install a tank upgrade, compare the seven-column grid
+  and remove it. Install Inception, toggle it off and on and place an
+  iron backpack in cell two.
   Check the outer slot remains locked in both menus. Escape returns to
   the parent. B over an empty cell closes it and releases the lock.
   Rebind the shortcut to a side mouse button and reopen both items.
-  Open inventory and character together. Equip the same backpack on
-  the chest and then in the offhand. Hover over each and press B.
+  Wear the same backpack and open only the character window. Then move
+  it to the offhand and show both windows with the inventory HUD.
+  Hover over each equipped item and press B.
   Confirm the source slot is locked on both sides only while open,
   and the iron backpack still occupies the second cell.
 - On those six targets compare `decoration-` and `reference-decoration-`
