@@ -108,6 +108,7 @@ import com.salts_inventory_update.internal.desktop.DesktopSortSlots;
 import com.salts_inventory_update.internal.desktop.DesktopSessionSynchronizer;
 import com.salts_inventory_update.internal.desktop.DesktopSynchronizerOverride;
 import com.salts_inventory_update.network.DesktopMenuOpenDataPayload;
+import com.salts_inventory_update.internal.desktop.ItemInspections;
 import com.salts_inventory_update.network.DesktopPackets;
 import com.salts_inventory_update.network.DesktopPackets.DesktopButtonPayload;
 import com.salts_inventory_update.network.DesktopPackets.DesktopBundleSelectPayload;
@@ -153,6 +154,7 @@ import com.salts_inventory_update.protocol.TokenBucket;
 import net.minecraft.world.item.crafting.Recipe;
 
 public final class DesktopContainerSessions {
+    private static final Identifier INSPECTION_CHANNEL = DesktopPackets.id(ItemInspections.CHANNEL);
     private static boolean contextualFuel(ServerPlayer player, ItemStack stack) {
         return !stack.isEmpty() && player.level().fuelValues().isFuel(stack);
     }
@@ -3831,6 +3833,12 @@ public final class DesktopContainerSessions {
         if (!mayMutateInventory(player) || !sessions.allowOperation(player, "custom", 2.0D)) {
             DesktopDebug.trace("server custom dropped player={} session={} reason=player-state", player.getName().getString(), payload.sessionId());
             resyncGesture(player, sessions);
+            return;
+        }
+
+        if (INSPECTION_CHANNEL.equals(payload.channel())) {
+            if (authorization.menu() != player.inventoryMenu || !player.isCreative())
+                ItemInspections.dispatch(player, authorization.menu(), payload.data(), slot -> !slot.isFake());
             return;
         }
 

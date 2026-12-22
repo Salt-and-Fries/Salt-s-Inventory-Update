@@ -102,6 +102,7 @@ import com.salts_inventory_update.api.server.desktop.DesktopTransferHandler;
 import com.salts_inventory_update.debug.DesktopDebug;
 import com.salts_inventory_update.inventory.InventoryExpansion;
 import com.salts_inventory_update.inventory.InventoryExpansionAccess;
+import com.salts_inventory_update.internal.desktop.ItemInspections;
 import com.salts_inventory_update.network.DesktopPackets;
 import com.salts_inventory_update.network.DesktopMenuOpenDataPayload;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
@@ -157,6 +158,7 @@ import com.salts_inventory_update.protocol.BoundedLinkGraph;
 import com.salts_inventory_update.protocol.TokenBucket;
 
 public final class DesktopContainerSessions {
+    private static final ResourceLocation INSPECTION_CHANNEL = DesktopPackets.id(ItemInspections.CHANNEL);
     private static final int MAX_SESSIONS = DesktopProtocol.MAX_DESKTOP_SESSIONS;
     private static final int MAX_SOURCE_GRANTS = DesktopProtocol.MAX_LINK_NODES;
 
@@ -2716,6 +2718,11 @@ public final class DesktopContainerSessions {
         }
 
         if (payload.sessionId() == DesktopPackets.PLAYER_MENU_SESSION) {
+            if (INSPECTION_CHANNEL.equals(payload.channel())) {
+                if (player.isAlive() && !player.isSpectator() && !player.isCreative() && sessions.controlRate.tryConsume(System.nanoTime()))
+                    ItemInspections.dispatch(player, player.inventoryMenu, payload.data(), slot -> true);
+                return;
+            }
             var handler = DesktopServerApi.findPlayerPayload(payload.channel());
             if (handler == null) {
                 var storage = DesktopServerApi.findStorageAction(payload.channel());
@@ -2748,6 +2755,11 @@ public final class DesktopContainerSessions {
             return;
         }
 
+        if (INSPECTION_CHANNEL.equals(payload.channel())) {
+            if (player.isAlive() && !player.isSpectator() && sessions.controlRate.tryConsume(System.nanoTime()))
+                ItemInspections.dispatch(player, session.menu, payload.data(), slot -> true);
+            return;
+        }
         var storageAction = DesktopServerApi.findStorageAction(payload.channel());
         if (storageAction != null) {
             storageAction(player, sessions, session, payload, storageAction);

@@ -1,6 +1,7 @@
 package com.salts_inventory_update.client;
 
 import com.salts_inventory_update.api.client.desktop.DesktopBuiltinAttachment;
+import com.salts_inventory_update.api.client.desktop.DesktopInspection;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowAttachment;
 import com.salts_inventory_update.api.client.desktop.DesktopWorkspaceWindow;
 
@@ -1092,6 +1093,35 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             }
             @Override public boolean isValid() { return current(Minecraft.getInstance()) == InventoryDesktopScreen.this; }
             @Override public boolean isNativeScreenActive() { return Minecraft.getInstance().gui.screen() == InventoryDesktopScreen.this; }
+            @Override public java.util.Optional<DesktopInspection> inspectionAt(double x, double y) {
+                var screen = InventoryDesktopScreen.this;
+                if (!isNativeScreenActive() || !Double.isFinite(x) || !Double.isFinite(y)
+                        || screen.sharedCarried.isEmpty() || screen.apiGestureId != 0
+                        || screen.apiModalWindow() != null || screen.popupControlAt(x, y) != null) return java.util.Optional.empty();
+                var player = screen.player();
+                var window = screen.windowAt(x, y);
+                if (player == null || player.isSpectator() || window == null || window.kind == WindowKind.CREATIVE)
+                    return java.util.Optional.empty();
+                var hit = screen.slotAt(x, y);
+                if (hit != null) {
+                    var slot = hit.slot();
+                    if (player.isCreative() && hit.sessionId() == DesktopPackets.PLAYER_MENU_SESSION
+                            || DesktopMenuBindings.isVirtualSlot(hit.menu(), slot)
+                            || !slot.isActive() || !slot.hasItem() || slot.isFake() || slot instanceof net.minecraft.world.inventory.ResultSlot
+                            || !slot.mayPickup(player) || DesktopItemSources.isSlotLocked(player, slot)) return java.util.Optional.empty();
+                    return java.util.Optional.of(new DesktopInspection(hit.sessionId(), hit.slotId(), slot.getItem().copy()));
+                }
+                if (window.kind != WindowKind.CHARACTER || player.isCreative()) return java.util.Optional.empty();
+                int left = characterContentX(window) + CHARACTER_MODEL_X;
+                int top = characterContentY(window) + CHARACTER_MODEL_Y;
+                if (x < left || y < top || x >= left + CHARACTER_MODEL_WIDTH || y >= top + CHARACTER_MODEL_HEIGHT)
+                    return java.util.Optional.empty();
+                var context = screen.apiContext(window, null, (int) x, (int) y);
+                for (var attachment : window.builtinAttachments) {
+                    if (attachment.replacesContent(context) || attachment.occludes(context, x, y)) return java.util.Optional.empty();
+                }
+                return java.util.Optional.of(new DesktopInspection(DesktopPackets.PLAYER_MENU_SESSION, -1, ItemStack.EMPTY));
+            }
             @Override public java.util.List<com.salts_inventory_update.api.client.desktop.DesktopWorkspaceWindow> windows() {
                 return List.copyOf(InventoryDesktopScreen.this.windows).stream().filter(w -> !w.apiDisposed && !w.companionHidden)
                     .map(w -> new com.salts_inventory_update.api.client.desktop.DesktopWorkspaceWindow(apiWindowHandle(w),

@@ -20,6 +20,8 @@ import com.salts_inventory_update.api.client.desktop.DesktopWindowDefinition;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowLookupContext;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
+import com.salts_inventory_update.api.server.desktop.DesktopItemInspector;
+import com.salts_inventory_update.internal.desktop.ItemInspections;
 import com.salts_inventory_update.api.server.desktop.DesktopTransferDecision;
 import com.salts_inventory_update.api.server.desktop.DesktopTransferHandler;
 import com.salts_inventory_update.internal.desktop.DesktopSortSlots;
@@ -53,6 +55,55 @@ final class DesktopApiContractTest {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
         com.salts_inventory_update.functionaltest.HeadlessItemDefaults.bindStackCapacity();
+    }
+
+    @Test void inspectionUsesTheServerCursorAndAuthorizedMenuWithoutExposingMutableStacks() throws Exception {
+        ServerPlayer player = HeadlessFixtures.playerWithInventory();
+        player.containerMenu = player.inventoryMenu;
+        var type = menuType("inspection");
+        var menu = new TestMenu(type);
+        var tool = net.minecraft.world.item.Items.STICK;
+        menu.getSlot(0).set(new ItemStack(net.minecraft.world.item.Items.DIRT, 9));
+        menu.getSlot(1).set(new ItemStack(net.minecraft.world.item.Items.STONE, 3));
+        menu.setCarried(new ItemStack(tool));
+        var requests = new java.util.ArrayList<Integer>();
+        var slot = java.nio.ByteBuffer.allocate(4).putInt(0).array();
+        var self = java.nio.ByteBuffer.allocate(4).putInt(-1).array();
+        var rollback = new IllegalStateException();
+        assertSame(rollback, assertThrows(IllegalStateException.class, () ->
+            DesktopRegistrationScope.run("inspection-test", () -> {
+                DesktopMenuBindings.register(type, new DesktopMenuBindings.SlotAccess() {
+                    @Override public int size(AbstractContainerMenu value) { return value.slots.size(); }
+                    @Override public boolean isVirtualSlot(AbstractContainerMenu value, Slot cell) { return cell.index == 1; }
+                }, false);
+                DesktopItemInspector.register(tool, (owner, cursor, target) -> {
+                    assertSame(player, owner);
+                    requests.add(target.getCount());
+                    cursor.shrink(1);
+                    if (!target.isEmpty()) target.shrink(1);
+                });
+                assertThrows(IllegalStateException.class, () ->
+                    DesktopItemInspector.register(tool, (owner, cursor, target) -> fail("duplicate inspector")));
+                ItemInspections.dispatch(player, menu, slot, s -> true);
+                player.inventoryMenu.setCarried(new ItemStack(tool));
+                ItemInspections.dispatch(player, menu, new byte[3], s -> true);
+                ItemInspections.dispatch(player, menu, java.nio.ByteBuffer.allocate(4).putInt(1).array(), s -> true);
+                ItemInspections.dispatch(player, menu, java.nio.ByteBuffer.allocate(4).putInt(2).array(), s -> true);
+                ItemInspections.dispatch(player, menu, self, s -> true);
+                ItemInspections.dispatch(player, menu, slot, s -> false);
+                player.containerMenu = menu;
+                ItemInspections.dispatch(player, menu, slot, s -> true);
+                player.containerMenu = player.inventoryMenu;
+                assertTrue(requests.isEmpty());
+                ItemInspections.dispatch(player, menu, slot, s -> true);
+                ItemInspections.dispatch(player, player.inventoryMenu, self, s -> true);
+                assertEquals(List.of(9, 0), requests);
+                assertEquals(1, player.inventoryMenu.getCarried().getCount());
+                assertEquals(9, menu.getSlot(0).getItem().getCount());
+                throw rollback;
+            })));
+        ItemInspections.dispatch(player, menu, slot, s -> true);
+        assertEquals(List.of(9, 0), requests);
     }
 
     @Test void geometryPoliciesCanRegisterAnotherPolicyWithoutAffectingCurrentDispatch() {

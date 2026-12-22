@@ -13,6 +13,7 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
@@ -59,8 +60,17 @@ abstract class RelicResearch implements DesktopBuiltinAttachment {
         }
 
         void tooltip(ItemStack stack, List<Component> lines) {
-            if (!relic.isInstance(stack.getItem()) || key.isUnbound()
+            if (!relic.isInstance(stack.getItem())) return;
+            var mc = Minecraft.getInstance();
+            if (!mc.isSameThread() || key.isUnbound() || mc.player == null
+                    || mc.player.containerMenu != mc.player.inventoryMenu
                     || !DesktopClientApi.currentWorkspace().map(DesktopWorkspace::isNativeScreenActive).orElse(false)) return;
+            // Recipe and storage previews may show the same relic, but research needs
+            // the actual stack in the player's equipment or inventory.
+            var slots = mc.player.inventoryMenu.slots;
+            int slot = 5;
+            while (slot < slots.size() && slots.get(slot).getItem() != stack) slot++;
+            if (slot == slots.size()) return;
             // Relics' Item mixin leaves the two spacers but omits the prompt on non-container screens.
             var prompt = Component.translatable(hint, key.getTranslatedKeyMessage()).withStyle(ChatFormatting.GRAY);
             for (int i = 1; i < lines.size(); i++) {

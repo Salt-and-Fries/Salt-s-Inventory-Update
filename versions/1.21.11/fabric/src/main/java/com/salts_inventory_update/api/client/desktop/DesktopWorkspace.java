@@ -74,6 +74,13 @@ public interface DesktopWorkspace {
     void dropCarried(int button);
     /** A defensive copy of the shared cursor stack, or empty when no item is carried. */
     ItemStack carriedStack();
+    /**
+     * Resolve an active, unlocked menu slot or the player's model under the desktop pointer.
+     * Empty when obscured, dragging, outside the native desktop or carrying no tool.
+     */
+    default java.util.Optional<DesktopInspection> inspectionAt(double x, double y) {
+        return java.util.Optional.empty();
+    }
     void cancelInput();
     /** Route quick-move to the other member of this pair; an inventory-less destination rejects it. */
     void transferPair(UUID first, UUID second);

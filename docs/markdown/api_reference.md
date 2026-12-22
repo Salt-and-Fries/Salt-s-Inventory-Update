@@ -711,6 +711,7 @@ public interface DesktopWorkspace {
     void clickAt(UUID id, double x, double y, int button, net.minecraft.world.inventory.ContainerInput type);
     void dropCarried(int button);
     ItemStack carriedStack();
+    default java.util.Optional<DesktopInspection> inspectionAt(double x, double y);
     void cancelInput();
     void transferPair(UUID first, UUID second);
     boolean sortWindow(UUID source, boolean force);
@@ -997,6 +998,18 @@ public record DesktopHelpPage(String title, String iconText, List<Section> secti
     public record Section(String title, List<String> lines) {
         public Section(String title, List<String> lines);
     }
+}
+```
+
+## DesktopInspection
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopInspection.java).
+
+```java
+import java.nio.ByteBuffer;
+import net.minecraft.world.item.ItemStack;
+public record DesktopInspection(int sessionId, int slotId, ItemStack target) {
+    public boolean request();
 }
 ```
 
@@ -1835,6 +1848,20 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
 public record DesktopCompanionSpec(DesktopInventoryIdentity identity, MenuProvider provider, Predicate<ServerPlayer> authorization) {
     public DesktopCompanionSpec(DesktopInventoryIdentity identity, MenuProvider provider, Predicate<ServerPlayer> authorization);
+}
+```
+
+## DesktopItemInspector
+
+`com.salts_inventory_update.api.server.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/server/desktop/DesktopItemInspector.java).
+
+```java
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+public interface DesktopItemInspector {
+    void inspect(ServerPlayer player, ItemStack carried, ItemStack target);
+    static void register(Item item, DesktopItemInspector inspector);
 }
 ```
 
