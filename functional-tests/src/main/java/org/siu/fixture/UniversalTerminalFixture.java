@@ -1,0 +1,140 @@
+package org.siu.fixture;
+
+import java.util.List;
+import java.util.Map;
+import java.util.function.BiConsumer;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.world.item.ItemStack;
+
+/** One WUT linked to the same network, with the three WTLib terminal cards installed. */
+public final class UniversalTerminalFixture {
+    public static final String ITEM = "ae2wtlib:wireless_universal_terminal";
+    private static final String WT = "de.mari_023.ae2wtlib.";
+    private static final String DEFINITION = WT + "api.registration.WTDefinition";
+    private static final List<String> INSTALLED = List.of("crafting", "pattern_encoding", "pattern_access");
+
+    private UniversalTerminalFixture() {}
+
+    private static boolean legacy(ItemStack stack) {
+        return stack.getItem().getClass().getName().equals(WT + "wut.ItemWUT");
+    }
+
+    public static void install(ItemStack stack) throws ReflectiveOperationException {
+        if (legacy(stack)) {
+            var tag = ItemStack.class.getMethod("getOrCreateTag").invoke(stack);
+            var flag = tag.getClass().getMethod("putBoolean", String.class, boolean.class);
+            for (String type : INSTALLED) flag.invoke(tag, type, true);
+            tag.getClass().getMethod("putString", String.class, String.class).invoke(tag, "currentTerminal", "crafting");
+            return;
+        }
+        var definition = Class.forName(DEFINITION);
+        var lookup = definition.getMethod("of", String.class);
+        var component = definition.getMethod("componentType");
+        var unit = Class.forName("net.minecraft.util.Unit").getField("INSTANCE").get(null);
+        var set = ItemStack.class.getMethod("set", Class.forName("net.minecraft.core.component.DataComponentType"), Object.class);
+        for (String type : INSTALLED) set.invoke(stack, component.invoke(lookup.invoke(null, type)), unit);
+        var current = Class.forName(WT + "api.AE2wtlibComponents").getField("CURRENT_TERMINAL").get(null);
+        set.invoke(stack, current, lookup.invoke(null, "crafting"));
+    }
+
+    public enum Switch {
+        ENCODE("ae2-wut-encoding", "pattern_encoding", "WETScreen"),
+        ACCESS("ae2-wut-access", "pattern_access", "WATScreen"),
+        CRAFT("ae2-wut-crafting", "crafting", "WCTScreen");
+
+        public final String label;
+        private final String name, screen;
+
+        Switch(String label, String name, String screen) {
+            this.label = label;
+            this.name = name;
+            this.screen = screen;
+        }
+
+        public boolean selected(ItemStack stack) {
+            if (stack.isEmpty()) return false;
+            try {
+                if (legacy(stack))
+                    return name.equals(Class.forName(WT + "wut.WUTHandler").getMethod("getCurrentTerminal", ItemStack.class)
+                            .invoke(null, stack));
+                var definition = Class.forName(DEFINITION);
+                var current = definition.getMethod("of", ItemStack.class).invoke(null, stack);
+                return name.equals(definition.getMethod("terminalName").invoke(current));
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot inspect the selected terminal", failure);
+            }
+        }
+
+        public boolean ready(Screen view, ItemStack stack) {
+            return view.getClass().getSimpleName().equals(screen) && selected(stack);
+        }
+
+        public void select(Screen source, BiConsumer<Integer, Integer> click) {
+            try {
+                var cycle = button(source, "CycleTerminalButton");
+                if (cycle != null) {
+                    press(cycle, click);
+                    return;
+                }
+                var selector = button(source, "TerminalSelectionButton");
+                if (selector != null) {
+                    // WTLib 19 has one composite button for the entire panel.
+                    var visible = selector.getClass().getDeclaredMethod("alwaysVisible");
+                    visible.setAccessible(true);
+                    if (!(boolean) visible.invoke(selector) && !(boolean) field(selector, "menuOpen"))
+                        press(selector, click);
+                    int index = index(selector);
+                    click.accept(buttonOrigin(selector, "buttonX", index) + 9,
+                            buttonOrigin(selector, "buttonY", index) + 9);
+                    return;
+                }
+                // WTLib 26 registers each terminal as a separate native widget.
+                Object panel = ((Map<?, ?>) field(field(source, "widgets"), "compositeWidgets")).get("terminalSelection");
+                if (panel == null) throw new IllegalStateException("Missing terminal selection panel");
+                var buttons = (List<?>) field(panel, "buttons");
+                press((AbstractWidget) buttons.get(index(panel)), click);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot switch to " + name, failure);
+            }
+        }
+
+        private int index(Object selector) throws ReflectiveOperationException {
+            var terminals = (List<?>) field(selector, "terminals");
+            var target = Class.forName(DEFINITION).getMethod("of", String.class).invoke(null, name);
+            int index = terminals.indexOf(target);
+            if (index < 0) throw new IllegalStateException("Missing " + name + " selector");
+            return index;
+        }
+    }
+
+    private static int buttonOrigin(AbstractWidget button, String name, int index) throws ReflectiveOperationException {
+        var method = button.getClass().getDeclaredMethod(name, int.class);
+        method.setAccessible(true);
+        return (int) method.invoke(button, index);
+    }
+
+    private static Object field(Object owner, String name) throws ReflectiveOperationException {
+        Class<?> type = owner.getClass();
+        while (type != null) {
+            try {
+                var field = type.getDeclaredField(name);
+                field.setAccessible(true);
+                return field.get(owner);
+            } catch (NoSuchFieldException missing) {
+                type = type.getSuperclass();
+            }
+        }
+        throw new NoSuchFieldException(name);
+    }
+
+    private static AbstractWidget button(Screen view, String name) {
+        return view.children().stream().filter(w -> w.getClass().getSimpleName().equals(name))
+                .map(AbstractWidget.class::cast).findFirst().orElse(null);
+    }
+
+    private static void press(AbstractWidget button, BiConsumer<Integer, Integer> click) {
+        if (!button.active || !button.visible) throw new IllegalStateException("Terminal selector is unavailable");
+        click.accept(button.getX() + button.getWidth() / 2, button.getY() + button.getHeight() / 2);
+    }
+}

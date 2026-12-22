@@ -43,17 +43,19 @@ public final class WirelessTerminalFixture {
     }
 
     public static List<String> items(String version, boolean fabric) {
-        if (fabric) return List.of(CRAFTING, ENCODING, ACCESS, EXTENDED);
+        String universal = UniversalTerminalFixture.ITEM;
+        if (fabric) return List.of(CRAFTING, ENCODING, ACCESS, EXTENDED, universal);
         return switch (version) {
-            case "1.20.1" -> List.of(CRAFTING, ENCODING, ACCESS, QUANTUM, LEGACY_EXTENDED, LEGACY_CRAFTING, OMNI);
-            case "1.21.1" -> List.of(CRAFTING, ENCODING, ACCESS, QUANTUM, EXTENDED, EXPANDED, OMNI);
-            case "26.1.2" -> List.of(CRAFTING, ENCODING, ACCESS, QUANTUM, EXTENDED, OMNI);
-            default -> List.of(CRAFTING, ENCODING, ACCESS, OMNI);
+            case "1.20.1" -> List.of(CRAFTING, ENCODING, ACCESS, QUANTUM, LEGACY_EXTENDED, LEGACY_CRAFTING, universal, OMNI);
+            case "1.21.1" -> List.of(CRAFTING, ENCODING, ACCESS, QUANTUM, EXTENDED, EXPANDED, universal, OMNI);
+            case "26.1.2" -> List.of(CRAFTING, ENCODING, ACCESS, QUANTUM, EXTENDED, universal, OMNI);
+            default -> List.of(CRAFTING, ENCODING, ACCESS, universal, OMNI);
         };
     }
 
     public static String menu(String item, String version) {
         if (OMNI.equals(item)) return "ae2:portable_universal_cell";
+        if (UniversalTerminalFixture.ITEM.equals(item)) item = CRAFTING;
         if (version.equals("1.20.1") && !item.startsWith("advanced_ae:")) {
             return "ae2:" + (item.equals(LEGACY_EXTENDED) || item.equals(EXTENDED) ? "u_wireless_ex_pattern_access_terminal"
                     : item.substring(item.indexOf(':') + 1));
@@ -85,6 +87,7 @@ public final class WirelessTerminalFixture {
             if (OMNI.equals(item)) {
                 stockCell(terminal);
             } else {
+                if (UniversalTerminalFixture.ITEM.equals(item)) UniversalTerminalFixture.install(terminal);
                 var registry = Class.forName("appeng.api.features.GridLinkables");
                 var handler = registry.getMethod("get", ItemLike.class).invoke(null, terminal.getItem());
                 var link = Class.forName("appeng.api.features.IGridLinkableHandler");

@@ -33,6 +33,7 @@ import org.siu.fixture.EnderIoFixture;
 import org.siu.fixture.CraftingTweakFixture;
 import org.siu.fixture.ExtendedAeFixture;
 import org.siu.fixture.WirelessTerminalFixture;
+import org.siu.fixture.UniversalTerminalFixture;
 import org.siu.fixture.WirelessTerminalFixture.PatternAmount;
 import org.siu.fixture.AeCraftingTreeFixture;
 import org.siu.fixture.GigaProviderFixture;
@@ -3851,6 +3852,21 @@ public final class InWorldGameplayHarness {
         }
 
         static void wirelessActions(String item) {
+            if (item.equals(UniversalTerminalFixture.ITEM)) {
+                for (var mode : UniversalTerminalFixture.Switch.values()) {
+                    add(mode.label, () -> mode.select(content(), (x, y) -> clickAt(x, y)),
+                            () -> showingContent() && mode.ready(content(), mc.player.getMainHandItem()), () -> {
+                        check(mode.label + "-single-session", sessions().size() == 1);
+                        capture(mode.label);
+                    }, 12);
+                    add(mode.label + "-server", () -> server(() ->
+                                    player().getMainHandItem().getItem() == registryValue("ITEM", item)
+                                    && mode.selected(player().getMainHandItem())),
+                            InWorldGameplayHarness::taskDone,
+                            () -> check(mode.label + "-authority", Boolean.TRUE.equals(task.join())), 3);
+                }
+                return;
+            }
             if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")
                     && (item.equals(WirelessTerminalFixture.CRAFTING) || item.equals(WirelessTerminalFixture.ENCODING))) {
                 String label = item.equals(WirelessTerminalFixture.CRAFTING) ? "ae2-jei-craft" : "ae2-jei-pattern";

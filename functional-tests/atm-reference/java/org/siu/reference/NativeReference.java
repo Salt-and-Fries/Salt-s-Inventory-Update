@@ -44,6 +44,7 @@ import org.siu.fixture.EnderIoFixture;
 import org.siu.fixture.CraftingTweakFixture;
 import org.siu.fixture.ExtendedAeFixture;
 import org.siu.fixture.WirelessTerminalFixture;
+import org.siu.fixture.UniversalTerminalFixture;
 import org.siu.fixture.WirelessTerminalFixture.PatternAmount;
 import org.siu.fixture.AeCraftingTreeFixture;
 import org.siu.fixture.GigaProviderFixture;
@@ -510,6 +511,20 @@ final class NativeReference {
     }
 
     private void terminalActions(String id) {
+        if (id.equals(UniversalTerminalFixture.ITEM)) {
+            for (var mode : UniversalTerminalFixture.Switch.values()) {
+                steps.add(new Step(mode.label, () -> mode.select(containerScreen(),
+                        (x, y) -> Client.clickAbsolute(containerScreen(), x, y)),
+                        () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                                && view.getMenu() == mc.player.containerMenu
+                                && mode.ready(view, mc.player.getMainHandItem()),
+                        12, () -> capture(mode.label, id)));
+                steps.add(new Step(mode.label + "-server", () -> server(p -> require(
+                        p.getMainHandItem().is(Client.item(id)) && mode.selected(p.getMainHandItem()),
+                        "Server did not retain " + mode.label)), () -> true, 3, () -> {}));
+            }
+            return;
+        }
         for (var action : WirelessTerminalFixture.actions(id, plan.scenario.equals("aefabric"))) {
             steps.add(new Step(action.label(), () -> action.press(containerScreen(),
                     (x, y) -> Client.clickAbsolute(containerScreen(), x, y)),

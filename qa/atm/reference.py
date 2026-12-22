@@ -226,6 +226,7 @@ def verify(plan, expected, output):
                 and item != ae2.OMNI and not item.startswith("advanced_ae:")):
             key = item.split(":")[1].removesuffix("_part")
             expected_item_menu = "ae2:" + {"ex_pattern_access": "ex_pattern_access_terminal",
+                                           "wireless_universal_terminal": "wireless_crafting_terminal",
                                            "wireless_ex_pat": "u_wireless_ex_pattern_access_terminal"}.get(key, key)
         if plan["scenario"] == "endfilter" and item:
             expected_item_menu = enderio.filter_menu(item)

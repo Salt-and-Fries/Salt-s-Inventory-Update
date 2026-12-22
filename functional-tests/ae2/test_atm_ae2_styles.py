@@ -410,7 +410,8 @@ class AtmAddonStylesTest(unittest.TestCase):
                 self.assertEqual(actions["ae2-omni-withdraw"], (
                     ae2.OMNI, "ae2:portable_universal_cell", "appeng.client.gui.me.common.MEStorageScreen"))
                 if mc in ae2.PORTABLE_RUNTIME:
-                    self.assertEqual(set(ae2.items(mc).values()), {ae2.CRAFTING, ae2.ENCODING, ae2.ACCESS, ae2.OMNI})
+                    self.assertEqual(set(ae2.items(mc).values()), {
+                        ae2.CRAFTING, ae2.ENCODING, ae2.ACCESS, ae2.UNIVERSAL, ae2.OMNI})
                     self.assertFalse(ae2.blocks(mc))
                     self.assertTrue({"ae2-wt-settings", "ae2-wt-trash", "ae2-wt-magnet", "ae2-wt-processing"}
                                     <= ae2.frames(mc))

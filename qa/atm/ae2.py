@@ -34,6 +34,7 @@ ACCESS = "ae2wtlib:wireless_pattern_access_terminal"
 EXTENDED = "extendedae:wireless_ex_pat"
 EXPANDED = "expandedae:wireless_exp_encoding_terminal"
 OMNI = "ae2omnicells:portable_omni_cell_1k"
+UNIVERSAL = "ae2wtlib:wireless_universal_terminal"
 OMNI_MENU = "ae2:portable_universal_cell"
 PORTABLE_RUNTIME = {"26.2": "26.2.0.90", "26.3": "26.3.0.100"}
 ADVANCED = "net.pedroksl.advanced_ae.client.gui."
@@ -52,8 +53,9 @@ ARMOR_SCREENS = {
 }
 WT = "de.mari_023.ae2wtlib."
 WIRELESS = {
-    OMNI: "appeng.client.gui.me.common.MEStorageScreen",
     CRAFTING: WT + "wct.WCTScreen", ENCODING: WT + "wet.WETScreen", ACCESS: WT + "wat.WATScreen",
+    UNIVERSAL: WT + "wct.WCTScreen",
+    OMNI: "appeng.client.gui.me.common.MEStorageScreen",
     "advanced_ae:wireless_quantum_crafter_terminal": ADVANCED + "QuantumCrafterWirelessTermScreen",
     EXTENDED: "com.glodblock.github.extendedae.xmod.wt.GuiWirelessExPAT",
     EXPANDED: "lu.kolja.expandedae.terminal.wtlib.ExpWETScreen",
@@ -64,7 +66,8 @@ FORGE_WIRELESS = {
     "expatternprovider:wireless_ex_ct": "com.glodblock.github.extendedae.client.gui.GuiWirelessExCT",
 }
 CRAFTING_MENU = "ae2wtlib:wireless_crafting_terminal"
-ITEM_MENUS = {CRAFTING: CRAFTING_MENU, EXTENDED: "extendedae:u_wireless_ex_pattern_access_terminal", OMNI: OMNI_MENU}
+ITEM_MENUS = {CRAFTING: CRAFTING_MENU, EXTENDED: "extendedae:u_wireless_ex_pattern_access_terminal",
+              OMNI: OMNI_MENU, UNIVERSAL: CRAFTING_MENU}
 PARTS = {
     **{"extendedae:" + name: "com.glodblock.github.extendedae.client.gui.Gui" + screen for name, screen in {
         "mod_export_bus": "ModExportBus", "mod_storage_bus": "ModStorageBus",
@@ -119,6 +122,9 @@ TREE_ACTIONS = {
 }
 WIRELESS_ACTIONS = {
     **TREE_ACTIONS,
+    "ae2-wut-encoding": (UNIVERSAL, ENCODING, WIRELESS[ENCODING]),
+    "ae2-wut-access": (UNIVERSAL, ACCESS, WIRELESS[ACCESS]),
+    "ae2-wut-crafting": (UNIVERSAL, CRAFTING_MENU, WIRELESS[CRAFTING]),
     **{"ae2-omni-" + action: (OMNI, OMNI_MENU, WIRELESS[OMNI]) for action in ("withdraw", "deposit")},
     **{"ae2-wt-" + action: (CRAFTING, CRAFTING_MENU, WIRELESS[CRAFTING]) for action in ("withdraw", "deposit")},
     "ae2-wt-settings": (CRAFTING, CRAFTING_MENU, WT + "wct.WirelessTerminalSettingsScreen"),
@@ -135,6 +141,10 @@ CHECKS.update({"ae2-wt-withdraw-authority", "ae2-wt-deposit-authority"})
 CHECKS.add("ae2-void-authority")
 CHECKS.add("ae2-part-active_formation_plane-placement-mode")
 OMNI_CHECKS = {"ae2-omni-withdraw-authority", "ae2-omni-deposit-authority"}
+WUT_CHECKS = {name + "-" + check for name in WIRELESS_ACTIONS if name.startswith("ae2-wut-")
+              for check in ("single-session", "authority")}
+CHECKS.update(WUT_CHECKS)
+FORGE_CHECKS.update(WUT_CHECKS)
 CHECKS.update(OMNI_CHECKS)
 FORGE_CHECKS.update(OMNI_CHECKS)
 REACTION = {"ae2-reaction-filled", "ae2-reaction-drained"}
@@ -158,7 +168,7 @@ def wireless_actions(version):
 
 def checks(version):
     if version in PORTABLE_RUNTIME:
-        return OMNI_CHECKS | {"ae2-survival", "ae2-wt-withdraw-authority", "ae2-wt-deposit-authority"}
+        return OMNI_CHECKS | WUT_CHECKS | {"ae2-survival", "ae2-wt-withdraw-authority", "ae2-wt-deposit-authority"}
     if version == "1.20.1":
         return FORGE_CHECKS
     if version == "1.21.1":
@@ -182,14 +192,14 @@ FABRIC_BLOCKS = {
 FABRIC_PARTS = {item: view.replace("com.glodblock.github.extendedae.", FABRIC_PREFIX)
                 for item, view in PARTS.items() if item.startswith("extendedae:") and item != "extendedae:smart_annihilation_plane"}
 FABRIC_PARTS["megacells:cell_dock"] = FORGE_PARTS["megacells:cell_dock"]
-FABRIC_WIRELESS = {item: WIRELESS[item] for item in (CRAFTING, ENCODING, ACCESS)}
+FABRIC_WIRELESS = {item: WIRELESS[item] for item in (CRAFTING, ENCODING, ACCESS, UNIVERSAL)}
 FABRIC_WIRELESS[EXTENDED] = FABRIC_PREFIX + "xmod.wt.GuiUWirelessExPAT"
 FABRIC_ITEMS = {
     "ae2-pattern_modifier": "extendedae:pattern_modifier",
     **{"ae2-" + item.split(":")[1]: item for item in FABRIC_WIRELESS},
     **{"ae2-part-" + item.split(":")[1]: item for item in FABRIC_PARTS},
 }
-FABRIC_CHECKS = {"ae2-survival", "ae2-part-active_formation_plane-placement-mode",
+FABRIC_CHECKS = WUT_CHECKS | {"ae2-survival", "ae2-part-active_formation_plane-placement-mode",
                  "ae2-wt-withdraw-authority", "ae2-wt-deposit-authority"}
 FABRIC_CHECKS.update(name + "-authority" for name in FORGE_PAGES)
 FABRIC_CHECKS.update(f"ae2-{panel}-{check}" for panel in (
@@ -385,13 +395,15 @@ def blocks(version):
 
 def items(version):
     if version in PORTABLE_RUNTIME:
-        return {"ae2-" + key.split(":")[1]: key for key in (CRAFTING, ENCODING, ACCESS, OMNI)}
+        return {"ae2-" + key.split(":")[1]: key for key in (CRAFTING, ENCODING, ACCESS, UNIVERSAL, OMNI)}
     if version == "1.20.1":
         return {"ae2-adv_pattern_encoder": "advanced_ae:adv_pattern_encoder",
                 "ae2-pattern_modifier": "expatternprovider:pattern_modifier",
-                **{"ae2-" + key.split(":")[1]: key for key in FORGE_WIRELESS},
+                **{"ae2-" + key.split(":")[1]: key for key in FORGE_WIRELESS if key != OMNI},
                 **{"ae2-part-" + key.split(":")[1]: key for key in FORGE_PARTS},
-                **dict.fromkeys(ARMOR_SCREENS, HELMET)}
+                **dict.fromkeys(ARMOR_SCREENS, HELMET),
+                # Keep Omni Cells' known upstream 15.x client construction failure visible at the end.
+                "ae2-portable_omni_cell_1k": OMNI}
     tools = {"ae2-" + name: "extendedae:" + name for name in ("config_modifier", "pattern_modifier", "void_cell")}
     tools["ae2-adv_pattern_encoder"] = "advanced_ae:adv_pattern_encoder"
     if version == "1.21.1":
@@ -411,4 +423,4 @@ def items(version):
 
 
 FABRIC_ACTIONS = {name: action for name, action in wireless_actions("1.20.1").items()
-                  if name.startswith("ae2-wt-") and not name.startswith("ae2-wt-settings")}
+                  if name.startswith(("ae2-wt-", "ae2-wut-")) and not name.startswith("ae2-wt-settings")}
