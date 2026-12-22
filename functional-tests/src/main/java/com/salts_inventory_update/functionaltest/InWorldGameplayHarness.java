@@ -4137,6 +4137,7 @@ public final class InWorldGameplayHarness {
                      "ae2-part-precise_storage_bus", "ae2-part-threshold_level_emitter",
                      "ae2-part-active_formation_plane", "ae2-part-smart_annihilation_plane",
                      "ae2-part-ex_pattern_access_part", "ae2-wireless_ex_pat",
+                     "ae2-part-flow_terminal", "ae2-part-flow_monitor", "ae2-part-flow_level_emitter",
                      "ae2-oversize_interface", "ae2-ex_pattern_provider", "ae2-ex_molecular_assembler",
                      "ae2-wireless_connect" -> add(label + "-header", () -> {}, () -> true, () -> {
                     Object state = field(activeWindow, "apiState");
@@ -8846,6 +8847,11 @@ public final class InWorldGameplayHarness {
         if (energy) insertAndReopen(label, itemId, ready);
         if (label.equals("ae2-pattern_modifier")) AdvancedAeProbe.patternPages(itemId);
         if (label.equals("ae2-void_cell")) AdvancedAeProbe.voidMode();
+        if (AePartFixture.FLOW_TERMINAL.equals(itemId)) {
+            add(label + "-refresh", () -> {}, () -> AePartFixture.receivedFlowSnapshot(AdvancedAeProbe.content()),
+                    () -> check(label + "-snapshot", sessions().size() == 1
+                            && mc.player.containerMenu == mc.player.inventoryMenu), 6);
+        }
         if (aeTool) AdvancedAeProbe.checkHeader(label);
         if (aeTool) AdvancedAeProbe.wirelessActions(itemId);
         if(label.equals("sophisticated-backpack")){

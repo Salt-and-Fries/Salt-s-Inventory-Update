@@ -18,7 +18,19 @@ import net.minecraft.world.phys.Vec3;
 
 /** Mount addon parts on the powered fixture in place of its wireless access point. */
 public final class AePartFixture {
+    public static final String FLOW_TERMINAL = "appliedflowanalytics:flow_terminal";
+
     private AePartFixture() {}
+
+    public static boolean receivedFlowSnapshot(Object screen) {
+        try {
+            var received = screen.getClass().getDeclaredField("initialSnapshotReceived");
+            received.setAccessible(true);
+            return received.getBoolean(screen);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect Applied Flow Analytics snapshot", failure);
+        }
+    }
 
     public static List<String> items(String version, boolean fabric) {
         var items = new ArrayList<String>();
@@ -45,6 +57,11 @@ public final class AePartFixture {
             if (!forge) items.add("expandedae:exp_encoding_terminal");
         } else {
             items.add("advanced_ae:quantum_crafter_terminal_part");
+        }
+        if (!legacy) {
+            items.add("appliedflowanalytics:flow_level_emitter");
+            items.add("appliedflowanalytics:flow_monitor");
+            items.add(FLOW_TERMINAL);
         }
         return items;
     }

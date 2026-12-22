@@ -459,7 +459,8 @@ final class NativeReference {
                     () -> AePartFixture.ready(mc, origin, Client.item(id)), 14, () -> {}));
             steps.add(new Step("open-" + name, () -> AePartFixture.use(mc, origin),
                     () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
-                            && mc.player.containerMenu != mc.player.inventoryMenu && view.getMenu() == mc.player.containerMenu,
+                            && mc.player.containerMenu != mc.player.inventoryMenu && view.getMenu() == mc.player.containerMenu
+                            && (!AePartFixture.FLOW_TERMINAL.equals(id) || AePartFixture.receivedFlowSnapshot(view)),
                     15, () -> capture(name, id)));
             terminalActions(id);
             close(name, false);

@@ -14,6 +14,9 @@ CHECKS.update(f"ae2-{panel}-{check}" for panel in (
               "ex_interface", "oversize_interface", "ex_pattern_provider", "ex_molecular_assembler", "wireless_connect")
               for check in ("full-title", "title-clearance"))
 CHECKS.update({"ae2-work-centered", "ae2-work-authority", "ae2-work-return"})
+CHECKS.add("ae2-part-flow_terminal-snapshot")
+CHECKS.update(f"ae2-part-flow_{panel}-{check}" for panel in ("terminal", "monitor", "level_emitter")
+              for check in ("full-title", "title-clearance"))
 WORK_AREA = {"ae2-work-area", "ae2-work-offset", "ae2-work-return"}
 PATTERN_PAGES = {f"ae2-pattern-page-{page}" for page in range(4)}
 FORGE_PAGES = {f"ae2-pattern-page-{page}" for page in range(3)}
@@ -94,6 +97,8 @@ FORGE_PARTS = {key.replace("extendedae:", "expatternprovider:"): value for key, 
                               "expandedae:exp_encoding_terminal")}
 FORGE_PARTS["expatternprovider:ex_crafting_terminal"] = "com.glodblock.github.extendedae.client.gui.GuiExCraftingTerminal"
 FORGE_PARTS["megacells:cell_dock"] = "gripe._90.megacells.client.gui.CellDockScreen"
+PARTS.update({"appliedflowanalytics:flow_" + name: "com.ultramega.appliedflowanalytics.screen.Flow" + screen + "Screen"
+              for name, screen in (("level_emitter", "LevelEmitter"), ("monitor", "Monitor"), ("terminal", "Terminal"))})
 FORGE_CRAFT_MODES = {
     f"ae2-{kind}-exct-{mode}": (item, item.replace("expatternprovider:", "ae2:"), screens[item])
     for kind, item, screens in (("wireless", "expatternprovider:wireless_ex_ct", FORGE_WIRELESS),
@@ -278,6 +283,9 @@ EXTRA_FILES = {
          "01b53b4d0c2a3a99009a19b850091603b7ecda9e5af8579b7eeda236a25bec8e"),
     ],
     "1.21.1": [
+        (1739441, 9683232, "appliedflowanalytics-1.21.1-1.0.2.jar", 1442594,
+         "b3b17afe759d06528ad90e6ef2bc01690a1488a2bc50a606100cba3e358c5308"
+         "d885954d8af07a3998d5ca7c4551c3ec14c3b5e04652720262c29d4104e77163"),
         (1359517, 8050965, "ae2omnicells-1.21.1-neoforge-1.1.6.jar", 867711,
          "9ff93665640e82900cc0d6cba5fd94e02f1125160e8535d851513420fd37b9e1"
          "36764cc8713ad5de7e18aedb21818a46fab6c285e577d153f677e535fc8ea7f6"),
@@ -320,6 +328,7 @@ PINS = {
         "megacells": "2.4.6-1.20.1", "ae2wtlib": "15.3.3-forge", "expandedae": "1.4.3", "ae2ct": "1.20.1-1.1.1",
     }),
     "1.21.1": ("atm10", {
+        "appliedflowanalytics": "1.21.1-1.0.2",
         "ae2omnicells": "1.1.6",
         "ae2": "19.2.20", "guideme": "21.1.22", "geckolib": "4.9.6", "glodium": "1.21-2.2-neoforge",
         "advanced_ae": "1.6.12-1.21.1", "ae2addonlib": "1.0.3-1.21.1",
@@ -328,6 +337,7 @@ PINS = {
         "jei": "19.76.1.484", "mezz_config": "0.7.5", "ae2jeiintegration": "1.2.1",
     }),
     "26.1.2": ("atm11", {
+        "appliedflowanalytics": "26.1.2-2.0.1",
         "ae2omnicells": "1.1.7",
         "ae2": "26.1.16-beta", "guideme": "26.1.17-beta", "geckolib": "5.5.3", "glodium": "26.1-1.2-neoforge",
         "advanced_ae": "26.1.7", "ae2addonlib": "26.1.3-alpha", "extendedae": "26.1-1.1.3-neoforge",
@@ -366,7 +376,7 @@ def stage(version, game):
         projects.extend((238222, 1689768, 1074338))
     files = {item["project"]: item for item in lock["files"]}
     if source == "atm11":
-        projects.append(1359517)
+        projects.extend((1359517, 1739441))
     selection = [files[project] for project in projects] + extra
     for item in selection:
         pack.download(item, game)
