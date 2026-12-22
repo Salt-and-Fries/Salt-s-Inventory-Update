@@ -554,10 +554,10 @@ final class NativeReference {
     }
 
     private void enderCoordinates() {
-        var selector = Client.item(EnderIoFixture.SELECTOR);
-        var printout = Client.item(EnderIoFixture.PRINTOUT);
-        steps.add(new Step("eio-paper", () -> server(p -> EnderIoFixture.prepareSelector(p, selector)),
-                () -> mc.player.getMainHandItem().is(selector), 8, () -> {}));
+        steps.add(new Step("eio-paper", () -> server(p ->
+                EnderIoFixture.prepareSelector(p, Client.item(EnderIoFixture.SELECTOR))),
+                () -> mc.player.getMainHandItem().is(Client.item(EnderIoFixture.SELECTOR))
+                        && mc.player.getInventory().getItem(9).is(Items.PAPER), 8, () -> {}));
         steps.add(new Step("eio-selector", () -> EnderIoFixture.useSelector(mc, origin),
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                         && view.getMenu() == mc.player.containerMenu, 10, () -> {}));
@@ -568,8 +568,8 @@ final class NativeReference {
         steps.add(new Step("eio-server-name", () -> server(p -> require(EnderIoFixture.named(p.containerMenu, origin),
                 "Incorrect coordinate or printout name")), () -> true, 5, () -> {}));
         steps.add(new Step("eio-ok", () -> Client.click(containerScreen(), 156, 96),
-                () -> Client.screen(mc) == null && EnderIoFixture.printed(mc.player, printout), 10, () -> {}));
-        steps.add(new Step("eio-consumed", () -> server(p -> require(EnderIoFixture.printed(p, printout),
+                () -> Client.screen(mc) == null && EnderIoFixture.printed(mc.player, Client.item(EnderIoFixture.PRINTOUT)), 10, () -> {}));
+        steps.add(new Step("eio-consumed", () -> server(p -> require(EnderIoFixture.printed(p, Client.item(EnderIoFixture.PRINTOUT)),
                 "Incorrect printout or paper count")), () -> true, 5, () -> {}));
     }
 
