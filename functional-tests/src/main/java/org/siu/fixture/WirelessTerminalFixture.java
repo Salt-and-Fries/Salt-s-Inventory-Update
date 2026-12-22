@@ -25,23 +25,35 @@ public final class WirelessTerminalFixture {
     public static final String QUANTUM = "advanced_ae:wireless_quantum_crafter_terminal";
     public static final String EXTENDED = "extendedae:wireless_ex_pat";
     public static final String EXPANDED = "expandedae:wireless_exp_encoding_terminal";
+    public static final String OMNI = "ae2omnicells:portable_omni_cell_1k";
     private static final String LEGACY_EXTENDED = "expatternprovider:wireless_ex_pat";
     private static final String LEGACY_CRAFTING = "expatternprovider:wireless_ex_ct";
+    private static final String LEGACY_PART = "expatternprovider:ex_crafting_terminal";
     public static final int STOCK = 17;
     private static final String RETURN = "item.ae2.wireless_crafting_terminal";
 
     private WirelessTerminalFixture() {}
 
+    public static boolean portableOnly(String version) {
+        return version.equals("26.2") || version.equals("26.3");
+    }
+
+    public static boolean hasCraftingTree(String version) {
+        return version.equals("1.20.1") || version.equals("1.21.1");
+    }
+
     public static List<String> items(String version, boolean fabric) {
         if (fabric) return List.of(CRAFTING, ENCODING, ACCESS, EXTENDED);
         return switch (version) {
-            case "1.20.1" -> List.of(CRAFTING, ENCODING, ACCESS, QUANTUM, LEGACY_EXTENDED, LEGACY_CRAFTING);
-            case "1.21.1" -> List.of(CRAFTING, ENCODING, ACCESS, QUANTUM, EXTENDED, EXPANDED);
-            default -> List.of(CRAFTING, ENCODING, ACCESS, QUANTUM, EXTENDED);
+            case "1.20.1" -> List.of(CRAFTING, ENCODING, ACCESS, QUANTUM, LEGACY_EXTENDED, LEGACY_CRAFTING, OMNI);
+            case "1.21.1" -> List.of(CRAFTING, ENCODING, ACCESS, QUANTUM, EXTENDED, EXPANDED, OMNI);
+            case "26.1.2" -> List.of(CRAFTING, ENCODING, ACCESS, QUANTUM, EXTENDED, OMNI);
+            default -> List.of(CRAFTING, ENCODING, ACCESS, OMNI);
         };
     }
 
     public static String menu(String item, String version) {
+        if (OMNI.equals(item)) return "ae2:portable_universal_cell";
         if (version.equals("1.20.1") && !item.startsWith("advanced_ae:")) {
             return "ae2:" + (item.equals(LEGACY_EXTENDED) || item.equals(EXTENDED) ? "u_wireless_ex_pattern_access_terminal"
                     : item.substring(item.indexOf(':') + 1));
@@ -70,13 +82,17 @@ public final class WirelessTerminalFixture {
         // Forge release's tags and the newer AE2 data components.
         var terminal = new ItemStack(lookup.apply(item));
         try {
-            var registry = Class.forName("appeng.api.features.GridLinkables");
-            var handler = registry.getMethod("get", ItemLike.class).invoke(null, terminal.getItem());
-            var link = Class.forName("appeng.api.features.IGridLinkableHandler");
-            if (handler == null || !(boolean) link.getMethod("canLink", ItemStack.class).invoke(handler, terminal))
-                throw new IllegalStateException("Cannot link " + item);
-            link.getMethod("link", ItemStack.class, GlobalPos.class)
-                    .invoke(handler, terminal, GlobalPos.of(server.overworld().dimension(), access));
+            if (OMNI.equals(item)) {
+                stockCell(terminal);
+            } else {
+                var registry = Class.forName("appeng.api.features.GridLinkables");
+                var handler = registry.getMethod("get", ItemLike.class).invoke(null, terminal.getItem());
+                var link = Class.forName("appeng.api.features.IGridLinkableHandler");
+                if (handler == null || !(boolean) link.getMethod("canLink", ItemStack.class).invoke(handler, terminal))
+                    throw new IllegalStateException("Cannot link " + item);
+                link.getMethod("link", ItemStack.class, GlobalPos.class)
+                        .invoke(handler, terminal, GlobalPos.of(server.overworld().dimension(), access));
+            }
             var mode = Class.forName("appeng.api.config.Actionable");
             var power = Class.forName("appeng.api.implementations.items.IAEItemPowerStorage");
             power.getMethod("injectAEPower", ItemStack.class, double.class, mode)
@@ -101,21 +117,29 @@ public final class WirelessTerminalFixture {
                 .invoke(null, new ItemStack(Items.IRON_INGOT));
     }
 
+    private static Object storage(ItemStack stack) throws ReflectiveOperationException {
+        return Class.forName("appeng.api.storage.StorageCells").getMethod("getCellInventory",
+                ItemStack.class, Class.forName("appeng.api.storage.cells.ISaveProvider")).invoke(null, stack, null);
+    }
+
+    private static void stockCell(ItemStack stack) throws ReflectiveOperationException {
+        var cell = storage(stack);
+        var mode = Class.forName("appeng.api.config.Actionable");
+        var source = Class.forName("appeng.api.networking.security.IActionSource");
+        var type = Class.forName("appeng.api.storage.cells.StorageCell");
+        var insert = type.getMethod("insert", Class.forName("appeng.api.stacks.AEKey"), long.class, mode, source);
+        if ((long) insert.invoke(cell, key(), (long) STOCK, mode.getField("MODULATE").get(null),
+                source.getMethod("empty").invoke(null)) != STOCK)
+            throw new IllegalStateException("Could not stock the ME cell");
+        type.getMethod("persist").invoke(cell);
+    }
+
     private static void loadDrive(MinecraftServer server, BlockPos access, Item item) {
         // Populate a real cell before mounting it so the first network update
         // advertises its stock. All subsequent changes must come from clicks.
         var stack = new ItemStack(item);
         try {
-            var cell = Class.forName("appeng.api.storage.StorageCells").getMethod("getCellInventory",
-                    ItemStack.class, Class.forName("appeng.api.storage.cells.ISaveProvider")).invoke(null, stack, null);
-            var mode = Class.forName("appeng.api.config.Actionable");
-            var source = Class.forName("appeng.api.networking.security.IActionSource");
-            var type = Class.forName("appeng.api.storage.cells.StorageCell");
-            var insert = type.getMethod("insert", Class.forName("appeng.api.stacks.AEKey"), long.class, mode, source);
-            if ((long) insert.invoke(cell, key(), (long) STOCK, mode.getField("MODULATE").get(null),
-                    source.getMethod("empty").invoke(null)) != STOCK)
-                throw new IllegalStateException("Could not stock the ME cell");
-            type.getMethod("persist").invoke(cell);
+            stockCell(stack);
             var drive = server.overworld().getBlockEntity(access.south());
             var inventory = drive.getClass().getMethod("getInternalInventory").invoke(drive);
             Class.forName("appeng.api.inventories.InternalInventory")
@@ -128,13 +152,24 @@ public final class WirelessTerminalFixture {
     public static boolean serverStock(MinecraftServer server, BlockPos access, int expected) {
         try {
             var drive = server.overworld().getBlockEntity(access.south());
-            var storage = drive.getClass().getMethod("getCellInventory", int.class).invoke(drive, 0);
-            var items = Class.forName("appeng.api.storage.MEStorage").getMethod("getAvailableStacks").invoke(storage);
-            var count = items.getClass().getMethod("get", Class.forName("appeng.api.stacks.AEKey"));
-            return (long) count.invoke(items, key()) == expected;
+            return hasStock(drive.getClass().getMethod("getCellInventory", int.class).invoke(drive, 0), expected);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot read AE2 drive contents", failure);
         }
+    }
+
+    public static boolean portableStock(ItemStack stack, int expected) {
+        try {
+            return !stack.isEmpty() && hasStock(storage(stack), expected);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read handheld cell contents", failure);
+        }
+    }
+
+    private static boolean hasStock(Object inventory, int expected) throws ReflectiveOperationException {
+        var items = Class.forName("appeng.api.storage.MEStorage").getMethod("getAvailableStacks").invoke(inventory);
+        var count = items.getClass().getMethod("get", Class.forName("appeng.api.stacks.AEKey"));
+        return (long) count.invoke(items, key()) == expected;
     }
 
     public static Slot firstCell(List<?> slots) {
@@ -176,11 +211,19 @@ public final class WirelessTerminalFixture {
                         && widget.visible && widget.active && w.getClass().getSimpleName().equals("ModifyIconButton")).count();
                 if (modifiers != ("PROCESSING".equals(mode) ? 6 : 0)) return false;
             }
-            if (mode == null) return true;
+            return mode == null || selected(menu);
+        }
+
+        public boolean extendedCrafting() {
+            return screen.equals("GuiExCraftingTerminal") || screen.equals("GuiWirelessExCT");
+        }
+
+        public boolean selected(Object menu) {
             try {
-                return ((Enum<?>) menu.getClass().getMethod("getMode").invoke(menu)).name().equals(mode);
+                String getter = extendedCrafting() ? "getCurrentMode" : "getMode";
+                return ((Enum<?>) menu.getClass().getMethod(getter).invoke(menu)).name().equals(mode);
             } catch (ReflectiveOperationException failure) {
-                throw new IllegalStateException("Missing wireless encoding mode", failure);
+                throw new IllegalStateException("Missing terminal mode at " + label, failure);
             }
         }
     }
@@ -260,6 +303,14 @@ public final class WirelessTerminalFixture {
 
     public static List<Action> actions(String item, boolean fabric) {
         return switch (item) {
+            case LEGACY_PART, LEGACY_CRAFTING -> {
+                boolean part = item.equals(LEGACY_PART);
+                String prefix = part ? "ae2-part-exct-" : "ae2-wireless-exct-";
+                String target = part ? "GuiExCraftingTerminal" : "GuiWirelessExCT";
+                yield List.of("stonecutter", "smithing", "anvil", "crafting").stream().map(mode ->
+                        new Action(prefix + mode, "gui.expatternprovider.mode." + mode, target,
+                                mode.toUpperCase(java.util.Locale.ROOT))).toList();
+            }
             case CRAFTING -> {
                 var buttons = new java.util.ArrayList<Action>();
                 // WTLib 15.2.1 retains the toolbar. The settings screen arrived later.

@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "build/ci-reports"
 PANELS = {"tweaks": craftingtweaks, "advancements": advancements, "attributes": attributes, "darkmode": darkmode, "refoxed": refoxed, "fuel": fuel, "overlays": overlays, "tooltips": tooltips, "patchouli": patchouli, "essentials": essentials, "sections": sections, "toolbelt": toolbelt, "beltslot": beltslot, "trashslot": trashslot, "sticks": sticks}
 PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "powah-26.2", "powah-26.3",
+            "aeaddons-26.2", "aeaddons-26.3",
             "waystones-1.21.1", "waystones-26.1.2", "tanks-1.20.1", "tanks-1.21.1", "tanks-26.1.2", "mounted-1.21.1",
             "mounted-1.20.1", "mountedpack-1.20.1", "mountedpack-1.21.1", "mobile-1.21.11", "mobile-26.2", "mobile-26.3",
             "backpack-1.20.1", "backpack-1.21.1", "backpack-1.21.11", "backpack-26.1.2", "backpack-26.2", "backpack-26.3",
@@ -226,7 +227,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(ae2.FABRIC_CHECKS)
         frames.update(ae2.FORGE_PAGES | set(ae2.FABRIC_ACTIONS))
     elif scenario == "aeaddons":
-        menus = set(ae2.blocks(mc)) | set(ae2.items(mc)) | {"ae2-reaction-action"}
+        menus = set(ae2.blocks(mc)) | set(ae2.items(mc))
+        if mc not in ae2.PORTABLE_RUNTIME:
+            menus.add("ae2-reaction-action")
         required.update(name + "-item-menu" for name in ae2.items(mc))
         frames.update(ae2.frames(mc))
         required.update(ae2.checks(mc))

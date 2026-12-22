@@ -340,6 +340,7 @@ final class NativeReference {
                     () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                             && mc.player.containerMenu != mc.player.inventoryMenu && view.getMenu() == mc.player.containerMenu,
                     15, () -> capture(name, id)));
+            terminalActions(id);
             close(name, false);
             return;
         }
@@ -384,7 +385,7 @@ final class NativeReference {
                     && p.containerMenu.getSlot(36).getItem().is(Client.item(item)), "Lost or duplicated " + item)),
                     () -> true, 3, () -> {}));
         }
-        if (id.equals(WirelessTerminalFixture.CRAFTING)) wirelessStock(id);
+        if (id.equals(WirelessTerminalFixture.CRAFTING) || id.equals(WirelessTerminalFixture.OMNI)) wirelessStock(id);
         if (id.equals("extendedae:void_cell")) {
             steps.add(new Step("ae2-void-matter", () -> ExtendedAeFixture.selectMatterBalls(containerScreen(),
                     (x, y) -> Client.clickAbsolute(containerScreen(), x, y)),
@@ -393,16 +394,9 @@ final class NativeReference {
                     ExtendedAeFixture.matterBalls(p.containerMenu), "Void Cell mode differs on server")),
                     () -> true, 3, () -> {}));
         }
-        for (var action : WirelessTerminalFixture.actions(id, plan.scenario.equals("aefabric"))) {
-            steps.add(new Step(action.label(), () -> action.press(containerScreen(),
-                    (x, y) -> Client.clickAbsolute(containerScreen(), x, y)),
-                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
-                            && view.getMenu() == mc.player.containerMenu && action.ready(view, view.getMenu()),
-                    12, () -> capture(action.label(), id)));
-            if (action.expandedProcessing(plan.scenario.equals("aeaddons") && plan.minecraft.equals("1.20.1"))) patternAmounts(id);
-        }
+        terminalActions(id);
         if (id.equals(WirelessTerminalFixture.CRAFTING) && plan.scenario.equals("aeaddons")
-                && !plan.minecraft.equals("26.1.2")) craftingTree(id);
+                && WirelessTerminalFixture.hasCraftingTree(plan.minecraft)) craftingTree(id);
         if (name.equals("ae2-pattern_modifier")) {
             for (int page : ExtendedAeFixture.pages(plan.minecraft)) {
                 String label = "ae2-pattern-page-" + page;
@@ -437,6 +431,21 @@ final class NativeReference {
         steps.add(new Step("ae2-tree-stock", () -> server(p -> require(
                 WirelessTerminalFixture.serverStock(mc.getSingleplayerServer(), origin, WirelessTerminalFixture.STOCK),
                 "Inspecting a plan consumed ME stock")), () -> true, 3, () -> {}));
+    }
+
+    private void terminalActions(String id) {
+        for (var action : WirelessTerminalFixture.actions(id, plan.scenario.equals("aefabric"))) {
+            steps.add(new Step(action.label(), () -> action.press(containerScreen(),
+                    (x, y) -> Client.clickAbsolute(containerScreen(), x, y)),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                            && view.getMenu() == mc.player.containerMenu && action.ready(view, view.getMenu()),
+                    12, () -> capture(action.label(), id)));
+            if (action.extendedCrafting())
+                steps.add(new Step(action.label() + "-server", () -> server(p -> require(
+                        action.selected(p.containerMenu), "Server mode mismatch at " + action.label())),
+                        () -> true, 3, () -> {}));
+            if (action.expandedProcessing(plan.scenario.equals("aeaddons") && plan.minecraft.equals("1.20.1"))) patternAmounts(id);
+        }
     }
 
     private void patternAmounts(String id) {
@@ -617,11 +626,13 @@ final class NativeReference {
     }
 
     private void wirelessStock(String id) {
-        steps.add(new Step("wireless-stock", () -> {}, () -> WirelessTerminalFixture.transferState(
+        boolean portable = id.equals(WirelessTerminalFixture.OMNI);
+        String prefix = portable ? "ae2-omni-" : "ae2-wt-";
+        steps.add(new Step(prefix + "stock", () -> {}, () -> WirelessTerminalFixture.transferState(
                 WirelessTerminalFixture.firstCell(mc.player.containerMenu.slots), mc.player.containerMenu.getCarried(), false),
                 5, () -> {}));
         for (boolean withdrawn : List.of(true, false)) {
-            String label = withdrawn ? "ae2-wt-withdraw" : "ae2-wt-deposit";
+            String label = prefix + (withdrawn ? "withdraw" : "deposit");
             steps.add(new Step(label, () -> Client.click(containerScreen(),
                     WirelessTerminalFixture.firstCell(mc.player.containerMenu.slots)),
                     () -> WirelessTerminalFixture.transferState(WirelessTerminalFixture.firstCell(mc.player.containerMenu.slots),
@@ -630,8 +641,10 @@ final class NativeReference {
                 var held = p.containerMenu.getCarried();
                 require(withdrawn ? held.is(Items.IRON_INGOT) && held.getCount() == WirelessTerminalFixture.STOCK
                         : held.isEmpty(), "Wrong server cursor after " + label);
-                require(WirelessTerminalFixture.serverStock(mc.getSingleplayerServer(), origin,
-                        withdrawn ? 0 : WirelessTerminalFixture.STOCK), "Wrong cell balance after " + label);
+                int expected = withdrawn ? 0 : WirelessTerminalFixture.STOCK;
+                require(portable ? WirelessTerminalFixture.portableStock(p.getMainHandItem(), expected)
+                        : WirelessTerminalFixture.serverStock(mc.getSingleplayerServer(), origin, expected),
+                        "Wrong cell balance after " + label);
             }), () -> true, 3, () -> {}));
         }
     }

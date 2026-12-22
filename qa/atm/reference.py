@@ -128,7 +128,7 @@ def verify(plan, expected, output):
     if plan["scenario"] == "aefabric":
         wireless = ae2.FABRIC_ACTIONS
     required.update({name: view for name, (_, _, view) in wireless.items()})
-    if plan["scenario"] == "aeaddons":
+    if plan["scenario"] == "aeaddons" and plan["minecraft"] not in ae2.PORTABLE_RUNTIME:
         required.update({name: ae2.ADVANCED + "ReactionChamberScreen" for name in ae2.REACTION})
         required.update(dict.fromkeys(ae2.ARMOR_TOGGLES, ae2.ARMOR_SCREENS["ae2-quantum_armor_config"]))
         required.update(dict.fromkeys(ae2.ARMOR_STYLE, ae2.ARMOR_SCREENS["ae2-quantum_armor_style_config"]))
@@ -136,7 +136,7 @@ def verify(plan, expected, output):
             required.update(dict.fromkeys(ae2.FORGE_PAGES, item_screens["expatternprovider:pattern_modifier"]))
             required["ae2-giga_pattern_provider"] = "lu.kolja.expandedae.screen.GigaPatternProviderScreen"
             required.update(dict.fromkeys(ae2.GIGA_PAGES, required["ae2-giga_pattern_provider"]))
-    if plan["scenario"] == "aeaddons" and plan["minecraft"] != "1.20.1":
+    if plan["scenario"] == "aeaddons" and "extendedae" in expected:
         required.update({name: item_screens["extendedae:pattern_modifier"] for name in ae2.PATTERN_PAGES})
         required["ae2-void-matter"] = item_screens["extendedae:void_cell"]
         for name in ae2.WORK_AREA:
@@ -211,7 +211,8 @@ def verify(plan, expected, output):
             raise RuntimeError("Wrong fixture block for " + label)
         item = plan["items"].get(label.removesuffix("-loaded") if plan["scenario"] == "energized" else label)
         expected_item_menu = ae2.ITEM_MENUS.get(item, sticks.MENUS.get(item, item))
-        if plan["scenario"] in ("aeaddons", "aefabric") and plan["minecraft"] == "1.20.1" and item and not item.startswith("advanced_ae:"):
+        if (plan["scenario"] in ("aeaddons", "aefabric") and plan["minecraft"] == "1.20.1" and item
+                and item != ae2.OMNI and not item.startswith("advanced_ae:")):
             key = item.split(":")[1].removesuffix("_part")
             expected_item_menu = "ae2:" + {"ex_pattern_access": "ex_pattern_access_terminal",
                                            "wireless_ex_pat": "u_wireless_ex_pattern_access_terminal"}.get(key, key)

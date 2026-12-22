@@ -3857,14 +3857,19 @@ public final class InWorldGameplayHarness {
                         check(label + "-first-target", field(screen(), "lastFocusedJeiTransferTargetWindow") == activeWindow
                                 && Boolean.TRUE.equals(call(screen(), "isJeiTransferTargetCandidateWindow", activeWindow))), 1);
             }
-            if (item.equals(WirelessTerminalFixture.CRAFTING)) wirelessStock();
+            if (item.equals(WirelessTerminalFixture.CRAFTING) || item.equals(WirelessTerminalFixture.OMNI))
+                wirelessStock(item.equals(WirelessTerminalFixture.OMNI));
             for (var action : WirelessTerminalFixture.actions(item, AE_FABRIC)) {
                 add(action.label(), () -> action.press(content(), (x, y) -> clickAt(x, y)),
                         () -> showingContent() && action.ready(content(), currentSession().menu()),
                         () -> capture(action.label()), 12);
+                if (action.extendedCrafting())
+                    add(action.label() + "-server", () -> server(() -> action.selected(serverMenu())),
+                            InWorldGameplayHarness::taskDone,
+                            () -> check(action.label() + "-authority", Boolean.TRUE.equals(task.join())), 3);
                 if (action.expandedProcessing(SCENARIO.equals("aeaddons") && VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))) patternAmounts();
             }
-            if (AE_FABRIC || VersionInfo.MINECRAFT_VERSION.equals("26.1.2")) return;
+            if (AE_FABRIC || !WirelessTerminalFixture.hasCraftingTree(VersionInfo.MINECRAFT_VERSION)) return;
             if (item.equals(WirelessTerminalFixture.CRAFTING)) {
                 if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) jeiTransfer(true);
                 craftingTree();
@@ -4053,19 +4058,21 @@ public final class InWorldGameplayHarness {
                     && WirelessTerminalFixture.transferState(wirelessCell(), (ItemStack) field(screen(), "sharedCarried"), withdrawn);
         }
 
-        static void wirelessStock() {
-            add("ae2-wt-stock", () -> {}, () -> wirelessState(false), () -> {}, 5);
+        static void wirelessStock(boolean portable) {
+            String prefix = portable ? "ae2-omni-" : "ae2-wt-";
+            add(prefix + "stock", () -> {}, () -> wirelessState(false), () -> {}, 5);
             for (boolean withdrawn : List.of(true, false)) {
-                String label = withdrawn ? "ae2-wt-withdraw" : "ae2-wt-deposit";
+                String label = prefix + (withdrawn ? "withdraw" : "deposit");
                 add(label, () -> {
                     var cell = wirelessCell();
                     clickAt((int) call(content(), "getGuiLeft") + cell.x + 8, (int) call(content(), "getGuiTop") + cell.y + 8);
                 }, () -> wirelessState(withdrawn), () -> capture(label), 10);
                 add(label + "-authority", () -> server(() -> {
                     var held = player().inventoryMenu.getCarried();
+                    int expected = withdrawn ? 0 : WirelessTerminalFixture.STOCK;
                     return (withdrawn ? held.is(Items.IRON_INGOT) && held.getCount() == WirelessTerminalFixture.STOCK
-                            : held.isEmpty()) && WirelessTerminalFixture.serverStock(mc.getSingleplayerServer(), origin,
-                                    withdrawn ? 0 : WirelessTerminalFixture.STOCK);
+                            : held.isEmpty()) && (portable ? WirelessTerminalFixture.portableStock(player().getMainHandItem(), expected)
+                            : WirelessTerminalFixture.serverStock(mc.getSingleplayerServer(), origin, expected));
                 }), InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 3);
             }
         }
@@ -4150,15 +4157,20 @@ public final class InWorldGameplayHarness {
             for (String item : WirelessTerminalFixture.items(VersionInfo.MINECRAFT_VERSION, AE_FABRIC)) {
                 addItemIntegration("ae2-" + item.substring(item.indexOf(':') + 1), item);
             }
+            if (WirelessTerminalFixture.portableOnly(VersionInfo.MINECRAFT_VERSION)) return;
             for (String item : AePartFixture.items(VersionInfo.MINECRAFT_VERSION, AE_FABRIC))
                 addItemIntegration("ae2-part-" + item.substring(item.indexOf(':') + 1), item);
         }
 
-        static void fabric() {
+        static void survival() {
             add("ae2-survival", () -> server(() -> {
                 command("gamemode survival @a");
                 return null;
             }), () -> taskDone() && !infiniteItems(), () -> {}, 8);
+        }
+
+        static void fabric() {
+            survival();
             for (String name : List.of("caner", "ex_drive", "ex_inscriber", "ex_interface", "ex_io_port",
                     "ex_molecular_assembler", "ex_pattern_provider", "ingredient_buffer", "wireless_connect"))
                 addContainer("ae2-" + name, "extendedae:" + name, 0);
@@ -4567,6 +4579,11 @@ public final class InWorldGameplayHarness {
             return;
         }
         if (SCENARIO.equals("aeaddons")) {
+            if (WirelessTerminalFixture.portableOnly(VersionInfo.MINECRAFT_VERSION)) {
+                AdvancedAeProbe.survival();
+                AdvancedAeProbe.terminalsAndParts();
+                return;
+            }
             for (String name : List.of("reaction_chamber", "adv_pattern_provider", "small_adv_pattern_provider", "quantum_crafter"))
                 addContainer("ae2-" + name, "advanced_ae:" + name, 0);
             boolean forge = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");

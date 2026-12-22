@@ -279,6 +279,26 @@ made nine ghost entries with an iron block preview and all 17 ingots still
 on the server. The recipe browser partially overlapped the terminal's right
 tabs in these captures. The test closed the browser before using those tabs.
 
+The follow-up [51181984368](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51181984368)
+at `6608b50e` passed 619 checks with 98 frames. Both terminals were
+eligible recipe targets before their first click. At 640 × 450 GUI units,
+each terminal occupied x=141 through 387 and the browser started at x=396.
+That left eight clear pixels between the windows. The transfer tooltips,
+terminal tabs and top-right controls stayed visible through both moves.
+This placement applies to untouched, unpinned defaults with room to move.
+The two images do not establish clearance on a narrow or hand-arranged desktop.
+
+Comparing [1.21.1 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51179673380)
+and [26.1.2 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51179666230)
+at `415ad47d` with those 1.21.1 captures and
+[26.1.2 hosted](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51181992293)
+at `6608b50e` showed the same palette, four armor selectors, preview and
+confirmation button. Selecting a hue alone produced `10a517` on 1.21.1.
+Both 26.1.2 captures stayed at `000000` because brightness started at zero.
+That run's 502 passing checks therefore did not establish a visible tint
+change. The follow-up scenario selects brightness too, requires a different
+green value and verifies the preview stays local until confirmation.
+
 ### 1.20.1 Forge
 
 The first reference at `1b639d0f` captured eight frames in
@@ -291,6 +311,17 @@ Comparing Advanced AE 1.3.6's filled and drained Reaction Chamber frames
 shows the same two gauges, bucket indicators and tank levels. The hosted
 screen now attaches to incoming tank updates after its gauges are initialized.
 Both bucket transfers were confirmed against the server.
+
+[Original 51182809570](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51182809570)
+at `fb3a89a0` captured 86 frames. [Hosted 51181977667](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51181977667)
+at `6608b50e` failed the armor toggle because its initial upgrade list was
+empty. Earlier steps demonstrated all four Giga Pattern Provider pages.
+Each showed 72 active slots, a page indicator and the appropriate previous
+or next controls. On each turn all 72 centers hit the active page and the
+server selected the same page. The Extended Pattern Provider title cleared
+its wrench on the desktop. ExpandedAE's processing mode retained all six
+quantity controls. Doubling three raw iron and two ingots gave six and four
+respectively, and halving restored the initial values on the server.
 
 ### Fabric AE2 load order
 
