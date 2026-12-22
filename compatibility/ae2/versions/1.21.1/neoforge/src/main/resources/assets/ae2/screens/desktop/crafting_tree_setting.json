@@ -1,0 +1,14 @@
+{
+  "includes": ["../crafting_tree_setting.json"],
+  "desktop": {
+    "width": 200,
+    "height": 102,
+    "resize": "fixed",
+    "showTitle": true,
+    "preserveAeLayout": true
+  },
+  "generatedBackground": {"width": 200, "height": 102},
+  "widgets": {
+    "back": {"right": 24, "top": -5, "width": 20, "height": 20, "hideEdge": true}
+  }
+}

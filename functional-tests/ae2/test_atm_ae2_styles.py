@@ -17,9 +17,13 @@ EXTENDEDAE = 892005
 EXPANDEDAE = 1213351
 MEGACELLS = 622112
 WIRELESS = 459929
+CRAFTING_TREE = 1086241
 
 # Legacy releases from the same UI audit. They aren't part of either modern client export.
 LEGACY = [
+    ("forge", CRAFTING_TREE, 7182165, "ae2ct-1.20.1-1.1.1.jar", 242196,
+     "962bc5ff0421a959a0ddac6684e8b97bbcdb84b963c26b983283b1d3750221ae"
+     "31dd5ff7a7db8aa794a62f29f50be6ce659e71de093a674775bb34f2918d3737"),
     ("forge", EXPANDEDAE, 9225557, "expandedae-1.4.3.jar", 983237,
      "2c0eb6997e8c88948104e86e1b2e4f7fb6a927df4be507e029c3b3ad8363ca3f"
      "b5001388229205ad5421c98fb10760090607c9a1a7a1104788171647cb1c06ec"),
@@ -89,6 +93,26 @@ class AtmAddonStylesTest(unittest.TestCase):
                 self.assertIn(base if terminal == "pattern_access" else cells, include_paths(name, styles[name]))
         elif pin["project"] == MEGACELLS:
             self.check_megacells(styles, desktop, loader)
+        elif pin["project"] == CRAFTING_TREE:
+            fragments.update(("common.json", "palette.json"))
+            self.assertIn("palette.json", styles["common.json"]["includes"])
+            for name in ("crafting_tree.json", "crafting_tree_setting.json"):
+                original, layout = styles[name], desktop(name)
+                self.assertIn("common.json", original["includes"])
+                self.assertEqual(layout["generatedBackground"],
+                                 {key: layout["desktop"][key] for key in ("width", "height")})
+                self.assertEqual(layout["desktop"]["width"], original["generatedBackground"]["width"])
+                self.assertEqual(layout["widgets"]["back"]["top"], -5)
+                if name == "crafting_tree.json":
+                    # The native input and scissor rectangles are fixed at
+                    # 330 x 210 on Forge and 330 x 190 on NeoForge.
+                    self.assertEqual(layout["generatedBackground"], original["generatedBackground"])
+                    self.assertEqual(layout["desktop"]["height"], 250 if loader == "forge" else 230)
+                else:
+                    for key, item in original["widgets"].items():
+                        if key != "back":
+                            self.assertGreaterEqual(layout["desktop"]["height"], item["top"] + 24)
+                            self.assertLessEqual(item["left"] + item["width"], layout["desktop"]["width"] - 10)
 
         for name in sorted(styles.keys() - fragments):
             with self.subTest(document=name):
@@ -297,7 +321,7 @@ class AtmAddonStylesTest(unittest.TestCase):
         self.assertNotIn("slots", overlay)
 
     def test_pack_addons(self):
-        for name, projects in (("atm10", (ADVANCED, EXTENDEDAE, EXPANDEDAE, MEGACELLS, WIRELESS)),
+        for name, projects in (("atm10", (ADVANCED, EXTENDEDAE, EXPANDEDAE, MEGACELLS, WIRELESS, CRAFTING_TREE)),
                                ("atm11", (ADVANCED, EXTENDEDAE, WIRELESS))):
             lock = pack.read_lock(name)
             files = {entry["project"]: entry for entry in lock["files"]}
