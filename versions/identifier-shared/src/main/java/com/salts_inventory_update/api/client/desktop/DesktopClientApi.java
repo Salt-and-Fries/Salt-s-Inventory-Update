@@ -11,6 +11,7 @@ import com.salts_inventory_update.api.integration.DesktopSubscription;
 import com.salts_inventory_update.integration.DesktopClientEvents;
 import com.salts_inventory_update.integration.DesktopRegistrationScope;
 
+import java.util.function.Predicate;
 import org.jspecify.annotations.Nullable;
 
 import net.minecraft.resources.Identifier;
@@ -87,13 +88,21 @@ public final class DesktopClientApi {
     }
 
     private record BuiltinRegistration(DesktopWorkspaceWindow.Kind kind,
+            @Nullable Predicate<AbstractContainerMenu> accepts,
             java.util.function.Supplier<? extends DesktopBuiltinAttachment> factory) { }
     private static final Map<Identifier, BuiltinRegistration> BUILTIN_ATTACHMENTS = new LinkedHashMap<>();
 
+    public static void registerBuiltinAttachment(Identifier id, DesktopWorkspaceWindow.Kind kind,
+            java.util.function.Supplier<? extends DesktopBuiltinAttachment> factory) {
+        registerBuiltinAttachment(id, kind, null, factory);
+    }
+
+    /** The optional menu predicate runs before constructing any contribution for a window. */
     public static synchronized void registerBuiltinAttachment(Identifier id, DesktopWorkspaceWindow.Kind kind,
+            @Nullable Predicate<AbstractContainerMenu> accepts,
             java.util.function.Supplier<? extends DesktopBuiltinAttachment> factory) {
         Objects.requireNonNull(id); Objects.requireNonNull(kind); Objects.requireNonNull(factory);
-        var registration = new BuiltinRegistration(kind, factory);
+        var registration = new BuiltinRegistration(kind, accepts, factory);
         if (BUILTIN_ATTACHMENTS.putIfAbsent(id, registration) != null)
             throw DesktopRegistrationScope.conflict("Built-in attachment already registered: " + id);
         DesktopRegistrationScope.onRollback(() -> { synchronized (DesktopClientApi.class) {
@@ -101,10 +110,12 @@ public final class DesktopClientApi {
         } });
     }
 
-    public static List<DesktopBuiltinAttachment> createBuiltinAttachments(DesktopWorkspaceWindow.Kind kind) {
+    public static List<DesktopBuiltinAttachment> createBuiltinAttachments(DesktopWorkspaceWindow.Kind kind,
+            @Nullable AbstractContainerMenu menu) {
         List<BuiltinRegistration> snapshot;
         synchronized (DesktopClientApi.class) { snapshot = List.copyOf(BUILTIN_ATTACHMENTS.values()); }
-        return snapshot.stream().filter(r -> r.kind == kind)
+        return snapshot.stream().filter(r -> r.kind == kind
+                && (r.accepts == null || menu != null && r.accepts.test(menu)))
             .map(r -> (DesktopBuiltinAttachment) Objects.requireNonNull(r.factory.get())).toList();
     }
 

@@ -34,9 +34,8 @@ public interface BackpackShortcuts {
                                 ObjIntConsumer<DesktopInputContext<?, ?>> navigate) {
         DesktopClientApi.registerBuiltinAttachment(BuiltInRegistries.MENU.getKey(type).withSuffix("/nested"),
                 DesktopWorkspaceWindow.Kind.STORAGE,
-                () -> new BackpackKeys((context, slotId, key) -> context.model() instanceof StorageContainerMenuBase<?> menu
-                        && menu.getType() == type
-                        && matches(key, binding) && nested(context, slotId, navigate)));
+                menu -> menu instanceof StorageContainerMenuBase<?> && menu.getType() == type,
+                () -> new BackpackKeys((context, slotId, key) -> matches(key, binding) && nested(context, slotId, navigate)));
     }
 
     private static boolean inventory(DesktopInputContext<?, ?> context, int slotId, InputConstants.Key key,

@@ -648,6 +648,10 @@ in-place sort. A contribution belongs to one open menu. Match the actual menu in
 before drawing, consuming keys or sending actions. Ordinary machine inputs, outputs and
 virtual inventories do not become sortable merely by registering an attachment. Storage
 menus must be opened through gameplay. A host cannot create them with `ensureWindow`.
+For a particular menu family use `registerBuiltinAttachment(id, kind, accepts, factory)`.
+The optional predicate receives the window's native menu once at open. Core leaves
+the factory untouched when the predicate rejects the menu. Keep transient visibility
+and configuration checks in the contribution's own callbacks.
 
 On storage attachments the shortcut slot ID belongs to that menu. Mouse shortcuts require
 a hovered slot. A key can reach the focused storage window without a hovered slot and

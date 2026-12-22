@@ -10250,7 +10250,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         if (window.apiDisposed) return false;
         var kind = attachmentKind(window);
         if (window.apiDefinition == null || kind == DesktopWorkspaceWindow.Kind.STORAGE) {
-            window.builtinAttachments = DesktopClientApi.createBuiltinAttachments(kind);
+            var menu = kind == DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY || kind == DesktopWorkspaceWindow.Kind.CHARACTER
+                ? this.playerMenu() : window.containerMenu();
+            window.builtinAttachments = DesktopClientApi.createBuiltinAttachments(kind, menu);
             for (var attachment : window.builtinAttachments) {
                 attachment.opened(this.apiContext(window, null, Integer.MIN_VALUE, Integer.MIN_VALUE));
                 if (window.apiDisposed) return false;

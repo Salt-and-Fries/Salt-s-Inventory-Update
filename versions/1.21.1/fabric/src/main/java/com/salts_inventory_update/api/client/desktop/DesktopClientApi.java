@@ -11,6 +11,7 @@ import com.salts_inventory_update.api.integration.DesktopSubscription;
 import com.salts_inventory_update.integration.DesktopClientEvents;
 import com.salts_inventory_update.integration.DesktopRegistrationScope;
 
+import java.util.function.Predicate;
 import org.jspecify.annotations.Nullable;
 
 import net.minecraft.resources.ResourceLocation;
@@ -124,23 +125,35 @@ public final class DesktopClientApi {
     private static final Map<ResourceLocation, BuiltinRegistration> BUILTIN_ATTACHMENTS = new LinkedHashMap<>();
 
     /** Each supplier creates one contribution owned by one built-in window's lifetime. */
+    public static void registerBuiltinAttachment(ResourceLocation id, DesktopWorkspaceWindow.Kind kind,
+            java.util.function.Supplier<DesktopBuiltinAttachment> factory) {
+        registerBuiltinAttachment(id, kind, null, factory);
+    }
+
+    /** The optional menu predicate runs before constructing any contribution for a window. */
     public static synchronized void registerBuiltinAttachment(ResourceLocation id, DesktopWorkspaceWindow.Kind kind,
+            @Nullable Predicate<AbstractContainerMenu> accepts,
             java.util.function.Supplier<DesktopBuiltinAttachment> factory) {
         Objects.requireNonNull(id); Objects.requireNonNull(kind); Objects.requireNonNull(factory);
         if (kind == DesktopWorkspaceWindow.Kind.OTHER)
             throw new IllegalArgumentException("Choose a character, player inventory, storage or crafting window");
-        var registration = new BuiltinRegistration(kind, factory);
+        var registration = new BuiltinRegistration(kind, accepts, factory);
         if (BUILTIN_ATTACHMENTS.putIfAbsent(id, registration) != null)
             throw DesktopRegistrationScope.conflict("Built-in attachment already registered: " + id);
         DesktopRegistrationScope.onRollback(() -> BUILTIN_ATTACHMENTS.remove(id, registration));
     }
 
-    public static List<DesktopBuiltinAttachment> createBuiltinAttachments(DesktopWorkspaceWindow.Kind kind) {
+    public static List<DesktopBuiltinAttachment> createBuiltinAttachments(DesktopWorkspaceWindow.Kind kind,
+            @Nullable AbstractContainerMenu menu) {
         List<BuiltinRegistration> snapshot;
         synchronized (DesktopClientApi.class) { snapshot = List.copyOf(BUILTIN_ATTACHMENTS.values()); }
-        return snapshot.stream().filter(r -> r.kind == kind).map(r -> r.factory.get()).toList();
+        return snapshot.stream().filter(r -> r.kind == kind
+                && (r.accepts == null || menu != null && r.accepts.test(menu)))
+            .map(r -> Objects.requireNonNull(r.factory.get())).toList();
     }
-    private record BuiltinRegistration(DesktopWorkspaceWindow.Kind kind, java.util.function.Supplier<DesktopBuiltinAttachment> factory) { }
+    private record BuiltinRegistration(DesktopWorkspaceWindow.Kind kind,
+            @Nullable Predicate<AbstractContainerMenu> accepts,
+            java.util.function.Supplier<DesktopBuiltinAttachment> factory) { }
 
     private static final Map<net.minecraft.world.inventory.MenuType<?>, DesktopEmbeddedSessionHandler<?>> EMBEDDED_SESSIONS = new java.util.IdentityHashMap<>();
     private static final Map<ResourceLocation, java.util.function.Predicate<java.util.UUID>> GEOMETRY_RESET_POLICIES = new LinkedHashMap<>();
