@@ -3517,6 +3517,7 @@ public final class InWorldGameplayHarness {
         if (label.equals("crafting_table") || label.equals("aetherii-skyroot_crafting_table")) addCrafting();
         if (label.equals("furnace") || label.equals("aetherii-holystone_furnace")) addSmelting();
         if (label.equals("aetherii-arkenium_forge")) AetherIIProbe.rename();
+        if (label.equals("aetherii-artisans_bench")) AetherIIProbe.cutStone();
         if(label.equals("sophisticated-tank")) addTankInteractions();
         if(label.equals("sophisticated-netherite-tank")) addTankPumpInteractions();
         if (label.equals("ae2-reaction-action")) AdvancedAeProbe.transfer();
@@ -3886,6 +3887,32 @@ public final class InWorldGameplayHarness {
 
     private static final class AetherIIProbe {
         private int x, y;
+
+        static void cutStone() {
+            add("aetherii-bench-input", () -> server(() -> {
+                var menu = serverMenu();
+                menu.getSlot(0).set(new ItemStack(Items.STONE, 3));
+                menu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && currentSession().menu().getSlot(0).getItem().getCount() == 3,
+                    () -> capture("aetherii-bench-choices"), 10);
+            // Native input center (28,41), first recipe center (60,23).
+            add("aetherii-bench-recipe", () -> {
+                var input = slotPoint(0);
+                clickAt(input[0] + 32, input[1] - 18);
+            }, () -> !currentSession().menu().getSlot(1).getItem().isEmpty(),
+                    () -> capture("aetherii-bench-result"), 10);
+            add("aetherii-bench-take", () -> clickSlot(1, left()), () -> carried() > 0,
+                    () -> {}, 10);
+            add("aetherii-bench-authority", () -> server(() -> {
+                var input = serverMenu().getSlot(0).getItem();
+                var output = player().inventoryMenu.getCarried();
+                return input.is(Items.STONE) && input.getCount() == 2 && !output.isEmpty()
+                        && ItemStack.matches(output, serverMenu().getSlot(1).getItem());
+            }), InWorldGameplayHarness::taskDone,
+                    () -> check("aetherii-bench-crafted", Boolean.TRUE.equals(task.join())), 5);
+            add("aetherii-bench-store", InWorldGameplayHarness::storeInPlayer, () -> carried() == 0, () -> {}, 6);
+        }
 
         static void rename() {
             add("aetherii-forge-input", () -> server(() -> {

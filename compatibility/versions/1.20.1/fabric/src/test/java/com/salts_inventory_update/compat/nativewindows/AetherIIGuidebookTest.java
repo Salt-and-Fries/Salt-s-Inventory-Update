@@ -46,6 +46,9 @@ final class AetherIIGuidebookTest {
         assertTrue(DesktopNativeRegion.contains(HOURGLASS.body, 9, 61));
         assertTrue(DesktopNativeRegion.contains(ALTAR.body, 166, 83));
         assertTrue(DesktopNativeRegion.contains(BENCH.body, 130, 70));
+        // The 26px result well extends five pixels beyond its interactive item slot.
+        assertTrue(DesktopNativeRegion.contains(BENCH.body, 138, 28));
+        assertTrue(DesktopNativeRegion.contains(BENCH.body, 163, 53));
         assertTrue(DesktopNativeRegion.contains(PURIFIER.body, 161, 37));
     }
 

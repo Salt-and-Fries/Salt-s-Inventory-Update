@@ -22,7 +22,7 @@ final class AetherIIWindows {
         SMOKER("holystone_smoker", 3, 20, 16, 117, 54),
         HOURGLASS("amber_hourglass", 5, 9, 16, 133, 108),
         ALTAR("altar", 10, 9, 16, 158, 100),
-        BENCH("artisans_bench", 2, 19, 9, 141, 62),
+        BENCH("artisans_bench", 2, 19, 9, 145, 62),
         FORGE("arkenium_forge", 11, 7, 20, 162, 150),
         PURIFIER("alkahest_purifier", 7, 15, 16, 153, 79);
 

@@ -143,6 +143,8 @@ def gameplay_checks(scenario, mc, expected, report, output, game):
         required.update(name + suffix for name in POWAH_FRAMES for suffix in ("-initial", "-authority", "-server"))
     elif scenario == "aetherii":
         menus = set(aetherii.BLOCKS)
+        frames.update({"aetherii-bench-choices", "aetherii-bench-result"})
+        required.add("aetherii-bench-crafted")
         frames.update({"aetherii-inventory", "aetherii-guidebook", "aetherii-forge-name", "aetherii-forge-applied",
                        "crafting-output", "furnace-output"})
         required.update({"aetherii-forge-renamed", "crafting-consumes-four-planks", "furnace-server-result"})
