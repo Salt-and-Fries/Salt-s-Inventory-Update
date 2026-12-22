@@ -21,6 +21,7 @@ final class EnergizedPowerWindows {
     static void install(Consumer<Set<MenuType<?>>> register) {
         if (!DesktopEnvironment.isModLoaded(MOD)) return;
         DesktopClientApi.onClientStarted(client -> CompatibilityRegistrations.register(MOD, () -> {
+            EnergizedPowerSources.install();
             var types = new HashSet<MenuType<?>>();
             for (var menu : BuiltInRegistries.MENU) {
                 var id = BuiltInRegistries.MENU.getKey(menu);
