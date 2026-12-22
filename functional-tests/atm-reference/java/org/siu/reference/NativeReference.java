@@ -35,6 +35,7 @@ import net.minecraft.world.phys.Vec3;
 import org.siu.fixture.MountedStorageFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
+import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.ExtendedAeFixture;
 import org.siu.fixture.WirelessTerminalFixture;
 import org.siu.fixture.AePartFixture;
@@ -215,6 +216,12 @@ final class NativeReference {
         if (id.equals("advanced_ae:reaction_chamber")) reactionChamber(id);
         if (id.equals("sophisticatedstorage:tank")) tankInteraction("tank", id);
         if (id.equals("sophisticatedstorage:netherite_tank")) new MobileReference().pump(id);
+        if (name.startsWith("energy-")) for (var control : EnergizedFixture.controls(name)) {
+            steps.add(new Step(control.label, () -> {
+                control.start(mc.player.containerMenu);
+                Client.click(containerScreen(), control.x, control.y);
+            }, () -> control.changed(mc.player.containerMenu), 10, () -> capture(control.label, id)));
+        }
         if (powah) for (var action : PowahFixture.actions(name)) powahInteraction(action, id);
         close(name, true);
     }

@@ -25,6 +25,7 @@ import java.util.function.*;
 import org.siu.fixture.MountedStorageFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
+import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.ExtendedAeFixture;
 import org.siu.fixture.WirelessTerminalFixture;
 import org.siu.fixture.AePartFixture;
@@ -3531,6 +3532,17 @@ public final class InWorldGameplayHarness {
         if (label.equals("ae2-vacuum_interface")) AdvancedAeProbe.workArea();
         if (label.equals("ae2-quantum_crafter")) AdvancedAeProbe.rejectTankAction();
         if (SCENARIO.equals("aeaddons")) AdvancedAeProbe.checkHeader(label);
+        if (label.startsWith("energy-")) for (var control : EnergizedFixture.controls(label)) {
+            add(control.label, () -> {
+                control.start(currentSession().menu());
+                int x = number(activeWindow, "x"), y = number(activeWindow, "y");
+                int body = (number(activeWindow, "width") - 176) / 2;
+                if (control.x < 0) clickAt(x + control.x, y + control.y);
+                else clickAt(x + body + control.x, y + control.y + (control.y >= 83 ? 5 : 4));
+            }, () -> control.changed(currentSession().menu()), () -> capture(control.label), 10);
+            add(control.label + "-authority", () -> server(() -> control.matches(serverMenu())),
+                    InWorldGameplayHarness::taskDone, () -> check(control.label + "-server", Boolean.TRUE.equals(task.join())), 3);
+        }
         if (powah) for (var action : PowahFixture.actions(label)) addPowahInteraction(action);
         if(label.startsWith("cc-")) ComputerCraftProbe.media(label);
         if(label.equals("ftb-machine")) FtbProbe.machineOnly();

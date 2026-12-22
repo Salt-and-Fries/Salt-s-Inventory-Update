@@ -107,6 +107,8 @@ def verify(plan, expected, output):
                 "GuiVacuumInterface" if name == "ae2-work-return" else "subgui.WorkAreaConfig")
     if "ae2-exp_pattern_provider" in required:
         required["ae2-exp_pattern_provider"] = "appeng.client.gui.implementations.PatternProviderScreen"
+    if plan["scenario"] == "energized":
+        required.update({name: SCREEN_PACKAGES["energizedpower"] for name in energized.CONTROLS})
     if plan["scenario"] == "powah":
         for name in client.POWAH_FRAMES:
             required[name] = SCREEN_PACKAGES["powah"]
@@ -149,6 +151,8 @@ def verify(plan, expected, output):
             raise RuntimeError("Wrong wireless subview or transition for " + label)
         if label in ae2.WORK_AREA and not frame["block"] == frame["menu"] == "extendedae:vacuum_interface":
             raise RuntimeError("Work area left its Vacuum Interface session")
+        if label in energized.CONTROLS and not frame["block"] == frame["menu"] == energized.CONTROLS[label]:
+            raise RuntimeError("Unexpected Energized Power control owner for " + label)
         if label in ae2.REACTION and not frame["block"] == frame["menu"] == "advanced_ae:reaction_chamber":
             raise RuntimeError("Bucket transfer left its Reaction Chamber session")
         if label in ae2.PATTERN_PAGES and not frame["block"] == frame["menu"] == "extendedae:pattern_modifier":

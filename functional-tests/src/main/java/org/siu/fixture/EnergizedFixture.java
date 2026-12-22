@@ -1,0 +1,73 @@
+package org.siu.fixture;
+
+import java.util.List;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+
+/** Both hosted clients click the same native controls and read the resulting menu state. */
+public final class EnergizedFixture {
+    private EnergizedFixture() {}
+
+    public static List<Control> controls(String name) {
+        return switch (name) {
+            case "energy-powered_furnace" -> List.of(
+                    new Control("redstone", -12, 36, "getRedstoneMode"),
+                    new Control("comparator", -12, 60, "getComparatorMode"),
+                    new Control("upgrade", -12, 12, "isInUpgradeModuleView"),
+                    new Control("io", -12, 84, "isInIOConfigurationView"),
+                    new Control("top", 88, 100, "getIOConfiguration"),
+                    new Control("restore", -12, 84, "isInIOConfigurationView"));
+            case "energy-auto_crafter" -> List.of(
+                    new Control("match", 163, 21, "isIgnoreNBT"),
+                    new Control("extract", 163, 43, "isSecondaryExtractMode"),
+                    new Control("overflow", 163, 64, "isAllowOutputOverflow"));
+            default -> List.of();
+        };
+    }
+
+    public static final class Control {
+        public final String label;
+        public final int x, y;
+        private final String getter;
+        private Object before, after;
+
+        private Control(String name, int x, int y, String getter) {
+            this.label = "energy-control-" + name;
+            this.x = x;
+            this.y = y;
+            this.getter = getter;
+        }
+
+        private Object value(AbstractContainerMenu menu) {
+            try {
+                var result = menu.getClass().getMethod(getter).invoke(menu);
+                if (!getter.equals("getIOConfiguration")) return result;
+                var side = Class.forName("me.jddev0.ep.machine.configuration.RelativeDirection");
+                return result.getClass().getMethod("getSlotGroupId", side).invoke(result, side.getField("TOP").get(null));
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException(label, error);
+            }
+        }
+
+        public void start(AbstractContainerMenu menu) {
+            before = value(menu);
+        }
+
+        public boolean changed(AbstractContainerMenu menu) {
+            after = value(menu);
+            if (after.equals(before)) return false;
+            if (getter.equals("isInIOConfigurationView")) {
+                try {
+                    if ((boolean) menu.getClass().getMethod("isInUpgradeModuleView").invoke(menu)) return false;
+                    return menu.getSlot(0).isActive() != (boolean) after;
+                } catch (ReflectiveOperationException error) {
+                    throw new IllegalStateException(label, error);
+                }
+            }
+            return true;
+        }
+
+        public boolean matches(AbstractContainerMenu menu) {
+            return after.equals(value(menu));
+        }
+    }
+}

@@ -10,6 +10,10 @@ STATIONS = (
     "advanced_auto_crafter", "elite_auto_crafter", "item_silo_small",
     "solar_panel_1", "time_controller", "weather_controller", "teleporter",
 )
+CONTROLS = {"energy-control-" + action: "energizedpower:" + station
+            for station, actions in (("powered_furnace", ("redstone", "comparator", "upgrade", "io", "top", "restore")),
+                                     ("auto_crafter", ("match", "extract", "overflow")))
+            for action in actions}
 BLOCKS = {"energy-" + key: "energizedpower:" + key for key in STATIONS}
 
 
