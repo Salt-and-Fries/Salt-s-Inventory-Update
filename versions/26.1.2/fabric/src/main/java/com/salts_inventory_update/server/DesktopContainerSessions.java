@@ -3777,13 +3777,23 @@ public final class DesktopContainerSessions {
             player, sessions, payload.connectionNonce(), payload.sessionId(), payload.sessionToken(),
             payload.stateId(), DesktopProtocol.CAP_CUSTOM_WINDOWS, "custom"
         );
-        Session session = authorization == null ? null : authorization.session();
-        if (session == null) {
-            return;
-        }
+        if (authorization == null) return;
         if (!mayMutateInventory(player) || !sessions.allowOperation(player, "custom", 2.0D)) {
             DesktopDebug.trace("server custom dropped player={} session={} reason=player-state", player.getName().getString(), payload.sessionId());
             resyncGesture(player, sessions);
+            return;
+        }
+
+        Session session = authorization.session();
+        if (session == null) {
+            var action = DesktopServerApi.findPlayerPayload(payload.channel());
+            if (action == null || player.containerMenu != player.inventoryMenu) return;
+            try {
+                action.accept(player, payload.data());
+            } finally {
+                clearDetachedCarried(sessions);
+                broadcastGesture(player, sessions);
+            }
             return;
         }
 

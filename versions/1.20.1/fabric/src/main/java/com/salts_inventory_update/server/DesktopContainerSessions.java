@@ -2677,6 +2677,18 @@ public final class DesktopContainerSessions {
             return;
         }
 
+        if (payload.sessionId() == DesktopPackets.PLAYER_MENU_SESSION) {
+            var handler = DesktopServerApi.findPlayerPayload(payload.channel());
+            if (handler == null || !player.isAlive() || player.isSpectator()
+                    || player.containerMenu != player.inventoryMenu || !sessions.controlRate.tryConsume(System.nanoTime())) return;
+            try {
+                handler.accept(player, payload.data());
+            } finally {
+                sessions.broadcastAll(player);
+            }
+            return;
+        }
+
         Session session = sessions.sessions.get(payload.sessionId());
         if (session == null) {
             DesktopDebug.trace("server custom dropped player={} session={} channel={} reason=missing-session", player.getName().getString(), payload.sessionId(), payload.channel());

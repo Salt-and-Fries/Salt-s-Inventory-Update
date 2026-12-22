@@ -11,6 +11,12 @@ import com.salts_inventory_update.api.client.input.MouseButtonEvent;
  * Instances belong to one window, and must not install a second inventory click transport.
  */
 public interface DesktopBuiltinAttachment {
+    /** Player inventory shortcuts after modal and text input. -1 indicates no hovered player slot. */
+    default boolean inventoryKeyPressed(DesktopInputContext<AbstractContainerMenu, Void> c, int slotId,
+                                        com.salts_inventory_update.api.client.input.KeyEvent event) { return false; }
+    /** Rebound mouse shortcuts on real player slots, before the ordinary slot gesture. */
+    default boolean inventoryMousePressed(DesktopInputContext<AbstractContainerMenu, Void> c, int slotId,
+                                          MouseButtonEvent event) { return false; }
     /** Exclusive internal page: suspend other Character contributions and close attached windows. */
     default boolean isolatesContent() { return false; }
     /** Optional complete built-in frame size, including its title strip. */

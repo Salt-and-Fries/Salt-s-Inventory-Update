@@ -3781,6 +3781,13 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         boolean doubleClick,
         @Nullable SlotKey previousClickedSlotKey
     ) {
+        if (hit.sessionId() == DesktopPackets.PLAYER_MENU_SESSION && hit.menu() == this.playerMenu()) {
+            var owner = this.playerShortcutOwner();
+            if (owner != null) for (var attachment : owner.builtinAttachments) {
+                if (attachment.inventoryMousePressed(this.apiContext(owner, null, (int) event.x(), (int) event.y()),
+                        hit.slotId(), event)) return true;
+            }
+        }
         SlotKey clickedSlotKey = SlotKey.of(hit);
         boolean vanillaDoubleClick = doubleClick && clickedSlotKey.equals(previousClickedSlotKey);
         this.lastClickedSlotKey = clickedSlotKey;
@@ -5314,6 +5321,15 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         }
 
         SlotHit hoveredSlot = this.hoveredSlotForKeyboardInput();
+        var shortcutOwner = this.playerShortcutOwner();
+        if (shortcutOwner != null) {
+            int slotId = hoveredSlot != null && hoveredSlot.sessionId() == DesktopPackets.PLAYER_MENU_SESSION
+                && hoveredSlot.menu() == this.playerMenu() ? hoveredSlot.slotId() : -1;
+            for (var attachment : shortcutOwner.builtinAttachments) {
+                if (attachment.inventoryKeyPressed(this.apiContext(shortcutOwner, null, Integer.MIN_VALUE, Integer.MIN_VALUE),
+                        slotId, event)) return true;
+            }
+        }
         if (hoveredSlot != null && this.handleSlotKeyPressed(hoveredSlot, event)) {
             return true;
         }
@@ -5334,6 +5350,17 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
         this.syncMovementKey(event, true);
         return false;
+    }
+
+    private @Nullable InventoryWindow playerShortcutOwner() {
+        if (this.cameraControl || this.apiPointerCaptureWindow != null) return null;
+        for (int i = this.windows.size() - 1; i >= 0; i--) {
+            var window = this.windows.get(i);
+            if ((window.kind == WindowKind.INVENTORY || window.kind == WindowKind.CREATIVE)
+                    && !window.persistentHidden && !window.companionHidden && !window.builtinAttachments.isEmpty()
+                    && !this.isCompanion(window)) return window;
+        }
+        return null;
     }
 
     private @Nullable SlotHit hoveredSlotForKeyboardInput() {
@@ -19480,6 +19507,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
         @Override
         public boolean sendPayload(Identifier channel, byte[] data) {
+            if (this.window.kind == WindowKind.INVENTORY || this.window.kind == WindowKind.CREATIVE) {
+                return this.visible() && !this.companion()
+                    && DesktopContainerClient.sendCustomPayload(DesktopPackets.PLAYER_MENU_SESSION, channel, data);
+            }
             return this.inventoryAvailable() && DesktopContainerClient.sendCustomPayload(this.sessionId(), channel, data);
         }
 

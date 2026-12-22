@@ -29,6 +29,10 @@ public final class ReviewedNativeWindows {
     private ReviewedNativeWindows() { }
 
     public static void initializeCommon() {
+        if (DesktopEnvironment.isModLoaded("trashslot")) CompatibilityRegistrations.register("trashslot", () ->
+            DesktopServerApi.registerPlayerPayload(ResourceIds.of("salts_inventory_compat", "trashslot/inventory"),
+                TrashActions.bind(TrashActions.Release.LEGACY,
+                    net.minecraft.world.item.ItemStack::isSameItemSameTags)::handle));
         CompatibilityRegistrations.register("easyanvils", EasyAnvilsActions::initialize);
         CompatibilityRegistrations.register("exposure", ExposureRenameActions::initialize);
         CompatibilityRegistrations.register("gallery", GalleryItemSources::initialize);
@@ -111,6 +115,40 @@ public final class ReviewedNativeWindows {
                     });
             });
         }
+        if (DesktopEnvironment.isModLoaded("trashslot")) CompatibilityRegistrations.register("trashslot", () -> {
+            var channel = ResourceIds.of("salts_inventory_compat", "trashslot/inventory");
+            var bindings = TrashBindings.bind(TrashActions.Release.LEGACY, GuiGraphics.class,
+                null);
+            DesktopClientApi.registerBuiltinAttachment(channel, DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY,
+                () -> new TrashSlotPanel(bindings) {
+                    @Override protected void emptyIcon(DesktopRenderContext<AbstractContainerMenu, Void> c, int x, int y) {
+                        c.texture(ResourceIds.of("trashslot", "textures/item/trashcan.png"), x, y,
+                            0, 0, 16, 16, 16, 16, 16, 16);
+                    }
+                    @Override protected boolean send(DesktopInputContext<AbstractContainerMenu, Void> c, byte[] data) {
+                        return c.sendPayload(channel, data);
+                    }
+                    @Override public boolean inventoryKeyPressed(DesktopInputContext<AbstractContainerMenu, Void> c,
+                                                                 int slotId, com.salts_inventory_update.api.client.input.KeyEvent event) {
+                        return shortcut(c, slotId, false, event, event.key(), event.scancode(), event.modifiers());
+                    }
+                    @Override public boolean inventoryMousePressed(DesktopInputContext<AbstractContainerMenu, Void> c,
+                                                                   int slotId, MouseButtonEvent event) {
+                        return shortcut(c, slotId, true, event, event.button(), 0, 0);
+                    }
+                    @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu, Void> c,
+                                                          MouseButtonEvent event, boolean twice) {
+                        return click(c, event.x(), event.y(), event.button());
+                    }
+                    @Override public boolean mouseDragged(DesktopInputContext<AbstractContainerMenu, Void> c,
+                                                          MouseButtonEvent event, double dx, double dy) {
+                        return event.button() == 0 && move(event.x(), event.y(), true);
+                    }
+                    @Override public boolean mouseReleased(DesktopInputContext<AbstractContainerMenu, Void> c, MouseButtonEvent event) {
+                        return event.button() == 0 && move(event.x(), event.y(), false);
+                    }
+                });
+        });
         var launchers = new CharacterLaunchers();
         launchers.advancements(bindings -> {
             DesktopClientApi.registerBuiltinAttachment(

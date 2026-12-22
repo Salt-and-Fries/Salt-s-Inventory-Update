@@ -12,6 +12,12 @@ import net.minecraft.client.input.MouseButtonEvent;
  * menu window for another inventory; this contribution does not create a second slot transport.
  */
 public interface DesktopBuiltinAttachment {
+    /** Player inventory shortcuts after modal and text input. -1 indicates no hovered player slot. */
+    default boolean inventoryKeyPressed(DesktopInputContext<AbstractContainerMenu, Void> c, int slotId,
+                                        net.minecraft.client.input.KeyEvent event) { return false; }
+    /** Rebound mouse shortcuts on real player slots, before the ordinary slot gesture. */
+    default boolean inventoryMousePressed(DesktopInputContext<AbstractContainerMenu, Void> c, int slotId,
+                                          MouseButtonEvent event) { return false; }
     /** Opt-in content replacement. Core retains its frame, guide and effects. */
     default boolean replacesContent(DesktopWindowContext<AbstractContainerMenu, Void> context) { return false; }
     default void renderContent(DesktopRenderContext<AbstractContainerMenu, Void> context) { }

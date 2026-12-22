@@ -3,6 +3,9 @@ package com.salts_inventory_update.api.server.desktop;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.BiConsumer;
+
+import net.minecraft.server.level.ServerPlayer;
 
 import com.salts_inventory_update.integration.DesktopRegistrationScope;
 
@@ -21,8 +24,31 @@ public final class DesktopServerApi {
     private static final Map<MenuType<?>, Map<ResourceLocation, DesktopServerPayloadHandler<?>>> PAYLOAD_HANDLERS = new LinkedHashMap<>();
     private static final Map<MenuType<?>, Map<ResourceLocation, DesktopServerPayloadHandler<?>>> NATIVE_PAYLOAD_HANDLERS = new LinkedHashMap<>();
     private static final Map<MenuType<?>, DesktopServerWindowHandler<?, ?>> WINDOW_HANDLERS = new LinkedHashMap<>();
+    private static final Map<ResourceLocation, BiConsumer<ServerPlayer, byte[]>> PLAYER_ACTIONS = new LinkedHashMap<>();
 
     private DesktopServerApi() {
+    }
+
+    /**
+     * Handles a built-in inventory attachment's sendPayload on the authenticated player menu.
+     * The server publishes slot and cursor changes after the callback. The handler must check
+     * its own action shape, slot permissions and DesktopItemSources locks before changing items.
+     */
+    public static synchronized void registerPlayerPayload(ResourceLocation channel, BiConsumer<ServerPlayer, byte[]> action) {
+        Objects.requireNonNull(channel);
+        Objects.requireNonNull(action);
+        if (PLAYER_ACTIONS.putIfAbsent(channel, action) != null) {
+            throw DesktopRegistrationScope.conflict("Player action already registered for " + channel);
+        }
+        DesktopRegistrationScope.onRollback(() -> {
+            synchronized (DesktopServerApi.class) {
+                PLAYER_ACTIONS.remove(channel, action);
+            }
+        });
+    }
+
+    public static synchronized @Nullable BiConsumer<ServerPlayer, byte[]> findPlayerPayload(ResourceLocation channel) {
+        return PLAYER_ACTIONS.get(channel);
     }
 
     public static synchronized <T extends AbstractContainerMenu, S> void registerWindow(
