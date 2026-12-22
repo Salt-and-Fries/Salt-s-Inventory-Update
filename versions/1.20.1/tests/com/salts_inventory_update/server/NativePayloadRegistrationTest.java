@@ -12,6 +12,27 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class NativePayloadRegistrationTest {
     @BeforeAll static void bootstrap(){SharedConstants.tryDetectVersion();Bootstrap.bootStrap();}
+
+    @Test void playerActionsAreOptInAndIndependentOfMenuHandlers() {
+        var channel = new ResourceLocation("native_payload_test", "player");
+        assertNull(DesktopServerApi.findPlayerPayload(channel));
+        DesktopServerApi.registerPlayerPayload(channel, (player, data) -> {});
+        var first = DesktopServerApi.findPlayerPayload(channel);
+        assertNotNull(first);
+        assertThrows(IllegalStateException.class, () -> DesktopServerApi.registerPlayerPayload(channel, (p, data) -> {}));
+        assertSame(first, DesktopServerApi.findPlayerPayload(channel));
+        assertNull(DesktopServerApi.findPayloadHandler(MenuType.HOPPER, channel));
+    }
+
+    @Test void failedPlayerIntegrationDoesNotLeaveActionsRegistered() {
+        var channel = new ResourceLocation("native_payload_test", "failed_player");
+        assertThrows(IllegalStateException.class, () -> DesktopRegistrationScope.run("optional-test", () -> {
+            DesktopServerApi.registerPlayerPayload(channel, (player, data) -> {});
+            throw new IllegalStateException("Fixture failed before the optional module finished loading");
+        }));
+        assertNull(DesktopServerApi.findPlayerPayload(channel));
+        assertDoesNotThrow(() -> DesktopServerApi.registerPlayerPayload(channel, (player, data) -> {}));
+    }
     @Test void scopedNativeActionsDoNotReplaceNativeOpeningOrClaimAnExplicitWindow() {
         var type=MenuType.HOPPER;var channel=new ResourceLocation("native_payload_test","action");
         DesktopServerApi.registerNativePayload(type,channel,c->{});

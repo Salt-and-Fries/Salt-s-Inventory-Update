@@ -2,7 +2,10 @@
 import csv
 import json
 from pathlib import Path
+import re
 import unittest
+
+from qa.atm import client, reference
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,6 +22,23 @@ def key(row):
 
 
 class AtmLedgerTest(unittest.TestCase):
+    def test_every_hosted_profile_reaches_its_gradle_fixture(self):
+        workflow = (ROOT / ".github/workflows/remote.yml").read_text(encoding="utf8")
+        routes = re.findall(r"contains\(fromJSON\('([^']+)'\), inputs.profile\)", workflow)
+        self.assertEqual(len(routes), 2, "shared runner exclusion and capture job selection")
+        expected = set(client.PROFILES) | {f"reference-{p}" for p in reference.PROFILES}
+        for route in routes:
+            self.assertCountEqual(json.loads(route), expected)
+        for profiles, script, variable in (
+            (client.PROFILES, "chest-close-qa.init.gradle", "fullScenario"),
+            (reference.PROFILES, "atm-reference/qa.init.gradle", "scenario"),
+        ):
+            config = (ROOT / "functional-tests" / script).read_text(encoding="utf8")
+            scenarios = re.search(rf"{variable} in \[([^\]]+)\]", config)
+            self.assertIsNotNone(scenarios, script)
+            self.assertEqual(set(re.findall(r"'([^']+)'", scenarios[1])),
+                             {p.split("-")[0] for p in profiles}, script)
+
     def test_inventory_matches_the_original_scope(self):
         projects = rows("projects")
         targets = rows("targets")

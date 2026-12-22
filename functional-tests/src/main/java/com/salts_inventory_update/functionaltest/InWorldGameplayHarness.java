@@ -3628,7 +3628,8 @@ public final class InWorldGameplayHarness {
         return SCENARIO.equals("atm10") || SCENARIO.equals("atm11") || SCENARIO.equals("powah")
             || SCENARIO.equals("aeaddons") || SCENARIO.equals("waystones") || SCENARIO.equals("tanks") || SCENARIO.equals("mounted")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
-            || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii") || SCENARIO.equals("attributes");
+            || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii")
+            || SCENARIO.equals("attributes") || SCENARIO.equals("trashslot");
     }
 
     private static final class ComputerCraftProbe {
@@ -4075,6 +4076,10 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("cosmetic")) {
             new CosmeticArmorProbe().schedule();
+            return;
+        }
+        if (SCENARIO.equals("trashslot")) {
+            new TrashSlotProbe().schedule();
             return;
         }
         if (SCENARIO.equals("attributes")) {
@@ -4658,6 +4663,141 @@ public final class InWorldGameplayHarness {
                 capture("ftb-return");
             }, 12);
             addContainer("ftb-machine", "minecraft:furnace", 0);
+        }
+    }
+
+    private static final class TrashSlotProbe {
+        private static final Class<?> PANEL = ClassFor("com.salts_inventory_update.compat.nativewindows.TrashSlotPanel");
+        private static final Class<?> HANDLER = ClassFor("net.blay09.mods.trashslot.client.TrashSlotGuiHandler");
+        private static final Class<?> HELPER = ClassFor("net.blay09.mods.trashslot.TrashHelper");
+        private static final Class<?> ACTIONS = ClassFor("com.salts_inventory_update.compat.nativewindows.TrashActions");
+        private com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks.Lease lease;
+        private int oldX, oldY, oldWindowX, oldWindowY;
+
+        private Object panel(String kind) {
+            var matches = ((List<?>) field(windowKind(kind), "builtinAttachments")).stream().filter(PANEL::isInstance).toList();
+            if (matches.size() != 1) throw new IllegalStateException("TrashSlot attachment count " + matches.size());
+            return matches.get(0);
+        }
+        private Object panel() { return panel("INVENTORY"); }
+        private int x() { return (int) call(panel(), "x") + 8; }
+        private int y() { return (int) call(panel(), "y") + 8; }
+        private int stored() { return ((net.minecraft.world.inventory.Slot) call(HANDLER, "getTrashSlot")).getItem().getCount(); }
+        private int count(int slot) { return mc.player.inventoryMenu.getSlot(slot).getItem().getCount(); }
+        private boolean active() {
+            return (boolean) field(panel(), "visible") && x() >= 8 && y() >= 8
+                && x() + 8 <= mc.getWindow().getGuiScaledWidth() && y() + 8 <= mc.getWindow().getGuiScaledHeight()
+                && call(screen(), "slotAt", (double) x(), (double) y()) == null;
+        }
+        private void point(int slot, boolean click) {
+            double[] point = slotPoint(0, slot, windowKind("INVENTORY"));
+            hudPointerAt(point[0], point[1]);
+            if (click) clickAt(point[0], point[1]);
+        }
+        private void trash(int button) {
+            mouse("mouseClicked", x(), y(), button, 0, 0);
+            mouse("mouseReleased", x(), y(), button, 0, 0);
+        }
+        private void key(int code, int modifiers) {
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) call(screen(), "keyPressed", code, 0, modifiers);
+            else call(screen(), "keyPressed", construct(ClassFor("net.minecraft.client.input.KeyEvent"), code, 0, modifiers));
+        }
+        private void verify(String name, int held, int trash, int dirt) {
+            add(name + "-authority", () -> server(() -> {
+                var menu = player().inventoryMenu;
+                var item = (ItemStack) call(HELPER, "getTrashItem", player());
+                return item.getCount() == trash && menu.getCarried().getCount() == held
+                    && menu.getSlot(9).getItem().getCount() == dirt && menu.getSlot(12).getItem().getCount() == 4;
+            }), InWorldGameplayHarness::taskDone, () -> check(name,
+                Boolean.TRUE.equals(task.join()) && carried() == held && stored() == trash && count(9) == dirt && count(12) == 4), 5);
+        }
+        private void mode(String mode, boolean creative) {
+            add("trashslot-mode-" + mode, () -> {
+                closeWindows();
+                server(() -> { command("gamemode " + mode + " @a"); return null; });
+            }, () -> taskDone() && infiniteItems() == creative, () -> {}, 8);
+        }
+
+        void schedule() {
+            add("trashslot-seed", () -> server(() -> {
+                command("gamemode survival @a");
+                var owner = player();
+                owner.inventoryMenu.getSlot(9).set(new ItemStack(Items.DIRT, 4));
+                owner.inventoryMenu.getSlot(10).set(new ItemStack(Items.STONE, 2));
+                owner.inventoryMenu.getSlot(11).set(new ItemStack(Items.STONE, 3));
+                owner.inventoryMenu.getSlot(12).set(new ItemStack(Items.STONE, 4));
+                owner.inventoryMenu.getSlot(13).set(new ItemStack(Items.STONE, 5));
+                owner.inventoryMenu.broadcastChanges();
+                // A real, reference-counted source lease protects slot 12 from both a targeted
+                // shortcut and a bulk delete originating on another matching item.
+                var sourceMenu = (net.minecraft.world.inventory.AbstractContainerMenu)
+                    call(ClassFor("net.minecraft.world.inventory.ChestMenu"), "threeRows", 314, owner.getInventory());
+                com.salts_inventory_update.api.desktop.DesktopItemSources.register(sourceMenu.getType(), (p, menu) ->
+                    menu.containerId == 314 ? new com.salts_inventory_update.api.desktop.DesktopItemSources.Source(
+                        12, "siu-trashslot-fixture", p.getInventory().getItem(12)) : null);
+                lease = com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks.acquire(owner, sourceMenu);
+                return com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(owner, 12);
+            }), () -> taskDone() && count(9) == 4 && count(12) == 4,
+                () -> check("trashslot-lease", Boolean.TRUE.equals(task.join())), 8);
+            add("trashslot-vanilla", () -> setNativeScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)),
+                () -> nativeScreen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen, () -> {
+                    check("trashslot-original", (boolean) call(call(HANDLER, "getTrashSlotComponent"), "isVisible"));
+                    capture("trashslot-native");
+                }, 10);
+            add("trashslot-vanilla-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null, () -> {}, 5);
+            add("trashslot-open", () -> InventoryDesktopScreen.openOrToggleInventory(mc), () -> windowKind("INVENTORY") != null,
+                () -> { check("trashslot-visible", active() && stored() == 0); capture("trashslot-inventory"); }, 12);
+            add("trashslot-pickup", () -> point(9, true), () -> carried() == 4, () -> {}, 7);
+            add("trashslot-right-deposit", () -> trash(right()), () -> carried() == 3 && stored() == 1,
+                () -> capture("trashslot-stored"), 7);
+            verify("trashslot-deposit-one", 3, 1, 0);
+            add("trashslot-return-three", () -> point(9, true), () -> carried() == 0 && count(9) == 3, () -> {}, 6);
+            add("trashslot-right-undo", () -> trash(right()), () -> carried() == 1 && stored() == 0, () -> {}, 7);
+            verify("trashslot-undo-one", 1, 0, 3);
+            add("trashslot-merge", () -> point(9, true), () -> carried() == 0 && count(9) == 4, () -> {}, 6);
+            add("trashslot-repick", () -> point(9, true), () -> carried() == 4, () -> {}, 6);
+            add("trashslot-left-deposit", () -> trash(left()), () -> carried() == 0 && stored() == 4, () -> {}, 7);
+            verify("trashslot-deposit-all", 0, 4, 0);
+            add("trashslot-left-undo", () -> trash(left()), () -> carried() == 4 && stored() == 0, () -> {}, 7);
+            verify("trashslot-undo-all", 4, 0, 0);
+            add("trashslot-put-back", () -> point(9, true), () -> carried() == 0 && count(9) == 4, () -> {}, 6);
+            add("trashslot-delete", () -> { point(10, false); key(261, 0); },
+                () -> count(10) == 0 && stored() == 2, () -> {}, 8);
+            verify("trashslot-key", 0, 2, 4);
+            add("trashslot-direct-protected-request", () -> {
+                Object context = call(screen(), "apiContext", windowKind("INVENTORY"), null, Integer.MIN_VALUE, Integer.MIN_VALUE);
+                Object command = call(ACTIONS, "command", number(ACTIONS, "DELETE"), 12);
+                check("trashslot-locked-dispatched", (boolean) call(panel(), "send", context, command));
+            }, () -> true, () -> {}, 12);
+            verify("trashslot-server-source-rejected", 0, 2, 4);
+            add("trashslot-shift-delete", () -> { point(11, false); key(261, 1); }, () -> count(11) == 0 && count(13) == 0,
+                () -> check("trashslot-bulk-skip", count(12) == 4 && count(9) == 4), 8);
+            verify("trashslot-key-all", 0, 5, 4);
+            add("trashslot-toggle-off", () -> key(84, 0), () -> true,
+                () -> check("trashslot-disabled", !(boolean) field(panel(), "visible")), 6);
+            add("trashslot-toggle-on", () -> key(84, 0), () -> true,
+                () -> check("trashslot-reenabled", active()), 7);
+            add("trashslot-window-drag", () -> {
+                Object owner = windowKind("INVENTORY");
+                oldX = x(); oldY = y(); oldWindowX = number(owner, "x"); oldWindowY = number(owner, "y");
+                if ((boolean) field(owner, "locked")) clickWindowControl(owner, "LOCK");
+                moveQaWindow(owner, 125, 65);
+            }, () -> true, () -> {
+                Object owner = windowKind("INVENTORY");
+                check("trashslot-move", active() && (x() != oldX || y() != oldY)
+                    && x() - oldX == number(owner, "x") - oldWindowX && y() - oldY == number(owner, "y") - oldWindowY);
+                capture("trashslot-moved");
+            }, 8);
+            mode("creative", true);
+            add("trashslot-creative", () -> InventoryDesktopScreen.openOrToggleInventory(mc), () -> windowKind("CREATIVE") != null,
+                () -> check("trashslot-creative-hidden", !(boolean) field(panel("CREATIVE"), "visible")), 9);
+            mode("survival", false);
+            add("trashslot-return", () -> InventoryDesktopScreen.openOrToggleInventory(mc), () -> windowKind("INVENTORY") != null,
+                () -> check("trashslot-restored", active() && stored() == 5 && count(12) == 4), 9);
+            add("trashslot-cleanup", () -> {
+                closeWindows();
+                server(() -> { lease.close(); return !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(player(), 12); });
+            }, InWorldGameplayHarness::taskDone, () -> check("trashslot-lease-released", Boolean.TRUE.equals(task.join())), 5);
         }
     }
 
