@@ -1,5 +1,8 @@
 package com.salts_inventory_update.compat.sophisticated.client;
 
+import com.salts_inventory_update.compat.sophisticated.SophisticatedCoreCompat;
+import com.salts_inventory_update.compat.sophisticated.StorageColumns;
+
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 
@@ -12,6 +15,12 @@ public final class SophisticatedHostedScreenPayloads {
     }
 
     public static void apply(Minecraft minecraft, AbstractContainerMenu menu, ResourceLocation channel, byte[] data) {
+        if (SophisticatedCoreCompat.STORAGE_COLUMNS.equals(channel)) {
+            if (!(menu instanceof StorageColumns storage) || data.length != 1 || data[0] < 0 || data[0] > 12)
+                throw new IllegalArgumentException("Invalid Sophisticated column update");
+            storage.salts_inventory_update$setColumns(data[0]);
+            return;
+        }
         String namespace = channel.getNamespace();
         String className = switch (namespace) {
             case "sophisticatedcore" -> "com.salts_inventory_update.compat.sophisticated.client.SophisticatedCoreClientState";

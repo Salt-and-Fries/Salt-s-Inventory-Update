@@ -3429,7 +3429,7 @@ public final class DesktopContainerSessions {
             player.getAbilities().instabuild
         );
         withMenuCarried(player, sessions, menu, effectiveCarried, () -> {
-            menu.clicked(slotIndex, button, input, player);
+            withMenuNetworkSession(player, sessions, menu, () -> menu.clicked(slotIndex, button, input, player));
             return null;
         });
         DesktopDebug.trace(

@@ -32,6 +32,9 @@ import net.p3pp3rf1y.sophisticatedcore.upgrades.tank.TankClickPayload;
 
 /** Shared Core adapters installed only after at least one supported Sophisticated mod is present. */
 public final class SophisticatedCoreCompat {
+    public static final net.minecraft.resources.ResourceLocation STORAGE_COLUMNS =
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", "sophisticated_columns");
+
     private static final DesktopMenuBindings.GesturePolicy MAIN_MENU_GESTURE_POLICY = new DesktopMenuBindings.GesturePolicy() {
         @Override
         public boolean canQuickCraft(AbstractContainerMenu menu, net.minecraft.world.inventory.Slot slot, ItemStack carried) {
