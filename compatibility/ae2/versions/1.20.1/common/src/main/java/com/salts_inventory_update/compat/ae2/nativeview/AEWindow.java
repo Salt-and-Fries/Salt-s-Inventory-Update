@@ -160,8 +160,9 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
                     : InitScreens.createDesktopContent(menu, menu.getPlayerInventory(), nativeContentTitle(title)));
             content.loadDesktopPreferences(preferences);
             // Registration immediately replays the bounded pre-open queue.
-            // Reaction Chamber creates the widgets addressed by those updates in init().
-            awaitingWidgets = AddonWidgets.createsGaugesInInit(content);
+            // The Reaction Chamber creates gauges and Quantum Armor clears its
+            // upgrade list during init(). Replay pending state afterwards.
+            awaitingWidgets = AddonWidgets.createsGaugesInInit(content) || AdvancedAePackets.armorMenu(menu);
             if (!awaitingWidgets) attachReceiver();
             if (handle != null) {
                 OPEN.put(menu.desktopSyncId(), this);
@@ -232,6 +233,10 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
         state.companion = context.companion();
         state.sessionId = context.sessionId();
         OPEN.put(context.model().desktopSyncId(), state);
+        if (AdvancedAePackets.armorMenu(context.model()) && context instanceof DesktopInputContext<?, ?> input) {
+            NativeMenuPacketScope.run(context.model(), () -> AdvancedAePackets.requestArmorState(context.model()));
+            context.model().flushDesktopActions(input::sendPayload);
+        }
         if (context.companion()) {
             int badge = 1;
             while (true) {

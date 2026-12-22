@@ -58,6 +58,20 @@ public final class AdvancedAePackets extends BasePacket {
         this.packet = packet;
     }
 
+    public static boolean armorMenu(AEBaseMenu menu) {
+        return menu.getClass().getName().equals(ADDON + "gui.QuantumArmorConfigMenu");
+    }
+
+    public static void requestArmorState(AEBaseMenu menu) {
+        // 1.3.6 calls updateClient during construction, before either end
+        // has a desktop session ID. Repeat its own request after binding.
+        try {
+            menu.getClass().getMethod("updateClient").invoke(menu);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot request Quantum Armor upgrades", failure);
+        }
+    }
+
     public static boolean clientSend(Object packet) {
         if (!(MenuPacketScope.current() instanceof AEBaseMenu menu) || menu.desktopSyncId() == null
                 || !menu.getClass().getName().startsWith(ADDON + "gui.")
