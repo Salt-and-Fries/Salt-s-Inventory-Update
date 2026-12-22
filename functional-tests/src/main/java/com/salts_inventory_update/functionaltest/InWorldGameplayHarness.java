@@ -5143,8 +5143,9 @@ public final class InWorldGameplayHarness {
                     return null;
                 });
             }, () -> taskDone() && !infiniteItems() && mc.player.inventoryMenu.getSlot(10).getItem().is(Items.IRON_AXE),
-                () -> check(standalone ? "beltslot-standalone" : "toolbelt-curios-auto",
-                    (boolean) field(CONFIG, "customBeltSlotEnabled") == standalone && (standalone || source >= 0)), 10);
+                () -> check(standalone ? "beltslot-standalone" : "toolbelt-curios-coexist",
+                    (boolean) field(CONFIG, "customBeltSlotEnabled") && (standalone || source >= 0
+                        && "ON".equals(field(CONFIG, "customBeltSlotMode").toString()))), 10);
             add(prefix + "-baseline", this::reference, () -> nativeScreen() != null,
                 () -> capture(prefix + "-native"), 10);
             add(prefix + "-baseline-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null, () -> {}, 6);
@@ -5206,7 +5207,8 @@ public final class InWorldGameplayHarness {
                 var belts = ((List<?>) call(activeSession.menu(), "displayedSlots")).stream()
                     .filter(slot -> call(field(slot, "group"), "id").equals("belt")).toList();
                 if (label.equals("toolbelt-first")) check("toolbelt-single-equipment-slot", belts.size() == 1);
-                equipment = ((Slot) belts.get(0)).index;
+                Object displayed = belts.get(0);
+                equipment = (displayed instanceof Slot slot ? slot : (Slot) field(displayed, "nativeSlot")).index;
             }, 10);
         }
 
@@ -5252,6 +5254,15 @@ public final class InWorldGameplayHarness {
                     capture("toolbelt-equipped");
                 }, 8);
             add("toolbelt-world", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null && sessions().isEmpty(), () -> {}, 10);
+            // Both exact pack builds default to ON. Curios and the custom V slot are independent.
+            add("toolbelt-native-slot", () -> dispatchMovementKey("KEY_V", "PRESS"), () -> !sessions().isEmpty(), () -> {
+                dispatchMovementKey("KEY_V", "RELEASE");
+                activate(SLOT);
+                var slot = (Slot) field(activeSession.menu(), "slotBelt");
+                check("toolbelt-independent-slot", slot.index == 46 && !slot.hasItem() && equipped(mc.player).is(belt()));
+            }, 12);
+            add("toolbelt-native-slot-close", InWorldGameplayHarness::closeWindows,
+                () -> nativeScreen() == null && sessions().isEmpty(), () -> {}, 10);
             radial();
             useCurios("toolbelt-second");
             add("toolbelt-unequip", () -> clickSlot(equipment, left()), () -> carried() == 1, () -> {}, 7);
