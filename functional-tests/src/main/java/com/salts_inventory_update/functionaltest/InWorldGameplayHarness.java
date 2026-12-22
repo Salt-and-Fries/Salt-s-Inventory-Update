@@ -3481,6 +3481,7 @@ public final class InWorldGameplayHarness {
         if(label.equals("crafting_table")) addCrafting();
         if(label.equals("furnace")) addSmelting();
         if(label.equals("sophisticated-tank")) addTankInteractions();
+        if(label.equals("sophisticated-netherite-tank")) addTankPumpInteractions();
         if(label.equals("ftb-machine")) FtbProbe.machineOnly();
         if(label.equals("toms-storage_terminal") || TOMS_PICKUP_ONLY && label.equals("toms-crafting_terminal"))
             addTerminalInteractions(TOMS_PICKUP_ONLY ? label : "terminal");
@@ -3599,6 +3600,13 @@ public final class InWorldGameplayHarness {
             }), () -> taskDone() && !infiniteItems() && mc.player.inventoryMenu.getSlot(9).getItem().is(Items.WATER_BUCKET),
                 () -> check("tank-survival", !infiniteItems() && mc.player.getMainHandItem().isEmpty()), 8);
             addContainer("sophisticated-tank", "sophisticatedstorage:tank", 0);
+            add("tank-pump-seed", () -> server(() -> {
+                var pump = (net.minecraft.world.item.Item) registryValue("ITEM", "sophisticatedstorage:advanced_pump_upgrade");
+                player().getInventory().setItem(10, new ItemStack(pump));
+                player().inventoryMenu.broadcastChanges();
+                return null;
+            }), () -> taskDone() && !mc.player.inventoryMenu.getSlot(10).getItem().isEmpty(), () -> {}, 6);
+            addContainer("sophisticated-netherite-tank", "sophisticatedstorage:netherite_tank", 0);
             return;
         }
         if (SCENARIO.equals("waystones")) {
@@ -3629,7 +3637,7 @@ public final class InWorldGameplayHarness {
     private static double[] tankGauge() {
         Object context = call(screen(), "apiContext", activeWindow, null, 0, 0);
         return new double[] { ((Number) call(context, "contentX")).intValue() + 9,
-            ((Number) call(context, "contentY")).intValue() + 62 };
+            ((Number) call(context, "contentY")).intValue() + 45 };
     }
 
     private static boolean tankCursor(ItemStack stack, boolean filled) {
@@ -3654,19 +3662,23 @@ public final class InWorldGameplayHarness {
             InWorldGameplayHarness::taskDone, () -> check(action + "-authority", Boolean.TRUE.equals(task.join())), 3);
     }
 
-    private static void addTankInteractions() {
-        add("tank-open-inventory", () -> {
-            check("tank-hosted-layout", field(field(activeWindow, "apiState"), "kind").toString().equals("TANK")
-                && currentSession().menu().getClass().getName().equals("net.p3pp3rf1y.sophisticatedstorage.common.gui.TankContainerMenu"));
-            check("tank-client-empty", tankAmount(currentSession().menu()) == 0
-                && ((Number) call(currentSession().menu(), "getCapacity")).intValue() >= 1000);
+    private static void addTankInventory(String label) {
+        add(label + "-open-inventory", () -> {
             moveQaWindow(activeWindow, 36, 45);
             if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
         }, () -> windowKind("INVENTORY") != null, () -> {
             Object inventory = windowKind("INVENTORY");
             moveQaWindow(inventory, mc.getWindow().getGuiScaledWidth() - number(inventory, "width") - 24, 35);
         }, 8);
+    }
+
+    private static void addTankInteractions() {
+        addTankInventory("tank");
         add("tank-pickup", () -> {
+            check("tank-hosted-layout", field(field(activeWindow, "apiState"), "kind").toString().equals("TANK")
+                && currentSession().menu().getClass().getName().equals("net.p3pp3rf1y.sophisticatedstorage.common.gui.TankContainerMenu"));
+            check("tank-client-empty", tankAmount(currentSession().menu()) == 0
+                && ((Number) call(currentSession().menu(), "getCapacity")).intValue() >= 1000);
             var menu = currentSession().menu();
             var slots = (List<?>) call(menu, "getExtraSlots");
             double[] gauge = tankGauge();
@@ -3688,10 +3700,31 @@ public final class InWorldGameplayHarness {
             mouse("mouseReleased", gauge[0] + 24, gauge[1], left(), 0, 0);
         }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> check("tank-release-outside", tankClientReady(false)), 8);
         addTankTransfer(true);
+        // Desktop tooltips are deliberately suppressed while an item is on the cursor.
+        add("tank-stow-empty-bucket", InWorldGameplayHarness::storeInPlayer,
+            () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                && mc.player.inventoryMenu.getSlot(9).getItem().is(Items.BUCKET), () -> {}, 6);
         add("tank-hover", () -> {
             double[] gauge = tankGauge();
             hudPointerAt(gauge[0], gauge[1]);
+            int width = mc.getWindow().getGuiScaledWidth();
+            CAPTURE_CHECKS.put("tank-fluid-tooltip", path -> {
+                try {
+                    var image = javax.imageio.ImageIO.read(path.toFile());
+                    // The fluid-name line appears on the blank strip above the bucket cells.
+                    int x = (int) gauge[0] + 12, y = (int) gauge[1] - 13;
+                    double scale = image.getWidth() / (double) width;
+                    assertTextPixels(image, scale, "tank-tooltip-name", x, y, 32, 8, true);
+                    assertTextPixels(image, scale, "tank-tooltip-background", x, y, 32, 8, false);
+                } catch (java.io.IOException e) {
+                    throw new IllegalStateException("Cannot read tank tooltip capture", e);
+                }
+            });
         }, () -> true, () -> capture("tank-fluid-tooltip"), 8);
+        add("tank-retrieve-empty-bucket", () -> {
+            double[] point = slotPoint(0, 9, windowKind("INVENTORY"));
+            clickAt(point[0], point[1]);
+        }, () -> tankClientReady(true), () -> {}, 6);
         addTankTransfer(false);
         add("tank-return", InWorldGameplayHarness::storeInPlayer,
             () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
@@ -3702,6 +3735,41 @@ public final class InWorldGameplayHarness {
                 && inventory.slots.stream().map(Slot::getItem).mapToInt(ItemStack::getCount).sum() == 1
                 && ((List<?>) call(menu, "getExtraSlots")).stream().allMatch(slot -> ((Slot) slot).getItem().isEmpty());
         }), InWorldGameplayHarness::taskDone, () -> check("tank-inventory-conserved", Boolean.TRUE.equals(task.join())), 3);
+    }
+
+    private static Slot tankLastUpgrade(AbstractContainerMenu menu) {
+        int count = ((Number) call(menu, "getNumberOfUpgradeSlots")).intValue();
+        return (Slot) ((List<?>) field(menu, "upgradeSlots")).get(count - 1);
+    }
+
+    private static Object tankTabs() {
+        return call(call(field(field(activeWindow, "apiState"), "access"), "components"), "sideTabs");
+    }
+
+    private static void addTankPumpInteractions() {
+        addTankInventory("tank-pump");
+        add("tank-pump-pickup", () -> {
+            double[] point = slotPoint(0, 10, windowKind("INVENTORY"));
+            clickAt(point[0], point[1]);
+        }, () -> carried() == 1 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+        add("tank-pump-install", () -> {
+            var menu = currentSession().menu();
+            int id = com.salts_inventory_update.api.desktop.DesktopMenuBindings.indexOf(menu, tankLastUpgrade(menu));
+            double[] point = slotPoint(id);
+            check("tank-netherite-rail", ((Number) call(menu, "getNumberOfUpgradeSlots")).intValue() == 5
+                && point[0] < number(activeWindow, "x")
+                && point[1] + 9 <= number(activeWindow, "y") + number(activeWindow, "height") - 4);
+            clickAt(point[0], point[1]);
+        }, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+            && !tankLastUpgrade(currentSession().menu()).getItem().isEmpty(), () -> {}, 10);
+        add("tank-pump-check", () -> server(() -> tankLastUpgrade(serverMenu()).getItem().getItem()
+                == registryValue("ITEM", "sophisticatedstorage:advanced_pump_upgrade")),
+            InWorldGameplayHarness::taskDone, () -> check("tank-pump-server", Boolean.TRUE.equals(task.join())), 3);
+        add("tank-pump-tab", () -> {
+            Object tab = ((List<?>) call(tankTabs(), "children")).stream()
+                .filter(t -> t.getClass().getName().contains("PumpUpgradeTab")).findFirst().orElseThrow();
+            clickAt(((Number) call(tab, "getX")).doubleValue() + 8, ((Number) call(tab, "getY")).doubleValue() + 8);
+        }, () -> ((Optional<?>) call(tankTabs(), "getOpenTab")).isPresent(), () -> capture("tank-advanced-pump"), 10);
     }
 
     /** Compare the live FTB widget on a vanilla inventory with the movable player window. */

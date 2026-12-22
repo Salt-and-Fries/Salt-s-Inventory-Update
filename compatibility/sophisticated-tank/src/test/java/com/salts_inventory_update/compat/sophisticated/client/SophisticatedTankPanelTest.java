@@ -6,18 +6,18 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class SophisticatedTankPanelTest {
     @Test void fluidGaugeFollowsTheContentAndExcludesTheToolbarAndCells() {
-        assertTrue(TankPanel.overGauge(61, 35, 61, 52));
-        assertTrue(TankPanel.overGauge(61, 35, 78.99, 141.99));
+        assertTrue(TankPanel.overGauge(61, 35, 61, 35));
+        assertTrue(TankPanel.overGauge(61, 35, 78.99, 124.99));
         assertFalse(TankPanel.overGauge(61, 35, 60.99, 52));
-        assertFalse(TankPanel.overGauge(61, 35, 61, 51.99));
+        assertFalse(TankPanel.overGauge(61, 35, 61, 34.99));
         assertFalse(TankPanel.overGauge(61, 35, 79, 52));
-        assertFalse(TankPanel.overGauge(61, 35, 61, 142));
+        assertFalse(TankPanel.overGauge(61, 35, 61, 125));
         assertFalse(TankPanel.overGauge(120, 75, 61, 52));
         assertTrue(TankPanel.overGauge(120, 75, 120, 92));
     }
 
     @Test void inputAndOutputCellsKeepBothNativeArrowGapsAndFitTheFrame() {
-        int[][] positions = {{25, 58}, {46, 58}, {25, 90}, {46, 90}};
+        int[][] positions = {{25, 41}, {46, 41}, {25, 73}, {46, 73}};
         for (int i = 0; i < positions.length; i++) {
             int x = TankPanel.itemX(i);
             int y = TankPanel.itemY(i);
@@ -25,20 +25,27 @@ class SophisticatedTankPanelTest {
             assertEquals(positions[i][1], y);
             assertTrue(x - 1 >= TankPanel.GAUGE_WIDTH);
             assertTrue(x + 17 <= TankPanel.WIDTH);
-            assertTrue(y + 17 <= TankPanel.HEIGHT);
+            assertTrue(y + 17 <= TankPanel.GAUGE_HEIGHT);
         }
     }
 
     @Test void movingHorsePortraitClearsCellsAndLabelsAndUsesTheNativeEquipmentOrigin() {
         assertTrue(TankPanel.HORSE_X > TankPanel.itemX(3) + 17);
-        assertTrue(TankPanel.HORSE_Y > TankPanel.GAUGE_Y + 13 + 9);
+        assertTrue(TankPanel.HORSE_Y > 13 + 9);
         assertEquals(TankPanel.WIDTH, TankPanel.HORSE_X + 88);
-        assertEquals(TankPanel.HEIGHT, TankPanel.HORSE_Y + 66);
+        assertEquals(TankPanel.GAUGE_HEIGHT, TankPanel.HORSE_Y + 66);
         // Donkey saddle and llama equipment occupy the same origin. Only one can be active.
         for (int index : new int[] {4, 5}) {
             assertEquals(TankPanel.HORSE_LABEL_X - 90 - TankPanel.GAUGE_X, TankPanel.itemX(index));
-            assertEquals(TankPanel.HORSE_LABEL_Y + 70, TankPanel.itemY(index));
+            assertEquals(TankPanel.HORSE_LABEL_Y + 70 - TankPanel.NATIVE_TOP, TankPanel.itemY(index));
         }
+    }
+
+    @Test void bodyHeightRetainsTheTallestUpgradeRailWithoutAddingAnEmptyToolbar() {
+        assertEquals(90, TankPanel.height(1, 2));
+        assertEquals(90, TankPanel.height(4, 2));
+        assertEquals(98, TankPanel.height(5, 2));
+        assertEquals(138, TankPanel.height(7, 2));
     }
 
     @Test void onlyTheOwnedReleaseCanTransferAndOnlyOnce() {

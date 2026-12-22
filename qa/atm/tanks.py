@@ -22,10 +22,12 @@ PORT_PROFILES = {
             "335eb50c18b16960ac3fc9db7f366de3340345abc9c2a91facd3aca5dbf8fdbbda5ce7ace915e32912de66e74fd24a9703358cabfb3fb25bd9107f93c7e0cec8"),
     }),
 }
-FRAMES = {"tank-filled", "tank-fluid-tooltip", "tank-drained"}
+FRAMES = {"tank-filled", "tank-fluid-tooltip", "tank-drained", "sophisticated-netherite-tank", "tank-advanced-pump"}
 CHECKS = {"tank-survival", "tank-hosted-layout", "tank-client-empty", "tank-four-slot-targets",
           "tank-picked-water", "tank-release-outside", "tank-fill-authority", "tank-drain-authority",
-          "tank-inventory-conserved"}
+          "tank-inventory-conserved", "tank-tooltip-name", "tank-tooltip-background", "tank-netherite-rail",
+          "tank-pump-server", "tank-pump-tab", "sophisticated-netherite-tank-captured-session",
+          "sophisticated-netherite-tank-api-definition", "sophisticated-netherite-tank-session-closed"}
 
 
 def stage(version, game):

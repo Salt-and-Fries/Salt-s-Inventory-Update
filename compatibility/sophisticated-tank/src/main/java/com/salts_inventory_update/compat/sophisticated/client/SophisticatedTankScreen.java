@@ -47,7 +47,7 @@ public final class SophisticatedTankScreen {
         int oldX = access.salts_inventory_update$leftPos();
         int oldY = access.salts_inventory_update$topPos();
         int left = context.contentX() - TankPanel.GAUGE_X;
-        int top = context.contentY();
+        int top = context.contentY() - TankPanel.NATIVE_TOP;
         // The host already placed these slots in screen space. Preserve their absolute
         // positions when TankScreen paints frames or recomputes the hovered upgrade slot.
         Object previous = drawing;

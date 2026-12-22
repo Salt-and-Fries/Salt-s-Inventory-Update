@@ -119,7 +119,10 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
 
     @Override
     public DesktopWindowSize defaultSize(DesktopWindowSetupContext<T> context) {
-        if (this.kind == LayoutKind.TANK) return saltSize(TankPanel.WIDTH, TankPanel.HEIGHT);
+        if (this.kind == LayoutKind.TANK) {
+            var storage = (StorageContainerMenuBase<?>) context.model();
+            return saltSize(TankPanel.WIDTH, TankPanel.height(storage.getNumberOfUpgradeSlots(), UPGRADE_RAIL_SLOT_GAP));
+        }
         if (this.kind == LayoutKind.STANDARD && context.model() instanceof StorageContainerMenuBase<?> storage) {
             int rows = Math.max(1, storage.getNumberOfRows());
             int columns = Math.max(1, (storage.getNumberOfStorageInventorySlots() + rows - 1) / rows);
@@ -243,7 +246,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         for(var widget:state.access.components().interactiveWidgets()) collectControllerRects(widget,controls,visited);
         controls.addAll(state.layout.inventoryControls);
         if (state.tank != null) {
-            controls.add(new Rect2i(context.contentX(), context.contentY() + TankPanel.GAUGE_Y,
+            controls.add(new Rect2i(context.contentX(), context.contentY(),
                 TankPanel.GAUGE_WIDTH, TankPanel.GAUGE_HEIGHT));
         }
         for (Rect2i rect : controls) {
@@ -942,7 +945,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         }
         Rect2i grid = state.tank == null
             ? boundsOf(placed, SlotGroup.MAIN, new Rect2i(context.contentX(), context.contentY(), 1, 1))
-            : new Rect2i(context.contentX(), context.contentY() + TankPanel.GAUGE_Y, TankPanel.WIDTH, TankPanel.GAUGE_HEIGHT);
+            : new Rect2i(context.contentX(), context.contentY(), TankPanel.WIDTH, TankPanel.GAUGE_HEIGHT);
         List<Rect2i> inventoryControls = positionInventoryControls(
             state,
             grid.getX() + grid.getWidth() + 1,
@@ -2080,7 +2083,8 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             int contentHeight;
             if (kind == LayoutKind.TANK) {
                 contentWidth = TankPanel.WIDTH;
-                contentHeight = TankPanel.HEIGHT;
+                var storage = (StorageContainerMenuBase<?>) screen.getMenu();
+                contentHeight = TankPanel.height(storage.getNumberOfUpgradeSlots(), UPGRADE_RAIL_SLOT_GAP);
             } else if (kind == LayoutKind.LIMITED_BARREL_SETTINGS) {
                 contentHeight = 92;
             } else if (kind == LayoutKind.SETTINGS && screen instanceof SettingsScreen settings) {
