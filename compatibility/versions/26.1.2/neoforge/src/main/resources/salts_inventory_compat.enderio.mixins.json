@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.salts_inventory_update.compat.enderio.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "EnderMenuMixin"
+  ],
+  "client": [
+    "EnderScreenMixin",
+    "IoSceneMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

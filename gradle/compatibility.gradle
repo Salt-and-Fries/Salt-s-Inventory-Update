@@ -158,6 +158,18 @@ gradle.projectsEvaluated {
                         eol: org.apache.tools.ant.filters.FixCrLfFilter.CrLf.newInstance('crlf'), fixlast: false)
             }
         }
+        def enderVersion = ['1.21.1': '8.2.15-beta', '26.1.2': '9.0.8-alpha'][extension.parent.name]
+        if (extension.name == 'neoforge' && enderVersion != null) {
+            extension.sourceSets.main.java.srcDir(root.file('compatibility/enderio/src/main/java'))
+            extension.repositories.maven {
+                url = 'https://maven.rover656.dev/releases'
+                content { includeGroup('com.enderio') }
+                metadataSources { mavenPom(); artifact(); ignoreGradleMetadataRedirection() }
+            }
+            ['endercore', 'enderio'].each { part ->
+                extension.dependencies.add('compileOnly', "com.enderio:${part}:${enderVersion}") { transitive = false }
+            }
+        }
         // Loader-independent AE2 additions live here. Native AE2 implementations
         // remain in the optional upstream JAR and are never copied into this output.
         extension.sourceSets.main.java.srcDir(root.file('compatibility/ae2/src/main/java'))
