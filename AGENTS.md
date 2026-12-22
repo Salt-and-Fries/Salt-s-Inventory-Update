@@ -8,6 +8,7 @@
 - Do not run the complete functional or gameplay suite after each change. Run a complete functional suite only when the user explicitly requests it.
 - Report which focused checks ran and any relevant coverage limits. Do not describe focused checks as a complete functional test.
 
-# UI design guidance
+# Mod compatibility and UI design guidance
 
+- Before adding or extending mod compatibility, read the [compatibility window design guide](docs/markdown/compatibility-window-design-guide.md) first. Use it to compare the original mod's interface with existing SIU patterns, choose an integration approach, and plan the layout, interactions and verification.
 - For SIU window mockups and compatibility UI work, read [the window design philosophy](docs/markdown/siu-window-design-philosophy.md). It records the native-artwork, layout, clipping, attachment and verification principles refined during Project Everything. Follow the user's current instructions and approved designs when they differ from its examples.
