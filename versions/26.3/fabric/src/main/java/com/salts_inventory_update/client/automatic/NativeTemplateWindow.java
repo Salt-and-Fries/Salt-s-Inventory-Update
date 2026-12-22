@@ -122,7 +122,7 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
     @Override public void saveLocalState(DesktopWindowContext<AbstractContainerMenu,State> c,CompoundTag tag){run(()->template.saveLocalState(extension(c),tag));}
     @Override public Component title(DesktopWindowContext<AbstractContainerMenu,State> c){return call(()->template.title(extension(c)),c.originalTitle());}
     @Override public DesktopWindowOptions options(DesktopWindowContext<AbstractContainerMenu,State> c){return call(()->template.options(extension(c)),DesktopWindowOptions.DEFAULT);}
-    @Override public boolean modal(DesktopWindowContext<AbstractContainerMenu,State> c){return call(()->template.modal(extension(c)),false);}
+    @Override public boolean modal(DesktopWindowContext<AbstractContainerMenu,State> c){return NativeModalLayer.bounds(c.state().screen)!=null||call(()->template.modal(extension(c)),false);}
     @Override public DesktopWindowDecoration decoration(DesktopWindowContext<AbstractContainerMenu,State> c){
         DesktopWindowDecoration renderer=call(()->template.decoration(extension(c)),null);
         if(renderer==null)return null;
@@ -161,7 +161,7 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
     @Override public void focusChanged(DesktopWindowContext<AbstractContainerMenu,State> c,boolean focused){run(()->template.focusChanged(extension(c),focused));}
     @Override public void keyboardFocusChanged(DesktopWindowContext<AbstractContainerMenu,State> c,boolean focused){super.keyboardFocusChanged(c,focused);run(()->template.keyboardFocusChanged(extension(c),focused));}
     @Override public boolean focusNext(DesktopWindowContext<AbstractContainerMenu,State> c,boolean forward){
-        if(call(()->template.focusNext(extension(c),forward),false))return true;
+        if(NativeModalLayer.bounds(c.state().screen)!=null||call(()->template.focusNext(extension(c),forward),false))return true;
         var a=(AutomaticContainerScreenAccessor)c.state().screen;var available=new ArrayList<AbstractWidget>();
         for(var child:c.state().screen.children())if(child instanceof AbstractWidget w&&w.visible&&w.active&&w.getWidth()>0&&w.getHeight()>0){
             var b=new DesktopWindowBounds(w.getX()-a.salts_inventory_update$nativeLeft(),w.getY()-a.salts_inventory_update$nativeTop(),w.getWidth(),w.getHeight());
@@ -176,6 +176,13 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
         return new AutomaticNativeScope.Frame(c.state().screen,c.state(),null,input,l,0,0);
     }
     Optional<DesktopNativeLayout.Point> sourceAt(DesktopWindowContext<?,?> c,double x,double y) {
+        var point = unmaskedSourceAt(c,x,y);
+        if (point.isEmpty() || !(c.state() instanceof State state)) return point;
+        var overlay = NativeModalLayer.bounds(state.screen);
+        return overlay == null || DesktopNativeRegion.contains(overlay,point.get().x(),point.get().y())
+            ? point : Optional.empty();
+    }
+    private Optional<DesktopNativeLayout.Point> unmaskedSourceAt(DesktopWindowContext<?,?> c,double x,double y) {
         var external=layout().exteriorSourceAt(x-c.windowX(),y-c.windowY());if(external.isPresent())return external;
         var vp=viewport(c);
         if(x<c.contentX()||y<c.contentY()||x>=c.contentX()+vp.width()||y>=c.contentY()+vp.height())return Optional.empty();
@@ -186,7 +193,8 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
     private double nativeX(State s,double x){return ((AutomaticContainerScreenAccessor)s.screen).salts_inventory_update$nativeLeft()+x;}
     private double nativeY(State s,double y){return ((AutomaticContainerScreenAccessor)s.screen).salts_inventory_update$nativeTop()+y;}
     @Override public DesktopSlotHit slotAt(DesktopSlotContext<AbstractContainerMenu,State> c,double x,double y){
-        if(inspecting)return null;DesktopSlotHit custom=call(()->template.slotAt(extension(c),x,y),null);if(custom!=null)return custom;
+        if(inspecting||NativeModalLayer.bounds(c.state().screen)!=null)return null;
+        DesktopSlotHit custom=call(()->template.slotAt(extension(c),x,y),null);if(custom!=null)return custom;
         var point=sourceAt(c,x,y);if(point.isEmpty())return null;
         // Native screens dispatch active widgets before their underlying slots.
         // A state such as Mowzie's Replenish button can cover an old input cell.
@@ -209,6 +217,7 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
         try{s.buffer.capture(c,s,frame,capture,mx,my);}finally{s.endObservation();}
     }
     private void paintFragments(DesktopRenderContext<AbstractContainerMenu,State> c,boolean exterior) {
+        var overlay = NativeModalLayer.bounds(c.state().screen);
         for(var r:layout().regions())if(r.exterior()==exterior){
             var painted=r;
             for(var slot:view.slots())if(retained(c,slot)&&slot.active()&&r.covers(slot.bounds())
@@ -217,8 +226,8 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
                 regionX(c,r)+piece.x()-r.source().x(),regionY(c,r)+piece.y()-r.source().y(),exterior?null:new DesktopWindowBounds(c.contentX(),c.contentY(),viewport(c).width(),viewport(c).height()));
             for(var slot:view.slots())if(retained(c,slot)&&slot.active()&&r.covers(slot.bounds())){
                 var b=slot.bounds();int x=regionX(c,r)+b.x()-r.source().x()+1,y=regionY(c,r)+b.y()-r.source().y()+1;
-                if(call(()->template.nativeSlotBackground(extension(c),slot.menuSlotId()),true))c.texturelessSlot(slot.menuSlotId(),x,y);
-                else c.slot(slot.menuSlotId(),x,y);
+                NativeModalLayer.slot(c, slot, x, y,
+                    call(()->template.nativeSlotBackground(extension(c),slot.menuSlotId()),true), overlay);
             }
         }
     }
@@ -246,15 +255,16 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
     @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu,State> c,MouseButtonEvent e,boolean twice){
         if(inspecting&&inspector.clicked(c,e))return true;
         if(scrollPointer(c,e.x(),e.y())){hostScroll=true;return true;}
-        if(call(()->template.mouseClicked(extension(c),e,twice),false))return true;
+        boolean modal = NativeModalLayer.bounds(c.state().screen) != null;
+        if(!modal && call(()->template.mouseClicked(extension(c),e,twice),false))return true;
         if(slotAt((DesktopSlotContext)c,e.x(),e.y())!=null)return false;
-        var point=sourceAt(c,e.x(),e.y());if(point.isEmpty())return false;var p=point.get();
+        var point=sourceAt(c,e.x(),e.y());if(point.isEmpty())return modal;var p=point.get();
         var f=inputFrame(c,c);boolean consumed=AutomaticNativeScope.call(f,()->c.state().screen.mouseClicked(new MouseButtonEvent(nativeX(c.state(),p.x()),nativeY(c.state(),p.y()),e.buttonInfo()),twice));
-        if(consumed)pointerSource=p;return consumed;
+        if(consumed)pointerSource=p;return modal||consumed;
     }
     @Override public boolean mouseReleased(DesktopInputContext<AbstractContainerMenu,State> c,MouseButtonEvent e){
         if(inspecting&&inspector.released(c,e))return true;if(hostScroll){hostScroll=false;return true;}
-        if(call(()->template.mouseReleased(extension(c),e),false))return true;
+        if(NativeModalLayer.bounds(c.state().screen)==null&&call(()->template.mouseReleased(extension(c),e),false))return true;
         var p=pointerSource;pointerSource=null;if(p==null)return false;
         var r=layout().regions().stream().filter(v->v.id().equals(p.regionId())).findFirst().orElse(null);if(r==null)return true;
         double sx=e.x()-regionX(c,r)+r.source().x(),sy=e.y()-regionY(c,r)+r.source().y();
@@ -262,13 +272,16 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
     }
     @Override public boolean mouseDragged(DesktopInputContext<AbstractContainerMenu,State> c,MouseButtonEvent e,double dx,double dy){
         if(inspecting&&inspector.dragged(c,e))return true;if(hostScroll){scrollPointer(c,e.x(),e.y());return true;}
-        if(call(()->template.mouseDragged(extension(c),e,dx,dy),false))return true;
+        if(NativeModalLayer.bounds(c.state().screen)==null&&call(()->template.mouseDragged(extension(c),e,dx,dy),false))return true;
         var p=pointerSource;if(p==null)return false;var r=layout().regions().stream().filter(v->v.id().equals(p.regionId())).findFirst().orElse(null);if(r==null)return true;
         double sx=e.x()-regionX(c,r)+r.source().x(),sy=e.y()-regionY(c,r)+r.source().y();
         return AutomaticNativeScope.call(inputFrame(c,c),()->c.state().screen.mouseDragged(new MouseButtonEvent(nativeX(c.state(),sx),nativeY(c.state(),sy),e.buttonInfo()),dx,dy));
     }
     @Override public boolean mouseScrolled(DesktopInputContext<AbstractContainerMenu,State> c,double x,double y,double sx,double sy){
-        if(call(()->template.mouseScrolled(extension(c),x,y,sx,sy),false))return true;var p=sourceAt(c,x,y);
+        boolean modal = NativeModalLayer.bounds(c.state().screen) != null;
+        if(!modal && call(()->template.mouseScrolled(extension(c),x,y,sx,sy),false))return true;
+        var p=sourceAt(c,x,y);
+        if(modal && p.isEmpty())return true;
         if(!inspecting&&p.isPresent()&&AutomaticNativeScope.call(inputFrame(c,c),()->c.state().screen.mouseScrolled(nativeX(c.state(),p.get().x()),nativeY(c.state(),p.get().y()),sx,sy)))return true;
         var l=layout();if(c.shiftDown()||sx!=0)scrollX+=(int)((sx!=0?-sx:-sy)*18);else scrollY-=(int)(sy*18);
         var vp=viewport(c);scrollX=Math.max(0,Math.min(scrollX,l.width()-vp.width()));scrollY=Math.max(0,Math.min(scrollY,l.height()-vp.height()));
@@ -277,7 +290,7 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
         return p.isPresent()||vp.horizontal()||vp.vertical();
     }
     @Override public void mouseMoved(DesktopInputContext<AbstractContainerMenu,State> c,double x,double y){
-        run(()->template.mouseMoved(extension(c),x,y));
+        if(NativeModalLayer.bounds(c.state().screen)==null)run(()->template.mouseMoved(extension(c),x,y));
         var p=inspecting?Optional.<DesktopNativeLayout.Point>empty():sourceAt(c,x,y);
         AutomaticNativeScope.call(inputFrame(c,c),()->{c.state().screen.mouseMoved(p.map(v->nativeX(c.state(),v.x())).orElse(-10000d),p.map(v->nativeY(c.state(),v.y())).orElse(-10000d));return null;});
     }
@@ -286,21 +299,39 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
     }
     @Override public boolean keyPressed(DesktopInputContext<AbstractContainerMenu,State> c,KeyEvent e){
         if(inspecting&&inspector.key(e))return true;
+        if (NativeModalLayer.bounds(c.state().screen) != null) {
+            AutomaticNativeScope.call(inputFrame(c,c),()->c.state().screen.keyPressed(e));
+            return true;
+        }
         if(call(()->template.keyPressed(extension(c),e),false))return true;
         if(nestedTextInput(c))return AutomaticNativeScope.call(inputFrame(c,c),()->c.state().screen.keyPressed(e));
         return super.keyPressed(c,e);
     }
     @Override public boolean keyReleased(DesktopInputContext<AbstractContainerMenu,State> c,KeyEvent e){
+        if (NativeModalLayer.bounds(c.state().screen) != null) {
+            AutomaticNativeScope.call(inputFrame(c,c),()->c.state().screen.keyReleased(e));
+            return true;
+        }
         if(call(()->template.keyReleased(extension(c),e),false))return true;
         var focused=c.state().screen.getFocused();return focused!=null&&AutomaticNativeScope.call(inputFrame(c,c),()->focused.keyReleased(e));
     }
     @Override public boolean charTyped(DesktopInputContext<AbstractContainerMenu,State> c,CharacterEvent e){
+        if (NativeModalLayer.bounds(c.state().screen) != null) {
+            AutomaticNativeScope.call(inputFrame(c,c),()->c.state().screen.charTyped(e));
+            return true;
+        }
         if(call(()->template.charTyped(extension(c),e),false))return true;
         if(nestedTextInput(c))return AutomaticNativeScope.call(inputFrame(c,c),()->c.state().screen.charTyped(e));
         return super.charTyped(c,e);
     }
     @Override public boolean wantsTextInput(DesktopWindowContext<AbstractContainerMenu,State> c){return call(()->template.wantsTextInput(extension(c)),false)||super.wantsTextInput(c)||nestedTextInput(c);}
-    @Override public boolean appendTooltip(DesktopRenderContext<AbstractContainerMenu,State> c,int x,int y){return call(()->template.appendTooltip(extension(c),x,y),false)||super.appendTooltip(c,x,y);}
+    @Override public boolean appendTooltip(DesktopRenderContext<AbstractContainerMenu,State> c,int x,int y){
+        if (NativeModalLayer.bounds(c.state().screen) != null) {
+            if (sourceAt(c,x,y).isPresent()) super.appendTooltip(c,x,y);
+            return true;
+        }
+        return call(()->template.appendTooltip(extension(c),x,y),false)||super.appendTooltip(c,x,y);
+    }
     @Override public RecipeBookComponent createRecipeBook(DesktopWindowContext<AbstractContainerMenu,State> c){var custom=call(()->template.createRecipeBook(extension(c)),null);return custom!=null?custom:super.createRecipeBook(c);}
     @Override public void customPayload(DesktopWindowContext<AbstractContainerMenu,State> c,Identifier channel,byte[] data){run(()->template.customPayload(extension(c),channel,data));}
     @Override public List<DesktopWindowBounds> textInputBounds(DesktopWindowContext<AbstractContainerMenu,State> c){

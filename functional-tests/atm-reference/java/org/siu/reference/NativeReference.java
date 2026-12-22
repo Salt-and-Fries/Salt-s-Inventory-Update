@@ -267,7 +267,7 @@ final class NativeReference {
             return;
         }
         steps.add(new Step("seed-" + name, () -> server(p -> {
-            if (WirelessTerminalFixture.ITEMS.contains(id)) {
+            if (WirelessTerminalFixture.items(plan.minecraft).contains(id)) {
                 WirelessTerminalFixture.prepare(mc.getSingleplayerServer(), p, origin, id, Client::item);
                 return;
             }
@@ -323,7 +323,7 @@ final class NativeReference {
                     12, () -> capture(action.label(), id)));
             if (action.expandedProcessing()) patternAmounts(id);
         }
-        if (id.equals(WirelessTerminalFixture.CRAFTING) && plan.minecraft.equals("1.21.1")) craftingTree(id);
+        if (id.equals(WirelessTerminalFixture.CRAFTING) && !plan.minecraft.equals("26.1.2")) craftingTree(id);
         if (name.equals("ae2-pattern_modifier")) {
             for (int page : ExtendedAeFixture.pages(id)) {
                 String label = "ae2-pattern-page-" + page;
@@ -341,7 +341,7 @@ final class NativeReference {
     private void craftingTree(String id) {
         var tree = new AeCraftingTreeFixture();
         steps.add(new Step("ae2-tree-pattern", () -> server(p ->
-                AeCraftingTreeFixture.prepare(mc.getSingleplayerServer(), origin)),
+                AeCraftingTreeFixture.prepare(mc.getSingleplayerServer(), origin, plan.minecraft)),
                 () -> AeCraftingTreeFixture.recipe(mc.player.containerMenu.slots) != null, 6, () -> {}));
         steps.add(new Step(AeCraftingTreeFixture.AMOUNT, () -> Client.click(containerScreen(),
                 AeCraftingTreeFixture.recipe(mc.player.containerMenu.slots)),
@@ -977,6 +977,10 @@ final class NativeReference {
         };
         steps.add(new Step("decoration-picker", openPicker, () -> DecorationFixture.pickerOpen(containerScreen()), 5,
                 () -> capture("decoration-picker", source)));
+        steps.add(new Step("decoration-picker-escape", () -> Client.escape(containerScreen()),
+                () -> !DecorationFixture.pickerOpen(containerScreen()) && DecorationFixture.color(mc.player.containerMenu) == -1,
+                4, () -> {}));
+        steps.add(new Step("decoration-open-tint", openPicker, () -> DecorationFixture.pickerOpen(containerScreen()), 4, () -> {}));
         // The 114 × 84 picker is centered on the original 250 × 226 screen.
         steps.add(new Step("decoration-tint", () -> {
             Client.click(containerScreen(), 92, 95);
@@ -991,14 +995,18 @@ final class NativeReference {
         steps.add(new Step("decoration-clear", () -> Client.click(containerScreen(), 125, 145),
                 () -> !DecorationFixture.pickerOpen(containerScreen()) && DecorationFixture.color(mc.player.containerMenu) == -1,
                 5, () -> {}));
-        steps.add(new Step("decoration-toggle", () -> {
+        Runnable toggleInheritance = () -> {
             var first = mc.player.containerMenu.getSlot(0);
             Client.click(containerScreen(), first.x + 8, first.y + 23);
-        }, () -> !DecorationFixture.inherited(mc.player.containerMenu), 8, () -> capture("decoration-toggle", source)));
+        };
+        steps.add(new Step("decoration-toggle", toggleInheritance, () -> !DecorationFixture.inherited(mc.player.containerMenu),
+                8, () -> capture("decoration-toggle", source)));
         steps.add(new Step("decoration-server-toggle", () -> server(p ->
                 require(!DecorationFixture.inherited(p.containerMenu) && DecorationFixture.color(p.containerMenu) == -1,
                         "Native inheritance or tint clear didn't reach server")),
                 () -> true, 3, () -> {}));
+        steps.add(new Step("decoration-restore", toggleInheritance, () -> DecorationFixture.inherited(mc.player.containerMenu),
+                6, () -> server(p -> require(DecorationFixture.inherited(p.containerMenu), "Native trim link was not restored"))));
         steps.add(new Step("decoration-pickup-material", () -> Client.click(containerScreen(), mc.player.containerMenu.slots.stream()
                 .filter(s -> s.getItem().is(Items.COBBLESTONE)).findFirst().orElseThrow()),
                 () -> mc.player.containerMenu.getCarried().getCount() == DecorationFixture.MATERIAL_COUNT, 5, () -> {}));

@@ -1,6 +1,8 @@
 package com.salts_inventory_update.compat.sophisticated.mixin;
 
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeModal;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.controls.ColorPicker;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.Position;
 import net.p3pp3rf1y.sophisticatedstorage.client.gui.DecorationTableScreen;
@@ -13,8 +15,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Keep the picker and its confirm, clear and cancel buttons inside the detached workspace. */
 @Mixin(value = DecorationTableScreen.class, remap = false)
-public abstract class DecorationTableScreenMixin {
+public abstract class DecorationTableScreenMixin implements DesktopNativeModal {
     @Shadow private ColorPicker colorPicker;
+
+    @Override
+    public DesktopWindowBounds desktopNativeModalBounds() {
+        if (colorPicker == null) return null;
+        var screen = (AbstractContainerScreenAccessor) this;
+        return new DesktopWindowBounds(colorPicker.getX() - screen.salts_inventory_update$leftPos() - 5,
+            colorPicker.getY() - screen.salts_inventory_update$topPos() - 5,
+            colorPicker.getWidth() + 10, colorPicker.getHeight() + 10);
+    }
 
     @Inject(method = "openColorPicker", at = @At("TAIL"))
     private void salts_inventory_update$centerPicker(CallbackInfo ci) {

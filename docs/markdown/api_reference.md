@@ -1070,6 +1070,17 @@ public record DesktopNativeLayout(List<DesktopNativeRegion> regions, int padding
 }
 ```
 
+## DesktopNativeModal
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativeModal.java).
+
+```java
+import org.jspecify.annotations.Nullable;
+public interface DesktopNativeModal {
+    @Nullable DesktopWindowBounds desktopNativeModalBounds();
+}
+```
+
 ## DesktopNativeProfiles
 
 `com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativeProfiles.java).
@@ -2174,6 +2185,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 public interface DesktopServerPayloadContext<T extends AbstractContainerMenu> extends DesktopServerSessionContext<T, Object> {
     Identifier channel();
     byte[] data();
+    boolean pickupCraftingResult(int slotIndex);
     default void reject(String reason);
 }
 ```
