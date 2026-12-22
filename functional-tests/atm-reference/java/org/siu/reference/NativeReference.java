@@ -35,6 +35,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.siu.fixture.MountedStorageFixture;
 import org.siu.fixture.DecorationFixture;
+import org.siu.fixture.CreativeSectionsFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.EnergizedFixture;
@@ -91,6 +92,7 @@ final class NativeReference {
             inventory("pack-inventory", 20);
             creativeSearch();
         }
+        if (plan.scenario.equals("sections")) creativeSections();
         if (plan.scenario.equals("tanks") || plan.scenario.equals("mobile") || plan.scenario.startsWith("mounted")) {
             steps.add(new Step("tank-seed", () -> server(p -> {
                 p.getInventory().setItem(9, new ItemStack(Items.WATER_BUCKET));
@@ -118,6 +120,33 @@ final class NativeReference {
         steps.add(new Step(name, () -> Client.screen(mc, new InventoryScreen(mc.player)),
                 () -> Client.screen(mc) instanceof InventoryScreen, delay, () -> capture(name, "")));
         close(name, false);
+    }
+
+    private void creativeSections() {
+        steps.add(new Step("sections-mode", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.CREATIVE)),
+            () -> mc.player.isCreative(), 8, () -> {}));
+        steps.add(new Step("sections-open", () -> Client.screen(mc, new CreativeModeInventoryScreen(
+            mc.player, mc.player.connection.enabledFeatures(), mc.options.operatorItemsTab().get())),
+            () -> Client.screen(mc) instanceof CreativeModeInventoryScreen, 10, () -> {}));
+        for (String namespace : List.of("selling_bin", "starcatcher")) {
+            String frame = namespace.equals("selling_bin") ? "sections-selling" : "sections-animated";
+            steps.add(new Step(frame, () -> {
+                try {
+                    // Tab pagination differs by loader. Use the actual vanilla selection method.
+                    var select = CreativeModeInventoryScreen.class.getDeclaredMethod("selectTab", net.minecraft.world.item.CreativeModeTab.class);
+                    select.setAccessible(true);
+                    select.invoke(containerScreen(), CreativeSectionsFixture.tab(namespace));
+                } catch (ReflectiveOperationException failure) {
+                    throw new IllegalStateException(failure);
+                }
+            }, () -> !CreativeSectionsFixture.sections(namespace).isEmpty(), 12, () -> capture(frame, "")));
+        }
+        steps.add(new Step("sections-collapsed", () -> Client.click(containerScreen(), 161,
+            25 + 18 * CreativeSectionsFixture.row(1)), () -> CreativeSectionsFixture.collapsed(1),
+            10, () -> capture("sections-collapsed", "")));
+        close("sections-creative", false);
+        steps.add(new Step("sections-survival", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
+            () -> !mc.player.isCreative(), 8, () -> {}));
     }
 
     private void creativeSearch() {
