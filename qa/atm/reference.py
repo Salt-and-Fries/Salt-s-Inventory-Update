@@ -164,7 +164,7 @@ def verify(plan, expected, output):
             required[name] = "net.p3pp3rf1y.sophisticatedstorage.client.gui.DecorationTableScreen"
     elif plan["scenario"] == "backpack":
         required["backpack-target"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
-        for name in tanks.PORTABLE_FRAMES - {"backpack-mouse"}:
+        for name in tanks.PORTABLE_FRAMES:
             required[name] = "net.p3pp3rf1y.sophisticatedbackpacks.client.gui.BackpackScreen"
     elif plan["scenario"] == "mountedpack":
         for name in tanks.BACKPACK_FRAMES:
@@ -273,7 +273,7 @@ def verify(plan, expected, output):
         if plan["scenario"] == "backpack" and label in tanks.PORTABLE_FRAMES:
             if frame["menu"] != "sophisticatedbackpacks:backpack" or frame["block"] != "sophisticatedbackpacks:backpack":
                 raise RuntimeError("Wrong portable backpack menu for " + label)
-            if frame["slots"] != (90 if label == "backpack-child" else 63):
+            if frame["slots"] != {"backpack-child": 90, "backpack-tank-installed": 57}.get(label, 63):
                 raise RuntimeError("Wrong backpack tier for " + label)
         if plan["scenario"] == "mountedpack" and label in tanks.BACKPACK_FRAMES:
             menu = "sophisticatedbackpackscreateintegration:mounted_backpack"

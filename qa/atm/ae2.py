@@ -95,7 +95,7 @@ FORGE_CHECKS.update(f"ae2-{panel}-{check}" for panel in (
 FORGE_CHECKS.update({"ae2-wireless_quantum_crafter_terminal-search", "ae2-wireless_quantum_crafter_terminal-rows",
                      "ae2-wt-withdraw-authority", "ae2-wt-deposit-authority", "ae2-tree-authority", "ae2-tree-settings-tab"})
 FORGE_CHECKS.add("ae2-part-active_formation_plane-placement-mode")
-FORGE_CHECKS.update({"ae2-expanded-double-authority", "ae2-expanded-halve-authority"})
+FORGE_CHECKS.update({"ae2-expanded-double-authority", "ae2-expanded-halve-authority", "ae2-expanded-rename-authority"})
 CRAFT_MENU = "appeng.client.gui.me.crafting."
 TREE_GUI = "com.neuvillette.ae2ct.gui."
 TREE_ACTIONS = {
@@ -132,7 +132,9 @@ def wireless_actions(version):
                and (name not in TREE_ACTIONS or "ae2ct" in PINS[version][1])}
     if version == "1.20.1":
         actions.update({"ae2-expanded-" + action: (ENCODING, ENCODING, WIRELESS[ENCODING])
-                        for action in ("double", "halve")})
+                        for action in ("double", "halve", "rename")})
+        actions.update({"ae2-expanded-" + action: (ENCODING, ENCODING, "lu.kolja.expandedae.screen.SetProcessingPatternNameScreen")
+                        for action in ("name", "edit")})
         return {name: (item, menu.replace("ae2wtlib:", "ae2:"), screen.replace(".magnet_card.", ".magnet_card.config."))
                 for name, (item, menu, screen) in actions.items()}
     return actions

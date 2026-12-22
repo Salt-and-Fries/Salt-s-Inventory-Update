@@ -36,6 +36,7 @@ import org.siu.fixture.WirelessTerminalFixture.PatternAmount;
 import org.siu.fixture.AeCraftingTreeFixture;
 import org.siu.fixture.GigaProviderFixture;
 import org.siu.fixture.AePartFixture;
+import org.siu.fixture.AePatternNameFixture;
 import org.siu.fixture.AeArmorFixture;
 import org.siu.fixture.ReactionChamberFixture;
 
@@ -4020,6 +4021,20 @@ public final class InWorldGameplayHarness {
                 add(amount.label + "-server", () -> server(() -> amount.matches(serverMenu())),
                         InWorldGameplayHarness::taskDone, () -> check(amount.label + "-authority", Boolean.TRUE.equals(task.join())), 3);
             }
+            if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) return;
+            add("ae2-expanded-name", () -> AePatternNameFixture.open(currentSession().menu(), slot -> {
+                int x = (int) call(content(), "getGuiLeft") + slot.x + 8;
+                int y = (int) call(content(), "getGuiTop") + slot.y + 8;
+                mouse("mouseClicked", x, y, 2, 0, 0);
+                mouse("mouseReleased", x, y, 2, 0, 0);
+            }), () -> showingContent() && AePatternNameFixture.editing(content()), () -> capture("ae2-expanded-name"), 8);
+            add("ae2-expanded-edit", () -> AePatternNameFixture.edit(content()),
+                    () -> true, () -> capture("ae2-expanded-edit"), 6);
+            add("ae2-expanded-rename", () -> AePatternNameFixture.confirm(content(), (x, y) -> clickAt(x, y)),
+                    () -> showingContent() && !AePatternNameFixture.editing(content())
+                            && AePatternNameFixture.renamed(currentSession().menu()), () -> capture("ae2-expanded-rename"), 8);
+            add("ae2-expanded-rename-server", () -> server(() -> AePatternNameFixture.renamed(serverMenu())),
+                    InWorldGameplayHarness::taskDone, () -> check("ae2-expanded-rename-authority", Boolean.TRUE.equals(task.join())), 3);
         }
 
         static void voidMode() {
@@ -4213,8 +4228,9 @@ public final class InWorldGameplayHarness {
             int[] tint = new int[2];
             add("ae2-armor-preview", () -> {
                 tint[0] = AeArmorFixture.helmetColor(mc.player);
-                clickAt((int) call(content(), "getGuiLeft") + 37, (int) call(content(), "getGuiTop") + 28);
-            }, () -> AeArmorFixture.pickerColor(content()) != tint[0], () -> {
+                AeArmorFixture.previewGreen((x, y) -> clickAt(
+                        (int) call(content(), "getGuiLeft") + x, (int) call(content(), "getGuiTop") + y));
+            }, () -> AeArmorFixture.changedToGreen(content(), tint[0]), () -> {
                 tint[1] = AeArmorFixture.pickerColor(content());
                 capture("ae2-armor-preview");
             }, 6);
@@ -5337,6 +5353,8 @@ public final class InWorldGameplayHarness {
                 command("gamemode survival @a");
                 var item = (net.minecraft.world.item.Item) registryValue("ITEM", "sophisticatedbackpacks:backpack");
                 player().getInventory().setItem(9, new ItemStack(item));
+                player().getInventory().setItem(10, new ItemStack((net.minecraft.world.item.Item)
+                        registryValue("ITEM", "sophisticatedbackpacks:tank_upgrade")));
                 MountedStorageFixture.seedBackpack(player(), id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                 return null;
             }), () -> taskDone() && !infiniteItems() && !mc.player.getInventory().getItem(13).isEmpty(),
@@ -5350,6 +5368,7 @@ public final class InWorldGameplayHarness {
                 check("backpack-locked", backpackLocked(mc.player));
             }, 12);
             addTankInventory("backpack");
+            backpackTank();
             nestedBackpack("backpack");
             add("backpack-close-target", () -> hoverBackpack(slotPoint(2)), () -> true, () -> {}, 5);
             add("backpack-close", MovingStorageProbe::backpackKey, () -> sessions().isEmpty(),
@@ -5374,6 +5393,43 @@ public final class InWorldGameplayHarness {
             equippedBackpack("backpack-offhand", 38, 40, 45);
         }
 
+        private static boolean backpackColumns(AbstractContainerMenu menu, int taken) {
+            return (int) call(menu, "getColumnsTaken") == taken
+                    && (int) call(menu, "getNumberOfStorageInventorySlots") == (9 - taken) * 3;
+        }
+
+        private void backpackTank() {
+            var upgradeId = "sophisticatedbackpacks:tank_upgrade";
+            add("backpack-tank-pickup", () -> {
+                double[] p = slotPoint(0, 10, windowKind("INVENTORY"));
+                clickAt(p[0], p[1]);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                    && ((ItemStack) field(screen(), "sharedCarried")).getItem() == registryValue("ITEM", upgradeId), () -> {}, 6);
+            for (boolean install : new boolean[] {true, false}) {
+                int columns = install ? 2 : 0;
+                String label = install ? "backpack-tank-installed" : "backpack-tank-removed";
+                add(label, () -> {
+                    var menu = currentSession().menu();
+                    var socket = MountedStorageFixture.firstUpgrade(menu);
+                    clickSlot(com.salts_inventory_update.api.desktop.DesktopMenuBindings.indexOf(menu, socket), left());
+                }, () -> carried() == (install ? 0 : 1) && !DesktopContainerClient.hasPendingSlotMutations()
+                        && backpackColumns(currentSession().menu(), columns), () -> {
+                            var menu = currentSession().menu();
+                            check(label + "-last-cell", slotPoint((9 - columns) * 3 - 1).length == 2);
+                            check(label + "-socket", MountedStorageFixture.firstUpgrade(menu).hasItem() == install);
+                            capture(label);
+                        }, 10);
+                add(label + "-verify", () -> server(() -> backpackColumns(serverMenu(), columns)
+                        && MountedStorageFixture.firstUpgrade(serverMenu()).hasItem() == install),
+                        InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 4);
+            }
+            add("backpack-tank-return", () -> {
+                double[] p = slotPoint(0, 10, windowKind("INVENTORY"));
+                clickAt(p[0], p[1]);
+            }, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                    && mc.player.getInventory().getItem(10).getItem() == registryValue("ITEM", upgradeId), () -> {}, 8);
+        }
+
         private void equippedBackpack(String label, int from, int inventorySlot, int menuSlot) {
             add(label + "-equip", () -> server(() -> {
                 var inventory = player().getInventory();
@@ -5394,10 +5450,10 @@ public final class InWorldGameplayHarness {
             add(label + "-target", () -> hoverBackpack(slotPoint(0, menuSlot, windowKind("CHARACTER"))),
                     () -> true, () -> {}, 5);
             add(label + "-open", MovingStorageProbe::backpackKey, () -> showing("BackpackContainer"), () -> {
+                inspect(label, "STANDARD");
                 check(label + "-locked", com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(mc.player, inventorySlot)
                         && !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(mc.player, from)
                         && currentSession().menu().getSlot(1).getItem().getItem() == registryValue("ITEM", MountedStorageFixture.CHILD));
-                capture(label);
             }, 12);
             add(label + "-authority", () -> server(() ->
                     com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(player(), inventorySlot)
@@ -5825,7 +5881,7 @@ public final class InWorldGameplayHarness {
         private Object context, channel;
 
         private static void input(String name, boolean player, int slot) {
-            var pos = player ? slotPoint(0, slot, windowKind("INVENTORY")) : slotPoint(slot);
+            var pos = player ? slotPoint(0, slot, windowKind(slot < 9 ? "CHARACTER" : "INVENTORY")) : slotPoint(slot);
             hudPointerAt(pos[0], pos[1]);
             if (name.equals("SortInventory")) {
                 mouse("mouseClicked", pos[0], pos[1], 2, 0, 0);
@@ -5914,6 +5970,114 @@ public final class InWorldGameplayHarness {
             } finally { setNativeViewShift(false); }
         }
 
+        private static int droppedStone() {
+            int count = 0;
+            for (var object : (List<?>) call(serverLevel(), "getEntitiesOfClass", net.minecraft.world.entity.item.ItemEntity.class,
+                    player().getBoundingBox().inflate(16.0D))) {
+                var entity = (net.minecraft.world.entity.item.ItemEntity) object;
+                if (!entity.getItem().is(Items.STONE)) continue;
+                count += entity.getItem().getCount();
+                entity.discard();
+            }
+            return count;
+        }
+
+        private static void outside(boolean focused) {
+            String name = focused ? "essentials-storage-drop" : "essentials-player-drop";
+            add(name + "-seed", () -> server(() -> {
+                var inventory = player().getInventory();
+                inventory.setItem(10, new ItemStack(Items.STONE, 3));
+                inventory.setItem(11, new ItemStack(Items.STONE, 2));
+                var chest = serverMenu();
+                chest.getSlot(1).set(new ItemStack(Items.STONE, 1));
+                chest.broadcastFullState();
+                player().inventoryMenu.broadcastChanges();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(10).getCount() == 3
+                && activeSession.menu().getSlot(1).getItem().is(Items.STONE), () -> {}, 6);
+            add(name + "-pickup", () -> pickPlayer(10), () -> carried() == 3, () -> {}, 4);
+            add(name, () -> {
+                call(screen(), "setFocusedWindow", focused ? activeWindow : windowKind("INVENTORY"));
+                check(name + "-outside", call(screen(), "windowAt", 6.0D, 65.0D) == null);
+                setNativeViewShift(true);
+                try { clickAt(6, 65); }
+                finally { setNativeViewShift(false); }
+            }, () -> carried() == 0 && mc.player.getInventory().getItem(11).isEmpty()
+                && activeSession.menu().getSlot(1).getItem().isEmpty() == focused, () -> {}, 5);
+            add(name + "-sync", () -> server(() -> droppedStone() == (focused ? 6 : 5)
+                    && matches(serverMenu(), player(), 0, 5, 0)
+                    && serverMenu().getSlot(1).getItem().isEmpty() == focused),
+                InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 3);
+        }
+
+        private static void dragBundle(int target, int button) {
+            var start = slotPoint(0, 13, windowKind("INVENTORY"));
+            var end = slotPoint(0, target, windowKind("INVENTORY"));
+            mouse("mouseClicked", start[0], start[1], button, 0, 0);
+            mouse("mouseDragged", end[0], end[1], button, end[0] - start[0], end[1] - start[1]);
+            mouse("mouseReleased", end[0], end[1], button, 0, 0);
+        }
+
+        private static void bundles() {
+            add("essentials-bundle-seed", () -> server(() -> {
+                player().getInventory().setItem(9, new ItemStack(Items.BUNDLE));
+                player().getInventory().setItem(10, new ItemStack(Items.STONE, 5));
+                player().inventoryMenu.broadcastChanges();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(9).is(Items.BUNDLE), () -> {}, 6);
+            add("essentials-bundle-pickup", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 5);
+            add("essentials-bundle-insert", () -> dragBundle(10, left()),
+                () -> carried() == 1 && mc.player.getInventory().getItem(10).isEmpty(), () -> {}, 5);
+            add("essentials-bundle-extract", () -> dragBundle(11, right()),
+                () -> carried() == 1 && mc.player.getInventory().getItem(11).getCount() == 5, () -> {}, 5);
+            add("essentials-bundle-return", () -> pickPlayer(9), () -> carried() == 0, () -> {}, 5);
+            add("essentials-bundle-sync", () -> server(() -> player().getInventory().getItem(9).is(Items.BUNDLE)
+                    && player().getInventory().getItem(10).isEmpty() && player().getInventory().getItem(13).isEmpty()
+                    && player().getInventory().getItem(11).is(Items.STONE) && player().getInventory().getItem(11).getCount() == 5
+                    && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
+                () -> check("essentials-bundle-server", Boolean.TRUE.equals(task.join())), 3);
+        }
+
+        private static boolean armorState(AbstractContainerMenu menu, boolean equipped) {
+            var pieces = List.of(Items.IRON_HELMET, Items.IRON_CHESTPLATE, Items.IRON_LEGGINGS, Items.IRON_BOOTS);
+            for (int i = 0; i < pieces.size(); i++) {
+                var worn = menu.getSlot(i + 5).getItem();
+                if (equipped ? !worn.is(pieces.get(i)) : !worn.isEmpty()) return false;
+                var piece = pieces.get(i);
+                if (menu.slots.stream().filter(slot -> slot.getItem().is(piece)).count() != 1) return false;
+            }
+            return menu.getSlot(9).getItem().is(Items.DIAMOND_HELMET)
+                && menu.getSlot(14).getItem().is(Items.DIAMOND_BOOTS) && menu.getCarried().isEmpty();
+        }
+
+        private static void armor() {
+            add("essentials-armor-seed", () -> server(() -> {
+                var owner = player();
+                owner.inventoryMenu.getSlot(5).set(new ItemStack(Items.DIAMOND_HELMET));
+                owner.getInventory().setItem(9, new ItemStack(Items.IRON_HELMET));
+                owner.getInventory().setItem(10, new ItemStack(Items.IRON_CHESTPLATE));
+                owner.getInventory().setItem(11, new ItemStack(Items.IRON_LEGGINGS));
+                owner.getInventory().setItem(13, new ItemStack(Items.IRON_BOOTS));
+                owner.getInventory().setItem(14, new ItemStack(Items.DIAMOND_BOOTS));
+                owner.inventoryMenu.broadcastChanges();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(9).is(Items.IRON_HELMET)
+                && mc.player.inventoryMenu.getSlot(5).getItem().is(Items.DIAMOND_HELMET), () -> {}, 6);
+            add("essentials-equip", () -> input("BulkTransferAll", true, 9),
+                () -> carried() == 0 && armorState(mc.player.inventoryMenu, true), () -> {}, 7);
+            add("essentials-equip-sync", () -> server(() -> armorState(player().inventoryMenu, true)),
+                InWorldGameplayHarness::taskDone, () -> check("essentials-equip-server", Boolean.TRUE.equals(task.join())), 4);
+            add("essentials-character", () -> {
+                closeWindows();
+                InventoryDesktopScreen.openOrToggleCharacter(mc);
+            }, () -> windowKind("CHARACTER") != null && windowKind("INVENTORY") == null,
+                () -> capture("essentials-equipped"), 9);
+            add("essentials-remove", () -> input("BulkTransferSingle", true, 5),
+                () -> carried() == 0 && armorState(mc.player.inventoryMenu, false), () -> capture("essentials-removed"), 7);
+            add("essentials-remove-sync", () -> server(() -> armorState(player().inventoryMenu, false)),
+                InWorldGameplayHarness::taskDone, () -> check("essentials-remove-server", Boolean.TRUE.equals(task.join())), 4);
+        }
+
         private boolean rejected() {
             java.util.function.Function<Object, byte[]> payload = target -> new byte[]{1, 2, 0, 0};
             return !(boolean) call(context, "sendTransferPayload", 0, channel, payload);
@@ -5984,6 +6148,8 @@ public final class InWorldGameplayHarness {
                 pickPlayer(9);
             }, 7);
             add("essentials-cursor", () -> {}, () -> carried() == 0, () -> capture("essentials-full"), 5);
+            outside(false);
+            outside(true);
             add("essentials-cursor-sync", () -> server(() -> {
                 lease.close();
                 return matches(serverMenu(), player(), 0, 5, 0) && serverMenu().getSlot(0).getItem().getCount() == 64;
@@ -5997,6 +6163,8 @@ public final class InWorldGameplayHarness {
                 && player().getInventory().getItem(0).getCount() == 1 && player().getInventory().getItem(9).getCount() == 4
                 && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
                 () -> check("essentials-player-server", Boolean.TRUE.equals(task.join()) && carried() == 0), 4);
+            if (VersionInfo.MINECRAFT_VERSION.startsWith("26.")) bundles();
+            armor();
             add("essentials-close", InWorldGameplayHarness::closeWindows,
                 () -> nativeScreen() == null && sessions().isEmpty() && carried() == 0, () -> {}, 4);
         }

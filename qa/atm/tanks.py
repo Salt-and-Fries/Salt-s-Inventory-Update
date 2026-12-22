@@ -95,11 +95,16 @@ BACKPACK_CHECKS = {"mounted-backpack" + suffix for suffix in (
     "-inception", "-nested", "-child-hosted", "-parent-hosted", "-child-source", "-parent-source",
     "-nested-authority", "-source-closed", "-restored", "-contents-restored")} | {"tank-survival"}
 PORTABLE_FRAMES = {"backpack" + suffix for suffix in (
-    "", "-inception", "-nested", "-child", "-parent", "-mouse")}
+    "", "-tank-installed", "-tank-removed", "-inception", "-inception-disabled", "-nested", "-child", "-parent")}
+PORTABLE_SIU_FRAMES = PORTABLE_FRAMES | {"backpack-mouse", "backpack-chest", "backpack-offhand"}
 PORTABLE_CHECKS = {"backpack" + suffix for suffix in (
     "-survival", "-hosted", "-locked", "-inception", "-nested", "-child-hosted", "-child-lock",
     "-child-server-lock", "-parent-hosted", "-parent-lock", "-nested-authority", "-released",
-    "-mouse-hosted", "-mouse-contents", "-mouse-child", "-aux-return", "-mouse-release", "-server-release")}
+    "-mouse-hosted", "-mouse-contents", "-mouse-child", "-aux-return", "-mouse-release", "-server-release",
+    "-tank-installed-server", "-tank-removed-server", "-tank-return", "-inception-disable-alignment",
+    "-inception-disable-server", "-inception-enable-alignment", "-inception-enable-server")}
+PORTABLE_CHECKS.update(f"backpack-{source}-{check}" for source in ("chest", "offhand")
+                       for check in ("hosted", "locked", "server-lock", "released"))
 RIDING = {"horse-tank": "tank", "horse-barrel": "storage", "horse-limited": "limited_barrel"}
 MOBILE_FRAMES = {"moving-" + name for name in VEHICLE_FRAMES}
 MOBILE_CHECKS = {"moving-" + name for name in VEHICLE_CHECKS}

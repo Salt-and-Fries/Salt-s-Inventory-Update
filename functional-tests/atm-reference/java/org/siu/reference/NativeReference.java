@@ -47,6 +47,7 @@ import org.siu.fixture.WirelessTerminalFixture.PatternAmount;
 import org.siu.fixture.AeCraftingTreeFixture;
 import org.siu.fixture.GigaProviderFixture;
 import org.siu.fixture.AePartFixture;
+import org.siu.fixture.AePatternNameFixture;
 import org.siu.fixture.AeArmorFixture;
 import org.siu.fixture.ReactionChamberFixture;
 
@@ -287,8 +288,8 @@ final class NativeReference {
                     int[] tint = new int[2];
                     steps.add(new Step("ae2-armor-preview", () -> {
                         tint[0] = AeArmorFixture.helmetColor(mc.player);
-                        Client.click(containerScreen(), 37, 28);
-                    }, () -> AeArmorFixture.pickerColor(containerScreen()) != tint[0], 6, () -> {
+                        AeArmorFixture.previewGreen((x, y) -> Client.click(containerScreen(), x, y));
+                    }, () -> AeArmorFixture.changedToGreen(containerScreen(), tint[0]), 6, () -> {
                         tint[1] = AeArmorFixture.pickerColor(containerScreen());
                         capture("ae2-armor-preview", id);
                     }));
@@ -424,6 +425,20 @@ final class NativeReference {
                     amount.matches(p.containerMenu), "Server pattern quantity mismatch for " + amount.label)),
                     () -> true, 3, () -> {}));
         }
+        if (!plan.minecraft.equals("1.20.1")) return;
+        steps.add(new Step("ae2-expanded-name", () -> AePatternNameFixture.open(mc.player.containerMenu,
+                slot -> Client.click(containerScreen(), slot.x + 8, slot.y + 8, 2)),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && AePatternNameFixture.editing(view),
+                8, () -> capture("ae2-expanded-name", id)));
+        steps.add(new Step("ae2-expanded-edit", () -> AePatternNameFixture.edit(containerScreen()),
+                () -> true, 6, () -> capture("ae2-expanded-edit", id)));
+        steps.add(new Step("ae2-expanded-rename", () -> AePatternNameFixture.confirm(containerScreen(),
+                (x, y) -> Client.clickAbsolute(containerScreen(), x, y)),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && !AePatternNameFixture.editing(view)
+                        && AePatternNameFixture.renamed(mc.player.containerMenu), 8, () -> capture("ae2-expanded-rename", id)));
+        steps.add(new Step("ae2-expanded-rename-server", () -> server(p -> require(
+                AePatternNameFixture.renamed(p.containerMenu), "Server did not retain the item, count and custom name")),
+                () -> true, 3, () -> {}));
     }
 
     private void container(String name, String id) {
@@ -854,8 +869,10 @@ final class NativeReference {
 
         private void portableBackpack() {
             String item = "sophisticatedbackpacks:backpack";
+            String tank = "sophisticatedbackpacks:tank_upgrade";
             steps.add(new Step("backpack-seed", () -> server(p -> {
                 p.getInventory().setItem(9, new ItemStack(Client.item(item)));
+                p.getInventory().setItem(10, new ItemStack(Client.item(tank)));
                 MountedStorageFixture.seedBackpack(p, Client::item);
             }), () -> mc.player.getInventory().getItem(13).is(Client.item(MountedStorageFixture.CHILD)), 6, () -> {}));
             steps.add(new Step("backpack-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
@@ -866,8 +883,32 @@ final class NativeReference {
             }, () -> hovering(9), 6, () -> capture("backpack-target", item)));
             steps.add(new Step("backpack", () -> MountedStorageFixture.openBackpackNative(containerScreen(), plan.minecraft, false, loaded.containsKey("fabricloader")),
                     () -> showing("BackpackContainer"), 10, () -> capture("backpack", item)));
+            steps.add(new Step("backpack-tank-pickup", this::tankInput,
+                    () -> mc.player.containerMenu.getCarried().is(Client.item(tank)), 6, () -> {}));
+            for (boolean install : new boolean[]{true, false}) {
+                String label = install ? "backpack-tank-installed" : "backpack-tank-removed";
+                int columns = install ? 2 : 0;
+                steps.add(new Step(label, () -> Client.click(containerScreen(), MountedStorageFixture.firstUpgrade(mc.player.containerMenu)),
+                        () -> mc.player.containerMenu.getCarried().isEmpty() == install
+                                && (int) read(mc.player.containerMenu, "getColumnsTaken") == columns
+                                && (int) read(mc.player.containerMenu, "getNumberOfStorageInventorySlots") == (9 - columns) * 3,
+                        10, () -> capture(label, item)));
+                steps.add(new Step(label + "-server", () -> server(p ->
+                        require((int) read(p.containerMenu, "getColumnsTaken") == columns
+                                && MountedStorageFixture.firstUpgrade(p.containerMenu).hasItem() == install,
+                                "Backpack tank did not update on server")), () -> true, 3, () -> {}));
+            }
+            steps.add(new Step("backpack-tank-return", this::tankInput, () -> mc.player.containerMenu.getCarried().isEmpty()
+                    && mc.player.getInventory().getItem(10).is(Client.item(tank)), 8, () -> {}));
             nestedBackpack("backpack", item);
             close("backpack", false);
+        }
+
+        private void tankInput() {
+            var slot = mc.player.containerMenu.slots.stream()
+                    .filter(s -> s.container == mc.player.getInventory() && s.getContainerSlot() == 10)
+                    .findFirst().orElseThrow();
+            Client.click(containerScreen(), slot);
         }
 
         private void nestedBackpack(String name, String source) {
@@ -884,6 +925,7 @@ final class NativeReference {
                         () -> mc.player.containerMenu.getCarried().isEmpty() && (upgrade
                                 ? MountedStorageFixture.firstUpgrade(mc.player.containerMenu) : mc.player.containerMenu.getSlot(1))
                                 .getItem().is(Client.item(input)), 8, () -> capture(action, source)));
+                if (!mounted && upgrade) toggle(action, 0, action + "-disabled", source);
             }
             steps.add(new Step(name + "-hover-child", () -> {
                 var slot = mc.player.containerMenu.getSlot(1);
@@ -912,20 +954,24 @@ final class NativeReference {
             steps.add(new Step("pump-install", () -> Client.click(containerScreen(), pumpSlot(mc.player.containerMenu)),
                 () -> mc.player.containerMenu.getCarried().isEmpty() && pumpSlot(mc.player.containerMenu).getItem().is(Client.item(PUMP)),
                 10, () -> server(p -> require(pumpSlot(p.containerMenu).getItem().is(Client.item(PUMP)), "Missing server pump"))));
-            for (boolean enabled : List.of(false, true)) {
-                steps.add(new Step("pump-switch-" + enabled, () -> {
-                    var buttons = (java.util.Set<?>) storageField("upgradeSwitches");
-                    require(buttons.size() == 1, "Expected one native pump switch");
-                    clickWidget(buttons.iterator().next(), 3, 6);
-                }, () -> enabled(mc.player.containerMenu) == enabled, 8, () -> {
-                    if (!enabled) capture("tank-pump-disabled", id);
-                }));
-                steps.add(new Step("pump-server-" + enabled, () -> server(p ->
-                        require(enabled(p.containerMenu) == enabled, "Server pump mismatch")), () -> true, 3, () -> {}));
-            }
+            toggle("pump", 4, "tank-pump-disabled", id);
             steps.add(new Step("pump-tab", () -> clickTab("PumpUpgradeTab"),
                 () -> ((java.util.Optional<?>) read(storageField("settingsTabControl"), "getOpenTab")).isPresent(),
                 10, () -> capture("tank-advanced-pump", id)));
+        }
+
+        private void toggle(String label, int row, String frame, String id) {
+            for (boolean enabled : List.of(false, true)) {
+                steps.add(new Step(label + "-switch-" + enabled, () -> {
+                    var buttons = (java.util.Set<?>) storageField("upgradeSwitches");
+                    require(buttons.size() == 1, "Expected one native upgrade switch");
+                    clickWidget(buttons.iterator().next(), 3, 6);
+                }, () -> enabled(mc.player.containerMenu, row) == enabled, 8, () -> {
+                    if (!enabled) capture(frame, id);
+                }));
+                steps.add(new Step(label + "-server-" + enabled, () -> server(p ->
+                        require(enabled(p.containerMenu, row) == enabled, "Server switch mismatch at " + label)), () -> true, 3, () -> {}));
+            }
         }
 
         private Slot pumpSlot(AbstractContainerMenu menu) {
@@ -936,11 +982,11 @@ final class NativeReference {
             }
         }
 
-        private boolean enabled(AbstractContainerMenu menu) {
+        private boolean enabled(AbstractContainerMenu menu, int row) {
             try {
-                return (boolean) menu.getClass().getMethod("getUpgradeEnabled", int.class).invoke(menu, 4);
+                return (boolean) menu.getClass().getMethod("getUpgradeEnabled", int.class).invoke(menu, row);
             } catch (ReflectiveOperationException e) {
-                throw new IllegalStateException("Cannot inspect pump switch", e);
+                throw new IllegalStateException("Cannot inspect upgrade switch", e);
             }
         }
 

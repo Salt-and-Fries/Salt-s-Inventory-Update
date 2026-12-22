@@ -72,6 +72,18 @@ public final class AeArmorFixture {
         click.accept(button.getX() + button.getWidth() / 2, button.getY() + button.getHeight() / 2);
     }
 
+    /** 26.1.2 starts with zero brightness. A hue change alone can still look black. */
+    public static void previewGreen(BiConsumer<Integer, Integer> clickRelative) {
+        clickRelative.accept(37, 28);
+        clickRelative.accept(76, 41);
+    }
+
+    public static boolean changedToGreen(Screen source, int before) {
+        int color = pickerColor(source);
+        int green = (color >>> 8) & 255;
+        return color != before && green > 100 && green > ((color >>> 16) & 255) && green > (color & 255);
+    }
+
     public static int pickerColor(Screen source) {
         try {
             var field = source.getClass().getDeclaredField("colorPicker");

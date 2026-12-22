@@ -247,7 +247,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                          "decoration-output", "decoration-recipe-authority"})
     elif scenario == "backpack":
         menus = set()
-        frames.update(tanks.PORTABLE_FRAMES)
+        frames.update(tanks.PORTABLE_SIU_FRAMES)
         required.update(tanks.PORTABLE_CHECKS)
     elif scenario == "mountedpack":
         menus = set()
