@@ -16,6 +16,7 @@ gradle.projectsEvaluated {
     def observer = target.sourceSets.create('atmReference')
     def sources = root.file('functional-tests/atm-reference')
     observer.java.srcDir(new File(sources, 'java'))
+    observer.java.srcDir(root.file('functional-tests/src/main/java/org/siu/fixture'))
     observer.resources.srcDir(new File(sources, 'resources'))
     observer.java.srcDir(new File(sources, mc == '1.21.1' ? 'java-1.21.1' : 'java-26'))
     if (mc != '1.21.1')

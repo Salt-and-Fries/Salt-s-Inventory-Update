@@ -22,6 +22,7 @@ import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.*;
+import org.siu.fixture.PowahFixture;
 
 /** Opt-in in-world QA. Uses disposable worlds, real menu capture, GUI callbacks,
  * authenticated packets, authoritative server assertions and game framebuffer captures.
@@ -3393,6 +3394,8 @@ public final class InWorldGameplayHarness {
 
     private static void addContainer(String label, String blockId, int offset) {
         boolean connectedCable = label.equals("powah-energy_cable");
+        boolean powah = SCENARIO.equals("powah");
+        boolean reactor = label.equals(PowahFixture.REACTOR);
         add("fixture-"+label, () -> {
             closeWindows();
             server(() -> {
@@ -3400,6 +3403,9 @@ public final class InWorldGameplayHarness {
                 Object block=registryValue("BLOCK",blockId);
                 if (block==null) throw new IllegalStateException("Missing fixture block "+blockId);
                 var level=serverLevel(p);
+                if (powah && PowahFixture.prepare(label, level, pos, p, (net.minecraft.world.level.block.Block) block,
+                        id -> (net.minecraft.world.item.Item) registryValue("ITEM", id),
+                        id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id))) return null;
                 level.setBlock(pos,(net.minecraft.world.level.block.state.BlockState)call(block,"defaultBlockState"),3);
                 // Preserve native placement initialization (including third-party ownership checks).
                 call(block,"setPlacedBy",level,pos,level.getBlockState(pos),p,new ItemStack((net.minecraft.world.item.Item)call(block,"asItem")));
@@ -3431,9 +3437,16 @@ public final class InWorldGameplayHarness {
                 }
                 return null;
             });
-        }, InWorldGameplayHarness::taskDone, () -> {}, label.equals("toms-inventory_cable_connector")?100:8);
+        }, () -> taskDone() && (!reactor || mc.player.getMainHandItem().getCount() == 36 && mc.level.isEmptyBlock(origin)),
+                () -> {}, label.equals("toms-inventory_cable_connector")?100:8);
+        if (reactor) add("powah-reactor-assembled", () -> PowahFixture.placeReactor(mc, origin),
+                () -> PowahFixture.built(mc, origin), () -> {}, 8);
         add("open-"+label, () -> {
             if (isStagedClient()) {
+                if (reactor) {
+                    mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND, PowahFixture.reactorHit(origin));
+                    return;
+                }
                 // Go through the ordinary client use packet. Opening a provider directly
                 // bypasses mod-specific opening data, checks and side selection.
                 BlockPos pos = origin.offset(offset, 0, 0);
@@ -3487,6 +3500,7 @@ public final class InWorldGameplayHarness {
         if(label.equals("furnace")) addSmelting();
         if(label.equals("sophisticated-tank")) addTankInteractions();
         if(label.equals("sophisticated-netherite-tank")) addTankPumpInteractions();
+        if (powah) for (var action : PowahFixture.actions(label)) addPowahInteraction(action);
         if(label.startsWith("cc-")) ComputerCraftProbe.media(label);
         if(label.equals("ftb-machine")) FtbProbe.machineOnly();
         if(label.equals("toms-storage_terminal") || TOMS_PICKUP_ONLY && label.equals("toms-crafting_terminal"))
@@ -3764,7 +3778,9 @@ public final class InWorldGameplayHarness {
                     "furnator", "magmator", "player_transmitter", "solar_panel", "thermo_generator")) {
                 addContainer("powah-" + block, "powah:" + block + "_basic", 0);
             }
+            addContainer("powah-ender_gate", "powah:ender_gate_basic", 0);
             addContainer("powah-energy_cable", "powah:energy_cable_starter", 0);
+            addContainer("powah-reactor", "powah:reactor_basic", 0);
             return;
         }
         add("pack-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
@@ -3774,6 +3790,35 @@ public final class InWorldGameplayHarness {
         addContainer("ae2-drive", "ae2:drive", 0);
         addContainer("sophisticated-barrel", "sophisticatedstorage:barrel", 0);
         addContainer("powah-furnator", "powah:furnator_basic", 0);
+    }
+
+    private static void addPowahInteraction(PowahFixture.Action action) {
+        if (action.item != null) {
+            add(action.label + "-inventory", () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> windowKind("INVENTORY") != null, () -> {}, 5);
+            add(action.label + "-pickup", () -> {
+                double[] point = slotPoint(0, 9, windowKind("INVENTORY"));
+                clickAt(point[0], point[1]);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations() && ((ItemStack) field(screen(), "sharedCarried"))
+                    .is((net.minecraft.world.item.Item) registryValue("ITEM", action.item)), () -> {}, 5);
+        }
+        add(action.label, () -> {
+            check(action.label + "-initial", !action.applied(currentSession().menu()));
+            int x = number(activeWindow, "x"), y = number(activeWindow, "y"), width = number(activeWindow, "width");
+            // The two external native buttons start at x=-15 and x=176. SIU attaches
+            // them at -14 and width-1. The main 176px panel stays centred in the frame.
+            int start = action.x < 0 ? 1 : action.x >= 176 ? width - 177 : (width - 176) / 2;
+            clickAt(x + start + action.x, y + 25 + action.y);
+        }, () -> !DesktopContainerClient.hasPendingSlotMutations() && action.applied(currentSession().menu())
+                && (action.bucket() ? ((ItemStack) field(screen(), "sharedCarried")).is(Items.BUCKET) : carried() == 0),
+                () -> capture(action.label), 12);
+        add(action.label + "-authority", () -> server(() -> action.applied(serverMenu())
+                && (action.bucket() ? player().inventoryMenu.getCarried().is(Items.BUCKET)
+                        : player().inventoryMenu.getCarried().isEmpty())), InWorldGameplayHarness::taskDone,
+                () -> check(action.label + "-server", Boolean.TRUE.equals(task.join())), 3);
+        if (action.bucket()) add(action.label + "-return", InWorldGameplayHarness::storeInPlayer,
+                () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
     }
 
     private static int tankAmount(AbstractContainerMenu menu) {

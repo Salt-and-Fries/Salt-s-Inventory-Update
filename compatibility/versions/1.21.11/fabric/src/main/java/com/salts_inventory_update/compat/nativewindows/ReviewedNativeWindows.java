@@ -82,6 +82,23 @@ public final class ReviewedNativeWindows {
         });
         CompatibilityRegistrations.register("waystones", () ->
             NativeWindowPolish.install("waystones","waystones:waystone_modifiers",NativeWindowPolish::waystoneModifiers));
+        if (DesktopEnvironment.isModLoaded("aether_ii")) {
+            CompatibilityRegistrations.register("aether_ii", () -> {
+                var factory = AetherIIGuidebook.factory();
+                DesktopClientApi.registerBuiltinAttachment(
+                    Identifier.fromNamespaceAndPath("salts_inventory_compat", "aether_ii/guidebook"),
+                    DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY, () -> new AetherIIGuidebook(factory) {
+                        @Override protected void draw(Button button, DesktopRenderContext<AbstractContainerMenu, Void> c) {
+                            button.render(c.nativeGraphics(), c.mouseX(), c.mouseY(), 0f);
+                        }
+                        @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu, Void> c,
+                                                              MouseButtonEvent event, boolean twice) {
+                            var button = hit(c, event.x(), event.y());
+                            return button != null && button.mouseClicked(event, twice);
+                        }
+                    });
+            });
+        }
         if (DesktopEnvironment.isModLoaded("ftblibrary")) {
             CompatibilityRegistrations.register("ftblibrary", () -> {
                 var bindings = FtbSidebar.Bindings.bind(false);

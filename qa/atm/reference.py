@@ -71,7 +71,10 @@ def verify(plan, expected, output):
         if mods.get(mod) != version:
             raise RuntimeError(f"Expected {mod} {version}, observed {mods.get(mod)}")
     required = {name: SCREEN_PACKAGES[block.split(":")[0]] for name, block in plan["blocks"].items()}
-    if plan["scenario"] == "tanks":
+    if plan["scenario"] == "powah":
+        for name in client.POWAH_FRAMES:
+            required[name] = SCREEN_PACKAGES["powah"]
+    elif plan["scenario"] == "tanks":
         # The reference follows the stationary tank. Pump and minecart scenarios
         # have their own block, menu and closure sequences in the SIU driver.
         for name in tanks.NATIVE_FRAMES:
@@ -95,6 +98,11 @@ def verify(plan, expected, output):
             raise RuntimeError(f"Unexpected native screen or scale for {label}: {frame}")
         if label in plan["blocks"] and frame["block"] != plan["blocks"][label]:
             raise RuntimeError("Wrong fixture block for " + label)
+        if plan["scenario"] == "powah" and label in client.POWAH_FRAMES:
+            source = client.POWAH_FRAMES[label]
+            menu = {"ender_gate": "ender_cell", "thermo_generator": "thermo"}.get(source, source)
+            if frame["block"] != plan["blocks"]["powah-" + source] or frame["menu"] != "powah:" + menu:
+                raise RuntimeError("Wrong active Powah machine for " + label)
         if plan["scenario"] == "tanks" and label != "inventory-after-resource-reload":
             if frame["menu"] != "sophisticatedstorage:tank" or frame["block"] != "sophisticatedstorage:tank":
                 raise RuntimeError("Wrong stationary tank menu for " + label)

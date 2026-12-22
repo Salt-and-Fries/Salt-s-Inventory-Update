@@ -18,7 +18,12 @@ PROFILES = ("atm10-client", "atm11-client", "powah-26.2", "powah-26.3",
             "ftb-1.21.1", "ftb-26.1.2", "tanks-26.2", "tanks-26.3", "esm-1.21.1", "esm-26.1.2",
             "aeaddons-1.21.1", "aeaddons-26.1.2", "cc-1.21.1", "cosmetic-1.21.1", "aetherii-26.1.2")
 POWAH = ("energy_cell", "energy_discharger", "ender_cell", "energy_hopper", "furnator",
-         "magmator", "player_transmitter", "solar_panel", "thermo_generator", "energy_cable")
+         "magmator", "player_transmitter", "solar_panel", "thermo_generator", "ender_gate", "energy_cable", "reactor")
+POWAH_FRAMES = {
+    "powah-cell-redstone": "energy_cell", "powah-cell-channel": "ender_cell", "powah-gate-channel": "ender_gate",
+    "powah-furnator-active": "furnator", "powah-magmator-active": "magmator", "powah-thermo-active": "thermo_generator",
+    "powah-reactor-auto": "reactor", "powah-reactor-active": "reactor",
+}
 REDACT = re.compile(r"authorization|password|access[_-]?token|api[_-]?key|secret|sessionid|bearer "
                     r"|github_pat_|gh[pousr]_|--userProperties", re.I)
 ERRORS = re.compile(r"Unable to initialize optional integration|Mixin apply.*salts_inventory"
@@ -125,7 +130,9 @@ def gameplay_checks(scenario, mc, expected, report, output, game):
     frames = {"inventory-after-resource-reload"}
     if scenario == "powah":
         menus = {"powah-" + name for name in POWAH}
-        required.update({"powah-energy_cable-arm-hit", "powah-energy_cable-south-arm"})
+        required.update({"powah-energy_cable-arm-hit", "powah-energy_cable-south-arm", "powah-reactor-assembled"})
+        frames.update(POWAH_FRAMES)
+        required.update(name + suffix for name in POWAH_FRAMES for suffix in ("-initial", "-authority", "-server"))
     elif scenario == "aetherii":
         menus = set(aetherii.BLOCKS)
         frames.update({"aetherii-inventory", "aetherii-guidebook"})

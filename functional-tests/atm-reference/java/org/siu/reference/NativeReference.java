@@ -36,6 +36,7 @@ import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import org.siu.fixture.PowahFixture;
 
 /** Comparison fixture. The installed client and server own screen creation, interaction and rendering. */
 @Mod("atm_ui_reference")
@@ -105,7 +106,11 @@ public final class NativeReference {
     }
 
     private void container(String name, String id) {
+        boolean powah = plan.scenario.equals("powah") && !name.equals(BOUNDARY);
+        boolean reactor = name.equals(PowahFixture.REACTOR);
         steps.add(new Step("fixture-" + name, () -> server(p -> {
+            if (powah && PowahFixture.prepare(name, Client.level(p), origin, p, Client.block(id),
+                    Client::item, Client::block)) return;
             place(p, id);
             if (name.equals(CABLE)) {
                 var level = Client.level(p);
@@ -115,8 +120,15 @@ public final class NativeReference {
                 cell.setPlacedBy(level, pos, level.getBlockState(pos), p, new ItemStack(cell.asItem()));
             }
         }),
-                () -> mc.level.getBlockState(origin).getBlock() == Client.block(id), 8, () -> {}));
+                () -> reactor ? mc.player.getMainHandItem().getCount() == 36 && mc.level.isEmptyBlock(origin)
+                        : mc.level.getBlockState(origin).getBlock() == Client.block(id), 8, () -> {}));
+        if (reactor) steps.add(new Step("powah-reactor-assembled", () -> PowahFixture.placeReactor(mc, origin),
+                () -> PowahFixture.built(mc, origin), 8, () -> {}));
         steps.add(new Step("open-" + name, () -> {
+            if (reactor) {
+                mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, PowahFixture.reactorHit(origin));
+                return;
+            }
             var hit = name.equals(CABLE) ? mc.level.clip(new ClipContext(mc.player.getEyePosition(),
                     Vec3.atCenterOf(origin).add(0, 0, 0.25), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player))
                     : new BlockHitResult(new Vec3(origin.getX() + 0.5, origin.getY() + 0.5, origin.getZ()),
@@ -129,7 +141,28 @@ public final class NativeReference {
         if (id.equals("ae2:sky_stone_chest")) chestInteraction(id);
         if (id.equals("sophisticatedstorage:tank")) tankInteraction("tank", id);
         if (id.equals("sophisticatedstorage:netherite_tank")) new MobileReference().pump(id);
+        if (powah) for (var action : PowahFixture.actions(name)) powahInteraction(action, id);
         close(name, true);
+    }
+
+    private void powahInteraction(PowahFixture.Action action, String id) {
+        if (action.item != null) {
+            steps.add(new Step(action.label + "-pickup", () -> {
+                Slot source = containerScreen().getMenu().slots.stream()
+                        .filter(s -> s.getItem().is(Client.item(action.item))).findFirst().orElseThrow();
+                Client.click(containerScreen(), source);
+            }, () -> mc.player.containerMenu.getCarried().is(Client.item(action.item)), 5, () -> {}));
+        }
+        steps.add(new Step(action.label, () -> {
+            require(!action.applied(mc.player.containerMenu), "Already active before " + action.label);
+            Client.click(containerScreen(), action.x, action.y);
+        }, () -> action.applied(mc.player.containerMenu)
+                && (action.bucket() ? mc.player.containerMenu.getCarried().is(Items.BUCKET)
+                                     : mc.player.containerMenu.getCarried().isEmpty()), 12, () -> capture(action.label, id)));
+        steps.add(new Step(action.label + "-authority", () -> server(p ->
+                require(action.applied(p.containerMenu) && (action.bucket() ? p.containerMenu.getCarried().is(Items.BUCKET)
+                        : p.containerMenu.getCarried().isEmpty()), "Server mismatch for " + action.label)),
+                () -> true, 3, () -> {}));
     }
 
     // Match InWorldGameplayHarness.hudPointerAt, including Minecraft versions without GLFW.
@@ -406,7 +439,7 @@ public final class NativeReference {
                 container.setItem(1, new ItemStack(Items.PAPER));
             } else if (id.equals("computercraft:disk_drive")) {
                 container.setItem(0, new ItemStack(Client.item("minecraft:music_disc_13")));
-            } else if (!id.startsWith("computercraft:computer_") && !id.startsWith("computercraft:turtle_")
+            } else if (!id.startsWith("aether_ii:") && !id.startsWith("computercraft:computer_") && !id.startsWith("computercraft:turtle_")
                     && container.getContainerSize() > 0) {
                 container.setItem(0, new ItemStack(Items.DIRT, 32));
             }

@@ -1,0 +1,135 @@
+package org.siu.fixture;
+
+import java.util.List;
+import java.util.function.Function;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
+/** Shared world and expected machine state for both hosted clients. No SIU classes. */
+public final class PowahFixture {
+    public static final String REACTOR = "powah-reactor";
+
+    private PowahFixture() {}
+
+    // Coordinates are relative to the native screen, including its exterior buttons.
+    public enum Action {
+        REDSTONE("cell-redstone", 182, 38, null),
+        CELL_CHANNEL("cell-channel", 25, 61, null),
+        GATE_CHANNEL("gate-channel", 25, 61, null),
+        BURN("furnator-active", 95, 26, "minecraft:coal"),
+        LAVA("magmator-active", 164, 35, "minecraft:lava_bucket"),
+        WATER("thermo-active", 164, 35, "minecraft:water_bucket"),
+        GENERATION("reactor-auto", -7, 14, null),
+        FUEL("reactor-active", 81, 37, "powah:uraninite");
+
+        public final String label;
+        public final int x, y;
+        public final String item;
+
+        Action(String label, int x, int y, String item) {
+            this.label = "powah-" + label;
+            this.x = x;
+            this.y = y;
+            this.item = item;
+        }
+
+        public boolean bucket() { return this == LAVA || this == WATER; }
+
+        public boolean applied(AbstractContainerMenu menu) {
+            Object tile;
+            try {
+                tile = menu.getClass().getField("blockEntity").get(menu);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Expected a Powah block entity menu", failure);
+            }
+            return switch (this) {
+                case REDSTONE -> call(tile, "getRedstoneMode").toString().equals("ON");
+                case CELL_CHANNEL, GATE_CHANNEL -> tile.getClass().getSimpleName().equals(
+                        this == CELL_CHANNEL ? "EnderCellBlockEntity" : "EnderGateBlockEntity")
+                        && call(call(tile, "getChannel"), "get").equals(1);
+                case GENERATION -> (boolean) call(tile, "isBuilt") && (boolean) call(tile, "isGenModeOn");
+                case BURN, LAVA, WATER, FUEL -> ((Number) call(call(tile, "getEnergy"), "getStored")).longValue() > 0;
+            };
+        }
+    }
+
+    public static List<Action> actions(String label) {
+        return switch (label) {
+            case "powah-energy_cell" -> List.of(Action.REDSTONE);
+            case "powah-ender_cell" -> List.of(Action.CELL_CHANNEL);
+            case "powah-ender_gate" -> List.of(Action.GATE_CHANNEL);
+            case "powah-furnator" -> List.of(Action.BURN);
+            case "powah-magmator" -> List.of(Action.LAVA);
+            case "powah-thermo_generator" -> List.of(Action.WATER);
+            case REACTOR -> List.of(Action.GENERATION, Action.FUEL);
+            default -> List.of();
+        };
+    }
+
+    /** Returns true if the caller should skip ordinary single-block placement. */
+    public static boolean prepare(String label, ServerLevel level, BlockPos origin, ServerPlayer player,
+                                  Block block, Function<String, Item> item, Function<String, Block> lookup) {
+        player.getInventory().clearContent();
+        for (var action : actions(label)) {
+            if (action.item != null)
+                player.getInventory().setItem(9, new ItemStack(item.apply(action.item), action.bucket() ? 1 : 8));
+        }
+        if (label.equals(REACTOR)) {
+            // Clear the previous cable and its neighbour before the item's 3x4x3 clearance check.
+            level.setBlock(origin, Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(origin.south(), Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(origin.north(), Blocks.AIR.defaultBlockState(), 3);
+            player.getInventory().setItem(0, new ItemStack(block.asItem(), 36));
+        }
+        player.inventoryMenu.broadcastChanges();
+        if (label.equals(REACTOR)) return true;
+        if (label.equals("powah-energy_cable")) level.setBlock(origin.north(), Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(origin.below(), (label.equals("powah-thermo_generator") ? Blocks.MAGMA_BLOCK : Blocks.STONE)
+                .defaultBlockState(), 3);
+        if (!label.equals("powah-ender_gate")) return false;
+        var cell = lookup.apply("powah:energy_cell_basic");
+        level.setBlock(origin.north(), cell.defaultBlockState(), 3);
+        var state = block.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.NORTH);
+        level.setBlock(origin, state, 3);
+        block.setPlacedBy(level, origin, state, player, new ItemStack(block.asItem()));
+        return true;
+    }
+
+    public static void placeReactor(Minecraft mc, BlockPos origin) {
+        mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(
+                Vec3.atCenterOf(origin).add(0, -0.5, 0), Direction.UP, origin.below(), false));
+    }
+
+    public static boolean built(Minecraft mc, BlockPos origin) {
+        var core = mc.level.getBlockEntity(origin);
+        return core != null && mc.player.getMainHandItem().isEmpty()
+                && (boolean) call(core, "isBuilt") && mc.level.getBlockEntity(origin.west().above()) != null;
+    }
+
+    // Click the shell facing the player. Powah forwards it to the core, which owns the menu.
+    public static BlockHitResult reactorHit(BlockPos origin) {
+        var part = origin.west().above();
+        return new BlockHitResult(Vec3.atCenterOf(part).add(-0.5, 0, 0), Direction.WEST, part, false);
+    }
+
+    private static Object call(Object target, String method) {
+        try {
+            return target.getClass().getMethod(method).invoke(target);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing Powah state " + method, failure);
+        }
+    }
+}

@@ -11,7 +11,7 @@ final class NativeOnlyMenus {
         // CC sends terminal updates only to watchers of the actual open ComputerMenu.
         "computercraft:computer", "computercraft:pocket_computer_no_term",
         "computercraft:pocket_computer_lectern", "computercraft:printout", "computercraft:turtle",
-        "exposure:album", "exposure:lectern_album",
+        "aether_ii:guidebook", "exposure:album", "exposure:lectern_album",
         "waystones:waystone_selection", "waystones:sharestone_selection",
         "waystones:warp_scroll_selection", "waystones:portal_scroll_selection",
         "waystones:warp_stone_selection", "waystones:portstone_selection",
