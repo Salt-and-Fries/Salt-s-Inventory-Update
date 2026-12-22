@@ -8,6 +8,7 @@
     "NetworkMixin"
   ],
   "client": [
+    "WirelessTerminalPacketsMixin",
     "PatternModifierLabelsMixin",
     "PatternRowsMixin",
     "ExtendedAeNativePacketsMixin"

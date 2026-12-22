@@ -396,6 +396,24 @@ class AtmAddonStylesTest(unittest.TestCase):
                     self.exercise(mc, "forge" if mc == "1.20.1" else "neoforge",
                                   dict(project=project, file=file, path=path, size=size, sha512=digest))
 
+    def test_universal_terminal_coverage(self):
+        for mc, loader in (("1.20.1", "fabric"), ("1.20.1", "forge"), ("1.21.1", "neoforge"),
+                           ("26.1.2", "neoforge"), ("26.2", "neoforge"), ("26.3", "neoforge")):
+            with self.subTest(minecraft=mc, loader=loader):
+                fabric = loader == "fabric"
+                actions = ae2.FABRIC_ACTIONS if fabric else ae2.wireless_actions(mc)
+                checks = ae2.FABRIC_CHECKS if fabric else ae2.checks(mc)
+                items = ae2.FABRIC_ITEMS if fabric else ae2.items(mc)
+                self.assertIn(ae2.UNIVERSAL, items.values())
+                for choice, item in (("encoding", ae2.ENCODING), ("access", ae2.ACCESS), ("crafting", ae2.CRAFTING)):
+                    name = "ae2-wut-" + choice
+                    menu = ae2.CRAFTING_MENU if choice == "crafting" else item
+                    if mc == "1.20.1":
+                        menu = menu.replace("ae2wtlib:", "ae2:")
+                    self.assertEqual(actions[name], (ae2.UNIVERSAL, menu, ae2.WIRELESS[item]))
+                    self.assertIn(name + "-authority", checks)
+                    self.assertIn(name + "-single-session", checks)
+
     def test_portable_action_coverage(self):
         self.assertEqual(set(ae2.PORTABLE_RUNTIME), {"26.2", "26.3"})
         self.assertNotIn(ae2.OMNI, ae2.FABRIC_ITEMS.values())

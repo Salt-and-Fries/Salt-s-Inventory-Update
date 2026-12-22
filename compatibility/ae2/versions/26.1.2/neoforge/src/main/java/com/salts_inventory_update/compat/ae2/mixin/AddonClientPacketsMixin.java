@@ -14,7 +14,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class AddonClientPacketsMixin {
     @Inject(method="sendToServer",at=@At("HEAD"),cancellable=true,remap=false)
     private static void salts$addonAction(CustomPacketPayload packet, CustomPacketPayload[] additional, CallbackInfo ci) {
-        if (additional.length == 0 && (RequesterDesktop.routePacket(packet) || AdvancedAePackets.routeAction(packet))) {
+        if (additional.length == 0 && (RequesterDesktop.routePacket(packet) || AdvancedAePackets.routeAction(packet)
+                || com.salts_inventory_update.compat.ae2.nativeview.AEWindow.routeTerminalChoice(packet))) {
             ci.cancel();
         }
     }

@@ -31,6 +31,8 @@ import appeng.util.ConfigMenuInventory;
 
 /** Loaded exclusively through Salt's descriptor; never a normal mod entrypoint. */
 public final class AE2ServerIntegration {
+    public static final net.minecraft.resources.ResourceLocation WIRELESS_CHANNEL =
+            net.minecraft.resources.ResourceLocation.parse("salts_inventory_compat:ae2/terminal_choice");
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(AE2ServerIntegration.class);
     public static final net.minecraft.resources.ResourceLocation TOOLBOX_CHANNEL = net.minecraft.resources.ResourceLocation
             .parse("ae2:desktop_toolbox_association");
@@ -138,6 +140,16 @@ public final class AE2ServerIntegration {
     private void registerMenu(MenuType<?> untyped, MenuTypeBuilder<?, ?> builder) {
         var type = (MenuType<AEBaseMenu>) untyped;
         DesktopItemSources.register(type, AE2ServerIntegration::itemSource);
+        if (com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("ae2wtlib")) {
+            DesktopServerApi.registerPayload(type, WIRELESS_CHANNEL, request -> {
+                if (request.menu().getTarget() instanceof appeng.api.implementations.menuobjects.ItemMenuHost host
+                        && host.getPlayer() == request.player()) {
+                    com.salts_inventory_update.compat.ae2.menu.WirelessTerminalPackets.switchTerminal(request, host.getItemStack());
+                } else {
+                    request.reject("Wireless terminal owner changed");
+                }
+            });
+        }
         DesktopMenuBindings.register(type, new DesktopMenuBindings.SlotAccess() {
             @Override public int size(AbstractContainerMenu menu) {return menu.slots.size();}
             @Override public boolean isVirtualSlot(AbstractContainerMenu menu,Slot slot) {

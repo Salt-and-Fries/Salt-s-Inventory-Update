@@ -27,7 +27,8 @@ public abstract class AddonClientPacketsMixin {
             // CraftingHelper and EncodingHelper bypass AEBaseMenu.sendPacketToServer.
             menu.sendPacketToServer((ServerboundPacket) packet);
             ci.cancel();
-        } else if (RequesterDesktop.routePacket(packet) || AdvancedAePackets.routeAction(packet)) {
+        } else if (RequesterDesktop.routePacket(packet) || AdvancedAePackets.routeAction(packet)
+                || com.salts_inventory_update.compat.ae2.nativeview.AEWindow.routeTerminalChoice(packet)) {
             ci.cancel();
         }
     }

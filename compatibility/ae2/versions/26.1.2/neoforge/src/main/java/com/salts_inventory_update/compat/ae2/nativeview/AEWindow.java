@@ -73,6 +73,18 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
         return List.copyOf(result);
     }
     private static final Map<UUID, State> OPEN = new HashMap<>();
+
+    public static boolean routeTerminalChoice(Object packet) {
+        if (!(com.salts_inventory_update.compat.ae2.menu.MenuPacketScope.current() instanceof AEBaseMenu menu)
+                || menu.desktopSyncId() == null) return false;
+        var owner = OPEN.get(menu.desktopSyncId());
+        if (owner == null || owner.model != menu || owner.handle == null || !owner.handle.isOpen()
+                || owner.payloadSender == null || owner.closeAfterPayloads) return false;
+        return com.salts_inventory_update.compat.ae2.menu.WirelessTerminalPackets.route(packet, data -> {
+            queueExtendedPayload(menu, com.salts_inventory_update.compat.ae2.server.AE2ServerIntegration.WIRELESS_CHANNEL, data, null);
+        });
+    }
+
     static void sendAddonPayload(AEBaseMenu menu,net.minecraft.resources.Identifier channel,byte[] bytes) {
         var owner=OPEN.get(menu.desktopSyncId());
         if(owner==null||owner.model!=menu||owner.handle==null||!owner.handle.isOpen()||owner.addonPayload==null)return;
