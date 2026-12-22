@@ -44,6 +44,7 @@ import org.siu.fixture.ExtendedAeFixture;
 import org.siu.fixture.WirelessTerminalFixture;
 import org.siu.fixture.WirelessTerminalFixture.PatternAmount;
 import org.siu.fixture.AeCraftingTreeFixture;
+import org.siu.fixture.GigaProviderFixture;
 import org.siu.fixture.AePartFixture;
 import org.siu.fixture.AeArmorFixture;
 import org.siu.fixture.ReactionChamberFixture;
@@ -410,6 +411,16 @@ final class NativeReference {
         if (id.equals("ae2:sky_stone_chest")) chestInteraction(id);
         if (id.equals("extendedae:vacuum_interface")) vacuumArea(id);
         if (id.equals("advanced_ae:reaction_chamber")) reactionChamber(id);
+        if (id.equals("expandedae:giga_pattern_provider")) {
+            for (var turn : GigaProviderFixture.TURNS) {
+                steps.add(new Step(turn.label(), () -> turn.press(containerScreen(),
+                        (x, y) -> Client.clickAbsolute(containerScreen(), x, y)),
+                        () -> turn.ready(containerScreen(), mc.player.containerMenu), 10, () -> capture(turn.label(), id)));
+                steps.add(new Step(turn.label() + "-server", () -> server(p -> require(
+                        turn.page(p.containerMenu), "Wrong Giga Pattern Provider page after " + turn.label())),
+                        () -> true, 3, () -> {}));
+            }
+        }
         if (id.equals("sophisticatedstorage:tank")) tankInteraction("tank", id);
         if (name.equals("table-workbench")) {
             steps.add(new Step("table-seed", () -> server(p -> CraftingTweakFixture.seed(p.containerMenu)),

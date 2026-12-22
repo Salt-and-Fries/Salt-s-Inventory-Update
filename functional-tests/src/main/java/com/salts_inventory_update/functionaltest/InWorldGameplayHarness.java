@@ -33,6 +33,7 @@ import org.siu.fixture.ExtendedAeFixture;
 import org.siu.fixture.WirelessTerminalFixture;
 import org.siu.fixture.WirelessTerminalFixture.PatternAmount;
 import org.siu.fixture.AeCraftingTreeFixture;
+import org.siu.fixture.GigaProviderFixture;
 import org.siu.fixture.AePartFixture;
 import org.siu.fixture.AeArmorFixture;
 import org.siu.fixture.ReactionChamberFixture;
@@ -3555,6 +3556,7 @@ public final class InWorldGameplayHarness {
         if(label.equals("sophisticated-decoration")) addDecorationTable();
         if(label.equals("sophisticated-netherite-tank")) addTankPumpInteractions();
         if (label.equals("ae2-reaction-action")) AdvancedAeProbe.transfer();
+        if (label.equals("ae2-giga_pattern_provider")) AdvancedAeProbe.gigaPages();
         if (label.equals("ae2-vacuum_interface")) AdvancedAeProbe.workArea();
         if (label.equals("ae2-quantum_crafter")) AdvancedAeProbe.rejectTankAction();
         if (SCENARIO.equals("aeaddons")) AdvancedAeProbe.checkHeader(label);
@@ -3859,6 +3861,25 @@ public final class InWorldGameplayHarness {
             }
         }
 
+        static void gigaPages() {
+            for (var turn : GigaProviderFixture.TURNS) {
+                add(turn.label(), () -> turn.press(content(), (x, y) -> clickAt(x, y)),
+                        () -> turn.ready(content(), currentSession().menu()), () -> {
+                    int x = (int) call(content(), "getGuiLeft"), y = (int) call(content(), "getGuiTop");
+                    var slots = GigaProviderFixture.slots(currentSession().menu());
+                    boolean all = true;
+                    for (int i = turn.to() * 72; i < (turn.to() + 1) * 72; i++) {
+                        var slot = slots[i];
+                        all &= call(content(), "desktopSlotAt", x + slot.x + 8d, y + slot.y + 8d) == slot;
+                    }
+                    check(turn.label() + "-hit-grid", all);
+                    capture(turn.label());
+                }, 10);
+                add(turn.label() + "-server", () -> server(() -> turn.page(serverMenu())),
+                        InWorldGameplayHarness::taskDone, () -> check(turn.label() + "-authority", Boolean.TRUE.equals(task.join())), 3);
+            }
+        }
+
         static net.minecraft.client.gui.components.AbstractWidget widget(String name) {
             var controls = (Map<?, ?>) field(field(content(), "widgets"), "widgets");
             return (net.minecraft.client.gui.components.AbstractWidget) controls.get(name);
@@ -4037,7 +4058,7 @@ public final class InWorldGameplayHarness {
         static void checkHeader(String label) {
             switch (label) {
                 case "ae2-adv_pattern_provider", "ae2-small_adv_pattern_provider", "ae2-ex_interface",
-                     "ae2-exp_pattern_provider", "ae2-mega_pattern_provider", "ae2-portable_cell_workbench",
+                     "ae2-exp_pattern_provider", "ae2-mega_pattern_provider", "ae2-giga_pattern_provider", "ae2-portable_cell_workbench",
                      "ae2-work-area", "ae2-adv_pattern_encoder", "ae2-wireless_quantum_crafter_terminal",
                      "ae2-void_cell", "ae2-quantum_armor_config",
                      "ae2-part-precise_storage_bus", "ae2-part-threshold_level_emitter",

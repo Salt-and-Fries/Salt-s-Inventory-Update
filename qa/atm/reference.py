@@ -118,6 +118,7 @@ def verify(plan, expected, output):
         if plan["minecraft"] == "1.20.1":
             required.update(dict.fromkeys(ae2.FORGE_PAGES, item_screens["expatternprovider:pattern_modifier"]))
             required["ae2-giga_pattern_provider"] = "lu.kolja.expandedae.screen.GigaPatternProviderScreen"
+            required.update(dict.fromkeys(ae2.GIGA_PAGES, required["ae2-giga_pattern_provider"]))
     if plan["scenario"] == "aeaddons" and plan["minecraft"] != "1.20.1":
         required.update({name: item_screens["extendedae:pattern_modifier"] for name in ae2.PATTERN_PAGES})
         required["ae2-void-matter"] = item_screens["extendedae:void_cell"]
@@ -194,6 +195,9 @@ def verify(plan, expected, output):
             raise RuntimeError("Wrong held item or menu for " + label)
         if label in wireless and (frame["block"], frame["menu"], frame["screen"]) != wireless[label]:
             raise RuntimeError("Wrong wireless subview or transition for " + label)
+        if label in ae2.GIGA_PAGES | {"ae2-giga_pattern_provider"} and (
+                frame["block"], frame["menu"], frame["slots"]) != ("expandedae:giga_pattern_provider", "ae2:giga_pattern_provider", 334):
+            raise RuntimeError("Wrong Giga Pattern Provider grids for " + label)
         if label in ae2.WORK_AREA and not frame["block"] == frame["menu"] == "extendedae:vacuum_interface":
             raise RuntimeError("Work area left its Vacuum Interface session")
         if label in craftingtweaks.FRAMES and (frame["menu"], frame["block"]) != ("minecraft:crafting", "minecraft:crafting_table"):

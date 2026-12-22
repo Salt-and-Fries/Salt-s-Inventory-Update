@@ -17,6 +17,9 @@ CHECKS.update({"ae2-work-centered", "ae2-work-authority", "ae2-work-return"})
 WORK_AREA = {"ae2-work-area", "ae2-work-offset", "ae2-work-return"}
 PATTERN_PAGES = {f"ae2-pattern-page-{page}" for page in range(4)}
 FORGE_PAGES = {f"ae2-pattern-page-{page}" for page in range(3)}
+GIGA_PAGES = {f"ae2-giga-{direction}-{page}" for direction, pages in (("next", (1, 2, 3)), ("prev", (2, 1, 0)))
+              for page in pages}
+FORGE_CHECKS.update(name + "-" + check for name in GIGA_PAGES for check in ("authority", "hit-grid"))
 CHECKS.update(name + "-authority" for name in PATTERN_PAGES)
 CHECKS.update(name + "-" + check for name in ("ae2-work-area",
               "ae2-void_cell", "ae2-quantum_armor_config",
@@ -82,7 +85,7 @@ FORGE_PARTS["megacells:cell_dock"] = "gripe._90.megacells.client.gui.CellDockScr
 FORGE_CHECKS.update(name + "-authority" for name in FORGE_PAGES)
 FORGE_CHECKS.update(f"ae2-{panel}-{check}" for panel in (
     "ex_interface", "oversize_interface", "ex_pattern_provider", "ex_molecular_assembler", "wireless_connect",
-    "exp_pattern_provider", "mega_pattern_provider", "part-precise_storage_bus", "part-threshold_level_emitter",
+    "exp_pattern_provider", "mega_pattern_provider", "giga_pattern_provider", "part-precise_storage_bus", "part-threshold_level_emitter",
     "part-active_formation_plane", "part-ex_pattern_access_part", "wireless_ex_pat",
     "wireless_quantum_crafter_terminal") for check in ("full-title", "title-clearance"))
 FORGE_CHECKS.update({"ae2-wireless_quantum_crafter_terminal-search", "ae2-wireless_quantum_crafter_terminal-rows",
@@ -141,7 +144,7 @@ def checks(version):
 
 def frames(version):
     if version == "1.20.1":
-        return REACTION | FORGE_PAGES | set(wireless_actions(version))
+        return REACTION | FORGE_PAGES | GIGA_PAGES | set(wireless_actions(version))
     expected = REACTION | WORK_AREA | PATTERN_PAGES | ARMOR_TOGGLES | set(wireless_actions(version)) | {"ae2-void-matter"}
     if "ae2jeiintegration" in PINS[version][1]:
         expected.update(JEI_TRANSFERS)
