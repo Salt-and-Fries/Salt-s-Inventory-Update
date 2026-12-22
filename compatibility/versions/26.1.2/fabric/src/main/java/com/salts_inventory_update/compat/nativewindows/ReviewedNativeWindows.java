@@ -90,7 +90,7 @@ public final class ReviewedNativeWindows {
         });
         if (DesktopEnvironment.isModLoaded("craftingtweaks")) CompatibilityRegistrations.register("craftingtweaks", () ->
             CraftingControls.install(Identifier.fromNamespaceAndPath("salts_inventory_compat", "craftingtweaks/table"),
-                Identifier.fromNamespaceAndPath("craftingtweaks", "gui.png")));
+                Identifier.fromNamespaceAndPath("craftingtweaks", "gui.png"), net.minecraft.client.input.KeyEvent::scancode));
         if (DesktopEnvironment.isModLoaded("allthetweaks")) {
             CompatibilityRegistrations.register("allthetweaks", () -> DesktopClientApi.registerBuiltinAttachment(
                 Identifier.fromNamespaceAndPath("salts_inventory_compat", "creative/search"),

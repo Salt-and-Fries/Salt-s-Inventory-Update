@@ -66,7 +66,7 @@ public final class ReviewedNativeWindows {
     public static void initializeClient() {
         if (DesktopEnvironment.isModLoaded("craftingtweaks")) CompatibilityRegistrations.register("craftingtweaks", () ->
             CraftingControls.install(Identifier.fromNamespaceAndPath("salts_inventory_compat", "craftingtweaks/table"),
-                Identifier.fromNamespaceAndPath("craftingtweaks", "gui.png")));
+                Identifier.fromNamespaceAndPath("craftingtweaks", "gui.png"), net.minecraft.client.input.KeyEvent::scancode));
         CompatibilityRegistrations.register("toolbelt", ToolBeltWindows::install);
         CompatibilityRegistrations.register("computercraft", ComputerCraftWindows::install);
         if (DesktopEnvironment.isModLoaded("energizedpower"))

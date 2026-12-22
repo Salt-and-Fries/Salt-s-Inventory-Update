@@ -1,6 +1,7 @@
 package com.salts_inventory_update.compat.nativewindows;
 
 import com.salts_inventory_update.api.client.desktop.*;
+import java.util.function.ToIntFunction;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.resources.Identifier;
@@ -9,17 +10,19 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 /** Minecraft input and texture types on the modern client. */
 final class CraftingControls extends CraftingButtons {
     private final Identifier channel, atlas;
+    private final ToIntFunction<KeyEvent> nativeCode;
 
-    static void install(Identifier channel, Identifier atlas) {
+    static void install(Identifier channel, Identifier atlas, ToIntFunction<KeyEvent> nativeCode) {
         Bindings bindings = Bindings.bind();
         DesktopClientApi.registerBuiltinAttachment(channel, DesktopWorkspaceWindow.Kind.CRAFTING,
-                () -> new CraftingControls(bindings, channel, atlas));
+                () -> new CraftingControls(bindings, channel, atlas, nativeCode));
     }
 
-    private CraftingControls(Bindings bindings, Identifier channel, Identifier atlas) {
+    private CraftingControls(Bindings bindings, Identifier channel, Identifier atlas, ToIntFunction<KeyEvent> nativeCode) {
         super(bindings);
         this.channel = channel;
         this.atlas = atlas;
+        this.nativeCode = nativeCode;
     }
 
     @Override protected boolean shifted() {
@@ -35,7 +38,7 @@ final class CraftingControls extends CraftingButtons {
     }
 
     @Override public boolean inventoryKeyPressed(DesktopInputContext<AbstractContainerMenu, Void> c, int slot, KeyEvent e) {
-        return shortcut(c, false, e.key(), e.scancode(), e.modifiers());
+        return shortcut(c, false, e.key(), nativeCode.applyAsInt(e), e.modifiers());
     }
 
     @Override public boolean inventoryMousePressed(DesktopInputContext<AbstractContainerMenu, Void> c, int slot, MouseButtonEvent e) {
