@@ -8887,6 +8887,24 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server-lock", Boolean.TRUE.equals(task.join())), 4);
         if (filter && EnderIoFixture.edit(itemId) != null)
             editEnderFilter(label, EnderIoFixture.edit(itemId));
+        if (filter) for (var signal : EnderIoFixture.signals(label)) {
+            add(signal.label, () -> {
+                var menu = currentSession().menu();
+                signal.start(menu);
+                int x = number(activeWindow, "x") + number(activeWindow, "width") / 2 - 81 + signal.x;
+                int y = number(activeWindow, "y") + 20 + signal.y;
+                if (signal.number()) {
+                    clickAt(x + 25, y);
+                    EnderIoFixture.typeName(screen(), "7");
+                    clickAt(x, y + 21);
+                } else {
+                    scroll(x, y, -1.0);
+                }
+            }, () -> signal.changed(currentSession().menu()) && !DesktopContainerClient.hasPendingSlotMutations(),
+                    () -> capture(signal.label), 8);
+            add(signal.label + "-sync", () -> server(() -> signal.stored(serverMenu())), InWorldGameplayHarness::taskDone,
+                    () -> check(signal.label + "-server", Boolean.TRUE.equals(task.join())), 6);
+        }
         if (energy) insertAndReopen(label, itemId, ready);
         if (label.equals("ae2-pattern_modifier")) AdvancedAeProbe.patternPages(itemId);
         if (label.equals("ae2-void_cell")) AdvancedAeProbe.voidMode();

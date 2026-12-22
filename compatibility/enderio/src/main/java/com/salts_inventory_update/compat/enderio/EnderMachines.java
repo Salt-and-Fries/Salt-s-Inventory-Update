@@ -77,7 +77,10 @@ public final class EnderMachines {
             }
         });
         // Redstone filters use the selected stack's capability and have no EnderCore fields.
-        if (redstone) return;
+        if (redstone) {
+            RedstoneBinding.bind(type, path);
+            return;
+        }
         DesktopServerApi.registerNativePayload(type, ServerboundSetSyncSlotDataPacket.TYPE.id(), context -> {
             if (!context.visible() || !(context.menu() instanceof BaseEnderMenu menu)
                     || !menu.stillValid(context.player())) return;

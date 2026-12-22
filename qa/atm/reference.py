@@ -123,6 +123,7 @@ def verify(plan, expected, output):
     }
     if plan["scenario"] == "endfilter":
         required["eio-coordinate"] = required["eio-printout"] = "com.enderio."
+        required.update(dict.fromkeys(enderio.SIGNALS, "com.enderio."))
         required.update({name + "-loaded": item_screens[enderio.FILTERS[name]] for name in enderio.EDITED_FILTERS})
     if plan["scenario"] == "aefabric":
         item_screens.update(ae2.FABRIC_PARTS | ae2.FABRIC_WIRELESS)
@@ -265,6 +266,10 @@ def verify(plan, expected, output):
             raise RuntimeError("Wrong Energized Power menu for " + label)
         if label in ("eio-coordinate", "eio-printout") and frame["menu"] != "enderio:coordinate":
             raise RuntimeError("Coordinate selector did not open its native editor")
+        if label in enderio.SIGNALS:
+            owner = enderio.SIGNALS[label]
+            if (frame["block"], frame["menu"]) != (owner, enderio.filter_menu(owner)):
+                raise RuntimeError("Wrong signal editor for " + label)
         if label in enderio.BUNDLE and (frame["block"], frame["menu"]) != ("enderio:conduit", enderio.BUNDLE[label]):
             raise RuntimeError("Wrong conduit connection or editor for " + label)
         if label in enderio.CONTROLS and not frame["block"] == frame["menu"] == "enderio:alloy_smelter":

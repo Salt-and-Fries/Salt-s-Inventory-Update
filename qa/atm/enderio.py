@@ -19,6 +19,13 @@ def filters(version):
     return FILTERS
 
 
+SIGNALS = {
+    "eio-signal-ticks": "enderio:redstone_timer_filter",
+    "eio-signal-count": "enderio:redstone_counting_filter",
+    "eio-signal-color": "enderio:redstone_counting_filter",
+    "eio-signal-first": "enderio:redstone_and_filter",
+    "eio-signal-second": "enderio:redstone_and_filter",
+}
 EDITED_FILTERS = {"eio-advanced_item_filter", "eio-basic_fluid_filter"}
 
 

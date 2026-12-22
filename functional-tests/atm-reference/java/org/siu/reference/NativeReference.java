@@ -489,6 +489,13 @@ final class NativeReference {
                     capture(name, id);
                 }));
         if (EnderIoFixture.edit(id) != null) editEnderFilter(name, id, EnderIoFixture.edit(id));
+        for (var signal : EnderIoFixture.signals(name)) {
+            steps.add(new Step(signal.label, () -> signal.adjust(containerScreen(),
+                    (x, y) -> Client.click(containerScreen(), x, y)),
+                    () -> signal.changed(mc.player.containerMenu), 8, () -> capture(signal.label, id)));
+            steps.add(new Step(signal.label + "-server", () -> server(p -> require(signal.stored(p.containerMenu),
+                    "Unsaved redstone setting " + signal.label)), () -> true, 6, () -> {}));
+        }
         if (plan.scenario.equals("energized")) {
             String item = EnergizedFixture.insert(id);
             steps.add(new Step(name + "-pickup", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),

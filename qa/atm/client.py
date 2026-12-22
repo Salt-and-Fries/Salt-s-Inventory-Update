@@ -210,6 +210,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "endfilter":
         menus = set(enderio.filters(mc))
         frames.update({"eio-coordinate", "eio-printout"})
+        frames.update(enderio.SIGNALS)
+        required.update(name + "-server" for name in enderio.SIGNALS)
         required.update({"eio-sheet-source", "eio-sheet-release", "eio-sheet-balance"})
         required.update({"eio-coordinate-source", "eio-coordinate-server", "eio-coordinate-balance", "eio-coordinate-release"})
         frames.update(name + "-loaded" for name in enderio.EDITED_FILTERS)

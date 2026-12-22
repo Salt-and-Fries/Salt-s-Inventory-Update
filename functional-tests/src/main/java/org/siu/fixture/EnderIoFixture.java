@@ -226,6 +226,75 @@ public final class EnderIoFixture {
         }
     }
 
+    public static List<Signal> signals(String label) {
+        return switch (label) {
+            case "eio-redstone_timer_filter" -> List.of(new Signal("ticks", "getMaxTicks", 81, 0));
+            case "eio-redstone_counting_filter" -> List.of(
+                    new Signal("count", "getMaxCount", 103, 0),
+                    new Signal("color", "getChannel", 36, 23));
+            case "eio-redstone_and_filter" -> List.of(
+                    new Signal("first", "getFirstChannel", 51, 23),
+                    new Signal("second", "getSecondChannel", 111, 83));
+            default -> List.of();
+        };
+    }
+
+    public static final class Signal {
+        public final String label;
+        public final int x;
+        public final int y;
+        private final String getter;
+        private final int nativeDyeX;
+        private Object before;
+        private Object after;
+
+        private Signal(String name, String getter, int x, int nativeDyeX) {
+            this.label = "eio-signal-" + name;
+            this.getter = getter;
+            this.x = x;
+            this.y = nativeDyeX == 0 ? 10 : name.equals("color") ? 18 : 8;
+            this.nativeDyeX = nativeDyeX;
+        }
+
+        public boolean number() { return nativeDyeX == 0; }
+
+        private Object value(AbstractContainerMenu menu) {
+            return read(read(menu, getter.equals("getFirstChannel") || getter.equals("getSecondChannel") ? "getChannels" : "getFilter"), getter);
+        }
+
+        public void start(AbstractContainerMenu menu) { before = value(menu); }
+
+        public void adjust(AbstractContainerScreen<?> screen, java.util.function.BiConsumer<Integer, Integer> click) {
+            start(screen.getMenu());
+            if (number()) {
+                click.accept(115, 30);
+                typeName(screen, "7");
+                click.accept(90, 51);
+            } else {
+                scrollPicker(screen, nativeDyeX, 38);
+            }
+        }
+
+        public boolean changed(AbstractContainerMenu menu) {
+            after = value(menu);
+            return number() ? after.equals((int) before * 10 + 7) : !after.equals(before);
+        }
+
+        public boolean stored(AbstractContainerMenu menu) {
+            return after != null && !after.equals(before) && after.equals(value(menu));
+        }
+    }
+
+    private static void scrollPicker(AbstractContainerScreen<?> screen, int x, int y) {
+        try {
+            screen.getClass().getMethod("mouseScrolled", double.class, double.class, double.class, double.class)
+                    .invoke(screen, (double) ((int) read(screen, "getGuiLeft") + x),
+                            (double) ((int) read(screen, "getGuiTop") + y), 0.0, -1.0);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot scroll Ender IO picker", failure);
+        }
+    }
+
     public static final class Setting {
         public final String name;
         public final int y;
@@ -256,14 +325,7 @@ public final class EnderIoFixture {
 
         public void wheel(AbstractContainerScreen<?> screen) {
             start(screen.getMenu());
-            try {
-                double x = (int) read(screen, "getGuiLeft") + BUTTON_X;
-                double top = (int) read(screen, "getGuiTop");
-                screen.getClass().getMethod("mouseScrolled", double.class, double.class, double.class, double.class)
-                        .invoke(screen, x, top + y, 0.0, -1.0);
-            } catch (ReflectiveOperationException failure) {
-                throw new IllegalStateException("Cannot scroll " + name, failure);
-            }
+            scrollPicker(screen, BUTTON_X, y);
         }
 
         public boolean changed(AbstractContainerMenu menu) {
