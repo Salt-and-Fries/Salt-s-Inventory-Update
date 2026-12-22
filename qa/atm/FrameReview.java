@@ -81,6 +81,7 @@ class FrameReview {
                 System.arraycopy(art, j * w, expanded, j * (w + 72), w);
             }
             a.getRGB(x + w - 72, top + h, 72, h, expanded, w, w + 72);
+            art = expanded;
             w += 72;
         }
         int best = w * h + 1, dx = 0, dy = 0;
