@@ -34,10 +34,17 @@ class AtmLedgerTest(unittest.TestCase):
             (reference.PROFILES, "atm-reference/qa.init.gradle", "scenario"),
         ):
             config = (ROOT / "functional-tests" / script).read_text(encoding="utf8")
-            scenarios = re.search(rf"{variable} in \[([^\]]+)\]", config)
+            prefix = "def stagedClient = fullGameplay && " if variable == "fullScenario" else "!("
+            scenarios = re.search(rf"{re.escape(prefix)}{variable} in \[([^\]]+)\]", config)
             self.assertIsNotNone(scenarios, script)
             self.assertEqual(set(re.findall(r"'([^']+)'", scenarios[1])),
                              {p.split("-")[0] for p in profiles}, script)
+            fabric = re.search(
+                rf"loader == 'fabric' && mc in \[([^\]]+)\] && {variable} in \[([^\]]+)\]", config)
+            self.assertIsNotNone(fabric, script)
+            versions, fixtures = (re.findall(r"'([^']+)'", group) for group in fabric.groups())
+            self.assertCountEqual([f"{f}-{v}-fabric" for v in versions for f in fixtures],
+                                  [p for p in profiles if p.endswith("-fabric")], script)
 
     def test_inventory_matches_the_original_scope(self):
         projects = rows("projects")

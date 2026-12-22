@@ -1,0 +1,77 @@
+"""Check isolated Fabric fixture selection, original inputs and loaded code sources."""
+import io
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+from zipfile import ZipFile
+
+from qa.atm import client, fabric, reference
+
+
+def write_jar(path, mod, version="1.0"):
+    with ZipFile(path, "w") as archive:
+        archive.writestr("fabric.mod.json", json.dumps({"id": mod, "version": version}))
+
+
+class FabricFixtureTests(unittest.TestCase):
+    def test_only_required_port_and_its_dependencies_are_staged(self):
+        for profile in fabric.PROFILES:
+            with self.subTest(profile=profile), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                self.assertIn(profile, client.PROFILES)
+                self.assertIn(profile, reference.PROFILES)
+                fixture_mod = "sophisticatedbackpacks" if profile.startswith("backpack-") else "sophisticatedstorage"
+
+                def stage(pin, path):
+                    self.assertEqual(len(pin["sha512"]), 128)
+                    write_jar(path, "forgeconfigapiport" if pin["project_id"] == "ohNO6lps" else path.name.split("-")[0])
+
+                with (patch.object(client.pack, "hosted_paths"), patch.object(fabric, "download", stage),
+                      patch.object(client, "EVIDENCE", root)):
+                    mc, fixture, expected = client.prepare(profile, root)
+                data = json.loads(fixture.read_bytes())
+                self.assertEqual(data["loader"], "fabric")
+                self.assertEqual(data["minecraft"], mc)
+                self.assertEqual(data["scenario"], profile.split("-")[0])
+                self.assertEqual(data["runtime"]["fabric_loader"], expected["fabricloader"])
+                self.assertEqual(data["runtime"]["fabric_api"], expected["fabric-api"])
+                self.assertEqual(set(expected), {"fabric-api", "fabricloader", "forgeconfigapiport",
+                                                 "sophisticatedcore", fixture_mod})
+                self.assertFalse(list((root / "game/mods").iterdir()))
+                with self.assertRaisesRegex(RuntimeError, "Changed native Fabric input"):
+                    fabric.native_inputs(root / "game", fixture)
+
+    def test_changed_download_is_never_written(self):
+        with tempfile.TemporaryDirectory() as temp, patch.object(fabric, "urlopen", return_value=io.BytesIO(b"wrong")):
+            pin = fabric.selection("1.21.1", "decoration")[1][0]
+            target = Path(temp) / pin["filename"]
+            with self.assertRaisesRegex(RuntimeError, "Unverified Fabric archive"):
+                fabric.download(pin, target)
+            self.assertFalse(target.exists())
+
+    def test_real_sources_are_required_from_the_isolated_loader(self):
+        with tempfile.TemporaryDirectory() as temp:
+            game = Path(temp).resolve()
+            runtime = game / ".fabric/processedMods"
+            runtime.mkdir(parents=True)
+            (game / "mods").mkdir()
+            staged = []
+            report = {"loadedMods": {}}
+            for family, mod in [("core", "salts_inventory_update"), ("compatibility", "salts_inventory_compat")]:
+                archive = game / "mods" / (family + ".jar")
+                write_jar(archive, mod)
+                staged.append({"family": family, "filename": archive.name, "file": str(archive),
+                               "sha256": fabric.sha256(archive)})
+                mapped = runtime / (mod + "-1.0-mapped.jar")
+                write_jar(mapped, mod)
+                report[family + "CodeSource"] = mapped.as_uri()
+                report["loadedMods"][mod] = "1.0"
+            self.assertEqual(set(fabric.verify(staged, game, report)), {"core", "compatibility"})
+            write_jar(mapped, "salts_inventory_compat", "1.1")
+            with self.assertRaisesRegex(RuntimeError, "Wrong Fabric code source"):
+                fabric.verify(staged, game, report)
+            report["compatibilityCodeSource"] = archive.as_uri()
+            with self.assertRaisesRegex(RuntimeError, "Unexpected remap location"):
+                fabric.verify(staged, game, report)
