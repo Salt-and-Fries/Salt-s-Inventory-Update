@@ -24,9 +24,8 @@ final class ScanGraphics {
         graphics.pose().translate(0, 0, 300);
     }
 
-    static void label(ScreenEvent.Render.Post event, Minecraft mc, Component text, int color) {
-        event.getGuiGraphics().drawString(mc.font, text,
-            event.getMouseX() - mc.font.width(text) / 2, event.getMouseY() - 20, color, true);
+    static void label(ScreenEvent.Render.Post event, Minecraft mc, Component text, int color, int x, int y) {
+        event.getGuiGraphics().drawString(mc.font, text, x, y, color, true);
     }
 
     static void end(ScreenEvent.Render.Post event) {

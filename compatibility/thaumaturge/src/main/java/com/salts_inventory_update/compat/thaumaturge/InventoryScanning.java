@@ -82,29 +82,47 @@ public final class InventoryScanning {
         if (focus == null) return;
         var mc = Minecraft.getInstance();
         int x = event.getMouseX(), y = event.getMouseY();
-        if (mc.player == null || !sameTarget(at(x, y))) {
+        var sample = at(x, y);
+        if (mc.player == null || sample == null || !sameTarget(sample)) {
             reset();
             return;
         }
-        var stack = focus.target();
+        var stack = sample.target();
         var graphics = event.getGuiGraphics();
         ScanGraphics.begin(event, mc, stack);
         try {
             if (ticks > 0) {
-                ScanGraphics.label(event, mc, TTTooltips.scanning((float) ticks / ServerboundScanSlotPayload.CHANNEL_TICKS), 0xffffaa00);
+                label(event, mc, sample, TTTooltips.scanning((float) ticks / ServerboundScanSlotPayload.CHANNEL_TICKS), 0xffffaa00);
                 return;
             }
             if (!stack.isEmpty() && !aspects.isEmpty()
                     && KnowledgeAccess.of(mc.player).isResearchKnown(ScanKeys.item(stack.getItem()))) {
-                int left = x - (aspects.entries().size() * 18 - 2) / 2;
+                int left = left(mc, x, aspects.entries().size() * 18 - 2);
+                int top = top(y, sample, 16);
                 for (var entry : aspects.entries()) {
-                    AspectTagRenderer.render(graphics, mc.font, left, y - 28, entry.aspect(), entry.amount());
+                    AspectTagRenderer.render(graphics, mc.font, left, top, entry.aspect(), entry.amount());
                     left += 18;
                 }
             }
-            if (hint != null) ScanGraphics.label(event, mc, hint, 0xffaa00aa);
+            if (hint != null) label(event, mc, sample, hint, 0xffaa00aa);
         } finally {
             ScanGraphics.end(event);
         }
+    }
+
+    private static void label(ScreenEvent.Render.Post event, Minecraft mc, DesktopInspection sample, Component text, int color) {
+        ScanGraphics.label(event, mc, text, color,
+            left(mc, event.getMouseX(), mc.font.width(text)), top(event.getMouseY(), sample, 8));
+    }
+
+    private static int left(Minecraft mc, int pointer, int width) {
+        return Math.max(2, Math.min(pointer - width / 2, mc.getWindow().getGuiScaledWidth() - width - 2));
+    }
+
+    private static int top(int pointer, DesktopInspection sample, int height) {
+        // The upstream offset lands on the desktop title and controls in the first row.
+        int top = pointer - height - 12;
+        if (top < sample.ownerTop() + 20) top = sample.ownerTop() - height - 3;
+        return top >= 2 ? top : pointer + 12;
     }
 }

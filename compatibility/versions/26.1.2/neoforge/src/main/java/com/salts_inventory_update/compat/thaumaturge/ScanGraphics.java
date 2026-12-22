@@ -22,9 +22,8 @@ final class ScanGraphics {
         if (!target.isEmpty()) graphics.setTooltipForNextFrame(mc.font, target, event.getMouseX(), event.getMouseY());
     }
 
-    static void label(ScreenEvent.Render.Post event, Minecraft mc, Component text, int color) {
-        event.getGuiGraphics().text(mc.font, text,
-            event.getMouseX() - mc.font.width(text) / 2, event.getMouseY() - 20, color, true);
+    static void label(ScreenEvent.Render.Post event, Minecraft mc, Component text, int color, int x, int y) {
+        event.getGuiGraphics().text(mc.font, text, x, y, color, true);
     }
 
     static void end(ScreenEvent.Render.Post event) {
