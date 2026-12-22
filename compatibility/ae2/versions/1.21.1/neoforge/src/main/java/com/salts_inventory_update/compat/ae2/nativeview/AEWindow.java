@@ -616,7 +616,7 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
                     context.contentX(), context.contentY(), context.contentWidth(), context.contentHeight(),
                     new net.minecraft.client.renderer.Rect2i(context.windowX(), context.windowY(),
                             context.windowWidth(), context.windowHeight())));
-            if (laidOut == context.state().content) {
+            if (laidOut == context.state().content && !AddonWidgets.restoreAfterInit(laidOut)) {
                 break;
             }
             if (transition == 7) {

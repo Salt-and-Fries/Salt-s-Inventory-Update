@@ -17,7 +17,7 @@ MOBILE_MENUS = {
        ("moving-tank", "moving-tank-filled", "moving-tank-drained", "moving-tank-fluid-tooltip")},
     **{label + suffix: f"sophisticatedstorageinmotion:moving_{menu}" + ("_settings" if suffix == "-settings" else "")
        for label, menu in (("moving-barrel", "storage"), ("moving-limited", "limited_barrel"))
-       for suffix in ("", "-settings", "-returned")},
+       for suffix in ("", "-loaded", "-settings", "-returned")},
     **{label + suffix: f"sophisticatedstorageinmotion:moving_{menu}"
        for label, menu in tanks.RIDING.items() for suffix in ("", "-saddled")},
 }

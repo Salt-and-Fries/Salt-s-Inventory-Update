@@ -1,0 +1,49 @@
+package com.salts_inventory_update.compat.ae2.nativeview;
+
+import appeng.client.gui.AEBaseScreen;
+import appeng.client.gui.ICompositeWidget;
+import appeng.client.gui.WidgetContainer;
+import appeng.client.gui.style.WidgetStyle;
+import java.util.Map;
+import net.minecraft.client.gui.components.AbstractWidget;
+
+/** Keep native add-on controls through AE2's clearing and repopulation of a desktop screen. */
+final class AddonWidgets {
+    private AddonWidgets() {}
+
+    static boolean restoreAfterInit(AEBaseScreen<?> screen) {
+        if (!screen.getClass().getName().equals("net.pedroksl.advanced_ae.client.gui.ReactionChamberScreen")) return false;
+        // Reaction Chamber creates both gauges inside init(), outside the widget container.
+        // Their original callbacks, fluid state and native placement must survive each rebuild.
+        Object input = ExtendedAePackets.field(screen, "inputSlot");
+        Object output = ExtendedAePackets.field(screen, "outputSlot");
+        if (screen.children().contains(input) && screen.children().contains(output)) return false;
+        retain(screen, "siu_input_tank", input, 9, 21);
+        retain(screen, "siu_output_tank", output, 151, 21);
+        screen.refreshDesktopLayout();
+        return true;
+    }
+
+    @SuppressWarnings("unchecked")
+    static void retain(AEBaseScreen<?> screen, String name, Object widget, int x, int y) {
+        var container = (WidgetContainer) ExtendedAePackets.field(screen, "widgets");
+        var retained = (Map<?, ?>) ExtendedAePackets.field(container, "widgets");
+        if (retained.get(name) == widget) return;
+        // AE2 rejects duplicate IDs even when an add-on replaces its own controls.
+        retained.remove(name);
+        var styles = (Map<String, WidgetStyle>) ExtendedAePackets.field(screen.getStyle(), "widgets");
+        var style = new WidgetStyle();
+        style.setLeft(x);
+        style.setTop(y);
+        styles.put(name, style);
+        if (widget instanceof AbstractWidget button) {
+            style.setWidth(button.getWidth());
+            style.setHeight(button.getHeight());
+            container.add(name, button);
+        } else if (widget instanceof ICompositeWidget composite) {
+            container.add(name, composite);
+        } else {
+            throw new IllegalStateException("Unsupported AE add-on control " + widget.getClass().getName());
+        }
+    }
+}

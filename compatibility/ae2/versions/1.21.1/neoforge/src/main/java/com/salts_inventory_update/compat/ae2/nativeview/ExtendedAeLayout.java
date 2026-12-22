@@ -1,5 +1,7 @@
 package com.salts_inventory_update.compat.ae2.nativeview;
 
+import static com.salts_inventory_update.compat.ae2.nativeview.AddonWidgets.retain;
+
 import appeng.client.gui.AEBaseScreen;
 import appeng.client.gui.style.BackgroundGenerator;
 import com.salts_inventory_update.api.client.desktop.DesktopInsets;
@@ -40,20 +42,6 @@ public final class ExtendedAeLayout {
                 int i=0;for(Object b:(Object[])ExtendedAePackets.field(screen,field))retain(screen,"siu_"+field+i++,b,0,0);
             }
         }
-    }
-    @SuppressWarnings("unchecked") private static void retain(AEBaseScreen<?> screen,String name,Object widget,int x,int y){
-        var container=(appeng.client.gui.WidgetContainer)ExtendedAePackets.field(screen,"widgets");
-        var retained=(java.util.Map<?,?>)ExtendedAePackets.field(container,"widgets");
-        if(retained.get(name)==widget)return;
-        // Native PAT rebuilds row controls after searches and provider updates.
-        // AE2 26 rejects duplicate ids even when the new control replaces it.
-        retained.remove(name);
-        var styles=(java.util.Map<String,appeng.client.gui.style.WidgetStyle>)ExtendedAePackets.field(screen.getStyle(),"widgets");
-        var style=new appeng.client.gui.style.WidgetStyle();style.setLeft(x);style.setTop(y);
-        styles.put(name,style);
-        if(widget instanceof net.minecraft.client.gui.components.AbstractWidget button){style.setWidth(button.getWidth());style.setHeight(button.getHeight());container.add(name,button);}
-        else if(widget instanceof appeng.client.gui.ICompositeWidget composite)container.add(name,composite);
-        else throw new IllegalStateException("Unsupported Extended AE control "+widget.getClass().getName());
     }
     public static boolean fixed(AEBaseScreen<?> screen){return ExtendedAePackets.supports(screen)&&screen.getStyle().getTerminalStyle()==null;}
     public static int inset(Object owner){

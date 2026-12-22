@@ -18,6 +18,30 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 public final class MountedStorageFixture {
     private MountedStorageFixture() {}
 
+    public static BlockPos bearing(BlockPos origin, String item) {
+        // Leave restored blocks intact, including their contents.
+        return switch (item) {
+            case "barrel" -> origin.north();
+            case "limited_barrel_2" -> origin.south();
+            default -> origin;
+        };
+    }
+
+    public static boolean contentsRestored(ServerLevel level, BlockPos bearing) {
+        try {
+            Object blockEntity = level.getBlockEntity(bearing.above());
+            Object wrapper = Class.forName("net.p3pp3rf1y.sophisticatedstorage.block.StorageBlockEntity")
+                    .getMethod("getStorageWrapper").invoke(blockEntity);
+            Object handler = Class.forName("net.p3pp3rf1y.sophisticatedcore.api.IStorageWrapper")
+                    .getMethod("getInventoryHandler").invoke(wrapper);
+            var slot = Class.forName("net.p3pp3rf1y.sophisticatedcore.inventory.InventoryHandler")
+                    .getMethod("getStackInSlot", int.class);
+            return MovingStorageFixture.sample((ItemStack) slot.invoke(handler, 0));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect disassembled barrel", failure);
+        }
+    }
+
     public static void assemble(ServerLevel level, ServerPlayer player, BlockPos origin, String item,
                                 Function<String, Block> lookup) {
         Block storage = lookup.apply("sophisticatedstorage:" + item);

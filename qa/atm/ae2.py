@@ -9,6 +9,7 @@ CHECKS.update(f"ae2-{panel}-{check}" for panel in ("adv_pattern_provider", "smal
               "ex_interface", "oversize_interface", "ex_pattern_provider", "ex_molecular_assembler", "wireless_connect")
               for check in ("full-title", "title-clearance"))
 CHECKS.update({"ae2-work-centered", "ae2-work-authority", "ae2-work-return"})
+CHECKS.update({"ae2-reaction-filled-gauges", "ae2-reaction-drained-gauges"})
 WORK_AREA = {"ae2-work-area", "ae2-work-offset", "ae2-work-return"}
 PATTERN_PAGES = {f"ae2-pattern-page-{page}" for page in range(4)}
 CHECKS.update(name + "-authority" for name in PATTERN_PAGES)

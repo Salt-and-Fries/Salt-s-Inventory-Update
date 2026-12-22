@@ -18,6 +18,21 @@ import net.minecraft.world.level.Level;
 public final class MovingStorageFixture {
     private MovingStorageFixture() {}
 
+    public static void seedBarrel(ServerPlayer player) {
+        var inventory = player.getInventory();
+        if (!inventory.getItem(11).isEmpty()) throw new IllegalStateException("Barrel input slot was occupied");
+        inventory.setItem(11, new ItemStack(Items.COBBLESTONE, 64));
+        player.inventoryMenu.broadcastChanges();
+    }
+
+    public static boolean sample(ItemStack stack) {
+        return stack.is(Items.COBBLESTONE) && stack.getCount() == 64;
+    }
+
+    public static boolean loaded(AbstractContainerMenu menu) {
+        return sample(menu.getSlot(0).getItem()) && menu.getCarried().isEmpty();
+    }
+
     public static int spawn(ServerLevel level, ServerPlayer player, BlockPos origin, Item storage,
                             boolean riding, boolean modern) {
         // Keep the previous tank in place. Replacing it drops the tank and its

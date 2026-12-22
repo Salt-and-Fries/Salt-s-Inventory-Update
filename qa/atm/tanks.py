@@ -33,12 +33,14 @@ CHECKS = {"tank-survival", "tank-hosted-layout", "tank-client-empty", "tank-four
           "tank-pump-server", "tank-pump-tab", "sophisticated-netherite-tank-captured-session",
           "sophisticated-netherite-tank-api-definition", "sophisticated-netherite-tank-session-closed"}
 VEHICLE_MENUS = {"tank", "barrel", "barrel-settings", "barrel-returned", "limited", "limited-settings", "limited-returned"}
-VEHICLE_FRAMES = VEHICLE_MENUS | {"tank-filled", "tank-drained"}
+VEHICLE_FRAMES = VEHICLE_MENUS | {"tank-filled", "tank-drained", "barrel-loaded", "limited-loaded"}
 VEHICLE_CHECKS = {name + "-hosted" for name in VEHICLE_MENUS} | {
     "tank-fill-authority", "tank-drain-authority", "tank-source-closed", "barrel-source-closed", "limited-source-closed"}
+VEHICLE_CHECKS.update(kind + suffix for kind in ("barrel", "limited") for suffix in ("-load", "-escape", "-authority"))
 MOUNTED_FRAMES = {"mounted-" + name for name in VEHICLE_FRAMES}
 MOUNTED_CHECKS = {"mounted-" + name for name in VEHICLE_CHECKS} | {"tank-survival"}
 MOUNTED_CHECKS.update(f"mounted-{kind}-restored" for kind in ("tank", "barrel", "limited"))
+MOUNTED_CHECKS.update(f"mounted-{kind}-contents-restored" for kind in ("barrel", "limited"))
 RIDING = {"horse-tank": "tank", "horse-barrel": "storage", "horse-limited": "limited_barrel"}
 MOBILE_FRAMES = {"moving-" + name for name in VEHICLE_FRAMES}
 MOBILE_CHECKS = {"moving-" + name for name in VEHICLE_CHECKS}

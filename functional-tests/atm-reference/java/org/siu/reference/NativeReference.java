@@ -289,6 +289,7 @@ public final class NativeReference {
         private final boolean mounted = plan.scenario.equals("mounted");
         private int vehicleId;
         private String mountedBlock;
+        private BlockPos bearing;
 
         private void schedule() {
             String prefix = mounted ? "mounted-" : "moving-";
@@ -309,10 +310,11 @@ public final class NativeReference {
             boolean riding = name.startsWith("horse-");
             String item = "sophisticatedstorage:" + storage;
             if (mounted) {
-                steps.add(new Step("assemble-" + name, () -> server(p ->
-                        MountedStorageFixture.assemble(Client.level(p), p, origin, storage, Client::block)),
-                        () -> MountedStorageFixture.rotating(mc, origin) != null, 10, () -> {
-                            vehicleId = MountedStorageFixture.rotating(mc, origin).getId();
+                steps.add(new Step("assemble-" + name, () -> {
+                            bearing = MountedStorageFixture.bearing(origin, storage);
+                            server(p -> MountedStorageFixture.assemble(Client.level(p), p, bearing, storage, Client::block));
+                        }, () -> MountedStorageFixture.rotating(mc, bearing) != null, 10, () -> {
+                            vehicleId = MountedStorageFixture.rotating(mc, bearing).getId();
                             mountedBlock = item;
                         }));
                 steps.add(new Step("interact-" + name, () -> MountedStorageFixture.interact(vehicleId),
@@ -356,25 +358,42 @@ public final class NativeReference {
 
         private void remove(String name) {
             steps.add(new Step("remove-" + name, () -> server(p -> {
-                if (mounted) MountedStorageFixture.disassemble(Client.level(p), origin);
+                if (mounted) MountedStorageFixture.disassemble(Client.level(p), bearing);
                 else Client.level(p).getEntity(vehicleId).discard();
             }),
                 () -> mc.level.getEntity(vehicleId) == null && Client.screen(mc) == null
                         && mc.player.containerMenu == mc.player.inventoryMenu, 8,
                 () -> server(p -> {
                     require(p.containerMenu == p.inventoryMenu, "Server retained removed " + name);
-                    if (mounted) require(Client.level(p).getBlockState(origin.above()).getBlock() == Client.block(mountedBlock),
-                            "Create did not restore " + name);
+                    if (mounted) {
+                        require(Client.level(p).getBlockState(bearing.above()).getBlock() == Client.block(mountedBlock),
+                                "Create did not restore " + name);
+                        if (!name.equals("mounted-tank")) require(MountedStorageFixture.contentsRestored(Client.level(p), bearing),
+                                "Disassembled barrel lost its contents at " + name);
+                    }
                 })));
         }
 
         private void barrel(String name, String item, String menu) {
+            steps.add(new Step(name + "-seed", () -> server(MovingStorageFixture::seedBarrel),
+                    () -> MovingStorageFixture.sample(mc.player.getInventory().getItem(11)), 6, () -> {}));
             vehicle(name, item, menu + "ContainerMenu");
             String source = mounted ? "sophisticatedstorage:" + item : CART;
+            steps.add(new Step(name + "-pickup", () -> {
+                var slot = mc.player.containerMenu.slots.stream().filter(s -> MovingStorageFixture.sample(s.getItem()))
+                        .findFirst().orElseThrow();
+                Client.click(containerScreen(), slot);
+            }, () -> MovingStorageFixture.sample(mc.player.containerMenu.getCarried()), 6, () -> {}));
+            steps.add(new Step(name + "-load", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                    () -> MovingStorageFixture.loaded(mc.player.containerMenu), 8, () -> capture(name + "-loaded", source)));
             steps.add(new Step(name + "-settings", () -> clickTab("StorageSettingsTab"),
                 () -> showing(menu + "SettingsContainerMenu"), 12, () -> capture(name + "-settings", source)));
             steps.add(new Step(name + "-escape", () -> Client.escape(containerScreen()),
-                () -> showing(menu + "ContainerMenu"), 12, () -> capture(name + "-returned", source)));
+                () -> showing(menu + "ContainerMenu") && MovingStorageFixture.loaded(mc.player.containerMenu),
+                    12, () -> capture(name + "-returned", source)));
+            steps.add(new Step(name + "-authority", () -> server(p -> require(MovingStorageFixture.loaded(p.containerMenu)
+                    && p.getInventory().getItem(11).isEmpty(), "Barrel stack was not transferred at " + name)),
+                    () -> true, 3, () -> {}));
             remove(name);
         }
 

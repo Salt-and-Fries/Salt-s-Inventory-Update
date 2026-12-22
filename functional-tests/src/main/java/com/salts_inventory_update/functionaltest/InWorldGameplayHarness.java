@@ -3852,6 +3852,9 @@ public final class InWorldGameplayHarness {
                 int expected = fill ? 1000 : 0;
                 add(action, () -> {
                     Object gauge = gauge();
+                    Object output = field(content(), "outputSlot");
+                    check(action + "-gauges", content().children().contains(gauge)
+                            && content().children().contains(output) && output != gauge);
                     int x = (int) call(gauge, "getX") + (int) call(gauge, "getWidth") / 2;
                     int y = (int) call(gauge, "getY") + (int) call(gauge, "getHeight") / 2;
                     check(action + "-target", x > number(activeWindow, "x") && y > number(activeWindow, "y")
@@ -4349,6 +4352,7 @@ public final class InWorldGameplayHarness {
         private final boolean mounted = SCENARIO.equals("mounted");
         private int vehicleId;
         private String storage;
+        private BlockPos bearing;
 
         private void schedule() {
             String prefix = mounted ? "mounted-" : "moving-";
@@ -4378,13 +4382,14 @@ public final class InWorldGameplayHarness {
                 add(label + "-assemble", () -> {
                     closeWindows();
                     storage = "sophisticatedstorage:" + item;
+                    bearing = MountedStorageFixture.bearing(origin, item);
                     server(() -> {
-                        MountedStorageFixture.assemble(serverLevel(), player(), origin, item,
+                        MountedStorageFixture.assemble(serverLevel(), player(), bearing, item,
                                 id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
                         return null;
                     });
-                }, () -> taskDone() && MountedStorageFixture.rotating(mc, origin) != null,
-                        () -> vehicleId = MountedStorageFixture.rotating(mc, origin).getId(), 10);
+                }, () -> taskDone() && MountedStorageFixture.rotating(mc, bearing) != null,
+                        () -> vehicleId = MountedStorageFixture.rotating(mc, bearing).getId(), 10);
                 add(label + "-use", () -> MountedStorageFixture.interact(vehicleId),
                         () -> showing(menuName), () -> inspect(label, layout), 12);
                 return;
@@ -4475,27 +4480,50 @@ public final class InWorldGameplayHarness {
         }
 
         private void barrel(String label, String item, String menu, String layout, String settingsLayout) {
+            add(label + "-seed", () -> server(() -> {
+                MovingStorageFixture.seedBarrel(player());
+                return null;
+            }), () -> taskDone() && MovingStorageFixture.sample(mc.player.getInventory().getItem(11)), () -> {}, 6);
             open(label, item, menu + "ContainerMenu", layout);
+            addTankInventory(label);
+            add(label + "-pickup", () -> {
+                var point = slotPoint(0, 11, windowKind("INVENTORY"));
+                clickAt(point[0], point[1]);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                    && MovingStorageFixture.sample((ItemStack) field(screen(), "sharedCarried")), () -> {}, 6);
+            add(label + "-load", () -> clickSlot(0, left()),
+                    () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                        && MovingStorageFixture.loaded(currentSession().menu()), () -> capture(label + "-loaded"), 8);
             add(label + "-settings", () -> {
                 Object tab = ((List<?>) call(tankTabs(), "children")).stream()
                     .filter(t -> t.getClass().getSimpleName().equals("StorageSettingsTab")).findFirst().orElseThrow();
                 clickAt(((Number) call(tab, "getX")).doubleValue() + 8, ((Number) call(tab, "getY")).doubleValue() + 8);
             }, () -> showing(menu + "SettingsContainerMenu"), () -> inspect(label + "-settings", settingsLayout), 12);
             add(label + "-escape", InWorldGameplayHarness::pressEscape,
-                () -> showing(menu + "ContainerMenu"), () -> inspect(label + "-returned", layout), 12);
+                () -> showing(menu + "ContainerMenu") && MovingStorageFixture.loaded(sessions().get(0).menu()),
+                () -> inspect(label + "-returned", layout), 12);
+            add(label + "-persisted", () -> server(() -> MovingStorageFixture.loaded(serverMenu())
+                    && player().inventoryMenu.getCarried().isEmpty() && player().getInventory().getItem(11).isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 4);
             remove(label);
         }
 
         private void remove(String label) {
             add(label + "-remove", () -> server(() -> {
-                if (mounted) MountedStorageFixture.disassemble(serverLevel(), origin);
+                if (mounted) MountedStorageFixture.disassemble(serverLevel(), bearing);
                 else serverLevel().getEntity(vehicleId).discard();
                 return null;
-            }), () -> taskDone() && sessions().isEmpty() && mc.level.getEntity(vehicleId) == null,
+            }), () -> taskDone() && sessions().isEmpty() && mc.level.getEntity(vehicleId) == null
+                    && (!mounted || mc.level.getBlockState(bearing.above()).getBlock() == registryValue("BLOCK", storage)),
                 () -> {
                     check(label + "-source-closed", windowSession(activeSession.sessionId()) == null);
-                    if (mounted) check(label + "-restored", mc.level.getBlockState(origin.above()).getBlock() == registryValue("BLOCK", storage));
+                    if (mounted) check(label + "-restored", mc.level.getBlockState(bearing.above()).getBlock() == registryValue("BLOCK", storage));
                 }, 8);
+            if (mounted && !label.equals("mounted-tank")) {
+                add(label + "-inspect", () -> server(() -> MountedStorageFixture.contentsRestored(serverLevel(), bearing)),
+                        InWorldGameplayHarness::taskDone,
+                        () -> check(label + "-contents-restored", Boolean.TRUE.equals(task.join())), 4);
+            }
         }
     }
 
