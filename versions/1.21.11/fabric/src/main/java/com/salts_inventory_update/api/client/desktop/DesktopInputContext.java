@@ -22,6 +22,17 @@ public interface DesktopInputContext<T, S> extends DesktopWindowContext<T, S> {
 
     boolean quickMoveSlot(int menuSlotId);
 
+    enum TransferTarget { STORAGE, INVENTORY, HOTBAR }
+
+    /**
+     * Send a registered storage action to the visible menu selected by the same focus rules as
+     * quick move. Only player-to-storage, storage-to-player and internal player moves qualify.
+     * The factory receives the destination and may return null to decline. A true result means
+     * sent, with final authorization, availability and mutation left to the server.
+     */
+    default boolean sendTransferPayload(int menuSlotId, Identifier channel,
+            java.util.function.Function<TransferTarget, byte[]> payload) { return false; }
+
     boolean toggleRecipeBook();
 
     boolean setRecipeBookSearch(String search);

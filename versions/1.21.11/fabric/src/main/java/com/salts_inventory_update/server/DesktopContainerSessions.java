@@ -2084,7 +2084,7 @@ public final class DesktopContainerSessions {
                     if (!slotSource.menu.stillValid(player) || !target.authorization().menu().stillValid(player)) continue;
                     List<Slot> unlocked = target.slots().stream()
                         .filter(slot -> !DesktopItemSourceLocks.isSlotLocked(player, slot)).toList();
-                    moveSortStack(player, sessions, slotSource, target.authorization().menu(), unlocked, budget);
+                    moveSortStack(player, sessions, slotSource, target.authorization().menu(), unlocked, budget, false);
                 }
             }
         }
@@ -2092,7 +2092,7 @@ public final class DesktopContainerSessions {
 
     /** Keep transaction validation bounded even for very large modded storage grids. */
     private static void moveSortStack(ServerPlayer player, PlayerSessions sessions, SlotSource source,
-        AbstractContainerMenu targetMenu, List<Slot> slots, QuickMoveWorkBudget budget) {
+        AbstractContainerMenu targetMenu, List<Slot> slots, QuickMoveWorkBudget budget, boolean onePerSource) {
         List<Slot> candidates = new ArrayList<>();
         ItemStack moving = source.slot.getItem();
         for (Slot slot : slots) {
@@ -2104,7 +2104,7 @@ public final class DesktopContainerSessions {
             List<Slot> batch = new ArrayList<>();
             long capacity = 0;
             ItemStack current = source.slot.getItem();
-            while (index < candidates.size() && batch.size() < 16 && capacity < current.getCount()) {
+            while (index < candidates.size() && batch.size() < (onePerSource ? 1 : 16) && capacity < current.getCount()) {
                 Slot slot = candidates.get(index++);
                 if (!slot.isActive() || slot.isFake() || !slot.mayPlace(current)) continue;
                 int room = slot.getMaxStackSize(current) - slot.getItem().getCount();
@@ -2112,7 +2112,8 @@ public final class DesktopContainerSessions {
                 batch.add(slot);
                 capacity += room;
             }
-            if (!batch.isEmpty()) moveSlotStack(player, sessions, source, targetMenu, batch, budget, true);
+            if (!batch.isEmpty() && moveSlotStack(player, sessions, source, targetMenu, batch, budget, true, onePerSource)
+                    && onePerSource) return;
         }
     }
 
@@ -3787,6 +3788,28 @@ public final class DesktopContainerSessions {
         }
     }
 
+    private static void storageAction(ServerPlayer player, PlayerSessions sessions, @Nullable Session session,
+        DesktopCustomPayload payload, com.salts_inventory_update.api.server.desktop.DesktopStorageAction storageAction) {
+        var menu = session == null ? player.inventoryMenu : session.menu;
+        if (player.containerMenu != player.inventoryMenu || !player.inventoryMenu.getCarried().isEmpty()
+                || !menu.getCarried().isEmpty() || session != null && !DesktopSortSlots.isStorage(menu)) return;
+        var request = storageAction.resolve(player, menu, payload.data());
+        if (request == null) return;
+        var slots = inventorySortSlots(player, menu, session == null);
+        var budget = new QuickMoveWorkBudget(MAX_QUICK_MOVE_TRANSACTION_WORK);
+        runGestureMutation(player, sessions, "storage-action", () -> {
+            StorageActions.execute(player, menu, request, slots, ItemStack::isSameItemSameComponents,
+                (ordered, order) -> executeInventorySort(player, sessions, menu, ordered, order),
+                (source, toStorage, targets, onePerSource) -> {
+                    var origin = toStorage || session == null
+                        ? new SlotSource(DesktopPackets.PLAYER_MENU_SESSION, player.inventoryMenu, source, null)
+                        : new SlotSource(session.sessionId, menu, source, session);
+                    moveSortStack(player, sessions, origin, toStorage ? menu : player.inventoryMenu, targets, budget, onePerSource);
+                });
+            broadcastGesture(player, sessions);
+        });
+    }
+
     private static void customPayload(ServerPlayer player, DesktopCustomPayload payload) {
         PlayerSessions sessions = PLAYERS.get(player);
         if (sessions == null) {
@@ -3807,7 +3830,12 @@ public final class DesktopContainerSessions {
         Session session = authorization.session();
         if (session == null) {
             var action = DesktopServerApi.findPlayerPayload(payload.channel());
-            if (action == null || player.containerMenu != player.inventoryMenu) return;
+            if (action == null) {
+                var storage = DesktopServerApi.findStorageAction(payload.channel());
+                if (storage != null && storage.acceptsPlayerInventory()) storageAction(player, sessions, null, payload, storage);
+                return;
+            }
+            if (player.containerMenu != player.inventoryMenu) return;
             try {
                 action.accept(player, payload.data());
             } finally {
@@ -3819,24 +3847,7 @@ public final class DesktopContainerSessions {
 
         var storageAction = DesktopServerApi.findStorageAction(payload.channel());
         if (storageAction != null) {
-            var menu = session.menu;
-            if (player.containerMenu != player.inventoryMenu || !player.inventoryMenu.getCarried().isEmpty()
-                    || !menu.getCarried().isEmpty() || !DesktopSortSlots.isStorage(menu)) return;
-            var request = storageAction.resolve(player, menu, payload.data());
-            if (request == null) return;
-            var slots = inventorySortSlots(player, menu, false);
-            var budget = new QuickMoveWorkBudget(MAX_QUICK_MOVE_TRANSACTION_WORK);
-            runGestureMutation(player, sessions, "storage-action", () -> {
-                StorageActions.execute(player, menu, request, slots, ItemStack::isSameItemSameComponents,
-                    (ordered, order) -> executeInventorySort(player, sessions, menu, ordered, order),
-                    (source, toStorage, targets) -> {
-                        var origin = toStorage
-                            ? new SlotSource(DesktopPackets.PLAYER_MENU_SESSION, player.inventoryMenu, source, null)
-                            : new SlotSource(session.sessionId, menu, source, session);
-                        moveSortStack(player, sessions, origin, toStorage ? menu : player.inventoryMenu, targets, budget);
-                    });
-                broadcastGesture(player, sessions);
-            });
+            storageAction(player, sessions, session, payload, storageAction);
             return;
         }
 
@@ -4047,12 +4058,12 @@ public final class DesktopContainerSessions {
         List<net.minecraft.world.inventory.Slot> targets,
         QuickMoveWorkBudget workBudget
     ) {
-        return moveSlotStack(player, sessions, source, targetMenu, targets, workBudget, false);
+        return moveSlotStack(player, sessions, source, targetMenu, targets, workBudget, false, false);
     }
 
     private static boolean moveSlotStack(
         ServerPlayer player, PlayerSessions sessions, SlotSource source, AbstractContainerMenu targetMenu,
-        List<Slot> targets, QuickMoveWorkBudget workBudget, boolean sortExtraction
+        List<Slot> targets, QuickMoveWorkBudget workBudget, boolean sortExtraction, boolean onePerSource
     ) {
         Slot sourceSlot = source.slot;
         boolean nativeResult = isVanillaResultSource(source, sourceSlot.index);
@@ -4080,16 +4091,24 @@ public final class DesktopContainerSessions {
             boolean hotbarFirst = nativeResult && source.menu instanceof AbstractCraftingMenu
                 && targetMenu == player.inventoryMenu && uniqueTargets.stream().anyMatch(slot -> isPlayerHotbarSlot(player, slot));
             java.util.function.Predicate<Slot> first = slot -> !hotbarFirst || isPlayerHotbarSlot(player, slot);
-            int moved = insertIntoMatchingSlots(
-                player, sessions, source, targetMenu, plans, moving, carriedBefore, first
-            );
-            moved += insertIntoEmptySlots(
-                player, sessions, source, targetMenu, plans, moving, carriedBefore, first
-            );
-            if (hotbarFirst) {
-                java.util.function.Predicate<Slot> remaining = slot -> !isPlayerHotbarSlot(player, slot);
-                moved += insertIntoMatchingSlots(player, sessions, source, targetMenu, plans, moving, carriedBefore, remaining);
-                moved += insertIntoEmptySlots(player, sessions, source, targetMenu, plans, moving, carriedBefore, remaining);
+            int moved;
+            if (onePerSource) {
+                // The candidate has already passed the ordinary slot and capacity filters.
+                // Keep the full source snapshot for validation, taking a single item only at insertion.
+                moved = plans.isEmpty() ? 0 : insertQuickMoveTarget(
+                    player, sessions, source, targetMenu, plans.get(0), moving, carriedBefore, plans, 1);
+            } else {
+                moved = insertIntoMatchingSlots(
+                    player, sessions, source, targetMenu, plans, moving, carriedBefore, first
+                );
+                moved += insertIntoEmptySlots(
+                    player, sessions, source, targetMenu, plans, moving, carriedBefore, first
+                );
+                if (hotbarFirst) {
+                    java.util.function.Predicate<Slot> remaining = slot -> !isPlayerHotbarSlot(player, slot);
+                    moved += insertIntoMatchingSlots(player, sessions, source, targetMenu, plans, moving, carriedBefore, remaining);
+                    moved += insertIntoEmptySlots(player, sessions, source, targetMenu, plans, moving, carriedBefore, remaining);
+                }
             }
             // Even a target that reports a zero insertion may have run arbitrary container
             // callbacks. Validate the complete source/target set before treating this as a no-op.
@@ -4212,7 +4231,7 @@ public final class DesktopContainerSessions {
                 continue;
             }
             moved += insertQuickMoveTarget(
-                player, sessions, source, targetMenu, plan, moving, carriedBefore, targets
+                player, sessions, source, targetMenu, plan, moving, carriedBefore, targets, moving.getCount()
             );
         }
         return moved;
@@ -4245,7 +4264,7 @@ public final class DesktopContainerSessions {
                 continue;
             }
             moved += insertQuickMoveTarget(
-                player, sessions, source, targetMenu, plan, moving, carriedBefore, targets
+                player, sessions, source, targetMenu, plan, moving, carriedBefore, targets, moving.getCount()
             );
         }
         return moved;
@@ -4259,7 +4278,7 @@ public final class DesktopContainerSessions {
         SlotMutationPlan plan,
         ItemStack moving,
         ItemStack carriedBefore,
-        List<SlotMutationPlan> plans
+        List<SlotMutationPlan> plans, int offered
     ) {
         verifyQuickMoveTransaction(player, carriedBefore, source, moving, plans);
         Slot target = plan.slot();
@@ -4283,7 +4302,7 @@ public final class DesktopContainerSessions {
             throw new IllegalStateException("Quick-move target changed before target commit");
         }
 
-        ItemStack attempt = sourceBefore.copy();
+        ItemStack attempt = sourceBefore.copyWithCount(offered);
         ItemStack[] returnedRemainder = {null};
         withMenuNetworkSession(player, sessions, targetMenu, () ->
             returnedRemainder[0] = target.safeInsert(attempt)
@@ -4292,10 +4311,10 @@ public final class DesktopContainerSessions {
         if (remainder == null
             || !remainder.isEmpty() && !ItemStack.isSameItemSameComponents(sourceBefore, remainder)
             || remainder.getCount() < 0
-            || remainder.getCount() > sourceBefore.getCount()) {
+            || remainder.getCount() > offered) {
             throw new IllegalStateException("Quick-move target returned an invalid remainder");
         }
-        int inserted = sourceBefore.getCount() - remainder.getCount();
+        int inserted = offered - remainder.getCount();
         if (inserted <= 0) {
             if (!ItemStack.matches(targetBefore, target.getItem())) {
                 throw new IllegalStateException("Quick-move target changed without consuming an item");

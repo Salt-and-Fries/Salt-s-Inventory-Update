@@ -115,7 +115,7 @@ final class RefoxedStorage implements DesktopStorageAction {
             if (data[0] != SORT) {
                 var locked = playerSort.lockedSlots(player);
                 return new Transfer(range, index -> !locked.contains(index),
-                    data[0] == DEPOSIT || data[0] == DEPOSIT_ALL, data[0] == DEPOSIT || data[0] == WITHDRAW);
+                    data[0] == DEPOSIT || data[0] == DEPOSIT_ALL, data[0] == DEPOSIT || data[0] == WITHDRAW, false);
             }
             if (legacy) return new Sort(range, fallback);
             ByteBuffer buffer = ByteBuffer.wrap(data, 1, data.length - 1);

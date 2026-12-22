@@ -19701,6 +19701,37 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         }
 
         @Override
+        public boolean sendTransferPayload(int menuSlotId, Identifier channel,
+                java.util.function.Function<DesktopInputContext.TransferTarget, byte[]> payload) {
+            var slot = this.menuSlot(menuSlotId);
+            var menu = this.contextMenu();
+            if (slot == null || menu == null || !this.inventoryAvailable() || !this.visible() || this.companion()
+                    || !this.carriedStack().isEmpty() || !DesktopMenuBindings.allowsTargetedQuickMoveSource(menu, slot)) return false;
+            var hit = new SlotHit(slot, menuSlotId, slot.x, slot.y, menu, this.sessionId());
+            var target = InventoryDesktopScreen.this.quickMoveTarget(hit);
+            int session = this.sessionId();
+            DesktopInputContext.TransferTarget destination;
+            if (target.kind() == DesktopPackets.QUICK_TARGET_SESSION) {
+                if (session != DesktopPackets.PLAYER_MENU_SESSION) return false;
+                var window = InventoryDesktopScreen.this.windowForSession(target.sessionId());
+                if (window == null || window.apiDisposed || window.companionHidden || window.persistentHidden
+                        || window.containerMenu() == null || !DesktopSortSlots.isStorage(window.containerMenu())) return false;
+                destination = DesktopInputContext.TransferTarget.STORAGE;
+                session = target.sessionId();
+            } else {
+                if (target.kind() != DesktopPackets.QUICK_TARGET_DEFAULT
+                        && target.kind() != DesktopPackets.QUICK_TARGET_PLAYER_STORAGE
+                        && target.kind() != DesktopPackets.QUICK_TARGET_HOTBAR) return false;
+                if (session != DesktopPackets.PLAYER_MENU_SESSION && !DesktopSortSlots.isStorage(menu)) return false;
+                destination = target.kind() == DesktopPackets.QUICK_TARGET_HOTBAR
+                        || session == DesktopPackets.PLAYER_MENU_SESSION && slot.getContainerSlot() >= 9
+                    ? DesktopInputContext.TransferTarget.HOTBAR : DesktopInputContext.TransferTarget.INVENTORY;
+            }
+            var data = payload.apply(destination);
+            return data != null && DesktopContainerClient.sendCustomPayload(session, channel, data);
+        }
+
+        @Override
         public boolean toggleRecipeBook() {
             return this.inventoryAvailable() && InventoryDesktopScreen.this.toggleRecipeBook(this.window);
         }

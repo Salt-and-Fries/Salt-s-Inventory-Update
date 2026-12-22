@@ -573,6 +573,10 @@ public interface DesktopInputContext<T, S> extends DesktopWindowContext<T, S> {
     boolean sendRename(String name);
     boolean clickSlot(int menuSlotId, int button, ContainerInput input);
     boolean quickMoveSlot(int menuSlotId);
+    enum TransferTarget {
+        STORAGE, INVENTORY, HOTBAR
+    }
+    default boolean sendTransferPayload(int menuSlotId, Identifier channel, java.util.function.Function<TransferTarget, byte[]> payload);
     boolean toggleRecipeBook();
     boolean setRecipeBookSearch(String search);
     boolean sendPayload(Identifier channel, byte[] data);
@@ -1831,14 +1835,15 @@ import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 public interface DesktopStorageAction {
     @Nullable Request resolve(ServerPlayer player, AbstractContainerMenu menu, byte[] data);
+    default boolean acceptsPlayerInventory();
     sealed interface Request permits Sort, Transfer {
         @Nullable List<Integer> storageRange();
     }
     record Sort(@Nullable List<Integer> storageRange, Comparator<ItemStack> order) implements Request {
         public Sort(@Nullable List<Integer> storageRange, Comparator<ItemStack> order);
     }
-    record Transfer(@Nullable List<Integer> storageRange, IntPredicate playerSlots, boolean toStorage, boolean matchingOnly) implements Request {
-        public Transfer(@Nullable List<Integer> storageRange, IntPredicate playerSlots, boolean toStorage, boolean matchingOnly);
+    record Transfer(@Nullable List<Integer> storageRange, IntPredicate playerSlots, boolean toStorage, boolean matchingOnly, boolean onePerSource) implements Request {
+        public Transfer(@Nullable List<Integer> storageRange, IntPredicate playerSlots, boolean toStorage, boolean matchingOnly, boolean onePerSource);
     }
 }
 ```

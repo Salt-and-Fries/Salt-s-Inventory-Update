@@ -20,7 +20,7 @@ final class StorageActions {
     private StorageActions() {}
 
     interface Move {
-        void transfer(Slot source, boolean toStorage, List<Slot> targets);
+        void transfer(Slot source, boolean toStorage, List<Slot> targets, boolean onePerSource);
     }
 
     static void execute(ServerPlayer player, AbstractContainerMenu menu, DesktopStorageAction.Request request,
@@ -48,7 +48,7 @@ final class StorageActions {
         var inventory = new ArrayList<Slot>();
         for (Slot slot : player.inventoryMenu.slots) {
             int index = slot.getContainerSlot();
-            if (slot.container != player.getInventory() || index < 0 || index >= 36 || !slot.isActive()
+            if (slot.container != player.getInventory() || index < 0 || index >= (menu == player.inventoryMenu ? 9 : 36) || !slot.isActive()
                     || DesktopItemSourceLocks.isSlotLocked(player, slot) || !transfer.playerSlots().test(index)) continue;
             inventory.add(slot);
         }
@@ -68,7 +68,7 @@ final class StorageActions {
             if (!source.isActive() || !source.mayPickup(player) || DesktopItemSourceLocks.isSlotLocked(player, source)
                     || !DesktopMenuBindings.allowsTargetedQuickMoveSource(sourceMenu, source)
                     || DesktopMenuBindings.repeatedQuickMoveLimit(sourceMenu, source, stack) <= 0) continue;
-            move.transfer(source, transfer.toStorage(), targets);
+            move.transfer(source, transfer.toStorage(), targets, transfer.onePerSource());
         }
     }
 }
