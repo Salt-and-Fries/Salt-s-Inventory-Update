@@ -398,3 +398,56 @@ Each run records its own tested revision. A passed case applies to that configur
   the NIARD block behind `EIOFeatureFlags.NIARD`. The first attempts to
   use that block in a default world timed out in both originals. Keep
   opt-in NIARD activation open as a separate feature-pack case.
+
+## Ender IO workstations and held items
+
+- At `d7108033`, the [geometry tests](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51183914644), [1.20.1 Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51183921867),
+  [1.21.1 NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51183929250) and [26.1.2 NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51183934917) passed.
+  Real block use opened 21, 27 and 27 default stations respectively. The block
+  position must be delivered to the native three-argument menu factory. The
+  earlier two-argument path passed a null buffer and disconnected the client.
+  EnderCore's editable fields and updates now follow the owning SIU session.
+- Compare [Forge original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51182457270), [ATM10 version](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51183941948) and
+  [ATM11 version](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51183950712) with their desktop counterparts using the
+  [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51186520198), [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51186526416) and [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51186532829)
+  paired captures generated at `01c3571c`. Each overview samples the center of
+  the screen at GUI scale. The detailed pairs and individual captures retain
+  the rest of the screen. Images are evidence for human review only.
+- Tests expanded and collapsed the Alloy Smelter I/O panel, checked height
+  restoration and, on NeoForge, checked mode and redstone state on the server.
+  On 26.1.2 the [original wheel path](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51181134063) also timed out. The desktop
+  now delegates wheel input to the hovered picker. The original comparison uses a
+  click and dismisses the native chooser. Picker location and selection by click
+  still need separate checks. The wired charger retains its equipment and
+  offhand independent of the detached inventory. In ATM11 the overview exposed
+  a stray bevel there and missing obelisk filter hints. Recheck both after
+  `410fd6c0` with the original slot art enabled.
+- `fa390af4` opened 15 shift-use filter items across ten registered menu types,
+  checked the backing slot on both sides and checked release on close.
+  [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51185840032) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51185832665) passed. [1.21.1 pairs](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51187143245)
+  and [26.1.2 pairs](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51187150747) compare with the originals at `339aa0e2`.
+  The first layout retained an outer border and a redundant corner on redstone
+  filters. `410fd6c0` separates controls from the border, keeps the back arrow
+  on the options row and excludes filter entries from storage operations.
+  These captures predate that change. Conduit owners, ghost contents, editing,
+  server persistence, dye selectors and the coordinate selector remain separate.
+
+## Player shortcuts, book buttons and terminals
+
+- At `1964ef92`, Inventory Essentials passed [79 checks on 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51184145112)
+  and [86 on 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51184152185). Both cover locked sources, full targets,
+  deduplication, cancel and focus changes, armor swaps and real dropped item
+  totals from inventory and a selected storage window. 26.1.2 also checks bundle
+  drag. The [desktop contract](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51184131403) passed. On 1.20.1 the initial outside
+  action called a missing budget method. [Corrected unit check](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51185323067)
+  at `d32e3a10`. This does not establish gameplay on that loader.
+- The Patchouli button at `6608b50e` passed [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51181964602) and
+  [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51181971400). [1.21.1 pairs](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51185460835) and [26.1.2 pairs](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51185468006)
+  compare the book, badge and tooltip with original captures at `8267b256`.
+- The AE2 addon [1.21.1 run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51181984368) at `6608b50e` included 619 checks and
+  98 captures. The [26.1.2 desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51184194159) at `1964ef92` passed 502 checks
+  with 76 captures alongside [74 original frames](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51184200409). Green tint
+  preview and confirmation were observed on both clients. The server assertion
+  distinguishes preview from a committed change. [Omni Cells layout checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51187135970)
+  passed at `0a885073`. The later [portable ABI check](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51187470414) failed
+  on newer clients, so the layout result alone cannot establish compatibility.

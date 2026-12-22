@@ -441,6 +441,29 @@ keep their native render data and identity updates. A tank upgrade uses
 two columns. The probe checks 21 storage slots after installation, the
 last visible cell and the return to all 27 slots after removal.
 
+At `d32e3a10`, the original [ATM10 versions](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51185336342)
+and [ATM11 versions](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51185343340)
+each produced twelve frames. The original menu drops from 63 slots to
+57 when the tank is installed, including the player's 36 slots. It
+returns to 63 when the tank is removed. The gauge spans all three rows,
+with half a slot of space on either side. Filling it from the cursor
+produces a short blue column at the bottom and an empty bucket. Draining
+it reverses both changes. The probe checks the fluid amount on the
+client and server along with the item on the cursor.
+
+The [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51184270565)
+and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51184279168)
+SIU checks at `a26b6bf3` exposed a disconnect on tank removal.
+SIU counts the upgrade socket and four tank panel slots separately.
+The client still expected 68 slots when the server sent 64. The
+[snapshot preparation](sophisticated-backpacks/src/main/java/com/salts_inventory_update/compat/sophisticated/SophisticatedSnapshot.java)
+now reads the physical slots and sockets before checking the panel size
+for both shrinking and expanding menus. Core still requires the full
+server and client counts to agree. The layout also uses the edge of the
+18-pixel frame for the gauge, correcting a one-pixel offset from using
+the 16-pixel item origin. The separate [storage run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51184294584)
+at `a26b6bf3` passed 170 checks with 26 captures without Backpacks installed.
+
 ### Decoration Table
 
 The [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51171505362)
@@ -605,8 +628,11 @@ state on the server.
 - Use `backpack-` followed by the Minecraft version for the six
   Forge-family targets. Start with only Sophisticated Core and Backpacks
   added to the matching SIU pair. Press B over a backpack in the
-  inventory. Install a tank upgrade, compare the seven-column grid
-  and remove it. Install Inception, toggle it off and on and place an
+  inventory. Install a tank upgrade, compare the seven-column grid,
+  then click the gauge with a water bucket. Confirm one bucket of water
+  and an empty bucket on the cursor. Click again to recover the water,
+  stow the bucket and remove the upgrade. Check that all nine columns
+  return. Install Inception, toggle it off and on and place an
   iron backpack in cell two.
   Check the outer slot remains locked in both menus. Escape returns to
   the parent. B over an empty cell closes it and releases the lock.
