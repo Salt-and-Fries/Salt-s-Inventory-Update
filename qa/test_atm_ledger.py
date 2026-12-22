@@ -57,8 +57,24 @@ class AtmLedgerTest(unittest.TestCase):
         self.assertEqual({key(r)[1:] for r in targets},
                          {(r["minecraft"], r["loader"]) for r in coverage["targets"]})
 
+    def test_additional_ports_have_reviewable_upstream_evidence(self):
+        baseline = rows("targets")
+        original = set(map(key, baseline))
+        projects = {r["project"] for r in baseline}
+        platforms = {key(r)[1:] for r in baseline}
+        ports = rows("ports")
+        self.assertEqual(len(ports), len(set(map(key, ports))))
+        for port in ports:
+            with self.subTest(port=key(port)):
+                self.assertNotIn(key(port), original)
+                self.assertIn(port["project"], projects)
+                self.assertIn(key(port)[1:], platforms)
+                self.assertTrue(port["distribution"].strip())
+                self.assertRegex(port["upstream"], r"^https://\S+/(?:version|files)/[a-zA-Z0-9]+$")
+                self.assertRegex(port["sha256"], r"^[0-9a-f]{64}$")
+
     def test_progress_identifies_a_real_target_and_evidence(self):
-        targets = set(map(key, rows("targets")))
+        targets = set(map(key, rows("targets") + rows("ports")))
         progress = rows("progress")
         self.assertEqual(len(set(map(key, progress))), len(progress))
         for row in progress:

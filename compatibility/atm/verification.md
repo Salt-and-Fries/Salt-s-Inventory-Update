@@ -306,3 +306,48 @@ Each run records its own tested revision. A passed case applies to that configur
   [Native layout tests](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51162138293) check stable machine width when changing
   panels. More layouts, fluid and portable interactions remain in scope.
 
+
+## Pack screens and focused regressions
+
+- ATM10 8.8 at `5468c4e0` passed [82 checks and 14 captures](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51166661906).
+  The [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51162928390) has 1,259 registered menus. The four extra
+  entries in SIU were the equipment and companion routes. The Dark Mode
+  Everywhere footer clears the lower Creative tabs. A registry count does
+  not establish gameplay coverage.
+- ATM11 1.0.0 [without SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51165849557) stopped on the duplicate Theurgy
+  Mercurial List Filter while populating Creative. The narrow Theurgy
+  correction at `71096de2` passed [82 checks with 14 captures](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51166295145)
+  including both filters and the Hermetica. Later footer positioning needs
+  the same full-pack review.
+- [AE2 on 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51167379446) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51167386609) at `34c17de1`
+  passed 574 and 496 checks including the pattern amount operations. Compare
+  [original 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51167115249) and [original 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51161751383).
+  The [crafting tree](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51169055549) at `48b8fede` exercised settings and
+  return against [the original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51168974480). Additional JEI and Forge
+  paths remain open.
+- Energized Power at `ea903893` passed [1,098 checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51168336520).
+  The [original stations](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51166304859) and [first paired review](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51167244214)
+  exposed an Advanced Fluid Pump issue. Its lower two meters intersected
+  the removed inventory band. [The expanded comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51167902561)
+  measures changed pixels within the chosen crops. [Layout checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51167752806)
+  cover the additional meter row. Review all four gauges, their targets
+  and the held-item reopen path against a fresh original.
+- [Mounted backpacks on Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51167250577) and [NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51167257636)
+  at `27904175` exercised the Create route. In [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51168603651)
+  and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51168612845) the detached parent made an iron backpack open
+  with 36 client slots against 92 on the server. At `1b639d0f` the
+  [ATM10-version](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51171979341) and [ATM11-version](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51171986222) isolated
+  runs passed with parent-aware menu construction. Compare [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51168956057)
+  and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51168965946) without SIU.
+- ReFoxed [1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51169212261) at `a8c21ca2` covered sorting on the
+  older release. [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51168586101) at `314169c2` and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51171993508)
+  at `1b639d0f` covered player, chest and quick-stack behavior. The latter
+  includes the two-line tooltip. [Ordinary sorting](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51168621927) ran without
+  that integration.
+- Crafting Tweaks at `1b639d0f` passed both [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51171932517) and
+  [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51171942697) with matching [original 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51171950447) and
+  [original 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51171956111) controls. The 26.1.2 balance frames show
+  the native three icons in the original order, attached to the left of
+  the separated 3×3 grid, with two five-brick stacks. Rotation and clearing
+  checked the authoritative grid and item counts.
+

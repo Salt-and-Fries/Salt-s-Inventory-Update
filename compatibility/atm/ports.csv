@@ -1,0 +1,5 @@
+project,minecraft,loader,audit,distribution,channel,upstream,sha256
+create,1.21.11,fabric,Port,Create Fly 6.0.9-5,release,https://modrinth.com/mod/create-fly/version/fn0H9rSj,55f59380921fada030cd1adaba950393d492f731c2e4d982294d34258c739b9b
+create,26.1.2,fabric,Port,Create Fly 6.0.9-4,release,https://modrinth.com/mod/create-fly/version/wV5IQLKg,de1633a2de5dc93878ca660bbdfdeb682a9a1ac1edcde97cb8b52624cc9fe42d
+create,26.2,fabric,Port,Create Fly 6.0.9-3,beta,https://modrinth.com/mod/create-fly/version/e32XSeJW,0c557bfef27476c5defab2269799f1cf3777ee661f7db11be38f367ffca2745d
+create,26.3,fabric,Port,Create Fly 6.0.9-3,beta,https://modrinth.com/mod/create-fly/version/uVANN3XY,b8888a817550950b1dc8815ffb94f5e6c35ea129f08a8ae3aecc55ff1053ed65

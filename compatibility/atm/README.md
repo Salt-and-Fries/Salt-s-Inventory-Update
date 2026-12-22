@@ -43,7 +43,9 @@ The [verification log](verification.md) records the exact revisions, inputs,
 results and unresolved observations for each milestone. Keep the two packs
 separate from targeted fixtures with optional settings enabled.
 
-Join [progress](progress.csv) to targets by project, Minecraft and loader.
+Include the [additional ports](ports.csv) alongside the frozen targets. These
+entries expand the worklist without changing the original audit counts. Join
+[progress](progress.csv) to both tables by project, Minecraft and loader.
 An absent row is open. Record a source path and a concrete explanation per row.
 Use `implemented` when a route exists but still needs acceptance. Use `verified`
 only with recorded gameplay evidence for the target and a review of the relevant
@@ -72,3 +74,31 @@ the same world, resolution and settings with and without SIU. Follow the
 - The existing Modern Industrialization filter excludes FTB widgets on machines.
   The FTB sidebar needs a single owner on Inventory. On 1.20.1 use the legacy
   grouped definitions. Newer releases supply separate button definitions.
+
+## Dependency holds and additional releases
+
+[Create Fly](https://modrinth.com/mod/create-fly/versions) has four Fabric
+releases missing from the baseline lookup. All four declare the mod ID
+`create` and contain menu and screen classes. Their hashes and upstream
+versions are in [ports](ports.csv). The ports need their own layout, input and
+server verification. The two later betas provide no evidence for NeoForge.
+
+The following combinations resolve four Fabric holds at the dependency level.
+The requirements below come from the distributed `fabric.mod.json` files.
+Enchantment Industry pins an exact Dragons Plus build. Using the newest
+Dragons Plus in the same instance would prevent loading.
+
+| Fabric | Create Fly | Dragons Plus by itself | Enchantment Industry | Dragons Plus required with it |
+| --- | --- | --- | --- | --- |
+| 1.21.11 | 6.0.9-5 | [1.11.8](https://www.curseforge.com/minecraft/mc-mods/create-dragons-plus/files/8799614) | [2.5.2-c](https://www.curseforge.com/minecraft/mc-mods/create-enchantment-industry/files/8704840) | [1.11.4-p2](https://www.curseforge.com/minecraft/mc-mods/create-dragons-plus/files/8580405) |
+| 26.1.2 | 6.0.9-4 | [1.11.8](https://www.curseforge.com/minecraft/mc-mods/create-dragons-plus/files/8799605) | [2.5.2-c](https://www.curseforge.com/minecraft/mc-mods/create-enchantment-industry/files/8704836) | [1.11.4-p1](https://www.curseforge.com/minecraft/mc-mods/create-dragons-plus/files/8673541) |
+
+The [26.2 Construction Sticks bridge](https://modrinth.com/mod/refined-construction-sticks/version/Dd8NQQWv)
+has a permissive Minecraft range. Its storage handler, events and preview code
+reference Refined Storage classes. As of 22 December 2026 the
+[maintainer's versions](https://refinedmods.com/refined-storage/need-help.html),
+[Modrinth](https://modrinth.com/mod/refined-storage/versions) and
+[CurseForge](https://www.curseforge.com/minecraft/mc-mods/refined-storage/files/all)
+do not list a Refined Storage 26.2 release. Recheck when a parent appears.
+Standalone Construction Sticks stays in scope.
+
