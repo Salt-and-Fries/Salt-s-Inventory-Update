@@ -1213,18 +1213,11 @@ public final class DesktopContainerSessions {
             if (sessions != null && (sessions.isReady()
                 || sessions.sessionWorld != null && sessions.sessionWorld != player.level())) {
                 sessions.tick(player);
-                if (sessions.isReady() && !sessions.sessions.isEmpty()) {
-                    // Publish passive host-item changes before retaining the
-                    // exact revision the client can subsequently click from.
-                    sessions.playerClickSnapshots.rememberPublished(player.inventoryMenu, System.nanoTime());
-                    if (player.inventoryMenu.getStateId() != sessions.publishedPlayerRevision) {
-                        // Native publication can advance the revision before this
-                        // tick, and retaining an immutable snapshot can allocate
-                        // one too. Acknowledge either before the next cursor action.
-                        sendPublishedCarried(player, sessions);
-                    }
-                } else {
+                if (!sessions.isReady()) {
                     sessions.playerClickSnapshots.expireIdle();
+                } else if (sessions.playerClickSnapshots.needsCursorUpdate(
+                        player.inventoryMenu, player.containerMenu, !sessions.sessions.isEmpty())) {
+                    sendPublishedCarried(player, sessions);
                 }
                 if (sessions.playerMenuRebuilt && sessions.isReady()) {
                     sessions.playerMenuRebuilt = false;
@@ -3491,13 +3484,12 @@ public final class DesktopContainerSessions {
 
     private static void sendPublishedCarried(ServerPlayer player, PlayerSessions sessions) {
         syncPlayerMenuState(player);
-        ItemStack canonical = player.inventoryMenu.getCarried().copy();
+        ItemStack canonical = sessions.playerClickSnapshots.publishCursor(player.inventoryMenu);
         for (Session session : sessions.sessions.values()) {
             if (!ItemStack.matches(canonical, session.menu.getCarried())) {
                 session.menu.setCarried(canonical.copy());
             }
         }
-        sessions.publishedPlayerRevision = player.inventoryMenu.getStateId();
         DesktopDebug.trace("server sync carried player={} stack={}", player.getName().getString(), canonical);
         send(player, new DesktopCarriedPayload(canonical));
     }
@@ -3850,7 +3842,6 @@ public final class DesktopContainerSessions {
     private static final class PlayerSessions {
         private boolean closingAll;
         private final PlayerMenuClickSnapshots playerClickSnapshots = new PlayerMenuClickSnapshots();
-        private int publishedPlayerRevision = -1;
         private boolean automaticNativeReady;
         private Set<ResourceLocation> nativeTemplateMenuIds=Set.of();
         private final Set<MenuType<?>> declinedNativeTypes = new HashSet<>();
@@ -4166,7 +4157,6 @@ public final class DesktopContainerSessions {
                 this.sourceLinks.clear();
             } finally {
                 this.playerClickSnapshots.clear();
-                this.publishedPlayerRevision = -1;
                 this.sessionWorld = null;
                 this.closingAll = false;
             }

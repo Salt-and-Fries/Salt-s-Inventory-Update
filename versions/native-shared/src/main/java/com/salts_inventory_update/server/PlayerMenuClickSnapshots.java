@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.function.Predicate;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
@@ -13,7 +14,31 @@ final class PlayerMenuClickSnapshots {
     private static final long MAX_AGE_NANOS = 2_000_000_000L;
     private final LinkedHashMap<Integer, Snapshot> snapshots = new LinkedHashMap<>();
 
-    void rememberPublished(net.minecraft.world.inventory.AbstractContainerMenu menu, long now) {
+    // Native cursor packets update the inventory menu but not the desktop. A mod can
+    // move an item through its own packet even when no detached menu is present.
+    private int cursorRevision = -1;
+    private ItemStack publishedCursor = ItemStack.EMPTY;
+
+    boolean needsCursorUpdate(AbstractContainerMenu inventory, AbstractContainerMenu active, boolean hasSessions) {
+        boolean changed = active == inventory && !ItemStack.matches(publishedCursor, inventory.getCarried());
+        if (!hasSessions && !changed) {
+            expireIdle();
+            return false;
+        }
+        // Publish passive host changes before comparing revisions. Vanilla may assign a
+        // revision during broadcast and an immutable snapshot may allocate another.
+        rememberPublished(inventory, System.nanoTime());
+        return changed || inventory.getStateId() != cursorRevision;
+    }
+
+    /** The immutable copy queued for the client also survives expiration of the replay history. */
+    ItemStack publishCursor(AbstractContainerMenu menu) {
+        cursorRevision = menu.getStateId();
+        publishedCursor = menu.getCarried().copy();
+        return publishedCursor;
+    }
+
+    void rememberPublished(AbstractContainerMenu menu, long now) {
         // Vanilla assigns new revisions while publishing slot/cursor changes.
         // Capture only after that publication, before SIU exposes its cursor.
         menu.broadcastChanges();
@@ -77,7 +102,11 @@ final class PlayerMenuClickSnapshots {
         }
     }
 
-    void clear() { snapshots.clear(); }
+    void clear() {
+        snapshots.clear();
+        cursorRevision = -1;
+        publishedCursor = ItemStack.EMPTY;
+    }
 
     private record Snapshot(List<Slot> slots, List<ItemStack> contents, ItemStack carried, long publishedAt) {
         boolean matches(List<Slot> current, ItemStack cursor) {

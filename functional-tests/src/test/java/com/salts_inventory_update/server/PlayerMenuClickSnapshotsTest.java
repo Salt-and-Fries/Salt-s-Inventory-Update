@@ -45,6 +45,37 @@ final class PlayerMenuClickSnapshotsTest {
     }
     private void remember(int revision){history.remember(revision,slots,cursor,NOW);}
     private boolean permits(){return history.permits(10,1,slots,cursor,cursor.copy(),s->s==slots.get(0),NOW+100_000_000L);}
+    @Test void publishesNativeCursorChangesWithoutAnOpenDetachedMenu() {
+        var menu = new net.minecraft.world.inventory.AbstractContainerMenu(null, 0) {
+            @Override public boolean stillValid(net.minecraft.world.entity.player.Player player) { return true; }
+            @Override public ItemStack quickMoveStack(net.minecraft.world.entity.player.Player player, int slot) { return ItemStack.EMPTY; }
+        };
+        assertFalse(history.needsCursorUpdate(menu, menu, false));
+        menu.setCarried(cursor);
+        assertFalse(history.needsCursorUpdate(menu, null, false), "a different menu owns its own cursor");
+        assertTrue(history.needsCursorUpdate(menu, menu, false));
+        var payload = history.publishCursor(menu);
+        history.expire(Long.MAX_VALUE);
+        assertFalse(history.needsCursorUpdate(menu, menu, false));
+        cursor.setCount(2);
+        assertEquals(3, payload.getCount());
+        assertTrue(history.needsCursorUpdate(menu, menu, false));
+        history.publishCursor(menu);
+        mark(cursor, 8);
+        assertTrue(history.needsCursorUpdate(menu, menu, false));
+        history.publishCursor(menu);
+        history.clear();
+        assertTrue(history.needsCursorUpdate(menu, menu, false), "new connection must not reuse the old cursor");
+        history.publishCursor(menu);
+        menu.setCarried(ItemStack.EMPTY);
+        assertTrue(history.needsCursorUpdate(menu, menu, false));
+        assertTrue(history.publishCursor(menu).isEmpty());
+        assertFalse(history.needsCursorUpdate(menu, menu, false));
+        menu.incrementStateId();
+        assertFalse(history.needsCursorUpdate(menu, menu, false), "idle unrelated slots need no publication");
+        assertTrue(history.needsCursorUpdate(menu, menu, true), "a detached menu needs the revised player state");
+    }
+
     @ParameterizedTest @ValueSource(booleans={true,false})
     void aPublishedCursorChangeGetsItsOwnNativeRevisionBeforeSnapshotting(boolean nativeCursorAdvancesRevision) throws Exception {
         var menu=new net.minecraft.world.inventory.AbstractContainerMenu(null,0) {
