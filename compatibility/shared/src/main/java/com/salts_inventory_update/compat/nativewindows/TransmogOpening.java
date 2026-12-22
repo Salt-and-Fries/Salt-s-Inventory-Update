@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
 import net.minecraft.world.inventory.ResultContainer;
 
@@ -11,8 +12,13 @@ final class TransmogOpening {
     private TransmogOpening() {}
 
     static void initialize() {
+        // NeoForge defers menu entries until after mod construction.
+        DesktopEnvironment.onServerStarting(server -> register());
+    }
+
+    private static synchronized void register() {
         var type = NativeMenuSupport.type("transmog:transmog");
-        if (type == null) return;
+        if (type == null || DesktopServerApi.findOpeningDataWriter(type) != null) return;
         DesktopServerApi.registerOpeningData(type, (player, menu, buffer) -> {
             boolean preview = menu.getClass().getName().equals(MENU) && menu.slots.size() > OUTPUT
                 && menu.getSlot(OUTPUT).container instanceof ResultContainer;
