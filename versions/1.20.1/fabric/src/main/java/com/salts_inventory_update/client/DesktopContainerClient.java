@@ -542,7 +542,7 @@ public final class DesktopContainerClient {
         }
         if (clientNonce == 0L && channelsAvailable) {
             clientNonce = nextNonce();
-            CONNECTION_STATE.begin(clientNonce, minecraft.level.getGameTime());
+            CONNECTION_STATE.beginClientHandshake(clientNonce);
             var menus = MENUS.sample(SaltsInventoryConfig.get().forcedContainerWindows, false);
             boolean sent = sendRaw(new DesktopHelloPayload(
                 DesktopProtocol.VERSION,
@@ -558,7 +558,8 @@ public final class DesktopContainerClient {
                 requestedMenus = menus;
             }
         }
-        boolean expired = CONNECTION_STATE.expireIfNecessary(minecraft.level.getGameTime(), channelsAvailable);
+        boolean expired = !CONNECTION_STATE.isNegotiated()
+                && CONNECTION_STATE.tickClientHandshake(channelsAvailable, minecraft.level.isLoaded(minecraft.player.blockPosition()));
         if (expired && channelsAvailable && CONNECTION_STATE.phase() == DesktopConnectionState.Phase.INCOMPATIBLE) {
             notifyIncompatible(minecraft, "the server did not complete the desktop protocol handshake");
         }

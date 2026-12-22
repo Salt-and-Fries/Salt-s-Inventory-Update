@@ -62,6 +62,25 @@ class DesktopConnectionStateTest {
     }
 
     @Test
+    void slowInitialSyncDoesNotUseTheClientsHandshakeBudget() {
+        var state = new DesktopConnectionState();
+        state.beginClientHandshake(17L);
+        for (int i = 0; i < 1000; ++i) assertFalse(state.tickClientHandshake(true, false));
+        for (int i = 1; i < DesktopProtocol.HELLO_TIMEOUT_TICKS; ++i) {
+            assertFalse(state.tickClientHandshake(true, true));
+        }
+        assertTrue(state.acknowledge(DesktopProtocol.VERSION, 17L, 91L, 0L, true));
+        assertFalse(state.tickClientHandshake(true, true));
+        state.beginClientHandshake(18L);
+        for (int i = 1; i < DesktopProtocol.HELLO_TIMEOUT_TICKS; ++i) {
+            assertFalse(state.tickClientHandshake(true, true));
+        }
+        assertTrue(state.tickClientHandshake(true, true));
+        assertEquals(DesktopConnectionState.Phase.INCOMPATIBLE, state.phase());
+        assertFalse(state.acknowledge(DesktopProtocol.VERSION, 18L, 92L, 0L, true));
+    }
+
+    @Test
     void resetDropsConnectionAuthority() {
         DesktopConnectionState state = new DesktopConnectionState();
         state.begin(1L, 0L);

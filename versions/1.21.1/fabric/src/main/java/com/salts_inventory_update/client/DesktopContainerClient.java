@@ -423,7 +423,7 @@ public final class DesktopContainerClient {
 
         if (!helloSent) {
             long clientNonce = nextToken();
-            CONNECTION.begin(clientNonce, minecraft.level.getGameTime());
+            CONNECTION.beginClientHandshake(clientNonce);
             requestedUiEnabled = SaltsInventoryRuntime.isConfiguredEnabled();
             requestedMenus = MENUS.sample(SaltsInventoryConfig.get().forcedContainerWindows, false);
             helloSent = send(
@@ -435,7 +435,8 @@ public final class DesktopContainerClient {
             }
         }
 
-        if (CONNECTION.expireIfNecessary(minecraft.level.getGameTime(), true)) {
+        if (!CONNECTION.isNegotiated()
+                && CONNECTION.tickClientHandshake(true, minecraft.level.isLoaded(minecraft.player.blockPosition()))) {
             rejectIncompatible(minecraft, "The server did not complete the Salt's Inventory Update handshake. Update the mod on both sides.");
         }
 

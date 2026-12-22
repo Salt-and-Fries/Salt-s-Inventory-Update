@@ -15,6 +15,22 @@ public final class DesktopConnectionState {
     private long capabilities;
     private long lastModeSequence = -1L;
     private long deadlineTick = Long.MAX_VALUE;
+    private long clientTicks;
+
+    /**
+     * Client world time can jump from zero to the server's current time during login.
+     * Count only local ticks after the player chunk arrives. The Hello can be sent
+     * immediately, while recipes and other mod data are still being synchronized.
+     */
+    public synchronized void beginClientHandshake(long nonce) {
+        begin(nonce, 0L);
+        clientTicks = 0L;
+    }
+
+    public synchronized boolean tickClientHandshake(boolean channelPresent, boolean chunkReady) {
+        if (!chunkReady || phase != Phase.UNNEGOTIATED || clientNonce == 0L) return false;
+        return expireIfNecessary(++clientTicks, channelPresent);
+    }
 
     public synchronized void begin(long clientNonce, long currentTick) {
         reset();
