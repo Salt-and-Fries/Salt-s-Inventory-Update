@@ -121,6 +121,19 @@ def gameplay_checks(scenario, mc, expected, report, output, game):
 
 
 def collect(output, log, game):
+    # Parallel mod failures can precede a secondary startup crash by many
+    # megabytes of resource-loading messages. Keep bounded, redacted context.
+    if log.is_file() and not log.is_symlink():
+        with log.open(encoding="utf-8", errors="replace") as stream, (EVIDENCE / "startup.log").open("w", encoding="utf-8") as out:
+            following = 0
+            for line in stream:
+                if re.search(r"/(?:ERROR|FATAL)\]|^Caused by:|Exception in thread|ModLoadingException|SIU_GAMEPLAY", line):
+                    following = 12
+                if following > 0:
+                    out.write("[redacted]\n" if REDACT.search(line) else line[:2000])
+                    following -= 1
+                if out.tell() > 1_000_000:
+                    break
     for source in (log, game / "logs/latest.log"):
         if not source.is_file() or source.is_symlink():
             continue

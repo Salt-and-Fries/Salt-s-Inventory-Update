@@ -23,7 +23,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   checks:
-    if: ${{ !(inputs.suite == 'packaged' && contains(fromJSON('["atm10-client","atm11-client","powah-26.2","powah-26.3","waystones-1.21.1","waystones-26.1.2"]'), inputs.profile)) }}
+    if: ${{ !(inputs.suite == 'packaged' && contains(fromJSON('["atm10-client","atm11-client","powah-26.2","powah-26.3","waystones-1.21.1","waystones-26.1.2","reference-atm11-client","reference-atm10-client","reference-powah-26.2","reference-powah-26.3"]'), inputs.profile)) }}
     name: Hosted CI
     uses: Salt-and-Fries/shared-ci/.github/workflows/validate.yml@6394cf8d54217ef9c9a4cdcf937fba36fbb727ce
     with:
@@ -34,7 +34,7 @@ jobs:
   # shared-ci collects text reports only. These profiles also need the original
   # framebuffer captures. Limit uploads to the QA observer's evidence directory.
   client:
-    if: ${{ inputs.suite == 'packaged' && contains(fromJSON('["atm10-client","atm11-client","powah-26.2","powah-26.3","waystones-1.21.1","waystones-26.1.2"]'), inputs.profile) }}
+    if: ${{ inputs.suite == 'packaged' && contains(fromJSON('["atm10-client","atm11-client","powah-26.2","powah-26.3","waystones-1.21.1","waystones-26.1.2","reference-atm11-client","reference-atm10-client","reference-powah-26.2","reference-powah-26.3"]'), inputs.profile) }}
     name: Packaged client and captures
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -65,7 +65,12 @@ jobs:
         env:
           PROFILE: ${{ inputs.profile }}
           LP_NUM_THREADS: '2'
-        run: bash .github/ci/with-display.sh python -B -m qa.atm.client "$PROFILE"
+        run: |
+          if [[ "$PROFILE" == reference-* ]]; then
+            bash .github/ci/with-display.sh python -B -m qa.atm.reference --profile "${PROFILE#reference-}"
+          else
+            bash .github/ci/with-display.sh python -B -m qa.atm.client "$PROFILE"
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always() && !cancelled()
         with:

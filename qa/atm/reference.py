@@ -1,0 +1,106 @@
+"""Capture native menus without SIU in an isolated hosted client."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import struct
+import subprocess
+
+from . import client
+
+
+PROFILES = ("atm10-client", "atm11-client", "powah-26.2", "powah-26.3")
+PACK_BLOCKS = {
+    "ae2-sky_stone_chest": "ae2:sky_stone_chest",
+    "ae2-drive": "ae2:drive",
+    "sophisticated-barrel": "sophisticatedstorage:barrel",
+    "powah-furnator": "powah:furnator_basic",
+}
+SCREEN_PACKAGES = {
+    "ae2": "appeng.client.",
+    "sophisticatedstorage": "net.p3pp3rf1y.",
+    "powah": "owmii.powah.",
+}
+
+
+def blocks(scenario):
+    if scenario == "powah":
+        return {"powah-" + key: "powah:" + key + ("_starter" if key == "energy_cable" else "_basic")
+                for key in client.POWAH}
+    return PACK_BLOCKS
+
+
+def verify(plan, expected, output):
+    report = json.loads((output / "results.json").read_bytes())
+    if report["status"] != "passed" or report["plan"] != plan:
+        raise RuntimeError("Missing or incorrect reference report")
+    mods = report["loadedMods"]
+    if any(key.startswith("salts_inventory") for key in mods) or "salts_gameplay_qa" in mods:
+        raise RuntimeError("SIU or its gameplay driver was loaded in a native reference")
+    for mod, version in {"minecraft": plan["minecraft"], "atm_ui_reference": "1.0.0", **expected}.items():
+        if mods.get(mod) != version:
+            raise RuntimeError(f"Expected {mod} {version}, observed {mods.get(mod)}")
+    required = {name: SCREEN_PACKAGES[block.split(":")[0]] for name, block in plan["blocks"].items()}
+    if plan["scenario"] != "powah":
+        for mod in ("jei", "powah", "sophisticatedstorage", "ftblibrary", "mousetweaks"):
+            if mod not in mods:
+                raise RuntimeError("Missing pack mod " + mod)
+        required["pack-inventory"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
+        required["ae2-sky-chest-pickup"] = required["ae2-sky_stone_chest"]
+    required["inventory-after-resource-reload"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
+    if set(report["frames"]) != set(required) or report["closedBlocks"] != list(plan["blocks"]):
+        raise RuntimeError("Incomplete native menu or close coverage")
+    hashes = {}
+    for label, prefix in required.items():
+        frame = report["frames"][label]
+        if not frame["screen"].startswith(prefix) or frame["guiScale"] != 2:
+            raise RuntimeError(f"Unexpected native screen or scale for {label}: {frame}")
+        if label in plan["blocks"] and frame["block"] != plan["blocks"][label]:
+            raise RuntimeError("Wrong fixture block for " + label)
+        image = output / "screenshots" / (label + ".png")
+        if not image.is_file() or image.is_symlink() or not 1000 < image.stat().st_size < 12_000_000:
+            raise RuntimeError("Missing native framebuffer for " + label)
+        data = image.read_bytes()
+        if data[:8] != b"\x89PNG\r\n\x1a\n" or struct.unpack(">II", data[16:24]) != (1280, 900):
+            raise RuntimeError("Wrong framebuffer size for " + label)
+        hashes[label] = hashlib.sha256(data).hexdigest()
+    return {"frames": hashes, "elapsedMs": report["elapsedMs"]}
+
+
+def launch(profile):
+    scenario = profile.split("-")[0]
+    directory = Path(os.environ["RUNNER_TEMP"]) / scenario
+    client.EVIDENCE.mkdir(parents=True, exist_ok=True)
+    receipt = {"sha": os.environ["GITHUB_SHA"], "profile": profile, "mode": "native-reference", "status": "started"}
+    client.write(client.EVIDENCE / "run.json", receipt)
+    mc, fixture, expected = client.prepare(profile, directory)
+    output = directory / "reference"
+    output.mkdir()
+    plan = {"scenario": scenario, "minecraft": mc, "blocks": blocks(scenario)}
+    client.write(output / "plan.json", plan)
+    run = "reference-" + os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"]
+    command = [
+        "./gradlew", "--no-daemon", "--max-workers=2", "--console=plain", "--no-parallel",
+        "-I", "functional-tests/atm-reference/qa.init.gradle", f"-PcompatibilityQaManifest={fixture}",
+        f"-PqaMinecraft={mc}", "-PqaLoader=neoforge", f"-PqaScenario={scenario}",
+        "-PincludeFunctionalTests=false", "-PsaltsSmokeRun=true", f"-PsaltsSmokeProfile={run}",
+        "-PsaltsDesktopRunDiagnostics=false", "-PsaltsDesktopRunTrace=false",
+        f":{mc}:neoforge:runAtmReference",
+    ]
+    log = directory / "launch.log"
+    try:
+        with log.open("x", encoding="utf8") as stream:
+            subprocess.run(["timeout", "--kill-after=30s", "29m", *command],
+                           stdout=stream, stderr=subprocess.STDOUT, check=True)
+        receipt.update(status="passed", expected=expected, **verify(plan, expected, output))
+        client.write(client.EVIDENCE / "run.json", receipt)
+        print(json.dumps(receipt))
+    finally:
+        client.collect(output, log, directory / "game")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--profile", required=True, choices=PROFILES)
+    launch(parser.parse_args().profile)

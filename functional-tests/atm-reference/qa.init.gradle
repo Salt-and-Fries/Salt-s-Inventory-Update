@@ -1,0 +1,76 @@
+// Isolated comparison captures. No implementation or test code from Core or Compatibility may be loaded.
+import org.gradle.api.tasks.bundling.Jar
+
+gradle.projectsEvaluated {
+    def root = gradle.rootProject
+    def mc = root.providers.gradleProperty('qaMinecraft').get()
+    def scenario = root.providers.gradleProperty('qaScenario').get()
+    if (System.getenv('RUNNER_ENVIRONMENT') != 'github-hosted' ||
+            !(mc in ['1.21.1', '26.1.2', '26.2', '26.3']) || !(scenario in ['atm10', 'atm11', 'powah']))
+        throw new GradleException('Native comparison captures require the hosted ATM or Powah fixture')
+    def directory = new File(System.getenv('RUNNER_TEMP'), scenario).canonicalFile
+    def game = new File(directory, 'game')
+    def output = new File(directory, 'reference')
+    def mods = new File(game, 'mods')
+    def target = root.project(":${mc}:neoforge")
+    def observer = target.sourceSets.create('atmReference')
+    def sources = root.file('functional-tests/atm-reference')
+    observer.java.srcDir(new File(sources, 'java'))
+    observer.resources.srcDir(new File(sources, 'resources'))
+    observer.java.srcDir(new File(sources, mc == '1.21.1' ? 'java-1.21.1' : 'java-26'))
+    if (mc != '1.21.1')
+        observer.java.srcDir(new File(sources, mc == '26.1.2' ? 'java-26.1.2' : 'java-26.2+'))
+    observer.compileClasspath += target.sourceSets.main.compileClasspath
+    def artifact = target.tasks.register('atmReferenceJar', Jar) {
+        from(observer.output)
+        archiveFileName.set('atm-ui-reference.jar')
+        destinationDirectory.set(target.layout.buildDirectory.dir('atm-reference'))
+    }
+    def run = target.tasks.named('runClient').get()
+    def retain = { File file ->
+        def path = file.canonicalPath
+        !path.startsWith(root.projectDir.canonicalPath + File.separator) ||
+                path.contains(File.separator + '.gradle' + File.separator) ||
+                path.contains(File.separator + 'moddev' + File.separator)
+    }
+    target.tasks.register('runAtmReference', JavaExec) {
+        group = 'verification'
+        dependsOn(artifact)
+        dependsOn(run.taskDependencies.getDependencies(run).findAll { !(it.name in ['runClient', 'classes']) })
+        javaLauncher.set(run.javaLauncher)
+        mainClass.set(run.mainClass)
+        timeout.set(java.time.Duration.ofMinutes(20))
+        minHeapSize = '512m'
+        maxHeapSize = scenario == 'powah' ? '4g' : '9g'
+        workingDir = game
+        environment('MOD_CLASSES', '')
+        environment('ATM_REFERENCE_OUTPUT', output.absolutePath)
+        doFirst {
+            if (!mods.isDirectory() || !new File(output, 'plan.json').isFile() || new File(output, 'results.json').exists())
+                throw new GradleException('Reference must use a fresh, staged fixture')
+            def jar = artifact.get().archiveFile.get().asFile
+            if (mods.listFiles().any { it.name.startsWith('salts_inventory') || it.name == jar.name })
+                throw new GradleException('Native fixture already contains a project artifact')
+            root.copy { from(jar); into(mods) }
+            def runtime = run.hasProperty('classpathProvider') ? run.classpathProvider : run.classpath
+            classpath = runtime.filter(retain)
+            args = run.args + run.argumentProviders.collectMany { it.asArguments().toList() }
+            systemProperties(run.systemProperties.findAll { key, value -> key != 'fml.modFolders' })
+            systemProperty('max.bg.threads', '2')
+            def vm = run.jvmArgs + run.jvmArgumentProviders.collectMany { it.asArguments().toList() }
+            jvmArgs = vm.findAll { !it.startsWith('-Dfml.modFolders=') }.collect { arg ->
+                if (!arg.startsWith('@')) return arg
+                def original = new File(arg.substring(1))
+                def copy = new File(output, original.name)
+                copy.text = original.readLines().findAll { !it.contains('-Dfml.modFolders=') }.collect { line ->
+                    if (!line.contains('-DlegacyClassPath.file=')) return line
+                    def path = line.substring(line.indexOf('-DlegacyClassPath.file=') + '-DlegacyClassPath.file='.length()).replace('"', '')
+                    def filtered = new File(output, 'nativeLegacyClasspath.txt')
+                    filtered.text = new File(path).readLines().findAll { retain(new File(it)) }.join('\n') + '\n'
+                    return '"-DlegacyClassPath.file=' + filtered.absolutePath + '"'
+                }.join('\n') + '\n'
+                return '@' + copy.absolutePath
+            }
+        }
+    }
+}

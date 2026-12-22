@@ -1,0 +1,7 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="Test fixture"
+[[mods]]
+modId="atm_ui_reference"
+version="1.0.0"
+displayName="Hosted native UI observer"

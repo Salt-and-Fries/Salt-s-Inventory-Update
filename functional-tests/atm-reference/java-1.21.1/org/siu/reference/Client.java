@@ -1,0 +1,52 @@
+package org.siu.reference;
+
+import com.mojang.blaze3d.platform.NativeImage;
+import java.util.function.Consumer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+
+final class Client {
+    static Screen screen(Minecraft mc) { return mc.screen; }
+    static void screen(Minecraft mc, Screen screen) { mc.setScreen(screen); }
+    static boolean overlay(Minecraft mc) { return mc.getOverlay() != null; }
+    static void clearToasts(Minecraft mc) { mc.getToasts().clear(); }
+    static ServerLevel level(ServerPlayer player) { return player.serverLevel(); }
+    static Block block(String id) { return BuiltInRegistries.BLOCK.get(ResourceLocation.parse(id)); }
+
+    static void createWorld(Minecraft mc) {
+        mc.resizeDisplay();
+        var settings = new LevelSettings("SIU disposable QA", GameType.SURVIVAL, false, Difficulty.PEACEFUL,
+                true, new GameRules(), WorldDataConfiguration.DEFAULT);
+        mc.createWorldOpenFlows().createFreshLevel("native-reference", settings, new WorldOptions(424242L, false, false),
+                access -> access.registryOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT)
+                        .createWorldDimensions(), null);
+    }
+
+    static void click(AbstractContainerScreen<?> screen, Slot slot) {
+        double x = screen.getGuiLeft() + slot.x + 8;
+        double y = screen.getGuiTop() + slot.y + 8;
+        screen.mouseMoved(x, y);
+        screen.mouseClicked(x, y, 0);
+        screen.mouseReleased(x, y, 0);
+    }
+
+    static void capture(Minecraft mc, Consumer<NativeImage> save) {
+        save.accept(Screenshot.takeScreenshot(mc.getMainRenderTarget()));
+    }
+}
