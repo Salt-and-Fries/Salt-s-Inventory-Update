@@ -270,3 +270,39 @@ acceptance. Pocket modes, printout pages, uploads and paste remain open.
   requires an exact match to the affected bytecode. Keep all three 26.x
   versions open until the constructor and saddle checks both pass.
 
+
+## Interaction follow-up
+
+These later checks supersede the corresponding open questions in the first captures.
+Each run records its own tested revision. A passed case applies to that configuration.
+
+- At `4309f28b`, the [ATM10 reference](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51162928390) registered 1,259 menus and
+  [ATM10 with SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51162943461) registered 1,263. SIU adds Accessories, Aether,
+  Curios and Ministrosity. All 24 changed factories are vanilla entries. The
+  79 checks include Creative manual focus, filtering and secondary click.
+  Earlier [ATM11 reference](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51159099339) and [ATM11 desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51153622050)
+  both registered 1,038 menus with 24 vanilla factory changes. That comparison
+  predates Creative coverage. [ATM11 Creative](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51162951355) hit a duplicate
+  Mercurial List Filter in Theurgy. The [reference attempt](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51162935915)
+  separately ticked an uninitialized survival recipe book. Recheck both.
+- [Dark Mode](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51156704583) improved header contrast. [TrashSlot 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51161079623)
+  and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51162215604) each passed 58 checks including the empty glyph,
+  modifiers, deposit, recovery, drag and reopen. [Tool Belt 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51161168415)
+  and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51161175895) exercised the real radial swap. Also check the
+  [separate belt slot](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51157735156) when testing equipment configurations.
+- AE2 family [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51163341154) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51163349857) at `bdc60cd1`
+  against [original 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51163359596) and [original 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51161751383)
+  show the equipped helmet and working toggles, Matter Ball selection and
+  release-specific color wheel defaults. The test network connects a drive
+  directly behind the radio before exercising linked terminals. Recheck after
+  sharing the Forge protocol and moving the header controls.
+- [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51160623532), [26.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51161715041) and [26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51163202623)
+  exercised the repaired equipment route including the saddle and llama.
+  These use a narrow match on the affected In Motion implementation.
+  The moving storage notes track per-version exceptions.
+- Energized Power [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51162747784) and [SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51162909096) opened
+  22 stations and checked nine setting changes. The comparison reads the server
+  block entity because the original menu's cached getters reflect client sync.
+  [Native layout tests](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51162138293) check stable machine width when changing
+  panels. More layouts, fluid and portable interactions remain in scope.
+
