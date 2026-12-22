@@ -3583,7 +3583,8 @@ public final class InWorldGameplayHarness {
     }
     private static boolean isStagedClient() {
         return SCENARIO.equals("atm10") || SCENARIO.equals("atm11") || SCENARIO.equals("powah")
-            || SCENARIO.equals("aeaddons") || SCENARIO.equals("waystones") || SCENARIO.equals("tanks") || SCENARIO.equals("ftb");
+            || SCENARIO.equals("aeaddons") || SCENARIO.equals("waystones") || SCENARIO.equals("tanks")
+            || SCENARIO.equals("ftb") || SCENARIO.equals("esm");
     }
 
     private static void addStagedClientInteractions() {
@@ -3605,6 +3606,10 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("ftb")) {
             new FtbProbe().schedule();
+            return;
+        }
+        if (SCENARIO.equals("esm")) {
+            new MufflerProbe().schedule();
             return;
         }
         if (SCENARIO.equals("tanks")) {
@@ -3944,6 +3949,103 @@ public final class InWorldGameplayHarness {
             Object owner = windowKind("CHARACTER");
             return center("X") == (int) call(screen(), "characterContentX", owner) + x + 8
                 && center("Y") == (int) call(screen(), "characterContentY", owner) + y + 8;
+    private static final class MufflerProbe {
+        private final Class<?> type = ClassFor("com.leobeliik.extremesoundmuffler.gui.buttons.ESMInv");
+        private final Class<?> attachment = ClassFor("com.salts_inventory_update.compat.nativewindows.MufflerButton");
+        private Object original, held;
+        private int dropX, dropY;
+
+        private Object widget() {
+            var attached = ((List<?>) field(windowKind("CHARACTER"), "builtinAttachments")).stream()
+                .filter(attachment::isInstance).toList();
+            if (attached.size() != 1) throw new IllegalStateException("ESM attachment count " + attached.size());
+            return type.cast(Objects.requireNonNull(field(attached.get(0), "widget")));
+        }
+
+        private int center(String axis) { return (int) call(widget(), "get" + axis) + 5; }
+
+        private int origin(String axis) {
+            return (int) call(screen(), "characterContent" + axis, windowKind("CHARACTER"));
+        }
+
+        private boolean position(int x, int y) {
+            return center("X") == origin("X") + x + 5 && center("Y") == origin("Y") + y + 5;
+        }
+
+        private boolean configured(boolean creative, int x, int y) {
+            Object config = call(ClassFor("com.leobeliik.extremesoundmuffler.CommonConfig"), "get");
+            String name = creative ? "creativeInvButton" : "invButton";
+            return ((java.util.function.Supplier<?>) call(config, name + "Horizontal")).get().equals(x)
+                && ((java.util.function.Supplier<?>) call(config, name + "Vertical")).get().equals(y);
+        }
+
+        private void dragTo(int x, int y) {
+            held = widget();
+            int startX = center("X"), startY = center("Y");
+            dropX = origin("X") + x + 5;
+            dropY = origin("Y") + y + 5;
+            mouse("mouseClicked", startX, startY, right(), 0, 0);
+            mouse("mouseDragged", dropX, dropY, right(), dropX - startX, dropY - startY);
+            hudPointerAt(dropX, dropY);
+        }
+
+        private static boolean editor() {
+            return nativeScreen() != null && nativeScreen().getClass().getName().endsWith(".MufflerScreen");
+        }
+
+        private void schedule() {
+            add("esm-native-open", () -> setNativeScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)),
+                () -> nativeScreen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen, () -> {
+                    var buttons = ((List<?>) call(nativeScreen(), "children")).stream().filter(type::isInstance).toList();
+                    check("esm-original-widget", buttons.size() == 1 && configured(false, 75, 7));
+                    original = buttons.get(0);
+                }, 12);
+            add("esm-native-pointer", () -> hudPointerAt((int) call(original, "getX") + 5,
+                (int) call(original, "getY") + 5), () -> true, () -> {
+                    check("esm-native-hover", (boolean) call(original, "isHoveredOrFocused"));
+                    capture("esm-native");
+                }, 8);
+            add("esm-native-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null, () -> {}, 5);
+            add("esm-character-open", () -> InventoryDesktopScreen.openOrToggleCharacter(mc), () -> windowKind("CHARACTER") != null,
+                () -> check("esm-launcher-position", widget() != original && position(75, 7)), 12);
+            add("esm-pointer", () -> hudPointerAt(center("X"), center("Y")), () -> true, () -> {
+                check("esm-launcher-hover", (boolean) call(widget(), "isHoveredOrFocused"));
+                capture("esm-character");
+            }, 8);
+            add("esm-right-drag", () -> dragTo(82, 38), () -> true, () ->
+                check("esm-dragging", (boolean) field(held, "hold") && position(82, 38) && configured(false, 75, 7)), 5);
+            add("esm-drop", () -> mouse("mouseReleased", dropX, dropY, right(), 0, 0), () -> true, () -> {
+                check("esm-drag-saved", !(boolean) field(held, "hold") && position(82, 38) && configured(false, 82, 38));
+                capture("esm-moved");
+            }, 8);
+            add("esm-close", InWorldGameplayHarness::closeWindows, () -> windowKind("CHARACTER") == null, () -> {}, 5);
+            add("esm-reopened", () -> InventoryDesktopScreen.openOrToggleCharacter(mc), () -> windowKind("CHARACTER") != null,
+                () -> check("esm-persisted", held != widget() && position(82, 38)), 12);
+            add("esm-open-muffler", () -> clickAt(center("X"), center("Y")), MufflerProbe::editor,
+                () -> capture("esm-muffler"), 12);
+            add("esm-dismiss", () -> call(nativeScreen(), "onClose"),
+                () -> !editor() && (nativeScreen() == null || nativeScreen() == screen()), () -> {}, 8);
+            add("esm-creative-mode", () -> {
+                closeWindows();
+                server(() -> { command("gamemode creative @a"); return null; });
+            }, () -> taskDone() && infiniteItems(), () -> {}, 6);
+            add("esm-creative-open", () -> InventoryDesktopScreen.openOrToggleCharacter(mc), () -> windowKind("CHARACTER") != null,
+                () -> {
+                    check("esm-creative-offset", position(38, 7) && configured(true, 2, 2));
+                    capture("esm-creative");
+                }, 12);
+            add("esm-second-drag", () -> dragTo(80, 34), () -> true,
+                () -> check("esm-creative-drag", (boolean) field(held, "hold") && position(80, 34)), 6);
+            add("esm-interrupt", InWorldGameplayHarness::closeWindows, () -> windowKind("CHARACTER") == null,
+                () -> check("esm-cancelled", !(boolean) field(held, "hold") && configured(true, 2, 2)), 6);
+            add("esm-survival-mode", () -> server(() -> { command("gamemode survival @a"); return null; }),
+                () -> taskDone() && !infiniteItems(), () -> {}, 5);
+            add("esm-restored", () -> InventoryDesktopScreen.openOrToggleCharacter(mc), () -> windowKind("CHARACTER") != null,
+                () -> check("esm-survival-restored", position(82, 38) && configured(false, 82, 38)), 12);
+            add("esm-done", InWorldGameplayHarness::closeWindows, () -> windowKind("CHARACTER") == null, () -> {}, 5);
+        }
+    }
+
         }
 
         private void setting(String target) {

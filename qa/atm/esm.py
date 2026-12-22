@@ -8,8 +8,8 @@ PROFILES = {
 }
 FRAMES = {"esm-native", "esm-character", "esm-moved", "esm-muffler", "esm-creative"}
 CHECKS = {"esm-original-widget", "esm-native-hover", "esm-launcher-position", "esm-launcher-hover",
-          "esm-dragging", "esm-drag-saved", "esm-reopened", "esm-open-muffler", "esm-dismiss",
-          "esm-creative-offset", "esm-cancelled", "esm-survival-restored"}
+          "esm-dragging", "esm-drag-saved", "esm-reopened", "esm-persisted", "esm-open-muffler", "esm-dismiss",
+          "esm-creative-offset", "esm-creative-drag", "esm-cancelled", "esm-survival-restored"}
 
 
 def stage(version, game):

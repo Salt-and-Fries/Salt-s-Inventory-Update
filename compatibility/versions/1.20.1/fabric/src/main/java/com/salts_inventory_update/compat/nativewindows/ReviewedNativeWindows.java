@@ -57,6 +57,7 @@ public final class ReviewedNativeWindows {
         });
     }
     public static void initializeClient() {
+        CompatibilityRegistrations.register("computercraft", ComputerCraftWindows::install);
         CompatibilityRegistrations.register("easyanvils", () -> {
             EasyAnvilsActions.install();
             DesktopClientApi.onClientStarted(client -> EasyAnvilsActions.install());
@@ -109,24 +110,43 @@ public final class ReviewedNativeWindows {
                     });
             });
         }
-        if (DesktopEnvironment.isModLoaded("waystones")) {
-            CompatibilityRegistrations.register("waystones", () -> {
-                var bindings = WaystoneBindings.bind(GuiGraphics.class, true);
-                DesktopClientApi.registerBuiltinAttachment(
-                    ResourceIds.of("salts_inventory_compat", "waystones/character"),
-                    DesktopWorkspaceWindow.Kind.CHARACTER, () -> new WaystoneButton(bindings) {
-                        @Override protected void draw(Button widget, DesktopRenderContext<AbstractContainerMenu, Void> c) {
-                            widget.render(c.nativeGraphics(), c.mouseX(), c.mouseY(), 0f);
-                        }
-                        @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu, Void> c,
-                                                              MouseButtonEvent event, boolean twice) {
-                            var widget = hit(c, event.x(), event.y());
-                            return widget != null && c.carriedStack().isEmpty()
-                                && widget.mouseClicked(event.x(), event.y(), event.button());
-                        }
-                    });
-            });
-        }
+        var launchers = new CharacterLaunchers();
+        launchers.waystones(GuiGraphics.class, true, bindings -> {
+            DesktopClientApi.registerBuiltinAttachment(
+                ResourceIds.of("salts_inventory_compat", "waystones/character"),
+                DesktopWorkspaceWindow.Kind.CHARACTER, () -> new WaystoneButton(bindings) {
+                    @Override protected void draw(Button widget, DesktopRenderContext<AbstractContainerMenu, Void> c) {
+                        widget.render(c.nativeGraphics(), c.mouseX(), c.mouseY(), 0f);
+                    }
+                    @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu, Void> c,
+                                                          MouseButtonEvent event, boolean twice) {
+                        var widget = hit(c, event.x(), event.y());
+                        return widget != null && c.carriedStack().isEmpty()
+                            && widget.mouseClicked(event.x(), event.y(), event.button());
+                    }
+                });
+        });
+        launchers.muffler(true, (bindings, waystones) -> {
+            DesktopClientApi.registerBuiltinAttachment(
+                ResourceIds.of("salts_inventory_compat", "extremesoundmuffler/character"),
+                DesktopWorkspaceWindow.Kind.CHARACTER, () -> new MufflerButton(bindings, waystones) {
+                    @Override protected void draw(AbstractWidget widget, DesktopRenderContext<AbstractContainerMenu, Void> c) {
+                        widget.render(c.nativeGraphics(), c.mouseX(), c.mouseY(), 0f);
+                    }
+                    @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu, Void> c,
+                                                          MouseButtonEvent event, boolean twice) {
+                        var widget = press(c, event.x(), event.y(), event.button());
+                        return widget != null && (event.button() == 1 || widget.mouseClicked(event.x(), event.y(), event.button()));
+                    }
+                    @Override public boolean mouseDragged(DesktopInputContext<AbstractContainerMenu, Void> c,
+                                                          MouseButtonEvent event, double dx, double dy) {
+                        return drag(c, event.x(), event.y(), event.button());
+                    }
+                    @Override public boolean mouseReleased(DesktopInputContext<AbstractContainerMenu, Void> c, MouseButtonEvent event) {
+                        return release(c, event.x(), event.y(), event.button());
+                    }
+                });
+        });
         CompatibilityRegistrations.register("salts_inventory_compat:catalog", ReviewedNativeWindows::install);
         DesktopClientApi.onClientStarted(client -> install());
     }
