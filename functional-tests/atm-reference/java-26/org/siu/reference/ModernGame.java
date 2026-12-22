@@ -33,11 +33,22 @@ abstract class ModernGame {
     }
 
     static void click(AbstractContainerScreen<?> screen, Slot slot) {
-        double x = screen.getLeftPos() + slot.x + 8;
-        double y = screen.getTopPos() + slot.y + 8;
+        click(screen, slot.x + 8, slot.y + 8);
+    }
+
+    static void click(AbstractContainerScreen<?> screen, int localX, int localY) {
+        double x = screen.getLeftPos() + localX;
+        double y = screen.getTopPos() + localY;
         var event = new MouseButtonEvent(x, y, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
         screen.mouseMoved(x, y);
         screen.mouseClicked(event, false);
         screen.mouseReleased(event);
+    }
+
+    static void hover(Minecraft mc, AbstractContainerScreen<?> screen, int localX, int localY) {
+        var window = mc.getWindow();
+        org.lwjgl.glfw.GLFW.glfwSetCursorPos(window.handle(),
+                (screen.getLeftPos() + localX) * window.getGuiScale(),
+                (screen.getTopPos() + localY) * window.getGuiScale());
     }
 }

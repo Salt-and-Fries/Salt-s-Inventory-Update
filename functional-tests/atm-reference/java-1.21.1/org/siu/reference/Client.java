@@ -39,11 +39,22 @@ final class Client {
     }
 
     static void click(AbstractContainerScreen<?> screen, Slot slot) {
-        double x = screen.getGuiLeft() + slot.x + 8;
-        double y = screen.getGuiTop() + slot.y + 8;
+        click(screen, slot.x + 8, slot.y + 8);
+    }
+
+    static void click(AbstractContainerScreen<?> screen, int localX, int localY) {
+        double x = screen.getGuiLeft() + localX;
+        double y = screen.getGuiTop() + localY;
         screen.mouseMoved(x, y);
         screen.mouseClicked(x, y, 0);
         screen.mouseReleased(x, y, 0);
+    }
+
+    static void hover(Minecraft mc, AbstractContainerScreen<?> screen, int localX, int localY) {
+        var window = mc.getWindow();
+        org.lwjgl.glfw.GLFW.glfwSetCursorPos(window.getWindow(),
+                (screen.getGuiLeft() + localX) * window.getGuiScale(),
+                (screen.getGuiTop() + localY) * window.getGuiScale());
     }
 
     static void capture(Minecraft mc, Consumer<NativeImage> save) {

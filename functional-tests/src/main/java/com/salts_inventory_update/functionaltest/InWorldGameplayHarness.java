@@ -4608,7 +4608,13 @@ public final class InWorldGameplayHarness {
                 }
             } else {
                 settle=-1;
-                long stageLimit=active.name().equals("world-create-and-connect")
+                // Every full-pack recipe index is rebuilt on world join and resource reload.
+                boolean packLoading = (SCENARIO.equals("atm10") || SCENARIO.equals("atm11"))
+                    && switch (active.name()) {
+                        case "desktop-handshake", "world-fixture", "resource-pack-reload" -> true;
+                        default -> false;
+                    };
+                long stageLimit=packLoading || active.name().equals("world-create-and-connect")
                     ? Long.parseLong(System.getenv().getOrDefault("SIU_QA_WORLD_TIMEOUT_MS","45000"))
                     : (active.name().equals("spatial-manual-review")||active.name().equals("walls-manual")) ? 1800000L
                     : MOUSE_TWEAKS_ONLY && active.name().startsWith("mt-") ? 8000L : 45000L;

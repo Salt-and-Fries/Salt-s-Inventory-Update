@@ -7,10 +7,10 @@ from pathlib import Path
 import struct
 import subprocess
 
-from . import client
+from . import client, tanks
 
 
-PROFILES = ("atm10-client", "atm11-client", "powah-26.2", "powah-26.3")
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "powah-", "tanks-")))
 PACK_BLOCKS = {
     "ae2-sky_stone_chest": "ae2:sky_stone_chest",
     "ae2-drive": "ae2:drive",
@@ -25,6 +25,8 @@ SCREEN_PACKAGES = {
 
 
 def blocks(scenario, cable_boundary=False):
+    if scenario == "tanks":
+        return {"sophisticated-tank": "sophisticatedstorage:tank"}
     if scenario == "powah":
         selected = {"powah-" + key: "powah:" + key + ("_starter" if key == "energy_cable" else "_basic")
                     for key in client.POWAH}
@@ -36,8 +38,10 @@ def blocks(scenario, cable_boundary=False):
 
 def verify(plan, expected, output):
     report = json.loads((output / "results.json").read_bytes())
-    if report["status"] != "passed" or report["plan"] != plan:
-        raise RuntimeError("Missing or incorrect reference report")
+    if report["status"] != "passed":
+        raise RuntimeError(f"Native capture failed during {report['lastStep']}. See launch.log for details.")
+    if report["plan"] != plan:
+        raise RuntimeError("Incorrect reference plan")
     mods = report["loadedMods"]
     if any(key.startswith("salts_inventory") for key in mods) or "salts_gameplay_qa" in mods:
         raise RuntimeError("SIU or its gameplay driver was loaded in a native reference")
@@ -45,7 +49,9 @@ def verify(plan, expected, output):
         if mods.get(mod) != version:
             raise RuntimeError(f"Expected {mod} {version}, observed {mods.get(mod)}")
     required = {name: SCREEN_PACKAGES[block.split(":")[0]] for name, block in plan["blocks"].items()}
-    if plan["scenario"] != "powah":
+    if plan["scenario"] == "tanks":
+        required.update({name: SCREEN_PACKAGES["sophisticatedstorage"] for name in tanks.FRAMES})
+    elif plan["scenario"] != "powah":
         for mod in ("jei", "powah", "sophisticatedstorage", "ftblibrary", "mousetweaks"):
             if mod not in mods:
                 raise RuntimeError("Missing pack mod " + mod)
@@ -61,6 +67,9 @@ def verify(plan, expected, output):
             raise RuntimeError(f"Unexpected native screen or scale for {label}: {frame}")
         if label in plan["blocks"] and frame["block"] != plan["blocks"][label]:
             raise RuntimeError("Wrong fixture block for " + label)
+        if plan["scenario"] == "tanks" and label != "inventory-after-resource-reload":
+            if frame["menu"] != "sophisticatedstorage:tank" or frame["block"] != "sophisticatedstorage:tank":
+                raise RuntimeError("Wrong stationary tank menu for " + label)
         image = output / "screenshots" / (label + ".png")
         if not image.is_file() or image.is_symlink() or not 1000 < image.stat().st_size < 12_000_000:
             raise RuntimeError("Missing native framebuffer for " + label)

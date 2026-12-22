@@ -23,6 +23,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
@@ -55,6 +57,7 @@ public final class NativeReference {
     private Minecraft mc;
     private CompletableFuture<Void> pending = CompletableFuture.completedFuture(null);
     private BlockPos origin;
+    private Slot waterSlot;
     private long deadline;
     private int ticks, settled;
     private Step step;
@@ -74,7 +77,14 @@ public final class NativeReference {
         steps.add(new Step("dismiss-loading-screen", () -> Client.screen(mc, null),
                 () -> Client.screen(mc) == null, 15, () -> {}));
         steps.add(new Step("world-fixture", () -> server(this::platform), () -> origin != null, 10, () -> {}));
-        if (!plan.scenario.equals("powah")) inventory("pack-inventory", 20);
+        if (plan.scenario.startsWith("atm")) inventory("pack-inventory", 20);
+        if (plan.scenario.equals("tanks")) {
+            steps.add(new Step("tank-seed", () -> server(p -> {
+                p.getInventory().setItem(9, new ItemStack(Items.WATER_BUCKET));
+                p.inventoryMenu.broadcastChanges();
+            }), () -> mc.player.getInventory().getItem(9).is(Items.WATER_BUCKET) && mc.player.getMainHandItem().isEmpty(),
+                    8, () -> {}));
+        }
         plan.blocks.forEach((name, id) -> {
             if (!name.equals(BOUNDARY)) container(name, id);
         });
@@ -114,7 +124,55 @@ public final class NativeReference {
                 && mc.player.containerMenu != mc.player.inventoryMenu && view.getMenu() == mc.player.containerMenu,
                 12, () -> capture(name, id)));
         if (id.equals("ae2:sky_stone_chest")) chestInteraction(id);
+        if (id.equals("sophisticatedstorage:tank")) tankInteraction(id);
         close(name, true);
+    }
+
+    private void tankInteraction(String id) {
+        steps.add(new Step("tank-pickup", () -> {
+            var menu = mc.player.containerMenu;
+            require(tankAmount(menu) == 0, "Expected empty tank");
+            waterSlot = menu.slots.stream().filter(s -> s.getItem().is(Items.WATER_BUCKET)).findFirst().orElseThrow();
+            Client.click(containerScreen(), waterSlot);
+        }, () -> tankReady(mc.player.containerMenu, false), 6, () -> {}));
+        for (boolean fill : List.of(true, false)) {
+            String label = fill ? "tank-filled" : "tank-drained";
+            // The upstream gauge occupies [7,25) by [17,107) relative to the GUI.
+            steps.add(new Step(label, () -> {
+                Client.hover(mc, containerScreen(), 0, 0);
+                Client.click(containerScreen(), 16, 62);
+            }, () -> tankReady(mc.player.containerMenu, fill), 8, () -> capture(label, id)));
+            steps.add(new Step(label + "-server", () -> server(p ->
+                    require(tankReady(p.containerMenu, fill), "Server mismatch for " + label)), () -> true, 3, () -> {}));
+            if (fill) {
+                steps.add(new Step("tank-fluid-tooltip", () -> Client.hover(mc, containerScreen(), 16, 62),
+                        () -> true, 8, () -> capture("tank-fluid-tooltip", id)));
+            }
+        }
+        steps.add(new Step("tank-return", () -> Client.click(containerScreen(), waterSlot),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && waterSlot.getItem().is(Items.WATER_BUCKET),
+                6, () -> {
+                    waterSlot = null;
+                    server(p -> require(p.containerMenu.getCarried().isEmpty() && tankAmount(p.containerMenu) == 0
+                            && p.getInventory().getItem(9).is(Items.WATER_BUCKET)
+                            && p.inventoryMenu.slots.stream().mapToInt(s -> s.getItem().getCount()).sum() == 1,
+                            "Water bucket not conserved"));
+                }));
+    }
+
+    private static boolean tankReady(AbstractContainerMenu menu, boolean filled) {
+        var stack = menu.getCarried();
+        return stack.getCount() == 1 && stack.is(filled ? Items.BUCKET : Items.WATER_BUCKET)
+                && tankAmount(menu) == (filled ? 1000 : 0);
+    }
+
+    private static int tankAmount(AbstractContainerMenu menu) {
+        try {
+            var fluid = menu.getClass().getMethod("getFluid").invoke(menu);
+            return (Integer) fluid.getClass().getMethod("getAmount").invoke(fluid);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect stationary tank", failure);
+        }
     }
 
     private void chestInteraction(String id) {
@@ -257,7 +315,13 @@ public final class NativeReference {
                     finish("passed");
                     return;
                 }
-                deadline = System.currentTimeMillis() + (step.name.equals("world-create-and-connect") ? 300000 : 45000);
+                // Full-pack JEI registration blocks the first world ticks and resource reload.
+                boolean loading = switch (step.name) {
+                    case "world-create-and-connect" -> true;
+                    case "world-fixture", "dismiss-loading-screen", "resource-pack-reload" -> plan.scenario.startsWith("atm");
+                    default -> false;
+                };
+                deadline = System.currentTimeMillis() + (loading ? 300000 : 45000);
                 settled = 0;
                 System.out.println("ATM_REFERENCE_STEP " + step.name);
                 step.start.run();
@@ -280,7 +344,8 @@ public final class NativeReference {
         finished = true;
         try {
             var report = Map.of("plan", plan, "status", status, "loadedMods", loaded, "frames", frames,
-                    "closedBlocks", closed, "elapsedMs", System.currentTimeMillis() - started);
+                    "closedBlocks", closed, "elapsedMs", System.currentTimeMillis() - started,
+                    "lastStep", step == null ? "async completion" : step.name);
             Files.writeString(output.resolve("results.json"), gson.toJson(report));
         } catch (IOException failure) {
             throw new IllegalStateException("Unable to record native observations", failure);
