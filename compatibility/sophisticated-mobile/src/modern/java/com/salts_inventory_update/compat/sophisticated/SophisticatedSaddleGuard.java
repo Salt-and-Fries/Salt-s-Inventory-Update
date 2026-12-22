@@ -1,8 +1,7 @@
 package com.salts_inventory_update.compat.sophisticated;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import net.neoforged.fml.jarcontents.JarContents;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.ClassNode;
@@ -12,13 +11,13 @@ import org.objectweb.asm.tree.VarInsnNode;
 
 /** Inspect the original mixin before its anonymous slot is relocated by Mixin. */
 public final class SophisticatedSaddleGuard {
-    public static final String SLOT = "net/p3pp3rf1y/sophisticatedstorageinmotion/mixin/MixinAbstractChestedHorse$2.class";
+    private static final String SLOT = "net/p3pp3rf1y/sophisticatedstorageinmotion/mixin/MixinAbstractChestedHorse$2.class";
 
     private SophisticatedSaddleGuard() {}
 
-    public static boolean needed(Path path) {
-        if (!Files.isRegularFile(path)) return false;
-        try (var in = Files.newInputStream(path)) {
+    public static boolean needed(JarContents contents) {
+        if (!contents.containsFile(SLOT)) return false;
+        try (var in = contents.openFile(SLOT)) {
             ClassNode slot = new ClassNode();
             new ClassReader(in).accept(slot, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
             return castsSlotToHorse(slot);

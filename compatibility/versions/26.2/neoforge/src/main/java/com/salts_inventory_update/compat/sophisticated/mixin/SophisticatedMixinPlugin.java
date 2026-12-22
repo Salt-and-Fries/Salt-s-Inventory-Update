@@ -24,8 +24,7 @@ public final class SophisticatedMixinPlugin implements IMixinConfigPlugin {
         this.storageEnabled = mods != null && mods.getModFileById("sophisticatedstorage") != null;
         this.enabled = this.backpacksEnabled || this.storageEnabled;
         var motion = this.storageEnabled ? mods.getModFileById("sophisticatedstorageinmotion") : null;
-        this.repairSaddle = motion != null && SophisticatedSaddleGuard.needed(
-            motion.getFile().findResource(SophisticatedSaddleGuard.SLOT));
+        this.repairSaddle = motion != null && SophisticatedSaddleGuard.needed(motion.getFile().getContents());
     }
 
     @Override
