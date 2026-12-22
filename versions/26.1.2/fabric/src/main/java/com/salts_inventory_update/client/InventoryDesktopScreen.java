@@ -5439,13 +5439,17 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
     private @Nullable InventoryWindow playerShortcutOwner() {
         if (this.cameraControl || this.apiPointerCaptureWindow != null) return null;
+        InventoryWindow character = null;
         for (int i = this.windows.size() - 1; i >= 0; i--) {
             var window = this.windows.get(i);
-            if ((window.kind == WindowKind.INVENTORY || window.kind == WindowKind.CREATIVE)
-                    && !window.persistentHidden && !window.companionHidden && !window.builtinAttachments.isEmpty()
-                    && !this.isCompanion(window)) return window;
+            if (window.kind != WindowKind.INVENTORY && window.kind != WindowKind.CREATIVE
+                    && window.kind != WindowKind.CHARACTER) continue;
+            if (window.persistentHidden || window.companionHidden || window.builtinAttachments.isEmpty()
+                    || this.isCompanion(window)) continue;
+            if (window.kind != WindowKind.CHARACTER) return window;
+            if (character == null) character = window;
         }
-        return null;
+        return character;
     }
 
     private @Nullable SlotHit hoveredSlotForKeyboardInput() {

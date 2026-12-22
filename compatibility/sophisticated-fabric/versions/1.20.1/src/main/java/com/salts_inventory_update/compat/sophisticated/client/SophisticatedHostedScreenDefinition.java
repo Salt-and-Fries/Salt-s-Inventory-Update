@@ -83,7 +83,6 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
     private static final int INVENTORY_CONTROL_RENDER_X = 9;
     private static final int INVENTORY_CONTROL_RENDER_WIDTH = 18;
     private static final int LIMITED_BODY_TOP_CROP = 17;
-    private static final int UPGRADE_RAIL_SLOT_GAP = 2;
     private static final int UPGRADE_RAIL_FRAME_PADDING = 5;
     private static final int UPGRADE_RAIL_FRAME_OVERLAP = 5;
     private static final int RIGHT_TAB_STRIDE = Tab.DEFAULT_HEIGHT + 1;
@@ -852,8 +851,8 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         int nativeGridY = screenTop(state.screen) + NATIVE_STORAGE_Y + 1;
         int baseDx = gridX - nativeGridX;
         int baseDy = gridY - nativeGridY;
-        RailTranslation rail = placeUpgradeRail(context, state, menu, placed);
-        WidgetPlacement widgets = positionWidgets(context, state, placed, gridX, gridY, columns, visibleRows, rail);
+        placeUpgradeRail(context, state, menu, placed);
+        WidgetPlacement widgets = positionWidgets(context, state, gridX, gridY, columns, visibleRows);
         Set<Slot> panelSlots = placeUpgradePanelSlots(
             state,
             menu,
@@ -896,8 +895,8 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
                 limited
             );
         }
-        RailTranslation rail = placeUpgradeRail(context, state, menu, placed);
-        WidgetPlacement widgets = positionWidgets(context, state, placed, bodyX, context.contentY(), 1, 1, rail);
+        placeUpgradeRail(context, state, menu, placed);
+        WidgetPlacement widgets = positionWidgets(context, state, bodyX, context.contentY(), 1, 1);
         Set<Slot> panelSlots = placeUpgradePanelSlots(
             state,
             menu,
@@ -947,16 +946,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             index++;
         }
         int rows = Math.max(1, DesktopWidgets.rowsForCount(menu.getStorageInventorySlots().size(), columns));
-        WidgetPlacement widgets = positionWidgets(
-            context,
-            state,
-            placed,
-            gridX,
-            gridY,
-            columns,
-            rows,
-            RailTranslation.NONE
-        );
+        WidgetPlacement widgets = positionWidgets(context, state, gridX, gridY, columns, rows);
         Rect2i grid = boundsOf(placed, SlotGroup.MAIN, new Rect2i(gridX, gridY, columns * SLOT, rows * SLOT));
         return finishLayout(context, state, grid, null, 0, placed, widgets, List.of());
     }
@@ -964,23 +954,20 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
     private static WidgetPlacement positionWidgets(
         DesktopWindowContext<?, ?> context,
         State state,
-        List<PlacedSlot> placed,
         int gridX,
         int gridY,
         int columns,
-        int rows,
-        RailTranslation rail
+        int rows
     ) {
         SophisticatedScreenAccess.Components components = state.access.components();
         int toolbarY = state.kind == LayoutKind.STANDARD ? standardToolbarY(context) : context.contentY();
         if (state.kind == LayoutKind.STANDARD) {
-            positionStandardToolbar(context, state, components, toolbarY);
+            positionStandardToolbar(context, components, toolbarY);
         } else {
-            positionRightAlignedToolbar(context, state, components, toolbarY);
+            positionRightAlignedToolbar(context, components, toolbarY);
         }
         if (state.kind != LayoutKind.STANDARD && components.search() != null) {
             setWidgetPosition(
-                state,
                 components.search(),
                 context.contentX(),
                 toolbarY + Math.max(0, (TOOLBAR_HEIGHT - components.search().getHeight()) / 2)
@@ -988,15 +975,20 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         }
         if (components.noResults() != null) {
             setWidgetPosition(
-                state,
                 components.noResults(),
                 gridX + Math.max(0, (columns * SLOT - components.noResults().getWidth()) / 2),
                 gridY + Math.max(0, (rows * SLOT - components.noResults().getHeight()) / 2)
             );
         }
+        // Upgrades can rebuild switches while slots still have their previous hosted positions.
+        // Record the new switch's native row once, then align directly to the SIU rail.
+        if (!state.switchRows.isEmpty()) state.switchRows.keySet().retainAll(components.upgradeSwitches());
         for (WidgetBase upgradeSwitch : components.upgradeSwitches()) {
-            SlotPosition original = originalWidget(state, upgradeSwitch);
-            setWidgetPosition(state, upgradeSwitch, original.itemX + rail.dx, rail.translateY(original.itemY));
+            int row = state.switchRows.computeIfAbsent(upgradeSwitch,
+                widget -> SophisticatedUpgradeRail.nativeRow(screenTop(state.screen), widget.getY()));
+            setWidgetPosition(upgradeSwitch,
+                SophisticatedUpgradeRail.switchX(context.windowX(), upgradeSwitch.getWidth()),
+                SophisticatedUpgradeRail.switchY(toolbarY, row, upgradeSwitch.getHeight()));
         }
 
         int sideMoveDx = 0;
@@ -1006,13 +998,12 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             int sideY = toolbarY;
             sideMoveDx = sideX - components.sideTabs().getX();
             sideMoveDy = sideY - components.sideTabs().getY();
-            setWidgetPosition(state, components.sideTabs(), sideX, sideY);
+            setWidgetPosition(components.sideTabs(), sideX, sideY);
         }
         if (components.templatePersistence() != null) {
             WidgetBase template = components.templatePersistence();
             if (state.kind.settings()) {
                 setWidgetPosition(
-                    state,
                     template,
                     context.windowX() - template.getWidth(),
                     context.contentY()
@@ -1022,12 +1013,11 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
                     context.contentY() + context.contentHeight() - template.getHeight(),
                     gridY + rows * SLOT + 4
                 );
-                setWidgetPosition(state, template, context.contentX(), templateY);
+                setWidgetPosition(template, context.contentX(), templateY);
             }
         }
         if (components.modal() != null) {
             setWidgetPosition(
-                state,
                 components.modal(),
                 context.windowX() + (context.windowWidth() - components.modal().getWidth()) / 2,
                 context.windowY() + (context.windowHeight() - components.modal().getHeight()) / 2
@@ -1038,7 +1028,6 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
 
     private static void positionStandardToolbar(
         DesktopWindowContext<?, ?> context,
-        State state,
         SophisticatedScreenAccess.Components components,
         int toolbarY
     ) {
@@ -1053,7 +1042,6 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
                 searchExpanded = search.isFocused();
             }
             setWidgetPosition(
-                state,
                 search,
                 context.contentX(),
                 toolbarY + Math.max(0, (TOOLBAR_HEIGHT - search.getHeight()) / 2)
@@ -1073,11 +1061,10 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             }
             widget.setVisible(!searchExpanded);
             if (searchExpanded) {
-                setWidgetPosition(state, widget, HIDDEN_SLOT, HIDDEN_SLOT);
+                setWidgetPosition(widget, HIDDEN_SLOT, HIDDEN_SLOT);
                 continue;
             }
             setWidgetPosition(
-                state,
                 widget,
                 nextX,
                 toolbarY + Math.max(0, (TOOLBAR_HEIGHT - widget.getHeight()) / 2)
@@ -1088,7 +1075,6 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
 
     private static void positionRightAlignedToolbar(
         DesktopWindowContext<?, ?> context,
-        State state,
         SophisticatedScreenAccess.Components components,
         int toolbarY
     ) {
@@ -1106,7 +1092,6 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             widget.setVisible(true);
             right -= widget.getWidth();
             setWidgetPosition(
-                state,
                 widget,
                 right,
                 toolbarY + Math.max(0, (TOOLBAR_HEIGHT - widget.getHeight()) / 2)
@@ -1115,40 +1100,18 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         }
     }
 
-    private static RailTranslation placeUpgradeRail(
+    private static void placeUpgradeRail(
         DesktopWindowContext<?, ?> context,
         State state,
         StorageContainerMenuBase<?> menu,
         List<PlacedSlot> placed
     ) {
-        int railSlotCount = Math.min(menu.getNumberOfUpgradeSlots(), menu.upgradeSlots.size());
-        if (railSlotCount <= 0) {
-            return RailTranslation.NONE;
+        int count = Math.min(menu.getNumberOfUpgradeSlots(), menu.upgradeSlots.size());
+        int top = state.kind == LayoutKind.STANDARD ? standardToolbarY(context) : context.contentY();
+        for (int index = 0; index < count; index++) {
+            placeSlot(state, placed, menu.upgradeSlots.get(index), context.windowX() - SLOT + 1,
+                SophisticatedUpgradeRail.rowY(top, index) + 1, SlotGroup.UPGRADE, false);
         }
-        List<Slot> railSlots = menu.upgradeSlots.subList(0, railSlotCount);
-        Rect2i originalBounds = originalBounds(state, railSlots);
-        int dx = context.windowX() - originalBounds.getX() - originalBounds.getWidth();
-        int railY = state.kind == LayoutKind.STANDARD ? standardToolbarY(context) : context.contentY();
-        int dy = railY - originalBounds.getY();
-        List<RailRowTranslation> rows = new ArrayList<>(railSlotCount);
-        for (int index = 0; index < railSlots.size(); index++) {
-            Slot slot = railSlots.get(index);
-            SlotPosition original = state.originalSlots.get(slot);
-            if (original != null) {
-                int itemY = railY + 1 + index * (SLOT + UPGRADE_RAIL_SLOT_GAP);
-                rows.add(new RailRowTranslation(original.itemY, itemY - original.itemY));
-                placeSlot(
-                    state,
-                    placed,
-                    slot,
-                    original.itemX + dx,
-                    itemY,
-                    SlotGroup.UPGRADE,
-                    false
-                );
-            }
-        }
-        return new RailTranslation(dx, dy, List.copyOf(rows));
     }
 
     private static Set<Slot> placeUpgradePanelSlots(
@@ -1706,8 +1669,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         state.scrollRow = DesktopWidgets.clamp((int) Math.round(offset / track * layout.maxScroll), 0, layout.maxScroll);
     }
 
-    private static void setWidgetPosition(State state, WidgetBase widget, int x, int y) {
-        originalWidget(state, widget);
+    private static void setWidgetPosition(WidgetBase widget, int x, int y) {
         int dx = x - widget.getX();
         int dy = y - widget.getY();
         if (dx == 0 && dy == 0) return;
@@ -1728,31 +1690,6 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             for (WidgetBase child : tab.salts_inventory_update$hideableChildren())
                 translateNativeWidgetTree(child, dx, dy, moved);
         }
-    }
-
-    private static SlotPosition originalWidget(State state, WidgetBase widget) {
-        return state.originalWidgets.computeIfAbsent(widget, ignored -> new SlotPosition(widget.getX(), widget.getY()));
-    }
-
-    private static Rect2i originalBounds(State state, List<Slot> slots) {
-        int minX = Integer.MAX_VALUE;
-        int minY = Integer.MAX_VALUE;
-        int maxX = Integer.MIN_VALUE;
-        int maxY = Integer.MIN_VALUE;
-        for (Slot slot : slots) {
-            SlotPosition position = state.originalSlots.get(slot);
-            if (position == null) {
-                continue;
-            }
-            minX = Math.min(minX, position.itemX - 1);
-            minY = Math.min(minY, position.itemY - 1);
-            maxX = Math.max(maxX, position.itemX - 1 + SLOT);
-            maxY = Math.max(maxY, position.itemY - 1 + SLOT);
-        }
-        if (minX == Integer.MAX_VALUE) {
-            return new Rect2i(screenLeft(state.screen), screenTop(state.screen), SLOT, SLOT);
-        }
-        return new Rect2i(minX, minY, Math.max(1, maxX - minX), Math.max(1, maxY - minY));
     }
 
     private static @Nullable Rect2i boundsOf(List<PlacedSlot> slots, SlotGroup group, @Nullable Rect2i fallback) {
@@ -2010,7 +1947,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         private final Map<Slot, SlotPosition> originalSlots = new IdentityHashMap<>();
         private final Map<Slot, Integer> slotOrder = new IdentityHashMap<>();
         private final Map<Slot, SlotPosition> hostedSlotPositions = new IdentityHashMap<>();
-        private final Map<WidgetBase, SlotPosition> originalWidgets = new IdentityHashMap<>();
+        private final Map<WidgetBase, Integer> switchRows = new IdentityHashMap<>();
         private final Map<UpgradeInventoryPartBase, InventoryControlPosition> originalInventoryControls =
             new IdentityHashMap<>();
         private final Map<UpgradeInventoryPartBase, Rect2i> hostedInventoryControls = new IdentityHashMap<>();
@@ -2062,7 +1999,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             this.originalSlots.clear();
             this.slotOrder.clear();
             this.hostedSlotPositions.clear();
-            this.originalWidgets.clear();
+            this.switchRows.clear();
             this.originalInventoryControls.clear();
             this.hostedInventoryControls.clear();
             int size = DesktopMenuBindings.size(menu);
@@ -2078,9 +2015,6 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
                     screenTop(this.screen) + slot.y
                 ));
                 this.slotOrder.put(slot, slotId);
-            }
-            for (WidgetBase widget : this.access.components().layoutWidgets()) {
-                this.originalWidgets.put(widget, new SlotPosition(widget.getX(), widget.getY()));
             }
         }
 
@@ -2155,26 +2089,6 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         SlotGroup group,
         boolean specializedBackground
     ) {
-    }
-
-    private record RailRowTranslation(int originalItemY, int dy) {
-    }
-
-    private record RailTranslation(int dx, int dy, List<RailRowTranslation> rows) {
-        private static final RailTranslation NONE = new RailTranslation(0, 0, List.of());
-
-        private int translateY(int originalY) {
-            RailRowTranslation nearest = null;
-            int nearestDistance = Integer.MAX_VALUE;
-            for (RailRowTranslation row : this.rows) {
-                int distance = Math.abs(originalY - row.originalItemY);
-                if (distance < nearestDistance) {
-                    nearest = row;
-                    nearestDistance = distance;
-                }
-            }
-            return originalY + (nearest == null ? this.dy : nearest.dy);
-        }
     }
 
     private record WidgetPlacement(

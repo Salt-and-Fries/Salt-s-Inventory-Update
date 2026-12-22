@@ -3,7 +3,7 @@ package com.salts_inventory_update.compat.sophisticated.client;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
-class SophisticatedMobileRailTest {
+class SophisticatedBackpackRailTest {
     @Test void switchFollowsItsHostedSlotAfterInsertionResizeAndSparseRebuild() {
         for (int top : new int[] {10, 122, 221}) {
             for (int i : new int[] {4, 0, 3}) {

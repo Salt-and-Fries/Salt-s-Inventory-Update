@@ -5035,8 +5035,8 @@ public final class InWorldGameplayHarness {
         return call(call(field(field(activeWindow, "apiState"), "access"), "components"), "sideTabs");
     }
 
-    private static void addTankPumpToggle(boolean enable) {
-        String label = enable ? "tank-pump-enable" : "tank-pump-disable";
+    private static void addUpgradeToggle(String upgrade, int row, boolean enable) {
+        String label = upgrade + (enable ? "-enable" : "-disable");
         add(label, () -> {
             Object components = call(field(field(activeWindow, "apiState"), "access"), "components");
             var switches = (List<?>) call(components, "upgradeSwitches");
@@ -5044,13 +5044,14 @@ public final class InWorldGameplayHarness {
             int x = ((Number) call(toggle, "getX")).intValue(), y = ((Number) call(toggle, "getY")).intValue();
             int width = ((Number) call(toggle, "getWidth")).intValue(), height = ((Number) call(toggle, "getHeight")).intValue();
             var menu = currentSession().menu();
-            double[] slot = slotPoint(com.salts_inventory_update.api.desktop.DesktopMenuBindings.indexOf(menu, tankLastUpgrade(menu)));
+            Slot upgradeSlot = (Slot) ((List<?>) field(menu, "upgradeSlots")).get(row);
+            double[] slot = slotPoint(com.salts_inventory_update.api.desktop.DesktopMenuBindings.indexOf(menu, upgradeSlot));
             check(label + "-alignment", switches.size() == 1 && x + width == slot[0] - 10 && y + height / 2 == slot[1]);
             clickAt(x + width / 2.0, y + height / 2.0);
         }, () -> !DesktopContainerClient.hasPendingSlotMutations()
-            && (boolean) call(currentSession().menu(), "getUpgradeEnabled", 4) == enable,
-            () -> { if (!enable) capture("tank-pump-disabled"); }, 8);
-        add(label + "-verify", () -> server(() -> (boolean) call(serverMenu(), "getUpgradeEnabled", 4) == enable),
+            && (boolean) call(currentSession().menu(), "getUpgradeEnabled", row) == enable,
+            () -> { if (!enable) capture(upgrade + "-disabled"); }, 8);
+        add(label + "-verify", () -> server(() -> (boolean) call(serverMenu(), "getUpgradeEnabled", row) == enable),
             InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 3);
     }
 
@@ -5073,8 +5074,8 @@ public final class InWorldGameplayHarness {
         add("tank-pump-check", () -> server(() -> tankLastUpgrade(serverMenu()).getItem().getItem()
                 == registryValue("ITEM", "sophisticatedstorage:advanced_pump_upgrade")),
             InWorldGameplayHarness::taskDone, () -> check("tank-pump-server", Boolean.TRUE.equals(task.join())), 3);
-        addTankPumpToggle(false);
-        addTankPumpToggle(true);
+        addUpgradeToggle("tank-pump", 4, false);
+        addUpgradeToggle("tank-pump", 4, true);
         add("tank-pump-tab", () -> {
             Object tab = ((List<?>) call(tankTabs(), "children")).stream()
                 .filter(t -> t.getClass().getName().contains("PumpUpgradeTab")).findFirst().orElseThrow();
@@ -5359,8 +5360,13 @@ public final class InWorldGameplayHarness {
             }), () -> taskDone() && mc.player.getInventory().getItem(from).isEmpty()
                     && mc.player.getInventory().getItem(inventorySlot).getItem() == registryValue("ITEM", "sophisticatedbackpacks:backpack"),
                     () -> {}, 8);
-            add(label + "-character", InWorldGameplayHarness::accessoryOpen,
-                    () -> windowKind("CHARACTER") != null && windowKind("INVENTORY") != null, () -> {}, 8);
+            boolean offhand = menuSlot == 45;
+            add(label + "-character", () -> {
+                if (offhand) {
+                    SaltsInventoryConfig.update(config -> config.returnHotbarToInventory = true);
+                    accessoryOpen();
+                } else InventoryDesktopScreen.openOrToggleCharacter(mc);
+            }, () -> windowKind("CHARACTER") != null && (windowKind("INVENTORY") != null) == offhand, () -> {}, 8);
             add(label + "-target", () -> hoverBackpack(slotPoint(0, menuSlot, windowKind("CHARACTER"))),
                     () -> true, () -> {}, 5);
             add(label + "-open", MovingStorageProbe::backpackKey, () -> showing("BackpackContainer"), () -> {
@@ -5393,6 +5399,10 @@ public final class InWorldGameplayHarness {
                 }, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
                         && (upgrade ? MountedStorageFixture.firstUpgrade(currentSession().menu()) : currentSession().menu().getSlot(1))
                                 .getItem().getItem() == registryValue("ITEM", input), () -> capture(action), 8);
+                if (upgrade && !mounted) {
+                    addUpgradeToggle(action, 0, false);
+                    addUpgradeToggle(action, 0, true);
+                }
             }
             String container = mounted ? "MountedBackpackContainerMenu" : "BackpackContainer";
             add(label + "-hover-child", () -> hoverBackpack(slotPoint(1)),

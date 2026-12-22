@@ -1,6 +1,6 @@
 package com.salts_inventory_update.compat.sophisticated.client;
 
-/** Native addUpgradeSwitches creates one control per switchable row. Its set is unordered. */
+/** Native addUpgradeSwitches creates an unordered set with one control per switchable row. */
 final class SophisticatedUpgradeRail {
     static final int SLOT = 18;
     static final int GAP = 2;

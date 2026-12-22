@@ -24,9 +24,12 @@ public interface BackpackShortcuts {
 
     static void register(MenuType<?> type, Predicate<InputConstants.Key> binding,
             BiConsumer<Integer, String> open, ObjIntConsumer<DesktopInputContext<?, ?>> navigate) {
-        DesktopClientApi.registerBuiltinAttachment(BuiltInRegistries.MENU.getKey(type).withSuffix("/inventory"),
-                DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY,
-                () -> new BackpackKeys((context, slotId, key) -> inventory(context, slotId, key, binding, open)));
+        BackpackShortcuts player = (context, slotId, key) -> inventory(context, slotId, key, binding, open);
+        var id = BuiltInRegistries.MENU.getKey(type);
+        DesktopClientApi.registerBuiltinAttachment(id.withSuffix("/inventory"),
+                DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY, () -> new BackpackKeys(player));
+        DesktopClientApi.registerBuiltinAttachment(id.withSuffix("/character"),
+                DesktopWorkspaceWindow.Kind.CHARACTER, () -> new BackpackKeys(player));
         registerStorage(type, binding, navigate);
     }
 
