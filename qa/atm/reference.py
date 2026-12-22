@@ -100,11 +100,12 @@ def verify(plan, expected, output):
     required.update({name: ae2.ARMOR_SCREENS[name] if item == ae2.HELMET else item_screens[item]
                      for name, item in plan["items"].items()})
     if plan["scenario"] == "aeaddons":
+        required.update({name: ae2.ADVANCED + "ReactionChamberScreen" for name in ae2.REACTION})
+    if plan["scenario"] == "aeaddons" and plan["minecraft"] != "1.20.1":
         required.update({name: view for name, (_, _, view) in ae2.wireless_actions(plan["minecraft"]).items()})
         required.update({name: item_screens["extendedae:pattern_modifier"] for name in ae2.PATTERN_PAGES})
         required["ae2-void-matter"] = item_screens["extendedae:void_cell"]
         required.update(dict.fromkeys(ae2.ARMOR_TOGGLES, ae2.ARMOR_SCREENS["ae2-quantum_armor_config"]))
-        required.update({name: ae2.ADVANCED + "ReactionChamberScreen" for name in ae2.REACTION})
         for name in ae2.WORK_AREA:
             required[name] = SCREEN_PACKAGES["extendedae"] + (
                 "GuiVacuumInterface" if name == "ae2-work-return" else "subgui.WorkAreaConfig")

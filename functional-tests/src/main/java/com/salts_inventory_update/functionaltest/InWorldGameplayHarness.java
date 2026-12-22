@@ -3886,6 +3886,10 @@ public final class InWorldGameplayHarness {
             }), () -> taskDone() && !infiniteItems() && mc.player.inventoryMenu.getSlot(9).getItem().is(Items.WATER_BUCKET),
                     () -> check("ae2-reaction-survival", !infiniteItems() && mc.player.getMainHandItem().isEmpty()), 8);
             addContainer("ae2-reaction-action", "advanced_ae:reaction_chamber", 0);
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
+                addItemIntegration("ae2-adv_pattern_encoder", "advanced_ae:adv_pattern_encoder");
+                return;
+            }
             for (String tool : List.of("config_modifier", "pattern_modifier", "void_cell"))
                 addItemIntegration("ae2-" + tool, "extendedae:" + tool);
             addItemIntegration("ae2-adv_pattern_encoder", "advanced_ae:adv_pattern_encoder");
@@ -3956,7 +3960,7 @@ public final class InWorldGameplayHarness {
         }
 
         static boolean accepts(int index, int button) {
-            String path = VersionInfo.MINECRAFT_VERSION.equals("1.21.1") ? "network" : "core.network";
+            String path = VersionInfo.MINECRAFT_VERSION.equals("26.1.2") ? "core.network" : "network";
             var type = ClassFor("net.pedroksl.ae2addonlib." + path + ".serverPacket.FluidTankItemUsePacket");
             return (boolean) call(ClassFor("com.salts_inventory_update.compat.ae2.menu.AdvancedAePackets"),
                     "accepts", serverMenu(), construct(type, index, button));
@@ -4254,6 +4258,10 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("aeaddons")) {
             for (String name : List.of("reaction_chamber", "adv_pattern_provider", "small_adv_pattern_provider", "quantum_crafter"))
                 addContainer("ae2-" + name, "advanced_ae:" + name, 0);
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
+                AdvancedAeProbe.schedule();
+                return;
+            }
             for (String name : List.of("vacuum_interface", "crystal_assembler", "circuit_cutter", "caner", "ex_drive",
                     "ex_interface", "ex_io_port", "ex_molecular_assembler", "ex_pattern_provider",
                     "ingredient_buffer", "oversize_interface", "wireless_connect", "wireless_hub"))

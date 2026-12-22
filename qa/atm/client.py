@@ -18,7 +18,7 @@ PROFILES = ("atm10-client", "atm11-client", "powah-26.2", "powah-26.3",
             "waystones-1.21.1", "waystones-26.1.2", "tanks-1.20.1", "tanks-1.21.1", "tanks-26.1.2", "mounted-1.21.1",
             "mounted-1.20.1", "mountedpack-1.20.1", "mountedpack-1.21.1", "mobile-1.21.11", "mobile-26.2", "mobile-26.3",
             "ftb-1.21.1", "ftb-26.1.2", "tanks-26.2", "tanks-26.3", "esm-1.21.1", "esm-26.1.2",
-            "aeaddons-1.21.1", "aeaddons-26.1.2", "cc-1.21.1", "cosmetic-1.21.1", "aetherii-26.1.2", "energized-26.1.2",
+            "aeaddons-1.20.1", "aeaddons-1.21.1", "aeaddons-26.1.2", "cc-1.21.1", "cosmetic-1.21.1", "aetherii-26.1.2", "energized-26.1.2",
             *(f"{name}-{mc}" for name, panel in PANELS.items() for mc in panel.PROFILES))
 POWAH = ("energy_cell", "energy_discharger", "ender_cell", "energy_hopper", "furnator",
          "magmator", "player_transmitter", "solar_panel", "thermo_generator", "ender_gate", "energy_cable", "reactor")
@@ -96,7 +96,11 @@ def prepare(profile, directory):
         write(EVIDENCE / "cc-fixtures.json", receipt)
     elif scenario == "aeaddons":
         mc = version
-        runtime, expected, receipt = ae2.stage(version, game)
+        destination = directory / "forge-inputs" if loader == "forge" else game
+        runtime, expected, receipt = ae2.stage(version, destination)
+        if loader == "forge":
+            (game / "mods").mkdir(parents=True)
+            artifacts = forge.artifacts(destination, receipt["files"])
         write(EVIDENCE / "aeaddons-fixtures.json", receipt)
     elif scenario == "esm":
         mc = version
@@ -187,7 +191,7 @@ def gameplay_checks(scenario, mc, expected, report, output, game):
         menus = set(ae2.blocks(mc)) | set(ae2.items(mc)) | {"ae2-reaction-action"}
         required.update(name + "-item-menu" for name in ae2.items(mc))
         frames.update(ae2.frames(mc))
-        required.update(ae2.CHECKS)
+        required.update(ae2.FORGE_CHECKS if loader == "forge" else ae2.CHECKS)
     elif scenario == "ftb":
         menus = set()
         frames.update(ftb.FRAMES)

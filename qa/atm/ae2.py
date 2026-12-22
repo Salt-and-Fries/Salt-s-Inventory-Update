@@ -1,19 +1,23 @@
-"""Real AE menu owners from the two pack releases, without unrelated integrations."""
+"""Real AE menu owners from the two pack releases and their legacy Forge port."""
 from . import pack
 
 
-CHECKS = {"ae2-reaction-survival", "ae2-reaction-reject-other-menu", "ae2-reaction-index-and-button",
+REACTION_CHECKS = {"ae2-reaction-survival", "ae2-reaction-reject-other-menu", "ae2-reaction-index-and-button",
           "ae2-reaction-filled-target", "ae2-reaction-filled-authority", "ae2-reaction-drained-target",
-          "ae2-reaction-drained-authority", "ae2-reaction-return"}
-CHECKS.update(f"ae2-{panel}-{check}" for panel in ("adv_pattern_provider", "small_adv_pattern_provider",
+          "ae2-reaction-drained-authority", "ae2-reaction-return",
+          "ae2-reaction-filled-gauges", "ae2-reaction-drained-gauges"}
+FORGE_CHECKS = REACTION_CHECKS | {
+    f"ae2-{panel}-{check}" for panel in ("adv_pattern_provider", "small_adv_pattern_provider", "adv_pattern_encoder")
+    for check in ("full-title", "title-clearance")}
+CHECKS = set(FORGE_CHECKS)
+CHECKS.update(f"ae2-{panel}-{check}" for panel in (
               "ex_interface", "oversize_interface", "ex_pattern_provider", "ex_molecular_assembler", "wireless_connect")
               for check in ("full-title", "title-clearance"))
 CHECKS.update({"ae2-work-centered", "ae2-work-authority", "ae2-work-return"})
-CHECKS.update({"ae2-reaction-filled-gauges", "ae2-reaction-drained-gauges"})
 WORK_AREA = {"ae2-work-area", "ae2-work-offset", "ae2-work-return"}
 PATTERN_PAGES = {f"ae2-pattern-page-{page}" for page in range(4)}
 CHECKS.update(name + "-authority" for name in PATTERN_PAGES)
-CHECKS.update(name + "-" + check for name in ("ae2-work-area", "ae2-adv_pattern_encoder",
+CHECKS.update(name + "-" + check for name in ("ae2-work-area",
               "ae2-void_cell", "ae2-quantum_armor_config",
               "ae2-part-precise_storage_bus", "ae2-part-threshold_level_emitter",
               "ae2-part-active_formation_plane", "ae2-part-smart_annihilation_plane",
@@ -88,10 +92,26 @@ def wireless_actions(version):
 
 
 def frames(version):
+    if version == "1.20.1":
+        return REACTION
     return REACTION | WORK_AREA | PATTERN_PAGES | ARMOR_TOGGLES | set(wireless_actions(version)) | {"ae2-void-matter"}
 
 
+FORGE_FILES = [
+    (223794, 9357405, "appliedenergistics2-forge-15.4.12.jar", 8501298,
+     "16c00668c82fc77d166f2917e38e940ef85bb80b05307c0da5d8ecd9f1de9dfb"
+     "01c7d8fab32da84df1707c4eb3b5993634e794143243694ab66ae59289530457"),
+    (1173950, 8204776, "guideme-20.1.15.jar", 9414827,
+     "c08f2ab76b4442a5fcdd19c7ddc6e2a4c74469fd96844d2f868f2fb18517aced"
+     "97bf40032c3036f7ca4b094de1ded9e3dab57924a49f3a3d499b61a0ecc2a9cc"),
+    (1084104, 8564205, "AdvancedAE-1.3.6-1.20.1.jar", 2486306,
+     "11a675245ce0d18428ceba4524a2e89e037d09d8a932ac5d50594b1a0d88920f"
+     "f8d2dd4622b011c6f51454b211d5e33ca08450882bb6334c47bf693ccbd916ef"),
+]
 PINS = {
+    "1.20.1": ("forge", {
+        "ae2": "15.4.12", "guideme": "20.1.15", "advanced_ae": "1.3.6-1.20.1", "ae2addonlib": "1.0.4-1.20.1",
+    }),
     "1.21.1": ("atm10", {
         "ae2": "19.2.20", "guideme": "21.1.22", "geckolib": "4.9.6", "glodium": "1.21-2.2-neoforge",
         "advanced_ae": "1.6.12-1.21.1", "ae2addonlib": "1.0.3-1.21.1",
@@ -108,6 +128,12 @@ PINS = {
 
 def stage(version, game):
     source, expected = PINS[version]
+    if source == "forge":
+        inputs = [dict(project=project, file=file, path="mods/" + name, size=size, sha512=digest)
+                  for project, file, name, size, digest in FORGE_FILES]
+        for item in inputs:
+            pack.download(item, game)
+        return "47.4.0", expected, {"source": source, "files": inputs}
     lock = pack.read_lock(source)
     # AE2 Addon Lib and the Wireless Terminals API are included by their publishers.
     projects = [223794, 1173950, 388172, 957920, 1084104, 892005, 459929]
@@ -129,7 +155,9 @@ def blocks(version):
                        "ex_interface", "ex_io_port", "ex_molecular_assembler", "ex_pattern_provider",
                        "ingredient_buffer", "oversize_interface", "wireless_connect", "wireless_hub"],
     }
-    if version == "1.21.1":
+    if version == "1.20.1":
+        del owners["extendedae"]
+    elif version == "1.21.1":
         owners["extendedae"].append("ex_inscriber")
         owners["megacells"] = ["mega_interface", "mega_pattern_provider"]
         owners["expandedae"] = ["exp_io_port", "exp_pattern_provider"]
@@ -139,6 +167,8 @@ def blocks(version):
 
 
 def items(version):
+    if version == "1.20.1":
+        return {"ae2-adv_pattern_encoder": "advanced_ae:adv_pattern_encoder"}
     tools = {"ae2-" + name: "extendedae:" + name for name in ("config_modifier", "pattern_modifier", "void_cell")}
     tools["ae2-adv_pattern_encoder"] = "advanced_ae:adv_pattern_encoder"
     if version == "1.21.1":
