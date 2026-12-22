@@ -903,8 +903,9 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         Rect2i scrollbar = scrolling
             ? new Rect2i(gridX + columns * SLOT + SCROLLBAR_GAP, gridY, DesktopWidgets.SCROLLBAR_BACKGROUND_WIDTH, visibleRows * SLOT)
             : null;
-        int inventoryControlX = gridX + columns * SLOT + (scrolling ? SCROLLBAR_RESERVE : 1);
-        List<Rect2i> inventoryControls = positionInventoryControls(state, inventoryControlX, gridY + 1);
+        // The native tank and battery controls use the frame origin. The grid uses the inset item origin.
+        int inventoryControlX = gridX - 1 + columns * SLOT + (scrolling ? SCROLLBAR_RESERVE : 0);
+        List<Rect2i> inventoryControls = positionInventoryControls(state, inventoryControlX, gridY - 1);
         return finishLayout(context, state, grid, scrollbar, maxScroll, placed, widgets, inventoryControls);
     }
 

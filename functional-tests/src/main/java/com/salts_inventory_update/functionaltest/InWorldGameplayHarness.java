@@ -5449,7 +5449,9 @@ public final class InWorldGameplayHarness {
                     Object gauge = controls.get(0);
                     int x = (int) call(gauge, "getX"), y = (int) call(gauge, "getY");
                     int width = (int) call(gauge, "getWidth"), height = (int) call(gauge, "getHeight");
-                    check(label + "-gauge", controls.size() == 1 && width == 18 && x > slotPoint(6)[0] + 8
+                    var last = slotPoint(6);
+                    check(label + "-gauge", controls.size() == 1 && width == 18 && height == 54
+                            && x == last[0] + 18 && y == last[1] - 9
                             && x + width <= number(activeWindow, "x") + number(activeWindow, "width"));
                     hudPointerAt(mc.getWindow().getGuiScaledWidth() - 4, 4);
                     clickAt(x + width / 2.0, y + height / 2.0);
