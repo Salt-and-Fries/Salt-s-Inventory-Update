@@ -22,8 +22,11 @@ import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.IntInsnNode;
+import org.objectweb.asm.tree.LdcInsnNode;
 import org.objectweb.asm.tree.LineNumberNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
@@ -251,6 +254,17 @@ public final class OptionalAbiMain {
                 throw new AssertionError("Missing AE2 19 native highlight " + call.name + call.desc);
             return;
         }
+        if (!nativeOverrides) {
+            // 26.1.13-beta, 26.2 and 26.3 leave vanilla's two highlight
+            // methods private. Calling either directly would fail at first hover.
+            if (screen.methods.stream().anyMatch(method -> method.name.startsWith("extractSlotHighlight"))
+                    || !calls.stream().map(call -> call.name).toList()
+                    .equals(List.of("blitSprite", "extractSlot", "blitSprite")))
+                throw new AssertionError("Expected the vanilla slot highlight pair around the item");
+            checkStockSprite(renderer, calls.getFirst(), "back");
+            checkStockSprite(renderer, calls.getLast(), "front");
+            return;
+        }
         if (!calls.stream().map(call -> call.name).toList()
                 .equals(List.of("extractSlotHighlightBack", "extractSlot", "extractSlotHighlightFront")))
             throw new AssertionError("Desktop slots must use one native highlight pair around slot contents");
@@ -261,6 +275,23 @@ public final class OptionalAbiMain {
             boolean defined = screen.methods.stream().anyMatch(m -> m.name.equals(call.name) && m.desc.equals(call.desc));
             if (nativeOverrides != defined) throw new AssertionError("Unexpected highlight owner " + call.name);
         }
+    }
+
+    private static void checkStockSprite(MethodNode renderer, MethodInsnNode sprite, String layer) {
+        var ops = Arrays.stream(renderer.instructions.toArray()).filter(op -> op.getOpcode() >= 0).toList();
+        int end = ops.indexOf(sprite);
+        var body = ops.subList(end - 21, end + 1);
+        if (!body.stream().map(AbstractInsnNode::getOpcode).toList().equals(List.of(
+                25, 25, 180, 166, 25, 182, 153, 25, 178, 18, 184, 25, 180, 7, 100, 25, 180, 7, 100, 16, 16, 182))
+                || !((FieldInsnNode) body.get(2)).name.equals("hoveredSlot")
+                || !((MethodInsnNode) body.get(5)).name.equals("isHighlightable")
+                || !((FieldInsnNode) body.get(8)).name.equals("GUI_TEXTURED")
+                || !((LdcInsnNode) body.get(9)).cst.equals("container/slot_highlight_" + layer)
+                || !((FieldInsnNode) body.get(12)).name.equals("x")
+                || !((FieldInsnNode) body.get(16)).name.equals("y")
+                || ((IntInsnNode) body.get(19)).operand != 24 || ((IntInsnNode) body.get(20)).operand != 24
+                || !sprite.owner.equals("net/minecraft/client/gui/GuiGraphicsExtractor"))
+            throw new AssertionError("Incorrect vanilla " + layer + " highlight or hover bounds");
     }
 
     private static void rejectAlteredClass(NativeDesktopPatchPlugin plugin, String mixinPackage,

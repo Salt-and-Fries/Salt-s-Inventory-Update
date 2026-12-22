@@ -102,15 +102,25 @@ def apply_to_inventory(base, patch):
     return result
 
 
+def slot_renderer(method):
+    return method['name'] == 'extractDesktopRealSlots' and method['desc'].endswith('Ljava/util/function/Function;)V')
+
+
+def write_stock_renderer(output, method):
+    """Keep vanilla's private highlight sprite pair on the 26.1.13 build pin."""
+    destination = output.parent / 'ae2-native-patches-26.1.13-beta/extractDesktopRealSlots.json'
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(g.canonical(adapt_added_method(method, '26.2-neoforge')), encoding='utf-8')
+
+
 def adapt_added_method(method, target):
     """Translate only newly added integration code to the older Minecraft ABI."""
     method = copy.deepcopy(method)
     instructions = method['instructions']
-    if (target == '26.1.2-neoforge' and method['name'] == 'extractDesktopRealSlots'
-            and method['desc'].endswith('Ljava/util/function/Function;)V')):
+    if target == '26.1.2-neoforge' and slot_renderer(method):
         # Delegate to the screen inside the existing hover/slot guards. AE2
         # 26.1.16-beta sizes its own highlights and paints the AppEngSlot back
-        # after its icon. Earlier versions inherit the vanilla sprite methods.
+        # after its icon. Earlier versions use the stock renderer emitted above.
         for side in ('back', 'front'):
             sprite = 'container/slot_highlight_' + side
             (start,) = [i - 2 for i, op in enumerate(instructions) if op.get('constant', {}).get('value') == sprite]
@@ -191,6 +201,8 @@ def main():
         for removed in patch['removedMethods']:
             merged['methods'] = [x for x in merged['methods'] if (x['name'], x['desc']) != (removed['name'], removed['desc'])]
         for method in patch['methods']:
+            if args.target == '26.1.2-neoforge' and name == 'appeng/client/gui/AEBaseScreen' and slot_renderer(method):
+                write_stock_renderer(args.output, method)
             method = adapt_added_method(method, args.target)
             if any((x['name'],x['desc']) == (method['name'],method['desc']) for x in merged['methods']):
                 raise ValueError('Added method collides with native method: '+name+'.'+method['name'])

@@ -1,0 +1,8 @@
+{
+  "nativeVersion": "26.3.3-alpha",
+  "classes": {
+    "appeng/client/gui/me/networktool/NetworkStatusScreen": {
+      "fdf4512e79c3b29dee8c5dc6643eb4900fed7315b8be56840404a678abc46870": "7bb8c7768fbc1fb54510af562b3e9edc34da5d17e05590b232aeda109aa29cde"
+    }
+  }
+}

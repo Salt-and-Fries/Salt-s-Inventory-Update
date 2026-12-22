@@ -34,23 +34,24 @@ public final class NativeDesktopPatchPlugin implements IMixinConfigPlugin {
         }
     }
 
-    // AE2 26.1.16-beta changed the slot highlight and network tooltip after the
-    // last SIU edit in each method. Keep those native tails and the same deltas.
-    private static void verifyPatch(ClassNode original, JsonObject patch) throws IOException {
-        try {
-            NativeClassPatch.verify(original, patch);
-        } catch (IllegalStateException mismatch) {
-            var replacements = read("ae2-native-patches-26.1.16-beta/variant.json")
-                    .getAsJsonObject("classes").getAsJsonObject(original.name);
-            if (replacements == null) throw mismatch;
-            for (var entry : patch.getAsJsonArray("changes")) {
-                var change = entry.getAsJsonObject();
-                var replacement = replacements.get(change.get("original").getAsString());
-                if (replacement != null) change.add("original", replacement);
+    private static void selectSlotRenderer(ClassNode original, JsonObject patch) throws IOException {
+        // 26.1.16-beta widens and overrides these vanilla methods. On
+        // 26.1.13-beta they are private, so keep the original sprite pair.
+        long overrides = original.methods.stream().filter(method ->
+                (method.name.equals("extractSlotHighlightBack") || method.name.equals("extractSlotHighlightFront"))
+                && method.desc.equals("(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V")).count();
+        if (overrides == 2) return;
+        if (overrides != 0) throw new IllegalStateException("Incomplete AE2 slot highlight overrides");
+        var fallback = read("ae2-native-patches-26.1.13-beta/extractDesktopRealSlots.json");
+        var methods = patch.getAsJsonArray("methods");
+        for (int i = 0; i < methods.size(); i++) {
+            var method = methods.get(i).getAsJsonObject();
+            if (method.get("name").equals(fallback.get("name")) && method.get("desc").equals(fallback.get("desc"))) {
+                methods.set(i, fallback);
+                return;
             }
-            // The selected patch is class-local and is verified again by preApply.
-            NativeClassPatch.verify(original, patch);
         }
+        throw new IllegalStateException("Missing AE2 desktop slot renderer");
     }
 
     @Override
@@ -65,6 +66,7 @@ public final class NativeDesktopPatchPlugin implements IMixinConfigPlugin {
         try {
             boolean client = MixinEnvironment.getCurrentEnvironment().getSide() != MixinEnvironment.Side.SERVER;
             var manifest = read("ae2-native-patches/manifest.json");
+            var variants = read("ae2-native-patches-26.1.16-beta/variant.json").getAsJsonObject("classes");
             for (var item : manifest.getAsJsonArray("classes")) {
                 String name = item.getAsJsonObject().get("class").getAsString();
                 if (!client && name.startsWith("appeng/client/")) continue;
@@ -74,7 +76,8 @@ public final class NativeDesktopPatchPlugin implements IMixinConfigPlugin {
                 raw.accept(writer);
                 ClassNode original = new ClassNode();
                 new org.objectweb.asm.ClassReader(writer.toByteArray()).accept(original, org.objectweb.asm.ClassReader.EXPAND_FRAMES);
-                verifyPatch(original, patch);
+                if (name.equals("appeng/client/gui/AEBaseScreen")) selectSlotRenderer(original, patch);
+                NativeClassPatch.verifyReviewedTail(original, patch, variants);
                 patches.put(name.replace('/', '.'), patch);
             }
             active = true;

@@ -229,6 +229,10 @@ class AtmAe2Test(unittest.TestCase):
         finally:
             sys.path.pop(0)
         source = transfer.remap_pipeline(renderer("26.3"))
+        self.assertEqual(renderer("26.2"), transfer.adapt_added_method(source, "26.2-neoforge"))
+        stock = (AE2 / "versions/26.1.2/neoforge/src/main/resources"
+                 / "ae2-native-patches-26.1.13-beta/extractDesktopRealSlots.json")
+        self.assertEqual(json.loads(stock.read_bytes()), renderer("26.2"))
         self.assertEqual(renderer("26.1.2"), transfer.adapt_added_method(source, "26.1.2-neoforge"))
         source = ae19.legacy_inventory({"methods": [renderer("26.3")]}, ae19.SCREEN)
         native = ae19.desktop_graphics_method(source["methods"][0])

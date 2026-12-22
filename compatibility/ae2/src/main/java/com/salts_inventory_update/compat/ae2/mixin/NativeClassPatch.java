@@ -137,6 +137,24 @@ public final class NativeClassPatch {
         return out;
     }
 
+    /** A reviewed point release can retain the same instruction edits when only
+     * a later, untouched part of a method changed. Reverify the whole class
+     * with the alternate fingerprints, including every other changed method. */
+    static void verifyReviewedTail(ClassNode original, JsonObject patch, JsonObject variants) {
+        try {
+            verify(original, patch);
+        } catch (IllegalStateException mismatch) {
+            var replacements = variants.getAsJsonObject(original.name);
+            if (replacements == null) throw mismatch;
+            for (var entry : patch.getAsJsonArray("changes")) {
+                var change = entry.getAsJsonObject();
+                var replacement = replacements.get(change.get("original").getAsString());
+                if (replacement != null) change.add("original", replacement);
+            }
+            verify(original, patch);
+        }
+    }
+
     /** Verify every original member before mutation, so unsupported AE2 cannot receive a partial patch. */
     public static void verify(ClassNode target, JsonObject patch) {
         expandFrames(target);

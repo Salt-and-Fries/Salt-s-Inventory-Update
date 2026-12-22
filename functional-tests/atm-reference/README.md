@@ -298,6 +298,10 @@ Both 26.1.2 captures stayed at `000000` because brightness started at zero.
 That run's 502 passing checks therefore did not establish a visible tint
 change. The follow-up scenario selects brightness too, requires a different
 green value and verifies the preview stays local until confirmation.
+At `1964ef92`, both [original 51184200409](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51184200409)
+and [SIU 51184194159](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51184194159)
+showed the same green sample and equipped helmet on 26.1.2. All 502 hosted
+checks passed with the stricter assertion.
 
 ### 1.20.1 Forge
 

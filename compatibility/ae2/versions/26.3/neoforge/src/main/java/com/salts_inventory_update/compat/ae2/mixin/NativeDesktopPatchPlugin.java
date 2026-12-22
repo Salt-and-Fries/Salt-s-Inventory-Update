@@ -37,6 +37,7 @@ public final class NativeDesktopPatchPlugin implements IMixinConfigPlugin {
     @Override
     public void onLoad(String mixinPackage) {
         active = false;
+        patches.clear();
         try {
             MixinService.getService().getBytecodeProvider().getClassNode("appeng.core.AppEng");
         } catch (ClassNotFoundException | IOException absent) {
@@ -45,6 +46,7 @@ public final class NativeDesktopPatchPlugin implements IMixinConfigPlugin {
         try {
             boolean client = MixinEnvironment.getCurrentEnvironment().getSide() != MixinEnvironment.Side.SERVER;
             var manifest = read("ae2-native-patches/manifest.json");
+            var variants = read("ae2-native-patches-26.3.3-alpha/variant.json").getAsJsonObject("classes");
             for (var item : manifest.getAsJsonArray("classes")) {
                 String name = item.getAsJsonObject().get("class").getAsString();
                 if (!client && name.startsWith("appeng/client/")) continue;
@@ -54,7 +56,7 @@ public final class NativeDesktopPatchPlugin implements IMixinConfigPlugin {
                 raw.accept(writer);
                 ClassNode original = new ClassNode();
                 new org.objectweb.asm.ClassReader(writer.toByteArray()).accept(original, org.objectweb.asm.ClassReader.EXPAND_FRAMES);
-                NativeClassPatch.verify(original, patch);
+                NativeClassPatch.verifyReviewedTail(original, patch, variants);
                 patches.put(name.replace('/', '.'), patch);
             }
             active = true;
