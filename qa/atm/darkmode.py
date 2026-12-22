@@ -8,9 +8,12 @@ from . import pack
 
 PROFILES = {"1.21.1": "1.21.1-1.4.0"}
 FRAMES = {"darkmode-native", "darkmode-native-dark", "darkmode-dark", "darkmode-light",
+          "darkmode-less-perfect", "darkmode-toasted",
           "darkmode-overlap", "darkmode-restored"}
 CHECKS = {"darkmode-native-button", "darkmode-native-hover", "darkmode-native-cycle",
           "darkmode-attached", "darkmode-hover", "darkmode-right-click", "darkmode-reset",
+          "darkmode-second-shader", "darkmode-third-shader", "darkmode-dark-control-contrast",
+          "darkmode-less-perfect-control-contrast", "darkmode-toasted-control-contrast", "darkmode-light-control-contrast",
           "darkmode-move", "darkmode-cycle", "darkmode-exclusions", "darkmode-persistence",
           "darkmode-overlapping", "darkmode-hidden", "darkmode-shown", "darkmode-cleanup"}
 

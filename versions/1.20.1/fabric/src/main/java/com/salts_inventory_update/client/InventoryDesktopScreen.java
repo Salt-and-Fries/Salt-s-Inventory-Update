@@ -1948,8 +1948,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
                 if (state.control() != DesktopWindowControl.CLOSE) continue;
                 var b = state.bounds();
                 int row = state.pressed() ? 2 : state.hovered() ? 1 : 0;
-                blitRegion(graphics, WINDOW_CONTROLS_TEXTURE, b.x(), b.y(), 12 * CONTROL_SIZE, row * CONTROL_SIZE,
-                    b.width(), b.height(), CONTROL_SIZE, CONTROL_SIZE, CONTROL_TEXTURE_WIDTH, CONTROL_TEXTURE_HEIGHT);
+                blitWindowControl(graphics, b.x(), b.y(), 12, row, b.width(), b.height());
             }
         } catch (RuntimeException failure) {
             com.salts_inventory_update.api.integration.DesktopDiagnostics.report(
@@ -9959,31 +9958,21 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         boolean hovered = contains(mouseX, mouseY, x, y, CONTROL_SIZE, CONTROL_SIZE);
         boolean pressed = this.pressedControlWindow == window && this.pressedControl == control && hovered;
         boolean toggled = this.isControlActive(window, control);
-        int textureRow = pressed || toggled && control != WindowControl.LOCK ? 2 : hovered ? 1 : 0;
-        if (control == WindowControl.LINK) {
-            this.renderLinkControlIcon(graphics, x, y, hovered, pressed, toggled);
-            return;
-        }
-
-        blitRegion(
-            graphics,
-            WINDOW_CONTROLS_TEXTURE,
-            x,
-            y,
-            this.controlTextureColumn(window, control) * CONTROL_SIZE,
-            textureRow * CONTROL_SIZE,
-            CONTROL_SIZE,
-            CONTROL_SIZE,
-            CONTROL_SIZE,
-            CONTROL_SIZE,
-            CONTROL_TEXTURE_WIDTH,
-            CONTROL_TEXTURE_HEIGHT
-        );
+        int row = pressed || toggled && control != WindowControl.LOCK ? 2 : hovered ? 1 : 0;
+        blitWindowControl(graphics, x, y, controlTextureColumn(window, control), row, CONTROL_SIZE, CONTROL_SIZE);
     }
 
-    private void renderLinkControlIcon(GuiGraphicsExtractor graphics, int x, int y, boolean hovered, boolean pressed, boolean toggled) {
-        int textureRow = pressed || toggled ? 2 : hovered ? 1 : 0;
-        blitRegion(graphics, WINDOW_CONTROLS_TEXTURE, x, y, LINK_CONTROL_TEXTURE_COLUMN * CONTROL_SIZE, textureRow * CONTROL_SIZE, CONTROL_SIZE, CONTROL_SIZE, CONTROL_SIZE, CONTROL_SIZE, CONTROL_TEXTURE_WIDTH, CONTROL_TEXTURE_HEIGHT);
+    // Keep these low-resolution glyphs distinct from panel artwork for GUI shader exclusions.
+    private static void blitWindowControl(GuiGraphicsExtractor graphics, int x, int y, int column, int row,
+                                          int width, int height) {
+        if (currentGuiTint != NORMAL_GUI_TINT) {
+            blitRegion(graphics, WINDOW_CONTROLS_TEXTURE, x, y, column * CONTROL_SIZE, row * CONTROL_SIZE,
+                width, height, CONTROL_SIZE, CONTROL_SIZE, CONTROL_TEXTURE_WIDTH, CONTROL_TEXTURE_HEIGHT);
+            return;
+        }
+        graphics.unwrap().blit(WINDOW_CONTROLS_TEXTURE, x, y, width, height,
+            (float) (column * CONTROL_SIZE), (float) (row * CONTROL_SIZE),
+            CONTROL_SIZE, CONTROL_SIZE, CONTROL_TEXTURE_WIDTH, CONTROL_TEXTURE_HEIGHT);
     }
 
     private int controlTextureColumn(InventoryWindow window, WindowControl control) {
@@ -12238,25 +12227,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     }
 
     private void renderInstructionsControlIcon(GuiGraphicsExtractor graphics, WindowControl control, int x, int y) {
-        if (control == WindowControl.LINK) {
-            this.renderLinkControlIcon(graphics, x, y, false, false, false);
-            return;
-        }
-
-        blitRegion(
-            graphics,
-            WINDOW_CONTROLS_TEXTURE,
-            x,
-            y,
-            this.instructionsControlTextureColumn(control) * CONTROL_SIZE,
-            0,
-            CONTROL_SIZE,
-            CONTROL_SIZE,
-            CONTROL_SIZE,
-            CONTROL_SIZE,
-            CONTROL_TEXTURE_WIDTH,
-            CONTROL_TEXTURE_HEIGHT
-        );
+        blitWindowControl(graphics, x, y, instructionsControlTextureColumn(control), 0, CONTROL_SIZE, CONTROL_SIZE);
     }
 
     private int instructionsControlTextureColumn(WindowControl control) {
@@ -12267,7 +12238,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
             case CLOSE -> 2;
             case ELLIPSIS -> 3;
-            case LINK -> 3;
+            case LINK -> LINK_CONTROL_TEXTURE_COLUMN;
             case LOCK -> 5;
             case PIN -> 6;
         };
@@ -12282,9 +12253,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         renderSlotBackground(graphics, x, y);
         switch (page.icon()) {
             case DESKTOP -> renderNineSlice(graphics, WINDOW_TEXTURE, x + 3, y + 3, 12, 12);
-            case CONTROLS, BUTTONS, MORE_BUTTONS, SORT, SORT_SOURCES -> blitRegion(graphics, WINDOW_CONTROLS_TEXTURE, x + 3, y + 3, 0, 0, CONTROL_SIZE, CONTROL_SIZE, CONTROL_SIZE, CONTROL_SIZE, CONTROL_TEXTURE_WIDTH, CONTROL_TEXTURE_HEIGHT);
+            case CONTROLS, BUTTONS, MORE_BUTTONS, SORT, SORT_SOURCES -> blitWindowControl(graphics, x + 3, y + 3, 0, 0, CONTROL_SIZE, CONTROL_SIZE);
             case ITEMS, INVENTORY -> blitRegion(graphics, SLOT_TEXTURE, x, y, 0, 0, SLOT_SIZE, SLOT_SIZE, SLOT_SIZE, SLOT_SIZE, SLOT_TEXTURE_WIDTH, SLOT_TEXTURE_HEIGHT);
-            case ARRANGE, SETTINGS_START, SETTINGS_LAYOUT, SETTINGS_PINS, SETTINGS_BEHAVIOR, SETTINGS_ADVANCED -> blitRegion(graphics, WINDOW_CONTROLS_TEXTURE, x + 3, y + 3, 6 * CONTROL_SIZE, 0, CONTROL_SIZE, CONTROL_SIZE, CONTROL_SIZE, CONTROL_SIZE, CONTROL_TEXTURE_WIDTH, CONTROL_TEXTURE_HEIGHT);
+            case ARRANGE, SETTINGS_START, SETTINGS_LAYOUT, SETTINGS_PINS, SETTINGS_BEHAVIOR, SETTINGS_ADVANCED -> blitWindowControl(graphics, x + 3, y + 3, 6, 0, CONTROL_SIZE, CONTROL_SIZE);
             case JEI -> graphics.centeredText(this.font, "J", x + INSTRUCTIONS_ICON_SIZE / 2, y + 5, this.uiColor(COLOR_TEXT));
             case CUSTOM -> graphics.centeredText(this.font, this.font.plainSubstrByWidth(page.iconText(), INSTRUCTIONS_ICON_SIZE - 2),
                 x + INSTRUCTIONS_ICON_SIZE / 2, y + 5, this.uiColor(COLOR_TEXT));

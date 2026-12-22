@@ -4970,6 +4970,42 @@ public final class InWorldGameplayHarness {
             }
         }
 
+        private static double luminance(int rgb) {
+            double l = 0;
+            for (int i = 0; i < 3; i++) {
+                double s = (rgb >> (i * 8) & 255) / 255.0;
+                double linear = s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+                l += linear * (i == 0 ? 0.0722 : i == 1 ? 0.7152 : 0.2126);
+            }
+            return l;
+        }
+
+        private void captureTheme(String label) {
+            var layout = call(screen(), "titleBarLayout", inventory());
+            var close = ((List<?>) call(layout, "controls")).stream()
+                .filter(b -> call(b, "control").toString().equals("CLOSE")).findFirst().orElseThrow();
+            int x = (int) call(close, "x"), y = (int) call(close, "y");
+            int screenWidth = mc.getWindow().getGuiScaledWidth();
+            CAPTURE_CHECKS.put(label, path -> {
+                try {
+                    var image = javax.imageio.ImageIO.read(path.toFile());
+                    double scale = (double) image.getWidth() / screenWidth;
+                    // Sample the center stroke and its neighboring plate in the 11px close icon,
+                    // avoiding the bevel, the border, and the window underneath.
+                    int py = (int) ((y + 5.5) * scale);
+                    int stroke = image.getRGB((int) ((x + 5.5) * scale), py);
+                    int plate = image.getRGB((int) ((x + 3.5) * scale), py);
+                    double contrast = (luminance(plate) + 0.05) / (luminance(stroke) + 0.05);
+                    record(label + "-control-contrast", contrast >= 3.0 ? "PASS" : "FAIL",
+                        String.format(Locale.ROOT, "close glyph #%06x on #%06x, %.2f:1", stroke & 0xffffff,
+                            plate & 0xffffff, contrast));
+                } catch (java.io.IOException failure) {
+                    throw new IllegalStateException("Cannot read shader capture", failure);
+                }
+            });
+            capture(label);
+        }
+
         private void visibility(boolean visible) {
             Object settings = field(ClassFor(ROOT + "DarkConfig"), "CLIENT");
             try {
@@ -5016,15 +5052,23 @@ public final class InWorldGameplayHarness {
                 () -> inventory() != null, () -> check("darkmode-attached", aligned() && active(1) && widget() != original), 8);
             add("darkmode-point", () -> hudPointerAt(x(), y()), () -> true, () -> {
                 check("darkmode-hover", (boolean) call(widget(), "isHoveredOrFocused"));
-                capture("darkmode-dark");
+                captureTheme("darkmode-dark");
             }, 8);
             add("darkmode-secondary", () -> {
                 mouse("mouseClicked", x(), y(), right(), 0, 0);
                 mouse("mouseReleased", x(), y(), right(), 0, 0);
             }, () -> true, () -> check("darkmode-right-click", active(1) && aligned()), 5);
+            add("darkmode-dimmer", () -> clickAt(x(), y()), () -> true, () -> {
+                check("darkmode-second-shader", active(2) && saved(2));
+                captureTheme("darkmode-less-perfect");
+            }, 14);
+            add("darkmode-toast", () -> clickAt(x(), y()), () -> true, () -> {
+                check("darkmode-third-shader", active(3) && saved(3));
+                captureTheme("darkmode-toasted");
+            }, 14);
             add("darkmode-shift", this::reset, () -> true, () -> {
                 check("darkmode-reset", active(0) && saved(0));
-                capture("darkmode-light");
+                captureTheme("darkmode-light");
             }, 14);
             add("darkmode-drag", () -> {
                 oldX = x();
@@ -5035,7 +5079,9 @@ public final class InWorldGameplayHarness {
             add("darkmode-select", () -> clickAt(x(), y()), () -> true, () -> {
                 check("darkmode-cycle", active(1) && saved(1));
                 check("darkmode-exclusions", (boolean) call(PROXY, "isElementNameBlacklisted", "renderCrosshair")
-                    && (boolean) call(PROXY, "isElementNameBlacklisted", "mezz.jei.common.render.FluidTankRenderer:drawTextureWithMasking"));
+                    && (boolean) call(PROXY, "isElementNameBlacklisted", "mezz.jei.common.render.FluidTankRenderer:drawTextureWithMasking")
+                    && (boolean) call(PROXY, "isElementNameBlacklisted", "InventoryDesktopScreen:blitWindowControl")
+                    && !(boolean) call(PROXY, "isElementNameBlacklisted", "InventoryDesktopScreen:blitRegion"));
             }, 14);
             add("darkmode-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
             add("darkmode-reopen", () -> InventoryDesktopScreen.openOrToggleInventory(mc),

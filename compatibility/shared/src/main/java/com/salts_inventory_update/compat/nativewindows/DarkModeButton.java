@@ -1,6 +1,7 @@
 package com.salts_inventory_update.compat.nativewindows;
 
 import com.salts_inventory_update.api.client.desktop.*;
+import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Arrays;
@@ -15,6 +16,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 abstract class DarkModeButton implements DesktopBuiltinAttachment {
     static final class Bindings {
         private static final String ROOT = "com.buuz135.darkmodeeverywhere.";
+        private static final String CONTROLS = "InventoryDesktopScreen:blitWindowControl";
         private final Field client, x, y, show, config, values, selected, name;
         private final Method read, select, displayName;
 
@@ -43,6 +45,24 @@ abstract class DarkModeButton implements DesktopBuiltinAttachment {
             show = Arrays.stream(client.getType().getFields())
                 .filter(f -> f.getName().equals("SHOW_BUTTON_IN_INVENTORY")).findFirst().orElse(null);
             read = x.getType().getMethod("get");
+
+            // The shader divides the entire grayscale atlas, including black-on-gray control
+            // glyphs. Use the mod's per-method exclusion list without touching the user's file.
+            Field exclusions = proxy.getField("MODDED_BLACKLIST");
+            DesktopClientApi.onClientStarted(ignored -> protectControls(exclusions));
+        }
+
+        @SuppressWarnings("unchecked")
+        private static void protectControls(Field exclusions) {
+            try {
+                var entries = (List<String>) exclusions.get(null);
+                if (!entries.contains(CONTROLS)) {
+                    entries.add(CONTROLS);
+                    DesktopEnvironment.onRegistrationRollback(() -> entries.remove(CONTROLS));
+                }
+            } catch (IllegalAccessException failure) {
+                throw new IllegalStateException("Cannot register Dark Mode Everywhere control exclusion", failure);
+            }
         }
 
         void cycle(boolean reset) {
@@ -150,7 +170,8 @@ abstract class DarkModeButton implements DesktopBuiltinAttachment {
     @Override public boolean appendTooltip(DesktopRenderContext<AbstractContainerMenu, Void> c, int x, int y) {
         if (!occludes(c, x, y)) return false;
         c.tooltip(List.of(bindings.label(),
-            Component.translatable("gui.tooltip.darkmodeeverywhere.shader_switch_tooltip").withStyle(ChatFormatting.GRAY)), x, y);
+            Component.translatable("gui.tooltip.darkmodeeverywhere.shader_switch_tooltip").withStyle(ChatFormatting.GRAY)),
+            x, widget.getY() - 17);
         return true;
     }
 
