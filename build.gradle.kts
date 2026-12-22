@@ -625,25 +625,38 @@ subprojects {
     }
 
     repositories {
+        // A failing repository can stop resolution before Gradle reaches Central.
+        // Only consult mod publishers for the groups they supply.
         maven {
             name = "Terraformers"
             url = uri("https://maven.terraformersmc.com/releases/")
+            content {
+                includeGroup("com.terraformersmc")
+                includeGroup("dev.emi")
+            }
         }
         maven {
             name = "Jared's Maven"
             url = uri("https://maven.blamejared.com/")
+            content { includeGroup("mezz.jei") }
         }
         maven {
             name = "ModMaven"
             url = uri("https://modmaven.dev/")
+            content { includeGroup("mezz.jei") }
         }
         maven {
             name = "Shedaniel"
             url = uri("https://maven.shedaniel.me/")
+            content {
+                includeGroupAndSubgroups("me.shedaniel")
+                includeGroup("dev.architectury")
+            }
         }
         maven {
             name = "Sleeping Town"
             url = uri("https://repo.sleeping.town/")
+            content { includeGroup("dev.emi") }
         }
         maven {
             name = "Modrinth"

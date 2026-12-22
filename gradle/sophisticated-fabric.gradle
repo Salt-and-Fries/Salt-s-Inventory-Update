@@ -85,6 +85,9 @@ subprojects { target ->
                 target.dependencies.add('modRuntimeOnly', "fuzs.forgeconfigapiport:forgeconfigapiport-fabric:$configVersion")
             }
         }
-        target.repositories.maven { url = uri('https://raw.githubusercontent.com/Fuzss/modresources/main/maven/') }
+        target.repositories.maven {
+            url = uri('https://raw.githubusercontent.com/Fuzss/modresources/main/maven/')
+            content { includeGroup('fuzs.forgeconfigapiport') }
+        }
     }
 }

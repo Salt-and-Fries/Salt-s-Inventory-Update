@@ -58,7 +58,10 @@ gradle.projectsEvaluated {
         extension.sourceSets.main.java.srcDir(root.file('compatibility/shared/src/main/java'))
         def curiosTarget = curiosTargets["${extension.parent.name}:${extension.name}".toString()]
         if (curiosTarget != null) {
-            extension.repositories.maven { url = 'https://maven.theillusivec4.top' }
+            extension.repositories.maven {
+                url = 'https://maven.theillusivec4.top'
+                content { includeGroup('top.theillusivec4.curios') }
+            }
             extension.dependencies.add('compileOnly', "top.theillusivec4.curios:${curiosTarget.artifact}:${curiosTarget.version}")
             def layoutClasses = extension.layout.buildDirectory.dir('curios-layout-checks')
             def compileLayout = extension.tasks.register('compileCuriosLayoutChecks', JavaCompile) {
