@@ -5,7 +5,6 @@ import json
 import os
 from pathlib import Path
 import struct
-import subprocess
 
 from . import client, tanks
 
@@ -104,9 +103,7 @@ def launch(profile, cable_boundary=False):
     ]
     log = directory / "launch.log"
     try:
-        with log.open("x", encoding="utf8") as stream:
-            subprocess.run(["timeout", "--kill-after=30s", "29m", *command],
-                           stdout=stream, stderr=subprocess.STDOUT, check=True)
+        client.run_client(command, log)
         receipt.update(status="passed", expected=expected, **verify(plan, expected, output))
         client.write(client.EVIDENCE / "run.json", receipt)
         print(json.dumps(receipt))

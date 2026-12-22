@@ -225,7 +225,12 @@ public final class NativeClassPatch {
             NativeInstructionCodec.labels(method, "o").forEach((label, name) -> labels.put(name, label));
             AbstractInsnNode[] original = method.instructions.toArray();
             var edits = change.getAsJsonArray("edits");
-            var patched = new InsnList();
+            // Mixin can cache a Target with this exact InsnList before preApply. Replacing
+            // the list while reusing its linked nodes leaves that target with a stale
+            // size and corrupts later injectors (Advanced AE's constructor TAIL).
+            // remove() detaches both links. InsnList.clear() does not.
+            var patched = method.instructions;
+            for (var instruction : original) patched.remove(instruction);
             int cursor = 0;
             for (var entryEdit : edits) {
                 var edit = entryEdit.getAsJsonObject();
@@ -236,7 +241,6 @@ public final class NativeClassPatch {
                 cursor = to;
             }
             while (cursor < original.length) patched.add(original[cursor++]);
-            method.instructions = patched;
             method.name = change.has("rename") ? string(change, "rename") : method.name;
             if (change.has("access")) method.access = change.get("access").getAsInt();
             metadata(method, change, labels);

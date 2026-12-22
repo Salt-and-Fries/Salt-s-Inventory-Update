@@ -13,11 +13,14 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.zip.ZipFile;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AbstractInsnNode;
+import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.LineNumberNode;
 import org.objectweb.asm.tree.MethodInsnNode;
@@ -147,8 +150,54 @@ public final class OptionalAbiMain {
         return tails;
     }
 
+    private static final String CPU_MENU = "appeng.menu.me.crafting.CraftingCPUMenu";
+
+    /** Like Mixin Target, retain the original list while the SIU plugin applies its edits. */
+    private record InjectionTarget(MethodNode method, InsnList captured, String at) {
+        void verify(String callback) {
+            // In the reported failure Target.indexOf called toArray on a list with stale links.
+            var nodes = captured.toArray();
+            if (method.instructions != captured || nodes.length == 0)
+                throw new AssertionError("Stale Advanced AE target " + callback);
+            for (int i = 0; i < nodes.length; i++) {
+                var node = nodes[i];
+                if (node == null || captured.indexOf(node) != i
+                        || node.getPrevious() != (i == 0 ? null : nodes[i - 1])
+                        || node.getNext() != (i + 1 == nodes.length ? null : nodes[i + 1]))
+                    throw new AssertionError("Corrupt Advanced AE target " + callback + " at " + i);
+            }
+            if (at.equals("TAIL") && Arrays.stream(nodes).noneMatch(n -> n.getOpcode() == Opcodes.RETURN))
+                throw new AssertionError("Missing Advanced AE TAIL in " + callback);
+        }
+    }
+
+    private static Map<String, InjectionTarget> advancedTargets(ClassNode menu, ClassNode addon) {
+        var targets = new HashMap<String, InjectionTarget>();
+        for (var method : addon.methods) {
+            if (method.visibleAnnotations == null) continue;
+            for (var annotation : method.visibleAnnotations) {
+                if (!annotation.desc.equals("Lorg/spongepowered/asm/mixin/injection/Inject;")) continue;
+                var values = annotation.values;
+                var selector = (String) ((List<?>) values.get(values.indexOf("method") + 1)).getFirst();
+                var at = (AnnotationNode) ((List<?>) values.get(values.indexOf("at") + 1)).getFirst();
+                var point = (String) at.values.get(at.values.indexOf("value") + 1);
+                var matches = menu.methods.stream().filter(m -> selector.equals(m.name)
+                        || selector.equals(m.name + m.desc)).toList();
+                if (matches.size() != 1 || !Set.of("HEAD", "TAIL").contains(point))
+                    throw new AssertionError("Unexpected Advanced AE injector " + selector + " at " + point);
+                var target = matches.getFirst();
+                targets.put(method.name, new InjectionTarget(target, target.instructions, point));
+            }
+        }
+        if (!targets.keySet().equals(Set.of("onInit", "onSetCPU", "onBroadcastChanges",
+                "onCancelCrafting", "onToggleScheduling", "onRemoved"))
+                || !targets.get("onInit").at.equals("TAIL"))
+            throw new AssertionError("Advanced AE injector drift " + targets.keySet());
+        return targets;
+    }
+
     private static void apply(NativeDesktopPatchPlugin plugin, String name, String mixin,
-                              Map<String, Integer> tails) throws Exception {
+                              Map<String, Integer> tails, ClassNode addon) throws Exception {
         if (!plugin.shouldApplyMixin(name, mixin)) throw new AssertionError("Inactive " + name);
         var node = fetch(name);
         var originals = new HashMap<MethodNode, List<AbstractInsnNode>>();
@@ -159,7 +208,9 @@ public final class OptionalAbiMain {
                         .filter(insn -> !(insn instanceof LineNumberNode)).skip(prefix).toList());
             }
         }
+        var targets = name.equals(CPU_MENU) ? advancedTargets(node, addon) : Map.<String, InjectionTarget>of();
         plugin.preApply(name, node, mixin, null);
+        targets.forEach((callback, target) -> target.verify(callback));
         if (name.equals("appeng.client.gui.AEBaseScreen") && upstream.getName().contains("-26.1.")) {
             verifySlotHighlights(node, !originals.isEmpty());
         }
@@ -216,15 +267,18 @@ public final class OptionalAbiMain {
             throw new AssertionError("Wrong activation plugin");
         var hooks = hooks(config);
         String mixinPackage = config.get("package").getAsString();
-        try (var jar = new ZipFile(args[0])) {
+        try (var jar = new ZipFile(args[0]); var advanced = new ZipFile(args[4])) {
             upstream = jar;
+            var addon = readClass(advanced, args[5], ClassReader.SKIP_CODE);
+            if (!hooks.containsKey(CPU_MENU)) throw new AssertionError("Missing SIU crafting CPU hook");
             var tails = args[0].equals(args[2]) ? Map.<String, Integer>of() : reviewVariant(hooks, args[2], args[3]);
             var plugin = new NativeDesktopPatchPlugin();
             plugin.onLoad(mixinPackage);
             if (!NativeDesktopPatchPlugin.active()) {
                 throw new AssertionError("Activation failed " + ProbeProvider.EVENTS);
             }
-            for (var hook : hooks.entrySet()) apply(plugin, hook.getKey(), hook.getValue(), tails);
+            for (var hook : hooks.entrySet()) apply(plugin, hook.getKey(), hook.getValue(), tails, addon);
+            System.out.printf("%s retained all six Advanced AE CPU injection targets%n", advanced.getName());
             rejectAlteredClass(plugin, mixinPackage, hooks, NEGATIVE_TARGET);
             if (!server) rejectAlteredClass(plugin, mixinPackage, hooks, "appeng.client.gui.AEBaseScreen");
             System.out.printf("%s %s applied %d hooks, retained %d point-release tails, rejected altered classes%n",

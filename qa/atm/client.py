@@ -170,6 +170,30 @@ def collect(output, log, game):
             shutil.copyfile(path, EVIDENCE / path.name)
 
 
+def run_client(command, log):
+    # Crash Assistant can keep the process alive long after Minecraft writes
+    # its final crash report. Keep that report in the bounded diagnostics and
+    # stop the failed Gradle invocation without waiting for the whole timeout.
+    with log.open("xb") as writer, log.open("rb") as reader, subprocess.Popen(
+            ["timeout", "--kill-after=30s", "29m", *command],
+            stdout=writer, stderr=subprocess.STDOUT) as process:
+        tail = b""
+        while True:
+            try:
+                code = process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                chunk = tail + reader.read(4 * 1024 * 1024)
+                if b"#@!@# Game crashed!" in chunk:
+                    process.terminate()
+                    process.wait()
+                    raise RuntimeError("Minecraft crashed. See startup.log and launch.log.")
+                tail = chunk[-32:]
+                continue
+            if code:
+                raise subprocess.CalledProcessError(code, command)
+            return
+
+
 def launch(profile):
     scenario = profile.split("-")[0]
     directory = Path(os.environ["RUNNER_TEMP"]) / scenario
@@ -191,9 +215,7 @@ def launch(profile):
         f":{mc}:neoforge:runFullGameplayQa",
     ]
     try:
-        with log.open("x", encoding="utf8") as stream:
-            subprocess.run(["timeout", "--kill-after=30s", "29m", *command],
-                           stdout=stream, stderr=subprocess.STDOUT, check=True)
+        run_client(command, log)
         with log.open(encoding="utf8", errors="replace") as stream:
             complete = False
             for line in stream:

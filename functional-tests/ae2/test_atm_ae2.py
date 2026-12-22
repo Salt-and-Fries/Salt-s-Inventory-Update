@@ -15,6 +15,9 @@ import time
 import unittest
 from urllib.error import URLError
 from urllib.request import Request, urlopen
+from zipfile import ZipFile
+
+from qa.atm import pack
 
 
 HERE = Path(__file__).resolve().parent
@@ -102,10 +105,19 @@ class AtmAe2Test(unittest.TestCase):
         jars = [download(self.directory,
                          f"https://cdn.modrinth.com/data/XxWD5pD3/versions/{file}/appliedenergistics2-{version}.jar",
                          pin) for version, file, pin in TARGETS[minecraft]]
+        lock = pack.read_lock({"1.21.1": "atm10", "26.1.2": "atm11"}[minecraft])
+        pin, = [item for item in lock["files"] if item["project"] == 1084104]
+        pack.download(pin, self.directory)
+        advanced = self.directory / pin["path"]
+        with ZipFile(advanced) as addon:
+            config = json.loads(addon.read("mixins.aae.json"))
+            self.assertIn("cpu.MixinCraftingCPUMenu", config["mixins"])
+            cpu_mixin = config["package"] + ".cpu.MixinCraftingCPUMenu"
         for (version, _, _), jar in zip(TARGETS[minecraft], jars, strict=True):
             for side in ("client", "server"):
                 with self.subTest(jar=jar.name, side=side):
-                    subprocess.run(["java", "-cp", classpath, "probe.OptionalAbiMain", jar, side, jars[0], version],
+                    subprocess.run(["java", "-cp", classpath, "probe.OptionalAbiMain", jar, side, jars[0], version,
+                                    advanced, cpu_mixin],
                                    check=True, timeout=90)
 
     def test_atm10(self):
