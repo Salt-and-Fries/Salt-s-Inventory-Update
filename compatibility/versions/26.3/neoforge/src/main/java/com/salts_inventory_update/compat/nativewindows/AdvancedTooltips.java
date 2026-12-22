@@ -34,7 +34,7 @@ public final class AdvancedTooltips implements DesktopBuiltinAttachment {
         var original = stack.getTooltipLines(Item.TooltipContext.of(mc.level, mc.player), mc.player,
             ClientTooltipFlag.of(flags.asCreative()));
         var lines = CreativeTooltipLines.decorate(hit, original, CreativeModeTab::hasSearchBar,
-            hideTabs.getAsBoolean(), stack.tags());
+            hideTabs.getAsBoolean(), null, stack.tags());
         c.nativeGraphics().setTooltipForNextFrame(mc.font, lines, stack.getTooltipImage(), stack, x, y,
             stack.get(net.minecraft.core.component.DataComponents.TOOLTIP_STYLE));
         return true;

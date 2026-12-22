@@ -29,7 +29,7 @@ final class CreativeTooltipLines {
 
     static List<Component> decorate(CreativeItem hit, List<Component> nativeLines,
                                     Predicate<CreativeModeTab> searchable, boolean hideTabs,
-                                    Stream<TagKey<Item>> itemTags) {
+                                    Component banner, Stream<TagKey<Item>> itemTags) {
         if (nativeLines.isEmpty() || hit.tab().getType() == CreativeModeTab.Type.CATEGORY) return nativeLines;
         var lines = new ArrayList<>(nativeLines);
         var search = hit.query().strip().toLowerCase(Locale.ROOT);
@@ -44,6 +44,8 @@ final class CreativeTooltipLines {
                     lines.add(1, Component.literal("#" + id).withStyle(ChatFormatting.DARK_PURPLE));
             });
         }
+        // Witchery inserts its group label before vanilla inserts matching tabs.
+        if (banner != null) lines.add(1, banner.copy().withStyle(ChatFormatting.DARK_PURPLE));
         if (!hideTabs) {
             int position = 1;
             for (var tab : CreativeModeTabs.tabs()) {

@@ -4,7 +4,9 @@ import com.salts_inventory_update.api.client.desktop.DesktopBuiltinAttachment;
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.desktop.DesktopRenderContext;
 import com.salts_inventory_update.api.client.desktop.DesktopWorkspaceWindow;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowContext.CreativeItem;
 import java.util.function.BooleanSupplier;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.CreativeModeTab;
@@ -26,7 +28,11 @@ public final class AdvancedTooltips implements DesktopBuiltinAttachment {
     }
 
     @Override public boolean appendTooltip(DesktopRenderContext<AbstractContainerMenu, Void> c, int x, int y) {
-        var hit = c.creativeItemAt(x, y);
+        return show(c, x, y, c.creativeItemAt(x, y), hideTabs.getAsBoolean(), null);
+    }
+
+    static boolean show(DesktopRenderContext<AbstractContainerMenu, Void> c, int x, int y, CreativeItem hit,
+                        boolean hideTabs, Component banner) {
         var mc = c.minecraft();
         if (hit == null || mc.player == null || mc.level == null) return false;
         var stack = hit.stack();
@@ -34,7 +40,7 @@ public final class AdvancedTooltips implements DesktopBuiltinAttachment {
         var original = stack.getTooltipLines(Item.TooltipContext.of(mc.level), mc.player,
             ClientTooltipFlag.of(flags.asCreative()));
         var lines = CreativeTooltipLines.decorate(hit, original, CreativeModeTab::hasSearchBar,
-            hideTabs.getAsBoolean(), stack.getTags());
+            hideTabs, banner, stack.getTags());
         c.nativeGraphics().renderTooltip(mc.font, lines, stack.getTooltipImage(), stack, x, y);
         return true;
     }
