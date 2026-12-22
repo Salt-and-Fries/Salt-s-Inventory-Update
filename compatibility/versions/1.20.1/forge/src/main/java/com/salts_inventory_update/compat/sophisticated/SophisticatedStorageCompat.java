@@ -44,7 +44,7 @@ public final class SophisticatedStorageCompat {
 
         registerMain(storage);
         DecorationSync.register(ModBlocks.DECORATION_TABLE_CONTAINER_TYPE.get(), ResourceIds.of("sophisticatedcore", "channel"),
-            (menu, slot) -> menu.isInheritanceSlotActive(slot));
+            SophisticatedLegacyMessageBridge::isContainerSync, (menu, slot) -> menu.isInheritanceSlotActive(slot));
         registerMain(limited);
         for (var route : SophisticatedTank.values()) {
             var tank = route.type();

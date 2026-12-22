@@ -19,6 +19,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkEvent;
 import net.p3pp3rf1y.sophisticatedcore.network.PacketHandler;
+import net.p3pp3rf1y.sophisticatedcore.network.SyncContainerClientDataMessage;
 
 import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.api.client.desktop.DesktopInputContext;
@@ -50,6 +51,13 @@ public final class SophisticatedLegacyMessageBridge {
 
     public static boolean sendToServer(PacketHandler handler, Object message) {
         return ClientHandlers.sendToServer(handler, message);
+    }
+
+    static boolean isContainerSync(int discriminator) {
+        // Newer Forge releases register SplitPacket first. Resolve after channel registration.
+        var handler = PacketHandler.INSTANCE;
+        var sync = ((Map<?, ?>) get(BY_TYPE, handler)).get(SyncContainerClientDataMessage.class);
+        return sync != null && sync == ((Map<?, ?>) get(BY_ID, handler)).get(discriminator);
     }
 
     public static boolean sendToClient(PacketHandler handler, ServerPlayer player, Object message) {

@@ -36,7 +36,7 @@ public final class SophisticatedStorageCompat {
 
         registerMain(storage);
         DecorationSync.register(ModBlocks.DECORATION_TABLE_CONTAINER_TYPE, net.p3pp3rf1y.sophisticatedcore.network.PacketHandler.CHANNEL_NAME,
-            (menu, slot) -> true);
+            id -> id == 0, (menu, slot) -> true);
         registerMain(limited);
         registerSettings(settings);
         registerSettings(limitedSettings);
