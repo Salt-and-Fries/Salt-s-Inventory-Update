@@ -67,7 +67,8 @@ public final class ExtendedAePackets {
     public static void prepareOpening(AEBaseMenu menu){
         if(!supports(menu))return;
         String name=menu.getClass().getSimpleName();
-        if(name.equals("ContainerCrystalAssembler")||name.equals("ContainerCircuitCutter")){
+        if (name.equals("ContainerCrystalAssembler") || name.equals("ContainerCircuitCutter")
+                || name.equals("ContainerVacuumInterface")) {
             Object host=invoke(menu,"getHost");
             invoke(menu,"loadSettingsFromHost",invoke(host,"getConfigManager"));
         }

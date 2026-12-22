@@ -70,8 +70,10 @@ public final class ExtendedAeLayout {
         int first=screen.getClass().getSimpleName().contains("PatternTerminal")||screen.getClass().getSimpleName().contains("WirelessExPAT")?23:14;
         int bottom=screen.getClass().getSimpleName().equals("GuiAssemblerMatrix")?104:h-4;
         // Extra frame height belongs to the upgrade tray; never expose the old player inventory.
-        if(screen.getClass().getSimpleName().equals("GuiExIOPort")||screen.getClass().getSimpleName().equals("GuiModExportBus"))
-            bottom=Math.min(bottom,screen.getStyle().getBackground().getSrcHeight()-screen.desktopInventoryCut()-4);
+        switch (screen.getClass().getSimpleName()) {
+            case "GuiExIOPort", "GuiModExportBus", "GuiPulverizer" ->
+                    bottom = Math.min(bottom, screen.getStyle().getBackground().getSrcHeight() - screen.desktopInventoryCut() - 4);
+        }
         if(screen.getClass().getSimpleName().contains("PatternTerminal")||screen.getClass().getSimpleName().contains("WirelessExPAT"))bottom=Math.min(bottom,30+18*((Number)ExtendedAePackets.field(screen,"visibleRows")).intValue());
         g.enableScissor(x+4,y+first+extra,x+w-4,y+bottom);
         try{screen.drawBG(g,x,y+extra,mouseX,mouseY,delta);}finally{g.disableScissor();}

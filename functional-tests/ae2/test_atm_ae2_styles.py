@@ -1,0 +1,137 @@
+"""Check SIU desktop documents against exact publisher archives on a hosted runner."""
+import json
+from pathlib import Path
+import posixpath
+import tempfile
+import unittest
+from zipfile import ZipFile
+
+from qa.atm import pack
+
+
+ROOT = Path(__file__).resolve().parents[2]
+VERSIONS = ROOT / "compatibility/ae2/versions"
+SCREENS = "assets/ae2/screens/"
+EXTENDEDAE = 892005
+MEGACELLS = 622112
+WIRELESS = 459929
+
+# Legacy releases from the same UI audit. They aren't part of either modern client export.
+LEGACY = [
+    ("fabric", WIRELESS, 4936436, "ae2wtlib-15.2.1-fabric.jar", 228542,
+     "aa1593f4466370daf2c4acbeea93dbb6249e9aaddaacc0383b0b016067ca4720"
+     "2398d89255812fa5758c56e873fbedb23595c1f05be01e9736f978a771332bca"),
+    ("forge", WIRELESS, 7251206, "ae2wtlib-15.3.3-forge.jar", 229518,
+     "f036f278e6d1360147b04f2090829154e75e456f3b2c0af7571b537bf0fd13e9"
+     "7f29211f7a044f9437a171a1c525195737860895118eab70b2b4af54485367d4"),
+    ("forge", MEGACELLS, 6175008, "megacells-forge-2.4.6-1.20.1.jar", 387196,
+     "a4fe5ee459310785e3bfb2ec7ceab5fb817e2faa26397599cbb6a114147a0199"
+     "254df2e35d110aa31b07379ac36a246fa4d5dac07020384316eb47ba6b322e25"),
+]
+
+
+def include_paths(path, style):
+    return {posixpath.normpath(posixpath.join(posixpath.dirname(path), child))
+            for child in style.get("includes", [])}
+
+
+class AtmAddonStylesTest(unittest.TestCase):
+    def exercise(self, mc, loader, pin):
+        def desktop(name):
+            candidates = [VERSIONS / mc / source / "src/main/resources" / SCREENS / "desktop" / name
+                          for source in ("common", loader)]
+            found = [p for p in candidates if p.is_file()]
+            self.assertEqual(len(found), 1, f"{mc} {loader} {name}: missing or ambiguous desktop document")
+            return json.loads(found[0].read_bytes())
+
+        with tempfile.TemporaryDirectory() as temporary:
+            pack.download(pin, Path(temporary))
+            with ZipFile(Path(temporary) / pin["path"]) as jar:
+                styles = {path.removeprefix(SCREENS): json.loads(jar.read(path))
+                          for path in jar.namelist() if path.startswith(SCREENS) and path.endswith(".json")
+                          and not path.endswith("/schema.json")}
+                self.assertTrue(styles)
+
+        fragments = set()
+        if pin["project"] == EXTENDEDAE:
+            fragments.add("pattern_modifier_inventory.json")
+            self.assertIn("pattern_modifier_inventory.json", styles["pattern_modifier.json"]["includes"])
+            self.assertEqual(set(styles["pattern_modifier_inventory.json"]["slots"]),
+                             {"PLAYER_INVENTORY", "PLAYER_HOTBAR"})
+            self.check_extended(styles, desktop, mc)
+        elif pin["project"] == WIRELESS and mc == "1.20.1":
+            base = "wtlib/universal_terminal_no_viewcells.json"
+            cells = "wtlib/universal_terminal_with_viewcells.json"
+            fragments.update((base, cells))
+            self.assertIn(base, include_paths(cells, styles[cells]))
+            self.assertIn("AE2WTLIB_SINGULARITY", styles[base]["slots"])
+            self.assertIn("TOOLBOX", styles[base]["slots"])
+            for terminal in ("crafting", "pattern_encoding", "pattern_access"):
+                name = f"wtlib/wireless_{terminal}_terminal.json"
+                self.assertIn(base if terminal == "pattern_access" else cells, include_paths(name, styles[name]))
+        elif pin["project"] == MEGACELLS:
+            self.check_megacells(styles, desktop)
+
+        for name in sorted(styles.keys() - fragments):
+            with self.subTest(document=name):
+                overlay = desktop(name)
+                self.assertIn(name, include_paths("desktop/" + name, overlay))
+                self.assertTrue(overlay["desktop"]["preserveAeLayout"])
+        print(f"{pin['path']}: {len(styles) - len(fragments)} desktop documents and {len(fragments)} fragments")
+
+    def check_extended(self, styles, desktop, mc):
+        dimensions = {"vacuum_interface.json": (176, 166, 87), "set_work_area.json": (122, 75, 0)}
+        if mc == "26.1.2":
+            dimensions["pulverizer.json"] = (176, 85, 87)
+            machine = styles["pulverizer.json"]
+            self.assertEqual(machine["slots"]["MACHINE_OUTPUT"]["grid"], "BREAK_AFTER_2COLS")
+            self.assertIn("progressBar", machine["widgets"])
+            self.assertIn("progressBar", machine["images"])
+        self.assertEqual(styles["vacuum_interface.json"]["slots"]["CONFIG"]["grid"], "BREAK_AFTER_9COLS")
+        controls = styles["set_work_area.json"]["widgets"]
+        self.assertIn("return", controls)
+        for index in range(1, 7):
+            for side in ("left", "right"):
+                arrow = controls[f"{side}_{index}"]
+                self.assertLessEqual(arrow["left"] + arrow["width"], 122 - 4)
+                self.assertLessEqual(arrow["top"] + arrow["height"], 75 - 4)
+        for name, (width, height, cut) in dimensions.items():
+            overlay = desktop(name)
+            body = overlay["desktop"]
+            self.assertEqual((body["width"], body["height"], body["inventoryCut"]), (width, height, cut))
+            native = styles[name]
+            self.assertEqual(native["background"]["srcRect"][2], width)
+            self.assertEqual(native["background"]["srcRect"][3] - cut,
+                             78 if name == "pulverizer.json" else height)
+            self.assertEqual("common/player_inventory.json" in native["includes"], bool(cut))
+            self.assertEqual(overlay["text"]["dialog_title"]["text"], native["text"]["dialog_title"]["text"])
+            self.assertFalse({"background", "widgets", "slots", "images"} & overlay.keys())
+
+    def check_megacells(self, styles, desktop):
+        emc = "megacells/mega_emc_interface.json"
+        normal = "megacells/mega_interface.json"
+        native = styles[emc]
+        if "slots" not in native:
+            self.assertIn(normal, include_paths(emc, native))
+            native = styles[normal]
+        self.assertEqual(native["slots"]["CONFIG"]["top"], 53)
+        self.assertEqual(native["slots"]["STORAGE"]["top"], 107)
+        overlay = desktop(emc)
+        self.assertEqual(overlay["desktop"], desktop(normal)["desktop"])
+        self.assertEqual(overlay.get("background"), desktop(normal).get("background"))
+        self.assertNotIn("dialog_title", overlay["text"])
+        self.assertNotIn("widgets", overlay)
+        self.assertNotIn("slots", overlay)
+
+    def test_pack_addons(self):
+        for name, projects in (("atm10", (EXTENDEDAE, MEGACELLS, WIRELESS)), ("atm11", (EXTENDEDAE, WIRELESS))):
+            lock = pack.read_lock(name)
+            files = {entry["project"]: entry for entry in lock["files"]}
+            for project in projects:
+                with self.subTest(pack=name, project=project):
+                    self.exercise(lock["minecraft"], "neoforge", files[project])
+
+    def test_legacy_addons(self):
+        for loader, project, file, path, size, digest in LEGACY:
+            with self.subTest(archive=path):
+                self.exercise("1.20.1", loader, dict(project=project, file=file, path=path, size=size, sha512=digest))
