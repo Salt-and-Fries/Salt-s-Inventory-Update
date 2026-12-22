@@ -82,8 +82,17 @@ public final class PowahFixture {
         var inventory = player.getInventory();
         var source = intoHand ? inventory.getItem(9) : player.getMainHandItem();
         var target = intoHand ? player.getMainHandItem() : inventory.getItem(9);
-        if (!target.isEmpty() || source.getCount() != 1 || (!intoHand && !source.is(Items.BUCKET)))
-            throw new IllegalStateException("Unexpected Powah bucket state");
+        if (source.getCount() != 1 || (intoHand
+                ? !source.is(Items.LAVA_BUCKET) && !source.is(Items.WATER_BUCKET)
+                : !source.is(Items.BUCKET) || !target.isEmpty()))
+            throw new IllegalStateException("Unexpected Powah bucket state: " + source + " into " + target);
+        // Dismantling the previous Furnator may return its remaining fuel to the selected slot.
+        if (intoHand && !target.isEmpty()) {
+            int spare = 10;
+            while (spare < 36 && !inventory.getItem(spare).isEmpty()) spare++;
+            if (spare == 36) throw new IllegalStateException("No room to stow " + target);
+            inventory.setItem(spare, target);
+        }
         player.setItemInHand(InteractionHand.MAIN_HAND, intoHand ? source : ItemStack.EMPTY);
         inventory.setItem(9, intoHand ? ItemStack.EMPTY : source);
         player.inventoryMenu.broadcastChanges();
