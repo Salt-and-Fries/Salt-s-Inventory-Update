@@ -1040,7 +1040,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         if (!state.switchRows.isEmpty()) state.switchRows.keySet().retainAll(components.upgradeSwitches());
         for (WidgetBase upgradeSwitch : components.upgradeSwitches()) {
             int row = state.switchRows.computeIfAbsent(upgradeSwitch,
-                widget -> SophisticatedUpgradeRail.nativeRow(state.screen.getTopPos(), widget.getY()));
+                widget -> SophisticatedUpgradeRail.nativeRow(screenTop(state.screen), widget.getY()));
             setWidgetPosition(upgradeSwitch,
                 SophisticatedUpgradeRail.switchX(context.windowX(), upgradeSwitch.getWidth()),
                 SophisticatedUpgradeRail.switchY(toolbarY, row, upgradeSwitch.getHeight()));

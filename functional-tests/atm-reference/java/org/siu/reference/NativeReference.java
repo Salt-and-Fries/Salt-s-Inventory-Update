@@ -78,9 +78,11 @@ public final class NativeReference {
                 () -> Client.screen(mc) == null, 15, () -> {}));
         steps.add(new Step("world-fixture", () -> server(this::platform), () -> origin != null, 10, () -> {}));
         if (plan.scenario.startsWith("atm")) inventory("pack-inventory", 20);
-        if (plan.scenario.equals("tanks")) {
+        if (plan.scenario.equals("tanks") || plan.scenario.equals("mobile")) {
             steps.add(new Step("tank-seed", () -> server(p -> {
                 p.getInventory().setItem(9, new ItemStack(Items.WATER_BUCKET));
+                if (plan.scenario.equals("mobile"))
+                    p.getInventory().setItem(10, new ItemStack(Client.item("sophisticatedstorage:advanced_pump_upgrade")));
                 p.inventoryMenu.broadcastChanges();
             }), () -> mc.player.getInventory().getItem(9).is(Items.WATER_BUCKET) && mc.player.getMainHandItem().isEmpty(),
                     8, () -> {}));
@@ -88,6 +90,7 @@ public final class NativeReference {
         plan.blocks.forEach((name, id) -> {
             if (!name.equals(BOUNDARY)) container(name, id);
         });
+        if (plan.scenario.equals("mobile")) new MobileReference().schedule();
         steps.add(new Step("resource-pack-reload", () -> pending = mc.reloadResourcePacks(),
                 () -> !Client.overlay(mc), 15, () -> {}));
         inventory("inventory-after-resource-reload", 10);
@@ -124,7 +127,8 @@ public final class NativeReference {
                 && mc.player.containerMenu != mc.player.inventoryMenu && view.getMenu() == mc.player.containerMenu,
                 12, () -> capture(name, id)));
         if (id.equals("ae2:sky_stone_chest")) chestInteraction(id);
-        if (id.equals("sophisticatedstorage:tank")) tankInteraction(id);
+        if (id.equals("sophisticatedstorage:tank")) tankInteraction("tank", id);
+        if (id.equals("sophisticatedstorage:netherite_tank")) new MobileReference().pump(id);
         close(name, true);
     }
 
@@ -145,7 +149,7 @@ public final class NativeReference {
         }
     }
 
-    private void tankInteraction(String id) {
+    private void tankInteraction(String prefix, String id) {
         steps.add(new Step("tank-pickup", () -> {
             var menu = mc.player.containerMenu;
             require(tankAmount(menu) == 0, "Expected empty tank");
@@ -153,7 +157,7 @@ public final class NativeReference {
             Client.click(containerScreen(), waterSlot);
         }, () -> tankReady(mc.player.containerMenu, false), 6, () -> {}));
         for (boolean fill : List.of(true, false)) {
-            String label = fill ? "tank-filled" : "tank-drained";
+            String label = prefix + (fill ? "-filled" : "-drained");
             // The upstream gauge occupies [7,25) by [17,107) relative to the GUI.
             steps.add(new Step(label, () -> {
                 Client.hover(mc, containerScreen(), 0, 0);
@@ -165,8 +169,8 @@ public final class NativeReference {
                 steps.add(new Step("tank-park-bucket", () -> Client.click(containerScreen(), waterSlot),
                         () -> mc.player.containerMenu.getCarried().isEmpty() && waterSlot.getItem().is(Items.BUCKET),
                         6, () -> {}));
-                steps.add(new Step("tank-fluid-tooltip", () -> Client.hover(mc, containerScreen(), 16, 62),
-                        () -> true, 8, () -> capture("tank-fluid-tooltip", id)));
+                steps.add(new Step(prefix + "-fluid-tooltip", () -> Client.hover(mc, containerScreen(), 16, 62),
+                        () -> true, 8, () -> capture(prefix + "-fluid-tooltip", id)));
                 steps.add(new Step("tank-retrieve-bucket", () -> Client.click(containerScreen(), waterSlot),
                         () -> tankReady(mc.player.containerMenu, true), 6, () -> {}));
             }
@@ -193,7 +197,136 @@ public final class NativeReference {
             var fluid = menu.getClass().getMethod("getFluid").invoke(menu);
             return (Integer) fluid.getClass().getMethod("getAmount").invoke(fluid);
         } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Cannot inspect stationary tank", failure);
+            throw new IllegalStateException("Cannot inspect storage tank", failure);
+        }
+    }
+
+    /** In Motion reference uses the publisher's entity interaction, not a synthetic menu provider. */
+    private final class MobileReference {
+        private static final String CART = "sophisticatedstorageinmotion:storage_minecart";
+        private static final String PUMP = "sophisticatedstorage:advanced_pump_upgrade";
+        private int cartId;
+
+        private void schedule() {
+            cart("moving-tank", "tank", "MovingTankEntityContainerMenu");
+            tankInteraction("moving-tank", CART);
+            remove("moving-tank");
+            barrel("moving-barrel", "barrel", "MovingStorage");
+            barrel("moving-limited", "limited_barrel_2", "MovingLimitedBarrel");
+        }
+
+        private void cart(String name, String storage, String menuName) {
+            steps.add(new Step("spawn-" + name, () -> server(p -> {
+                var level = Client.level(p);
+                level.setBlock(origin, Blocks.AIR.defaultBlockState(), 3);
+                try {
+                    var type = Class.forName("net.p3pp3rf1y.sophisticatedstorageinmotion.entity.StorageMinecart");
+                    var cart = (net.minecraft.world.entity.Entity) type.getConstructor(
+                            net.minecraft.world.level.Level.class, double.class, double.class, double.class)
+                        .newInstance(level, origin.getX() + 0.5, (double) origin.getY(), origin.getZ() + 0.5);
+                    Object holder = type.getMethod("getStorageHolder").invoke(cart);
+                    holder.getClass().getMethod("setStorageItemFrom", ItemStack.class, boolean.class)
+                            .invoke(holder, new ItemStack(Client.item("sophisticatedstorage:" + storage)), true);
+                    require(level.addFreshEntity(cart), "Storage minecart spawn rejected");
+                    cartId = cart.getId();
+                } catch (ReflectiveOperationException e) {
+                    throw new IllegalStateException("Cannot install moving storage", e);
+                }
+            }), () -> mc.level.getEntity(cartId) != null, 10, () -> {}));
+            steps.add(new Step("interact-" + name, () -> Client.interact(mc, mc.level.getEntity(cartId)),
+                    () -> showing(menuName), 12, () -> capture(name, CART)));
+        }
+
+        private boolean showing(String name) {
+            return Client.screen(mc) instanceof AbstractContainerScreen<?> screen
+                    && screen.getMenu() == mc.player.containerMenu && screen.getMenu().getClass().getSimpleName().equals(name);
+        }
+
+        private void remove(String name) {
+            steps.add(new Step("remove-" + name, () -> server(p -> Client.level(p).getEntity(cartId).discard()),
+                () -> mc.level.getEntity(cartId) == null && Client.screen(mc) == null
+                        && mc.player.containerMenu == mc.player.inventoryMenu, 8,
+                () -> server(p -> require(p.containerMenu == p.inventoryMenu, "Server retained removed " + name))));
+        }
+
+        private void barrel(String name, String item, String menu) {
+            cart(name, item, menu + "ContainerMenu");
+            steps.add(new Step(name + "-settings", () -> clickTab("StorageSettingsTab"),
+                () -> showing(menu + "SettingsContainerMenu"), 12, () -> capture(name + "-settings", CART)));
+            steps.add(new Step(name + "-escape", () -> Client.escape(containerScreen()),
+                () -> showing(menu + "ContainerMenu"), 12, () -> capture(name + "-returned", CART)));
+            remove(name);
+        }
+
+        private void pump(String id) {
+            steps.add(new Step("pump-pickup", () -> {
+                var slot = mc.player.containerMenu.slots.stream().filter(s -> s.getItem().is(Client.item(PUMP)))
+                        .findFirst().orElseThrow();
+                Client.click(containerScreen(), slot);
+            }, () -> mc.player.containerMenu.getCarried().is(Client.item(PUMP)), 6, () -> {}));
+            steps.add(new Step("pump-install", () -> Client.click(containerScreen(), pumpSlot(mc.player.containerMenu)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && pumpSlot(mc.player.containerMenu).getItem().is(Client.item(PUMP)),
+                10, () -> server(p -> require(pumpSlot(p.containerMenu).getItem().is(Client.item(PUMP)), "Missing server pump"))));
+            for (boolean enabled : List.of(false, true)) {
+                steps.add(new Step("pump-switch-" + enabled, () -> {
+                    var buttons = (java.util.Set<?>) storageField("upgradeSwitches");
+                    require(buttons.size() == 1, "Expected one native pump switch");
+                    clickWidget(buttons.iterator().next(), 3, 6);
+                }, () -> enabled(mc.player.containerMenu) == enabled, 8, () -> {
+                    if (!enabled) capture("tank-pump-disabled", id);
+                }));
+                steps.add(new Step("pump-server-" + enabled, () -> server(p ->
+                        require(enabled(p.containerMenu) == enabled, "Server pump mismatch")), () -> true, 3, () -> {}));
+            }
+            steps.add(new Step("pump-tab", () -> clickTab("PumpUpgradeTab"),
+                () -> ((java.util.Optional<?>) read(storageField("settingsTabControl"), "getOpenTab")).isPresent(),
+                10, () -> capture("tank-advanced-pump", id)));
+        }
+
+        private Slot pumpSlot(AbstractContainerMenu menu) {
+            try {
+                return (Slot) ((List<?>) menu.getClass().getField("upgradeSlots").get(menu)).get(4);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("Cannot locate fifth upgrade slot", e);
+            }
+        }
+
+        private boolean enabled(AbstractContainerMenu menu) {
+            try {
+                return (boolean) menu.getClass().getMethod("getUpgradeEnabled", int.class).invoke(menu, 4);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("Cannot inspect pump switch", e);
+            }
+        }
+
+        private Object storageField(String field) {
+            try {
+                var member = Class.forName("net.p3pp3rf1y.sophisticatedcore.client.gui.StorageScreenBase").getDeclaredField(field);
+                member.setAccessible(true);
+                return member.get(containerScreen());
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("Cannot inspect native " + field, e);
+            }
+        }
+
+        private Object read(Object target, String name) {
+            try {
+                var method = target.getClass().getMethod(name);
+                method.setAccessible(true);
+                return method.invoke(target);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("Cannot read native " + name, e);
+            }
+        }
+
+        private void clickTab(String name) {
+            var tabs = (List<?>) read(storageField("settingsTabControl"), "children");
+            Object tab = tabs.stream().filter(t -> t.getClass().getName().contains(name)).findFirst().orElseThrow();
+            clickWidget(tab, 8, 8);
+        }
+
+        private void clickWidget(Object widget, int dx, int dy) {
+            Client.clickAbsolute(containerScreen(), (int) read(widget, "getX") + dx, (int) read(widget, "getY") + dy);
         }
     }
 

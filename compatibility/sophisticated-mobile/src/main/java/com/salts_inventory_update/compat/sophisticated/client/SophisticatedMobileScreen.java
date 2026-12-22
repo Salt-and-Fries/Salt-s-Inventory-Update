@@ -67,8 +67,8 @@ public final class SophisticatedMobileScreen {
 
     static void drawHorse(AbstractContainerScreen<?> screen, Rect2i panel, Runnable paint) {
         var access = (AbstractContainerScreenAccessor) (Object) screen;
-        access.salts_inventory_update$setInventoryLabelX(panel.getX() - screen.getLeftPos() + 98);
-        access.salts_inventory_update$setInventoryLabelY(panel.getY() - screen.getTopPos() - 28);
+        access.salts_inventory_update$setInventoryLabelX(panel.getX() - access.salts_inventory_update$leftPos() + 98);
+        access.salts_inventory_update$setInventoryLabelY(panel.getY() - access.salts_inventory_update$topPos() - 28);
         Object previous = drawing;
         try {
             drawing = screen;

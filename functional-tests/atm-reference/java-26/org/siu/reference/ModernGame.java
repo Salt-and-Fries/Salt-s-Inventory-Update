@@ -41,6 +41,19 @@ abstract class ModernGame {
     static void click(AbstractContainerScreen<?> screen, int localX, int localY) {
         double x = screen.getLeftPos() + localX;
         double y = screen.getTopPos() + localY;
+        clickAbsolute(screen, x, y);
+    }
+
+    static void interact(Minecraft mc, net.minecraft.world.entity.Entity entity) {
+        mc.gameMode.interact(mc.player, entity, new net.minecraft.world.phys.EntityHitResult(entity),
+                net.minecraft.world.InteractionHand.MAIN_HAND);
+    }
+
+    static void escape(AbstractContainerScreen<?> screen) {
+        screen.keyPressed(new net.minecraft.client.input.KeyEvent(256, 0, 0));
+    }
+
+    static void clickAbsolute(AbstractContainerScreen<?> screen, double x, double y) {
         var event = new MouseButtonEvent(x, y, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
         screen.mouseMoved(x, y);
         screen.mouseClicked(event, false);

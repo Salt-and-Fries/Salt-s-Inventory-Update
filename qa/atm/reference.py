@@ -10,6 +10,15 @@ from . import ae2, cc, client, tanks
 
 
 PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "powah-", "tanks-", "aeaddons-", "cc-")))
+PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES)
+MOBILE_MENUS = {
+    **{label: "sophisticatedstorage:tank" for label in ("sophisticated-netherite-tank", "tank-pump-disabled", "tank-advanced-pump")},
+    **{label: "sophisticatedstorageinmotion:moving_tank" for label in
+       ("moving-tank", "moving-tank-filled", "moving-tank-drained", "moving-tank-fluid-tooltip")},
+    **{label + suffix: f"sophisticatedstorageinmotion:moving_{menu}" + ("_settings" if suffix == "-settings" else "")
+       for label, menu in (("moving-barrel", "storage"), ("moving-limited", "limited_barrel"))
+       for suffix in ("", "-settings", "-returned")},
+}
 PACK_BLOCKS = {
     "ae2-sky_stone_chest": "ae2:sky_stone_chest",
     "ae2-drive": "ae2:drive",
@@ -35,6 +44,8 @@ def blocks(scenario, minecraft, cable_boundary=False):
         return ae2.blocks(minecraft)
     if scenario == "tanks":
         return {"sophisticated-tank": "sophisticatedstorage:tank"}
+    if scenario == "mobile":
+        return {"sophisticated-netherite-tank": "sophisticatedstorage:netherite_tank"}
     if scenario == "powah":
         selected = {"powah-" + key: "powah:" + key + ("_starter" if key == "energy_cable" else "_basic")
                     for key in client.POWAH}
@@ -62,6 +73,9 @@ def verify(plan, expected, output):
         # have their own block, menu and closure sequences in the SIU driver.
         for name in tanks.NATIVE_FRAMES:
             required[name] = SCREEN_PACKAGES["sophisticatedstorage"]
+    elif plan["scenario"] == "mobile":
+        for name, menu in MOBILE_MENUS.items():
+            required[name] = "net.p3pp3rf1y." + menu.split(":")[0] + ".client.gui."
     elif plan["scenario"].startswith("atm"):
         for mod in ("jei", "powah", "sophisticatedstorage", "ftblibrary", "mousetweaks"):
             if mod not in mods:
@@ -81,6 +95,11 @@ def verify(plan, expected, output):
         if plan["scenario"] == "tanks" and label != "inventory-after-resource-reload":
             if frame["menu"] != "sophisticatedstorage:tank" or frame["block"] != "sophisticatedstorage:tank":
                 raise RuntimeError("Wrong stationary tank menu for " + label)
+        if plan["scenario"] == "mobile" and label in MOBILE_MENUS:
+            source = ("sophisticatedstorageinmotion:storage_minecart" if label.startswith("moving-")
+                      else "sophisticatedstorage:netherite_tank")
+            if frame["menu"] != MOBILE_MENUS[label] or frame["block"] != source:
+                raise RuntimeError("Wrong mobile storage menu for " + label)
         image = output / "screenshots" / (label + ".png")
         if not image.is_file() or image.is_symlink() or not 1000 < image.stat().st_size < 12_000_000:
             raise RuntimeError("Missing native framebuffer for " + label)
@@ -99,7 +118,8 @@ def launch(profile, cable_boundary=False):
     client.EVIDENCE.mkdir(parents=True, exist_ok=True)
     receipt = {"sha": os.environ["GITHUB_SHA"], "profile": profile, "mode": "native-reference", "status": "started"}
     client.write(client.EVIDENCE / "run.json", receipt)
-    mc, fixture, expected = client.prepare(profile, directory)
+    # Use identical in-pack add-ons in SIU and native captures.
+    mc, fixture, expected = client.prepare(profile.replace("mobile-", "tanks-"), directory)
     output = directory / "reference"
     output.mkdir()
     plan = {"scenario": scenario, "minecraft": mc, "blocks": blocks(scenario, mc, cable_boundary)}

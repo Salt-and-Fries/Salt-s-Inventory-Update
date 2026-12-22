@@ -3419,7 +3419,12 @@ public final class InWorldGameplayHarness {
                 Object entity=level.getBlockEntity(pos);
                 if(entity instanceof Container container) {
                     container.clearContent();
-                    if(container.getContainerSize()>0) container.setItem(0,new ItemStack(Items.DIRT,32));
+                    if (label.equals("cc-printer")) {
+                        container.setItem(0, ComputerCraftProbe.stack("black_dye"));
+                        container.setItem(1, ComputerCraftProbe.stack("paper"));
+                    } else if (label.equals("cc-disk")) {
+                        container.setItem(0, ComputerCraftProbe.stack("music_disc_13"));
+                    } else if(container.getContainerSize()>0) container.setItem(0,new ItemStack(Items.DIRT,32));
                 }
                 if (label.equals("ae2-sky_stone_chest")) {
                     call(call(entity,"getInternalInventory"),"setItemDirect",0,new ItemStack(Items.DIRT,32));
@@ -3468,7 +3473,7 @@ public final class InWorldGameplayHarness {
             if (connectedCable) check(label+"-south-arm",
                     call(currentSession().menu(), "getSide") == net.minecraft.core.Direction.SOUTH);
             check(label+"-window-size-positive",((Number)field(activeWindow,"width")).intValue()>0 && ((Number)field(activeWindow,"height")).intValue()>0);
-            if(label.startsWith("toms-")||label.startsWith("sophisticated-")||label.startsWith("ae2-")||label.startsWith("powah-"))check(label+"-api-definition",field(activeWindow,"apiDefinition")!=null);
+            if(label.startsWith("toms-")||label.startsWith("sophisticated-")||label.startsWith("ae2-")||label.startsWith("powah-")||label.startsWith("cc-"))check(label+"-api-definition",field(activeWindow,"apiDefinition")!=null);
             if(label.equals("toms-level_emitter")||label.equals("toms-inventory_cable_connector")) {
                 Object context=call(screen(),"apiContext",activeWindow,null,0,0);
                 int rightExtent=label.equals("toms-level_emitter")?164:166,bottomExtent=label.equals("toms-level_emitter")?62:148;
@@ -3482,6 +3487,7 @@ public final class InWorldGameplayHarness {
         if(label.equals("furnace")) addSmelting();
         if(label.equals("sophisticated-tank")) addTankInteractions();
         if(label.equals("sophisticated-netherite-tank")) addTankPumpInteractions();
+        if(label.startsWith("cc-")) ComputerCraftProbe.media(label);
         if(label.equals("ftb-machine")) FtbProbe.machineOnly();
         if(label.equals("toms-storage_terminal") || TOMS_PICKUP_ONLY && label.equals("toms-crafting_terminal"))
             addTerminalInteractions(TOMS_PICKUP_ONLY ? label : "terminal");
@@ -3584,10 +3590,122 @@ public final class InWorldGameplayHarness {
     private static boolean isStagedClient() {
         return SCENARIO.equals("atm10") || SCENARIO.equals("atm11") || SCENARIO.equals("powah")
             || SCENARIO.equals("aeaddons") || SCENARIO.equals("waystones") || SCENARIO.equals("tanks")
-            || SCENARIO.equals("ftb") || SCENARIO.equals("esm");
+            || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc");
+    }
+
+    private static final class ComputerCraftProbe {
+        static void schedule() {
+            add("cc-survival", () -> server(() -> {
+                command("gamemode survival @a");
+                return null;
+            }), () -> taskDone() && !infiniteItems(), () -> {}, 5);
+            addContainer("cc-printer", "computercraft:printer", 0);
+            addContainer("cc-disk", "computercraft:disk_drive", 0);
+            terminal("cc-computer", "computer_normal", "ComputerScreen");
+            terminal("cc-turtle", "turtle_advanced", "TurtleScreen");
+        }
+
+        static ItemStack stack(String name) {
+            return new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", "minecraft:" + name));
+        }
+
+        static void media(String label) {
+            boolean printer = label.equals("cc-printer");
+            int slot = printer ? 1 : 0;
+            add(label + "-pickup", () -> {
+                var menu = activeSession.menu();
+                if (printer) {
+                    check("cc-printer-ink", menu.getSlot(0).getItem().is(stack("black_dye").getItem()));
+                    check("cc-printer-paper", menu.getSlot(1).getItem().is(stack("paper").getItem()));
+                } else {
+                    check("cc-disk-media", menu.getSlot(0).getItem().is(stack("music_disc_13").getItem()));
+                }
+                clickSlot(slot, left());
+            }, () -> carried() == 1 && !activeSession.menu().getSlot(slot).hasItem(), () -> {}, 5);
+            if (printer) add("cc-printer-output", () -> clickSlot(7, left()), () -> true,
+                    () -> check("cc-printer-reject-output", carried() == 1 && !activeSession.menu().getSlot(7).hasItem()), 8);
+            add(label + "-return-item", () -> clickSlot(slot, left()),
+                    () -> carried() == 0 && activeSession.menu().getSlot(slot).hasItem(), () -> {}, 5);
+            add(label + "-verify", () -> server(() -> {
+                var inventory = (Container)serverLevel(player()).getBlockEntity(origin);
+                var item = inventory.getItem(slot);
+                return item.getCount() == 1 && item.is(stack(printer ? "paper" : "music_disc_13").getItem())
+                        && (!printer || inventory.getItem(7).isEmpty());
+            }), InWorldGameplayHarness::taskDone, () -> check(label + "-restored", Boolean.TRUE.equals(task.join())), 3);
+        }
+
+        // CC updates only the computer in player.containerMenu. A typed token
+        // echoed by the shell proves the client/server path in both directions.
+        static void terminal(String label, String blockId, String screenClass) {
+            add(label + "-place", () -> {
+                closeWindows();
+                server(() -> {
+                    var p = player();
+                    var level = serverLevel(p);
+                    var block = (net.minecraft.world.level.block.Block) registryValue("BLOCK", "computercraft:" + blockId);
+                    level.setBlock(origin, block.defaultBlockState(), 3);
+                    block.setPlacedBy(level, origin, level.getBlockState(origin), p, new ItemStack(block.asItem()));
+                    return null;
+                });
+            }, () -> taskDone() && mc.level.getBlockState(origin).getBlock() == registryValue("BLOCK", "computercraft:" + blockId),
+                    () -> {}, 8);
+            add(label + "-boot", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(origin),
+                            net.minecraft.core.Direction.NORTH, origin, false)),
+                () -> nativeScreen() != null && nativeScreen().getClass().getSimpleName().equals(screenClass)
+                        && sessions().isEmpty() && terminalContains(">"), () -> {}, 6);
+            add(label + "-type", () -> {
+                for (char ch : "siuqa42".toCharArray()) call(nativeScreen(), "charTyped", ch, 0);
+            }, () -> terminalContains("siuqa42"), () -> {
+                check(label + "-echo", sessions().isEmpty() && (boolean)call(mc.player.containerMenu, "isOn"));
+                capture(label);
+            }, 6);
+            if (blockId.startsWith("turtle")) {
+                add("cc-turtle-slots", () -> server(() -> {
+                    player().containerMenu.getSlot(0).set(new ItemStack(stack("paper").getItem(), 3));
+                    player().containerMenu.broadcastChanges();
+                    return null;
+                }), () -> taskDone() && mc.player.containerMenu.getSlot(0).getItem().getCount() == 3, () -> {}, 6);
+                add("cc-turtle-take", () -> click(0),
+                        () -> mc.player.containerMenu.getCarried().getCount() == 3, () -> {}, 4);
+                add("cc-turtle-put", () -> click(15),
+                        () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.containerMenu.getSlot(15).hasItem(),
+                        () -> {}, 6);
+                add("cc-turtle-server", () -> server(() -> {
+                    var menu = player().containerMenu;
+                    return menu.slots.size() == 54 && !menu.getSlot(0).hasItem() && menu.getCarried().isEmpty()
+                            && menu.getSlot(15).getItem().getCount() == 3 && menu.getSlot(15).getItem().is(stack("paper").getItem());
+                }), InWorldGameplayHarness::taskDone, () -> check("cc-turtle-storage", Boolean.TRUE.equals(task.join())), 3);
+            }
+            add(label + "-dismiss", () -> call(nativeScreen(), "onClose"),
+                    () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu,
+                    () -> check(label + "-return", sessions().isEmpty()), 6);
+        }
+
+        static boolean terminalContains(String text) {
+            var terminal = call(mc.player.containerMenu, "getTerminal");
+            int height = (int)call(terminal, "getHeight");
+            for (int y = 0; y < height; y++)
+                if (call(terminal, "getLine", y).toString().contains(text)) return true;
+            return false;
+        }
+
+        static void click(int slotId) {
+            var menuSlot = mc.player.containerMenu.getSlot(slotId);
+            var screen = nativeScreen();
+            double x = (int)call(screen, "getGuiLeft") + menuSlot.x + 8;
+            double y = (int)call(screen, "getGuiTop") + menuSlot.y + 8;
+            call(screen, "mouseMoved", x, y);
+            call(screen, "mouseClicked", x, y, 0);
+            call(screen, "mouseReleased", x, y, 0);
+        }
     }
 
     private static void addStagedClientInteractions() {
+        if (SCENARIO.equals("cc")) {
+            ComputerCraftProbe.schedule();
+            return;
+        }
         if (SCENARIO.equals("aeaddons")) {
             for (String name : List.of("reaction_chamber", "adv_pattern_provider", "small_adv_pattern_provider", "quantum_crafter"))
                 addContainer("ae2-" + name, "advanced_ae:" + name, 0);

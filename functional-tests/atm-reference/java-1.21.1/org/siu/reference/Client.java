@@ -47,6 +47,18 @@ final class Client {
     static void click(AbstractContainerScreen<?> screen, int localX, int localY) {
         double x = screen.getGuiLeft() + localX;
         double y = screen.getGuiTop() + localY;
+        clickAbsolute(screen, x, y);
+    }
+
+    static void interact(Minecraft mc, net.minecraft.world.entity.Entity entity) {
+        mc.gameMode.interact(mc.player, entity, net.minecraft.world.InteractionHand.MAIN_HAND);
+    }
+
+    static void escape(AbstractContainerScreen<?> screen) {
+        screen.keyPressed(256, 0, 0);
+    }
+
+    static void clickAbsolute(AbstractContainerScreen<?> screen, double x, double y) {
         screen.mouseMoved(x, y);
         screen.mouseClicked(x, y, 0);
         screen.mouseReleased(x, y, 0);
