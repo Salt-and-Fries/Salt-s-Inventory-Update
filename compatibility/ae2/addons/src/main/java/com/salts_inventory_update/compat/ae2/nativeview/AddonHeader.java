@@ -41,4 +41,10 @@ final class AddonHeader {
                 // the same six pixels of title clearance that AEWindow applies.
                 int available = right - left - DesktopChromeMetrics.SALT.controlsWidth(2) - 6;
                 if (Minecraft.getInstance().font.width(screen.desktopManagementTitle()) > available) {
-                    return titleY + 1
+                    return titleY + 10;
+                }
+            }
+        }
+        return original;
+    }
+}

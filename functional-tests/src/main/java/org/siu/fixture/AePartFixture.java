@@ -22,28 +22,34 @@ public final class AePartFixture {
 
     public static List<String> items(String version) {
         var items = new ArrayList<String>();
+        boolean forge = version.equals("1.20.1");
         for (String part : List.of("mod_export_bus", "mod_storage_bus", "precise_export_bus", "precise_storage_bus",
                 "tag_export_bus", "tag_storage_bus", "threshold_export_bus", "threshold_level_emitter",
                 "ex_export_bus_part", "ex_import_bus_part", "active_formation_plane",
                 "smart_annihilation_plane", "ex_pattern_access_part")) {
-            items.add("extendedae:" + part);
+            if (forge && part.equals("smart_annihilation_plane")) continue;
+            items.add((forge ? "expatternprovider:" : "extendedae:") + part);
         }
+        if (forge) items.add("expatternprovider:ex_crafting_terminal");
         for (String part : List.of("stock_export_bus_part", "advanced_io_bus_part", "import_export_bus_part")) {
             items.add("advanced_ae:" + part);
         }
-        if (version.equals("1.21.1")) {
+        if (forge || version.equals("1.21.1")) {
             items.add("advanced_ae:quantum_crafter_terminal");
             items.add("megacells:cell_dock");
-            items.add("expandedae:exp_encoding_terminal");
+            if (!forge) items.add("expandedae:exp_encoding_terminal");
         } else {
             items.add("advanced_ae:quantum_crafter_terminal_part");
         }
         return items;
     }
 
-    public static String menu(String item) {
-        if (item.equals("extendedae:ex_pattern_access_part")) return "extendedae:ex_pattern_access_terminal";
-        return item.endsWith("_part") ? item.substring(0, item.length() - "_part".length()) : item;
+    public static String menu(String item, String version) {
+        String owner = item.substring(0, item.indexOf(':') + 1);
+        String name = item.substring(owner.length());
+        if (version.equals("1.20.1") && !owner.equals("advanced_ae:")) owner = "ae2:";
+        if (name.equals("ex_pattern_access_part")) name = "ex_pattern_access_terminal";
+        return owner + (name.endsWith("_part") ? name.substring(0, name.length() - "_part".length()) : name);
     }
 
     public static void mount(MinecraftServer server, ServerPlayer player, BlockPos pos, String id,

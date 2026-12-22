@@ -7135,7 +7135,8 @@ public final class InWorldGameplayHarness {
             }
             if (aeTool || energy) {
                 check(label + "-captured-session", activeWindow != null && currentSession().menu() != null);
-                String menu = energy ? itemId : mounted ? AePartFixture.menu(itemId) : WirelessTerminalFixture.menu(itemId);
+                String menu = energy ? itemId : mounted ? AePartFixture.menu(itemId, VersionInfo.MINECRAFT_VERSION)
+                        : WirelessTerminalFixture.menu(itemId);
                 check(label + (energy ? "-menu-type" : "-item-menu"), currentSession().menu().getType() == registryValue("MENU", menu)
                         && ready.getAsBoolean());
                 if (itemId.equals("extendedae:active_formation_plane")) {
