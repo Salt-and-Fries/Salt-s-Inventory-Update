@@ -27,6 +27,7 @@ import org.siu.fixture.DecorationFixture;
 import org.siu.fixture.CreativeSectionsFixture;
 import org.siu.fixture.TransmogFixture;
 import org.siu.fixture.RelicsFixture;
+import org.siu.fixture.LightsFixture;
 import org.siu.fixture.ScanFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
@@ -2886,6 +2887,27 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static void selectCreativeCategory(String id) {
+        var window = windowKind("CREATIVE");
+        var target = registryValue("CREATIVE_MODE_TAB", id);
+        int page = number(window, "creativeTabPage");
+        int destination = (int) call(call(screen(), "creativeTabLayout"), "pageFor", target, page);
+        while (page != destination) {
+            int direction = Integer.signum(destination - page);
+            var rect = call(screen(), "creativeTabPageButtonRect", window, call(screen(), "titleBarLayout", window), direction);
+            clickAt(number(rect, "x") + 4, number(rect, "y") + 4);
+            page += direction;
+            if (number(window, "creativeTabPage") != page) throw new IllegalStateException("Creative page did not change");
+        }
+        for (var placement : (List<?>) call(screen(), "creativeTabsForPage", window)) {
+            if (call(placement, "tab") != target) continue;
+            var rect = call(screen(), "creativeTabRect", window, placement);
+            clickAt(number(rect, "x") + 10, number(rect, "y") + 10);
+            return;
+        }
+        throw new IllegalStateException("Missing creative tab " + id);
+    }
+
     private static void addCreativeTabCheck(String type) {
         String id = "creative-tab-" + type.toLowerCase(Locale.ROOT);
         add(id, () -> {
@@ -3768,7 +3790,7 @@ public final class InWorldGameplayHarness {
             || SCENARIO.equals("mobile") || SCENARIO.equals("backpack") || SCENARIO.equals("wornpack") || SCENARIO.equals("stash") || SCENARIO.equals("decoration")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
             || SCENARIO.equals("energized") || SCENARIO.equals("enderio") || SCENARIO.equals("endfilter") || SCENARIO.equals("tweaks") || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii")
-            || SCENARIO.equals("refoxed") || SCENARIO.equals("fuel") || SCENARIO.equals("essentials") || SCENARIO.equals("transmog") || SCENARIO.equals("relics") || SCENARIO.equals("scans") || SCENARIO.equals("tooltips") || SCENARIO.equals("patchouli") || SCENARIO.equals("overlays") || SCENARIO.equals("sections")
+            || SCENARIO.equals("refoxed") || SCENARIO.equals("fuel") || SCENARIO.equals("essentials") || SCENARIO.equals("transmog") || SCENARIO.equals("relics") || SCENARIO.equals("scans") || SCENARIO.equals("lights") || SCENARIO.equals("tooltips") || SCENARIO.equals("patchouli") || SCENARIO.equals("overlays") || SCENARIO.equals("sections")
             || SCENARIO.equals("toolbelt") || SCENARIO.equals("beltslot")
             || SCENARIO.equals("darkmode") || SCENARIO.equals("attributes") || SCENARIO.equals("trashslot");
     }
@@ -4733,6 +4755,10 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("essentials")) {
             new EssentialsProbe().schedule();
+            return;
+        }
+        if (SCENARIO.equals("lights")) {
+            new LightsProbe().schedule();
             return;
         }
         if (SCENARIO.equals("scans")) {
@@ -6644,6 +6670,67 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static final class LightsProbe {
+        private final LightsFixture light = new LightsFixture();
+
+        private DesktopWindowContext<?, ?> context() {
+            return (DesktopWindowContext<?, ?>) call(screen(), "apiContext", windowKind("CREATIVE"), null, 0, 0);
+        }
+
+        private void verifyCycle(Path path, int x0, int y0, int screenWidth) {
+            try {
+                var before = javax.imageio.ImageIO.read(path.resolveSibling("lights-search.png").toFile());
+                var after = javax.imageio.ImageIO.read(path.toFile());
+                double scale = before.getWidth() / (double) screenWidth;
+                int changed = 0;
+                for (int y = (int) (y0 * scale); y < (y0 + 16) * scale; y++)
+                    for (int x = (int) (x0 * scale); x < (x0 + 16) * scale; x++)
+                        if (before.getRGB(x, y) != after.getRGB(x, y)) changed++;
+                record("lights-pixel-change", changed > 3 ? "PASS" : "FAIL", changed + " changed lamp pixels");
+            } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
+        }
+
+        private void schedule() {
+            add("lights-creative", () -> server(() -> { command("gamemode creative @a"); return null; }),
+                () -> taskDone() && infiniteItems(), () -> {}, 8);
+            add("lights-open", () -> InventoryDesktopScreen.openOrToggleCreative(mc),
+                () -> windowKind("CREATIVE") != null, () -> {
+                    var panels = (List<?>) field(windowKind("CREATIVE"), "builtinAttachments");
+                    check("lights-bound", panels.stream().filter(p -> p.getClass().getSimpleName().equals("MalisisCatalogue")).count() == 1);
+                }, 10);
+            add("lights-category", () -> selectCreativeCategory(LightsFixture.TAB + ":" + LightsFixture.TAB),
+                () -> context().creativeGrid() != null, () -> {
+                    check("lights-tab", context().creativeGrid().tab() == CreativeSectionsFixture.tab(LightsFixture.TAB));
+                    capture("lights-category");
+                }, 12);
+            addCreativeTabCheck("Search");
+            add("lights-search", () -> {
+                var rect = call(screen(), "creativeSearchRect", windowKind("CREATIVE"));
+                clickAt(number(rect, "x") + 5, number(rect, "y") + 4);
+                light.search(screen());
+                hudPointerAt(4, 4);
+            }, () -> LightsFixture.QUERY.equals(field(windowKind("CREATIVE"), "creativeSearch")), () -> {
+                int x = (int) call(screen(), "creativePanelX", windowKind("CREATIVE")) + 4;
+                int y = (int) call(screen(), "creativePanelY", windowKind("CREATIVE")) + 4;
+                int width = mc.getWindow().getGuiScaledWidth();
+                var hit = context().creativeItemAt(x + 8, y + 8);
+                check("lights-result", hit != null && light.lamp(hit.stack()));
+                CAPTURE_CHECKS.put("lights-cycle", path -> verifyCycle(path, x, y, width));
+                light.sample();
+                capture("lights-search");
+            }, 10);
+            add("lights-cycle", () -> {}, light::changed, () -> {
+                check("lights-restored", light.outside());
+                capture("lights-cycle");
+            }, 6);
+            add("lights-reset", () -> {
+                closeWindows();
+                server(() -> { command("gamemode survival @a"); return null; });
+            }, () -> taskDone() && !infiniteItems() && nativeScreen() == null, () ->
+                check("lights-clean", light.outside() && mc.player.inventoryMenu.getCarried().isEmpty()), 8);
+        }
+    }
+
     private static final class ScansProbe {
         private static net.minecraft.world.item.Item tool() {
             return (net.minecraft.world.item.Item) registryValue("ITEM", ScanFixture.TOOL);
@@ -7358,27 +7445,7 @@ public final class InWorldGameplayHarness {
             hudPointerAt(indexX(), indexY(row));
             clickAt(indexX(), indexY(row));
         }
-        private void select(String id) {
-            var window = owner();
-            var target = registryValue("CREATIVE_MODE_TAB", id);
-            int page = number(window, "creativeTabPage");
-            int destination = (int) call(call(screen(), "creativeTabLayout"), "pageFor", target, page);
-            while (page != destination) {
-                int direction = Integer.signum(destination - page);
-                var rect = call(screen(), "creativeTabPageButtonRect", window, call(screen(), "titleBarLayout", window), direction);
-                clickAt(number(rect, "x") + 4, number(rect, "y") + 4);
-                page += direction;
-                if (number(window, "creativeTabPage") != page) throw new IllegalStateException("Creative page did not change");
-            }
-            for (var placement : (List<?>) call(screen(), "creativeTabsForPage", window)) {
-                if (call(placement, "tab") != target) continue;
-                var rect = call(screen(), "creativeTabRect", window, placement);
-                clickAt(number(rect, "x") + 10, number(rect, "y") + 10);
-                return;
-            }
-            throw new IllegalStateException("Missing creative tab " + id);
-        }
-        private void starcatcher() { select("starcatcher:starcatcher"); }
+        private void starcatcher() { selectCreativeCategory("starcatcher:starcatcher"); }
         private void collapse(int index, boolean shift) {
             var grid = grid();
             int x = grid.x() + 152;
@@ -7401,7 +7468,7 @@ public final class InWorldGameplayHarness {
                     original = CreativeSectionsFixture.indexExpanded();
                     check("sections-open", grid() != null && headers() == 0);
                 }, 10);
-            add("sections-bin", () -> select("selling_bin:selling_bin"), () -> headers() == 3, () -> {
+            add("sections-bin", () -> selectCreativeCategory("selling_bin:selling_bin"), () -> headers() == 3, () -> {
                 check("sections-selling-tab", grid().tab() == CreativeSectionsFixture.tab("selling_bin") && displayed() == original);
                 capture("sections-selling");
             }, 12);
@@ -7447,7 +7514,7 @@ public final class InWorldGameplayHarness {
                 capture("sections-jump");
                 if (original) indexClick(0);
             }, 10);
-            add("sections-leave", () -> select("minecraft:building_blocks"), () -> headers() == 0, () ->
+            add("sections-leave", () -> selectCreativeCategory("minecraft:building_blocks"), () -> headers() == 0, () ->
                 check("sections-vanilla", !displayed() && ((List<?>) field(panel(), "panel")).isEmpty()), 5);
             add("sections-return", this::starcatcher, () -> headers() > 4, () -> {
                 check("sections-persistence", displayed() != original && displayed() == CreativeSectionsFixture.indexExpanded());

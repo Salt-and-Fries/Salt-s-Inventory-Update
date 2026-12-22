@@ -38,6 +38,7 @@ import org.siu.fixture.DecorationFixture;
 import org.siu.fixture.CreativeSectionsFixture;
 import org.siu.fixture.TransmogFixture;
 import org.siu.fixture.RelicsFixture;
+import org.siu.fixture.LightsFixture;
 import org.siu.fixture.ScanFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
@@ -106,6 +107,7 @@ final class NativeReference {
         if (plan.scenario.equals("sections")) creativeSections();
         if (plan.scenario.equals("overlays")) searchOverlays();
         if (plan.scenario.equals("relics")) relics();
+        if (plan.scenario.equals("lights")) lights();
         if (plan.scenario.equals("scans")) scans();
         if (plan.scenario.equals("tooltips")) tooltips();
         if (plan.scenario.equals("patchouli")) patchouli();
@@ -373,6 +375,41 @@ final class NativeReference {
         }
     }
 
+    private void selectCreativeCategory(String namespace) {
+        try {
+            // Tab pagination differs by loader. Use the actual vanilla selection method.
+            var select = CreativeModeInventoryScreen.class.getDeclaredMethod("selectTab", net.minecraft.world.item.CreativeModeTab.class);
+            select.setAccessible(true);
+            select.invoke(containerScreen(), CreativeSectionsFixture.tab(namespace));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException(failure);
+        }
+    }
+
+    private void lights() {
+        var light = new LightsFixture();
+        steps.add(new Step("lights-mode", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.CREATIVE)),
+            () -> mc.player.isCreative(), 8, () -> {}));
+        steps.add(new Step("lights-open", () -> Client.screen(mc, new CreativeModeInventoryScreen(
+            mc.player, mc.player.connection.enabledFeatures(), mc.options.operatorItemsTab().get())),
+            () -> Client.screen(mc) instanceof CreativeModeInventoryScreen, 12, () -> {}));
+        steps.add(new Step("lights-category", () -> selectCreativeCategory(LightsFixture.TAB),
+            () -> containerScreen().getMenu().getSlot(0).hasItem(), 12, () -> capture("lights-category", "")));
+        steps.add(new Step("lights-type", () -> Client.click(containerScreen(), 178, -14),
+            () -> containerScreen().children().stream().anyMatch(child ->
+                child instanceof net.minecraft.client.gui.components.EditBox box && box.visible),
+            5, () -> light.search(containerScreen())));
+        steps.add(new Step("lights-search", () -> {}, () -> light.lamp(containerScreen().getMenu().getSlot(0).getItem()),
+            9, () -> { light.sample(); capture("lights-search", ""); }));
+        steps.add(new Step("lights-cycle", () -> {}, light::changed, 6, () -> {
+            require(light.outside(), "Lamp preview escaped its catalogue");
+            capture("lights-cycle", "");
+        }));
+        close("lights-creative", false);
+        steps.add(new Step("lights-survival", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
+            () -> !mc.player.isCreative(), 8, () -> {}));
+    }
+
     private void creativeSections() {
         steps.add(new Step("sections-mode", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.CREATIVE)),
             () -> mc.player.isCreative(), 8, () -> {}));
@@ -382,14 +419,7 @@ final class NativeReference {
         for (String namespace : List.of("selling_bin", "starcatcher")) {
             String frame = namespace.equals("selling_bin") ? "sections-selling" : "sections-animated";
             steps.add(new Step(frame, () -> {
-                try {
-                    // Tab pagination differs by loader. Use the actual vanilla selection method.
-                    var select = CreativeModeInventoryScreen.class.getDeclaredMethod("selectTab", net.minecraft.world.item.CreativeModeTab.class);
-                    select.setAccessible(true);
-                    select.invoke(containerScreen(), CreativeSectionsFixture.tab(namespace));
-                } catch (ReflectiveOperationException failure) {
-                    throw new IllegalStateException(failure);
-                }
+                selectCreativeCategory(namespace);
             }, () -> !CreativeSectionsFixture.sections(namespace).isEmpty(), 12, () -> capture(frame, "")));
         }
         steps.add(new Step("sections-collapsed", () -> Client.click(containerScreen(), 161,

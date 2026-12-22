@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, overlays, refined, sections, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "refined-", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "tooltips-", "patchouli-", "sections-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "refined-", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "tooltips-", "patchouli-", "sections-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -88,7 +88,7 @@ def blocks(scenario, minecraft, cable_boundary=False):
         return {"sophisticated-netherite-tank": "sophisticatedstorage:netherite_tank"}
     if scenario == "stash":
         return {"stash-chest": "minecraft:chest"}
-    if scenario in ("mounted", "mountedpack", "backpack", "overlays", "relics", "scans", "tooltips", "patchouli", "sections", "sticks"):
+    if scenario in ("mounted", "mountedpack", "backpack", "overlays", "relics", "scans", "lights", "tooltips", "patchouli", "sections", "sticks"):
         return {}
     if scenario == "mekanism":
         return mekanism.BLOCKS
@@ -207,6 +207,8 @@ def verify(plan, expected, output):
     elif plan["scenario"] == "enderio":
         for name in enderio.controls(plan["minecraft"]):
             required[name] = SCREEN_PACKAGES["enderio"]
+    elif plan["scenario"] == "lights":
+        required.update(dict.fromkeys(client.PANELS["lights"].FRAMES, "net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen"))
     elif plan["scenario"] == "scans":
         required.update(dict.fromkeys(client.PANELS["scans"].NATIVE_FRAMES, "net.minecraft.client.gui.screens.inventory.InventoryScreen"))
     elif plan["scenario"] == "relics":
