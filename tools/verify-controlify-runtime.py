@@ -578,7 +578,7 @@ def validate(target, results_root, artifacts, run_profile, report_suffix="", wit
         assert not missing, f"{name}: missing {group} proof: {sorted(missing)}"
     if feature_parity and not game.startswith("26."):
         legacy_feature_parity(passed, name)
-    if game == "26.3":
+    if game in ("26.1.2", "26.2", "26.3"):
         assert "disabled-animation-observed-first-native-frame" in passed, f"{name}: missing first-render disabled-animation observation"
     if game == "26.3" or feature_parity and game in ("26.1.2", "26.2"):
         for group, names in FEATURE_COVERAGE_26_3.items():

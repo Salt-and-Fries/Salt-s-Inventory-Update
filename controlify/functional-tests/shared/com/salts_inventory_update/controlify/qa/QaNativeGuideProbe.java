@@ -2,11 +2,16 @@ package com.salts_inventory_update.controlify.qa;
 
 import com.salts_inventory_update.controlify.RadialInventoryScreen;
 import com.salts_inventory_update.controlify.SaltsControlifyClient;
+import com.salts_inventory_update.controlify.WorkspacePlatform;
+import com.salts_inventory_update.controlify.model.WorkspaceLayout;
+import com.salts_inventory_update.controlify.model.WorkspacePresentationLayout;
+import com.salts_inventory_update.controlify.model.WindowSize;
 import dev.isxander.controlify.gui.guide.GuideInstanceImpl;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -80,6 +85,37 @@ public final class QaNativeGuideProbe {
     public static double tabsBottom;
     public static int layoutWidth, layoutHeight;
     public static long layoutFrames;
+    public record DisabledAnimationSample(
+        WorkspaceLayout<UUID> actual,
+        WorkspaceLayout<UUID> target,
+        int width, int height, long sequence) { }
+    public static DisabledAnimationSample disabledAnimationSample;
+    private static boolean awaitDisabledAnimation;
+    public static void expectDisabledAnimation() {
+        disabledAnimationSample = null;
+        awaitDisabledAnimation = true;
+    }
+    /** Observe layout and viewport together. Multiple ticks can run between native frames. */
+    public static void animationFrame(SaltsControlifyClient client,
+            int width, int height, WorkspaceLayout<UUID> actual) {
+        if (!(WorkspacePlatform.screen() instanceof RadialInventoryScreen)) return;
+        layoutWidth = width;
+        layoutHeight = height;
+        layoutFrames++;
+        if (!awaitDisabledAnimation) return;
+        var owner = new QaWorkspaceOwner(client);
+        if (!owner.radialActive() || owner.config().animationsEnabled()) return;
+        var sizes = new LinkedHashMap<UUID, WindowSize>();
+        owner.windows().forEach((id, window) -> {
+            if (!window.handle().isOpen()) return;
+            var bounds = owner.desktop().presentationBounds(id);
+            sizes.put(id, new WindowSize(bounds.width(), bounds.height()));
+        });
+        var target = new WorkspacePresentationLayout()
+            .compute(owner.model(), sizes, width, height, 1);
+        disabledAnimationSample = new DisabledAnimationSample(actual, target, width, height, layoutFrames);
+        awaitDisabledAnimation = false;
+    }
     private static boolean extracting, right, gameplayScope, compactScope;
     private static String domain, mode;
     private static boolean bottom;
@@ -127,7 +163,7 @@ public final class QaNativeGuideProbe {
             domain = value.getClass().getMethod("id").invoke(value).toString();
         } catch (ReflectiveOperationException failure) { throw new IllegalStateException("Observe actual native guide domain", failure); }
         var minecraft = Minecraft.getInstance();
-        mode = minecraft.gui.screen() instanceof RadialInventoryScreen screen ? screen.controllerGuideState().mode().name() : "GAMEPLAY";
+        mode = WorkspacePlatform.screen() instanceof RadialInventoryScreen screen ? screen.controllerGuideState().mode().name() : "GAMEPLAY";
         bottom = bottomAligned; parentY = graphics.pose().m21();
         inset = pureTuckedReservation(minecraft.getWindow().getGuiScaledWidth(), minecraft.getWindow().getGuiScaledHeight());
         current.clear(); extracting = true;
@@ -179,7 +215,7 @@ public final class QaNativeGuideProbe {
             double x2 = pose.m00()*(x+width) + pose.m10()*(y+height) + pose.m20();
             double y2 = pose.m01()*(x+width) + pose.m11()*(y+height) + pose.m21();
             current.add(new Draw(text.copy(), "", right, Math.min(x1,x2), Math.min(y1,y2), Math.max(x1,x2), Math.max(y1,y2)));
-        } else if (Minecraft.getInstance().gui.screen() instanceof RadialInventoryScreen) {
+        } else if (WorkspacePlatform.screen() instanceof RadialInventoryScreen) {
             String value = text.getString();
             if (value.startsWith("Right stick:") || value.startsWith("Left stick:") || value.startsWith("LS:") || value.startsWith("RS:")
                     || value.startsWith("LS / RS") || value.startsWith("D-pad") || value.startsWith("Hold LB")
@@ -190,7 +226,7 @@ public final class QaNativeGuideProbe {
         }
     }
     public static void rawBook(Identifier texture) {
-        if (!(Minecraft.getInstance().gui.screen() instanceof RadialInventoryScreen)) return;
+        if (!(WorkspacePlatform.screen() instanceof RadialInventoryScreen)) return;
         String id = texture.toString();
         if (id.equals("salts_inventory_controlify:textures/gui/contextual/recipe_book.png")
                 || id.equals("salts_inventory_controlify:textures/gui/contextual/recipe_book_disabled.png")
@@ -225,7 +261,7 @@ public final class QaNativeGuideProbe {
                 var desktop = (com.salts_inventory_update.api.client.desktop.DesktopWorkspace) read(owner, "desktop");
                 for (var entry : windows.entrySet()) if (entry.getValue().handle().isOpen()) {
                     var bounds = desktop.presentationBounds(entry.getKey());
-                    sizes.put(entry.getKey(), new com.salts_inventory_update.controlify.model.WindowSize(Math.max(1,bounds.width()), Math.max(1,bounds.height())));
+                    sizes.put(entry.getKey(), new WindowSize(Math.max(1,bounds.width()), Math.max(1,bounds.height())));
                 }
             }
             return com.salts_inventory_update.controlify.model.TuckedGuideReservation.inset(width, height, tabBottom, preview, sizes);
@@ -238,7 +274,7 @@ public final class QaNativeGuideProbe {
     }
     public static void overlayBegin() {
         overlayScope = true; overlayBottom = 0;
-        overlayMode = Minecraft.getInstance().gui.screen() instanceof RadialInventoryScreen screen ? screen.controllerGuideState().mode().name() : "";
+        overlayMode = WorkspacePlatform.screen() instanceof RadialInventoryScreen screen ? screen.controllerGuideState().mode().name() : "";
     }
     public static void overlayEnd() { overlayScope = false; overlayFrames++; }
     public static void surface(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {

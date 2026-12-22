@@ -676,7 +676,27 @@ public final class InWorldGameplayHarness {
     private static final List<SpatialAction> spatialActions=new ArrayList<>();
     private static void spatialLater(long delay,Runnable action) {spatialActions.add(new SpatialAction(System.currentTimeMillis()+delay,action));}
     private static void spatialAlt() {dispatchMovementKey("KEY_LALT","PRESS");dispatchMovementKey("KEY_LALT","RELEASE");}
+    private static final int SPATIAL_CLOSE_DURATION_MS = 900;
+    private static void spatialCloseCase(String label, Runnable action) {
+        // Spatial GUI stops submitting quads once the close completes. First person ignores the
+        // camera duration and reverses the open scale/fade only as far as opening progressed.
+        // Exercise the same long native transition in each projection, with no previous capture
+        // still encoding on the game thread when the observation starts.
+        Map<String, Object> previous = new LinkedHashMap<>();
+        add(label + "-prepare", () -> {}, () -> PENDING_CAPTURES.get() == 0, () -> {
+            for (String name : List.of("transitionDurationMs", "openAnimationDurationMs", "fadeDurationMs")) {
+                previous.put(name, field(spatialConfig(), name));
+                spatialSet(name, SPATIAL_CLOSE_DURATION_MS);
+            }
+        }, 0);
+        spatialTransitionCase(label, action, true);
+        add(label + "-restore", () -> previous.forEach(InWorldGameplayHarness::spatialSet),
+            () -> PENDING_CAPTURES.get() == 0, () -> {}, 0);
+    }
     private static void spatialTransitionCase(String label,Runnable start) {
+        spatialTransitionCase(label, start, false);
+    }
+    private static void spatialTransitionCase(String label, Runnable start, boolean requireClosing) {
         add(label,()->{
             call(ClassFor("com.salts_inventory_update.functionaltest.SpatialTransitionProbe"),"begin");
             start.run();
@@ -695,7 +715,7 @@ public final class InWorldGameplayHarness {
             try{Files.writeString(output.resolve(label+"-frames.json"),new GsonBuilder().setPrettyPrinting().create().toJson(samples));}catch(Exception failure){throw new IllegalStateException(failure);}
             record(label+"-measurement","INFO","frames="+samples.size()+", closing="+closingFrames+", largest corner step="+maxJump+", max NDC/sec="+maxRate+", discontinuities="+discontinuities);
             check(label+"-rendered",samples.size()>5);
-            if (label.endsWith("-close") || label.endsWith("-interrupt-open")) {
+            if (requireClosing) {
                 check(label+"-observed-closing",closingFrames>0);
                 if (label.endsWith("-interrupt-open")) {
                     check(label+"-observed-opening",!samples.isEmpty() && samples.get(0)[1]!=2);
@@ -731,20 +751,16 @@ public final class InWorldGameplayHarness {
             spatialTransitionCase("transitions-"+presentation+"-reverse-alt",()->{
                 spatialAlt();spatialLater(100,()->{spatialAlt();spatialLater(100,()->{spatialAlt();spatialLater(100,InWorldGameplayHarness::spatialAlt);});});
             });
-            // The upstream renderer stops submitting the surface when closing ends.
-            // Give the software renderer time for at least six real samples, keeping
-            // the interruption about one third of the way through opening.
-            add("transitions-"+presentation+"-extended-close",()->spatialSet("transitionDurationMs",900),()->true,()->{},2);
-            spatialTransitionCase("transitions-"+presentation+"-close",InWorldGameplayHarness::closeWindows);
-            spatialTransitionCase("transitions-"+presentation+"-interrupt-open",()->{
-                InventoryDesktopScreen.openOrToggleInventory(mc);spatialLater(310,InWorldGameplayHarness::closeWindows);
+            spatialCloseCase("transitions-"+presentation+"-close",InWorldGameplayHarness::closeWindows);
+            spatialCloseCase("transitions-"+presentation+"-interrupt-open",()->{
+                InventoryDesktopScreen.openOrToggleInventory(mc);
+                spatialLater(310, InWorldGameplayHarness::closeWindows);
             });
-            add("transitions-"+presentation+"-restore-duration",()->spatialSet("transitionDurationMs",350),()->true,()->{},2);
             spatialTransitionCase("transitions-"+presentation+"-reopen-during-close",()->{
                 InventoryDesktopScreen.openOrToggleInventory(mc);spatialLater(180,()->{
                     closeWindows();spatialLater(100,()->InventoryDesktopScreen.openOrToggleInventory(mc));
                 });
-            });
+            }, true);
             spatialTransitionCase("transitions-"+presentation+"-close-held",()->{spatialAlt();spatialLater(500,InWorldGameplayHarness::closeWindows);});
         }
         add("transitions-hold-configure",()->{
@@ -754,18 +770,18 @@ public final class InWorldGameplayHarness {
         spatialTransitionCase("transitions-detached-open",()->InventoryDesktopScreen.openOrToggleInventory(mc));
         spatialTransitionCase("transitions-hold-down",()->spatialHeldInputKey=nativeInputAction("KEY_LALT"));
         spatialTransitionCase("transitions-hold-release",()->spatialHeldInputKey=-1);
-        spatialTransitionCase("transitions-close-last-window",()->screen().workspaceAccess().windows().get(0).handle().close());
+        spatialCloseCase("transitions-close-last-window",()->screen().workspaceAccess().windows().get(0).handle().close());
         add("transitions-persistent-configure",()->SaltsInventoryConfig.update(c->{c.persistentWindows=true;c.returnHotbarToInventory=true;}),()->true,()->{},3);
         spatialTransitionCase("transitions-persistent-open",()->InventoryDesktopScreen.openOrToggleInventory(mc));
-        spatialTransitionCase("transitions-persistent-hide",()->InventoryDesktopScreen.openOrToggleInventory(mc));
+        spatialCloseCase("transitions-persistent-hide",()->InventoryDesktopScreen.openOrToggleInventory(mc));
         spatialTransitionCase("transitions-persistent-restore",()->InventoryDesktopScreen.openOrToggleInventory(mc));
-        spatialTransitionCase("transitions-persistent-cleanup",InWorldGameplayHarness::closeWindows);
+        spatialCloseCase("transitions-persistent-cleanup",InWorldGameplayHarness::closeWindows);
         add("transitions-container-configure",()->{spatialSet("firstPersonModeContainers",false);spatialSet("curvedScreenEnabled",false);},()->true,()->{},3);
         addContainer("transitions-chest","minecraft:chest",0);STEPS.removeLast();
         spatialTransitionCase("transitions-container-add-inventory",()->InventoryDesktopScreen.openOrToggleInventory(mc));
         add("transitions-render-hit-agreement",()->{var p=slotPoint(0);spatialClick(p[0],p[1]);},()->carried()==32,()->assertContainer("transitions-server-pickup",0,0,32),3);
         add("transitions-render-hit-place",()->{var p=slotPoint(1);spatialClick(p[0],p[1]);},()->carried()==0&&currentSession().menu().getSlot(1).getItem().getCount()==32,()->assertContainer("transitions-server-place",1,32,0),3);
-        spatialTransitionCase("transitions-container-close-all",InWorldGameplayHarness::closeWindows);
+        spatialCloseCase("transitions-container-close-all",InWorldGameplayHarness::closeWindows);
     }
     private static Object spatialRenderer() { return call(ClassFor("org.tastytrash.spatialGUI.client.SpatialGUIClient"), "renderer"); }
     private static boolean spatialActive() { return (Boolean)call(ClassFor("com.salts_inventory_update.spatial.SpatialGuiIntegration"), "active"); }

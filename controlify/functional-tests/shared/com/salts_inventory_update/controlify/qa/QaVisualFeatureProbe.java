@@ -22,7 +22,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
-/** Actual native item, texture and sound observations for the 26.3 visual feature pass. */
+/** Actual native item, texture and sound observations for the 26.x visual feature pass. */
 public final class QaVisualFeatureProbe {
     public record Preview(UUID id, String item, WindowPlacement placement, String mode, boolean active,
                           int nativeItemDraws, double left, double top, double right, double bottom) { }
@@ -47,6 +47,9 @@ public final class QaVisualFeatureProbe {
     private static final Set<Integer> tuckStateFrames = new LinkedHashSet<>();
     public static long workspaceFrames, previewFrames, previewItemDraws, nativePaneDraws, tuckFrames, tuckIntermediateFrames;
     public static Tuck tuck;
+    private static UUID shrinkTarget;
+    private static double selectedSize;
+    private static Tuck shrinking;
     private static String soundAction;
     private static long soundStarted;
     private static int soundCalls;
@@ -130,11 +133,25 @@ public final class QaVisualFeatureProbe {
         iconRight = pose.m00()*(x+16)+pose.m10()*(y+16)+pose.m20(); iconBottom = pose.m01()*(x+16)+pose.m11()*(y+16)+pose.m21();
     }
     public static void nativePane(UUID id) { nativePanes.add(id); nativePaneDraws++; }
+    public static void expectTuckShrink(UUID target) {
+        shrinkTarget = target;
+        selectedSize = tuck.size();
+        shrinking = null;
+    }
+    public static Tuck observedTuckShrink() { return shrinking; }
     public static void tuckBefore(WindowPlacement placement) { tuckPlacement = placement; tuckTextures.clear(); tuckFrame = -1; tuckSize = 0; }
     public static void tuckAfter() {
         if (tuckPlacement == null) return;
         tuck = new Tuck(tuckPlacement, List.copyOf(tuckTextures),tuckFrame,tuckSize); tuckFrames++;
-        if (tuckPlacement.highlight() > .02 && tuckPlacement.highlight() < .98) tuckIntermediateFrames++;
+        if (tuckPlacement.highlight() > .02 && tuckPlacement.highlight() < .98) {
+            tuckIntermediateFrames++;
+            // Retain the actual in-flight blit even if a later draw settles before the next input tick.
+            if (shrinkTarget != null && tuckSize < selectedSize - .1
+                    && owner.model().highlighted().filter(shrinkTarget::equals).isPresent()) {
+                shrinking = tuck;
+                shrinkTarget = null;
+            }
+        }
         if (tuckTextures.isEmpty()) violation("tuck rendered without a decoded state texture="+tuckPlacement);
         tuckPlacement = null;
     }

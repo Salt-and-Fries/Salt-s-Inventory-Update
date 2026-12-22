@@ -134,7 +134,7 @@ public final class ControlifyGameplayHarness {
     private static int cursorBeforeX;
     private static double nativeUiMasterVolumeBefore, nativeUiVolumeBefore;
     private static long nativeUiSoundsBefore;
-    private static double tuckSelectedSize, tuckNormalSize;
+    private static double tuckNormalSize;
     private static UUID tuckAlternateWindow;
     private static DesktopWindowBounds guideClosedBounds;
     private static AbstractWidget guideWidget;
@@ -471,7 +471,9 @@ public final class ControlifyGameplayHarness {
         }, () -> owner.model().tuckHighlighted(),
                 () -> capture("05-tuck-option-highlight"), 3);
         observeNativeGuide("radial-tuck", "LT_RADIAL", "Release: tuck away", "Choose window / tuck away");
-        add("textured-tuck-selected-frame", () -> {}, () -> QaVisualFeatureProbe.tuck != null && QaVisualFeatureProbe.tuck.frame() == 1, () -> {
+        add("textured-tuck-selected-frame", () -> {}, () -> owner.model().tuckHighlighted()
+                && QaVisualFeatureProbe.tuck != null && QaVisualFeatureProbe.tuck.frame() == 1
+                && QaVisualFeatureProbe.tuck.placement().highlight() >= .98, () -> {
             check("textured-tuck-selected-frame-native-blit", QaVisualFeatureProbe.tuck.size() > tuckNormalSize*1.2
                 && QaVisualFeatureProbe.violations().isEmpty());
             check("textured-tuck-both-atlas-frames-decoded-distinct", QaVisualFeatureProbe.textures().size() == 1
@@ -479,15 +481,20 @@ public final class ControlifyGameplayHarness {
                     && !((List<?>)texture.get("decodedFrameSha256")).getFirst().equals(((List<?>)texture.get("decodedFrameSha256")).getLast())));
             check("textured-tuck-intermediate-animation-observed", QaVisualFeatureProbe.tuckIntermediateFrames > 0);
             capture("38b-textured-tuck-selected");
-            tuckSelectedSize = QaVisualFeatureProbe.tuck.size();
         }, 2);
+        // Encoding a screenshot on the game thread can span an entire native highlight.
+        add("textured-tuck-selected-frame-saved", () -> {}, () -> pendingCaptures.get() == 0, () -> {}, 0);
         add("textured-tuck-native-highlight-shrinks",() -> {
-            tuckAlternateWindow = owner.model().radialOrder().getFirst(); aimWindow(tuckAlternateWindow);
-        },() -> owner.model().highlighted().filter(tuckAlternateWindow::equals).isPresent() && QaVisualFeatureProbe.tuck!=null
-            && QaVisualFeatureProbe.tuck.placement().highlight()>.02 && QaVisualFeatureProbe.tuck.placement().highlight()<.98
-            && QaVisualFeatureProbe.tuck.size()<tuckSelectedSize-.1,() -> {
-            check("textured-tuck-native-highlight-shrinks-smoothly",QaVisualFeatureProbe.tuck.size()>0
-                && QaVisualFeatureProbe.violations().isEmpty()); capture("38c-textured-tuck-shrink-transition");
+            tuckAlternateWindow = owner.model().radialOrder().getFirst();
+            QaVisualFeatureProbe.expectTuckShrink(tuckAlternateWindow);
+            aimWindow(tuckAlternateWindow);
+        }, () -> owner.model().highlighted().filter(tuckAlternateWindow::equals).isPresent()
+                && QaVisualFeatureProbe.observedTuckShrink() != null, () -> {
+            var shrinking = QaVisualFeatureProbe.observedTuckShrink();
+            record("textured-tuck-native-shrink-frame", "OBSERVED", shrinking.toString());
+            check("textured-tuck-native-highlight-shrinks-smoothly", shrinking.size() > 0
+                && QaVisualFeatureProbe.violations().isEmpty());
+            capture("38c-textured-tuck-shrink-transition");
         },0);
         add("textured-tuck-native-highlight-returns",() -> driver.stick(0,1),
             () -> owner.model().tuckHighlighted() && QaVisualFeatureProbe.tuck!=null && QaVisualFeatureProbe.tuck.frame()==1,
@@ -583,9 +590,8 @@ public final class ControlifyGameplayHarness {
                 + ",viewport=" + sample.width() + "," + sample.height()
                 + ",actual=" + sample.actual() + ",target=" + sample.target());
             check("disabled-animation-immediate-target", sample.actual().equals(sample.target()));
-            check("native-guide-layout-viewport-is-observed-content-area", QaNativeGuideProbe.layoutFrames > 0
-                && QaNativeGuideProbe.layoutWidth == mc.getWindow().getGuiScaledWidth()
-                && QaNativeGuideProbe.layoutHeight > 0 && QaNativeGuideProbe.layoutHeight < mc.getWindow().getGuiScaledHeight());
+            check("native-guide-layout-viewport-is-observed-content-area", sample.width() == mc.getWindow().getGuiScaledWidth()
+                && sample.height() > 0 && sample.height() < mc.getWindow().getGuiScaledHeight());
             capture("09-animations-disabled-radial");
         }, 1);
         observeNativeGuide("radial-closable-sort", "LT_RADIAL", "Close highlighted window", "Release: show highlighted window",
