@@ -220,6 +220,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(fixture.CHECKS)
         if scenario == "relics" and mc == "1.21.1":
             frames.update(relics.SATCHEL_FRAMES)
+            frames.add("relics-astral")
             required.update(relics.SATCHEL_CHECKS)
         if scenario == "essentials" and mc.startswith("26."):
             required.add("essentials-bundle-server")

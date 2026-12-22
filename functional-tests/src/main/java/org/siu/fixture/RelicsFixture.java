@@ -67,6 +67,23 @@ public final class RelicsFixture {
         } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
     }
 
+    public static boolean offhandTotal(Player player, int stored, int inventory, int cursor) {
+        var bag = player.inventoryMenu.getSlot(45).getItem();
+        if (bag.isEmpty()) return false;
+        try {
+            int count = 0;
+            var entries = (List<?>) bag.getItem().getClass().getMethod("getEntries", ItemStack.class).invoke(null, bag);
+            for (Object entry : entries) {
+                if (!((ItemStack) read(entry, "stack")).is(Items.STONE)) return false;
+                count += (int) read(entry, "amount");
+            }
+            var held = player.inventoryMenu.getCarried();
+            var stack = player.inventoryMenu.getSlot(SOURCE).getItem();
+            return count == stored && stack.getCount() == inventory && held.getCount() == cursor
+                && (held.isEmpty() || held.is(Items.STONE)) && (stack.isEmpty() || stack.is(Items.STONE));
+        } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
+    }
+
     public static boolean stored(Player player, int expected) {
         try {
             var bag = player.inventoryMenu.getSlot(BAG).getItem();

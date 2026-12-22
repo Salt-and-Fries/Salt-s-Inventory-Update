@@ -6,8 +6,10 @@ import com.salts_inventory_update.api.client.desktop.DesktopInputContext;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowHandle;
 import com.salts_inventory_update.api.client.desktop.DesktopWorkspaceWindow;
+import com.salts_inventory_update.api.client.input.KeyEvent;
 import com.salts_inventory_update.api.client.input.MouseButtonEvent;
 import com.salts_inventory_update.api.desktop.DesktopItemSources;
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import net.minecraft.client.Minecraft;
@@ -17,7 +19,9 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
@@ -25,6 +29,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.client.event.ContainerScreenEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
 /** Relics owns the entire Astral Storage view, eligibility, gestures, packets and server mutations. */
@@ -41,6 +46,9 @@ public final class RelicsSatchel implements DesktopBuiltinAttachment {
         DesktopClientApi.registerBuiltinAttachment(
             ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", "relics/astral_satchel"),
             DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY, () -> new RelicsSatchel(bridge));
+        DesktopClientApi.registerBuiltinAttachment(
+            ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", "relics/astral_character"),
+            DesktopWorkspaceWindow.Kind.CHARACTER, () -> new RelicsSatchel(bridge));
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, bridge::press);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, bridge::key);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, bridge::drag);
@@ -62,6 +70,27 @@ public final class RelicsSatchel implements DesktopBuiltinAttachment {
         boolean handled = bridge.dispatch(mirror, event.x(), event.y(), event.button());
         if (bridge.owns(mirror)) bridge.mirror = mirror;
         return handled;
+    }
+
+    @Override public boolean inventoryKeyPressed(DesktopInputContext<AbstractContainerMenu, Void> c,
+                                                 int slotId, KeyEvent event) {
+        var mc = c.minecraft();
+        var player = mc.player;
+        if (slotId < 0 || !mc.options.keyDrop.matches(event.key(), event.scancode()) || player == null
+                || player.containerMenu != player.inventoryMenu || !c.carriedStack().isEmpty()) return false;
+        var slot = player.inventoryMenu.getSlot(slotId);
+        if (!slot.hasItem() || !bridge.canDeposit(player, slot)) return false;
+        if (DesktopItemSources.isSlotLocked(player, slot) || bridge.locked(player, slot)) return true;
+        return bridge.deposit(player, slotId, event.hasControlDown());
+    }
+
+    @Override public boolean inventoryOutsidePressed(DesktopInputContext<AbstractContainerMenu, Void> c,
+                                                     MouseButtonEvent event) {
+        var player = c.minecraft().player;
+        if (player == null || player.containerMenu != player.inventoryMenu || c.carriedStack().isEmpty()
+                || (event.button() != GLFW.GLFW_MOUSE_BUTTON_LEFT && event.button() != GLFW.GLFW_MOUSE_BUTTON_RIGHT))
+            return false;
+        return bridge.deposit(player, AbstractContainerMenu.SLOT_CLICKED_OUTSIDE, event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT);
     }
 
     @Override public void tick(DesktopWindowContext<AbstractContainerMenu, Void> c) {
@@ -106,7 +135,15 @@ public final class RelicsSatchel implements DesktopBuiltinAttachment {
     }
 
     private static final class Bridge {
-        private final Class<?> overlay = Class.forName("it.hurts.sskirillss.relics.client.astral.AstralStorageOverlay");
+        private static final String ROOT = "it.hurts.sskirillss.relics.";
+        private final Class<?> bag = Class.forName(ROOT + "items.AstralSatchelItem");
+        private final Method canDeposit = bag.getMethod("isDepositSlot", Player.class, Slot.class);
+        private final Method locked = bag.getMethod("isLocked", Player.class, Slot.class);
+        private final Method inside = Class.forName(ROOT + "client.astral.AstralSpace").getMethod("isActive");
+        private final Constructor<? extends CustomPacketPayload> drop = Class.forName(
+            ROOT + "network.packets.item.astral_satchel.C2SDepositAstralSatchelItem").asSubclass(CustomPacketPayload.class)
+            .getConstructor(int.class, int.class, boolean.class);
+        private final Class<?> overlay = Class.forName(ROOT + "client.astral.AstralStorageOverlay");
         private final Method press = overlay.getMethod("onPress", ScreenEvent.MouseButtonPressed.Pre.class);
         private final Method key = overlay.getMethod("onKey", ScreenEvent.KeyPressed.Pre.class);
         private final Method foreground = overlay.getMethod("onRender", ContainerScreenEvent.Render.Foreground.class);
@@ -133,6 +170,27 @@ public final class RelicsSatchel implements DesktopBuiltinAttachment {
         private static Object get(Field field, Object instance) {
             try { return field.get(instance); }
             catch (IllegalAccessException failure) { throw new IllegalStateException(failure); }
+        }
+
+        boolean canDeposit(Player player, Slot slot) {
+            try { return (boolean) canDeposit.invoke(null, player, slot); }
+            catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
+        }
+
+        boolean locked(Player player, Slot slot) {
+            try { return (boolean) locked.invoke(null, player, slot); }
+            catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
+        }
+
+        boolean deposit(Player player, int slot, boolean full) {
+            try {
+                if (!(boolean) inside.invoke(null)) return false;
+                // An unsettled drop must not fall through to an ordinary world toss. Relics
+                // validates the real source, active state, capacity and count on its server.
+                if (!player.isSpectator() && DesktopClientApi.canDispatchOptimisticMutationNow())
+                    PacketDistributor.sendToServer(drop.newInstance(player.inventoryMenu.containerId, slot, full));
+                return true;
+            } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
         }
 
         boolean owns(Mirror candidate) {

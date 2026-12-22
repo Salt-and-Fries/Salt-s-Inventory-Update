@@ -149,9 +149,9 @@ final class NativeReference {
     }
 
     private void researchRelic() {
-        var item = Client.item(RelicsFixture.NECKLACE);
-        steps.add(new Step("relics-necklace", () -> server(p -> RelicsFixture.researchItem(p, item)),
-            () -> mc.player.getInventory().getItem(10).is(item), 8, () -> {}));
+        steps.add(new Step("relics-necklace", () -> server(p ->
+            RelicsFixture.researchItem(p, Client.item(RelicsFixture.NECKLACE))),
+            () -> mc.player.getInventory().getItem(10).is(Client.item(RelicsFixture.NECKLACE)), 8, () -> {}));
         steps.add(new Step("relics-research-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
             () -> Client.screen(mc) instanceof InventoryScreen, 10, () -> {}));
         steps.add(new Step("relics-hint", () -> {
@@ -175,9 +175,9 @@ final class NativeReference {
     private void relics() {
         researchRelic();
         if (plan.minecraft.equals("1.20.1")) return;
-        var bag = Client.item("relics:astral_satchel");
-        steps.add(new Step("relics-seed", () -> server(p -> RelicsFixture.seed(p, bag, true)),
-            () -> RelicsFixture.eligible(mc.player, bag), 8, () -> {}));
+        steps.add(new Step("relics-seed", () -> server(p ->
+            RelicsFixture.seed(p, Client.item("relics:astral_satchel"), true)),
+            () -> RelicsFixture.eligible(mc.player, Client.item("relics:astral_satchel")), 8, () -> {}));
         steps.add(new Step("relics-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
             () -> Client.screen(mc) instanceof InventoryScreen, 10, () -> {}));
         steps.add(new Step("relics-point", () -> {

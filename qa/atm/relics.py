@@ -18,7 +18,8 @@ FORGE = (
 FRAMES = {"relics-hint", "relics-hold", "relics-research"}
 CHECKS = {"relics-research-interrupted", "relics-research-opened", "relics-research-returned", "relics-necklace-server"}
 SATCHEL_FRAMES = {"relics-open", "relics-filled", "relics-hovered", "relics-dragged"}
-SATCHEL_CHECKS = {"relics-locked", "relics-real-hit", "relics-outside-hit", "relics-deposited-server",
+SATCHEL_CHECKS = {"relics-astral-one", "relics-astral-outside", "relics-astral-server",
+          "relics-locked", "relics-real-hit", "relics-outside-hit", "relics-deposited-server",
           "relics-drag-release", "relics-withdrawn-server", "relics-quick-server",
           "relics-cancelled", "relics-clean", "relics-final-server"}
 

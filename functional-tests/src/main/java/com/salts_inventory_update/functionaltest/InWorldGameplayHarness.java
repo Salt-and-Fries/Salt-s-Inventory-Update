@@ -6420,8 +6420,7 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class RelicsProbe {
-        private final net.minecraft.world.item.Item satchel =
-            (net.minecraft.world.item.Item) registryValue("ITEM", "relics:astral_satchel");
+        private net.minecraft.world.item.Item satchel;
         private com.salts_inventory_update.api.client.desktop.DesktopWindowHandle handle;
         private Object bridge;
         private double[] origin;
@@ -6440,12 +6439,48 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check("relics-" + stage + "-server", Boolean.TRUE.equals(task.join())), 5);
         }
 
-        private void research() {
-            var necklace = (net.minecraft.world.item.Item) registryValue("ITEM", RelicsFixture.NECKLACE);
-            add("relics-necklace", () -> server(() -> {
-                RelicsFixture.researchItem(player(), necklace);
+        private void astralDrops() {
+            var space = ClassFor("it.hurts.sskirillss.relics.client.astral.AstralSpace");
+            add("relics-offhand", () -> server(() -> {
+                var menu = player().inventoryMenu;
+                menu.getSlot(45).set(menu.getSlot(RelicsFixture.BAG).remove(1));
+                menu.getSlot(RelicsFixture.SOURCE).set(new ItemStack(Items.STONE, 5));
+                menu.broadcastFullState();
                 return null;
-            }), () -> taskDone() && mc.player.getInventory().getItem(10).is(necklace), () -> {}, 8);
+            }), () -> taskDone() && RelicsFixture.offhandTotal(mc.player, 7, 5, 0), () -> {}, 9);
+            add("relics-enter", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.OFF_HAND),
+                () -> Boolean.TRUE.equals(call(space, "isActive")) && Boolean.FALSE.equals(call(space, "isTransitioning")), () -> {}, 8);
+            add("relics-inside", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                () -> windowKind("INVENTORY") != null, () -> point(slot(RelicsFixture.SOURCE)), 7);
+            add("relics-drop-one", () -> call(screen(), "keyPressed", 81, 0, 0),
+                () -> RelicsFixture.offhandTotal(mc.player, 8, 4, 0), () -> check("relics-astral-one", noCursor()), 8);
+            add("relics-drop-pick", () -> click(slot(RelicsFixture.SOURCE), 0),
+                () -> carried() == 4 && RelicsFixture.offhandTotal(mc.player, 8, 0, 4), () -> {}, 7);
+            add("relics-drop-outside", () -> click(new double[] {5, 5}, 1),
+                () -> carried() == 3 && RelicsFixture.offhandTotal(mc.player, 9, 0, 3),
+                () -> check("relics-astral-outside", Boolean.TRUE.equals(call(space, "isActive"))), 8);
+            add("relics-drop-restore", () -> click(slot(RelicsFixture.SOURCE), 0),
+                () -> noCursor() && RelicsFixture.offhandTotal(mc.player, 9, 3, 0), () -> {}, 7);
+            add("relics-drop-stack", () -> call(screen(), "keyPressed", 81, 0, 2),
+                () -> RelicsFixture.offhandTotal(mc.player, 12, 0, 0), () -> capture("relics-astral"), 8);
+            add("relics-leave", () -> {
+                closeWindows();
+                call(space, "exit");
+            }, () -> nativeScreen() == null && !((boolean) call(space, "isEngaged")), () -> {}, 8);
+            add("relics-astral-sync", () -> server(() -> RelicsFixture.offhandTotal(player(), 12, 0, 0)
+                    && player().inventoryMenu.getSlot(RelicsFixture.BAG).getItem().isEmpty()),
+                InWorldGameplayHarness::taskDone, () -> check("relics-astral-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+
+        private static net.minecraft.world.item.Item necklace() {
+            return (net.minecraft.world.item.Item) registryValue("ITEM", RelicsFixture.NECKLACE);
+        }
+
+        private void research() {
+            add("relics-necklace", () -> server(() -> {
+                RelicsFixture.researchItem(player(), necklace());
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(10).is(necklace()), () -> {}, 8);
             add("relics-research-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                 () -> windowKind("INVENTORY") != null, () -> {
                     handle = ((DesktopWindowContext<?, ?>) call(screen(), "apiContext", windowKind("INVENTORY"), null, 0, 0)).windowHandle();
@@ -6468,9 +6503,9 @@ public final class InWorldGameplayHarness {
             }, 14);
             add("relics-return", () -> call(nativeScreen(), "onClose"),
                 () -> nativeScreen() == screen() && windowKind("INVENTORY") != null, () ->
-                    check("relics-research-returned", noCursor() && handle.isOpen() && mc.player.getInventory().getItem(10).is(necklace)), 9);
+                    check("relics-research-returned", noCursor() && handle.isOpen() && mc.player.getInventory().getItem(10).is(necklace())), 9);
             add("relics-research-cleanup", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
-            add("relics-necklace-sync", () -> server(() -> player().getInventory().getItem(10).is(necklace)
+            add("relics-necklace-sync", () -> server(() -> player().getInventory().getItem(10).is(necklace())
                 && player().containerMenu == player().inventoryMenu && player().inventoryMenu.getCarried().isEmpty()),
                 InWorldGameplayHarness::taskDone, () -> check("relics-necklace-server", Boolean.TRUE.equals(task.join())), 5);
         }
@@ -6478,10 +6513,13 @@ public final class InWorldGameplayHarness {
         void schedule() {
             research();
             if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) return;
-            add("relics-seed", () -> server(() -> {
-                RelicsFixture.seed(player(), satchel, false);
-                return null;
-            }), () -> taskDone() && mc.player.getInventory().getItem(RelicsFixture.BAG).is(satchel), () -> {}, 8);
+            add("relics-seed", () -> {
+                satchel = (net.minecraft.world.item.Item) registryValue("ITEM", "relics:astral_satchel");
+                server(() -> {
+                    RelicsFixture.seed(player(), satchel, false);
+                    return null;
+                });
+            }, () -> taskDone() && mc.player.getInventory().getItem(RelicsFixture.BAG).is(satchel), () -> {}, 8);
             add("relics-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                 () -> windowKind("INVENTORY") != null, () -> {
                     var inventory = windowKind("INVENTORY");
@@ -6547,6 +6585,7 @@ public final class InWorldGameplayHarness {
                     field(bridge, "mirror") == null && noCursor() && sessions().isEmpty()
                         && mc.player.containerMenu == mc.player.inventoryMenu && handle.playerSlotAt(0, 0) == -1), 7);
             verify("final", 7);
+            astralDrops();
         }
     }
 
