@@ -29,6 +29,7 @@ PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "powah-1.20.1", "p
 POWAH = ("energy_cell", "energy_discharger", "ender_cell", "energy_hopper", "furnator",
          "magmator", "player_transmitter", "solar_panel", "thermo_generator", "ender_gate", "energy_cable", "reactor")
 POWAH_FRAMES = {
+    "powah-cable-extract": "energy_cable",
     "powah-cell-redstone": "energy_cell", "powah-cell-channel": "ender_cell", "powah-gate-channel": "ender_gate",
     "powah-furnator-active": "furnator", "powah-magmator-active": "magmator", "powah-thermo-active": "thermo_generator",
     "powah-reactor-auto": "reactor", "powah-reactor-active": "reactor",

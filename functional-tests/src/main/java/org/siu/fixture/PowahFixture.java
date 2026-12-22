@@ -26,6 +26,7 @@ public final class PowahFixture {
 
     // Coordinates are relative to the native screen, including its exterior buttons.
     public enum Action {
+        CABLE_FACE("cable-extract", 13, 13, null),
         REDSTONE("cell-redstone", 182, 38, null),
         CELL_CHANNEL("cell-channel", 25, 61, null),
         GATE_CHANNEL("gate-channel", 25, 61, null),
@@ -48,15 +49,24 @@ public final class PowahFixture {
 
         public boolean bucket() { return this == LAVA || this == WATER; }
 
-        public boolean applied(AbstractContainerMenu menu) {
-            Object tile;
+        private static Object machine(AbstractContainerMenu menu) {
             boolean legacy = menu.getClass().getSimpleName().endsWith("Container");
             try {
-                tile = menu.getClass().getField(legacy ? "te" : "blockEntity").get(menu);
+                return menu.getClass().getField(legacy ? "te" : "blockEntity").get(menu);
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("Expected a Powah block entity menu", failure);
             }
+        }
+
+        public boolean ready(AbstractContainerMenu menu) {
+            return this == CABLE_FACE ? cableFaces(machine(menu), "ALL") : !applied(menu);
+        }
+
+        public boolean applied(AbstractContainerMenu menu) {
+            Object tile = machine(menu);
+            boolean legacy = menu.getClass().getSimpleName().endsWith("Container");
             return switch (this) {
+                case CABLE_FACE -> cableFaces(tile, "EXTRACT");
                 case REDSTONE -> call(tile, "getRedstoneMode").toString().equals("ON");
                 case CELL_CHANNEL, GATE_CHANNEL -> tile.getClass().getSimpleName().equals(
                         (this == CELL_CHANNEL ? "EnderCell" : "EnderGate") + (legacy ? "Tile" : "BlockEntity"))
@@ -67,8 +77,24 @@ public final class PowahFixture {
         }
     }
 
+    // The fixture opens the south arm. No other face may change with it.
+    private static boolean cableFaces(Object machine, String south) {
+        Object config = call(machine, "getSideConfig");
+        try {
+            var getType = config.getClass().getMethod("getType", Direction.class);
+            for (Direction side : Direction.values()) {
+                var mode = (Enum<?>) getType.invoke(config, side);
+                if (!mode.name().equals(side == Direction.SOUTH ? south : "ALL")) return false;
+            }
+            return true;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Expected Powah cable side configuration", failure);
+        }
+    }
+
     public static List<Action> actions(String label) {
         return switch (label) {
+            case "powah-energy_cable" -> List.of(Action.CABLE_FACE);
             case "powah-energy_cell" -> List.of(Action.REDSTONE);
             case "powah-ender_cell" -> List.of(Action.CELL_CHANNEL);
             case "powah-ender_gate" -> List.of(Action.GATE_CHANNEL);

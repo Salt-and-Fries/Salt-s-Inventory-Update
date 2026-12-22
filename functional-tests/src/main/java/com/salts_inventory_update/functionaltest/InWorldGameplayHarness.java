@@ -4944,11 +4944,12 @@ public final class InWorldGameplayHarness {
                     .is((net.minecraft.world.item.Item) registryValue("ITEM", action.item)), () -> {}, 5);
         }
         add(action.label, () -> {
-            check(action.label + "-initial", !action.applied(currentSession().menu()));
+            check(action.label + "-initial", action.ready(currentSession().menu()));
             int x = number(activeWindow, "x"), y = number(activeWindow, "y"), width = number(activeWindow, "width");
             // The two external native buttons start at x=-15 and x=176. SIU attaches
-            // them at -14 and width-1. The main 176px panel stays centred in the frame.
-            int start = action.x < 0 ? 1 : action.x >= 176 ? width - 177 : (width - 176) / 2;
+            // them at -14 and width-1. The native panel stays centred in the frame.
+            int panel = action == PowahFixture.Action.CABLE_FACE ? 153 : 176;
+            int start = action.x < 0 ? 1 : action.x >= 176 ? width - 177 : (width - panel) / 2;
             clickAt(x + start + action.x, y + 25 + action.y);
         }, () -> !DesktopContainerClient.hasPendingSlotMutations() && action.applied(currentSession().menu())
                 && (action.bucket() ? ((ItemStack) field(screen(), "sharedCarried")).is(Items.BUCKET) : carried() == 0),

@@ -858,7 +858,7 @@ final class NativeReference {
             }, () -> mc.player.containerMenu.getCarried().is(Client.item(action.item)), 5, () -> {}));
         }
         steps.add(new Step(action.label, () -> {
-            require(!action.applied(mc.player.containerMenu), "Already active before " + action.label);
+            require(action.ready(mc.player.containerMenu), "Unexpected state before " + action.label);
             Client.click(containerScreen(), action.x, action.y);
         }, () -> action.applied(mc.player.containerMenu)
                 && (action.bucket() ? mc.player.containerMenu.getCarried().is(Items.BUCKET)

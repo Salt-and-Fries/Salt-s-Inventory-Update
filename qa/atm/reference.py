@@ -159,7 +159,9 @@ def verify(plan, expected, output):
         required.update({name: SCREEN_PACKAGES["energizedpower"] for name in energized.CONTROLS | energized.CARTS})
         required.update({name + "-loaded": item_screens[item] for name, item in energized.ITEMS.items()})
     if plan["scenario"] == "powah":
-        for name in client.POWAH_FRAMES:
+        for name, source in client.POWAH_FRAMES.items():
+            if source == "energy_cable" and "powah-energy_cable-synthetic-boundary" in plan["blocks"]:
+                continue
             required[name] = SCREEN_PACKAGES["powah"]
     elif plan["scenario"] == "tanks":
         # The reference follows the stationary tank. Pump and minecart scenarios
@@ -301,7 +303,7 @@ def verify(plan, expected, output):
                 raise RuntimeError("Wrong Expanded AE menu or screen for " + label)
         if plan["scenario"] == "powah" and label in client.POWAH_FRAMES:
             source = client.POWAH_FRAMES[label]
-            menu = {"ender_gate": "ender_cell", "thermo_generator": "thermo"}.get(source, source)
+            menu = {"ender_gate": "ender_cell", "thermo_generator": "thermo", "energy_cable": "cable"}.get(source, source)
             if frame["block"] != plan["blocks"]["powah-" + source] or frame["menu"] != "powah:" + menu:
                 raise RuntimeError("Wrong active Powah machine for " + label)
         if plan["scenario"] == "tanks" and label != "inventory-after-resource-reload":
