@@ -30,6 +30,7 @@ import org.siu.fixture.RelicsFixture;
 import org.siu.fixture.ScanFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
+import org.siu.fixture.RefinedFixture;
 import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.EnderIoFixture;
 import org.siu.fixture.FurnitureFixture;
@@ -3441,6 +3442,11 @@ public final class InWorldGameplayHarness {
                 Object block=registryValue("BLOCK",blockId);
                 if (block==null) throw new IllegalStateException("Missing fixture block "+blockId);
                 var level=serverLevel(p);
+                if (label.startsWith("rs-")) {
+                    RefinedFixture.prepare(p, level, pos, blockId, id -> (net.minecraft.world.level.block.Block)
+                            registryValue("BLOCK", id));
+                    return null;
+                }
                 if (powah && PowahFixture.prepare(label, level, pos, p, (net.minecraft.world.level.block.Block) block,
                         id -> (net.minecraft.world.item.Item) registryValue("ITEM", id),
                         id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id))) return null;
@@ -3479,6 +3485,8 @@ public final class InWorldGameplayHarness {
                 && (!SCENARIO.equals("tanks") || mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId)
                         && mc.level.getBlockEntity(position.get()) != null && mc.player.getMainHandItem().isEmpty()),
                 () -> {}, label.equals("toms-inventory_cable_connector")?100:8);
+        if (label.startsWith("rs-")) add(label + "-network", () -> {},
+                () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId), () -> {}, 24);
         if (reactor) add("powah-reactor-assembled", () -> PowahFixture.placeReactor(mc, origin),
                 () -> PowahFixture.built(mc, origin), () -> {}, 8);
         add("open-"+label, () -> {
@@ -3527,6 +3535,10 @@ public final class InWorldGameplayHarness {
                     currentSession().menu().getType() == registryValue("MENU", "enderio:" + label.substring(4)));
             if (label.startsWith("energy-")) check(label + "-menu-type",
                     currentSession().menu().getType() == registryValue("MENU", "energizedpower:" + label.substring(7)));
+            if (label.startsWith("rs-")) {
+                check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", RefinedFixture.menu(label)));
+                check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
+            }
             if (connectedCable) check(label+"-south-arm",
                     call(currentSession().menu(), "getSide") == net.minecraft.core.Direction.SOUTH);
             check(label+"-window-size-positive",((Number)field(activeWindow,"width")).intValue()>0 && ((Number)field(activeWindow,"height")).intValue()>0);
@@ -3585,6 +3597,7 @@ public final class InWorldGameplayHarness {
             add(control.label + "-authority", () -> server(() -> control.matches(serverMenu())),
                     InWorldGameplayHarness::taskDone, () -> check(control.label + "-server", Boolean.TRUE.equals(task.join())), 3);
         }
+        if (label.equals("rs-grid")) addRefinedGrid();
         if (powah) for (var action : PowahFixture.actions(label)) addPowahInteraction(action);
         if(label.startsWith("cc-")) ComputerCraftProbe.media(label);
         if(label.equals("ftb-machine")) FtbProbe.machineOnly();
@@ -3738,7 +3751,7 @@ public final class InWorldGameplayHarness {
         add("furnace-store-result",InWorldGameplayHarness::storeInPlayer,()->carried()==0,()->{},5);
     }
     private static boolean isStagedClient() {
-        return SCENARIO.equals("atm10") || SCENARIO.equals("atm11") || SCENARIO.equals("powah")
+        return SCENARIO.equals("atm10") || SCENARIO.equals("atm11") || SCENARIO.equals("powah") || SCENARIO.equals("refined")
             || AE_ADDONS || SCENARIO.equals("waystones") || SCENARIO.equals("tanks") || SCENARIO.startsWith("mounted")
             || SCENARIO.equals("mobile") || SCENARIO.equals("backpack") || SCENARIO.equals("wornpack") || SCENARIO.equals("stash") || SCENARIO.equals("decoration")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
@@ -4800,6 +4813,15 @@ public final class InWorldGameplayHarness {
             new WaystonesProbe().schedule();
             return;
         }
+        if (SCENARIO.equals("refined")) {
+            for (String block : List.of("grid", "crafting_grid", "pattern_grid", "portable_grid", "disk_drive",
+                    "disk_interface", "1k_storage_block", "64b_fluid_storage_block", "interface", "detector",
+                    "wireless_transmitter", "network_transmitter", "autocrafter", "autocrafter_manager",
+                    "autocrafting_monitor", "security_manager", "relay", "controller")) {
+                addContainer("rs-" + block, "refinedstorage:" + block, 0);
+            }
+            return;
+        }
         if (SCENARIO.equals("powah")) {
             for (String block : List.of("energy_cell", "energy_discharger", "ender_cell", "energy_hopper",
                     "furnator", "magmator", "player_transmitter", "solar_panel", "thermo_generator")) {
@@ -4955,6 +4977,35 @@ public final class InWorldGameplayHarness {
         }
         add(prefix + "-water-return", InWorldGameplayHarness::storeInPlayer, () -> !DesktopContainerClient.hasPendingSlotMutations()
                 && carried() == 0 && tankCursor(mc.player.inventoryMenu.getSlot(9).getItem(), false), () -> {}, 6);
+    }
+
+    private static void addRefinedGrid() {
+        add("rs-grid-active", () -> {
+            if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+        }, () -> windowKind("INVENTORY") != null && RefinedFixture.active(currentSession().menu(), false), () -> {}, 6);
+        add("rs-grid-pickup", () -> {
+            var point = slotPoint(0, 9, windowKind("INVENTORY"));
+            clickAt(point[0], point[1]);
+        }, () -> carried() == 32 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+        for (boolean deposit : new boolean[] {true, false}) {
+            String name = deposit ? "rs-grid-deposit" : "rs-grid-extract";
+            double[] point = new double[2];
+            add(name + "-hover", () -> {
+                Object context = call(screen(), "apiContext", activeWindow, null, 0, 0);
+                point[0] = ((Number) call(context, "contentX")).intValue() + 15;
+                point[1] = ((Number) call(context, "contentY")).intValue() + 27;
+                hudPointerAt(point[0], point[1]);
+            }, () -> true, () -> {}, 5);
+            add(name, () -> clickAt(point[0], point[1]),
+                    () -> carried() == (deposit ? 0 : 32) && RefinedFixture.active(currentSession().menu(), deposit)
+                            && !DesktopContainerClient.hasPendingSlotMutations(), () -> capture(name), 8);
+            add(name + "-authority", () -> server(() -> RefinedFixture.stored(serverLevel(player()), origin, deposit ? 32 : 0)
+                    && player().inventoryMenu.getCarried().getCount() == (deposit ? 0 : 32)
+                    && player().getInventory().getItem(9).isEmpty()), InWorldGameplayHarness::taskDone,
+                    () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 3);
+        }
+        add("rs-grid-return", InWorldGameplayHarness::storeInPlayer, () -> carried() == 0
+                && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
     }
 
     private static void addPowahInteraction(PowahFixture.Action action) {

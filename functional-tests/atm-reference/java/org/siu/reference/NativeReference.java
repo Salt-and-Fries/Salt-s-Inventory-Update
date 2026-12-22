@@ -41,6 +41,7 @@ import org.siu.fixture.RelicsFixture;
 import org.siu.fixture.ScanFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
+import org.siu.fixture.RefinedFixture;
 import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.EnderIoFixture;
 import org.siu.fixture.FurnitureFixture;
@@ -752,6 +753,10 @@ final class NativeReference {
         boolean powah = plan.scenario.equals("powah") && !name.equals(BOUNDARY);
         boolean reactor = name.equals(PowahFixture.REACTOR);
         steps.add(new Step("fixture-" + name, () -> server(p -> {
+            if (name.startsWith("rs-")) {
+                RefinedFixture.prepare(p, Client.level(p), origin, id, Client::block);
+                return;
+            }
             if (powah && PowahFixture.prepare(name, Client.level(p), origin, p, Client.block(id),
                     Client::item, Client::block)) return;
             place(p, id);
@@ -766,6 +771,7 @@ final class NativeReference {
         }),
                 () -> reactor ? mc.player.getMainHandItem().getCount() == 36 && mc.level.isEmptyBlock(origin)
                         : mc.level.getBlockState(origin).getBlock() == Client.block(id), 8, () -> {}));
+        if (name.startsWith("rs-")) steps.add(new Step(name + "-network", () -> {}, () -> true, 24, () -> {}));
         if (reactor) steps.add(new Step("powah-reactor-assembled", () -> PowahFixture.placeReactor(mc, origin),
                 () -> PowahFixture.built(mc, origin), 8, () -> {}));
         steps.add(new Step("open-" + name, () -> {
@@ -880,8 +886,33 @@ final class NativeReference {
                     require(control.matches(p.containerMenu), "Server mismatch for " + control.label)),
                     () -> true, 3, () -> {}));
         }
+        if (name.equals("rs-grid")) refinedGrid(id);
         if (powah) for (var action : PowahFixture.actions(name)) powahInteraction(action, id);
         close(name, true);
+    }
+
+    private void refinedGrid(String id) {
+        steps.add(new Step("rs-grid-active", () -> {}, () -> RefinedFixture.active(mc.player.containerMenu, false),
+                6, () -> {}));
+        steps.add(new Step("rs-grid-pickup", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().getCount() == 32, 5, () -> {}));
+        for (boolean deposit : new boolean[] {true, false}) {
+            String name = deposit ? "rs-grid-deposit" : "rs-grid-extract";
+            steps.add(new Step(name + "-hover", () -> Client.hover(mc, containerScreen(), 15, 27),
+                    () -> true, 5, () -> {}));
+            steps.add(new Step(name, () -> Client.click(containerScreen(), 15, 27),
+                    () -> mc.player.containerMenu.getCarried().getCount() == (deposit ? 0 : 32)
+                            && RefinedFixture.active(mc.player.containerMenu, deposit),
+                    8, () -> capture(name, id)));
+            steps.add(new Step(name + "-server", () -> server(p -> require(
+                    RefinedFixture.stored(Client.level(p), origin, deposit ? 32 : 0)
+                            && p.containerMenu.getCarried().getCount() == (deposit ? 0 : 32)
+                            && p.getInventory().getItem(9).isEmpty(), "Network mismatch at " + name)),
+                    () -> true, 3, () -> {}));
+        }
+        steps.add(new Step("rs-grid-return", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.getInventory().getItem(9).getCount() == 32,
+                5, () -> {}));
     }
 
     private void powahInteraction(PowahFixture.Action action, String id) {

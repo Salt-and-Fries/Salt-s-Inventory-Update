@@ -1,0 +1,76 @@
+package org.siu.fixture;
+
+import java.util.List;
+import java.util.function.Function;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+
+/** Uses a real controller and adjacent 1k store on both clients. */
+public final class RefinedFixture {
+    private RefinedFixture() {}
+
+    public static String menu(String label) {
+        return "refinedstorage:" + switch (label) {
+            case "rs-portable_grid" -> "portable_grid_block";
+            case "rs-1k_storage_block" -> "item_storage_block";
+            case "rs-64b_fluid_storage_block" -> "fluid_storage_block";
+            default -> label.substring(3);
+        };
+    }
+
+    public static void prepare(ServerPlayer player, ServerLevel level, BlockPos pos, String block,
+                               Function<String, Block> lookup) {
+        player.getInventory().clearContent();
+        if (block.equals("refinedstorage:grid")) player.getInventory().setItem(9, new ItemStack(Items.STONE, 32));
+        player.inventoryMenu.broadcastChanges();
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+        if (!block.equals("refinedstorage:controller")) {
+            place(player, level, pos.south(), lookup.apply("refinedstorage:creative_controller"));
+            place(player, level, pos.south(2), lookup.apply("refinedstorage:1k_storage_block"));
+        } else {
+            level.setBlock(pos.south(), Blocks.AIR.defaultBlockState(), 3);
+        }
+        place(player, level, pos, lookup.apply(block));
+    }
+
+    private static void place(ServerPlayer player, ServerLevel level, BlockPos pos, Block block) {
+        if (block == null || block == Blocks.AIR) throw new IllegalStateException("Missing Refined Storage block");
+        if (level.getBlockState(pos).is(block)) return;
+        level.setBlock(pos, block.defaultBlockState(), 3);
+        block.setPlacedBy(level, pos, level.getBlockState(pos), player, new ItemStack(block.asItem()));
+    }
+
+    public static boolean active(AbstractContainerMenu menu, boolean populated) {
+        try {
+            if (!(boolean) menu.getClass().getMethod("isActive").invoke(menu)) return false;
+            var repository = menu.getClass().getMethod("getRepository").invoke(menu);
+            var view = (List<?>) repository.getClass().getMethod("getViewList").invoke(repository);
+            return view.size() == (populated ? 1 : 0);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Expected Refined Storage grid repository", failure);
+        }
+    }
+
+    public static boolean stored(ServerLevel level, BlockPos pos, int count) {
+        try {
+            var owner = level.getBlockEntity(pos);
+            var actor = Class.forName("com.refinedmods.refinedstorage.common.api.storage.PlayerActor");
+            var entries = (List<?>) owner.getClass().getMethod("getResources", Class.class).invoke(owner, actor);
+            if (count == 0) return entries.isEmpty();
+            if (entries.size() != 1) return false;
+            var entry = entries.get(0);
+            var amount = entry.getClass().getMethod("resourceAmount").invoke(entry);
+            var key = amount.getClass().getMethod("resource").invoke(amount);
+            return key.getClass().getMethod("item").invoke(key) == Items.STONE
+                    && ((Number) amount.getClass().getMethod("amount").invoke(amount)).longValue() == count;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Expected authoritative Refined Storage contents", failure);
+        }
+    }
+}
