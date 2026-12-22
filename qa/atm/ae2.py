@@ -95,6 +95,7 @@ CHECKS.update({"ae2-wt-withdraw-authority", "ae2-wt-deposit-authority"})
 CHECKS.add("ae2-void-authority")
 CHECKS.add("ae2-part-active_formation_plane-placement-mode")
 REACTION = {"ae2-reaction-filled", "ae2-reaction-drained"}
+JEI_TRANSFERS = {"ae2-jei-craft", "ae2-jei-pattern"}
 
 
 def wireless_actions(version):
@@ -107,14 +108,17 @@ def checks(version):
     if version == "1.20.1":
         return FORGE_CHECKS
     if version == "1.21.1":
-        return CHECKS | {"ae2-expanded-double-authority", "ae2-expanded-halve-authority", "ae2-tree-authority"}
+        return CHECKS | {"ae2-expanded-double-authority", "ae2-expanded-halve-authority", "ae2-tree-authority",
+                         "ae2-tree-settings-tab", "ae2-jei-clear-authority"} | {
+                             f"{name}-{check}" for name in JEI_TRANSFERS for check in ("target", "authority")}
     return CHECKS
 
 
 def frames(version):
     if version == "1.20.1":
         return REACTION
-    return REACTION | WORK_AREA | PATTERN_PAGES | ARMOR_TOGGLES | set(wireless_actions(version)) | {"ae2-void-matter"}
+    expected = REACTION | WORK_AREA | PATTERN_PAGES | ARMOR_TOGGLES | set(wireless_actions(version)) | {"ae2-void-matter"}
+    return expected | JEI_TRANSFERS if "ae2jeiintegration" in PINS[version][1] else expected
 
 
 FORGE_FILES = [
@@ -142,6 +146,7 @@ PINS = {
         "advanced_ae": "1.6.12-1.21.1", "ae2addonlib": "1.0.3-1.21.1",
         "extendedae": "1.21-2.2.44-neoforge", "megacells": "4.11.0", "expandedae": "2.1.4",
         "ae2wtlib": "19.6.1", "ae2wtlib_api": "19.6.1", "ae2ct": "1.21.1-1.1.1",
+        "jei": "19.76.1.484", "mezz_config": "0.7.5", "ae2jeiintegration": "1.2.1",
     }),
     "26.1.2": ("atm11", {
         "ae2": "26.1.16-beta", "guideme": "26.1.17-beta", "geckolib": "5.5.3", "glodium": "26.1-1.2-neoforge",
@@ -168,6 +173,8 @@ def stage(version, game):
         projects.append(1213351)
     if "ae2ct" in expected:
         projects.append(1086241)
+    if "ae2jeiintegration" in expected:
+        projects.extend((238222, 1689768, 1074338))
     files = {item["project"]: item for item in lock["files"]}
     selection = [files[project] for project in projects]
     for item in selection:

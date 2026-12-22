@@ -6,7 +6,7 @@ import org.jspecify.annotations.Nullable;
 
 public record RecipeBrowserTransferPlan(RecipeBrowserTransferRect button, List<Integer> recipeSlotIds,
                                         List<RecipeBrowserTransferSlot> requirements,
-                                        @Nullable RecipeBrowserNativeTransfer.Action nativeAction) {
+                                        RecipeBrowserNativeTransfer.@Nullable Action nativeAction) {
     public RecipeBrowserTransferPlan(RecipeBrowserTransferRect button, List<Integer> recipeSlotIds,
                                      List<RecipeBrowserTransferSlot> requirements) {
         this(button, recipeSlotIds, requirements, null);

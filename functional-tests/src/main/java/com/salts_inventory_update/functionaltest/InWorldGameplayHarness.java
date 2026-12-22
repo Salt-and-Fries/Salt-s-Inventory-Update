@@ -3790,8 +3790,78 @@ public final class InWorldGameplayHarness {
                         () -> capture(action.label()), 12);
                 if (action.expandedProcessing()) patternAmounts();
             }
-            if (item.equals(WirelessTerminalFixture.CRAFTING) && VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
+            if (!VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) return;
+            if (item.equals(WirelessTerminalFixture.CRAFTING)) {
+                jeiTransfer(true);
                 craftingTree();
+            } else if (item.equals(WirelessTerminalFixture.ENCODING)) {
+                jeiTransfer(false);
+            }
+        }
+
+        static net.minecraft.client.gui.components.AbstractWidget widget(String name) {
+            var controls = (Map<?, ?>) field(field(content(), "widgets"), "widgets");
+            return (net.minecraft.client.gui.components.AbstractWidget) controls.get(name);
+        }
+
+        static boolean ironGrid(AbstractContainerMenu menu, boolean crafting, boolean filled) {
+            var grid = (net.minecraft.world.inventory.Slot[]) (crafting ? field(menu, "craftingSlots")
+                    : call(menu, "getCraftingGridSlots"));
+            return grid.length == 9 && Arrays.stream(grid).allMatch(slot -> filled
+                    ? slot.getItem().is(Items.IRON_INGOT) && slot.getItem().getCount() == 1 : !slot.hasItem());
+        }
+
+        static void jeiTransfer(boolean crafting) {
+            String label = crafting ? "ae2-jei-craft" : "ae2-jei-pattern";
+            add(label + "-open", () -> {
+                moveQaWindow(activeWindow, 58, 35);
+                InventoryDesktopScreen.openOrToggleJei(mc);
+                var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
+                access.setFilterText("");
+                Object window = windowKind("JEI");
+                call(screen(), "enterJeiRecipeView", window, access.entryForItemStack(new ItemStack(Items.IRON_BLOCK)),
+                        com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode.RECIPES);
+                moveQaWindow(window, Math.max(8, number(screen(), "width") - number(window, "width") - 8), 20);
+            }, () -> windowKind("JEI") != null && ironGrid(currentSession().menu(), crafting, false), () -> {}, 10);
+            add(label, () -> {
+                Object window = windowKind("JEI");
+                Object category = call(screen(), "selectedRecipeBrowserCategory", window);
+                var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
+                for (Object placement : (List<?>) call(screen(), "visibleJeiRecipePlacements", window, category)) {
+                    var recipe = (com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserRecipe) call(placement, "recipe");
+                    var plan = access.recipeTransferPlan(recipe, currentSession().menu());
+                    if (plan == null || plan.nativeAction() == null || !plan.nativeAction().enabled()) continue;
+                    var rect = call(screen(), "jeiRecipeTransferButtonRect", placement, plan);
+                    double x = ((Number) call(rect, "x")).doubleValue() + ((Number) call(rect, "width")).doubleValue() / 2;
+                    double y = ((Number) call(rect, "y")).doubleValue() + ((Number) call(rect, "height")).doubleValue() / 2;
+                    Object hit = call(screen(), "jeiRecipeTransferButtonAt", window, x, y);
+                    if (hit == null || !Boolean.TRUE.equals(call(call(hit, "availability"), "craftable"))) continue;
+                    check(label + "-target", call(call(hit, "target"), "menu") == currentSession().menu());
+                    clickAt(x, y);
+                    return;
+                }
+                throw new IllegalStateException("No AE2 JEI transfer button for nine iron ingots on " + currentSession().menu());
+            }, () -> ironGrid(currentSession().menu(), crafting, true), () -> capture(label), 12);
+            // Crafting withdraws nine real items. Encoding copies the same recipe
+            // to ghost slots without removing anything from network storage.
+            jeiAuthority(label, crafting, true);
+            add(label + "-close", () -> InventoryDesktopScreen.openOrToggleJei(mc),
+                    () -> windowKind("JEI") == null, () -> {}, 4);
+            if (crafting) {
+                add("ae2-jei-clear", () -> {
+                    var clear = widget("clearCraftingGrid");
+                    clickAt(clear.getX() + 4, clear.getY() + 4);
+                }, () -> ironGrid(currentSession().menu(), true, false) && wirelessState(false), () -> {}, 10);
+                jeiAuthority("ae2-jei-clear", true, false);
+            }
+        }
+
+        static void jeiAuthority(String label, boolean crafting, boolean filled) {
+            int stock = WirelessTerminalFixture.STOCK - (crafting && filled ? 9 : 0);
+            add(label + "-server", () -> server(() -> ironGrid(serverMenu(), crafting, filled)
+                            && player().inventoryMenu.getCarried().isEmpty()
+                            && WirelessTerminalFixture.serverStock(mc.getSingleplayerServer(), origin, stock)),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 3);
         }
 
         static boolean showingContent() {
@@ -3816,7 +3886,11 @@ public final class InWorldGameplayHarness {
             for (var action : AeCraftingTreeFixture.ACTIONS) {
                 add(action.label(), () -> action.press(content(), (x, y) -> clickAt(x, y)),
                         () -> showingContent() && tree.ready(action, content(), currentSession().menu()),
-                        () -> capture(action.label()), 12);
+                        () -> {
+                            if (action.screen().equals("SettingScreen"))
+                                check("ae2-tree-settings-tab", call(widget("back"), "getStyle").toString().equals("BOX"));
+                            capture(action.label());
+                        }, 12);
             }
             add("ae2-tree-stock", () -> server(() -> WirelessTerminalFixture.serverStock(mc.getSingleplayerServer(),
                             origin, WirelessTerminalFixture.STOCK) && serverMenu().getClass().getSimpleName().equals("CraftConfirmMenu")),
