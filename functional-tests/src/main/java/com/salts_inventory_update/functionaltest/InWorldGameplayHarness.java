@@ -3716,7 +3716,7 @@ public final class InWorldGameplayHarness {
             || SCENARIO.equals("mobile") || SCENARIO.equals("backpack") || SCENARIO.equals("decoration")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
             || SCENARIO.equals("energized") || SCENARIO.equals("enderio") || SCENARIO.equals("tweaks") || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii")
-            || SCENARIO.equals("refoxed") || SCENARIO.equals("fuel") || SCENARIO.equals("overlays") || SCENARIO.equals("sections")
+            || SCENARIO.equals("refoxed") || SCENARIO.equals("fuel") || SCENARIO.equals("essentials") || SCENARIO.equals("overlays") || SCENARIO.equals("sections")
             || SCENARIO.equals("toolbelt") || SCENARIO.equals("beltslot")
             || SCENARIO.equals("darkmode") || SCENARIO.equals("attributes") || SCENARIO.equals("trashslot");
     }
@@ -4551,6 +4551,10 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("trashslot")) {
             new TrashSlotProbe().schedule();
+            return;
+        }
+        if (SCENARIO.equals("essentials")) {
+            new EssentialsProbe().schedule();
             return;
         }
         if (SCENARIO.equals("overlays")) {
@@ -5730,6 +5734,181 @@ public final class InWorldGameplayHarness {
     private static void pickPlayer(int slot) {
         double[] p = slotPoint(DesktopPackets.PLAYER_MENU_SESSION, slot, windowKind("INVENTORY"));
         clickAt(p[0], p[1]);
+    }
+
+    private static final class EssentialsProbe {
+        private static final Class<?> KEYS = ClassFor("net.blay09.mods.inventoryessentials.client.ModKeyMappings");
+        private static final Class<?> BINDING = ClassFor("net.blay09.mods.kuma.api.InputBinding");
+        private com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks.Lease lease;
+        private Object context, channel;
+
+        private static void input(String name, boolean player, int slot) {
+            var pos = player ? slotPoint(0, slot, windowKind("INVENTORY")) : slotPoint(slot);
+            hudPointerAt(pos[0], pos[1]);
+            if (name.equals("SortInventory")) {
+                mouse("mouseClicked", pos[0], pos[1], 2, 0, 0);
+                mouse("mouseReleased", pos[0], pos[1], 2, 0, 0);
+                return;
+            }
+            // Rebind via Kuma, not SIU. This also covers the normally unbound restock controls.
+            var mapping = field(KEYS, "key" + name);
+            var before = call(mapping, "getBinding");
+            try {
+                call(mapping, "setBinding", call(BINDING, "mouse", 5));
+                mouse("mouseClicked", pos[0], pos[1], 5, 0, 0);
+                mouse("mouseReleased", pos[0], pos[1], 5, 0, 0);
+            } finally {
+                call(mapping, "setBinding", before);
+            }
+        }
+
+        private static boolean matches(AbstractContainerMenu menu, net.minecraft.world.entity.player.Player owner,
+                                       int chest, int dirt, int stone) {
+            int inChest = 0, inPlayer = 0, playerStone = 0;
+            for (int i = 0; i < 27; i++) {
+                var stack = menu.getSlot(i).getItem();
+                if (stack.is(Items.DIRT)) inChest += stack.getCount();
+            }
+            for (int i = 0; i < 36; i++) {
+                if (i == 12) continue;
+                var stack = owner.getInventory().getItem(i);
+                if (stack.is(Items.DIRT)) inPlayer += stack.getCount();
+                if (stack.is(Items.STONE)) playerStone += stack.getCount();
+            }
+            var locked = owner.getInventory().getItem(12);
+            return inChest == chest && inPlayer == dirt && playerStone == stone && locked.is(Items.DIRT)
+                && locked.getCount() == 2 && owner.inventoryMenu.getCarried().isEmpty();
+        }
+
+        private static void verify(String name, Runnable action, int chest, int dirt, int stone) {
+            add("essentials-" + name, action,
+                () -> matches(activeSession.menu(), mc.player, chest, dirt, stone) && carried() == 0, () -> {}, 9);
+            add("essentials-" + name + "-sync", () -> server(() ->
+                matches(serverMenu(), player(), chest, dirt, stone)
+                    && com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(player(), 12)),
+                InWorldGameplayHarness::taskDone,
+                () -> check("essentials-" + name + "-server", Boolean.TRUE.equals(task.join())), 3);
+        }
+
+        private static void seed(String name, int chest, int first, int second, int stone) {
+            add("essentials-" + name + "-seed", () -> server(() -> {
+                var menu = serverMenu();
+                for (int i = 0; i < 27; i++) menu.getSlot(i).set(ItemStack.EMPTY);
+                if (chest > 0) menu.getSlot(0).set(new ItemStack(Items.DIRT, chest));
+                var inventory = player().getInventory();
+                for (int i = 0; i < 36; i++) if (i != 12) inventory.setItem(i, ItemStack.EMPTY);
+                if (first > 0) inventory.setItem(9, new ItemStack(Items.DIRT, first));
+                if (second > 0) inventory.setItem(10, new ItemStack(Items.DIRT, second));
+                if (stone > 0) inventory.setItem(11, new ItemStack(Items.STONE, stone));
+                menu.broadcastFullState();
+                player().inventoryMenu.broadcastChanges();
+                return null;
+            }), () -> taskDone() && matches(activeSession.menu(), mc.player, chest, first + second, stone),
+                () -> call(screen(), "setFocusedWindow", activeWindow), 9);
+        }
+
+        private static void drag() {
+            double[] from = slotPoint(0, 9, windowKind("INVENTORY"));
+            double[] to = slotPoint(0, 10, windowKind("INVENTORY"));
+            double[] outside = slotPoint(0, 11, windowKind("INVENTORY"));
+            setNativeViewShift(true);
+            try {
+                mouse("mouseClicked", from[0], from[1], left(), 0, 0);
+                mouse("mouseDragged", to[0], to[1], left(), to[0]-from[0], to[1]-from[1]);
+                var key = field(screen(), "lastInventoryDragSlot");
+                mouse("mouseDragged", to[0]+1, to[1], left(), 1, 0);
+                check("essentials-drag-dedup", key != null && key == field(screen(), "lastInventoryDragSlot"));
+                mouse("mouseReleased", to[0]+1, to[1], left(), 0, 0);
+                mouse("mouseDragged", outside[0], outside[1], left(), 17, 0);
+                check("essentials-drag-cancelled", field(screen(), "lastInventoryDragSlot") == null);
+            } finally { setNativeViewShift(false); }
+        }
+
+        private boolean rejected() {
+            java.util.function.Function<Object, byte[]> payload = target -> new byte[]{1, 2, 0, 0};
+            return !(boolean) call(context, "sendTransferPayload", 0, channel, payload);
+        }
+
+        void schedule() {
+            addContainer("essentials-chest", "minecraft:chest", 0);
+            var close = STEPS.removeLast();
+            add("essentials-inventory", () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> windowKind("INVENTORY") != null, () -> {
+                context = call(screen(), "apiContext", activeWindow, null, 0, 0);
+                var resource = ClassFor(VersionInfo.MINECRAFT_VERSION.equals("1.21.1")
+                    ? "net.minecraft.resources.ResourceLocation" : "net.minecraft.resources.Identifier");
+                channel = call(resource, "fromNamespaceAndPath", "salts_inventory_compat", "inventoryessentials/menu");
+            }, 5);
+            add("essentials-lock", () -> server(() -> {
+                var owner = player();
+                owner.getInventory().setItem(12, new ItemStack(Items.DIRT, 2));
+                var lockedMenu = (AbstractContainerMenu) call(ClassFor("net.minecraft.world.inventory.ChestMenu"),
+                    "threeRows", 314, owner.getInventory());
+                com.salts_inventory_update.api.desktop.DesktopItemSources.register(lockedMenu.getType(), (p, menu) ->
+                    menu.containerId == 314 ? new com.salts_inventory_update.api.desktop.DesktopItemSources.Source(
+                        12, "siu-essentials-fixture", p.getInventory().getItem(12)) : null);
+                lease = com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks.acquire(owner, lockedMenu);
+                owner.inventoryMenu.broadcastChanges();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(12).getCount() == 2, () -> {}, 6);
+            seed("initial", 32, 4, 3, 5);
+            verify("single", () -> input("SingleTransfer", true, 9), 33, 6, 5);
+            verify("reverse", () -> input("SingleTransfer", false, 0), 32, 7, 5);
+            verify("type", () -> input("BulkTransfer", true, 9), 39, 0, 5);
+            verify("each", () -> input("BulkTransferSingle", false, 0), 38, 1, 5);
+            verify("all", () -> input("BulkTransferAll", false, 0), 0, 39, 5);
+            add("essentials-empty-frame", () -> {}, () -> carried() == 0, () -> capture("essentials-empty"), 3);
+            seed("mixed", 62, 5, 3, 4);
+            verify("restock", () -> input("RestockContainer", false, 0), 64, 6, 4);
+            verify("dump", () -> input("DumpToContainer", false, 0), 70, 0, 4);
+            add("essentials-refill-target", () -> server(() -> {
+                player().getInventory().setItem(9, new ItemStack(Items.DIRT, 1));
+                player().inventoryMenu.broadcastChanges();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(9).getCount() == 1, () -> capture("essentials-mixed"), 6);
+            verify("refill", () -> input("RestockInventory", false, 0), 7, 64, 4);
+            add("essentials-sort-seed", () -> server(() -> {
+                var menu = serverMenu();
+                menu.getSlot(0).set(new ItemStack(Items.DIRT, 3));
+                menu.getSlot(1).set(new ItemStack(Items.DIRT, 4));
+                menu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && activeSession.menu().getSlot(1).getItem().getCount() == 4, () -> {}, 6);
+            add("essentials-sort", () -> input("SortInventory", false, 0),
+                () -> activeSession.menu().getSlot(0).getItem().getCount() == 7, () -> {}, 7);
+            add("essentials-sorted", () -> server(() -> serverMenu().getSlot(0).getItem().getCount() == 7
+                && serverMenu().getSlot(1).getItem().isEmpty() && matches(serverMenu(), player(), 7, 64, 4)),
+                InWorldGameplayHarness::taskDone, () -> check("essentials-sort-server", Boolean.TRUE.equals(task.join())), 4);
+            seed("drag", 0, 5, 3, 4);
+            verify("drag", EssentialsProbe::drag, 8, 0, 4);
+            seed("blocked", 0, 5, 0, 0);
+            add("essentials-fill", () -> server(() -> {
+                for (int i = 0; i < 27; i++) serverMenu().getSlot(i).set(new ItemStack(Items.COBBLESTONE, 64));
+                serverMenu().broadcastFullState();
+                return null;
+            }), () -> taskDone() && activeSession.menu().getSlot(26).getItem().getCount() == 64, () -> {}, 6);
+            verify("full", () -> input("SingleTransfer", true, 9), 0, 5, 0);
+            add("essentials-carried", () -> pickPlayer(9), () -> carried() == 5, () -> {
+                check("essentials-rejected", rejected());
+                pickPlayer(9);
+            }, 7);
+            add("essentials-cursor", () -> {}, () -> carried() == 0, () -> capture("essentials-full"), 5);
+            add("essentials-cursor-sync", () -> server(() -> {
+                lease.close();
+                return matches(serverMenu(), player(), 0, 5, 0) && serverMenu().getSlot(0).getItem().getCount() == 64;
+            }), InWorldGameplayHarness::taskDone, () -> check("essentials-cursor-server", Boolean.TRUE.equals(task.join())), 3);
+            STEPS.addLast(close);
+            add("essentials-reopen", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                () -> windowKind("INVENTORY") != null, () -> check("essentials-stale-window", rejected()), 6);
+            add("essentials-player-transfer", () -> input("SingleTransfer", true, 9),
+                () -> mc.player.getInventory().getItem(9).getCount() == 4, () -> capture("essentials-player"), 8);
+            add("essentials-player-sync", () -> server(() -> player().getInventory().getItem(0).is(Items.DIRT)
+                && player().getInventory().getItem(0).getCount() == 1 && player().getInventory().getItem(9).getCount() == 4
+                && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
+                () -> check("essentials-player-server", Boolean.TRUE.equals(task.join()) && carried() == 0), 4);
+            add("essentials-close", InWorldGameplayHarness::closeWindows, () -> screen() == null, () -> {}, 4);
+        }
     }
 
     private static final class OverlayProbe {
