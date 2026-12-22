@@ -6301,6 +6301,9 @@ public final class InWorldGameplayHarness {
                 check("transmog-registered", field(activeWindow, "apiDefinition") != null
                     && currentSession().menu().getType() == registryValue("MENU", "transmog:transmog"));
                 check("transmog-owner", windowKind("INVENTORY") != null && activeWindow != windowKind("INVENTORY"));
+                var output = currentSession().menu().getSlot(3);
+                check("transmog-output-slot", output.index == 3 && !output.mayPlace(new ItemStack(Items.DIAMOND_HELMET))
+                    && output.getClass().getSimpleName().equals("TransmogResult"));
             }, 8);
             for (int index : List.of(0, 1, 2)) {
                 add("transmog-grab-" + index, () -> pickPlayer(index + 9), () -> carried() == 1, () -> {}, 5);

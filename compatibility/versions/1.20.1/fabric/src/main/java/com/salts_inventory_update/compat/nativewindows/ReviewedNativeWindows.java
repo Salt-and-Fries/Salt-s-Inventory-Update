@@ -426,6 +426,7 @@ public final class ReviewedNativeWindows {
             // Existing direct definitions (including AE2's authenticated native host) win.
             String owner = Arrays.stream(matching.get(0).mods).filter(DesktopEnvironment::isModLoaded).findFirst().orElseThrow();
             CompatibilityRegistrations.register(owner, () -> {
+                if (id.toString().equals("transmog:transmog")) TransmogResult.register(type);
                 DesktopClientApi.registerNativeMatcher(ResourceIds.of("salts_inventory_compat", "reviewed/"+id.getNamespace()+"/"+id.getPath()),
                     -100, Set.of(type), lookup -> true, lookup -> new Template(matching));
                 REGISTERED.add(id.toString());
