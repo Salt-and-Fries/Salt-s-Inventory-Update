@@ -3172,7 +3172,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         }
 
         if (!this.isContainerMouseButton(event)) {
-            return false;
+            // Rebound shortcuts can use auxiliary buttons that have no vanilla slot gesture.
+            if (this.popupControlAt(event.x(), event.y()) != null) return false;
+            SlotHit hit = this.slotAt(event.x(), event.y());
+            return hit != null && this.handleInventoryMouseShortcut(hit, event);
         }
 
         ControlHit popupHit = this.popupControlAt(event.x(), event.y());
@@ -3748,6 +3751,16 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         return doubleClick;
     }
 
+    private boolean handleInventoryMouseShortcut(SlotHit hit, MouseButtonEvent event) {
+        if (hit.sessionId() != DesktopPackets.PLAYER_MENU_SESSION || hit.menu() != this.playerMenu()) return false;
+        var owner = this.playerShortcutOwner();
+        if (owner != null) for (var attachment : this.builtinAttachments(owner)) {
+            if (attachment.inventoryMousePressed(this.apiContext(owner, null, (int) event.x(), (int) event.y()),
+                    hit.slotId(), event)) return true;
+        }
+        return false;
+    }
+
     private boolean isContainerMouseButton(MouseButtonEvent event) {
         return event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT
             || event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT
@@ -3779,13 +3792,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
     private boolean handleSlotMouseClicked(SlotHit hit, MouseButtonEvent event, boolean doubleClick) {
         boolean creativePlayerSlot = this.isCreativePlayerMenuSlot(hit);
-        if (hit.sessionId() == DesktopPackets.PLAYER_MENU_SESSION && hit.menu() == this.playerMenu()) {
-            var owner = this.playerShortcutOwner();
-            if (owner != null) for (var attachment : this.builtinAttachments(owner)) {
-                if (attachment.inventoryMousePressed(this.apiContext(owner, null, (int) event.x(), (int) event.y()),
-                        hit.slotId(), event)) return true;
-            }
-        }
+        if (this.handleInventoryMouseShortcut(hit, event)) return true;
         SlotKey clickedSlotKey = SlotKey.of(hit);
         SlotKey previousLastClickedSlotKey = this.lastClickedSlotKey;
         boolean sameLastSlot = clickedSlotKey.equals(previousLastClickedSlotKey);

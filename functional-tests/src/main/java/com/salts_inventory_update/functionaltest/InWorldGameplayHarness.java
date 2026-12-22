@@ -3651,7 +3651,7 @@ public final class InWorldGameplayHarness {
             || SCENARIO.equals("mobile")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
             || SCENARIO.equals("energized") || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii")
-            || SCENARIO.equals("toolbelt") || SCENARIO.equals("beltslot")
+            || SCENARIO.equals("refoxed") || SCENARIO.equals("toolbelt") || SCENARIO.equals("beltslot")
             || SCENARIO.equals("darkmode") || SCENARIO.equals("attributes") || SCENARIO.equals("trashslot");
     }
 
@@ -4292,6 +4292,10 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("trashslot")) {
             new TrashSlotProbe().schedule();
+            return;
+        }
+        if (SCENARIO.equals("refoxed")) {
+            new RefoxedProbe().schedule();
             return;
         }
         if (SCENARIO.equals("toolbelt") || SCENARIO.equals("beltslot")) {
@@ -5234,6 +5238,128 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static void pickPlayer(int slot) {
+        double[] p = slotPoint(DesktopPackets.PLAYER_MENU_SESSION, slot, windowKind("INVENTORY"));
+        clickAt(p[0], p[1]);
+    }
+
+    private static final class RefoxedProbe {
+        private static final Class<?> PANEL = ClassFor("com.salts_inventory_update.compat.nativewindows.RefoxedButton");
+        private com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks.Lease lease;
+        private int oldX, oldY, ownerX, ownerY;
+
+        private Object owner() { return windowKind("INVENTORY"); }
+        private Object panel(Object window) {
+            var panels = ((List<?>) field(window, "builtinAttachments")).stream().filter(PANEL::isInstance).toList();
+            if (panels.size() != 1) throw new IllegalStateException("ReFoxed attachment count " + panels.size());
+            return panels.get(0);
+        }
+        private int coordinate(String axis) {
+            var region = ((List<?>) field(panel(owner()), "area")).get(0);
+            return number(owner(), axis) + (int) call(region, axis) + (axis.equals("x") ? 7 : 8);
+        }
+        private int x() { return coordinate("x"); }
+        private int y() { return coordinate("y"); }
+        private boolean visible() {
+            return (boolean) field(panel(owner()), "visible") && x() + 7 <= mc.getWindow().getGuiScaledWidth()
+                && y() + 8 <= mc.getWindow().getGuiScaledHeight() && call(screen(), "slotAt", (double) x(), (double) y()) == null;
+        }
+        private void click() { hudPointerAt(x(), y()); clickAt(x(), y()); }
+        private int count(int slot) { return mc.player.inventoryMenu.getSlot(slot).getItem().getCount(); }
+        private boolean sorted(net.minecraft.world.entity.player.Player player) {
+            var menu = player.inventoryMenu;
+            if (!menu.getCarried().isEmpty()) return false;
+            for (int i = 9; i <= 44; i++) {
+                var stack = menu.getSlot(i).getItem();
+                if (i == 9) {
+                    if (!stack.is(Items.DIRT) || stack.getCount() != 8) return false;
+                } else if (i == 12 || i == 36) {
+                    if (!stack.is(Items.STONE) || stack.getCount() != (i == 12 ? 4 : 2)) return false;
+                } else if (!stack.isEmpty()) return false;
+            }
+            return true;
+        }
+        private boolean seed() {
+            var owner = player();
+            var menu = owner.inventoryMenu;
+            for (int i = 9; i <= 44; i++) menu.getSlot(i).set(ItemStack.EMPTY);
+            menu.getSlot(12).set(new ItemStack(Items.STONE, 4));
+            menu.getSlot(13).set(new ItemStack(Items.DIRT, 3));
+            menu.getSlot(20).set(new ItemStack(Items.DIRT, 5));
+            menu.getSlot(36).set(new ItemStack(Items.STONE, 2));
+            menu.broadcastChanges();
+            return true;
+        }
+        private boolean seeded() { return taskDone() && count(13) == 3 && count(20) == 5 && count(9) == 0; }
+        private void verify(String method, Runnable action) {
+            String name = "refoxed-" + method;
+            add(name, action, () -> sorted(mc.player), () -> {}, 8);
+            add(name + "-server", () -> server(() -> sorted(player())), InWorldGameplayHarness::taskDone,
+                () -> check(name + "-synced", Boolean.TRUE.equals(task.join()) && sorted(mc.player) && carried() == 0), 5);
+        }
+        void schedule() {
+            add("refoxed-seed", () -> server(() -> {
+                command("gamemode survival @a");
+                seed();
+                var owner = player();
+                var menu = (net.minecraft.world.inventory.AbstractContainerMenu)
+                    call(ClassFor("net.minecraft.world.inventory.ChestMenu"), "threeRows", 315, owner.getInventory());
+                com.salts_inventory_update.api.desktop.DesktopItemSources.register(menu.getType(), (p, m) ->
+                    m.containerId == 315 ? new com.salts_inventory_update.api.desktop.DesktopItemSources.Source(
+                        12, "siu-refoxed-fixture", p.getInventory().getItem(12)) : null);
+                lease = com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks.acquire(owner, menu);
+                return com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(owner, 12);
+            }), this::seeded, () -> check("refoxed-lease", Boolean.TRUE.equals(task.join())), 8);
+            add("refoxed-vanilla", () -> setNativeScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)),
+                () -> nativeScreen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen, () -> {
+                    var children = (List<?>) call(nativeScreen(), "children");
+                    check("refoxed-original", children.stream().anyMatch(c -> c.getClass().getSimpleName().equals("InvTweaksButtonSort")));
+                    capture("refoxed-native");
+                }, 10);
+            add("refoxed-native-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null, () -> {}, 5);
+            add("refoxed-open", () -> InventoryDesktopScreen.openOrToggleInventory(mc), () -> owner() != null,
+                () -> { check("refoxed-visible", visible()); capture("refoxed-attached"); }, 10);
+            add("refoxed-move-owner", () -> {
+                oldX = x(); oldY = y(); ownerX = number(owner(), "x"); ownerY = number(owner(), "y");
+                if ((boolean) field(owner(), "locked")) clickWindowControl(owner(), "LOCK");
+                moveQaWindow(owner(), 125, 65);
+            }, () -> true, () -> {
+                check("refoxed-move", visible() && (x() != oldX || y() != oldY)
+                    && x() - oldX == number(owner(), "x") - ownerX && y() - oldY == number(owner(), "y") - ownerY);
+                hudPointerAt(x(), y());
+            }, 8);
+            add("refoxed-tooltip", () -> {}, () -> true, () -> capture("refoxed-moved"), 8);
+            add("refoxed-pickup", () -> pickPlayer(13), () -> carried() == 3, () -> {}, 6);
+            add("refoxed-cursor", this::click, () -> true, () ->
+                check("refoxed-cursor-preserved", carried() == 3 && count(20) == 5 && count(9) == 0), 10);
+            add("refoxed-return", () -> pickPlayer(13), () -> carried() == 0 && count(13) == 3, () -> {}, 6);
+            verify("click", this::click);
+            add("refoxed-reseed-key", () -> server(this::seed), this::seeded, () -> {}, 6);
+            verify("key", () -> {
+                if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) call(screen(), "keyPressed", 92, 0, 0);
+                else call(screen(), "keyPressed", construct(ClassFor("net.minecraft.client.input.KeyEvent"), 92, 0, 0));
+            });
+            add("refoxed-reseed-middle", () -> server(this::seed), this::seeded, () -> {}, 6);
+            verify("middle", () -> {
+                var point = slotPoint(0, 20, owner());
+                hudPointerAt(point[0], point[1]);
+                mouse("mouseClicked", point[0], point[1], 2, 0, 0);
+                mouse("mouseReleased", point[0], point[1], 2, 0, 0);
+            });
+            add("refoxed-result", () -> {}, () -> true, () -> capture("refoxed-sorted"), 5);
+            add("refoxed-release", () -> {
+                closeWindows();
+                server(() -> {
+                    lease.close();
+                    command("gamemode creative @a");
+                    return !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(player(), 12);
+                });
+            }, () -> taskDone() && infiniteItems(), () -> check("refoxed-source-released", Boolean.TRUE.equals(task.join())), 8);
+            add("refoxed-creative", () -> InventoryDesktopScreen.openOrToggleInventory(mc), () -> windowKind("CREATIVE") != null,
+                () -> { check("refoxed-creative-hidden", !(boolean) field(panel(windowKind("CREATIVE")), "visible")); closeWindows(); }, 9);
+        }
+    }
+
     private static final class ToolBeltProbe {
         private static final String ROOT = "dev.gigaherz.toolbelt.";
         private static final Class<?> CONFIG = ClassFor(ROOT + "ConfigData");
@@ -5261,11 +5387,6 @@ public final class InWorldGameplayHarness {
 
         private static boolean swapped(ItemStack held) {
             return held.is(Items.IRON_PICKAXE) || held.is(Items.IRON_AXE);
-        }
-
-        private static void pickPlayer(int slot) {
-            double[] p = slotPoint(DesktopPackets.PLAYER_MENU_SESSION, slot, windowKind("INVENTORY"));
-            clickAt(p[0], p[1]);
         }
 
         private static void activate(Class<?> expected) {
