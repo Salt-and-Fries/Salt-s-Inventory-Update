@@ -1,5 +1,8 @@
 package com.salts_inventory_update.compat.ae2.nativeview;
 
+import static com.salts_inventory_update.compat.ae2.nativeview.AddonFields.field;
+import static com.salts_inventory_update.compat.ae2.nativeview.AddonFields.optionalField;
+import static com.salts_inventory_update.compat.ae2.nativeview.AddonFields.setField;
 import static com.salts_inventory_update.compat.ae2.nativeview.AddonWidgets.retain;
 
 import appeng.client.gui.AEBaseScreen;
@@ -17,29 +20,29 @@ public final class ExtendedAeLayout {
         if(!ExtendedAePackets.supports(screen))return;
         String name=screen.getClass().getSimpleName();
         if(name.equals("GuiPatternModifier")){
-            int i=0;for(Object b:(java.util.List<?>)ExtendedAePackets.field(screen,"multiBtns"))retain(screen,"siu_multi"+i++,b,0,0);
-            int j=0;for(Object b:(java.util.List<?>)ExtendedAePackets.field(screen,"propertyBtns"))retain(screen,"siu_property"+j++,b,0,0);
-            retain(screen,"siu_replace",ExtendedAePackets.field(screen,"replace"),0,0);
-            retain(screen,"siu_clone",ExtendedAePackets.field(screen,"clone"),0,0);
+            int i=0;for(Object b:(java.util.List<?>)field(screen,"multiBtns"))retain(screen,"siu_multi"+i++,b,0,0);
+            int j=0;for(Object b:(java.util.List<?>)field(screen,"propertyBtns"))retain(screen,"siu_property"+j++,b,0,0);
+            retain(screen,"siu_replace",field(screen,"replace"),0,0);
+            retain(screen,"siu_clone",field(screen,"clone"),0,0);
         }else if(name.contains("PatternTerminal")||name.contains("WirelessExPAT")){
-            Object searchMode=ExtendedAePackets.optionalField(screen,"searchMode");
+            Object searchMode=optionalField(screen,"searchMode");
             if(searchMode!=null)retain(screen,"siu_search_mode",searchMode,73,17);
         }else if(name.equals("GuiConfigModifier")){
-            if(ExtendedAePackets.optionalField(screen.getMenu(),"mode")==null){
-                Object host=ExtendedAePackets.field(screen.getMenu(),"host");
+            if(optionalField(screen.getMenu(),"mode")==null){
+                Object host=field(screen.getMenu(),"host");
                 setField(screen.getMenu(),"mode",ExtendedAePackets.invoke(ExtendedAePackets.invoke(host,"getSettings"),"mode"));
             }
-            retain(screen,"siu_mode",ExtendedAePackets.field(screen,"changeMode"),12,22);
+            retain(screen,"siu_mode",field(screen,"changeMode"),12,22);
         }else if(name.equals("GuiVoidCell")){
-            int i=0;for(String field:new String[]{"trash","matterBall","singularity"})retain(screen,"siu_"+field,ExtendedAePackets.field(screen,field),22+32*i++,20);
+            int i=0;for(String field:new String[]{"trash","matterBall","singularity"})retain(screen,"siu_"+field,field(screen,field),22+32*i++,20);
         }else if(name.equals("GuiWirelessConnector")){
-            retain(screen,"siu_status",ExtendedAePackets.field(screen,"statusIcon"),152,-4);
-            Object highlight=ExtendedAePackets.optionalField(screen,"highlight");
+            retain(screen,"siu_status",field(screen,"statusIcon"),152,-4);
+            Object highlight=optionalField(screen,"highlight");
             if(highlight!=null)retain(screen,"siu_highlight",highlight,152,24);
-            retain(screen,"siu_remote",ExtendedAePackets.field(screen,"remote"),24,76);
+            retain(screen,"siu_remote",field(screen,"remote"),24,76);
         }else if(name.equals("GuiWirelessHub")){
             for(String field:new String[]{"remotes","highlightBtn","disconnectBtn"}){
-                int i=0;for(Object b:(Object[])ExtendedAePackets.field(screen,field))retain(screen,"siu_"+field+i++,b,0,0);
+                int i=0;for(Object b:(Object[])field(screen,field))retain(screen,"siu_"+field+i++,b,0,0);
             }
         }
     }
@@ -65,7 +68,7 @@ public final class ExtendedAeLayout {
         // Extra frame height belongs to the upgrade tray; never expose the old player inventory.
         if(screen.getClass().getSimpleName().equals("GuiExIOPort")||screen.getClass().getSimpleName().equals("GuiModExportBus"))
             bottom=Math.min(bottom,screen.getStyle().getBackground().getSrcHeight()-screen.desktopInventoryCut()-4);
-        if(screen.getClass().getSimpleName().contains("PatternTerminal")||screen.getClass().getSimpleName().contains("WirelessExPAT"))bottom=Math.min(bottom,30+18*((Number)ExtendedAePackets.field(screen,"visibleRows")).intValue());
+        if(screen.getClass().getSimpleName().contains("PatternTerminal")||screen.getClass().getSimpleName().contains("WirelessExPAT"))bottom=Math.min(bottom,30+18*((Number)field(screen,"visibleRows")).intValue());
         g.enableScissor(x+4,y+first+extra,x+w-4,y+bottom);
         try{screen.drawBG(g,x,y+extra,mouseX,mouseY,delta);}finally{g.disableScissor();}
         return true;
@@ -86,7 +89,7 @@ public final class ExtendedAeLayout {
     }
     public static boolean patternLabels(Object owner,GuiGraphicsExtractor g){
         if(!(owner instanceof AEBaseScreen<?> screen)||!screen.isDesktopHosted()||!screen.getClass().getSimpleName().equals("GuiPatternModifier"))return false;
-        int page=((Number)ExtendedAePackets.field(screen.getMenu(),"page")).intValue();String mode=page==0?"multiply":page==1?"replace":page==2?"properties":"clone";
+        int page=((Number)field(screen.getMenu(),"page")).intValue();String mode=page==0?"multiply":page==1?"replace":page==2?"properties":"clone";
         var font=Minecraft.getInstance().font;g.text(font,Component.translatable("gui.siu.extendedae.mode."+mode),8,14,screen.getStyle().getColor(appeng.client.gui.style.PaletteColor.DEFAULT_TEXT_COLOR).toARGB(),false);
         if(page==2){
             g.text(font,Component.translatable("gui.extendedae.pattern_modifier.pattern_mode.substitute"),8,38,screen.getStyle().getColor(appeng.client.gui.style.PaletteColor.DEFAULT_TEXT_COLOR).toARGB(),false);
@@ -103,7 +106,7 @@ public final class ExtendedAeLayout {
         if (!screen.isDesktopHosted()) return;
         if (AdvancedAeLayout.catalog(screen)) {
             int rows = AdvancedAeLayout.rows(screen.desktopContentBounds().getHeight());
-            if ((int) ExtendedAePackets.field(screen, "visibleRows") != rows) {
+            if ((int) field(screen, "visibleRows") != rows) {
                 setField(screen, "visibleRows", rows);
                 ExtendedAePackets.invoke(screen, "resetScrollbar");
             }
@@ -114,32 +117,32 @@ public final class ExtendedAeLayout {
         restoreRaisedTabs(screen);
         if(name.contains("PatternTerminal")||name.contains("WirelessExPAT")||name.contains("UWirelessExPAT")){
             int rows=Math.max(2,(screen.desktopContentBounds().getHeight()-35)/18);
-            if(((Number)ExtendedAePackets.field(screen,"visibleRows")).intValue()!=rows){
+            if(((Number)field(screen,"visibleRows")).intValue()!=rows){
                 setField(screen,"visibleRows",rows);ExtendedAePackets.invoke(screen,"resetScrollbar");
             }
         }
         if(name.equals("GuiPatternModifier")){
-            Object multi=ExtendedAePackets.field(screen,"multiBtns");int i=0;
+            Object multi=field(screen,"multiBtns");int i=0;
             for(Object button:(java.util.List<?>)multi){int k=i++;position(button,x+(k==8?133:7+k%4*30),y+(k==8?42:k<4?32:54));}
-            i=0;for(Object button:(java.util.List<?>)ExtendedAePackets.field(screen,"propertyBtns")){int k=i++;position(button,x+(k%2==0?116:146),y+(k<2?32:54));}
-            position(ExtendedAePackets.field(screen,"replace"),x+123,y+42);
-            position(ExtendedAePackets.field(screen,"clone"),x+80,y+52);
+            i=0;for(Object button:(java.util.List<?>)field(screen,"propertyBtns")){int k=i++;position(button,x+(k%2==0?116:146),y+(k<2?32:54));}
+            position(field(screen,"replace"),x+123,y+42);
+            position(field(screen,"clone"),x+80,y+52);
         }else if(name.equals("GuiWirelessConnector")){
-            retain(screen,"siu_highlight",ExtendedAePackets.field(screen,"highlight"),152,24);
-            position(ExtendedAePackets.field(screen,"statusIcon"),x+152,y-4);
-            position(ExtendedAePackets.field(screen,"highlight"),x+152,y+24);
-            Object remote=ExtendedAePackets.field(screen,"remote");position(remote,x+24,y+76);ExtendedAePackets.invoke(remote,"refreshBounds");
+            retain(screen,"siu_highlight",field(screen,"highlight"),152,24);
+            position(field(screen,"statusIcon"),x+152,y-4);
+            position(field(screen,"highlight"),x+152,y+24);
+            Object remote=field(screen,"remote");position(remote,x+24,y+76);ExtendedAePackets.invoke(remote,"refreshBounds");
         }else if(name.equals("GuiWirelessHub")){
-            Object[]remotes=(Object[])ExtendedAePackets.field(screen,"remotes"),highlight=(Object[])ExtendedAePackets.field(screen,"highlightBtn"),disconnect=(Object[])ExtendedAePackets.field(screen,"disconnectBtn");
+            Object[]remotes=(Object[])field(screen,"remotes"),highlight=(Object[])field(screen,"highlightBtn"),disconnect=(Object[])field(screen,"disconnectBtn");
             for(int i=0;i<remotes.length;i++){int px=x+(i<4?37:120),py=y+44+i%4*28;position(remotes[i],px,py);position(highlight[i],px-18,py);position(disconnect[i],px+18,py);}
         }
     }
     /** A native corner tab is positioned against the outer frame, not its inset work area. */
     @SuppressWarnings("unchecked") private static void restoreRaisedTabs(AEBaseScreen<?> screen){
         int lift=inset(screen);if(lift==0)return;
-        var container=ExtendedAePackets.field(screen,"widgets");
-        var widgets=(java.util.Map<String,net.minecraft.client.gui.components.AbstractWidget>)ExtendedAePackets.field(container,"widgets");
-        var styles=(java.util.Map<String,appeng.client.gui.style.WidgetStyle>)ExtendedAePackets.field(screen.getStyle(),"widgets");
+        var container=field(screen,"widgets");
+        var widgets=(java.util.Map<String,net.minecraft.client.gui.components.AbstractWidget>)field(container,"widgets");
+        var styles=(java.util.Map<String,appeng.client.gui.style.WidgetStyle>)field(screen.getStyle(),"widgets");
         for(var entry:widgets.entrySet()){
             var widget=entry.getValue();var style=styles.get(entry.getKey());
             if(widget instanceof appeng.client.gui.widgets.TabButton&&style!=null&&style.getTop()!=null&&style.getTop()<0
@@ -168,11 +171,11 @@ public final class ExtendedAeLayout {
     }
     public static void afterForeground(Object owner){
         if(!(owner instanceof AEBaseScreen<?> screen)||!screen.isDesktopHosted())return;
-        Object buttons=ExtendedAePackets.optionalField(screen,"highlightBtns");
+        Object buttons=optionalField(screen,"highlightBtns");
         if(buttons instanceof java.util.Map<?,?> map){
-            var styles=(java.util.Map<?,?>)ExtendedAePackets.field(screen.getStyle(),"widgets");
-            var container=ExtendedAePackets.field(screen,"widgets");
-            var retained=(java.util.Map<?,?>)ExtendedAePackets.field(container,"widgets");
+            var styles=(java.util.Map<?,?>)field(screen.getStyle(),"widgets");
+            var container=field(screen,"widgets");
+            var retained=(java.util.Map<?,?>)field(container,"widgets");
             var names=new java.util.HashSet<String>();for(Object key:map.keySet())names.add("siu_highlight_row_"+key);
             retained.keySet().removeIf(key->key instanceof String name&&name.startsWith("siu_highlight_row_")&&!names.contains(name));
             styles.keySet().removeIf(key->key instanceof String name&&name.startsWith("siu_highlight_row_")&&!names.contains(name));
@@ -182,7 +185,6 @@ public final class ExtendedAeLayout {
             }
         }
     }
-    private static void setField(Object owner,String name,Object value){for(Class<?> type=owner.getClass();type!=null;type=type.getSuperclass())try{var f=type.getDeclaredField(name);f.setAccessible(true);f.set(owner,value);return;}catch(NoSuchFieldException ignored){}catch(ReflectiveOperationException e){throw new IllegalStateException(e);}throw new IllegalStateException(name);}
     private static void position(Object widget,int x,int y){
         if(widget instanceof net.minecraft.client.gui.components.AbstractWidget nativeWidget) nativeWidget.setPosition(x,y);
         else ExtendedAePackets.invoke(widget,"setPosition",x,y);

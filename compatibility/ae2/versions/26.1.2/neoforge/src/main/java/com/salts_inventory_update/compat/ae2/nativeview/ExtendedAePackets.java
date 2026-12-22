@@ -1,5 +1,8 @@
 package com.salts_inventory_update.compat.ae2.nativeview;
 
+import static com.salts_inventory_update.compat.ae2.nativeview.AddonFields.field;
+import static com.salts_inventory_update.compat.ae2.nativeview.AddonFields.optionalField;
+
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 
 import appeng.menu.AEBaseMenu;
@@ -188,8 +191,6 @@ public final class ExtendedAePackets {
         for(Class<?> type=owner.getClass();type!=null;type=type.getSuperclass())try{var f=type.getDeclaredField(name);f.setAccessible(true);f.set(owner,value);return;}catch(NoSuchFieldException ignored){}catch(ReflectiveOperationException error){throw new IllegalStateException(error);}
         throw new IllegalStateException("Missing native field "+name);
     }
-    public static Object field(Object owner,String name){Object value=optionalField(owner,name);if(value==null)throw new IllegalStateException("Missing Extended AE field "+name);return value;}
-    public static Object optionalField(Object owner,String name){for(Class<?> c=owner.getClass();c!=null;c=c.getSuperclass())try{var f=c.getDeclaredField(name);f.setAccessible(true);return f.get(owner);}catch(NoSuchFieldException ignored){}catch(ReflectiveOperationException e){throw new IllegalStateException(e);}return null;}
     public static Object invoke(Object owner,String name,Object...args){Object result=call(owner,name,args,false);return result;}
     private static Object optionalInvoke(Object owner,String name,Object...args){return call(owner,name,args,true);}
     private static Object call(Object owner,String name,Object[]args,boolean optional){for(Class<?> c=owner.getClass();c!=null;c=c.getSuperclass())for(var m:c.getDeclaredMethods())if(m.getName().equals(name)&&m.getParameterCount()==args.length)try{m.setAccessible(true);return m.invoke(owner,args);}catch(ReflectiveOperationException e){throw new IllegalStateException("Native Extended AE callback "+name,e);}if(optional)return null;throw new IllegalStateException("Missing Extended AE callback "+name);}

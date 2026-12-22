@@ -1,5 +1,7 @@
 package com.salts_inventory_update.compat.ae2.nativeview;
 
+import static com.salts_inventory_update.compat.ae2.nativeview.AddonFields.field;
+
 import appeng.client.gui.AEBaseScreen;
 import appeng.client.gui.WidgetContainer;
 import java.util.List;
@@ -61,20 +63,5 @@ final class WirelessTerminalDesktop {
                 .src(0, 4, 195, 1)
                 .dest(body.getX(), body.getY() + body.getHeight() - 16, body.getWidth(), 12)
                 .blit(graphics);
-    }
-
-    private static Object field(Object owner, String name) {
-        for (Class<?> type = owner.getClass(); type != null; type = type.getSuperclass()) {
-            try {
-                var value = type.getDeclaredField(name);
-                value.setAccessible(true);
-                return value.get(owner);
-            } catch (NoSuchFieldException absent) {
-                // Continue through AE2's native screen/widget base classes.
-            } catch (ReflectiveOperationException error) {
-                throw new IllegalStateException("AE2WTLib desktop field " + name, error);
-            }
-        }
-        throw new IllegalStateException("Missing AE2WTLib desktop field " + name);
     }
 }

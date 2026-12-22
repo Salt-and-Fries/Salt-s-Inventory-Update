@@ -140,6 +140,15 @@ class AtmAe2Test(unittest.TestCase):
     def test_atm11(self):
         self.exercise("26.1.2")
 
+    def test_addon_field_ownership(self):
+        classes = self.directory / "addon-fields"
+        native = AE2 / "src/main" / MIXIN.parent / "nativeview"
+        subprocess.run(["javac", "-proc:none", "-d", classes, native / "AddonFields.java",
+                        native / "AdvancedAeLayout.java", HERE / "atm/AddonFieldsProbe.java"],
+                       check=True, timeout=30)
+        subprocess.run(["java", "-cp", classes, "com.salts_inventory_update.compat.ae2.nativeview.AddonFieldsProbe"],
+                       check=True, timeout=30)
+
     def test_slot_renderers_reproduce_from_transfer(self):
         def renderer(minecraft, loader="neoforge", suffix=""):
             path = (AE2 / "versions" / minecraft / loader / "src/main/resources"

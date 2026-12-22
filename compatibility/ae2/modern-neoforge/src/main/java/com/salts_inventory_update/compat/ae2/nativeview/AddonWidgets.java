@@ -1,5 +1,7 @@
 package com.salts_inventory_update.compat.ae2.nativeview;
 
+import static com.salts_inventory_update.compat.ae2.nativeview.AddonFields.field;
+
 import appeng.client.gui.AEBaseScreen;
 import appeng.client.gui.ICompositeWidget;
 import appeng.client.gui.WidgetContainer;
@@ -15,8 +17,8 @@ final class AddonWidgets {
         if (!screen.getClass().getName().equals("net.pedroksl.advanced_ae.client.gui.ReactionChamberScreen")) return false;
         // Reaction Chamber creates both gauges inside init(), outside the widget container.
         // Their original callbacks, fluid state and native placement must survive each rebuild.
-        Object input = ExtendedAePackets.field(screen, "inputSlot");
-        Object output = ExtendedAePackets.field(screen, "outputSlot");
+        Object input = field(screen, "inputSlot");
+        Object output = field(screen, "outputSlot");
         if (screen.children().contains(input) && screen.children().contains(output)) return false;
         retain(screen, "siu_input_tank", input, 9, 21);
         retain(screen, "siu_output_tank", output, 151, 21);
@@ -26,12 +28,12 @@ final class AddonWidgets {
 
     @SuppressWarnings("unchecked")
     static void retain(AEBaseScreen<?> screen, String name, Object widget, int x, int y) {
-        var container = (WidgetContainer) ExtendedAePackets.field(screen, "widgets");
-        var retained = (Map<?, ?>) ExtendedAePackets.field(container, "widgets");
+        var container = (WidgetContainer) field(screen, "widgets");
+        var retained = (Map<?, ?>) field(container, "widgets");
         if (retained.get(name) == widget) return;
         // AE2 rejects duplicate IDs even when an add-on replaces its own controls.
         retained.remove(name);
-        var styles = (Map<String, WidgetStyle>) ExtendedAePackets.field(screen.getStyle(), "widgets");
+        var styles = (Map<String, WidgetStyle>) field(screen.getStyle(), "widgets");
         var style = new WidgetStyle();
         style.setLeft(x);
         style.setTop(y);
