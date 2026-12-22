@@ -8285,6 +8285,23 @@ public final class InWorldGameplayHarness {
             add(setting.name + "-authority", () -> server(() -> setting.stored(serverMenu())),
                     InWorldGameplayHarness::taskDone, () -> check(setting.name + "-server", Boolean.TRUE.equals(task.join())), 3);
         }
+        if (!forge) {
+            BooleanSupplier popup = () -> !((List<?>) field(activeWindow, "apiPopups")).isEmpty();
+            var mode = EnderIoFixture.settings().get(0);
+            add("eio-picker", () -> {
+                moveQaWindow(activeWindow, 32, 42);
+                clickAt(x.getAsInt(), top.getAsInt() + mode.y);
+            }, popup, () -> capture("eio-picker"), 8);
+            add("eio-pick", () -> {
+                mode.start(currentSession().menu());
+                clickAt(x.getAsInt() + mode.optionOffset(), top.getAsInt() + mode.y + 29);
+            }, () -> mode.changed(currentSession().menu()), () -> {}, 8);
+            add("eio-picker-authority", () -> server(() -> mode.stored(serverMenu())), InWorldGameplayHarness::taskDone,
+                    () -> check("eio-picked-server", Boolean.TRUE.equals(task.join())), 5);
+            add("eio-dismiss", InWorldGameplayHarness::pressEscape,
+                    () -> sessions().size() == 1 && !popup.getAsBoolean(),
+                    () -> check("eio-owner-retained", windowSession(currentSession().sessionId()) != null), 6);
+        }
         int[] compact = new int[1];
         for (boolean open : new boolean[]{true, false}) {
             String name = EnderIoFixture.PANEL + (open ? "" : "-closed");

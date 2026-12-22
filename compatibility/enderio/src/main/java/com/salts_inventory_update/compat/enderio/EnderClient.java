@@ -8,6 +8,11 @@ import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowSetupContext;
+import com.salts_inventory_update.api.client.desktop.DesktopRenderContext;
+import com.salts_inventory_update.api.client.desktop.DesktopPopup;
+import java.util.List;
+import java.util.function.Function;
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import com.salts_inventory_update.compat.nativewindows.EnderStationLayout;
@@ -52,34 +57,59 @@ public final class EnderClient {
         }));
     }
 
-    private static final class RedstoneFilter extends MockupNativeTemplate<Void> {
+    abstract static class PickerTemplate extends MockupNativeTemplate<PickerPopup> {
+        PickerTemplate(Function<DesktopNativeView, DesktopNativeLayout> layout) { super(layout); }
+
+        @Override public PickerPopup createState(DesktopWindowSetupContext<AbstractContainerMenu> context) {
+            return new PickerPopup();
+        }
+
+        @Override public List<DesktopPopup> popups(DesktopWindowContext<AbstractContainerMenu, PickerPopup> context) {
+            return context.state().popups();
+        }
+
+        @Override public boolean dismissPopup(DesktopWindowContext<AbstractContainerMenu, PickerPopup> context,
+                                               String id, DesktopPopup.Dismissal why) {
+            return context.state().dismiss(id);
+        }
+
+        @Override public void renderOverlay(DesktopRenderContext<AbstractContainerMenu, PickerPopup> context) {
+            context.state().paint(context);
+        }
+
+        @Override public void resized(DesktopWindowContext<AbstractContainerMenu, PickerPopup> context) {
+            context.state().dismiss(PickerPopup.ID);
+        }
+    }
+
+    private static final class RedstoneFilter extends PickerTemplate {
         RedstoneFilter(AbstractContainerMenu menu) {
             super(view -> EnderStationLayout.redstone(
                     net.minecraft.core.registries.BuiltInRegistries.MENU.getKey(menu.getType()).getPath()));
         }
 
-        @Override public Component title(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+        @Override public Component title(DesktopWindowContext<AbstractContainerMenu, PickerPopup> context) {
             var player = context.minecraft().player;
             return player != null && context.originalTitle().getString().isBlank()
                     ? player.getMainHandItem().getHoverName() : context.originalTitle();
         }
     }
 
-    abstract static class MachineTemplate extends MockupNativeTemplate<Void> {
+    abstract static class MachineTemplate extends PickerTemplate {
         MachineTemplate(MachineLayer layer) {
             super(view -> layout(view, layer));
             layer.siu$host();
         }
 
-        @Override public boolean retainPlayerSlot(DesktopNativeContext<AbstractContainerMenu, Void> context, int id) {
+        @Override public boolean retainPlayerSlot(DesktopNativeContext<AbstractContainerMenu, PickerPopup> context, int id) {
             return context.model().getSlot(id).getContainerSlot() >= 36;
         }
 
-        @Override public String layoutRevision(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+        @Override public String layoutRevision(DesktopWindowContext<AbstractContainerMenu, PickerPopup> context) {
             return ((MachineLayer) context.model()).siu$panelBounds() == null ? "machine" : "io";
         }
 
-        final void sync(DesktopWindowContext<AbstractContainerMenu, Void> context, byte[] data) {
+        final void sync(DesktopWindowContext<AbstractContainerMenu, PickerPopup> context, byte[] data) {
             var player = context.minecraft().player;
             if (player == null || !(context.model() instanceof BaseEnderMenu menu)) return;
             var update = DesktopPayloadCodecs.decode(player.registryAccess(), ClientboundSyncSlotDataPacket.STREAM_CODEC, data);

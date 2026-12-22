@@ -80,6 +80,17 @@ public final class EnderIoFixture {
             original = read(menu, getter);
         }
 
+        public int optionOffset() {
+            return ((Enum<?>) original).ordinal() == 0 ? 23 : -21;
+        }
+
+        public void pick(AbstractContainerScreen<?> screen,
+                         java.util.function.BiConsumer<Integer, Integer> click) {
+            start(screen.getMenu());
+            click.accept((int) read(screen, "getGuiLeft") + BUTTON_X + optionOffset(),
+                    (int) read(screen, "getGuiTop") + y + 29);
+        }
+
         public void wheel(AbstractContainerScreen<?> screen) {
             start(screen.getMenu());
             try {

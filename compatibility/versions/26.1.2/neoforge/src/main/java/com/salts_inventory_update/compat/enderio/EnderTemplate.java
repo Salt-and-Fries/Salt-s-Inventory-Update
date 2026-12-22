@@ -12,7 +12,12 @@ final class EnderTemplate extends EnderClient.MachineTemplate {
         super(layer);
     }
 
-    @Override public void customPayload(DesktopWindowContext<AbstractContainerMenu, Void> context,
+    static void paintIcon(com.salts_inventory_update.api.client.desktop.DesktopRenderContext<?, ?> context,
+                          net.minecraft.client.gui.components.AbstractWidget icon, int x, int y) {
+        icon.extractRenderState(context.nativeGraphics(), x, y, 0f);
+    }
+
+    @Override public void customPayload(DesktopWindowContext<AbstractContainerMenu, PickerPopup> context,
                                         Identifier channel, byte[] data) {
         if (ClientboundSyncSlotDataPacket.TYPE.id().equals(channel)) sync(context, data);
     }

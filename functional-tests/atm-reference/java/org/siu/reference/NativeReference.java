@@ -634,6 +634,27 @@ final class NativeReference {
                         require(setting.stored(p.containerMenu), "Server mismatch for " + setting.name)),
                         () -> true, 3, () -> {}));
             }
+            if (!forge) {
+                var mode = EnderIoFixture.settings().get(0);
+                var parent = new AbstractContainerScreen<?>[1];
+                steps.add(new Step("eio-picker", () -> {
+                    parent[0] = containerScreen();
+                    Client.click(parent[0], EnderIoFixture.BUTTON_X, mode.y);
+                }, () -> Client.screen(mc) != null && Client.screen(mc).getClass().getSimpleName().equals("SelectionScreen"),
+                        6, () -> {
+                    var menu = parent[0].getMenu();
+                    frames.put("eio-picker", new Frame(id, Client.screen(mc).getClass().getName(),
+                            BuiltInRegistries.MENU.getKey(menu.getType()).toString(), menu.slots.size(),
+                            mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+                    saveFrame("eio-picker");
+                }));
+                steps.add(new Step("eio-pick", () -> mode.pick(parent[0],
+                        (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)),
+                        () -> mode.changed(parent[0].getMenu()), 8, () -> Client.clickAbsolute(Client.screen(mc), 2, 2)));
+                steps.add(new Step("eio-picked-server", () -> server(p ->
+                        require(mode.stored(p.containerMenu), "Chooser did not set the server smelter")),
+                        () -> Client.screen(mc) == parent[0], 4, () -> {}));
+            }
             for (var label : List.of(EnderIoFixture.PANEL, EnderIoFixture.PANEL + "-closed")) {
                 steps.add(new Step(label, () -> Client.click(containerScreen(), EnderIoFixture.BUTTON_X, forge ? 32 : EnderIoFixture.IO_Y),
                         () -> true, 10, () -> capture(label, id)));

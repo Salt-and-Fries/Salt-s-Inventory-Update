@@ -105,6 +105,9 @@ public final class EnderMachines {
                 default -> key.getPath().equals(path);
             };
             if (!matches) return null;
+            if (menu instanceof BaseEnderMenu && player instanceof ServerPlayer
+                    && menu.slots.stream().noneMatch(slot -> slot.container == player.getInventory() && !slot.mayPickup(player)))
+                return null;
             for (int i = 0; i < 9; i++) {
                 if (player.getInventory().getItem(i) == stack)
                     return new DesktopItemSources.Source(i, key + "/" + i, stack, candidate -> candidate.is(item));

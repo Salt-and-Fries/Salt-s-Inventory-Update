@@ -24,7 +24,7 @@ def filter_menu(item):
     return item
 
 
-CONTROLS = {"eio-control-mode", "eio-control-redstone", "eio-control-io", "eio-control-io-closed"}
+CONTROLS = {"eio-picker", "eio-control-mode", "eio-control-redstone", "eio-control-io", "eio-control-io-closed"}
 BLOCKS = {
     "eio-" + menu: "enderio:" + {"slice_n_splice": "slice_and_splice",
                                 "capacitor_bank": "basic_capacitor_bank"}.get(menu, menu)
