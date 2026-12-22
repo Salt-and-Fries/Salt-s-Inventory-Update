@@ -103,7 +103,7 @@ public final class DesktopContainerSession {
             throw new IllegalStateException("Cannot create container session without a local player");
         }
 
-        AbstractContainerMenu menu = createMenu(minecraft, payload, player, openingData);
+        AbstractContainerMenu menu = createMenu(minecraft, payload, player, openingData, replacesSessionId);
         List<ItemStack> items = payload.items();
         DesktopMenuBindings.prepareSnapshot(menu, items);
         int logicalSlots = DesktopMenuBindings.size(menu);
@@ -187,7 +187,8 @@ public final class DesktopContainerSession {
         Minecraft minecraft,
         DesktopOpenSessionPayload payload,
         LocalPlayer player,
-        byte[] openingData
+        byte[] openingData,
+        int replacesSessionId
     ) {
         if (isHorseSpecialKind(payload.specialKind())) {
             Entity entity = minecraft.level == null ? null : minecraft.level.getEntity(payload.entityId());
@@ -229,12 +230,17 @@ public final class DesktopContainerSession {
         } else {
             MenuType<?> menuType = DesktopPackets.menuTypeById(payload.menuTypeId());
             if (menuType != null) {
+                var previous = replacesSessionId > DesktopPackets.PLAYER_MENU_SESSION
+                        ? InventoryDesktopScreen.sessionForNetworking(minecraft, replacesSessionId) : null;
+                var previousMenu = previous != null && !payload.sourceKey().isEmpty()
+                        && payload.sourceKey().equals(previous.sourceKey()) ? previous.menu() : null;
                 AbstractContainerMenu adapted = DesktopMenuFactories.create(
                     menuType,
                     minecraft,
                     player,
                     payload.sessionId(),
-                    openingData
+                    openingData,
+                    previousMenu
                 );
                 if (adapted != null) {
                     return adapted;

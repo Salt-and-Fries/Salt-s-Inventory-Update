@@ -13,12 +13,18 @@ import net.minecraft.world.inventory.MenuType;
 
 /** Client reconstruction for menus that require opening data. Register from a client integration provider. */
 public final class DesktopMenuFactories {
-    private static final Map<MenuType<?>, Factory> FACTORIES = new LinkedHashMap<>();
+    private static final Map<MenuType<?>, TransitionFactory> FACTORIES = new LinkedHashMap<>();
 
     private DesktopMenuFactories() {
     }
 
-    public static synchronized void register(MenuType<?> menuType, Factory factory) {
+    public static void register(MenuType<?> menuType, Factory factory) {
+        Objects.requireNonNull(factory, "factory");
+        registerTransition(menuType, (minecraft, player, id, data, previous) -> factory.create(minecraft, player, id, data));
+    }
+
+    /** Opt in when native reconstruction relies on a menu being replaced. */
+    public static synchronized void registerTransition(MenuType<?> menuType, TransitionFactory factory) {
         Objects.requireNonNull(menuType, "menuType");
         Objects.requireNonNull(factory, "factory");
         if (FACTORIES.putIfAbsent(menuType, factory) != null) {
@@ -34,11 +40,12 @@ public final class DesktopMenuFactories {
         Minecraft minecraft,
         LocalPlayer player,
         int containerId,
-        byte[] openingData
+        byte[] openingData,
+        @Nullable AbstractContainerMenu previous
     ) {
-        Factory factory;
+        TransitionFactory factory;
         synchronized (DesktopMenuFactories.class) { factory = FACTORIES.get(menuType); }
-        return factory == null ? null : factory.create(minecraft, player, containerId, openingData.clone());
+        return factory == null ? null : factory.create(minecraft, player, containerId, openingData.clone(), previous);
     }
 
     public static synchronized boolean hasFactory(MenuType<?> menuType) {
@@ -48,5 +55,13 @@ public final class DesktopMenuFactories {
     @FunctionalInterface
     public interface Factory {
         AbstractContainerMenu create(Minecraft minecraft, LocalPlayer player, int containerId, byte[] openingData);
+    }
+
+    /** The previous menu is available only while replacing a live session with the same source.
+     * Check its type before use and do not retain the menu after creation. */
+    @FunctionalInterface
+    public interface TransitionFactory {
+        AbstractContainerMenu create(Minecraft minecraft, LocalPlayer player, int containerId, byte[] openingData,
+                                    @Nullable AbstractContainerMenu previous);
     }
 }

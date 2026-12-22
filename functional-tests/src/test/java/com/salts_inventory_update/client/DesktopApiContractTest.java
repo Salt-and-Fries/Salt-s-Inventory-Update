@@ -139,8 +139,32 @@ final class DesktopApiContractTest {
                     data[0] = 0;
                     return menu;
                 });
-                assertSame(menu, DesktopMenuFactories.create(type, null, null, 1, bytes));
+                assertSame(menu, DesktopMenuFactories.create(type, null, null, 1, bytes, null));
                 assertEquals(42, bytes[0]);
+                throw rollback;
+            })));
+        assertFalse(DesktopMenuFactories.hasFactory(type));
+    }
+
+    @Test void transitionFactoryReceivesOnlyTheSuppliedPredecessorAndRollsBack() throws Exception {
+        var type = menuType("transition_factory");
+        var previous = new TestMenu(type);
+        var replacement = new TestMenu(type);
+        var bytes = new byte[]{7};
+        var rollback = new IllegalStateException("cleanup");
+        assertSame(rollback, assertThrows(IllegalStateException.class, () ->
+            DesktopRegistrationScope.run("transition_factory", () -> {
+                DesktopMenuFactories.registerTransition(type, (minecraft, player, id, data, parent) -> {
+                    assertFalse(Thread.holdsLock(DesktopMenuFactories.class));
+                    assertEquals(7, data[0]);
+                    data[0] = 0;
+                    if (id == 2) assertSame(previous, parent);
+                    else assertNull(parent);
+                    return replacement;
+                });
+                assertSame(replacement, DesktopMenuFactories.create(type, null, null, 2, bytes, previous));
+                assertSame(replacement, DesktopMenuFactories.create(type, null, null, 3, bytes, null));
+                assertEquals(7, bytes[0]);
                 throw rollback;
             })));
         assertFalse(DesktopMenuFactories.hasFactory(type));

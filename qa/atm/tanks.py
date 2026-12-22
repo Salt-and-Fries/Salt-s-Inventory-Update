@@ -62,14 +62,15 @@ PORT_MOBILE = {
 PACK_BACKPACK = {"1.21.1": "3.26.27.2292", "26.1.2": "3.26.29.2300"}
 PORT_BACKPACK = {
     "1.20.1": FORGE_BACKPACK["sophisticatedbackpacks"],
-    "1.21.11": ("3.26.4.2261", 9692655, 1260618,
-        "a2422d2e040dd01ea54d570065bbb13c8b03fc77045f3af4ccb34c624a047165a9646dc29eb8abcd3fe4506dd5ec56340d0b1df536f1fc66fb31502ab4e4ab1f"),
-    "26.2": ("3.26.28.2301", 10466878, 1406689,
-        "26bd34f095e75e0a7b917fb3b454d6dc12df19b48fac32812dfe62b6b3f5840fd5d737745f79f69ebff84f077f814745eeb3110f4aa85dca77e2461906613029"),
+    "1.21.11": ("3.26.4.2261", 9692655, 1260617,
+        "6e005a219d7b02087660dcd127b04e009cc5398c80351bd219d5ba70d4bef799cdeb3705759f2c77e29d4e76496d3d0456509ddb891a4d77a268d95a83322b34"),
+    "26.2": ("3.26.28.2301", 10466878, 1406687,
+        "ea4a59c19d3f1b03ed93057f497b6ac864991d7723bcef1225656ded0412eb9dc3d92c940354b8ab8a61c9e0ae5ff3af63bbab48ca1efdfece8e1ee64ea60d95"),
     "26.3": ("3.26.30.2302", 10466915, 1408449,
-        "5393f334999c561bbbedd30c20014f499362f502fd43287fbfd674881fc080c77062e395589046a92aa77617c7d92cf51aad9ca18d21f977183b612547ecab13"),
+        "c03fa7ae832073058e17d9ac7219ecf7b8ec53e6a28dee94fb53cc0b52e894cb5319480eecb9106cf61c18515b5aa78ec223573eb512e137869458059350b411"),
 }
 NATIVE_FRAMES = {"tank-filled", "tank-fluid-tooltip", "tank-drained"}
+DECORATION_FRAMES = {"decoration-barrel", "decoration-toggle", "decoration-preview", "decoration-output"}
 FRAMES = NATIVE_FRAMES | {"sophisticated-netherite-tank", "tank-advanced-pump", "tank-pump-disabled"}
 CHECKS = {"tank-survival", "tank-hosted-layout", "tank-client-empty", "tank-four-slot-targets",
           "tank-picked-water", "tank-release-outside", "tank-fill-authority", "tank-drain-authority",

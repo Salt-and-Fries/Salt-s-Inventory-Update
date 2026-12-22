@@ -9,8 +9,8 @@ import java.util.HexFormat;
 import io.netty.buffer.Unpooled;
 
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
-import com.salts_inventory_update.api.client.desktop.DesktopMenuFactories;
 import com.salts_inventory_update.compat.sophisticated.client.SophisticatedHostedScreenDefinition;
+import com.salts_inventory_update.compat.sophisticated.client.BackpackMenus;
 import com.salts_inventory_update.compat.sophisticated.client.BackpackShortcuts;
 import net.p3pp3rf1y.sophisticatedbackpacks.client.KeybindHandler;
 import com.salts_inventory_update.compat.sophisticated.client.SophisticatedBackpackClientPackets;
@@ -104,10 +104,10 @@ public final class SophisticatedBackpacksCompat {
                     (index, handler) -> PacketDistributor.sendToServer(new BackpackOpenPayload(index, "", handler)),
                     (context, index) -> SophisticatedBackpackClientPackets.send(context, new BackpackOpenPayload(index)));
             MenuType<BackpackSettingsContainerMenu> settings = ModItems.SETTINGS_CONTAINER_TYPE.get();
-            DesktopMenuFactories.register(backpack, (minecraft, player, containerId, data) ->
+            BackpackMenus.register(backpack, (minecraft, player, containerId, data) ->
                 fromOpeningData(minecraft, data, buffer -> BackpackContainer.fromBuffer(containerId, player.getInventory(), buffer))
             );
-            DesktopMenuFactories.register(settings, (minecraft, player, containerId, data) ->
+            BackpackMenus.register(settings, (minecraft, player, containerId, data) ->
                 fromOpeningData(minecraft, data, buffer -> BackpackSettingsContainerMenu.fromBuffer(containerId, player.getInventory(), buffer))
             );
             DesktopClientApi.registerWindow(

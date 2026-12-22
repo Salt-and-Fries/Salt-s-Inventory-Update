@@ -87,7 +87,7 @@ public final class DesktopContainerSession {
             throw new IllegalStateException("Cannot create container session without a local player");
         }
 
-        AbstractContainerMenu menu = createMenu(minecraft, payload, player, openingData);
+        AbstractContainerMenu menu = createMenu(minecraft, payload, player, openingData, replacesSessionId);
         List<ItemStack> items = payload.items();
         DesktopMenuBindings.prepareSnapshot(menu, items);
         if (items.size() != DesktopMenuBindings.size(menu)) {
@@ -117,7 +117,7 @@ public final class DesktopContainerSession {
         );
     }
 
-    private static AbstractContainerMenu createMenu(Minecraft minecraft, DesktopOpenSessionPayload payload, LocalPlayer player, byte[] openingData) {
+    private static AbstractContainerMenu createMenu(Minecraft minecraft, DesktopOpenSessionPayload payload, LocalPlayer player, byte[] openingData, int replacesSessionId) {
         if (isHorseSpecialKind(payload.specialKind())) {
             Entity entity = minecraft.level == null ? null : minecraft.level.getEntity(payload.entityId());
             if (entity instanceof AbstractHorse horse) {
@@ -131,7 +131,11 @@ public final class DesktopContainerSession {
         } else {
             MenuType<?> menuType = DesktopPackets.menuTypeById(payload.menuTypeId());
             if (menuType != null) {
-                AbstractContainerMenu adapted = DesktopMenuFactories.create(menuType, minecraft, player, payload.sessionId(), openingData);
+                var previous = replacesSessionId > DesktopPackets.PLAYER_MENU_SESSION
+                        ? InventoryDesktopScreen.sessionForNetworking(minecraft, replacesSessionId) : null;
+                var previousMenu = previous != null && !payload.sourceKey().isEmpty()
+                        && payload.sourceKey().equals(previous.sourceKey()) ? previous.menu() : null;
+                AbstractContainerMenu adapted = DesktopMenuFactories.create(menuType, minecraft, player, payload.sessionId(), openingData, previousMenu);
                 if (adapted != null) {
                     return adapted;
                 }
