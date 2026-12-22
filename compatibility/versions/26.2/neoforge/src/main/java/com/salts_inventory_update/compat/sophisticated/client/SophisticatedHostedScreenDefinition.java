@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.sophisticated.client;
 
+import java.util.UUID;
 import net.minecraft.world.entity.animal.equine.AbstractChestedHorse;
 import com.salts_inventory_update.compat.sophisticated.SophisticatedStorageCompat;
 import java.util.ArrayList;
@@ -111,7 +112,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         if (!(screen instanceof SophisticatedScreenAccess access)) {
             throw new IllegalStateException("Sophisticated screen mixin was not applied to " + screen.getClass().getName());
         }
-        State state = new State(this.kind, screen, access, width, height);
+        State state = new State(this.kind, screen, access, width, height, SophisticatedMobileScreen.riddenSource(context));
         state.captureNativeGeometry(context.model());
         state.access.disableNativeInventoryScrollPanel();
         return state;
@@ -318,6 +319,10 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
     public void tick(DesktopWindowContext<T, State> context) {
         State state = context.state();
         Minecraft minecraft = context.minecraft();
+        if (state.riddenSource != null && !state.riddenSource.equals(SophisticatedMobileScreen.riddenVehicle(minecraft))) {
+            context.windowHandle().close();
+            return;
+        }
         int width = minecraft.getWindow().getGuiScaledWidth();
         int height = minecraft.getWindow().getGuiScaledHeight();
         if (state.screenWidth != width || state.screenHeight != height) {
@@ -2003,6 +2008,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         private final LayoutKind kind;
         private final AbstractContainerScreen<?> screen;
         private final boolean horse;
+        private final @Nullable UUID riddenSource;
         private final SophisticatedScreenAccess access;
         private final Map<Slot, SlotPosition> originalSlots = new IdentityHashMap<>();
         private final Map<Slot, Integer> slotOrder = new IdentityHashMap<>();
@@ -2029,9 +2035,11 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             AbstractContainerScreen<?> screen,
             SophisticatedScreenAccess access,
             int screenWidth,
-            int screenHeight
+            int screenHeight,
+            @Nullable UUID riddenSource
         ) {
             this.kind = kind;
+            this.riddenSource = riddenSource;
             this.screen = screen;
             this.horse = kind != LayoutKind.TANK && SophisticatedMobileScreen.hasHorse(screen.getMenu(), AbstractChestedHorse.class);
             this.access = access;

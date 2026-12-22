@@ -37,7 +37,7 @@ SCREEN_PACKAGES = {
     "aether_ii": "com.aetherteam.aetherii.client.gui.screen.inventory.",
     "computercraft": "dan200.computercraft.client.gui.",
     "advanced_ae": "net.pedroksl.advanced_ae.client.gui.",
-    "expandedae": "lu.kolja.expandedae.screen.ExpIOPortScreen",
+    "expandedae": "appeng.client.gui.implementations.IOPortScreen",
     "extendedae": "com.glodblock.github.extendedae.client.gui.",
     # Both stationary MEGA Cells blocks use upstream AE2 screens.
     "megacells": "appeng.client.",
@@ -88,6 +88,7 @@ def verify(plan, expected, output):
     }
     required.update({name: item_screens[item] for name, item in plan["items"].items()})
     if plan["scenario"] == "aeaddons":
+        required.update({name: item_screens["extendedae:pattern_modifier"] for name in ae2.PATTERN_PAGES})
         for name in ae2.WORK_AREA:
             required[name] = SCREEN_PACKAGES["extendedae"] + (
                 "GuiVacuumInterface" if name == "ae2-work-return" else "subgui.WorkAreaConfig")
@@ -127,8 +128,14 @@ def verify(plan, expected, output):
             raise RuntimeError("Wrong held item or menu for " + label)
         if label in ae2.WORK_AREA and not frame["block"] == frame["menu"] == "extendedae:vacuum_interface":
             raise RuntimeError("Work area left its Vacuum Interface session")
-        if label.startswith("ae2-exp_") and frame["menu"] != plan["blocks"][label]:
-            raise RuntimeError("Wrong Expanded AE menu for " + label)
+        if label in ae2.PATTERN_PAGES and not frame["block"] == frame["menu"] == "extendedae:pattern_modifier":
+            raise RuntimeError("Page change left its Pattern Modifier session")
+        if label.startswith("ae2-exp_"):
+            # Expanded AE 2.1.4 registers its own factory but constructs AE2's
+            # IOPortMenu, which passes its own TYPE to the superclass.
+            menu = "ae2:ioport" if label == "ae2-exp_io_port" else plan["blocks"][label]
+            if frame["menu"] != menu or frame["screen"] != prefix:
+                raise RuntimeError("Wrong Expanded AE menu or screen for " + label)
         if plan["scenario"] == "powah" and label in client.POWAH_FRAMES:
             source = client.POWAH_FRAMES[label]
             menu = {"ender_gate": "ender_cell", "thermo_generator": "thermo"}.get(source, source)

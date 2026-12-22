@@ -32,6 +32,9 @@ LEGACY = [
     ("forge", WIRELESS, 7251206, "ae2wtlib-15.3.3-forge.jar", 229518,
      "f036f278e6d1360147b04f2090829154e75e456f3b2c0af7571b537bf0fd13e9"
      "7f29211f7a044f9437a171a1c525195737860895118eab70b2b4af54485367d4"),
+    ("fabric", MEGACELLS, 6175007, "megacells-fabric-2.4.6-1.20.1.jar", 311129,
+     "1a3b63876be10bc8dc4c5fcbb7f9f782e1f7ce42f070cffd871ace519f9ad945"
+     "b5cbc28aeb2d810cc8bb671d6fa5dc1dd0188edcb4d2cd00c32a03779402613b"),
     ("forge", MEGACELLS, 6175008, "megacells-forge-2.4.6-1.20.1.jar", 387196,
      "a4fe5ee459310785e3bfb2ec7ceab5fb817e2faa26397599cbb6a114147a0199"
      "254df2e35d110aa31b07379ac36a246fa4d5dac07020384316eb47ba6b322e25"),
@@ -83,7 +86,7 @@ class AtmAddonStylesTest(unittest.TestCase):
                 name = f"wtlib/wireless_{terminal}_terminal.json"
                 self.assertIn(base if terminal == "pattern_access" else cells, include_paths(name, styles[name]))
         elif pin["project"] == MEGACELLS:
-            self.check_megacells(styles, desktop)
+            self.check_megacells(styles, desktop, loader)
 
         for name in sorted(styles.keys() - fragments):
             with self.subTest(document=name):
@@ -189,22 +192,27 @@ class AtmAddonStylesTest(unittest.TestCase):
             self.assertEqual(overlay["text"]["dialog_title"]["text"], native["text"]["dialog_title"]["text"])
             self.assertFalse({"background", "widgets", "slots", "images"} & overlay.keys())
 
-    def check_megacells(self, styles, desktop):
+    def check_megacells(self, styles, desktop, loader):
         emc = "megacells/mega_emc_interface.json"
         normal = "megacells/mega_interface.json"
-        native = styles[emc]
-        if "slots" not in native:
-            self.assertIn(normal, include_paths(emc, native))
-            native = styles[normal]
+        native = styles[normal]
         self.assertEqual(native["slots"]["CONFIG"]["top"], 53)
         self.assertEqual(native["slots"]["STORAGE"]["top"], 107)
-        overlay = desktop(emc)
-        self.assertEqual(overlay["desktop"], desktop(normal)["desktop"])
-        self.assertEqual(overlay.get("background"), desktop(normal).get("background"))
+        overlay = desktop(normal)
+        self.assertEqual(emc in styles, loader != "fabric")
+        if emc in styles:
+            if "slots" not in styles[emc]:
+                self.assertIn(normal, include_paths(emc, styles[emc]))
+            else:
+                self.assertEqual(styles[emc]["slots"], native["slots"])
+                self.assertEqual(styles[emc]["text"]["interface_stored_items"], native["text"]["interface_stored_items"])
+            emc_overlay = desktop(emc)
+            self.assertEqual(emc_overlay["desktop"], overlay["desktop"])
+            self.assertEqual(emc_overlay.get("background"), overlay.get("background"))
+            self.assertFalse({"text", "widgets", "slots"} & emc_overlay.keys())
         # Keep the localized Stored Items caption on the last safe row. The first
         # player inventory well starts at 154, beneath our four-pixel closing edge.
-        for name in (normal, emc):
-            self.assertNotIn("text", desktop(name))
+        self.assertNotIn("text", overlay)
         caption = native["text"]["interface_stored_items"]
         self.assertEqual(caption["text"], {"translate": "gui.ae2.StoredItems"})
         edge = overlay["desktop"]["height"] - 4

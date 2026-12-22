@@ -47,4 +47,17 @@ class SophisticatedMobileStorageTest {
         assertThrows(IllegalArgumentException.class, () -> MobileStorageRoute.key("minecraft:overworld", entity, 53, false, false, opened));
         assertThrows(IllegalArgumentException.class, () -> MobileStorageRoute.key("minecraft:overworld", entity, 91, true, false, new byte[9]));
     }
+
+    @Test void onlyTheMatchingVehicleAtOpenOwnsTheDismountLifetime() {
+        UUID donkey = new UUID(1, 2);
+        String key = "entity:minecraft:overworld:" + donkey;
+        for (var route : MobileStorageRoute.ALL) {
+            assertEquals(route.mounted() ? null : donkey, MobileStorageRoute.riddenSource(route.menuClass(), key, donkey));
+            assertNull(MobileStorageRoute.riddenSource(route.menuClass(), key, null));
+            assertNull(MobileStorageRoute.riddenSource(route.menuClass(), key, new UUID(1, 3)));
+            assertNull(MobileStorageRoute.riddenSource(route.menuClass(), "block:" + donkey, donkey));
+        }
+        assertEquals(donkey, MobileStorageRoute.riddenSource(
+                "net.p3pp3rf1y.sophisticatedstorageinmotion.common.gui.MovingTankEntityContainerMenu", key, donkey));
+    }
 }

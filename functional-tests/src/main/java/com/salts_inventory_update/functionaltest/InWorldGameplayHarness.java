@@ -25,7 +25,7 @@ import java.util.function.*;
 import org.siu.fixture.MountedStorageFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
-import org.siu.fixture.VacuumAreaFixture;
+import org.siu.fixture.ExtendedAeFixture;
 
 /** Opt-in in-world QA. Uses disposable worlds, real menu capture, GUI callbacks,
  * authenticated packets, authoritative server assertions and game framebuffer captures.
@@ -3741,19 +3741,29 @@ public final class InWorldGameplayHarness {
             return (net.minecraft.client.gui.screens.Screen) field(field(activeWindow, "apiState"), "content");
         }
 
+        static void patternPages() {
+            for (int page : List.of(1, 2, 3, 0)) {
+                String label = "ae2-pattern-page-" + page;
+                add(label, () -> ExtendedAeFixture.changePage(content(), (x, y) -> clickAt(x, y)),
+                        () -> ExtendedAeFixture.page(currentSession().menu()) == page, () -> capture(label), 8);
+                add(label + "-server", () -> server(() -> ExtendedAeFixture.page(serverMenu()) == page),
+                        InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 3);
+            }
+        }
+
         static void workArea() {
             add("ae2-work-area", () -> {
-                check("ae2-work-centered", VacuumAreaFixture.offset(currentSession().menu(), 0));
-                VacuumAreaFixture.open(content(), (x, y) -> clickAt(x, y));
-            }, () -> VacuumAreaFixture.editing(content()), () -> capture("ae2-work-area"), 10);
-            add("ae2-work-offset", () -> VacuumAreaFixture.incrementX(content(), (x, y) -> clickAt(x, y)),
-                    () -> VacuumAreaFixture.offset(currentSession().menu(), 1), () -> capture("ae2-work-offset"), 8);
-            add("ae2-work-authority", () -> server(() -> VacuumAreaFixture.offset(serverMenu(), 1)
-                    && VacuumAreaFixture.offset(serverLevel(player()).getBlockEntity(origin), 1)),
+                check("ae2-work-centered", ExtendedAeFixture.offset(currentSession().menu(), 0));
+                ExtendedAeFixture.openArea(content(), (x, y) -> clickAt(x, y));
+            }, () -> ExtendedAeFixture.editing(content()), () -> capture("ae2-work-area"), 10);
+            add("ae2-work-offset", () -> ExtendedAeFixture.incrementX(content(), (x, y) -> clickAt(x, y)),
+                    () -> ExtendedAeFixture.offset(currentSession().menu(), 1), () -> capture("ae2-work-offset"), 8);
+            add("ae2-work-authority", () -> server(() -> ExtendedAeFixture.offset(serverMenu(), 1)
+                    && ExtendedAeFixture.offset(serverLevel(player()).getBlockEntity(origin), 1)),
                     InWorldGameplayHarness::taskDone, () -> check("ae2-work-authority", Boolean.TRUE.equals(task.join())), 3);
-            add("ae2-work-return", () -> VacuumAreaFixture.back(content(), (x, y) -> clickAt(x, y)),
+            add("ae2-work-return", () -> ExtendedAeFixture.back(content(), (x, y) -> clickAt(x, y)),
                     () -> content().getClass().getSimpleName().equals("GuiVacuumInterface")
-                            && VacuumAreaFixture.offset(currentSession().menu(), 1), () -> capture("ae2-work-return"), 10);
+                            && ExtendedAeFixture.offset(currentSession().menu(), 1), () -> capture("ae2-work-return"), 10);
         }
 
         static void checkHeader(String label) {
@@ -4334,6 +4344,14 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 3);
             add(label + "-toggle", () -> check(label + "-toggle-input", InventoryDesktopScreen.openOrToggleRiddenInventory(mc)),
                     () -> sessions().isEmpty(), () -> {}, 6);
+            add(label + "-reopen", () -> check(label + "-reopen-input", InventoryDesktopScreen.openOrToggleRiddenInventory(mc)),
+                    () -> showing(menu), () -> activeSession = sessions().get(0), 8);
+            add(label + "-dismount", () -> server(() -> {
+                player().stopRiding();
+                return null;
+            }), () -> taskDone() && mc.player.getVehicle() == null && sessions().isEmpty(),
+                    () -> check(label + "-dismount-nearby", mc.level.getEntity(vehicleId) != null
+                        && mc.player.distanceToSqr(mc.level.getEntity(vehicleId)) < 16), 8);
             remove(label);
         }
 
@@ -5244,6 +5262,7 @@ public final class InWorldGameplayHarness {
             }
             capture(label);
         },15);
+        if (label.equals("ae2-pattern_modifier")) AdvancedAeProbe.patternPages();
         if(label.equals("sophisticated-backpack")){
             addDrag("backpack-left-drag",left(),30,List.of(10,10,10));
             addDrag("backpack-right-drag",right(),30,List.of(1,1,1));

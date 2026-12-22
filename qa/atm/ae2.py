@@ -10,7 +10,9 @@ CHECKS.update(f"ae2-{panel}-{check}" for panel in ("adv_pattern_provider", "smal
               for check in ("full-title", "title-clearance"))
 CHECKS.update({"ae2-work-centered", "ae2-work-authority", "ae2-work-return"})
 WORK_AREA = {"ae2-work-area", "ae2-work-offset", "ae2-work-return"}
-FRAMES = {"ae2-reaction-filled", "ae2-reaction-drained"} | WORK_AREA
+PATTERN_PAGES = {f"ae2-pattern-page-{page}" for page in range(4)}
+CHECKS.update(name + "-authority" for name in PATTERN_PAGES)
+FRAMES = {"ae2-reaction-filled", "ae2-reaction-drained"} | WORK_AREA | PATTERN_PAGES
 
 
 PINS = {

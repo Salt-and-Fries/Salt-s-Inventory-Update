@@ -95,11 +95,12 @@ The first native captures used `b341e6ba6f137dbcf1bf21262efb0b8a0b7dc049` with
 the exact AE2 and add-on releases from the corresponding pack. The first integrated
 ATM11 pass used `1eae01ae0f946faf646205a72ee7fce08fe5e853`, after
 [the original Reaction Chamber crash](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51140788622)
-exposed missing routing for AE2 Addon Lib tank updates.
+exposed missing routing for AE2 Addon Lib tank updates. The first integrated ATM10 pass
+used `42939be42f278b049553dbf07ce80d27a756e30d`.
 
 | Minecraft | Native | SIU reviewed here |
 | --- | --- | --- |
-| 1.21.1 | [51140215441](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51140215441) | Pending comparison |
+| 1.21.1 | [51140215441](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51140215441) | [51143754418](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51143754418) |
 | 26.1.2 | [51140223599](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51140223599) | [51143402332](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51143402332) |
 
 All 18 ATM11 opening pairs were inspected at scale 2. The Reaction Chamber keeps its
@@ -123,6 +124,33 @@ Pattern Provider, the Extended Molecular Assembler and the Wireless Connector.
 The follow-up uses the free second line on those panels for controls when needed.
 Opening frames alone cannot establish action routing, recipe transfers, active
 networks, larger GUI scales or the corrected title clearance.
+
+All 20 ATM10 menus opened and closed. The three layouts unique to this run were
+compared side by side, along with both Advanced Pattern Providers, the Extended
+Interface and the Extended Molecular Assembler. The Extended Inscriber retains its
+job number, three connected inputs, output arrow, five toolbar actions and four
+upgrades. The MEGA Pattern Provider keeps two pattern rows, a row of returns and
+four actions. Its title also needed the second line for the window controls.
+
+The MEGA Interface preserves its two rows of filter arrows and two rows of stored
+items. Its first SIU frame lost the native Stored Items caption when the player
+inventory was trimmed. The corrected frame allows nine more pixels for the caption
+at y = 145 and closes at y = 154, before the first player well. The blank row between
+the two banks belongs to amount controls and must remain free. The related MEGA EMC
+Interface has the same geometry, but its AppliedE-only route still needs a live check.
+In the Forge 2.4.6 release, `ForgePlatform` and `ForgePlatform.Client` guard the
+registration and screen with `isAddonLoaded(Addons.APPLIEDE)`. The Fabric 2.4.6
+archive omits this document. The NeoForge 4.11.0 `MEGAMenus` initializer checks
+`Addons.APPLIEDE.isLoaded()` before creating the menu. Neither pack ships AppliedE.
+
+In [the first Expanded AE Minecraft 1.21.1 profile](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51147727549)
+at `031080bec8c8c9dcd328b9dae087a88a83b2e2f3`, all 22 native block interactions and
+the resource reload finished, but verification failed. Expanded AE 2.1.4 registers
+an I/O Port factory with its own name. That factory constructs AE2's `IOPortMenu`,
+which passes its own type to its superclass. For the `expandedae:exp_io_port` block
+the actual native screen is AE2's `IOPortScreen` and the menu is `ae2:ioport`.
+The Expanded Pattern Provider uses AE2's `PatternProviderScreen` with menu
+`expandedae:exp_pattern_provider`. The verifier now checks those exact combinations.
 
 ## Adding a case
 

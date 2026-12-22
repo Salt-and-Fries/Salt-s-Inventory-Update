@@ -7,16 +7,24 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 
-/** Drive the same ExtendedAE work-area controls in the original and hosted windows. */
-public final class VacuumAreaFixture {
-    private VacuumAreaFixture() {}
+/** Drive the same ExtendedAE controls in the original and hosted windows. */
+public final class ExtendedAeFixture {
+    private ExtendedAeFixture() {}
 
     public static boolean editing(Screen screen) {
         return screen.getClass().getName().equals("com.glodblock.github.extendedae.client.gui.subgui.WorkAreaConfig");
     }
 
-    public static void open(Screen screen, BiConsumer<Integer, Integer> click) {
-        String label = Component.translatable("gui.extendedae.vacuum_interface.set_work_area").getString();
+    public static void openArea(Screen screen, BiConsumer<Integer, Integer> click) {
+        action(screen, "gui.extendedae.vacuum_interface.set_work_area", click);
+    }
+
+    public static void changePage(Screen screen, BiConsumer<Integer, Integer> click) {
+        action(screen, "gui.extendedae.pattern_modifier.change", click);
+    }
+
+    private static void action(Screen screen, String key, BiConsumer<Integer, Integer> click) {
+        String label = Component.translatable(key).getString();
         var button = screen.children().stream().filter(AbstractWidget.class::isInstance)
                 .map(AbstractWidget.class::cast).filter(w -> w.getClass().getSimpleName().equals("ActionEPPButton")
                         && label.equals(w.getMessage().getString())).findFirst().orElseThrow();
@@ -43,8 +51,16 @@ public final class VacuumAreaFixture {
 
     private static void press(AbstractWidget button, BiConsumer<Integer, Integer> click) {
         if (!button.visible || !button.active || button.getWidth() <= 0 || button.getHeight() <= 0)
-            throw new IllegalStateException("Unusable work area button " + button);
+            throw new IllegalStateException("Unusable ExtendedAE button " + button);
         click.accept(button.getX() + button.getWidth() / 2, button.getY() + button.getHeight() / 2);
+    }
+
+    public static int page(Object menu) {
+        try {
+            return (int) menu.getClass().getMethod("getPage").invoke(menu);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing modifier page", failure);
+        }
     }
 
     public static boolean offset(Object menuOrBlock, int x) {

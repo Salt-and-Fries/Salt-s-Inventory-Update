@@ -44,6 +44,12 @@ public record MobileStorageRoute(boolean mounted, boolean limited, boolean setti
             || name.equals("net.p3pp3rf1y.sophisticatedstorageinmotion.network.OpenMovingStorageInventoryMessage");
     }
 
+    /** Sample once when opening. Getting on a mount later must not claim an on-foot window. */
+    public static UUID riddenSource(String menuClass, String sourceKey, UUID riding) {
+        return riding != null && menuClass.startsWith("net.p3pp3rf1y.sophisticatedstorageinmotion.common.gui.Moving")
+            && sourceKey.startsWith("entity:") && sourceKey.endsWith(":" + riding) ? riding : null;
+    }
+
     /** Read only the native prefix. The full opening bytes go to the publisher's factory. */
     static String key(String dimension, UUID entity, int runtimeId, boolean mounted, boolean tank, byte[] openingData) {
         var data = ByteBuffer.wrap(openingData);

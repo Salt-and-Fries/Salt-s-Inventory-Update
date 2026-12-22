@@ -1,9 +1,12 @@
 package com.salts_inventory_update.compat.sophisticated.client;
 
 import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowSetupContext;
 import com.salts_inventory_update.compat.sophisticated.MobileStorageRoute;
 import com.salts_inventory_update.compat.sophisticated.mixin.AbstractContainerScreenAccessor;
 import java.lang.reflect.Method;
+import java.util.UUID;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
@@ -26,6 +29,16 @@ public final class SophisticatedMobileScreen {
     private static Object drawing;
 
     private SophisticatedMobileScreen() { }
+
+    static UUID riddenSource(DesktopWindowSetupContext<?> context) {
+        return MobileStorageRoute.riddenSource(context.model().getClass().getName(), context.sourceKey(),
+                riddenVehicle(context.minecraft()));
+    }
+
+    static UUID riddenVehicle(Minecraft client) {
+        var vehicle = client.player == null ? null : client.player.getVehicle();
+        return vehicle == null ? null : vehicle.getUUID();
+    }
 
     public static AbstractContainerScreen<?> create(MobileStorageRoute route, AbstractContainerMenu menu,
             Inventory inventory, Component title) {

@@ -39,7 +39,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import org.siu.fixture.MountedStorageFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
-import org.siu.fixture.VacuumAreaFixture;
+import org.siu.fixture.ExtendedAeFixture;
 
 /** Comparison fixture. The installed client and server own screen creation, interaction and rendering. */
 @Mod("atm_ui_reference")
@@ -125,6 +125,17 @@ public final class NativeReference {
                     require(mc.player.getMainHandItem().is(Client.item(id)), "Held item changed at " + name);
                     capture(name, id);
                 }));
+        if (id.equals("extendedae:pattern_modifier")) {
+            for (int page : List.of(1, 2, 3, 0)) {
+                String label = "ae2-pattern-page-" + page;
+                steps.add(new Step(label, () -> ExtendedAeFixture.changePage(containerScreen(),
+                        (x, y) -> Client.clickAbsolute(containerScreen(), x, y)),
+                        () -> ExtendedAeFixture.page(mc.player.containerMenu) == page, 8, () -> capture(label, id)));
+                steps.add(new Step(label + "-server", () -> server(p -> require(
+                        ExtendedAeFixture.page(p.containerMenu) == page, "Server page mismatch for " + label)),
+                        () -> true, 3, () -> {}));
+            }
+        }
         close(name, false);
     }
 
@@ -429,19 +440,19 @@ public final class NativeReference {
 
     private void vacuumArea(String id) {
         steps.add(new Step("ae2-work-area", () -> {
-            require(VacuumAreaFixture.offset(mc.player.containerMenu, 0), "Vacuum fixture was not centered");
-            VacuumAreaFixture.open(containerScreen(), (x, y) -> Client.clickAbsolute(containerScreen(), x, y));
-        }, () -> VacuumAreaFixture.editing(containerScreen()), 10, () -> capture("ae2-work-area", id)));
-        steps.add(new Step("ae2-work-offset", () -> VacuumAreaFixture.incrementX(containerScreen(),
+            require(ExtendedAeFixture.offset(mc.player.containerMenu, 0), "Vacuum fixture was not centered");
+            ExtendedAeFixture.openArea(containerScreen(), (x, y) -> Client.clickAbsolute(containerScreen(), x, y));
+        }, () -> ExtendedAeFixture.editing(containerScreen()), 10, () -> capture("ae2-work-area", id)));
+        steps.add(new Step("ae2-work-offset", () -> ExtendedAeFixture.incrementX(containerScreen(),
                 (x, y) -> Client.clickAbsolute(containerScreen(), x, y)),
-                () -> VacuumAreaFixture.offset(mc.player.containerMenu, 1), 8, () -> capture("ae2-work-offset", id)));
+                () -> ExtendedAeFixture.offset(mc.player.containerMenu, 1), 8, () -> capture("ae2-work-offset", id)));
         steps.add(new Step("ae2-work-authority", () -> server(p -> require(
-                VacuumAreaFixture.offset(Client.level(p).getBlockEntity(origin), 1), "Server vacuum offset did not change")),
+                ExtendedAeFixture.offset(Client.level(p).getBlockEntity(origin), 1), "Server vacuum offset did not change")),
                 () -> true, 3, () -> {}));
-        steps.add(new Step("ae2-work-return", () -> VacuumAreaFixture.back(containerScreen(),
+        steps.add(new Step("ae2-work-return", () -> ExtendedAeFixture.back(containerScreen(),
                 (x, y) -> Client.clickAbsolute(containerScreen(), x, y)),
                 () -> containerScreen().getClass().getSimpleName().equals("GuiVacuumInterface")
-                        && VacuumAreaFixture.offset(mc.player.containerMenu, 1), 10, () -> capture("ae2-work-return", id)));
+                        && ExtendedAeFixture.offset(mc.player.containerMenu, 1), 10, () -> capture("ae2-work-return", id)));
     }
 
     private void chestInteraction(String id) {
