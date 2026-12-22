@@ -200,7 +200,11 @@ acceptance. Pocket modes, printout pages, uploads and paste remain open.
   `075f5c60`, each version sends Hello immediately and counts the existing
   timeout in local ticks with the player's chunk loaded. [Protocol tests](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51155771017)
   include a long load, a valid late reply, an actual timeout, and rejection after
-  expiry. A complete pack run is required to establish recovery.
+  expiry. [ATM10 at 075f5c60](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51155778349) completed the handshake and all 54
+  checks, including the chest pickup, JEI item search, station closes, resource
+  reload and save. It captured 11 frames and enumerated 1,262 menu keys.
+  This verifies the recovery path for this launch. The menu count describes
+  registry entries, many of which still need separate interaction tests.
 - The [ATM11 run at 3253e468](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51150342295) recorded 1,038 menu keys and
   1,024 registered screen factories. Those counts include vanilla and inherited
   menus. They establish registration only. The search probe found a crafting

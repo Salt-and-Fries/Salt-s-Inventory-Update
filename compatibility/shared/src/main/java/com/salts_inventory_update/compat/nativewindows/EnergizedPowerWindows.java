@@ -70,7 +70,7 @@ final class EnergizedPowerWindows {
         }
         if (left == width || top <= 28 || width < 176) return NativeWindowPolish.machine(view);
         // Preserve the full native gauge heights, pattern selectors and socket rims.
-        var machine = new DesktopWindowBounds(6, 16, width - 12, top - 28);
+        var machine = new DesktopWindowBounds(5, 16, width - 10, top - 28);
         for (var slot : view.slots()) {
             if (slot.player() || !slot.active()) continue;
             var b = slot.bounds();
@@ -83,7 +83,7 @@ final class EnergizedPowerWindows {
         if (controls == Controls.IO && !inventory) {
             // The native I/O label and controls replace the disabled inventory.
             layout.keep("sides", new DesktopWindowBounds(left - 1, top - 11, 166, 88),
-                    left - 7, machine.height() + 2);
+                    left - 6, machine.height() + 2);
         }
         for (int i = 0; i < controls.buttons.length; i++) {
             int y = 2 + i * 24;
