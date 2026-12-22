@@ -464,6 +464,52 @@ server and client counts to agree. The layout also uses the edge of the
 the 16-pixel item origin. The separate [storage run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51184294584)
 at `a26b6bf3` passed 170 checks with 26 captures without Backpacks installed.
 
+The next [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51185963433)
+and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51185969753)
+runs at `59abc357` exposed a stale window in the probe after the resize.
+The probe now reads the current window before inspecting the installed
+control. At `24e988bb`, [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51187485098)
+and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51187493154)
+each passed 98 checks and captured 15 frames without Curios installed.
+These cover the tank cycle, upgrade switch position and state, nested
+backpacks, mouse bindings, chest and offhand equipment and source locks.
+The [compatibility suite](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51187526863)
+ran 141 cases.
+
+The [1.21.1 comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51188933047)
+and [26.1.2 comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51188939603)
+at `8717fed9` paired those frames with the originals at `d32e3a10`.
+In the full frames the SIU gauge aligns with the three rows and keeps
+the original half-slot margin and short blue fill at the bottom. The
+upgrade switch stays beside the socket on the left. The player grid
+is separate from the bag. One discrepancy was visible when holding a
+bucket. The iron backpack in the original inventory had a yellow
+stash indicator that the detached inventory lacked.
+
+### Curios back slot
+
+The vanilla inventory lock could not protect an equipped backpack in
+Curios. The upstream equipped-item context can remain valid after the
+item has moved. [External item sources](../versions/native-shared/src/main/java/com/salts_inventory_update/api/desktop/DesktopExternalItemSources.java)
+let Compatibility acquire a guard on both sides after ordinary inventory
+source resolution returns no match. The guard follows the same session
+lifetime as vanilla source locks. Core validates it on the server.
+The [Curios adapter](sophisticated-mobile/src/main/java/com/salts_inventory_update/compat/sophisticated/CurioBackpackSources.java)
+resolves the group, physical index and original backpack identity for
+main, child and settings contexts. Overlapping transitions share the
+guard until the last menu releases it. A replacement backpack invalidates
+the stale session. Cosmetic slots remain independently usable.
+
+The [ATM10 versions](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51190258914)
+at `9fcd5a22` and [ATM11 versions](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51189584745)
+at `5bb0e8bb` each passed 37 checks with seven frames. The runs equipped
+the backpack, opened it from the world, opened the Curios window, checked
+that pickup was blocked and verified release after closing. They also
+replaced the equipped item on the server while the old bag was open.
+The ATM11 locked frame shows the back slot and visibility control above
+the character panel with a four-pixel gap. The [focused suite](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51190265088)
+at `9fcd5a22` passed 141 cases with no skips.
+
 ### Decoration Table
 
 The [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51171505362)
@@ -599,6 +645,26 @@ uses the original row and positions the switch beside the relocated socket
 on the left. The probe checks this alignment and confirms each switch
 state on the server.
 
+The [1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51187519439)
+and [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51187501035)
+Fabric runs at `24e988bb` showed six player cells inside the backpack
+after installing a tank. The ports expect a local click to resize the
+menu, while SIU processes the change on the server. Updating the saved
+column count alone left the client's slot list at its old size. The
+[Fabric synchronizer](sophisticated-fabric/src/main/java/com/salts_inventory_update/compat/sophisticated/mixin/StorageContainerSynchronizerMixin.java)
+sends the authoritative column count to the owning desktop session
+before the newly indexed slots and explicitly clears empty sockets.
+The receiving menu rebuilds its slots and upgrade controls. On 1.20.1
+Core also scopes normal clicks to the current network session.
+
+At `35afbf02`, [1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51190779578)
+and [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51190787070)
+each passed 98 checks and captured 15 frames. A full bucket on the
+Fabric port is 81,000 droplets. After filling, the 1.21.1 frame shows
+seven columns and water in the gauge with the inventory on the right.
+The 1.20.1 Inception frame shows the returned nine columns and the
+switch in the left rail, clear of the tabs.
+
 ## Reproduction and remaining checks
 
 - Use `tanks-1.20.1`, `tanks-1.21.1` or `tanks-26.1.2` and the matching `reference-tanks-` and
@@ -642,6 +708,15 @@ state on the server.
   Hover over each equipped item and press B.
   Confirm the source slot is locked on both sides only while open,
   and the iron backpack still occupies the second cell.
+- On 1.21.1 and 26.1.2 run `wornpack-` followed by the version. Wear
+  the bag in Curios, press B from the world and open Curios with G.
+  Try taking the back slot before and after closing the bag. Reopen
+  it, replace it on the server and check that the old window closes.
+- Compare `stash-` and `reference-stash-` on the same two versions.
+  Hold three stone over an empty backpack, check the indicator and
+  hover hint and right-click to deposit. Repeat with five more stone.
+  Carry the backpack and right-click seven dirt, return the backpack
+  to its slot and press B over it. Check for eight stone and seven dirt.
 - On those six targets compare `decoration-` and `reference-decoration-`
   followed by the version. Insert a barrel, choose the main tint, confirm
   a color, clear it and toggle inheritance off and back on. Supply cobblestone in the top

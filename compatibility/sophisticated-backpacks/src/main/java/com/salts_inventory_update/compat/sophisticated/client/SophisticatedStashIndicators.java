@@ -22,7 +22,7 @@ public final class SophisticatedStashIndicators implements DesktopBuiltinAttachm
         if (carried.isEmpty()) return;
         for (var slot : context.model().slots) {
             if (!candidate(slot, carried)) continue;
-            var bounds = context.builtinSlotBounds(slot.index).orElse(null);
+            var bounds = context.builtinSlotBounds(context.menuSlotId(slot)).orElse(null);
             if (bounds != null) draw(context, carried, slot, bounds.x(), bounds.y());
         }
     }

@@ -1,9 +1,25 @@
 package com.salts_inventory_update.client;
 
 import static org.junit.jupiter.api.Assertions.*;
+import com.salts_inventory_update.api.client.desktop.DesktopSlotHit;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 final class SlotGridLayoutTest {
+    @Test void builtInBoundsFollowVisibleSlotIdsAcrossScrollingAndDetachedHotbar() {
+        var grid = SlotGridLayout.fit(60, 36, 8, 6);
+        var bounds = SlotGridLayout.itemBounds(List.of(
+                new DesktopSlotHit(12, 32 + grid.x(3), 25 + grid.y(3, 1)),
+                new DesktopSlotHit(16, 32 + grid.x(7), 25 + grid.y(7, 1)),
+                new DesktopSlotHit(40, 94, 77)));
+        assertEquals(new DesktopWindowBounds(32, 25, 16, 16), bounds.get(12));
+        assertEquals(new DesktopWindowBounds(50, 43, 16, 16), bounds.get(16));
+        assertEquals(new DesktopWindowBounds(94, 77, 16, 16), bounds.get(40));
+        assertFalse(bounds.containsKey(9), "The first row has scrolled out of view");
+        assertFalse(bounds.containsKey(13), "Hidden or inactive cells have no target");
+    }
+
     @Test void resizingReservesTheScrollbarOnlyWhenTheOriginalGridOverflows() {
         var exact = SlotGridLayout.fit(90, 36, 10, 6);
         assertEquals(5, exact.columns());
