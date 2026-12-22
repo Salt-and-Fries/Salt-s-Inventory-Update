@@ -4407,6 +4407,33 @@ public final class InWorldGameplayHarness {
                 }
                 capture("pack-creative");
             }, 16);
+        add("pack-creative-bottom-tab", () -> {
+            var window = windowKind("CREATIVE");
+            var page = (List<?>) call(screen(), "creativeTabsForPage", window);
+            String control = SCENARIO.equals("atm10") ? "DarkModeButton" : "AetherIIGuidebook";
+            var type = ClassFor("com.salts_inventory_update.compat.nativewindows." + control);
+            Object panel = ((List<?>) field(window, "builtinAttachments")).stream().filter(type::isInstance).findFirst().orElseThrow();
+            var region = (DesktopWindowRegion) ((List<?>) field(panel, "area")).get(0);
+            int top = number(window, "y") + region.y();
+            boolean clear = top + region.height() <= mc.getWindow().getGuiScaledHeight();
+            Object center = null;
+            for (var placement : page) {
+                var rect = call(screen(), "creativeTabRect", window, placement);
+                if ((boolean) call(rect, "topRow")) continue;
+                clear &= number(rect, "y") + number(rect, "height") <= top;
+                if (number(rect, "column") == 3) center = rect;
+            }
+            check("pack-creative-clear-tabs", clear && center != null);
+            clickAt(number(center, "x") + number(center, "width") / 2, number(center, "y") + number(center, "height") / 2);
+        }, () -> true, () -> {
+            var window = windowKind("CREATIVE");
+            var selected = call(screen(), "selectedCreativeTab", window);
+            var page = (List<?>) call(screen(), "creativeTabsForPage", window);
+            check("pack-creative-bottom-hit", page.stream().anyMatch(placement -> {
+                var rect = call(screen(), "creativeTabRect", window, placement);
+                return !(boolean) call(rect, "topRow") && number(rect, "column") == 3 && call(placement, "tab") == selected;
+            }));
+        }, 6);
         addCreativeTabCheck("Search");
         add("pack-creative-type", () -> {
             check("pack-creative-manual-focus", field(screen(), "editingCreativeSearchWindow") == null);

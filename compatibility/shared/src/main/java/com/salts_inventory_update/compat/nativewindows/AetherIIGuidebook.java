@@ -76,7 +76,7 @@ abstract class AetherIIGuidebook implements DesktopBuiltinAttachment {
             hide();
             return area;
         }
-        var placed = bounds(c.windowWidth(), c.windowHeight(), button.getWidth(), button.getHeight(),
+        var placed = bounds(c.windowWidth(), c.footerY() - c.windowY(), button.getWidth(), button.getHeight(),
             TrashSlotPanel.location(c.windowHandle()), area);
         if (placed != area) {
             area = placed;

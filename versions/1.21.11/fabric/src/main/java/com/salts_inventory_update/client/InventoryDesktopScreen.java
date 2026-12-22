@@ -19168,6 +19168,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         }
 
         @Override
+        public int footerY() {
+            return this.window.kind == WindowKind.CREATIVE ? creativeBottomTabsY(this.window) + CREATIVE_TAB_HEIGHT
+                : this.window.y + this.window.height;
+        }
+
+        @Override
         public int contentX() {
             return this.window.kind == WindowKind.CHARACTER ? characterContentX(this.window) : this.window.x + this.surface().insets().left();
         }

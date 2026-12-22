@@ -131,7 +131,7 @@ abstract class DarkModeButton implements DesktopBuiltinAttachment {
 
     private boolean position(DesktopWindowContext<AbstractContainerMenu, Void> c) {
         if (widget == null) return false;
-        int y = c.windowHeight() + Math.max(2, Math.min(16, bottom));
+        int y = c.footerY() - c.windowY() + Math.max(2, Math.min(16, bottom));
         area = placement(left, y, c.windowWidth(), TrashSlotPanel.location(c.windowHandle()),
             AetherIIGuidebook.location(c.windowHandle()), area);
         widget.setX(c.windowX() + area.get(0).x());

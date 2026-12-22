@@ -64,6 +64,9 @@ public interface DesktopWindowContext<T, S> {
 
     int windowHeight();
 
+    /** Absolute GUI Y immediately below the window and its built-in bottom tabs, before attachments. */
+    default int footerY() { return windowY() + windowHeight(); }
+
     int contentX();
 
     int contentY();

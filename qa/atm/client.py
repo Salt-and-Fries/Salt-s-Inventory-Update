@@ -233,6 +233,7 @@ def gameplay_checks(scenario, mc, expected, report, output, game):
         menus = {"ae2-sky_stone_chest", "ae2-drive", "sophisticated-barrel", "powah-furnator"}
         frames.update({"pack-inventory", "pack-character", "pack-jei", "pack-jei-filter", "ae2-sky-chest-pickup"})
         frames.update({"pack-creative", "creative-tab-search", "pack-creative-filter"})
+        required.update({"pack-creative-clear-tabs", "pack-creative-bottom-hit"})
         if scenario == "atm11":
             required.update({"pack-theurgy-list_filter", "pack-theurgy-attribute_filter", "pack-theurgy-the_hermetica"})
         required.update({"creative-tab-search-matches-hit", "pack-creative-manual-focus", "pack-creative-result",
