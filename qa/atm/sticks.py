@@ -18,10 +18,11 @@ ITEMS = {"stick-" + path: "crafting_on_a_stick:" + path for path in STATIONS}
 SCREENS = {"crafting_on_a_stick:" + path: "net.minecraft.client.gui.screens.inventory." + screen + "Screen"
            for path, (_, screen) in STATIONS.items()}
 MENUS = {"crafting_on_a_stick:" + path: "minecraft:" + menu for path, (menu, _) in STATIONS.items()}
-FRAMES = set(ITEMS) | {"crafting-output", "stick-wheel", "stick-wheel-crafting"}
-CHECKS = {"crafting-consumes-four-planks", "stick-wheel-real-menu", "stick-wheel-closed", "stick-wheel-source-locked"}
+FRAMES = set(ITEMS) | {"crafting-output", "stick-wheel", "stick-wheel-crafting", "stick-offhand-grid"}
+CHECKS = {"crafting-consumes-four-planks", "stick-wheel-real-menu", "stick-wheel-closed", "stick-wheel-source-locked",
+          "stick-lock-only-used-copy", "stick-untouched-twin", "stick-exact-grid-restored", "stick-offhand-released"}
 CHECKS.update(name + "-" + suffix for name in ITEMS for suffix in ("item-menu", "captured-session",
-                                                                   "window-size-positive", "session-closed"))
+                                                                   "window-size-positive", "source-protected", "session-closed"))
 
 
 def stage(version, game):

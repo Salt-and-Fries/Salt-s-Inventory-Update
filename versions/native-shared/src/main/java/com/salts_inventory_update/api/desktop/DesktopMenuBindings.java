@@ -9,6 +9,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.jspecify.annotations.Nullable;
 
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import com.salts_inventory_update.internal.desktop.AutomaticContainerSources;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
@@ -16,6 +18,21 @@ import net.minecraft.world.item.ItemStack;
 
 /** Shared slot/source/gesture bindings. Register once from a common integration provider. */
 public final class DesktopMenuBindings {
+    /**
+     * Bind the next synchronous desktop menu to the exact physical item being used.
+     * Return {@code locked} without invoking the opener if the source slot is already in use.
+     * If the opener returns an ItemStack, the caller must install that stack into the same slot.
+     * Client calls and items outside the player's inventory retain the original open behavior.
+     */
+    public static <T> T openFromItem(Player player, ItemStack stack, T locked, java.util.function.Supplier<T> open) {
+        return AutomaticContainerSources.openFromItem(player, stack, locked, open);
+    }
+
+    /** Physical source slot during the session, including menu removal, or -1 for unbound menus. */
+    public static int itemSourceSlot(AbstractContainerMenu menu) {
+        return AutomaticContainerSources.itemSlot(menu);
+    }
+
     /** Bounded menu capacity accepted by the desktop protocol. */
     public static int maxMenuSlots() { return com.salts_inventory_update.protocol.DesktopProtocol.MAX_OPEN_SESSION_ITEMS; }
 

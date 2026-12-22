@@ -135,7 +135,6 @@ public class AutomaticNativeWindow implements DesktopWindowDefinition<AbstractCo
         return usesAutomaticBars() ? AutomaticWindowBars::render : null;
     }
     @Override public State createState(DesktopWindowSetupContext<AbstractContainerMenu> context) {
-        com.salts_inventory_update.internal.desktop.AutomaticContainerSources.bindClient(context.minecraft().player, context.model(), context.sourceKey());
         return initial;
     }
     @Override public DesktopWindowSize defaultSize(DesktopWindowSetupContext<AbstractContainerMenu> context) {

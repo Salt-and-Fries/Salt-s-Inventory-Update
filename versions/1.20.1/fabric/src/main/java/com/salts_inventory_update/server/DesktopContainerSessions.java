@@ -802,6 +802,8 @@ public final class DesktopContainerSessions {
             menu.removed(player);
             return null;
         }
+        String itemSource = com.salts_inventory_update.internal.desktop.AutomaticContainerSources.bindOpeningItem(player, menu);
+        if (itemSource != null) sourceKey = itemSource;
         if (sourceKey == null) {
             sourceKey = DesktopMenuBindings.sourceKey(player, menu, openingData);
         }
@@ -4263,7 +4265,7 @@ public final class DesktopContainerSessions {
         private @Nullable Object serverState;
 
         private boolean sourceValid() {
-            return this.specialKind != DesktopPackets.SPECIAL_AUTOMATIC_NATIVE
+            return (this.specialKind != DesktopPackets.SPECIAL_AUTOMATIC_NATIVE && !this.sourceKey.startsWith("automatic-item:"))
                 || com.salts_inventory_update.internal.desktop.AutomaticContainerSources.valid(this.menu);
         }
 

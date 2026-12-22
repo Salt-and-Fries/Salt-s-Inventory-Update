@@ -14,11 +14,60 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
-/** Instance-owned source inference, used only after automatic eligibility is established. */
+/** Session-owned sources inferred from native containers or explicitly supplied by an item opener. */
 public final class AutomaticContainerSources {
     private static final Map<AbstractContainerMenu, Source> SOURCES = Collections.synchronizedMap(new WeakHashMap<>());
     private record Source(Player owner, BlockEntity block, int inventorySlot, ItemStack backing) { }
+    private static final ThreadLocal<Opening> OPENING = new ThreadLocal<>();
+
     private AutomaticContainerSources() { }
+
+    private static final class Opening {
+        final Source source;
+        AbstractContainerMenu menu;
+
+        Opening(Source source) { this.source = source; }
+    }
+
+    public static <T> T openFromItem(Player owner, ItemStack stack, T locked, java.util.function.Supplier<T> open) {
+        if (!(owner instanceof ServerPlayer) || stack.isEmpty()) return open.get();
+        var inventory = PhysicalPlayerInventory.get(owner);
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            if (inventory.getItem(slot) != stack) continue;
+            if (DesktopItemSourceLocks.isInventorySlotLocked(owner, slot)) return locked;
+            Opening previous = OPENING.get();
+            Opening opening = new Opening(new Source(owner, null, slot, stack));
+            OPENING.set(opening);
+            try {
+                T result = open.get();
+                // A native use handler can return a transformed stack which Minecraft installs
+                // after openMenu returns. Track that exact instance, even among identical items.
+                if (opening.menu != null && result instanceof ItemStack replacement && replacement != stack) {
+                    SOURCES.replace(opening.menu, opening.source, new Source(owner, null, slot, replacement));
+                }
+                return result;
+            } finally {
+                if (previous == null) OPENING.remove();
+                else OPENING.set(previous);
+            }
+        }
+        // An accessory or an external inventory retains its own native ownership rules.
+        return open.get();
+    }
+
+    public static String bindOpeningItem(ServerPlayer owner, AbstractContainerMenu menu) {
+        Opening opening = OPENING.get();
+        if (opening == null || opening.menu != null || opening.source.owner() != owner) return null;
+        opening.menu = menu;
+        SOURCES.put(menu, opening.source);
+        return "automatic-item:" + owner.getUUID() + ":" + opening.source.inventorySlot();
+    }
+
+    public static int itemSlot(AbstractContainerMenu menu) {
+        Source source = SOURCES.get(menu);
+        return source == null ? -1 : source.inventorySlot();
+    }
+
     public static String bind(ServerPlayer owner, AbstractContainerMenu menu, MenuProvider provider) {
         int slotIndex = itemSlot(menu, owner);
         if (slotIndex < 0) slotIndex = itemSlot(provider, owner);
@@ -36,7 +85,7 @@ public final class AutomaticContainerSources {
         return null;
     }
     public static void bindClient(Player owner, AbstractContainerMenu menu, String key) {
-        if (!key.startsWith("automatic-item:" + owner.getUUID() + ":")) return;
+        if (!key.startsWith("automatic-item:") || !key.startsWith("automatic-item:" + owner.getUUID() + ":")) return;
         try {
             int slot = Integer.parseInt(key.substring(key.lastIndexOf(':') + 1));
             if (slot >= 0 && slot < PhysicalPlayerInventory.get(owner).getContainerSize())

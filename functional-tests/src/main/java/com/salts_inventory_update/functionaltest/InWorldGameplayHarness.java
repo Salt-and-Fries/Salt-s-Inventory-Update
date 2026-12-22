@@ -3998,6 +3998,8 @@ public final class InWorldGameplayHarness {
                             check(name + "-captured-session", activeWindow != null);
                             check(name + "-item-menu", activeSession.menu().getType() == registryValue("MENU", "minecraft:" + type)
                                     && mc.player.getMainHandItem().is(item(path)));
+                            check(name + "-source-protected",
+                                    com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
                             check(name + "-window-size-positive", number(activeWindow, "width") > 0
                                     && number(activeWindow, "height") > 0);
                             capture(name);
@@ -4006,6 +4008,7 @@ public final class InWorldGameplayHarness {
                 add(name + "-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(),
                         () -> check(name + "-session-closed", mc.player.getMainHandItem().is(item(path)) && carried() == 0), 6);
             }
+            duplicateCraftingSticks();
             // The wheel needs at least two different choices. Drive the registered
             // binding, including the release handled inside the publisher's own screen.
             add("stick-wheel-seed", () -> server(() -> {
@@ -4033,6 +4036,50 @@ public final class InWorldGameplayHarness {
             add("stick-wheel-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(),
                     () -> check("stick-wheel-closed", carried() == 0 && mc.player.getMainHandItem().is(item("crafting_table"))
                             && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)), 7);
+        }
+
+        private static void duplicateCraftingSticks() {
+            var off = net.minecraft.world.InteractionHand.OFF_HAND;
+            add("stick-duplicates", () -> server(() -> {
+                var p = player();
+                p.getInventory().clearContent();
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(item("crafting_table")));
+                p.setItemInHand(off, new ItemStack(item("crafting_table")));
+                p.inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getMainHandItem().is(item("crafting_table"))
+                    && mc.player.getItemInHand(off).is(item("crafting_table")), () -> {}, 8);
+            add("stick-offhand", () -> mc.gameMode.useItem(mc.player, off), () -> sessions().size() == 1, () -> {
+                activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
+                check("stick-lock-only-used-copy",
+                        com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(mc.player)
+                        && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
+            }, 10);
+            add("stick-grid", () -> server(() -> {
+                var menu = serverMenu();
+                menu.getSlot(5).set(new ItemStack(Items.COBBLESTONE, 7));
+                menu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && currentSession().menu().getSlot(5).getItem().getCount() == 7,
+                    () -> capture("stick-offhand-grid"), 8);
+            add("stick-save", InWorldGameplayHarness::closeWindows,
+                    () -> sessions().isEmpty() && !ItemStack.matches(mc.player.getMainHandItem(), mc.player.getItemInHand(off)),
+                    () -> check("stick-untouched-twin", ItemStack.matches(mc.player.getMainHandItem(),
+                            new ItemStack(item("crafting_table")))), 8);
+            add("stick-restore", () -> mc.gameMode.useItem(mc.player, off), () -> sessions().size() == 1, () -> {
+                activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
+            }, 10);
+            add("stick-reopened-content", () -> server(() -> {
+                ItemStack stack = serverMenu().getSlot(5).getItem();
+                return stack.is(Items.COBBLESTONE) && stack.getCount() == 7
+                        && com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(player());
+            }), () -> taskDone() && currentSession().menu().getSlot(5).getItem().getCount() == 7,
+                    () -> check("stick-exact-grid-restored", Boolean.TRUE.equals(task.join())), 8);
+            add("stick-release", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(),
+                    () -> check("stick-offhand-released",
+                            !com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(mc.player)), 6);
         }
     }
 
