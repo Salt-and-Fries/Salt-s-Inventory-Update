@@ -2,6 +2,9 @@ package com.salts_inventory_update.compat.nativewindows;
 
 import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import com.salts_inventory_update.compat.RegistrationSet;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import com.google.gson.Gson;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
@@ -18,11 +21,7 @@ import net.minecraft.world.inventory.MenuType;
 public final class ReviewedNativeWindows {
     private static final String CATALOG = "/salts_inventory_compat/native-windows/project-everything.json";
     private static final RegistrationSet<String> REGISTERED = new RegistrationSet<>();
-    private static final Set<String> NATIVE_ONLY = Set.of("exposure:album", "exposure:lectern_album",
-        "waystones:waystone_selection", "waystones:sharestone_selection",
-        "waystones:warp_scroll_selection", "waystones:warp_stone_selection",
-        "waystones:portstone_selection", "waystones:admin_selection",
-        "waystones:inventory_selection", "waystones:waystone");
+    private static final Set<String> NATIVE_ONLY = NativeOnlyMenus.IDS;
     private static Profile[] profiles;
     private ReviewedNativeWindows() { }
 
@@ -81,6 +80,24 @@ public final class ReviewedNativeWindows {
         });
         CompatibilityRegistrations.register("waystones", () ->
             NativeWindowPolish.install("waystones","waystones:waystone_modifiers",NativeWindowPolish::waystoneModifiers));
+        if (DesktopEnvironment.isModLoaded("waystones")) {
+            CompatibilityRegistrations.register("waystones", () -> {
+                var bindings = WaystoneBindings.bind(GuiGraphicsExtractor.class, false);
+                DesktopClientApi.registerBuiltinAttachment(
+                    Identifier.fromNamespaceAndPath("salts_inventory_compat", "waystones/character"),
+                    DesktopWorkspaceWindow.Kind.CHARACTER, () -> new WaystoneButton(bindings) {
+                        @Override protected void draw(Button widget, DesktopRenderContext<AbstractContainerMenu, Void> c) {
+                            widget.extractRenderState(c.nativeGraphics(), c.mouseX(), c.mouseY(), 0f);
+                        }
+                        @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu, Void> c,
+                                                              MouseButtonEvent event, boolean twice) {
+                            var widget = hit(c, event.x(), event.y());
+                            return widget != null && c.carriedStack().isEmpty()
+                                && widget.mouseClicked(event, twice);
+                        }
+                    });
+            });
+        }
         CompatibilityRegistrations.register("salts_inventory_compat:catalog", ReviewedNativeWindows::install);
         DesktopClientApi.onClientStarted(client -> install());
     }

@@ -620,7 +620,7 @@ def run(profile, mc, loader, only=(), max_cases=None, mods=(), *, capture_debug=
                     row['native_entry_transition']='Preserved native waypoint editor -> its actual Manage Modifiers inventory button.'
             protected={'exposure:album','exposure:lectern_album','waystones:waystone_selection','waystones:sharestone_selection',
                 'waystones:warp_scroll_selection','waystones:warp_stone_selection','waystones:portstone_selection','waystones:admin_selection',
-                'waystones:inventory_selection','waystones:waystone'}
+                'waystones:inventory_selection','waystones:waystone','waystones:portal_scroll_selection','waystones:waystone_settings'}
             native_screen=state.get('screen','')
             from native_screen_contracts import dockyard_management,SOURCE_SHA256 as NATIVE_SCREEN_CONTRACT_SHA256
             if dockyard_management(native_screen,row.get('entry_native_player_menu',{})):
