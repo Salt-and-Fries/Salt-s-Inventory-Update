@@ -55,7 +55,7 @@ public enum MountedBackpack {
             } else {
                 SophisticatedCoreCompat.registerMainMenu(type);
                 DesktopMenuBindings.register(type, menu -> ((StorageContainerMenuBase<?>) menu).getTotalSlotsNumber(),
-                        true, route::source, SophisticatedCoreCompat::prepareMainMenuSnapshot,
+                        true, route::source, SophisticatedSnapshot::prepare,
                         SophisticatedCoreCompat.mainMenuGesturePolicy());
             }
             DesktopServerApi.registerPayload(type, SophisticatedBackpacksCompat.MOUNTED_ACTION, route::navigate);

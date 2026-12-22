@@ -53,7 +53,7 @@ public final class SophisticatedStorageCompat {
             menu -> ((StorageContainerMenuBase<?>) menu).getTotalSlotsNumber(),
             true,
             SophisticatedStorageCompat::storageSource,
-            SophisticatedCoreCompat::prepareMainMenuSnapshot,
+            SophisticatedSnapshot::prepare,
             SophisticatedCoreCompat.mainMenuGesturePolicy()
         );
     }

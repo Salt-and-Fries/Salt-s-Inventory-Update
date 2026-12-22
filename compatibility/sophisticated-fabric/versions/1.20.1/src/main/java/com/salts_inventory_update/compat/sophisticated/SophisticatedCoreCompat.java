@@ -1,6 +1,5 @@
 package com.salts_inventory_update.compat.sophisticated;
 
-import java.util.List;
 
 import com.salts_inventory_update.compat.sophisticated.mixin.SlotSuppliedHandlerAccessor;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
@@ -162,28 +161,6 @@ public final class SophisticatedCoreCompat {
     public static void registerSettingsMenu(MenuType<?> menuType) {
         SophisticatedLegacyMessageBridge.register(menuType);
 
-    }
-
-    /**
-     * Sophisticated keeps upgrade slots outside {@code menu.slots}. Upgrade-provided controls add their own slots
-     * only after the client wrapper sees the installed upgrade, so seed the physical upgrade segment first. Panel
-     * slots follow those physical slots in the authenticated logical snapshot and materialize from this seed.
-     */
-    public static void prepareMainMenuSnapshot(AbstractContainerMenu menu, List<ItemStack> items) {
-        if (!(menu instanceof StorageContainerMenuBase<?> storage)
-            || items.size() <= storage.getTotalSlotsNumber()) {
-            return;
-        }
-
-        int upgradeSlotCount = storage.getNumberOfUpgradeSlots();
-        int snapshotUpgradeStart = storage.getInventorySlotsSize();
-        if (upgradeSlotCount <= 0 || items.size() < snapshotUpgradeStart + upgradeSlotCount) {
-            return;
-        }
-
-        int seedSize = snapshotUpgradeStart + upgradeSlotCount;
-        List<ItemStack> seed = items.subList(0, seedSize).stream().map(ItemStack::copy).toList();
-        storage.initializeContents(storage.getStateId(), seed, storage.getCarried().copy());
     }
 
     public static DesktopMenuBindings.GesturePolicy mainMenuGesturePolicy() {

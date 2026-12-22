@@ -44,7 +44,7 @@ public final class SophisticatedBackpacksCompat {
             menu -> ((StorageContainerMenuBase<?>) menu).getTotalSlotsNumber(),
             true,
             (player, menu, openingData) -> backpackSource(openingData),
-            SophisticatedCoreCompat::prepareMainMenuSnapshot,
+            SophisticatedSnapshot::prepare,
             SophisticatedCoreCompat.mainMenuGesturePolicy()
         );
         DesktopMenuBindings.register(
