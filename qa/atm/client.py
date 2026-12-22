@@ -16,7 +16,7 @@ from . import advancements, ae2, aetherii, attributes, beltslot, cc, cosmetic, c
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "build/ci-reports"
 PANELS = {"tweaks": craftingtweaks, "advancements": advancements, "attributes": attributes, "darkmode": darkmode, "refoxed": refoxed, "fuel": fuel, "overlays": overlays, "transmog": transmog, "relics": relics, "tooltips": tooltips, "patchouli": patchouli, "essentials": essentials, "sections": sections, "toolbelt": toolbelt, "beltslot": beltslot, "trashslot": trashslot, "sticks": sticks}
-PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "powah-1.21.1", "powah-26.1.2", "powah-26.2", "powah-26.3",
+PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "powah-1.20.1", "powah-1.21.1", "powah-26.1.2", "powah-26.2", "powah-26.3",
             "aeaddons-26.2", "aeaddons-26.3",
             "waystones-1.21.1", "waystones-26.1.2", "tanks-1.20.1", "tanks-1.21.1", "tanks-26.1.2", "mounted-1.21.1",
             "mounted-1.20.1", "mountedpack-1.20.1", "mountedpack-1.21.1", "mobile-1.21.11", "mobile-26.2", "mobile-26.3",
@@ -45,7 +45,14 @@ def write(path, value):
 
 
 def powah_fixture(version, game):
-    if version in ("1.21.1", "26.1.2"):
+    if version == "1.20.1":
+        powah = (633483, 6828054, "Powah-5.0.11.jar", 2393933,
+                 "c9cf605e5598cfeda4392fe546f5cd541be8ac6fc02525cc23b0780aff7b8c40"
+                 "bb6a6fa572c70aea94428e7f69ff7cf64a1abded03e311c20c150d2f6c30fe6f")
+        files = [dict(project=project, file=file, path="mods/" + name, size=size, sha512=digest)
+                 for project, file, name, size, digest in (forge.CLOTH_CONFIG, forge.ARCHITECTURY, powah)]
+        pin = {"forge": "47.4.0", "powah": "5.0.11", "files": files}
+    elif version in ("1.21.1", "26.1.2"):
         source, release = {"1.21.1": ("atm10", "6.2.10"), "26.1.2": ("atm11", "7.0.4-alpha")}[version]
         lock = pack.read_lock(source)
         # Both Powah releases require Cloth Config and GuideME. JEI is optional.
@@ -57,7 +64,7 @@ def powah_fixture(version, game):
     for item in pin["files"]:
         pack.download(item, game)
     write(EVIDENCE / "powah-fixtures.json", pin)
-    return pin["neoforge"], {"powah": pin["powah"]}
+    return pin[loader_for(version)], {"powah": pin["powah"]}, pin["files"]
 
 
 def waystones_fixture(version, game):
@@ -155,7 +162,11 @@ def prepare(profile, directory):
         write(EVIDENCE / "tank-fixtures.json", receipt)
     elif scenario == "powah":
         mc = version
-        runtime, expected = powah_fixture(version, game)
+        destination = directory / "forge-inputs" if loader == "forge" else game
+        runtime, expected, files = powah_fixture(version, destination)
+        if loader == "forge":
+            (game / "mods").mkdir(parents=True)
+            artifacts = forge.artifacts(destination, files)
     else:
         raise ValueError(f"Unknown packaged game profile {profile}")
     fixture = directory / "fixture.json"

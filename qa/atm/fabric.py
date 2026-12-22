@@ -20,7 +20,20 @@ CONFIG_PORT = {
                "cd9296e78ba969f7aed6e3692aa25eb61c102c79c55ca5f9592576bacaa26feab5d5d48fa30cf07ca852e0f1d42afc4d4558feff69a67b225183d2bc15898cf9"),
 }
 PROFILES = tuple(f"{scenario}-{mc}-fabric" for scenario in FEATURES for mc in CONFIG_PORT)
-PROFILES += ("aefabric-1.20.1-fabric",)
+PROFILES += ("aefabric-1.20.1-fabric", "powah-1.20.1-fabric")
+
+CLOTH_CONFIG = ("9s6osm5g", "2xQdCMyG", "cloth-config-11.1.136-fabric.jar",
+     "2da85c071c854223cc30c8e46794391b77e53f28ecdbbde59dc83b3dbbdfc74b"
+     "e9e68da9ed464e7f98b4361033899ba4f681ebff1f35edc2c60e599a59796f1c")
+POWAH_RELEASES = (
+    ("KZO4S4DO", "6beFT60p", "Powah-5.0.11.jar",
+     "34463adf1ae235d3e63abd171ead53280d6d1d9ce97a8b12e54f98e9401e7d7c"
+     "8f5de3c92a0ef9d54158471cf8ed7f500b4ebe71636e698d8211803d1e47f23a"),
+    ("lhGA9TYQ", "WbL7MStR", "architectury-9.2.14-fabric.jar",
+     "4cb8f009fd522d68a795d2cf5a657bdbe248b32ba7c33cd968f5ab521e9d60e1"
+     "98f8a3f6c50e7d960a2b8f50375116be0db1fd44b5710ea758697d8ea70d15de"),
+    CLOTH_CONFIG,
+)
 
 # Exact Fabric releases. The coverage lock's AE2 build is 15.4.11. Exercise the
 # 15.4.12 publisher update here with the add-ons that actually shipped for it.
@@ -37,21 +50,22 @@ AE_RELEASES = (
     ("jjuIRIVr", "NINqmdmJ", "megacells-fabric-2.4.6-1.20.1.jar",
      "1a3b63876be10bc8dc4c5fcbb7f9f782e1f7ce42f070cffd871ace519f9ad945"
      "b5cbc28aeb2d810cc8bb671d6fa5dc1dd0188edcb4d2cd00c32a03779402613b"),
-    ("9s6osm5g", "2xQdCMyG", "cloth-config-11.1.136-fabric.jar",
-     "2da85c071c854223cc30c8e46794391b77e53f28ecdbbde59dc83b3dbbdfc74b"
-     "e9e68da9ed464e7f98b4361033899ba4f681ebff1f35edc2c60e599a59796f1c"),
+    CLOTH_CONFIG,
 )
 
 
 def selection(mc, scenario):
     target, = [t for t in json.loads(LOCK.read_bytes())["targets"]
                if t["minecraft"] == mc and t["loader"] == "fabric"]
-    if scenario == "aefabric":
+    if scenario in ("aefabric", "powah"):
         if mc != "1.20.1":
+            if scenario == "powah":
+                raise ValueError("Powah Fabric requires Minecraft 1.20.1")
             raise ValueError("AE2 Fabric requires the 1.20.1 port")
         files = [{"project_id": project, "version_id": release, "filename": filename, "sha512": digest}
-                 for project, release, filename, digest in AE_RELEASES]
-        files.append(target["integrations"]["ae2-wireless-terminals"])
+                 for project, release, filename, digest in (AE_RELEASES if scenario == "aefabric" else POWAH_RELEASES)]
+        if scenario == "aefabric":
+            files.append(target["integrations"]["ae2-wireless-terminals"])
     else:
         files = [target["integrations"][name] for name in FEATURES[scenario]]
         release, filename, digest = CONFIG_PORT[mc]

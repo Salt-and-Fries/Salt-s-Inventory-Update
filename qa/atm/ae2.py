@@ -1,5 +1,5 @@
 """Real AE menu owners from both pack releases and their legacy Forge and Fabric ports."""
-from . import pack
+from . import forge, pack
 
 
 REACTION_CHECKS = {"ae2-reaction-survival", "ae2-reaction-reject-other-menu", "ae2-reaction-index-and-button",
@@ -250,15 +250,11 @@ FORGE_FILES = [
     (957920, 5226922, "Glodium-1.20-1.5-forge.jar", 60550,
      "57ba996845f588191b12f5e4c578b6f33a2b431facd54176dc61abba0f08f86c"
      "bc03c39cf795c7d5dea4926a923ec88e646a25d1a9a3a5bb9508fcb79a661a5e"),
-    (348521, 10271108, "cloth-config-11.1.165-forge.jar", 1182234,
-     "63b799f6a435851c623caabc9d5209716a81151e7f2f06ff5947dce7e74ffad9"
-     "da9cf952c9256c23ec4e15e29dbd7d982cb0c8367b1e8ef319aeee496126ff9d"),
+    forge.CLOTH_CONFIG,
     (309927, 6418456, "curios-forge-5.14.1+1.20.1.jar", 398066,
      "1373f95fd111c977db2f6adcef8e4eb486a2d926a3e17374692dee4ac3d65857"
      "de6446c16922b531aa5ace2c23c666a7fcc28c720b2917c1e04808d15648ba87"),
-    (419699, 5137938, "architectury-9.2.14-forge.jar", 580602,
-     "cf67f2050cafa00f0bee42e6d7bef77fdb808ac4f71742f7b4d6d5c1e6ffb495"
-     "61a5a252f332d2b78a9767bdb5faa284611790dba303fbdc736ae36d794f61c7"),
+    forge.ARCHITECTURY,
     (622112, 6175008, "megacells-forge-2.4.6-1.20.1.jar", 387196,
      "a4fe5ee459310785e3bfb2ec7ceab5fb817e2faa26397599cbb6a114147a0199"
      "254df2e35d110aa31b07379ac36a246fa4d5dac07020384316eb47ba6b322e25"),

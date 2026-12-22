@@ -5,6 +5,14 @@ from pathlib import Path
 import shutil
 
 
+CLOTH_CONFIG = (348521, 10271108, "cloth-config-11.1.165-forge.jar", 1182234,
+     "63b799f6a435851c623caabc9d5209716a81151e7f2f06ff5947dce7e74ffad9"
+     "da9cf952c9256c23ec4e15e29dbd7d982cb0c8367b1e8ef319aeee496126ff9d")
+ARCHITECTURY = (419699, 5137938, "architectury-9.2.14-forge.jar", 580602,
+     "cf67f2050cafa00f0bee42e6d7bef77fdb808ac4f71742f7b4d6d5c1e6ffb495"
+     "61a5a252f332d2b78a9767bdb5faa284611790dba303fbdc736ae36d794f61c7")
+
+
 def artifacts(directory, files):
     # Gradle supplies these originals to the standard packaged Forge remapper.
     return [{"curseforgeFileId": item["file"], "filename": Path(item["path"]).name,

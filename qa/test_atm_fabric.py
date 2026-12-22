@@ -29,7 +29,8 @@ class FabricFixtureTests(unittest.TestCase):
                 def stage(pin, path):
                     self.assertEqual(len(pin["sha512"]), 128)
                     mod = "forgeconfigapiport" if pin["project_id"] == "ohNO6lps" else path.name.split("-")[0]
-                    write_jar(path, ae.get(pin["project_id"], mod))
+                    names = {**ae, "KZO4S4DO": "powah", "lhGA9TYQ": "architectury"}
+                    write_jar(path, names.get(pin["project_id"], mod))
 
                 with (patch.object(client.pack, "hosted_paths"), patch.object(fabric, "download", stage),
                       patch.object(client, "EVIDENCE", root)):
@@ -42,12 +43,19 @@ class FabricFixtureTests(unittest.TestCase):
                 self.assertEqual(data["runtime"]["fabric_api"], expected["fabric-api"])
                 if profile.startswith("aefabric-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", *ae.values()})
+                elif profile.startswith("powah-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "powah", "architectury", "cloth-config"})
                 else:
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "forgeconfigapiport",
                                                      "sophisticatedcore", fixture_mod})
                 self.assertFalse(list((root / "game/mods").iterdir()))
                 with self.assertRaisesRegex(RuntimeError, "Changed native Fabric input"):
                     fabric.native_inputs(root / "game", fixture)
+
+    def test_powah_fabric_is_only_pinned_for_1_20_1(self):
+        self.assertIn("powah-1.20.1-fabric", fabric.PROFILES)
+        with self.assertRaisesRegex(ValueError, "1.20.1"):
+            fabric.selection("1.21.1", "powah")
 
     def test_ae_fabric_releases_only_apply_to_the_legacy_port(self):
         self.assertIn("aefabric-1.20.1-fabric", fabric.PROFILES)
