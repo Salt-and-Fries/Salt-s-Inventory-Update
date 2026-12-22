@@ -351,3 +351,50 @@ Each run records its own tested revision. A passed case applies to that configur
   the separated 3×3 grid, with two five-brick stacks. Rotation and clearing
   checked the authoritative grid and item counts.
 
+
+## Interaction and visual review
+
+- At `93c57a82`, [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51173436617) and [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51173443443)
+  reached the desktop with 82 and 85 checks, respectively, and 14 captures
+  each. The supported scope is the exercised inventory, tabs, sidebar and
+  overlays on those builds. A boot with those scripts and resource packs
+  does not establish compatibility for all pack screens.
+- Crafting Tweaks at `d65281a5` passed [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51175570259),
+  [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51175577526) and the [API contract](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51175584665). Right-clicking
+  the result consumed 16 of 17 logs and produced 64 planks. The full cursor
+  and unrelated carried item cases left the recipe and cursor intact.
+  Remaining work includes 2×2 shortcuts, other providers and compression.
+- At `bdb8ab01` the [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51176272812) and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51176280141)
+  Energized Power runs clicked each advanced pump gauge with both buckets.
+  The indexed checks required the selected tank to change by 1,000 mB and
+  each other tank to stay empty. [Comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51179623957) paired 135
+  states. The pump retained its four separate gauges in one row. The
+  aligned static body comparison shows differences on three auto crafters
+  and five solar panels. Animated states and hover need separate review.
+  The indexed controls and alignment comparison measure different things.
+- [Fuel Goes Here on Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51173612088) and [NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51173619337)
+  at `a1e55869` exercised default, forced-tag and occupied fuel slots.
+  [Fancy Tab Sections](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51174720250) at `2b27a178` included mouse,
+  arrow-key and collapsed tooltip behavior against its [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51172112440).
+  Storage sorting reruns on [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51178038843) and [NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51178046666)
+  at `ceffe651` covered item movement and server authority.
+- More Overlays at `887822f0` passed 27 checks per version on
+  [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51177525177) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51177518245). Visual review found that
+  1.21.1 shaded empty slots but left a 3D item model above the shade.
+  A new check compares the rendered brightness of a nonmatch and a match
+  against the unfiltered frame. The [26.1.2 run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51179638271) passed it.
+- The original Fabric Decoration Table ran on [1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51178703430) and
+  [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51178710084) at `9ee58ca4`. The new inherited material
+  rendering passed the [modal unit cases](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51179617618), [Fabric
+  1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51179658645) and [NeoForge 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51179651885) at `415ad47d`.
+  [Fixture routing](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51179603522) checks the complete profile lists as well
+  as the Fabric-only combinations. [Fabric staging](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51179610564) checks
+  dependency and processed JAR identity failures before launching.
+
+- The [1.21.1 brightness check](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51179630069) and [Decoration Table](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51179645810)
+  also passed at `415ad47d`.
+- At `98eac85f` [Ender IO 8.2.15-beta](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51179857544) and [9.0.8-alpha](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51179864352)
+  opened the 27 original default-world stations without SIU. Ender IO gates
+  the NIARD block behind `EIOFeatureFlags.NIARD`. The first attempts to
+  use that block in a default world timed out in both originals. Keep
+  opt-in NIARD activation open as a separate feature-pack case.
