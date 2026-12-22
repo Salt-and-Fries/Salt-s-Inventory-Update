@@ -89,6 +89,13 @@ COVERAGE = {
 
 # The original 26.3 checks are also required for the modern ports under --feature-parity.
 FEATURE_COVERAGE_26_3 = {
+    "rendered neighbor previews": [
+        "native-ghost-neighbor-preview-layout-completed-native-frame",
+        "native-LB-selects-nearest-upper-preview-completed-native-frame",
+        "native-ghost-layout-after-LB-exact-unique-cycle-neighbors",
+        "native-RB-selects-nearest-lower-preview-completed-native-frame",
+        "native-ghost-layout-after-RB-exact-unique-cycle-neighbors",
+    ],
     "native close completes on the first configured input edge": [
         "radial-B-closes-on-first-processed-configured-edge",
         "radial-B-target-closed-before-native-handler-return",

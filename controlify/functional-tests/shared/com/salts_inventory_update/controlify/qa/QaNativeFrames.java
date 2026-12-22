@@ -6,13 +6,23 @@ import java.util.Map;
 
 /** Render-thread barriers for input targeting and assertions that depend on native frames. */
 public final class QaNativeFrames {
+    // Visual assertions must declare their render dependency at the step that
+    // consumes it. Stage labels are report identifiers and may be renamed.
+    enum Requirement {
+        NONE(0), PRESENTED(1), TAB_OBSERVATION(1),
+        // After a teleport the current frame may still use its cached camera ray.
+        FRESH_CAMERA_RAY(2);
+
+        private final int frames;
+        Requirement(int frames) { this.frames = frames; }
+    }
+
     private static final List<Map<String, Object>> observations = new ArrayList<>();
     private static final List<Map<String, Object>> useSamples = new ArrayList<>();
     private static long completed;
     private static long startFrame;
-    private static int requiredFrames;
+    private static Requirement requirement = Requirement.NONE;
     private static int waitTicks;
-    private static String stage;
 
     private QaNativeFrames() {}
 
@@ -29,39 +39,29 @@ public final class QaNativeFrames {
         return List.copyOf(useSamples);
     }
 
-    static void ready(String name) {
-        requiredFrames = switch (name) {
-            // Camera targeting follows a server teleport. During a slow initial render the
-            // entire tick delay can run against one cached ray. Wait for a complete frame
-            // after that render before holding vanilla USE, which repeats every four ticks.
-            case "first-workspace-native-USE-camera", "first-reopen-camera-ready", "settle-real-camera-ray" -> 2;
-            case "first-ever-LT-opens-workspace", "first-native-LT-reopens-after-close",
-                 "persistent-tucked-tabs-after-animation", "persistent-tabs-with-disabled-animations",
-                 "native-enlarged-radial-focus-and-selection", "native-return-side-after-enlarged-radial" -> 1;
-            default -> 0;
-        };
-        stage = requiredFrames == 0 ? null : name;
+    static void ready(Requirement frames) {
+        requirement = frames;
         startFrame = completed;
         waitTicks = 0;
     }
 
     static boolean observing() {
-        return stage != null;
+        return requirement != Requirement.NONE;
     }
 
     static boolean waiting() {
-        if (!observing() || completed - startFrame >= requiredFrames) return false;
+        if (completed - startFrame >= requirement.frames) return false;
         waitTicks++;
         return true;
     }
 
-    static boolean observe(long tabFrames, long elapsedMs) {
+    static boolean observe(String stage, long tabFrames, long elapsedMs) {
         // The archived controller evidence format contains precisely the two tab observations.
-        if (stage.startsWith("persistent-")) {
+        if (requirement == Requirement.TAB_OBSERVATION) {
             observations.add(Map.of("stage", stage, "startCompletedFrame", startFrame,
                 "observedCompletedFrame", completed, "waitTicks", waitTicks, "tabFrames", tabFrames, "elapsedMs", elapsedMs));
         }
-        return completed - startFrame >= requiredFrames && elapsedMs >= 0 && elapsedMs <= 45_000;
+        return completed - startFrame >= requirement.frames && elapsedMs >= 0 && elapsedMs <= 45_000;
     }
 
     static List<Map<String, Object>> observations() {

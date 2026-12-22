@@ -1,6 +1,7 @@
 package com.salts_inventory_update.controlify.qa;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.salts_inventory_update.controlify.qa.QaNativeFrames.Requirement;
 
 import com.google.gson.GsonBuilder;
 import com.salts_inventory_update.controlify.SaltsControlifyClient;
@@ -94,7 +95,8 @@ import java.util.function.Supplier;
  * Reflection accesses test observations and attaches that Driver. No production test hooks exist.
  */
 public final class ControlifyGameplayHarness {
-    private record Step(String name, Runnable start, BooleanSupplier ready, Runnable verify, int settleTicks) { }
+    private record Step(String name, Runnable start, BooleanSupplier ready, Runnable verify, int settleTicks,
+                        Requirement frames) { }
     private record QaId(String value) implements UniqueControllerID { }
     private record SessionIdentity(DesktopContainerSession object, long token) { }
     private static final ArrayDeque<Step> steps = new ArrayDeque<>();
@@ -324,8 +326,8 @@ public final class ControlifyGameplayHarness {
             player().teleportTo(chestPos.getX() + 0.5, chestPos.getY(), chestPos.getZ() - 2.0);
             return null;
         }), ControlifyGameplayHarness::serverDone, () -> { driver.useTarget = chestPos; aimCameraAt(chestPos); }, 8);
-        add("first-workspace-native-USE-camera", () -> {}, () -> cameraTargets(chestPos), () -> {}, 4);
-        add("first-ever-LT-opens-workspace", () -> driver.trigger = 1,
+        add(Requirement.FRESH_CAMERA_RAY, "first-workspace-native-USE-camera", () -> {}, () -> cameraTargets(chestPos), () -> {}, 4);
+        add(Requirement.PRESENTED, "first-ever-LT-opens-workspace", () -> driver.trigger = 1,
                 () -> owner.workspaceActive() && mc.screen instanceof RadialInventoryScreen
                         && owner.windows().values().stream().anyMatch(w -> w.kind() == DesktopWorkspaceWindow.Kind.OTHER),
                 () -> {
@@ -493,12 +495,12 @@ public final class ControlifyGameplayHarness {
         }, () -> owner.tuckedAway() && mc.screen == null, () -> {
             verifyPreserved(); capture("06-tucked-gameplay");
         }, 8);
-        add("persistent-tucked-tabs-after-animation", () -> observedTabsAt = QaFeatureProbe.tabFrames, () -> true, () -> {
+        add(Requirement.TAB_OBSERVATION, "persistent-tucked-tabs-after-animation", () -> observedTabsAt = QaFeatureProbe.tabFrames, () -> true, () -> {
             verifyTuckedTabs("persistent-tucked-tabs");
             check("tabs-rendered-after-transition", QaFeatureProbe.tabFrames > observedTabsAt);
             capture("06b-persistent-tucked-tabs");
         }, 15);
-        add("persistent-tabs-with-disabled-animations", () -> {
+        add(Requirement.TAB_OBSERVATION, "persistent-tabs-with-disabled-animations", () -> {
             setAnimations(false); observedTabsAt = QaFeatureProbe.tabFrames;
         }, () -> true, () -> {
             verifyTuckedTabs("disabled-animation-tabs");
@@ -519,7 +521,7 @@ public final class ControlifyGameplayHarness {
             driver.useTarget = barrelPos;
             aimCameraAt(barrelPos);
         }, 8);
-        add("settle-real-camera-ray", () -> {}, () -> cameraTargets(barrelPos), () -> {
+        add(Requirement.FRESH_CAMERA_RAY, "settle-real-camera-ray", () -> {}, () -> cameraTargets(barrelPos), () -> {
             check("camera-targets-real-barrel", mc.hitResult instanceof BlockHitResult block && block.getBlockPos().equals(barrelPos));
         }, 8);
         add("native-USE-barrel-while-tucked-press", () -> {
@@ -643,8 +645,8 @@ public final class ControlifyGameplayHarness {
             player().teleportTo(chestPos.getX() + 0.5, chestPos.getY(), chestPos.getZ() - 2.0);
             return null;
         }), ControlifyGameplayHarness::serverDone, () -> { driver.useTarget = chestPos; aimCameraAt(chestPos); }, 8);
-        add("first-reopen-camera-ready", () -> {}, () -> cameraTargets(chestPos), () -> {}, 5);
-        add("first-native-LT-reopens-after-close", () -> driver.trigger = 1,
+        add(Requirement.FRESH_CAMERA_RAY, "first-reopen-camera-ready", () -> {}, () -> cameraTargets(chestPos), () -> {}, 5);
+        add(Requirement.PRESENTED, "first-native-LT-reopens-after-close", () -> driver.trigger = 1,
                 () -> owner.workspaceActive() && mc.screen instanceof RadialInventoryScreen
                         && owner.windows().values().stream().anyMatch(w -> w.kind() == DesktopWorkspaceWindow.Kind.OTHER), () -> {
             check("first-world-interaction-reopens-after-close", owner.model().selected().equals(newestOther()));
@@ -3613,7 +3615,7 @@ public final class ControlifyGameplayHarness {
     private static int ghostAnimationDirection;
 
     private static void addGhostLayoutScenarios() {
-        add("native-ghost-neighbor-preview-layout", () -> {
+        add(Requirement.PRESENTED, "native-ghost-neighbor-preview-layout", () -> {
             driver.buttons.clear(); driver.trigger = 0; driver.rightTrigger = 0;
             driver.stick(0, 0); driver.rightX = 0; driver.rightY = 0;
             setAnimations(false);
@@ -3627,12 +3629,12 @@ public final class ControlifyGameplayHarness {
             capture("39-associated-item-icons-side-previews");
             ghostExpectedBumperSelection = ghostCycleNeighbor(-1);
         }, 4);
-        button("native-LB-selects-nearest-upper-preview", GamepadInputs.LEFT_SHOULDER_BUTTON, () -> {
+        button(Requirement.PRESENTED, "native-LB-selects-nearest-upper-preview", GamepadInputs.LEFT_SHOULDER_BUTTON, () -> {
             check("native-LB-target-is-first-upper-ghost", owner.model().selected().equals(ghostExpectedBumperSelection));
             verifyNativeGhostLayout("native-ghost-layout-after-LB");
             ghostExpectedBumperSelection = ghostCycleNeighbor(1);
         });
-        button("native-RB-selects-nearest-lower-preview", GamepadInputs.RIGHT_SHOULDER_BUTTON, () -> {
+        button(Requirement.PRESENTED, "native-RB-selects-nearest-lower-preview", GamepadInputs.RIGHT_SHOULDER_BUTTON, () -> {
             check("native-RB-target-is-first-lower-ghost", owner.model().selected().equals(ghostExpectedBumperSelection));
             check("native-LB-RB-preview-order-reverses", owner.model().selected().equals(ghostOriginalSelection));
             verifyNativeGhostLayout("native-ghost-layout-after-RB");
@@ -3645,7 +3647,7 @@ public final class ControlifyGameplayHarness {
             check("ghost-animation-restores-disabled-config", !owner.config().animationsEnabled());
             check("ghost-animation-round-trip-keeps-selection", owner.model().selected().equals(ghostOriginalSelection));
         }, 2);
-        add("native-enlarged-radial-focus-and-selection", () -> {
+        add(Requirement.PRESENTED, "native-enlarged-radial-focus-and-selection", () -> {
             driver.trigger = 1; aimWindow(barrelWindow);
         }, () -> owner.radialActive() && owner.model().highlighted().filter(barrelWindow::equals).isPresent(), () -> {
             var frame = renderedLayout();
@@ -3668,7 +3670,7 @@ public final class ControlifyGameplayHarness {
             capture("14c-enlarged-radial-selection");
             capture("39b-associated-item-icons-LT-wheel");
         }, 4);
-        add("native-return-side-after-enlarged-radial", () -> { driver.trigger = 0; driver.stick(0, 0); },
+        add(Requirement.PRESENTED, "native-return-side-after-enlarged-radial", () -> { driver.trigger = 0; driver.stick(0, 0); },
                 () -> !owner.radialActive(), () -> verifyNativeGhostLayout("native-ghost-layout-after-radial"), 5);
     }
 
@@ -4080,8 +4082,11 @@ public final class ControlifyGameplayHarness {
     }
 
     private static void button(String name, Identifier button, Runnable verify) {
+        button(Requirement.NONE, name, button, verify);
+    }
+    private static void button(Requirement frames, String name, Identifier button, Runnable verify) {
         add(name + "-press", () -> driver.buttons.add(button), () -> true, () -> {}, 2);
-        add(name, () -> driver.buttons.remove(button), () -> true, verify, 3);
+        add(frames, name, () -> driver.buttons.remove(button), () -> true, verify, 3);
     }
     private static void nativePointerClick(String name, Identifier button, Runnable preparePointer, Runnable verify) {
         nativeCursorNeutralReady(name, preparePointer);
@@ -5002,7 +5007,10 @@ public final class ControlifyGameplayHarness {
     }
 
     private static void add(String name, Runnable start, BooleanSupplier ready, Runnable verify, int settleTicks) {
-        steps.addLast(new Step(name, start, ready, verify, settleTicks));
+        add(Requirement.NONE, name, start, ready, verify, settleTicks);
+    }
+    private static void add(Requirement frames, String name, Runnable start, BooleanSupplier ready, Runnable verify, int settleTicks) {
+        steps.addLast(new Step(name, start, ready, verify, settleTicks, frames));
     }
     private static void tick(Minecraft minecraft) {
         if (finished) return; mc = minecraft;
@@ -5020,7 +5028,7 @@ public final class ControlifyGameplayHarness {
                 if (settle < 0) {
                     settle = active.settleTicks();
                     // The model can become ready several ticks after input, before the next render.
-                    QaNativeFrames.ready(active.name());
+                    QaNativeFrames.ready(active.frames());
                 }
                 // Catch-up ticks can exhaust the original delay before a single frame has rendered.
                 if (settle == 0 && QaNativeFrames.waiting()) {
@@ -5031,7 +5039,7 @@ public final class ControlifyGameplayHarness {
                 if (settle-- == 0) {
                     if (QaNativeFrames.observing()) {
                         check(active.name() + "-completed-native-frame",
-                            QaNativeFrames.observe(QaFeatureProbe.tabFrames, System.currentTimeMillis() - stepStarted));
+                            QaNativeFrames.observe(active.name(), QaFeatureProbe.tabFrames, System.currentTimeMillis() - stepStarted));
                     }
                     active.verify().run(); record(active.name(), "PASS", "actual controller and integrated-server stage"); active = null;
                 }
