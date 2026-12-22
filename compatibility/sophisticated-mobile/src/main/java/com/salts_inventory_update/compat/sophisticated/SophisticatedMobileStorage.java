@@ -40,7 +40,8 @@ final class SophisticatedMobileStorage {
                 : ((StorageContainerMenuBase<?>) menu).getEntity().orElseThrow().getId();
             var entity = player.level().getEntity(id);
             if (entity == null) throw new IllegalArgumentException("Missing mobile storage entity");
-            return MobileStorageRoute.key(entity.getUUID(), id, route.mounted(), false, openingData);
+            return MobileStorageRoute.key(SophisticatedStorageCompat.dimension(entity), entity.getUUID(),
+                    id, route.mounted(), false, openingData);
         }
         throw new IllegalArgumentException("Unsupported mobile storage menu " + menu.getClass().getName());
     }

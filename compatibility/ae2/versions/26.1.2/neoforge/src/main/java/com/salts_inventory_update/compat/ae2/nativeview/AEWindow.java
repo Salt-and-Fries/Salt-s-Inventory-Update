@@ -479,7 +479,9 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
                 right = Math.min(right, slot.x - 1);
             }
         }
-        return new DesktopChromeMetrics(19, Math.max(0, title.getX()), Math.max(0, title.getY() + ExtendedAeLayout.inset(content)),
+        int titleY = Math.max(0, title.getY() + ExtendedAeLayout.inset(content));
+        top = AddonHeader.controlTop(content, right, title.getX(), titleY, top);
+        return new DesktopChromeMetrics(Math.max(19, top + 11), Math.max(0, title.getX()), titleY,
                 11, 11, 3, context.windowWidth() - right + 2, top, 3);
     }
 
@@ -622,8 +624,10 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
             }
         }
         ExtendedAeLayout.layout(context.state().content);
+        var content = context.state().content;
+        int titleBottom = context.windowY() + content.desktopManagementTitlePosition().getY() + ExtendedAeLayout.inset(content) + 9;
         int firstControl = context.state().managerControls.stream()
-                .filter(control -> control
+                .filter(control -> control.bounds().y() < titleBottom && control
                         .control() != com.salts_inventory_update.api.client.desktop.DesktopWindowControl.RESIZE_GRIP)
                 .mapToInt(control -> control.bounds().x() - context.windowX()).min().orElse(Integer.MAX_VALUE);
         context.state().content

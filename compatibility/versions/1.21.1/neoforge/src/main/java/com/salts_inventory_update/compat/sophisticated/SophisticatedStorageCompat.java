@@ -99,6 +99,10 @@ public final class SophisticatedStorageCompat {
         );
     }
 
+    static String dimension(net.minecraft.world.entity.Entity entity) {
+        return entity.level().dimension().location().toString();
+    }
+
     private static String storageSource(net.minecraft.server.level.ServerPlayer player, AbstractContainerMenu menu, byte[] openingData) {
         // Source identity comes from the authenticated native server menu. Keep the native
         // opening bytes intact: newer releases append linked-storage state after the position.

@@ -45,12 +45,14 @@ public record MobileStorageRoute(boolean mounted, boolean limited, boolean setti
     }
 
     /** Read only the native prefix. The full opening bytes go to the publisher's factory. */
-    static String key(UUID entity, int runtimeId, boolean mounted, boolean tank, byte[] openingData) {
+    static String key(String dimension, UUID entity, int runtimeId, boolean mounted, boolean tank, byte[] openingData) {
         var data = ByteBuffer.wrap(openingData);
         if (data.remaining() < Integer.BYTES + (mounted ? Long.BYTES : 0) || data.getInt() != runtimeId) {
             throw new IllegalArgumentException("Invalid mobile storage source");
         }
-        String prefix = mod(mounted) + (tank ? ":tank:" : ":storage:") + entity;
-        return mounted ? prefix + ":" + data.getLong() : prefix;
+        // One In Motion inventory per entity. Core uses this identity for the mounted inventory
+        // key and its attached player window. A Create contraption can carry many distinct blocks.
+        if (!mounted) return "entity:" + dimension + ":" + entity;
+        return mod(true) + (tank ? ":tank:" : ":storage:") + dimension + ":" + entity + ":" + data.getLong();
     }
 }

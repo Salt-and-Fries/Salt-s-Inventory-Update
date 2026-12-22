@@ -22,6 +22,7 @@ import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.*;
+import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
 
 /** Opt-in in-world QA. Uses disposable worlds, real menu capture, GUI callbacks,
@@ -3504,6 +3505,7 @@ public final class InWorldGameplayHarness {
         if(label.equals("sophisticated-netherite-tank")) addTankPumpInteractions();
         if (label.equals("ae2-reaction-action")) AdvancedAeProbe.transfer();
         if (label.equals("ae2-quantum_crafter")) AdvancedAeProbe.rejectTankAction();
+        if (SCENARIO.equals("aeaddons")) AdvancedAeProbe.checkHeader(label);
         if (powah) for (var action : PowahFixture.actions(label)) addPowahInteraction(action);
         if(label.startsWith("cc-")) ComputerCraftProbe.media(label);
         if(label.equals("ftb-machine")) FtbProbe.machineOnly();
@@ -3721,6 +3723,27 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class AdvancedAeProbe {
+        static void checkHeader(String label) {
+            switch (label) {
+                case "ae2-adv_pattern_provider", "ae2-small_adv_pattern_provider", "ae2-ex_interface",
+                     "ae2-oversize_interface", "ae2-ex_pattern_provider", "ae2-ex_molecular_assembler",
+                     "ae2-wireless_connect" -> add(label + "-header", () -> {}, () -> true, () -> {
+                    Object state = field(activeWindow, "apiState");
+                    Object content = field(state, "content");
+                    var title = (net.minecraft.network.chat.Component) call(content, "desktopManagementTitle");
+                    int expected = mc.font.width(title);
+                    check(label + "-full-title", expected > 0 && number(content, "desktopRenderedTitleWidth") == expected);
+                    var controls = (List<?>) field(state, "managerControls");
+                    Object origin = call(content, "desktopManagementTitlePosition");
+                    int bottom = (int) call(content, "getGuiTop") + (int) call(origin, "getY") + 9;
+                    int right = (int) call(content, "getGuiLeft") + (int) call(origin, "getX") + expected;
+                    check(label + "-title-clearance", !controls.isEmpty() && controls.stream()
+                            .map(DesktopControlState.class::cast).map(DesktopControlState::bounds)
+                            .allMatch(rect -> rect.y() >= bottom || rect.x() >= right));
+                }, 3);
+            }
+        }
+
         static void schedule() {
             add("ae2-reaction-seed", () -> server(() -> {
                 command("gamemode survival @a");
@@ -4119,7 +4142,7 @@ public final class InWorldGameplayHarness {
 
     /** The two exported packs include In Motion. Use its installed storage and actual client interact packet. */
     private static final class MovingStorageProbe {
-        private int cartId;
+        private int vehicleId;
 
         private void schedule() {
             open("moving-tank", "tank", "MovingTankEntityContainerMenu", "TANK");
@@ -4135,29 +4158,30 @@ public final class InWorldGameplayHarness {
             remove("moving-tank");
             barrel("moving-barrel", "barrel", "MovingStorage", "STANDARD", "SETTINGS");
             barrel("moving-limited", "limited_barrel_2", "MovingLimitedBarrel", "LIMITED_BARREL", "LIMITED_BARREL_SETTINGS");
+            horse("horse-tank", "tank", "MovingTankEntityContainerMenu", "TANK");
+            horse("horse-barrel", "barrel", "MovingStorageContainerMenu", "STANDARD");
+            horse("horse-limited", "limited_barrel_2", "MovingLimitedBarrelContainerMenu", "LIMITED_BARREL");
         }
 
         private void open(String label, String item, String menuName, String layout) {
+            boolean riding = label.startsWith("horse-");
             add(label + "-spawn", () -> {
                 closeWindows();
-                server(() -> {
-                    var level = serverLevel();
-                    level.setBlock(origin, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
-                    Object minecart = construct(ClassFor("net.p3pp3rf1y.sophisticatedstorageinmotion.entity.StorageMinecart"),
-                        level, origin.getX() + 0.5, (double) origin.getY(), origin.getZ() + 0.5);
-                    var storage = (net.minecraft.world.item.Item) registryValue("ITEM", "sophisticatedstorage:" + item);
-                    call(call(minecart, "getStorageHolder"), "setStorageItemFrom", new ItemStack(storage), true);
-                    if (!(boolean) call(level, "addFreshEntity", minecart)) throw new IllegalStateException("Minecart spawn rejected");
-                    return ((Number) call(minecart, "getId")).intValue();
-                });
+                server(() -> MovingStorageFixture.spawn(serverLevel(), player(), origin,
+                        (net.minecraft.world.item.Item) registryValue("ITEM", "sophisticatedstorage:" + item),
+                        riding, VersionInfo.MINECRAFT_VERSION.startsWith("26.")));
             }, () -> {
                 if (!taskDone() || !mc.player.getMainHandItem().isEmpty()) return false;
-                var cart = mc.level.getEntity((int) task.join());
-                return cart != null && ((ItemStack) call(cart, "getStorageItem")).is(
+                var vehicle = mc.level.getEntity((int) task.join());
+                return (!riding || mc.player.getVehicle() == vehicle) && MovingStorageFixture.ready(vehicle,
                         (net.minecraft.world.item.Item) registryValue("ITEM", "sophisticatedstorage:" + item));
-            }, () -> cartId = (int) task.join(), 10);
+            }, () -> vehicleId = (int) task.join(), 10);
             add(label + "-use", () -> {
-                var cart = mc.level.getEntity(cartId);
+                if (riding) {
+                    check(label + "-mounted-input", InventoryDesktopScreen.openOrToggleRiddenInventory(mc));
+                    return;
+                }
+                var cart = mc.level.getEntity(vehicleId);
                 var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
                 if (VersionInfo.MINECRAFT_VERSION.startsWith("26.")) {
                     call(mc.gameMode, "interact", mc.player, cart, new net.minecraft.world.phys.EntityHitResult(cart), hand);
@@ -4165,6 +4189,30 @@ public final class InWorldGameplayHarness {
                     call(mc.gameMode, "interact", mc.player, cart, hand);
                 }
             }, () -> showing(menuName), () -> inspect(label, layout), 12);
+        }
+
+        private void horse(String label, String item, String menu, String layout) {
+            open(label, item, menu, layout);
+            addTankInventory(label);
+            add(label + "-pickup", () -> {
+                check(label + "-matched-vehicle", call(screen(), "riddenEntityWindow") == activeWindow);
+                double[] point = slotPoint(0, 10, windowKind("INVENTORY"));
+                clickAt(point[0], point[1]);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                    && ((ItemStack) field(screen(), "sharedCarried")).is(Items.SADDLE), () -> {}, 5);
+            add(label + "-saddle", () -> {
+                var model = currentSession().menu();
+                int id = com.salts_inventory_update.api.desktop.DesktopMenuBindings.indexOf(model, MovingStorageFixture.saddle(model));
+                clickSlot(id, left());
+            }, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                    && MovingStorageFixture.saddle(currentSession().menu()).getItem().is(Items.SADDLE),
+                    () -> capture(label + "-saddled"), 8);
+            add(label + "-verify", () -> server(() -> MovingStorageFixture.saddle(serverMenu()).getItem().is(Items.SADDLE)
+                    && player().inventoryMenu.getCarried().isEmpty() && player().getInventory().getItem(10).isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 3);
+            add(label + "-toggle", () -> check(label + "-toggle-input", InventoryDesktopScreen.openOrToggleRiddenInventory(mc)),
+                    () -> sessions().isEmpty(), () -> {}, 6);
+            remove(label);
         }
 
         private boolean showing(String menuName) {
@@ -4193,9 +4241,9 @@ public final class InWorldGameplayHarness {
 
         private void remove(String label) {
             add(label + "-remove", () -> server(() -> {
-                serverLevel().getEntity(cartId).discard();
+                serverLevel().getEntity(vehicleId).discard();
                 return null;
-            }), () -> taskDone() && sessions().isEmpty() && mc.level.getEntity(cartId) == null,
+            }), () -> taskDone() && sessions().isEmpty() && mc.level.getEntity(vehicleId) == null,
                 () -> check(label + "-source-closed", windowSession(activeSession.sessionId()) == null), 8);
         }
     }

@@ -38,6 +38,10 @@ MOBILE_FRAMES = {"moving-tank", "moving-tank-filled", "moving-tank-drained",
 MOBILE_CHECKS = {label + "-hosted" for label in MOBILE_FRAMES if label not in {"moving-tank-filled", "moving-tank-drained"}}
 MOBILE_CHECKS.update({"moving-tank-fill-authority", "moving-tank-drain-authority", "moving-tank-source-closed",
                       "moving-barrel-source-closed", "moving-limited-source-closed"})
+RIDING = {"horse-tank": "tank", "horse-barrel": "storage", "horse-limited": "limited_barrel"}
+MOBILE_FRAMES.update(label + suffix for label in RIDING for suffix in ("", "-saddled"))
+MOBILE_CHECKS.update(label + suffix for label in RIDING for suffix in (
+    "-mounted-input", "-hosted", "-matched-vehicle", "-authority", "-toggle-input", "-toggle", "-source-closed"))
 
 
 def stage(version, game):

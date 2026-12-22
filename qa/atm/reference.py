@@ -18,6 +18,8 @@ MOBILE_MENUS = {
     **{label + suffix: f"sophisticatedstorageinmotion:moving_{menu}" + ("_settings" if suffix == "-settings" else "")
        for label, menu in (("moving-barrel", "storage"), ("moving-limited", "limited_barrel"))
        for suffix in ("", "-settings", "-returned")},
+    **{label + suffix: f"sophisticatedstorageinmotion:moving_{menu}"
+       for label, menu in tanks.RIDING.items() for suffix in ("", "-saddled")},
 }
 PACK_BLOCKS = {
     "ae2-sky_stone_chest": "ae2:sky_stone_chest",
@@ -107,7 +109,8 @@ def verify(plan, expected, output):
             if frame["menu"] != "sophisticatedstorage:tank" or frame["block"] != "sophisticatedstorage:tank":
                 raise RuntimeError("Wrong stationary tank menu for " + label)
         if plan["scenario"] == "mobile" and label in MOBILE_MENUS:
-            source = ("sophisticatedstorageinmotion:storage_minecart" if label.startswith("moving-")
+            source = ("minecraft:donkey" if label.startswith("horse-")
+                      else "sophisticatedstorageinmotion:storage_minecart" if label.startswith("moving-")
                       else "sophisticatedstorage:netherite_tank")
             if frame["menu"] != MOBILE_MENUS[label] or frame["block"] != source:
                 raise RuntimeError("Wrong mobile storage menu for " + label)

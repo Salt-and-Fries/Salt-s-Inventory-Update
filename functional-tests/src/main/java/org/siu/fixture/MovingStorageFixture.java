@@ -1,0 +1,74 @@
+package org.siu.fixture;
+
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+
+/** Install the same publisher storage item in both clients' disposable vehicles. */
+public final class MovingStorageFixture {
+    private MovingStorageFixture() {}
+
+    public static int spawn(ServerLevel level, ServerPlayer player, BlockPos origin, Item storage,
+                            boolean riding, boolean modern) {
+        level.setBlock(origin, Blocks.AIR.defaultBlockState(), 3);
+        double x = origin.getX() + 0.5, y = origin.getY(), z = origin.getZ() + 0.5;
+        try {
+            Entity vehicle;
+            if (riding) {
+                String folder = modern ? "equine" : "horse";
+                Class<?> type = Class.forName("net.minecraft.world.entity.animal." + folder + ".Donkey");
+                var donkey = (Mob) type.getConstructor(EntityType.class, Level.class).newInstance(EntityType.DONKEY, level);
+                donkey.setPos(x, y, z);
+                donkey.setNoAi(true);
+                type.getMethod("setTamed", boolean.class).invoke(donkey, true);
+                player.getInventory().setItem(10, new ItemStack(Items.SADDLE));
+                player.inventoryMenu.broadcastChanges();
+                vehicle = donkey;
+            } else {
+                var type = Class.forName("net.p3pp3rf1y.sophisticatedstorageinmotion.entity.StorageMinecart");
+                vehicle = (Entity) type.getConstructor(Level.class, double.class, double.class, double.class)
+                        .newInstance(level, x, y, z);
+            }
+            var holder = vehicle.getClass().getMethod("getStorageHolder").invoke(vehicle);
+            holder.getClass().getMethod("setStorageItemFrom", ItemStack.class, boolean.class)
+                    .invoke(holder, new ItemStack(storage), true);
+            if (!level.addFreshEntity(vehicle) || riding && !player.startRiding(vehicle))
+                throw new IllegalStateException("Could not ready moving storage");
+            return vehicle.getId();
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot install moving storage", failure);
+        }
+    }
+
+    public static boolean ready(Entity vehicle, Item storage) {
+        if (vehicle == null) return false;
+        try {
+            return ((ItemStack) vehicle.getClass().getMethod("getStorageItem").invoke(vehicle)).is(storage);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read moving storage", failure);
+        }
+    }
+
+    public static Slot saddle(AbstractContainerMenu menu) {
+        try {
+            List<?> extra = (List<?>) menu.getClass().getMethod("getExtraSlots").invoke(menu);
+            int saddle = menu.getClass().getSimpleName().equals("MovingTankEntityContainerMenu") ? 4 : 0;
+            if (extra.size() != saddle + 1 || !((Slot) extra.get(saddle)).isActive())
+                throw new IllegalStateException("Missing active donkey equipment slot");
+            return (Slot) extra.get(saddle);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot locate donkey equipment slot", failure);
+        }
+    }
+}

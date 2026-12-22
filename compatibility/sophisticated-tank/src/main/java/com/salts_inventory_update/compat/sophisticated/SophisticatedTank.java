@@ -48,7 +48,8 @@ public enum SophisticatedTank {
 
     static String entitySource(StorageContainerMenuBase<?> menu, byte[] openingData) {
         var entity = menu.getEntity().orElseThrow(() -> new IllegalArgumentException("Tank has no entity"));
-        return MobileStorageRoute.key(entity.getUUID(), entity.getId(), MOUNTED.matches(menu), true, openingData);
+        return MobileStorageRoute.key(SophisticatedStorageCompat.dimension(entity), entity.getUUID(),
+                entity.getId(), MOUNTED.matches(menu), true, openingData);
     }
 
     AbstractContainerMenu open(int id, Inventory inventory, FriendlyByteBuf buffer) {

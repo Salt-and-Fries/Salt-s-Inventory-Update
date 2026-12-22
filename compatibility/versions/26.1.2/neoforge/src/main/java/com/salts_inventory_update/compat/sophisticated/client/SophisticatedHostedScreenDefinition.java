@@ -1010,9 +1010,9 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         SophisticatedScreenAccess.Components components = state.access.components();
         int toolbarY = state.kind == LayoutKind.STANDARD ? standardToolbarY(context) : context.contentY();
         if (state.kind == LayoutKind.STANDARD) {
-            positionStandardToolbar(context, state, components, toolbarY);
+            positionStandardToolbar(context, components, toolbarY);
         } else {
-            positionRightAlignedToolbar(context, state, components, toolbarY);
+            positionRightAlignedToolbar(context, components, toolbarY);
         }
         if (state.kind != LayoutKind.STANDARD && components.search() != null) {
             setWidgetPosition(
@@ -1076,7 +1076,6 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
 
     private static void positionStandardToolbar(
         DesktopWindowContext<?, ?> context,
-        State state,
         SophisticatedScreenAccess.Components components,
         int toolbarY
     ) {
@@ -1124,7 +1123,6 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
 
     private static void positionRightAlignedToolbar(
         DesktopWindowContext<?, ?> context,
-        State state,
         SophisticatedScreenAccess.Components components,
         int toolbarY
     ) {

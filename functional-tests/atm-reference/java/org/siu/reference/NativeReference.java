@@ -36,6 +36,7 @@ import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
 
 /** Comparison fixture. The installed client and server own screen creation, interaction and rendering. */
@@ -237,37 +238,52 @@ public final class NativeReference {
     /** In Motion reference uses the publisher's entity interaction, not a synthetic menu provider. */
     private final class MobileReference {
         private static final String CART = "sophisticatedstorageinmotion:storage_minecart";
+        private static final String DONKEY = "minecraft:donkey";
         private static final String PUMP = "sophisticatedstorage:advanced_pump_upgrade";
-        private int cartId;
+        private int vehicleId;
 
         private void schedule() {
-            cart("moving-tank", "tank", "MovingTankEntityContainerMenu");
+            vehicle("moving-tank", "tank", "MovingTankEntityContainerMenu");
             tankInteraction("moving-tank", CART);
             remove("moving-tank");
             barrel("moving-barrel", "barrel", "MovingStorage");
             barrel("moving-limited", "limited_barrel_2", "MovingLimitedBarrel");
+            horse("horse-tank", "tank", "MovingTankEntityContainerMenu");
+            horse("horse-barrel", "barrel", "MovingStorageContainerMenu");
+            horse("horse-limited", "limited_barrel_2", "MovingLimitedBarrelContainerMenu");
         }
 
-        private void cart(String name, String storage, String menuName) {
-            steps.add(new Step("spawn-" + name, () -> server(p -> {
-                var level = Client.level(p);
-                level.setBlock(origin, Blocks.AIR.defaultBlockState(), 3);
-                try {
-                    var type = Class.forName("net.p3pp3rf1y.sophisticatedstorageinmotion.entity.StorageMinecart");
-                    var cart = (net.minecraft.world.entity.Entity) type.getConstructor(
-                            net.minecraft.world.level.Level.class, double.class, double.class, double.class)
-                        .newInstance(level, origin.getX() + 0.5, (double) origin.getY(), origin.getZ() + 0.5);
-                    Object holder = type.getMethod("getStorageHolder").invoke(cart);
-                    holder.getClass().getMethod("setStorageItemFrom", ItemStack.class, boolean.class)
-                            .invoke(holder, new ItemStack(Client.item("sophisticatedstorage:" + storage)), true);
-                    require(level.addFreshEntity(cart), "Storage minecart spawn rejected");
-                    cartId = cart.getId();
-                } catch (ReflectiveOperationException e) {
-                    throw new IllegalStateException("Cannot install moving storage", e);
-                }
-            }), () -> mc.level.getEntity(cartId) != null, 10, () -> {}));
-            steps.add(new Step("interact-" + name, () -> Client.interact(mc, mc.level.getEntity(cartId)),
-                    () -> showing(menuName), 12, () -> capture(name, CART)));
+        private void vehicle(String name, String storage, String menuName) {
+            boolean riding = name.startsWith("horse-");
+            String item = "sophisticatedstorage:" + storage;
+            steps.add(new Step("spawn-" + name, () -> server(p -> vehicleId = MovingStorageFixture.spawn(
+                    Client.level(p), p, origin, Client.item(item), riding, plan.minecraft.startsWith("26."))),
+                    () -> MovingStorageFixture.ready(mc.level.getEntity(vehicleId), Client.item(item))
+                            && (!riding || mc.player.getVehicle() == mc.level.getEntity(vehicleId)), 10, () -> {}));
+            steps.add(new Step("interact-" + name, () -> {
+                if (riding) mc.player.sendOpenInventory();
+                else Client.interact(mc, mc.level.getEntity(vehicleId));
+            }, () -> showing(menuName), 12, () -> capture(name, riding ? DONKEY : CART)));
+        }
+
+        private void horse(String name, String item, String menuName) {
+            vehicle(name, item, menuName);
+            steps.add(new Step(name + "-pickup", () -> {
+                var source = mc.player.containerMenu.slots.stream().filter(s -> s.getItem().is(Items.SADDLE))
+                        .findFirst().orElseThrow();
+                Client.click(containerScreen(), source);
+            }, () -> mc.player.containerMenu.getCarried().is(Items.SADDLE), 5, () -> {}));
+            steps.add(new Step(name + "-saddle", () -> Client.click(containerScreen(),
+                    MovingStorageFixture.saddle(mc.player.containerMenu)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty()
+                            && MovingStorageFixture.saddle(mc.player.containerMenu).getItem().is(Items.SADDLE),
+                    8, () -> capture(name + "-saddled", DONKEY)));
+            steps.add(new Step(name + "-verify", () -> server(p ->
+                    require(MovingStorageFixture.saddle(p.containerMenu).getItem().is(Items.SADDLE)
+                            && p.containerMenu.getCarried().isEmpty() && p.getInventory().getItem(10).isEmpty(),
+                            "Missing server equipment for " + name)), () -> true, 3, () -> {}));
+            close(name, false);
+            remove(name);
         }
 
         private boolean showing(String name) {
@@ -276,14 +292,14 @@ public final class NativeReference {
         }
 
         private void remove(String name) {
-            steps.add(new Step("remove-" + name, () -> server(p -> Client.level(p).getEntity(cartId).discard()),
-                () -> mc.level.getEntity(cartId) == null && Client.screen(mc) == null
+            steps.add(new Step("remove-" + name, () -> server(p -> Client.level(p).getEntity(vehicleId).discard()),
+                () -> mc.level.getEntity(vehicleId) == null && Client.screen(mc) == null
                         && mc.player.containerMenu == mc.player.inventoryMenu, 8,
                 () -> server(p -> require(p.containerMenu == p.inventoryMenu, "Server retained removed " + name))));
         }
 
         private void barrel(String name, String item, String menu) {
-            cart(name, item, menu + "ContainerMenu");
+            vehicle(name, item, menu + "ContainerMenu");
             steps.add(new Step(name + "-settings", () -> clickTab("StorageSettingsTab"),
                 () -> showing(menu + "SettingsContainerMenu"), 12, () -> capture(name + "-settings", CART)));
             steps.add(new Step(name + "-escape", () -> Client.escape(containerScreen()),

@@ -27,15 +27,24 @@ class SophisticatedMobileStorageTest {
         assertFalse(MobileStorageRoute.isReturnAction("sophisticatedstorageinmotion:open_storage_inventory"));
     }
 
+    @Test void riddenStorageUsesCoresEntityIdentityForInventoryToggling() {
+        UUID donkey = new UUID(1, 2);
+        byte[] opened = ByteBuffer.allocate(4).putInt(91).array();
+        String expected = "entity:minecraft:overworld:" + donkey;
+        assertEquals(expected, MobileStorageRoute.key("minecraft:overworld", donkey, 91, false, false, opened));
+        assertEquals(expected, MobileStorageRoute.key("minecraft:overworld", donkey, 91, false, true, opened));
+        assertNotEquals(expected, MobileStorageRoute.key("minecraft:the_nether", donkey, 91, false, true, opened));
+    }
+
     @Test void linkedDataAndRuntimeIdsNeverChangeTheIdentityOfAMountedBlock() {
         UUID entity = new UUID(42, 16);
         byte[] opened = ByteBuffer.allocate(13).putInt(91).putLong(42).put((byte) 0).array();
         byte[] reopened = ByteBuffer.allocate(17).putInt(53).putLong(42).put((byte) 1).putInt(603).array();
-        String key = MobileStorageRoute.key(entity, 91, true, false, opened);
-        assertEquals(key, MobileStorageRoute.key(entity, 53, true, false, reopened));
-        assertNotEquals(key, MobileStorageRoute.key(entity, 91, true, true, opened));
-        assertNotEquals(key, MobileStorageRoute.key(entity, 91, false, false, opened));
-        assertThrows(IllegalArgumentException.class, () -> MobileStorageRoute.key(entity, 53, false, false, opened));
-        assertThrows(IllegalArgumentException.class, () -> MobileStorageRoute.key(entity, 91, true, false, new byte[9]));
+        String key = MobileStorageRoute.key("minecraft:overworld", entity, 91, true, false, opened);
+        assertEquals(key, MobileStorageRoute.key("minecraft:overworld", entity, 53, true, false, reopened));
+        assertNotEquals(key, MobileStorageRoute.key("minecraft:overworld", entity, 91, true, true, opened));
+        assertNotEquals(key, MobileStorageRoute.key("minecraft:overworld", entity, 91, false, false, opened));
+        assertThrows(IllegalArgumentException.class, () -> MobileStorageRoute.key("minecraft:overworld", entity, 53, false, false, opened));
+        assertThrows(IllegalArgumentException.class, () -> MobileStorageRoute.key("minecraft:overworld", entity, 91, true, false, new byte[9]));
     }
 }
