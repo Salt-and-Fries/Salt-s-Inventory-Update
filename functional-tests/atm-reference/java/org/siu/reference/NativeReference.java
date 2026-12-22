@@ -472,6 +472,17 @@ final class NativeReference {
     }
 
     // Match InWorldGameplayHarness.hudPointerAt, including Minecraft versions without GLFW.
+    static Object screenField(AbstractContainerScreen<?> screen, String name) {
+        // The observer runs in named mappings. Fabric lacks Forge's container getters.
+        try {
+            var field = AbstractContainerScreen.class.getDeclaredField(name);
+            field.setAccessible(true);
+            return field.get(screen);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect native " + name, failure);
+        }
+    }
+
     static void pointer(Minecraft mc, AbstractContainerScreen<?> screen, int x, int y) {
         var window = mc.getWindow();
         try {
@@ -758,6 +769,8 @@ final class NativeReference {
         }
 
         private boolean hovering(int index) {
+            if (loaded.containsKey("fabricloader"))
+                return screenField(containerScreen(), "hoveredSlot") == mc.player.containerMenu.getSlot(index);
             return read(containerScreen(), plan.minecraft.equals("26.3") ? "getHoveredSlot" : "getSlotUnderMouse")
                     == mc.player.containerMenu.getSlot(index);
         }
@@ -774,7 +787,7 @@ final class NativeReference {
                 var slot = mc.player.inventoryMenu.getSlot(9);
                 Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
             }, () -> hovering(9), 6, () -> capture("backpack-target", item)));
-            steps.add(new Step("backpack", () -> MountedStorageFixture.openBackpackNative(containerScreen(), plan.minecraft, false),
+            steps.add(new Step("backpack", () -> MountedStorageFixture.openBackpackNative(containerScreen(), plan.minecraft, false, loaded.containsKey("fabricloader")),
                     () -> showing("BackpackContainer"), 10, () -> capture("backpack", item)));
             nestedBackpack("backpack", item);
             close("backpack", false);
@@ -800,7 +813,7 @@ final class NativeReference {
                 Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
             }, () -> hovering(1), 6, () -> {}));
             String container = mounted ? "MountedBackpackContainerMenu" : "BackpackContainer";
-            steps.add(new Step(name + "-child", () -> MountedStorageFixture.openBackpackNative(containerScreen(), plan.minecraft, mounted),
+            steps.add(new Step(name + "-child", () -> MountedStorageFixture.openBackpackNative(containerScreen(), plan.minecraft, mounted, loaded.containsKey("fabricloader")),
                     () -> showing(container) && !MountedStorageFixture.firstLevel(mc.player.containerMenu),
                     10, () -> capture(name + "-child", source)));
             steps.add(new Step(name + "-parent", () -> Client.escape(containerScreen()),

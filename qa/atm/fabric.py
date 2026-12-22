@@ -81,6 +81,20 @@ def sha256(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def native_inputs(game, fixture):
+    """Place only the pinned upstream Fabric archives in the reference launcher."""
+    inputs = json.loads(fixture.read_bytes())["artifacts"]
+    for entry in inputs:
+        source = Path(entry["path"])
+        if source.name != entry["filename"] or source.name.startswith("salts_inventory"):
+            raise RuntimeError("Unexpected native Fabric input")
+        data = source.read_bytes()
+        if hashlib.sha512(data).hexdigest() != entry["sha512"]:
+            raise RuntimeError("Changed native Fabric input " + source.name)
+        with (game / "mods" / source.name).open("xb") as target:
+            target.write(data)
+
+
 def verify(staged, game, report):
     """Fabric Loader remaps intermediary JARs under the game directory before class loading."""
     mods = game / "mods"

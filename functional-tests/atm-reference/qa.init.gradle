@@ -5,10 +5,12 @@ gradle.projectsEvaluated {
     def root = gradle.rootProject
     def mc = root.providers.gradleProperty('qaMinecraft').get()
     def loader = root.providers.gradleProperty('qaLoader').get()
-    def forge = mc == '1.20.1'
     def scenario = root.providers.gradleProperty('qaScenario').get()
+    def forge = mc == '1.20.1' && loader == 'forge'
+    def fabric = loader == 'fabric' && mc in ['1.20.1', '1.21.1'] && scenario in ['backpack', 'decoration']
+    def neo = loader == 'neoforge' && mc in ['1.21.1', '1.21.11', '26.1.2', '26.2', '26.3']
     if (System.getenv('RUNNER_ENVIRONMENT') != 'github-hosted' ||
-            loader != (forge ? 'forge' : 'neoforge') || !(mc in ['1.20.1', '1.21.1', '1.21.11', '26.1.2', '26.3']) ||
+            !(forge || fabric || neo) ||
             !(scenario in ['atm10', 'atm11', 'tweaks', 'powah', 'tanks', 'mobile', 'mounted', 'mountedpack', 'backpack', 'decoration', 'aeaddons', 'cc', 'aetherii', 'enderio', 'energized', 'sticks', 'overlays', 'sections']))
         throw new GradleException('Native comparison captures require a hosted ATM fixture')
     def directory = new File(System.getenv('RUNNER_TEMP'), scenario).canonicalFile
@@ -22,7 +24,7 @@ gradle.projectsEvaluated {
     observer.java.srcDir(new File(sources, "java-${loader}"))
     if (mc in ['1.20.1', '1.21.1']) observer.java.srcDir(new File(sources, 'java-classic'))
     observer.java.srcDir(root.file('functional-tests/src/main/java/org/siu/fixture'))
-    observer.resources.srcDir(new File(sources, 'resources'))
+    observer.resources.srcDir(new File(sources, fabric ? 'resources-fabric' : 'resources'))
     observer.java.srcDir(new File(sources, mc.startsWith('1.') ? "java-${mc}" : 'java-26'))
     if (mc.startsWith('26.'))
         observer.java.srcDir(new File(sources, mc == '26.1.2' ? 'java-26.1.2' : 'java-26.2+'))
@@ -75,7 +77,7 @@ gradle.projectsEvaluated {
                 println(conversion.standardOutput.asText.get())
                 conversion.result.get().assertNormalExitValue()
             }
-            root.copy { from(jar); into(mods) }
+            if (!fabric) root.copy { from(jar); into(mods) }
             def runtime = run.hasProperty('classpathProvider') ? run.classpathProvider : run.classpath
             classpath = runtime.filter(retain)
             args = run.args + run.argumentProviders.collectMany { it.asArguments().toList() }
@@ -95,9 +97,19 @@ gradle.projectsEvaluated {
                     return '@' + copy.absolutePath
                 }
             }
-            systemProperties(run.systemProperties.findAll { key, value -> key != 'fml.modFolders' })
+            systemProperties(run.systemProperties.findAll { key, value -> !(key in ['fml.modFolders', 'fabric.classPathGroups']) })
             systemProperty('max.bg.threads', '2')
             def vm = run.jvmArgs + run.jvmArgumentProviders.collectMany { it.asArguments().toList() }
+            if (fabric) {
+                // The loader remaps published jars itself. Expose only the named observer on Loom's classpath.
+                classpath += observer.output
+                systemProperty('fabric.classPathGroups', observer.output.files.collect { it.absolutePath }.join(File.pathSeparator))
+                def loom = target.layout.buildDirectory.file('loom-cache/argFiles/' + run.name).get().asFile.canonicalFile
+                jvmArgs = vm.findAll { arg ->
+                    !arg.startsWith('-Dfabric.classPathGroups=') && (!arg.startsWith('@') || new File(arg.substring(1)).canonicalFile != loom)
+                }
+                return
+            }
             jvmArgs = vm.findAll { !it.startsWith('-Dfml.modFolders=') }.collect { arg ->
                 if (!arg.startsWith('@')) return arg
                 def original = new File(arg.substring(1))

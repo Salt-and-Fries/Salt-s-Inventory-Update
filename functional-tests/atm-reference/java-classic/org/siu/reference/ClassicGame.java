@@ -28,9 +28,7 @@ abstract class ClassicGame {
     }
 
     static void click(AbstractContainerScreen<?> screen, int localX, int localY) {
-        double x = screen.getGuiLeft() + localX;
-        double y = screen.getGuiTop() + localY;
-        clickAbsolute(screen, x, y);
+        click(screen, localX, localY, 0);
     }
 
     static void interact(Minecraft mc, net.minecraft.world.entity.Entity entity) {
@@ -42,7 +40,8 @@ abstract class ClassicGame {
     }
 
     static void click(AbstractContainerScreen<?> screen, int localX, int localY, int button) {
-        clickAbsolute(screen, screen.getGuiLeft() + localX, screen.getGuiTop() + localY, button);
+        clickAbsolute(screen, (int) NativeReference.screenField(screen, "leftPos") + localX,
+                (int) NativeReference.screenField(screen, "topPos") + localY, button);
     }
 
     static void clickAbsolute(AbstractContainerScreen<?> screen, double x, double y) {
@@ -56,7 +55,8 @@ abstract class ClassicGame {
     }
 
     static void hover(Minecraft mc, AbstractContainerScreen<?> screen, int localX, int localY) {
-        NativeReference.pointer(mc, screen, screen.getGuiLeft() + localX, screen.getGuiTop() + localY);
+        NativeReference.pointer(mc, screen, (int) NativeReference.screenField(screen, "leftPos") + localX,
+                (int) NativeReference.screenField(screen, "topPos") + localY);
     }
 
     static void capture(Minecraft mc, Consumer<NativeImage> save) {

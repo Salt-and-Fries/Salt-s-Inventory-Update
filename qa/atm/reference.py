@@ -6,6 +6,8 @@ import os
 from pathlib import Path
 import struct
 
+from . import fabric
+
 from . import ae2, aetherii, cc, client, craftingtweaks, enderio, energized, forge, overlays, sections, sticks, tanks
 
 
@@ -282,9 +284,11 @@ def launch(profile, cable_boundary=False):
     client.write(client.EVIDENCE / "run.json", receipt)
     # Use identical in-pack add-ons in SIU and native captures.
     mc, fixture, expected = client.prepare(profile if profile in client.PROFILES else profile.replace("mobile-", "tanks-"), directory)
-    loader = client.loader_for(mc)
+    loader = "fabric" if profile in fabric.PROFILES else client.loader_for(mc)
     if loader == "forge":
         staged = forge.native_inputs(directory / "game", fixture)
+    if loader == "fabric":
+        fabric.native_inputs(directory / "game", fixture)
     output = directory / "reference"
     output.mkdir()
     plan = {"scenario": scenario, "minecraft": mc, "blocks": blocks(scenario, mc, cable_boundary),

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "id": "atm_ui_reference",
+  "version": "1.0.0",
+  "name": "ATM native interface reference",
+  "environment": "client",
+  "entrypoints": { "client": ["org.siu.reference.ReferenceLoader"] }
+}
