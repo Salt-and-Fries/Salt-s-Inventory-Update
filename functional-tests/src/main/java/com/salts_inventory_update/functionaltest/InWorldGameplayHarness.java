@@ -3791,6 +3791,13 @@ public final class InWorldGameplayHarness {
             }
         }
 
+        static void voidMode() {
+            add("ae2-void-matter", () -> ExtendedAeFixture.selectMatterBalls(content(), (x, y) -> clickAt(x, y)),
+                    () -> ExtendedAeFixture.matterBalls(currentSession().menu()), () -> capture("ae2-void-matter"), 8);
+            add("ae2-void-server", () -> server(() -> ExtendedAeFixture.matterBalls(serverMenu())),
+                    InWorldGameplayHarness::taskDone, () -> check("ae2-void-authority", Boolean.TRUE.equals(task.join())), 3);
+        }
+
         static net.minecraft.world.inventory.Slot wirelessCell() {
             return WirelessTerminalFixture.firstCell((List<?>) call(content(), "desktopSlots"));
         }
@@ -3838,6 +3845,7 @@ public final class InWorldGameplayHarness {
                 case "ae2-adv_pattern_provider", "ae2-small_adv_pattern_provider", "ae2-ex_interface",
                      "ae2-exp_pattern_provider", "ae2-mega_pattern_provider", "ae2-portable_cell_workbench",
                      "ae2-work-area", "ae2-adv_pattern_encoder", "ae2-wireless_quantum_crafter_terminal",
+                     "ae2-void_cell", "ae2-quantum_armor_config",
                      "ae2-oversize_interface", "ae2-ex_pattern_provider", "ae2-ex_molecular_assembler",
                      "ae2-wireless_connect" -> add(label + "-header", () -> {}, () -> true, () -> {
                     Object state = field(activeWindow, "apiState");
@@ -3914,6 +3922,7 @@ public final class InWorldGameplayHarness {
                     check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
                     capture(label);
                 }, 16);
+                checkHeader(label);
                 if (menu.equals(AeArmorFixture.CONFIG)) continue;
                 add("close-" + label, InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {
                     check(label + "-session-closed", sessions().isEmpty());
@@ -6227,6 +6236,7 @@ public final class InWorldGameplayHarness {
             capture(label);
         },15);
         if (label.equals("ae2-pattern_modifier")) AdvancedAeProbe.patternPages();
+        if (label.equals("ae2-void_cell")) AdvancedAeProbe.voidMode();
         if (aeTool) AdvancedAeProbe.checkHeader(label);
         if (aeTool) AdvancedAeProbe.wirelessActions(itemId);
         if(label.equals("sophisticated-backpack")){

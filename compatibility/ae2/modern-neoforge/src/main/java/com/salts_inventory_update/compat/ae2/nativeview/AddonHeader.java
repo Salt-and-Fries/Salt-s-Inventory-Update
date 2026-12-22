@@ -11,10 +11,12 @@ final class AddonHeader {
         switch (screen.getClass().getName()) {
             case "net.pedroksl.advanced_ae.client.gui.AdvPatternProviderScreen",
                  "net.pedroksl.advanced_ae.client.gui.AdvPatternEncoderScreen",
+                 "net.pedroksl.advanced_ae.client.gui.QuantumArmorConfigScreen",
                  "net.pedroksl.advanced_ae.client.gui.SmallAdvPatternProviderScreen",
                  "appeng.client.gui.implementations.PatternProviderScreen",
                  "gripe._90.megacells.client.screen.PortableCellWorkbenchScreen",
                  "com.glodblock.github.extendedae.client.gui.GuiExInterface",
+                 "com.glodblock.github.extendedae.client.gui.GuiVoidCell",
                  "com.glodblock.github.extendedae.client.gui.GuiExPatternProvider",
                  "com.glodblock.github.extendedae.client.gui.GuiExMolecularAssembler",
                  "com.glodblock.github.extendedae.client.gui.subgui.WorkAreaConfig",

@@ -157,6 +157,14 @@ final class NativeReference {
                     capture(name, id);
                 }));
         if (id.equals(WirelessTerminalFixture.CRAFTING)) wirelessStock(id);
+        if (id.equals("extendedae:void_cell")) {
+            steps.add(new Step("ae2-void-matter", () -> ExtendedAeFixture.selectMatterBalls(containerScreen(),
+                    (x, y) -> Client.clickAbsolute(containerScreen(), x, y)),
+                    () -> ExtendedAeFixture.matterBalls(mc.player.containerMenu), 8, () -> capture("ae2-void-matter", id)));
+            steps.add(new Step("ae2-void-server", () -> server(p -> require(
+                    ExtendedAeFixture.matterBalls(p.containerMenu), "Void Cell mode differs on server")),
+                    () -> true, 3, () -> {}));
+        }
         for (var action : WirelessTerminalFixture.actions(id)) {
             steps.add(new Step(action.label(), () -> action.press(containerScreen(),
                     (x, y) -> Client.clickAbsolute(containerScreen(), x, y)),

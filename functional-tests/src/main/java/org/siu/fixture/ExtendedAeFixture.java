@@ -63,6 +63,24 @@ public final class ExtendedAeFixture {
         }
     }
 
+    public static void selectMatterBalls(Screen screen, BiConsumer<Integer, Integer> click) {
+        var modes = screen.children().stream().filter(AbstractWidget.class::isInstance)
+                .map(AbstractWidget.class::cast).filter(w -> w.visible
+                        && w.getClass().getSimpleName().equals("ActionEPPButton"))
+                .sorted(Comparator.comparingInt(AbstractWidget::getX)).toList();
+        if (modes.size() != 3) throw new IllegalStateException("Expected three Void Cell modes");
+        press(modes.get(1), click);
+    }
+
+    public static boolean matterBalls(Object menu) {
+        try {
+            var mode = (Enum<?>) menu.getClass().getField("mode").get(menu);
+            return mode != null && mode.name().equals("MATTER_BALLS");
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read Void Cell mode", failure);
+        }
+    }
+
     public static boolean offset(Object menuOrBlock, int x) {
         try {
             return new BlockPos(x, 0, 0).equals(menuOrBlock.getClass().getMethod("getOffset").invoke(menuOrBlock));

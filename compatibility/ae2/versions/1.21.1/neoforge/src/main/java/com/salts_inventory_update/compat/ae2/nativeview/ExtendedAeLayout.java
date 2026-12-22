@@ -59,6 +59,9 @@ public final class ExtendedAeLayout {
         if(!fixed(screen))return false;
         var body=screen.desktopContentBounds();int x=body.getX(),y=body.getY(),w=body.getWidth(),h=body.getHeight(),top=inset(screen);
         BackgroundGenerator.draw(w,h+top,g.unwrap(),x,y-top);
+        // The native Void Cell image is a blank frame. Repeating it would
+        // leave a second right bevel inside the wider title area.
+        if (screen.getClass().getSimpleName().equals("GuiVoidCell")) return true;
         int extra=screen.getClass().getSimpleName().equals("GuiPatternModifier")?16:0;
         int first=screen.getClass().getSimpleName().contains("PatternTerminal")||screen.getClass().getSimpleName().contains("WirelessExPAT")?23:14;
         int bottom=screen.getClass().getSimpleName().equals("GuiAssemblerMatrix")?104:h-4;

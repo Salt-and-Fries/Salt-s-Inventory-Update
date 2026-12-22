@@ -3,7 +3,7 @@
     "../void_cell.json"
   ],
   "desktop": {
-    "width": 121,
+    "width": 131,
     "height": 60,
     "resize": "fixed",
     "showTitle": true,

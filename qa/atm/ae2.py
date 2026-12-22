@@ -14,6 +14,7 @@ WORK_AREA = {"ae2-work-area", "ae2-work-offset", "ae2-work-return"}
 PATTERN_PAGES = {f"ae2-pattern-page-{page}" for page in range(4)}
 CHECKS.update(name + "-authority" for name in PATTERN_PAGES)
 CHECKS.update(name + "-" + check for name in ("ae2-work-area", "ae2-adv_pattern_encoder",
+              "ae2-void_cell", "ae2-quantum_armor_config",
               "ae2-wireless_quantum_crafter_terminal") for check in ("full-title", "title-clearance"))
 CHECKS.update({"ae2-wireless_quantum_crafter_terminal-search", "ae2-wireless_quantum_crafter_terminal-rows"})
 CRAFTING = "ae2:wireless_crafting_terminal"
@@ -70,6 +71,7 @@ WIRELESS_ACTIONS = {
        for mode in ("processing", "crafting")},
 }
 CHECKS.update({"ae2-wt-withdraw-authority", "ae2-wt-deposit-authority"})
+CHECKS.add("ae2-void-authority")
 REACTION = {"ae2-reaction-filled", "ae2-reaction-drained"}
 
 
@@ -79,7 +81,7 @@ def wireless_actions(version):
 
 
 def frames(version):
-    return REACTION | WORK_AREA | PATTERN_PAGES | set(wireless_actions(version))
+    return REACTION | WORK_AREA | PATTERN_PAGES | set(wireless_actions(version)) | {"ae2-void-matter"}
 
 
 PINS = {

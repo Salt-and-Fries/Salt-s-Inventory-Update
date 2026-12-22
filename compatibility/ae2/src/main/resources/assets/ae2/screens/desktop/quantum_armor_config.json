@@ -9,5 +9,11 @@
     "showTitle": true,
     "preserveAeLayout": true,
     "inventoryCut": 91
+  },
+  "text": {
+    "dialog_title": {
+      "text": {"translate": "gui.advanced_ae.QuantumArmorConfig"},
+      "position": {"left": 8, "top": 4}
+    }
   }
 }
