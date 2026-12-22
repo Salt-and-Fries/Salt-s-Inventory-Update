@@ -32,7 +32,7 @@ public final class ReviewedNativeWindows {
         if (DesktopEnvironment.isModLoaded("fuelgoeshere"))
             CompatibilityRegistrations.register("fuelgoeshere", FuelRouting::install);
         if (DesktopEnvironment.isModLoaded("craftingtweaks")) CompatibilityRegistrations.register("craftingtweaks", () ->
-            DesktopServerApi.registerPayload(MenuType.CRAFTING, ResourceIds.of("salts_inventory_compat", "craftingtweaks/table"), CraftingGridActions.bind()));
+            DesktopServerApi.registerPayload(MenuType.CRAFTING, ResourceIds.of("salts_inventory_compat", "craftingtweaks/table"), CraftingGridActions.bind(null)));
         CompatibilityRegistrations.register("energizedpower", EnergizedPowerSources::initialize);
         CompatibilityRegistrations.register("toolbelt", ToolBeltSources::initialize);
         if (DesktopEnvironment.isModLoaded("invtweaks")) CompatibilityRegistrations.register("invtweaks", () -> {
@@ -93,7 +93,7 @@ public final class ReviewedNativeWindows {
         });
         if (DesktopEnvironment.isModLoaded("craftingtweaks")) CompatibilityRegistrations.register("craftingtweaks", () ->
             CraftingControls.install(ResourceIds.of("salts_inventory_compat", "craftingtweaks/table"),
-                ResourceIds.of("craftingtweaks", "gui.png")));
+                ResourceIds.of("craftingtweaks", "gui.png"), false));
         CompatibilityRegistrations.register("toolbelt", ToolBeltWindows::install);
         CompatibilityRegistrations.register("computercraft", ComputerCraftWindows::install);
         EnergizedPowerWindows.install(types -> DesktopClientApi.registerNativeMatcher(

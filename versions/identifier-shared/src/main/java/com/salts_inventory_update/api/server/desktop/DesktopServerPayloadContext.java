@@ -8,6 +8,14 @@ public interface DesktopServerPayloadContext<T extends AbstractContainerMenu> ex
 
     byte[] data();
 
+    /**
+     * Pick up one complete crafting result through the session's ordinary slot-click
+     * path. Uses the authoritative desktop cursor, enforces source locks and refuses
+     * incompatible or partial stacks. Returns true only when the cursor grew.
+     * Call broadcastChanges() after the action or bounded series of actions.
+     */
+    boolean pickupCraftingResult(int slotIndex);
+
     /** Reports a mod-specific action refusal without granting any mutation privilege. */
     default void reject(String reason) {
         java.util.Objects.requireNonNull(reason, "reason");

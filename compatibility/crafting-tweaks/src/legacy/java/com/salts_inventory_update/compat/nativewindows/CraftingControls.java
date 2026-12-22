@@ -10,8 +10,8 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 final class CraftingControls extends CraftingButtons {
     private final ResourceLocation channel, atlas;
 
-    static void install(ResourceLocation channel, ResourceLocation atlas) {
-        Bindings bindings = Bindings.bind();
+    static void install(ResourceLocation channel, ResourceLocation atlas, boolean serverRefill) {
+        Bindings bindings = Bindings.bind(serverRefill);
         DesktopClientApi.registerBuiltinAttachment(channel, DesktopWorkspaceWindow.Kind.CRAFTING,
                 () -> new CraftingControls(bindings, channel, atlas));
     }
@@ -39,7 +39,7 @@ final class CraftingControls extends CraftingButtons {
     }
 
     @Override public boolean inventoryMousePressed(DesktopInputContext<AbstractContainerMenu, Void> c, int slot, MouseButtonEvent e) {
-        return shortcut(c, true, e.button(), 0, 0);
+        return mouseShortcut(c, slot, e.button());
     }
 
     @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu, Void> c, MouseButtonEvent e, boolean twice) {

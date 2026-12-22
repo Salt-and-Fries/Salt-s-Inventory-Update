@@ -28,7 +28,7 @@ public final class ReviewedNativeWindows {
 
     public static void initializeCommon() {
         if (DesktopEnvironment.isModLoaded("craftingtweaks")) CompatibilityRegistrations.register("craftingtweaks", () ->
-            DesktopServerApi.registerPayload(MenuType.CRAFTING, Identifier.fromNamespaceAndPath("salts_inventory_compat", "craftingtweaks/table"), CraftingGridActions.bind()));
+            DesktopServerApi.registerPayload(MenuType.CRAFTING, Identifier.fromNamespaceAndPath("salts_inventory_compat", "craftingtweaks/table"), CraftingGridActions.bind(net.minecraft.server.level.ServerPlayer.class)));
         CompatibilityRegistrations.register("energizedpower", EnergizedPowerSources::initialize);
         CompatibilityRegistrations.register("toolbelt", ToolBeltSources::initialize);
         CompatibilityRegistrations.register("energizedpower", EnergizedPowerActions::initialize);

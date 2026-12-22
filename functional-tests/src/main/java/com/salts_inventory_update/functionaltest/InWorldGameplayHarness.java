@@ -3548,6 +3548,7 @@ public final class InWorldGameplayHarness {
                         InWorldGameplayHarness::taskDone,
                         () -> check(action.label + "-server", Boolean.TRUE.equals(task.join()) && carried() == 0), 4);
             }
+            addCraftStack();
         }
         if(label.equals("sophisticated-decoration")) addDecorationTable();
         if(label.equals("sophisticated-netherite-tank")) addTankPumpInteractions();
@@ -3642,6 +3643,42 @@ public final class InWorldGameplayHarness {
         Object session=((Map<?,?>)field(ps,"sessions")).get(activeSession.sessionId());
         return (AbstractContainerMenu)field(session,"menu");
     }
+    private static void addCraftStack() {
+        // A complete stack takes sixteen operations. An extra log must stay in the grid.
+        add("table-stack-seed", () -> server(() -> {
+            var menu = serverMenu();
+            menu.getSlot(1).set(new ItemStack(Items.OAK_LOG, 17));
+            menu.getSlot(9).set(new ItemStack(Items.BRICK));
+            menu.broadcastFullState();
+            return null;
+        }), () -> taskDone() && currentSession().menu().getSlot(9).getItem().is(Items.BRICK), () -> {}, 6);
+        add("table-held-brick", () -> clickSlot(9, left()),
+                () -> carried() == 1 && currentSession().menu().getSlot(0).getItem().is(Items.OAK_PLANKS),
+                () -> {}, 8);
+        add("table-incompatible", () -> clickSlot(0, right()), () -> true, () -> {}, 10);
+        checkCraftStack("table-incompatible", Items.BRICK, 1, 17);
+        add("table-store-brick", InWorldGameplayHarness::storeInPlayer, () -> carried() == 0, () -> {}, 6);
+        add("table-craft-stack", () -> clickSlot(0, right()),
+                () -> carried() == 64 && currentSession().menu().getSlot(1).getItem().getCount() == 1,
+                () -> capture("table-craft-stack"), 10);
+        checkCraftStack("table-craft-stack", Items.OAK_PLANKS, 64, 1);
+        add("table-full", () -> clickSlot(0, right()), () -> true, () -> {}, 10);
+        checkCraftStack("table-full", Items.OAK_PLANKS, 64, 1);
+        add("table-store-stack", InWorldGameplayHarness::storeInPlayer, () -> carried() == 0, () -> {}, 6);
+    }
+
+    private static void checkCraftStack(String label, net.minecraft.world.item.Item item, int count, int logs) {
+        add(label + "-authority", () -> server(() -> {
+            var cursor = player().inventoryMenu.getCarried();
+            var menu = serverMenu();
+            var input = menu.getSlot(1).getItem();
+            return cursor.is(item) && cursor.getCount() == count && menu.getCarried().isEmpty()
+                    && input.is(Items.OAK_LOG) && input.getCount() == logs
+                    && menu.getSlot(0).getItem().is(Items.OAK_PLANKS);
+        }), InWorldGameplayHarness::taskDone,
+                () -> check(label + "-server", Boolean.TRUE.equals(task.join()) && carried() == count), 4);
+    }
+
     private static void addCrafting(){
         add("crafting-seed",()->server(()->{
             var menu=serverMenu();for(int i:List.of(1,2,4,5))menu.getSlot(i).set(new ItemStack(Items.OAK_PLANKS,1));

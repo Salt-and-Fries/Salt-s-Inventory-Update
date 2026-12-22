@@ -4757,6 +4757,21 @@ public final class DesktopContainerSessions {
         }
 
         @Override
+        public boolean pickupCraftingResult(int slotIndex) {
+            requireCursorContext(this.player, this.sessions, this.session);
+            var menu = this.session.menu;
+            if (!(DesktopMenuBindings.slot(menu, slotIndex) instanceof net.minecraft.world.inventory.ResultSlot result)
+                    || !result.hasItem() || !result.isActive() || !result.mayPickup(this.player)) return false;
+            var carried = this.player.inventoryMenu.getCarried();
+            var output = result.getItem();
+            int before = carried.getCount();
+            if (!carried.isEmpty() && (!ItemStack.isSameItemSameTags(carried, output)
+                    || output.getCount() > carried.getMaxStackSize() - before)) return false;
+            clickMenu(0, this.player, this.sessions, menu, slotIndex, 0, ClickType.PICKUP, carried);
+            return this.player.inventoryMenu.getCarried().getCount() > before;
+        }
+
+        @Override
         public void sendToClient(ResourceLocation channel, byte[] data) {
             send(this.player, new DesktopCustomPayload(this.session.sessionId, channel, data));
         }

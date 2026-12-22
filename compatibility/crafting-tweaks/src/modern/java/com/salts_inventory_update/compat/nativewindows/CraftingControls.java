@@ -13,7 +13,7 @@ final class CraftingControls extends CraftingButtons {
     private final ToIntFunction<KeyEvent> nativeCode;
 
     static void install(Identifier channel, Identifier atlas, ToIntFunction<KeyEvent> nativeCode) {
-        Bindings bindings = Bindings.bind();
+        Bindings bindings = Bindings.bind(true);
         DesktopClientApi.registerBuiltinAttachment(channel, DesktopWorkspaceWindow.Kind.CRAFTING,
                 () -> new CraftingControls(bindings, channel, atlas, nativeCode));
     }
@@ -42,7 +42,7 @@ final class CraftingControls extends CraftingButtons {
     }
 
     @Override public boolean inventoryMousePressed(DesktopInputContext<AbstractContainerMenu, Void> c, int slot, MouseButtonEvent e) {
-        return shortcut(c, true, e.button(), 0, 0);
+        return mouseShortcut(c, slot, e.button());
     }
 
     @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu, Void> c, MouseButtonEvent e, boolean twice) {
