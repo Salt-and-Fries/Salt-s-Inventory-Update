@@ -13,6 +13,9 @@ FILTERS = {"eio-" + item: "enderio:" + item for item in (
 )}
 
 
+EDITED_FILTERS = {"eio-advanced_item_filter", "eio-basic_fluid_filter"}
+
+
 def filter_menu(item):
     if item == "enderio:redstone_counting_filter":
         return "enderio:redstone_count_filter"

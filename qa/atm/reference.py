@@ -119,6 +119,8 @@ def verify(plan, expected, output):
         "extendedae:void_cell": "com.glodblock.github.extendedae.client.gui.GuiVoidCell",
         "megacells:portable_cell_workbench": "gripe._90.megacells.client.screen.PortableCellWorkbenchScreen",
     }
+    if plan["scenario"] == "endfilter":
+        required.update({name + "-loaded": item_screens[enderio.FILTERS[name]] for name in enderio.EDITED_FILTERS})
     if plan["scenario"] == "aefabric":
         item_screens.update(ae2.FABRIC_PARTS | ae2.FABRIC_WIRELESS)
         item_screens["extendedae:pattern_modifier"] = ae2.FABRIC_PREFIX + "client.gui.GuiPatternModifier"
@@ -218,7 +220,7 @@ def verify(plan, expected, output):
             raise RuntimeError("Unexpected Transmog table menu")
         if label in plan["blocks"] and frame["block"] != plan["blocks"][label]:
             raise RuntimeError("Wrong fixture block for " + label)
-        item = plan["items"].get(label.removesuffix("-loaded") if plan["scenario"] == "energized" else label)
+        item = plan["items"].get(label.removesuffix("-loaded") if plan["scenario"] in ("energized", "endfilter") else label)
         expected_item_menu = ae2.ITEM_MENUS.get(item, sticks.MENUS.get(item, item))
         if (plan["scenario"] in ("aeaddons", "aefabric") and plan["minecraft"] == "1.20.1" and item
                 and item != ae2.OMNI and not item.startswith("advanced_ae:")):

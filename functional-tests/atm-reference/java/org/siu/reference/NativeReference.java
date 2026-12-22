@@ -402,6 +402,7 @@ final class NativeReference {
             p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Client.item(id)));
             if (plan.scenario.equals("energized"))
                 p.getInventory().setItem(9, new ItemStack(Client.item(EnergizedFixture.insert(id))));
+            if (EnderIoFixture.edit(id) != null) p.getInventory().setItem(9, EnderIoFixture.edit(id).sample());
             p.inventoryMenu.broadcastFullState();
         }), () -> mc.player.getMainHandItem().is(Client.item(id)), id.equals(WirelessTerminalFixture.CRAFTING) ? 35 : 8, () -> {}));
         boolean sneak = id.equals(EnergizedFixture.TELEPORTER) || plan.scenario.equals("endfilter");
@@ -415,6 +416,7 @@ final class NativeReference {
                     require(mc.player.getMainHandItem().is(Client.item(id)), "Held item changed at " + name);
                     capture(name, id);
                 }));
+        if (EnderIoFixture.edit(id) != null) editEnderFilter(name, id, EnderIoFixture.edit(id));
         if (plan.scenario.equals("energized")) {
             String item = EnergizedFixture.insert(id);
             steps.add(new Step(name + "-pickup", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
@@ -481,6 +483,30 @@ final class NativeReference {
         steps.add(new Step("ae2-tree-stock", () -> server(p -> require(
                 WirelessTerminalFixture.serverStock(mc.getSingleplayerServer(), origin, WirelessTerminalFixture.STOCK),
                 "Inspecting a plan consumed ME stock")), () -> true, 3, () -> {}));
+    }
+
+    private void editEnderFilter(String name, String id, EnderIoFixture.Edit edit) {
+        Runnable sample = () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(9 * edit.rows()));
+        steps.add(new Step(name + "-pickup", sample, () -> mc.player.containerMenu.getCarried().getCount()
+                == edit.sample().getCount(), 6, () -> {}));
+        steps.add(new Step(name + "-copy", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                () -> edit.matches(mc.player.containerMenu), 8, () -> require(mc.player.containerMenu.getCarried().getCount()
+                        == edit.sample().getCount(), "Ghost consumed the sample")));
+        steps.add(new Step(name + "-return", sample, () -> mc.player.containerMenu.getCarried().isEmpty(), 6, () -> {}));
+        steps.add(new Step(name + "-deny", () -> Client.click(containerScreen(), edit.toggleX(), 35 + 18 * edit.rows()),
+                () -> edit.saved(mc.player.containerMenu), 8, () -> {}));
+        steps.add(new Step(name + "-back", () -> Client.click(containerScreen(), 11, 11),
+                () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 6, () -> {}));
+        steps.add(new Step(name + "-resneak", () -> mc.options.keyShift.setDown(true),
+                () -> mc.player.isShiftKeyDown(), 6, () -> {}));
+        steps.add(new Step(name + "-reload", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                        && view.getMenu() == mc.player.containerMenu && edit.saved(mc.player.containerMenu), 12, () -> {
+                    mc.options.keyShift.setDown(false);
+                    capture(name + "-loaded", id);
+                }));
+        steps.add(new Step(name + "-server", () -> server(p -> require(edit.saved(p.containerMenu),
+                "Server did not restore filter " + name)), () -> true, 3, () -> {}));
     }
 
     private void terminalActions(String id) {

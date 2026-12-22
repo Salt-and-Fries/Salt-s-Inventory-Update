@@ -8131,6 +8131,40 @@ public final class InWorldGameplayHarness {
         }), InWorldGameplayHarness::taskDone, () -> check(label + "-server-restored", Boolean.TRUE.equals(task.join())), 4);
     }
 
+    private static void editEnderFilter(String label, EnderIoFixture.Edit edit) {
+        addTankInventory(label);
+        Runnable sample = () -> {
+            var point = slotPoint(0, 9, windowKind("INVENTORY"));
+            clickAt(point[0], point[1]);
+        };
+        add(label + "-sample", sample, () -> carried() == edit.sample().getCount(), () -> {}, 6);
+        add(label + "-copy", () -> clickSlot(0, left()),
+                () -> !DesktopContainerClient.hasPendingSlotMutations() && edit.matches(currentSession().menu()),
+                () -> check(label + "-cursor-intact", carried() == edit.sample().getCount()), 8);
+        add(label + "-return", sample, () -> carried() == 0, () -> {}, 5);
+        add(label + "-deny", () -> {
+            var first = slotPoint(0);
+            clickAt(first[0] + edit.toggleX() - 22, first[1] + 18 * edit.rows() + 1);
+        }, () -> edit.saved(currentSession().menu()), () -> {}, 8);
+        add(label + "-save", InWorldGameplayHarness::closeWindows,
+                () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 8);
+        add(label + "-resneak", () -> mc.options.keyShift.setDown(true),
+                () -> mc.player.isShiftKeyDown(), () -> {}, 6);
+        add(label + "-restore", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                () -> sessions().size() == 1 && edit.saved(sessions().get(0).menu()), () -> {
+                    mc.options.keyShift.setDown(false);
+                    activeSession = sessions().get(0);
+                    activeWindow = windowSession(activeSession.sessionId());
+                    capture(label + "-loaded");
+                }, 12);
+        add(label + "-verify", () -> server(() -> edit.saved(serverMenu())),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-server-restored", Boolean.TRUE.equals(task.join())), 5);
+        add(label + "-back", () -> {
+            var first = slotPoint(0);
+            clickAt(first[0] - 1, first[1] + 18 * edit.rows() + 1);
+        }, () -> sessions().isEmpty(), () -> check(label + "-back-closed", sessions().isEmpty()), 6);
+    }
+
     private static void addEnderSmelter() {
         // The 176px texture is centered after dropping the original title and 4px sides.
         java.util.function.IntSupplier x = () -> number(activeWindow, "x")
@@ -8212,6 +8246,8 @@ public final class InWorldGameplayHarness {
                     return null;
                 }
                 ItemStack stack=new ItemStack((net.minecraft.world.item.Item)item);
+                if (filter && EnderIoFixture.edit(itemId) != null)
+                    p.getInventory().setItem(9, EnderIoFixture.edit(itemId).sample());
                 if (energy) p.getInventory().setItem(9, new ItemStack(
                         (net.minecraft.world.item.Item) registryValue("ITEM", EnergizedFixture.insert(itemId))));
                 if(label.equals("sophisticated-backpack")){
@@ -8268,6 +8304,8 @@ public final class InWorldGameplayHarness {
         if (protect) add("source-" + label, () -> server(() ->
                 com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server-lock", Boolean.TRUE.equals(task.join())), 4);
+        if (filter && EnderIoFixture.edit(itemId) != null)
+            editEnderFilter(label, EnderIoFixture.edit(itemId));
         if (energy) insertAndReopen(label, itemId, ready);
         if (label.equals("ae2-pattern_modifier")) AdvancedAeProbe.patternPages(itemId);
         if (label.equals("ae2-void_cell")) AdvancedAeProbe.voidMode();

@@ -20,6 +20,37 @@ public final class EnderIoFixture {
         return item;
     }
 
+    public static Edit edit(String id) {
+        return switch (id) {
+            case "enderio:advanced_item_filter" -> new Edit(false, 2, 130);
+            case "enderio:basic_fluid_filter" -> new Edit(true, 1, 148);
+            default -> null;
+        };
+    }
+
+    public record Edit(boolean fluid, int rows, int toggleX) {
+        public net.minecraft.world.item.ItemStack sample() {
+            return new net.minecraft.world.item.ItemStack(fluid
+                    ? net.minecraft.world.item.Items.WATER_BUCKET : net.minecraft.world.item.Items.DIAMOND, fluid ? 1 : 7);
+        }
+
+        public boolean matches(AbstractContainerMenu menu) {
+            var slot = menu.getSlot(0);
+            if (fluid) return read(read(slot, "getResource"), "getFluid") == net.minecraft.world.level.material.Fluids.WATER;
+            return slot.getItem().is(net.minecraft.world.item.Items.DIAMOND) && slot.getItem().getCount() == 1;
+        }
+
+        public boolean inverted(AbstractContainerMenu menu) {
+            return Boolean.TRUE.equals(read(menu, "isInverted"));
+        }
+
+        public boolean saved(AbstractContainerMenu menu) {
+            var inventory = menu.getSlot(rows * 9).getItem();
+            return matches(menu) && inverted(menu) && inventory.is(sample().getItem())
+                    && inventory.getCount() == sample().getCount() && menu.getCarried().isEmpty();
+        }
+    }
+
     public static List<Setting> settings() {
         return List.of(new Setting("mode", "getMode", 69), new Setting("redstone", "getRedstoneControl", 51));
     }

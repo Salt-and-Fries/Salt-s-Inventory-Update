@@ -179,6 +179,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + suffix for name in POWAH_FRAMES for suffix in ("-initial", "-authority", "-server"))
     elif scenario == "endfilter":
         menus = set(enderio.FILTERS)
+        frames.update(name + "-loaded" for name in enderio.EDITED_FILTERS)
+        required.update(name + suffix for name in enderio.EDITED_FILTERS for suffix in (
+            "-cursor-intact", "-server-restored", "-back-closed"))
         required.update(name + suffix for name in menus for suffix in (
             "-menu-type", "-client-lock", "-server-lock", "-released"))
     elif scenario == "enderio":
