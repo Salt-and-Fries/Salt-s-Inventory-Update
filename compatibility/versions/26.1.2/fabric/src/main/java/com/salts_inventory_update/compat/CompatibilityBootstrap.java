@@ -24,6 +24,8 @@ public final class CompatibilityBootstrap {
         initialize("toms_storage", "com.salts_inventory_update.compat.toms_storage.server.TomsStorageServerCompat", "initialize");
     }
     public static void initializeClient() {
+        if (DesktopEnvironment.isModLoaded("neoforge"))
+            initialize("betteradvancedtooltips", "com.salts_inventory_update.compat.nativewindows.AdvancedTooltips", "initialize");
         if (DesktopEnvironment.isModLoaded("fabricloader")) initialize("techreborn", "com.salts_inventory_update.compat.techreborn.TechRebornClient", "initializeClient");
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("powah", "com.salts_inventory_update.compat.powah.PowahClient", "initializeClient");
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("enderio", "com.salts_inventory_update.compat.enderio.EnderClient", "initializeClient");

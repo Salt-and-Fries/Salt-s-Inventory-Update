@@ -3721,7 +3721,7 @@ public final class InWorldGameplayHarness {
             || SCENARIO.equals("mobile") || SCENARIO.equals("backpack") || SCENARIO.equals("decoration")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
             || SCENARIO.equals("energized") || SCENARIO.equals("enderio") || SCENARIO.equals("endfilter") || SCENARIO.equals("tweaks") || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii")
-            || SCENARIO.equals("refoxed") || SCENARIO.equals("fuel") || SCENARIO.equals("essentials") || SCENARIO.equals("patchouli") || SCENARIO.equals("overlays") || SCENARIO.equals("sections")
+            || SCENARIO.equals("refoxed") || SCENARIO.equals("fuel") || SCENARIO.equals("essentials") || SCENARIO.equals("tooltips") || SCENARIO.equals("patchouli") || SCENARIO.equals("overlays") || SCENARIO.equals("sections")
             || SCENARIO.equals("toolbelt") || SCENARIO.equals("beltslot")
             || SCENARIO.equals("darkmode") || SCENARIO.equals("attributes") || SCENARIO.equals("trashslot");
     }
@@ -4610,6 +4610,10 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("essentials")) {
             new EssentialsProbe().schedule();
+            return;
+        }
+        if (SCENARIO.equals("tooltips")) {
+            TooltipsProbe.schedule();
             return;
         }
         if (SCENARIO.equals("patchouli")) {
@@ -6204,6 +6208,77 @@ public final class InWorldGameplayHarness {
             armor();
             add("essentials-close", InWorldGameplayHarness::closeWindows,
                 () -> nativeScreen() == null && sessions().isEmpty() && carried() == 0, () -> {}, 4);
+        }
+    }
+
+    private static final class TooltipsProbe {
+        private static DesktopWindowContext<?, ?> context() {
+            return (DesktopWindowContext<?, ?>) call(screen(), "apiContext", windowKind("CREATIVE"), null, 0, 0);
+        }
+
+        private static int color(Path path, int color) throws java.io.IOException {
+            var image = javax.imageio.ImageIO.read(path.toFile());
+            int total = 0;
+            for (int y = 0; y < image.getHeight(); y++)
+                for (int x = 0; x < image.getWidth(); x++)
+                    if ((image.getRGB(x, y) & 0xffffff) == color) total++;
+            return total;
+        }
+
+        private static void hover(String mode) {
+            var owner = windowKind("CREATIVE");
+            org.siu.fixture.TooltipFixture.mode(mc, mode.equals("hidden"), mode.equals("advanced"));
+            int x = (int) call(screen(), "creativePanelX", owner) + 12;
+            int y = (int) call(screen(), "creativePanelY", owner) + 12;
+            var api = context();
+            var hit = api.creativeItemAt(x, y);
+            if (hit == null || hit.tab() != call(screen(), "selectedCreativeTab", owner))
+                throw new IllegalStateException("No matching creative catalog hit");
+            if (mode.equals("search")) {
+                var original = hit.stack().copy();
+                hit.stack().setCount(0);
+                check("tooltips-snapshot", ItemStack.matches(original, api.creativeItemAt(x, y).stack()));
+                check("tooltips-no-hit", api.creativeItemAt(api.windowX() + 1, api.windowY() + 1) == null);
+            }
+            hudPointerAt(x, y);
+        }
+
+        static void schedule() {
+            add("tooltips-creative", () -> server(() -> { command("gamemode creative @a"); return null; }),
+                () -> taskDone() && infiniteItems(), () -> {}, 8);
+            add("tooltips-open", () -> InventoryDesktopScreen.openOrToggleCreative(mc),
+                () -> windowKind("CREATIVE") != null, () ->
+                    check("tooltips-bound", ((List<?>) field(windowKind("CREATIVE"), "builtinAttachments")).stream()
+                        .filter(a -> a.getClass().getSimpleName().equals("AdvancedTooltips")).count() == 1), 10);
+            for (String mode : List.of("category", "search", "hidden", "advanced")) {
+                if (mode.equals("search")) addCreativeTabCheck("Search");
+                String name = "tooltips-" + mode;
+                add(name, () -> hover(mode), () -> true, () -> {
+                    if (mode.equals("hidden")) CAPTURE_CHECKS.put(name, path -> {
+                        try {
+                            int shown = color(path.resolveSibling("tooltips-search.png"), 0x5555ff);
+                            int hidden = color(path, 0x5555ff);
+                            record("tooltips-tab-color", shown > hidden + 50 ? "PASS" : "FAIL",
+                                "Blue tab glyph pixels visible " + shown + " hidden " + hidden);
+                        } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
+                    });
+                    if (mode.equals("advanced")) CAPTURE_CHECKS.put(name, path -> {
+                        try {
+                            int before = color(path.resolveSibling("tooltips-search.png"), 0x555555);
+                            int advanced = color(path, 0x555555);
+                            record("tooltips-advanced-visible", advanced > before + 50 ? "PASS" : "FAIL",
+                                "Dark gray identifier glyph pixels normal " + before + " advanced " + advanced);
+                        } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
+                    });
+                    capture(name);
+                }, 12);
+            }
+            add("tooltips-reset", () -> {
+                org.siu.fixture.TooltipFixture.mode(mc, false, false);
+                closeWindows();
+                server(() -> { command("gamemode survival @a"); return null; });
+            }, () -> taskDone() && !infiniteItems() && nativeScreen() == null, () ->
+                check("tooltips-clean", carried() == 0 && mc.player.inventoryMenu.getCarried().isEmpty()), 8);
         }
     }
 

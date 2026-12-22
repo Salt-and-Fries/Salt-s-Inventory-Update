@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aetherii, cc, client, craftingtweaks, enderio, energized, forge, overlays, sections, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "patchouli-", "sections-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "tooltips-", "patchouli-", "sections-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -78,7 +78,7 @@ def blocks(scenario, minecraft, cable_boundary=False):
         if minecraft == "1.21.11":
             return {}
         return {"sophisticated-netherite-tank": "sophisticatedstorage:netherite_tank"}
-    if scenario in ("mounted", "mountedpack", "backpack", "overlays", "patchouli", "sections", "sticks"):
+    if scenario in ("mounted", "mountedpack", "backpack", "overlays", "tooltips", "patchouli", "sections", "sticks"):
         return {}
     if scenario == "powah":
         selected = {"powah-" + key: "powah:" + key + ("_starter" if key == "energy_cable" else "_basic")
@@ -181,6 +181,9 @@ def verify(plan, expected, output):
     elif plan["scenario"] == "enderio":
         for name in enderio.controls(plan["minecraft"]):
             required[name] = SCREEN_PACKAGES["enderio"]
+    elif plan["scenario"] == "tooltips":
+        for name in client.PANELS["tooltips"].FRAMES:
+            required[name] = "net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen"
     elif plan["scenario"] == "patchouli":
         required["patchouli-inventory"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
         required["patchouli-hover"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"

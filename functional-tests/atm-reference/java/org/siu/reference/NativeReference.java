@@ -97,6 +97,7 @@ final class NativeReference {
         }
         if (plan.scenario.equals("sections")) creativeSections();
         if (plan.scenario.equals("overlays")) searchOverlays();
+        if (plan.scenario.equals("tooltips")) tooltips();
         if (plan.scenario.equals("patchouli")) patchouli();
         if (plan.scenario.equals("tanks") || plan.scenario.equals("mobile") || plan.scenario.startsWith("mounted")) {
             steps.add(new Step("tank-seed", () -> server(p -> {
@@ -132,6 +133,29 @@ final class NativeReference {
             if (child instanceof net.minecraft.client.gui.components.Button button
                 && child.getClass().getName().equals("vazkii.patchouli.client.gui.GuiButtonInventoryBook")) return button;
         throw new IllegalStateException("Patchouli did not replace the native inventory recipe button");
+    }
+
+    private void tooltips() {
+        steps.add(new Step("tooltips-mode", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.CREATIVE)),
+            () -> mc.player.isCreative(), 8, () -> {}));
+        steps.add(new Step("tooltips-open", () -> Client.screen(mc, new CreativeModeInventoryScreen(
+            mc.player, mc.player.connection.enabledFeatures(), mc.options.operatorItemsTab().get())),
+            () -> Client.screen(mc) instanceof CreativeModeInventoryScreen, 12, () -> {}));
+        for (String mode : List.of("category", "search", "hidden", "advanced")) {
+            String frame = "tooltips-" + mode;
+            steps.add(new Step(frame, () -> {
+                org.siu.fixture.TooltipFixture.mode(mc, mode.equals("hidden"), mode.equals("advanced"));
+                if (mode.equals("search")) Client.click(containerScreen(), 178, -14);
+                var slot = containerScreen().getMenu().getSlot(0);
+                if (!slot.hasItem()) throw new IllegalStateException("Empty creative first slot");
+                Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+            }, () -> true, 11, () -> capture(frame, "")));
+        }
+        close("tooltips-creative", false);
+        steps.add(new Step("tooltips-reset", () -> {
+            org.siu.fixture.TooltipFixture.mode(mc, false, false);
+            server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL));
+        }, () -> !mc.player.isCreative(), 8, () -> {}));
     }
 
     private void patchouli() {

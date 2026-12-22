@@ -68,6 +68,12 @@ public interface DesktopWindowContext<T, S> {
     /** Absolute GUI Y immediately below the window and its built-in bottom tabs, before attachments. */
     default int footerY() { return windowY() + windowHeight(); }
 
+    /** Snapshot of a catalog result, never a player slot. Mutating the stack cannot alter the catalog. */
+    record CreativeItem(CreativeModeTab tab, String query, ItemStack stack) {}
+
+    /** Resolve the visible creative catalog entry at absolute GUI coordinates for this window. */
+    default @Nullable CreativeItem creativeItemAt(double x, double y) { return null; }
+
     /** Present only while a creative category tab is selected. */
     default @Nullable DesktopCreativeGrid creativeGrid() { return null; }
 

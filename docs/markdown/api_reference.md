@@ -1320,6 +1320,9 @@ public interface DesktopWindowContext<T, S> {
     int windowWidth();
     int windowHeight();
     default int footerY();
+    record CreativeItem(CreativeModeTab tab, String query, ItemStack stack) {
+    }
+    default @Nullable CreativeItem creativeItemAt(double x, double y);
     default @Nullable DesktopCreativeGrid creativeGrid();
     default boolean scrollCreativeGrid(CreativeModeTab tab, int firstRow);
     int contentX();
