@@ -1188,6 +1188,16 @@ public record DesktopNativeView(String screenType, DesktopWindowBounds imageBoun
 }
 ```
 
+## DesktopNativeWidgetPress
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativeWidgetPress.java).
+
+```java
+public interface DesktopNativeWidgetPress {
+    boolean desktopWidgetPressed(DesktopNativeContext<?, ?> context, double x, double y, int button);
+}
+```
+
 ## DesktopRecipeGhost
 
 `com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopRecipeGhost.java).

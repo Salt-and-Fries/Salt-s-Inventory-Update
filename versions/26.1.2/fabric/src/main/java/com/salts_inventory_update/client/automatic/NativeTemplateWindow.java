@@ -257,6 +257,9 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
         if(scrollPointer(c,e.x(),e.y())){hostScroll=true;return true;}
         boolean modal = NativeModalLayer.bounds(c.state().screen) != null;
         if(!modal && call(()->template.mouseClicked(extension(c),e,twice),false))return true;
+        if(!modal && template!=null && c.state().screen instanceof DesktopNativeWidgetPress widget
+                && call(()->AutomaticNativeScope.call(inputFrame(c,c),
+                    ()->widget.desktopWidgetPressed(extension(c),e.x(),e.y(),e.button())),false))return true;
         if(slotAt((DesktopSlotContext)c,e.x(),e.y())!=null)return false;
         var point=sourceAt(c,e.x(),e.y());if(point.isEmpty())return modal;var p=point.get();
         var f=inputFrame(c,c);boolean consumed=AutomaticNativeScope.call(f,()->c.state().screen.mouseClicked(new MouseButtonEvent(nativeX(c.state(),p.x()),nativeY(c.state(),p.y()),e.buttonInfo()),twice));
