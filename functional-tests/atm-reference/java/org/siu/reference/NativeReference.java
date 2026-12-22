@@ -373,7 +373,7 @@ final class NativeReference {
                     () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                             && view.getMenu() == mc.player.containerMenu && action.ready(view, view.getMenu()),
                     12, () -> capture(action.label(), id)));
-            if (action.expandedProcessing()) patternAmounts(id);
+            if (action.expandedProcessing(plan.scenario.equals("aeaddons") && plan.minecraft.equals("1.20.1"))) patternAmounts(id);
         }
         if (id.equals(WirelessTerminalFixture.CRAFTING) && !plan.minecraft.equals("26.1.2")) craftingTree(id);
         if (name.equals("ae2-pattern_modifier")) {

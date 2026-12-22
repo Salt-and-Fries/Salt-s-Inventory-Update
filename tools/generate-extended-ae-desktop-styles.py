@@ -38,6 +38,10 @@ def profiles(pattern):
     for name, height in HEIGHTS.items():
         doc = profile(name, 195 if name == "assembler_matrix" else 176, height,
                       0 if name == "renamer" else 87, position=position if name != "pattern_modifier" else None)
+        if name == "ex_pattern_provider":
+            # The translated ME title spans the priority wrench on the first
+            # row. The gap above the pattern grid fits this entire native tab.
+            doc["widgets"] = {"openPriority": {"left": 152, "top": 16, "width": 20, "height": 20}}
         if name == "pattern_modifier":
             # This screen has no dialog_title in either publisher's document.
             doc["text"] = {"dialog_title": {"text": {"translate": "gui.siu.extendedae.pattern_modifier"},

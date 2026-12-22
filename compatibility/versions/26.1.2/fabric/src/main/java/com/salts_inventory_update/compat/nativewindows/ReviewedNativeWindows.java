@@ -207,6 +207,21 @@ public final class ReviewedNativeWindows {
                     });
             }
         });
+        if (DesktopEnvironment.isModLoaded("patchouli")) CompatibilityRegistrations.register("patchouli", () -> {
+            var bindings = PatchouliButton.Bindings.bind(Identifier::tryParse);
+            DesktopClientApi.registerBuiltinAttachment(Identifier.fromNamespaceAndPath("salts_inventory_compat", "patchouli/inventory"),
+                DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY, menu -> bindings.configuredBook() != null,
+                () -> new PatchouliButton(bindings) {
+                    @Override protected void draw(Button widget, DesktopRenderContext<AbstractContainerMenu, Void> c) {
+                        widget.extractRenderState(c.nativeGraphics(), c.mouseX(), c.mouseY(), 0f);
+                    }
+                    @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu, Void> c,
+                                                          MouseButtonEvent event, boolean twice) {
+                        var widget = hit(c, event.x(), event.y());
+                        return widget != null && widget.mouseClicked(event, twice);
+                    }
+                });
+        });
         if (DesktopEnvironment.isModLoaded("inventoryessentials")) CompatibilityRegistrations.register("inventoryessentials", () -> {
             var channel = Identifier.fromNamespaceAndPath("salts_inventory_compat", "inventoryessentials/menu");
             var bindings = EssentialsControls.Bindings.bind(net.minecraft.world.item.ItemStack::isSameItemSameComponents,

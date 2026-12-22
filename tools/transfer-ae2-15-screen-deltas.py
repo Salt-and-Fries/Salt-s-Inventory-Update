@@ -37,6 +37,17 @@ def forge_terminal_super_call(merged, original):
         call['name'] = method['name']
 
 
+def forge_encoding_styles(merged):
+    """Size and create from the same desktop document, even with ExpandedAE's style hook."""
+    size, = (m for m in merged['methods'] if m['name'] == 'desktopDefaultContentSize')
+    load, = (n for n in size['instructions'] if n.get('name') == 'loadStyleDoc')
+    load['name'] = 'loadIndependentStyleDoc'
+    path, = (m['instructions'] for m in merged['methods'] if m['name'] == 'desktopStylePath')
+    end, = (i for i, n in enumerate(path) if n.get('op') == 176)
+    path.insert(end, {'type':5, 'op':184, 'owner':'com/salts_inventory_update/compat/ae2/nativeview/LegacyDesktopStyle',
+                      'name':'encodingPath', 'desc':'(Ljava/lang/String;)Ljava/lang/String;', 'interface':False})
+
+
 def cpu_renderer_contract(target, native):
     """Branch into desktop drawing; retain the entire installed native body."""
     owner=target['class'];method=copy.deepcopy(native)
@@ -545,6 +556,8 @@ def main():
             target = original_target
         if args.loader == 'forge':
             forge_terminal_super_call(merged, target)
+            if name == FACTORIES:
+                forge_encoding_styles(merged)
         try: actual = g.generate(target, merged)
         except ValueError:
             (ROOT/'build/ae2-port/screen-merge-error.json').write_text(json.dumps(merged,indent=2)+'\n',encoding='utf-8')

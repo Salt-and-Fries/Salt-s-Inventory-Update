@@ -3718,7 +3718,7 @@ public final class InWorldGameplayHarness {
             || SCENARIO.equals("mobile") || SCENARIO.equals("backpack") || SCENARIO.equals("decoration")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
             || SCENARIO.equals("energized") || SCENARIO.equals("enderio") || SCENARIO.equals("tweaks") || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii")
-            || SCENARIO.equals("refoxed") || SCENARIO.equals("fuel") || SCENARIO.equals("essentials") || SCENARIO.equals("overlays") || SCENARIO.equals("sections")
+            || SCENARIO.equals("refoxed") || SCENARIO.equals("fuel") || SCENARIO.equals("essentials") || SCENARIO.equals("patchouli") || SCENARIO.equals("overlays") || SCENARIO.equals("sections")
             || SCENARIO.equals("toolbelt") || SCENARIO.equals("beltslot")
             || SCENARIO.equals("darkmode") || SCENARIO.equals("attributes") || SCENARIO.equals("trashslot");
     }
@@ -3847,12 +3847,19 @@ public final class InWorldGameplayHarness {
         }
 
         static void wirelessActions(String item) {
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")
+                    && (item.equals(WirelessTerminalFixture.CRAFTING) || item.equals(WirelessTerminalFixture.ENCODING))) {
+                String label = item.equals(WirelessTerminalFixture.CRAFTING) ? "ae2-jei-craft" : "ae2-jei-pattern";
+                add(label + "-initial-focus", () -> {}, () -> true, () ->
+                        check(label + "-first-target", field(screen(), "lastFocusedJeiTransferTargetWindow") == activeWindow
+                                && Boolean.TRUE.equals(call(screen(), "isJeiTransferTargetCandidateWindow", activeWindow))), 1);
+            }
             if (item.equals(WirelessTerminalFixture.CRAFTING)) wirelessStock();
             for (var action : WirelessTerminalFixture.actions(item)) {
                 add(action.label(), () -> action.press(content(), (x, y) -> clickAt(x, y)),
                         () -> showingContent() && action.ready(content(), currentSession().menu()),
                         () -> capture(action.label()), 12);
-                if (action.expandedProcessing()) patternAmounts();
+                if (action.expandedProcessing(SCENARIO.equals("aeaddons") && VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))) patternAmounts();
             }
             if (VersionInfo.MINECRAFT_VERSION.equals("26.1.2")) return;
             if (item.equals(WirelessTerminalFixture.CRAFTING)) {
@@ -3912,7 +3919,12 @@ public final class InWorldGameplayHarness {
                 Object window = windowKind("JEI");
                 var target = call(screen(), "visibleWindowBounds", activeWindow);
                 var browser = call(screen(), "visibleWindowBounds", window);
-                check(label + "-tab-clearance", Boolean.FALSE.equals(call(target, "intersectsWithGap", browser, 0)));
+                boolean clear = Boolean.FALSE.equals(call(target, "intersectsWithGap", browser, 0));
+                record(label + "-tab-clearance", clear ? "PASS" : "FAIL", "terminal=" + target + ", browser=" + browser
+                        + ", default=" + field(activeWindow, "allowRecipePlacement") + "/" + field(window, "allowRecipePlacement")
+                        + ", pin=" + field(activeWindow, "pinMode") + "/" + field(window, "pinMode")
+                        + ", remembered=" + (field(screen(), "lastFocusedJeiTransferTargetWindow") == activeWindow)
+                        + ", windows=" + ((List<?>) field(screen(), "windows")).size());
                 check(label + "-stable", position[0] == number(activeWindow, "x") && position[1] == number(activeWindow, "y"));
                 // Raise the terminal. The + button must still belong to the browser.
                 clickAt(position[0] + 25, position[1] + 5);
@@ -4557,6 +4569,10 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("essentials")) {
             new EssentialsProbe().schedule();
+            return;
+        }
+        if (SCENARIO.equals("patchouli")) {
+            new PatchouliProbe().schedule();
             return;
         }
         if (SCENARIO.equals("overlays")) {
@@ -5785,12 +5801,20 @@ public final class InWorldGameplayHarness {
             // Rebind via Kuma, not SIU. This also covers the normally unbound restock controls.
             var mapping = field(KEYS, "key" + name);
             var before = call(mapping, "getBinding");
+            var rebound = call(BINDING, "mouse", 5);
+            // The old Kuma API exposes VanillaManagedKeyMapping as read-only. Its actual
+            // binding belongs to NeoForge's KeyMapping, the same one edited in Controls.
+            var vanilla = mapping.getClass().getName().equals("net.blay09.mods.kuma.VanillaManagedKeyMapping")
+                ? field(mapping, "mapping") : null;
+            var modifier = vanilla == null ? null : call(vanilla, "getKeyModifier");
             try {
-                call(mapping, "setBinding", call(BINDING, "mouse", 5));
+                if (vanilla == null) call(mapping, "setBinding", rebound);
+                else call(vanilla, "setKeyModifierAndCode", field(modifier.getClass(), "NONE"), call(rebound, "key"));
                 mouse("mouseClicked", pos[0], pos[1], 5, 0, 0);
                 mouse("mouseReleased", pos[0], pos[1], 5, 0, 0);
             } finally {
-                call(mapping, "setBinding", before);
+                if (vanilla == null) call(mapping, "setBinding", before);
+                else call(vanilla, "setKeyModifierAndCode", modifier, call(before, "key"));
             }
         }
 
@@ -5939,7 +5963,80 @@ public final class InWorldGameplayHarness {
                 && player().getInventory().getItem(0).getCount() == 1 && player().getInventory().getItem(9).getCount() == 4
                 && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
                 () -> check("essentials-player-server", Boolean.TRUE.equals(task.join()) && carried() == 0), 4);
-            add("essentials-close", InWorldGameplayHarness::closeWindows, () -> screen() == null, () -> {}, 4);
+            add("essentials-close", InWorldGameplayHarness::closeWindows,
+                () -> nativeScreen() == null && sessions().isEmpty() && carried() == 0, () -> {}, 4);
+        }
+    }
+
+    private static final class PatchouliProbe {
+        private static final Class<?> BUTTON = ClassFor("vazkii.patchouli.client.gui.GuiButtonInventoryBook");
+        private static final Class<?> GUIDE = ClassFor("vazkii.patchouli.client.book.gui.GuiBook");
+        private static final Class<?> PANEL = ClassFor("com.salts_inventory_update.compat.nativewindows.PatchouliButton");
+        private Object retained;
+
+        private static Object widget() {
+            var owner = windowKind("INVENTORY");
+            if (owner == null) return null;
+            var attached = ((List<?>) field(owner, "builtinAttachments")).stream().filter(PANEL::isInstance).toList();
+            return attached.size() == 1 ? field(attached.get(0), "widget") : null;
+        }
+
+        private static int center(String axis) { return (int) call(widget(), "get" + axis) + 10; }
+        private static boolean ready() { return BUTTON.isInstance(widget()); }
+        private static void point() { hudPointerAt(center("X"), center("Y")); }
+
+        private void returnToInventory(String name) {
+            add(name + "-exit", () -> call(nativeScreen(), "onClose"), () -> !GUIDE.isInstance(nativeScreen()), () -> {}, 8);
+            add(name + "-reopen", () -> {
+                if (nativeScreen() == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> nativeScreen() == screen() && ready(), () ->
+                check(name + "-return", windowKind("INVENTORY") == retained && carried() == 0), 8);
+        }
+
+        void schedule() {
+            add("patchouli-ready", () -> InventoryDesktopScreen.openOrToggleInventory(mc), PatchouliProbe::ready, () -> {
+                retained = windowKind("INVENTORY");
+                check("patchouli-button", center("Y") + 10 <= number(retained, "y") && center("Y") >= 10
+                    && (int) call(widget(), "getWidth") == 20 && (int) call(widget(), "getHeight") == 20);
+                capture("patchouli-inventory");
+            }, 12);
+            add("patchouli-point", PatchouliProbe::point, () -> true, () -> capture("patchouli-hover"), 9);
+            add("patchouli-seed", () -> {
+                var book = ((ItemStack) call(call(widget(), "getBook"), "getBookItem")).copy();
+                server(() -> {
+                    player().getInventory().setItem(0, book);
+                    player().getInventory().setItem(9, new ItemStack(Items.CRAFTING_TABLE));
+                    player().inventoryMenu.broadcastChanges();
+                    return null;
+                });
+            }, () -> taskDone() && mc.player.getInventory().getItem(9).is(Items.CRAFTING_TABLE)
+                    && !mc.player.getInventory().getItem(0).isEmpty(), () -> {}, 8);
+            add("patchouli-grab", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 4);
+            add("patchouli-block", () -> clickAt(center("X"), center("Y")), () -> nativeScreen() == screen(), () -> {
+                check("patchouli-deny-cursor", carried() == 1);
+                pickPlayer(9);
+            }, 6);
+            add("patchouli-restore", () -> {}, () -> carried() == 0, () -> {}, 5);
+            add("patchouli-open", () -> mouse("mouseClicked", center("X"), center("Y"), left(), 0, 0),
+                () -> GUIDE.isInstance(nativeScreen()), () -> capture("patchouli-book"), 10);
+            returnToInventory("patchouli");
+            add("patchouli-hover-slot", () -> {
+                var point = slotPoint(0, 9, retained);
+                hudPointerAt(point[0], point[1]);
+            }, () -> true, () -> capture("patchouli-tooltip"), 10);
+            add("patchouli-hold", () -> setNativeViewShift(true), () -> GUIDE.isInstance(nativeScreen()), () -> {
+                setNativeViewShift(false);
+                check("patchouli-lookup", nativeScreen().getClass().getSimpleName().equals("GuiBookEntry"));
+                capture("patchouli-entry");
+            }, 15);
+            add("patchouli-release", () -> setNativeViewShift(false), () -> true, () ->
+                check("patchouli-key-release", !syntheticShiftHeld()), 3);
+            returnToInventory("patchouli-entry");
+            add("patchouli-authority", () -> server(() -> player().inventoryMenu.getCarried().isEmpty()
+                    && player().getInventory().getItem(9).is(Items.CRAFTING_TABLE)
+                    && player().getInventory().getItem(9).getCount() == 1 && !player().getInventory().getItem(0).isEmpty()),
+                InWorldGameplayHarness::taskDone, () -> check("patchouli-item-conservation", Boolean.TRUE.equals(task.join())), 4);
+            add("patchouli-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
         }
     }
 

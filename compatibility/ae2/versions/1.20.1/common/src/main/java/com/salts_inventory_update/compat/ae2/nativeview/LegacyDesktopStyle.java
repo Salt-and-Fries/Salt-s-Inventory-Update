@@ -6,6 +6,20 @@ import com.google.gson.JsonObject;
 public final class LegacyDesktopStyle {
     private LegacyDesktopStyle() { }
 
+    /** ExpandedAE 1.4 replaces these two native styles in loadStyleDoc. Its
+     * substring match also strips the desktop path, so select the matching
+     * desktop document before both independent loads on Forge. */
+    public static String encodingPath(String path) {
+        return switch (path) {
+            case "/screens/desktop/terminals/pattern_encoding_terminal.json",
+                 "/screens/desktop/wtlib/wireless_pattern_encoding_terminal.json" ->
+                    com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("expandedae")
+                            ? path.substring(0, path.lastIndexOf('/') + 1) + "modify_" + path.substring(path.lastIndexOf('/') + 1)
+                            : path;
+            default -> path;
+        };
+    }
+
     public static void prepare(JsonObject document) {
         if (!document.has("desktop")) return;
         var desktop = document.getAsJsonObject("desktop");

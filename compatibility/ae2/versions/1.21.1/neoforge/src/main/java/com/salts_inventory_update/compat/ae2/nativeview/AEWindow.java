@@ -177,6 +177,15 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
 
         private boolean awaitingWidgets;
 
+        void bindInput(DesktopWindowContext<AEBaseMenu, State> context) {
+            bind(context.model(), context.originalTitle());
+            // The first focus event precedes clicks in the terminal. JEI must
+            // already see this live, session-scoped target on that event.
+            if (payloadSender == null && context instanceof DesktopInputContext<?, ?> input) {
+                payloadSender = input::sendPayload;
+            }
+        }
+
         private void attachReceiver() {
             awaitingWidgets = false;
             NativeContentRegistry.register(model.desktopSyncId(), packet -> {
@@ -271,7 +280,7 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
     @Override
     public void opened(DesktopWindowContext<AEBaseMenu, State> context) {
         var state = context.state();
-        state.bind(context.model(), context.originalTitle());
+        state.bindInput(context);
         state.handle = context.windowHandle();
         state.companion = context.companion();
         state.sessionId = context.sessionId();
@@ -851,7 +860,7 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
 
     @Override
     public void tick(DesktopWindowContext<AEBaseMenu, State> context) {
-        context.state().bind(context.model(), context.originalTitle());
+        context.state().bindInput(context);
         var state = context.state();
         if (context.companion() && !state.pendingCompanionDock) {
             var parent = OPEN.values().stream().filter(owner -> !owner.companion

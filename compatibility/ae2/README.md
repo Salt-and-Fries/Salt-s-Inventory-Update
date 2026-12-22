@@ -47,14 +47,26 @@ navigation geometry, without changing ordinary styles.
 
 ## Reviewed upstream targets
 
-| Minecraft / loader | Unmodified AE2 input |
-| --- | --- |
-| 1.20.1 Fabric | 15.4.11 |
-| 1.20.1 Forge | 15.4.11 |
-| 1.21.1 NeoForge | 19.2.18 |
-| 26.1.2 NeoForge | 26.1.13-beta |
-| 26.2 NeoForge | 26.2.1-alpha |
-| 26.3 NeoForge | 26.3.1-alpha |
+| Minecraft / loader | AE2 build input | Additional hosted add-on profile |
+| --- | --- | --- |
+| 1.20.1 Fabric | 15.4.11 | — |
+| 1.20.1 Forge | 15.4.11 | 15.4.12 with legacy ports |
+| 1.21.1 NeoForge | 19.2.18 | 19.2.20 from ATM10 8.8 |
+| 26.1.2 NeoForge | 26.1.13-beta | 26.1.16-beta from ATM11 1.0.0 |
+| 26.2 NeoForge | 26.2.1-alpha | — |
+| 26.3 NeoForge | 26.3.1-alpha | — |
+
+Build inputs come from [coverage-targets.json](../coverage-targets.json).
+The [release inventory](../../docs/release/compatibility-pins.csv) separately
+lists AE2 15.4.12 on both legacy loaders. The Forge profile exercises that
+release and gives no new evidence for 1.20.1 Fabric.
+
+The [hosted patch checks](../../functional-tests/ae2/test_atm_ae2.py) apply the
+reviewed deltas to each pack's AE2 archive and the corresponding build pin.
+The [add-on profiles](../../qa/atm/ae2.py) use real clients and servers with
+the listed add-ons installed. See [paired captures and limits](../../functional-tests/atm-reference/README.md#ae2-add-ons)
+for the tested menus, actions and versions. A profile lists required coverage,
+including cases whose acceptance runs are still pending.
 
 All twelve extension JARs contain the shared additions. The official download
 page and release API were checked on 2026-10-12. No upstream input was available
@@ -94,6 +106,14 @@ allowlists. Lifetime UUIDs select the intended desktop menu. An extension-owned
 bounded update channel is independent of the Core's authenticated action limit.
 Owned buffers are released on success and failure. Ordinary AE2 transport and
 its GUI synchronization schema remain intact.
+
+On 1.21.1 NeoForge, AE2JEIIntegration owns the distinction between crafting
+with real ingredients and encoding a pattern with ghost ingredients. The JEI
+adapter recognizes its crafting and encoding handlers, including JEI's
+universal transfer wrapper. It previews the native tooltip and submits the
+selected recipe through the active terminal's menu scope. Each terminal's
+packets remain bound to its desktop session. A local settings page has no
+transfer target.
 
 Four desktop CPU fields travel in a five-byte public session payload instead of
 adding `GuiSync` entries to ordinary AE2 updates. Initial state and changes are

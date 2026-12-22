@@ -152,8 +152,8 @@ public final class WirelessTerminalFixture {
     }
 
     public record Action(String label, String key, String screen, String mode) {
-        public boolean expandedProcessing() {
-            return screen.equals("ExpWETScreen") && "PROCESSING".equals(mode);
+        public boolean expandedProcessing(boolean forge15) {
+            return "PROCESSING".equals(mode) && (screen.equals("ExpWETScreen") || forge15 && screen.equals("WETScreen"));
         }
 
         public void press(Screen source, BiConsumer<Integer, Integer> click) {
@@ -200,7 +200,8 @@ public final class WirelessTerminalFixture {
         }
 
         public void press(Screen view, BiConsumer<Integer, Integer> click) {
-            String tooltip = Component.translatable(key, 2).getString();
+            String tooltip = Component.translatable(view.getClass().getSimpleName().equals("WETScreen")
+                    ? key.replace("gui.expandedae.", "gui.") : key, 2).getString();
             for (var child : view.children()) {
                 if (!(child instanceof AbstractWidget button) || !button.visible || !button.active
                         || !button.getClass().getSimpleName().equals("ModifyIconButton")) continue;
@@ -233,8 +234,17 @@ public final class WirelessTerminalFixture {
                 var stack = Class.forName("appeng.api.stacks.GenericStack");
                 var inventory = Class.forName("appeng.util.ConfigInventory");
                 for (boolean input : List.of(true, false)) {
-                    var accessor = input ? "getEncodedInputsInv" : "getEncodedOutputsInv";
-                    var contents = menu.getClass().getMethod(accessor).invoke(menu);
+                    Object contents;
+                    if (menu.getClass().getSimpleName().equals("WETMenu")) {
+                        // AE2 15 has no public accessors for these ConfigInventory instances.
+                        var field = Class.forName("appeng.menu.me.items.PatternEncodingTermMenu")
+                                .getDeclaredField(input ? "encodedInputsInv" : "encodedOutputsInv");
+                        field.setAccessible(true);
+                        contents = field.get(menu);
+                    } else {
+                        var accessor = input ? "getEncodedInputsInv" : "getEncodedOutputsInv";
+                        contents = menu.getClass().getMethod(accessor).invoke(menu);
+                    }
                     var item = input ? new ItemStack(Items.RAW_IRON, 3 * factor) : new ItemStack(Items.IRON_INGOT, 2 * factor);
                     var expected = stack.getMethod("fromItemStack", ItemStack.class).invoke(null, item);
                     if (prepare) inventory.getMethod("setStack", int.class, stack).invoke(contents, 0, expected);

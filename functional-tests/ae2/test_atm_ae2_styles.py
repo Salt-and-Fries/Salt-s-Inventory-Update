@@ -337,6 +337,13 @@ class AtmAddonStylesTest(unittest.TestCase):
                 self.assertEqual(mapping[anchor], f"L{base};{name}(III)Z")
                 self.assertEqual(mapping["keyPressed"], f"L{terminal};{name}(III)Z")
             root = VERSIONS / "1.20.1/forge/src/main/resources" / ("ae2-native-patches" + suffix)
+            factories = json.loads((root / "appeng/init/client/InitScreens.json").read_bytes())
+            calls = {m["name"]: [n["name"] for n in m["instructions"] if n["type"] == 5] for m in factories["methods"]}
+            self.assertEqual(calls["desktopStylePath"][-1], "encodingPath")
+            for method in ("desktopDefaultContentSize", "createDesktopContent"):
+                self.assertIn("desktopStylePath", calls[method])
+                self.assertIn("loadIndependentStyleDoc", calls[method])
+                self.assertNotIn("loadStyleDoc", calls[method])
             patch = json.loads((root / (terminal + ".json")).read_bytes())
             method, = (m for m in patch["changes"] if m["name"] == name and m["desc"] == "(III)Z")
             # Index 44 is INVOKESPECIAL AEBaseScreen.keyPressed on the sealed method.
