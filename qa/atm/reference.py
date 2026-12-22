@@ -115,6 +115,7 @@ def verify(plan, expected, output):
         required["ae2-exp_pattern_provider"] = "appeng.client.gui.implementations.PatternProviderScreen"
     if plan["scenario"] == "energized":
         required.update({name: SCREEN_PACKAGES["energizedpower"] for name in energized.CONTROLS | energized.CARTS})
+        required.update({name + "-loaded": item_screens[item] for name, item in energized.ITEMS.items()})
     if plan["scenario"] == "powah":
         for name in client.POWAH_FRAMES:
             required[name] = SCREEN_PACKAGES["powah"]
@@ -152,7 +153,7 @@ def verify(plan, expected, output):
             raise RuntimeError(f"Unexpected native screen or scale for {label}: {frame}")
         if label in plan["blocks"] and frame["block"] != plan["blocks"][label]:
             raise RuntimeError("Wrong fixture block for " + label)
-        item = plan["items"].get(label)
+        item = plan["items"].get(label.removesuffix("-loaded") if plan["scenario"] == "energized" else label)
         expected_item_menu = ae2.ITEM_MENUS.get(item, sticks.MENUS.get(item, item))
         if item == ae2.HELMET:
             expected_item_menu = "advanced_ae:" + label.removeprefix("ae2-")

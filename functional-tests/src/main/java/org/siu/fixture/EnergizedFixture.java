@@ -16,6 +16,14 @@ public final class EnergizedFixture {
 
     public static final String TELEPORTER = "energizedpower:inventory_teleporter";
 
+    public static String insert(String device) {
+        return switch (device) {
+            case TELEPORTER -> "energizedpower:teleporter_matrix";
+            case "energizedpower:inventory_charger" -> "energizedpower:battery_1";
+            default -> throw new IllegalArgumentException(device);
+        };
+    }
+
     public enum Cart {
         BASIC("minecart_battery_box", "MinecartBatteryBox"),
         ADVANCED("minecart_advanced_battery_box", "MinecartAdvancedBatteryBox"),

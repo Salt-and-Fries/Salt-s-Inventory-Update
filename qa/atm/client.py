@@ -162,7 +162,9 @@ def gameplay_checks(scenario, mc, expected, report, output, game):
         required.update(name + suffix for name in POWAH_FRAMES for suffix in ("-initial", "-authority", "-server"))
     elif scenario == "energized":
         menus = set(energized.BLOCKS | energized.CARTS | energized.ITEMS)
-        required.update(name + suffix for name in energized.ITEMS for suffix in ("-client-lock", "-server-lock", "-released"))
+        required.update(name + suffix for name in energized.ITEMS for suffix in (
+            "-client-lock", "-server-lock", "-restored", "-server-restored", "-released"))
+        frames.update(name + "-loaded" for name in energized.ITEMS)
         frames.update(energized.CONTROLS)
         required.update(name + "-server" for name in energized.CONTROLS)
         frames.update(menus)

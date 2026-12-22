@@ -190,6 +190,8 @@ final class NativeReference {
                 return;
             }
             p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Client.item(id)));
+            if (plan.scenario.equals("energized"))
+                p.getInventory().setItem(9, new ItemStack(Client.item(EnergizedFixture.insert(id))));
             p.inventoryMenu.broadcastFullState();
         }), () -> mc.player.getMainHandItem().is(Client.item(id)), id.equals(WirelessTerminalFixture.CRAFTING) ? 35 : 8, () -> {}));
         if (id.equals(EnergizedFixture.TELEPORTER)) steps.add(new Step("sneak-" + name,
@@ -202,6 +204,27 @@ final class NativeReference {
                     require(mc.player.getMainHandItem().is(Client.item(id)), "Held item changed at " + name);
                     capture(name, id);
                 }));
+        if (plan.scenario.equals("energized")) {
+            String item = EnergizedFixture.insert(id);
+            steps.add(new Step(name + "-pickup", () -> Client.click(containerScreen(), 16, 92),
+                    () -> mc.player.containerMenu.getCarried().is(Client.item(item)), 5, () -> {}));
+            steps.add(new Step(name + "-insert", () -> Client.click(containerScreen(),
+                    id.equals(EnergizedFixture.TELEPORTER) ? 88 : 52, 43),
+                    () -> mc.player.containerMenu.getSlot(36).getItem().is(Client.item(item))
+                            && mc.player.containerMenu.getCarried().isEmpty(), 6, () -> {}));
+            close(name + "-save", false);
+            if (id.equals(EnergizedFixture.TELEPORTER)) steps.add(new Step("resneak-" + name,
+                    () -> mc.options.keyShift.setDown(true), () -> mc.player.isShiftKeyDown(), 6, () -> {}));
+            steps.add(new Step("reopen-" + name, () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && view.getMenu() == mc.player.containerMenu
+                            && view.getMenu().getSlot(36).getItem().is(Client.item(item)), 10, () -> {
+                        if (id.equals(EnergizedFixture.TELEPORTER)) mc.options.keyShift.setDown(false);
+                        capture(name + "-loaded", id);
+                    }));
+            steps.add(new Step("verify-" + name, () -> server(p -> require(p.getInventory().getItem(9).isEmpty()
+                    && p.containerMenu.getSlot(36).getItem().is(Client.item(item)), "Lost or duplicated " + item)),
+                    () -> true, 3, () -> {}));
+        }
         if (id.equals(WirelessTerminalFixture.CRAFTING)) wirelessStock(id);
         if (id.equals("extendedae:void_cell")) {
             steps.add(new Step("ae2-void-matter", () -> ExtendedAeFixture.selectMatterBalls(containerScreen(),

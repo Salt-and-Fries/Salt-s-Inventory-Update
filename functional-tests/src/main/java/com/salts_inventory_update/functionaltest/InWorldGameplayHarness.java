@@ -6533,6 +6533,39 @@ public final class InWorldGameplayHarness {
         },12);
         add("close-mount-"+id,InWorldGameplayHarness::closeWindows,()->sessions().isEmpty(),()->{},5);
     }
+    private static void insertAndReopen(String label, String device, BooleanSupplier ready) {
+        String insert = EnergizedFixture.insert(device);
+        BooleanSupplier stored = () -> currentSession().menu().getSlot(36).getItem().getItem() == registryValue("ITEM", insert)
+                && mc.player.getInventory().getItem(9).isEmpty() && carried() == 0 && ready.getAsBoolean();
+        addTankInventory(label);
+        add(label + "-pickup", () -> {
+            var point = slotPoint(0, 9, windowKind("INVENTORY"));
+            clickAt(point[0], point[1]);
+        }, () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 1, () -> {}, 5);
+        add(label + "-insert", () -> clickSlot(36, left()),
+                () -> !DesktopContainerClient.hasPendingSlotMutations() && stored.getAsBoolean(), () -> {}, 8);
+        add(label + "-save", InWorldGameplayHarness::closeWindows,
+                () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 8);
+        boolean sneak = device.equals(EnergizedFixture.TELEPORTER);
+        if (sneak) add(label + "-resneak", () -> mc.options.keyShift.setDown(true),
+                () -> mc.player.isShiftKeyDown(), () -> {}, 6);
+        add(label + "-reopen", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                () -> sessions().size() == 1, () -> {
+                    if (sneak) mc.options.keyShift.setDown(false);
+                    activeSession = sessions().get(0);
+                    activeWindow = windowSession(activeSession.sessionId());
+                    check(label + "-restored", stored.getAsBoolean() && currentSession().menu().getType()
+                            == registryValue("MENU", device));
+                    capture(label + "-loaded");
+                }, 12);
+        add(label + "-verify", () -> server(() -> {
+            ItemStack stack = serverMenu().getSlot(36).getItem();
+            return stack.getCount() == 1 && stack.getItem() == registryValue("ITEM", insert)
+                    && player().getInventory().getItem(9).isEmpty()
+                    && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player());
+        }), InWorldGameplayHarness::taskDone, () -> check(label + "-server-restored", Boolean.TRUE.equals(task.join())), 4);
+    }
+
     private static void addBatteryCart(EnergizedFixture.Cart cart) {
         String label = cart.label;
         var entity = new java.util.concurrent.atomic.AtomicInteger(-1);
@@ -6583,6 +6616,8 @@ public final class InWorldGameplayHarness {
                     return null;
                 }
                 ItemStack stack=new ItemStack((net.minecraft.world.item.Item)item);
+                if (energy) p.getInventory().setItem(9, new ItemStack(
+                        (net.minecraft.world.item.Item) registryValue("ITEM", EnergizedFixture.insert(itemId))));
                 if(label.equals("sophisticated-backpack")){
                     Class<?> wrapperType=ClassFor("net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackWrapper");
                     Object wrapper;
@@ -6636,6 +6671,7 @@ public final class InWorldGameplayHarness {
         if (energy) add("source-" + label, () -> server(() ->
                 com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server-lock", Boolean.TRUE.equals(task.join())), 4);
+        if (energy) insertAndReopen(label, itemId, ready);
         if (label.equals("ae2-pattern_modifier")) AdvancedAeProbe.patternPages();
         if (label.equals("ae2-void_cell")) AdvancedAeProbe.voidMode();
         if (aeTool) AdvancedAeProbe.checkHeader(label);
