@@ -16,7 +16,7 @@ from . import advancements, ae2, aetherii, attributes, beltslot, cc, cosmetic, c
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "build/ci-reports"
 PANELS = {"tweaks": craftingtweaks, "advancements": advancements, "attributes": attributes, "darkmode": darkmode, "refoxed": refoxed, "fuel": fuel, "overlays": overlays, "transmog": transmog, "relics": relics, "tooltips": tooltips, "patchouli": patchouli, "essentials": essentials, "sections": sections, "toolbelt": toolbelt, "beltslot": beltslot, "trashslot": trashslot, "sticks": sticks}
-PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "powah-26.2", "powah-26.3",
+PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "powah-1.21.1", "powah-26.1.2", "powah-26.2", "powah-26.3",
             "aeaddons-26.2", "aeaddons-26.3",
             "waystones-1.21.1", "waystones-26.1.2", "tanks-1.20.1", "tanks-1.21.1", "tanks-26.1.2", "mounted-1.21.1",
             "mounted-1.20.1", "mountedpack-1.20.1", "mountedpack-1.21.1", "mobile-1.21.11", "mobile-26.2", "mobile-26.3",
@@ -42,6 +42,22 @@ ERRORS = re.compile(r"Unable to initialize optional integration|Mixin apply.*sal
 
 def write(path, value):
     path.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
+
+
+def powah_fixture(version, game):
+    if version in ("1.21.1", "26.1.2"):
+        source, release = {"1.21.1": ("atm10", "6.2.10"), "26.1.2": ("atm11", "7.0.4-alpha")}[version]
+        lock = pack.read_lock(source)
+        # Both Powah releases require Cloth Config and GuideME. JEI is optional.
+        pins = {item["project"]: item for item in lock["files"]}
+        selection = [pins[project] for project in (348521, 633483, 1173950)]
+        pin = {"source": source, "neoforge": lock["neoforge"], "powah": release, "files": selection}
+    else:
+        pin = json.loads(Path(__file__).with_name("powah.json").read_bytes())[version]
+    for item in pin["files"]:
+        pack.download(item, game)
+    write(EVIDENCE / "powah-fixtures.json", pin)
+    return pin["neoforge"], {"powah": pin["powah"]}
 
 
 def waystones_fixture(version, game):
@@ -137,13 +153,11 @@ def prepare(profile, directory):
             (game / "mods").mkdir(parents=True)
             artifacts = forge.artifacts(destination, receipt["files"])
         write(EVIDENCE / "tank-fixtures.json", receipt)
-    else:
+    elif scenario == "powah":
         mc = version
-        pin = json.loads(Path(__file__).with_name("powah.json").read_bytes())[mc]
-        for item in pin["files"]:
-            pack.download(item, game)
-        runtime, expected = pin["neoforge"], {"powah": pin["powah"]}
-        write(EVIDENCE / "powah-fixtures.json", pin)
+        runtime, expected = powah_fixture(version, game)
+    else:
+        raise ValueError(f"Unknown packaged game profile {profile}")
     fixture = directory / "fixture.json"
     write(fixture, {"minecraft": mc, "loader": loader, "runtime": {loader: runtime},
                     "scenario": scenario, "artifacts": artifacts})

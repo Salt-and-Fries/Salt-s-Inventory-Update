@@ -50,15 +50,16 @@ public final class PowahFixture {
 
         public boolean applied(AbstractContainerMenu menu) {
             Object tile;
+            boolean legacy = menu.getClass().getSimpleName().endsWith("Container");
             try {
-                tile = menu.getClass().getField("blockEntity").get(menu);
+                tile = menu.getClass().getField(legacy ? "te" : "blockEntity").get(menu);
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("Expected a Powah block entity menu", failure);
             }
             return switch (this) {
                 case REDSTONE -> call(tile, "getRedstoneMode").toString().equals("ON");
                 case CELL_CHANNEL, GATE_CHANNEL -> tile.getClass().getSimpleName().equals(
-                        this == CELL_CHANNEL ? "EnderCellBlockEntity" : "EnderGateBlockEntity")
+                        (this == CELL_CHANNEL ? "EnderCell" : "EnderGate") + (legacy ? "Tile" : "BlockEntity"))
                         && call(call(tile, "getChannel"), "get").equals(1);
                 case GENERATION -> (boolean) call(tile, "isBuilt") && (boolean) call(tile, "isGenModeOn");
                 case BURN, LAVA, WATER, FUEL -> ((Number) call(call(tile, "getEnergy"), "getStored")).longValue() > 0;
