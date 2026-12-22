@@ -175,6 +175,7 @@ import com.salts_inventory_update.api.client.desktop.widget.DesktopWidgets;
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserAccess;
+import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserSearchOverlay;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTab;
@@ -928,6 +929,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     private @Nullable InventoryWindow editingAnvilWindow;
     private @Nullable InventoryWindow editingCreativeSearchWindow;
     private @Nullable InventoryWindow editingJeiSearchWindow;
+    private @Nullable RecipeBrowserAccess searchOverlayOwner;
+    private @Nullable RecipeBrowserSearchOverlay searchOverlay;
     private @Nullable InventoryWindow popupWindow;
     private @Nullable String linkOriginKey;
     private Set<String> linkGroup = Set.of();
@@ -3035,6 +3038,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
     @Override
     public void removed() {
+        this.updateSearchOverlay(null);
         if (this.mouseTweaksState != null) this.mouseTweaksState.clear();
         WindowedInventoryClient.resetMovementControl();
         this.setApiKeyboardFocus(null);
@@ -3074,6 +3078,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     @Override
     public void tick() {
         this.refreshAttachedWindows();
+        this.tickSearchOverlay();
         this.updateCursorWorldTarget();
         this.tickWindowAnimations();
         if (this.pendingPickupAll != null
@@ -3259,7 +3264,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         }
 
         InventoryWindow window = this.windowAt(event.x(), event.y());
-        WindowControl titleControl = window == null ? null : this.titleBarControlAt(window, event.x(), event.y());
+        boolean builtinPoint = window != null && this.builtinOwnsPoint(window, event.x(), event.y());
+        WindowControl titleControl = window == null || builtinPoint ? null : this.titleBarControlAt(window, event.x(), event.y());
         if (this.popupWindow != null
             && !this.popupContains(event.x(), event.y())
             && !(window == this.popupWindow && titleControl == WindowControl.ELLIPSIS)) {
@@ -3287,6 +3293,18 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         if (recipeBookWindow != null && (window == null || window == recipeBookWindow)) {
             this.bringToFront(recipeBookWindow);
             this.recipeBookMouseClicked(recipeBookWindow, event, doubleClick);
+            return true;
+        }
+
+        if (builtinPoint) {
+            this.bringToFront(window);
+            this.setApiKeyboardFocus(window);
+            if (this.apiMouseClicked(window, event, doubleClick)) {
+                this.captureApiPointer(window, event);
+                return true;
+            }
+            SlotHit hit = window.slotAt(this, event.x(), event.y());
+            if (hit != null) this.handleSlotMouseClicked(hit, event, doubleClick, previousClickedSlotKey);
             return true;
         }
 
@@ -9028,6 +9046,16 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         }
     }
 
+    private boolean builtinOwnsPoint(InventoryWindow window, double x, double y) {
+        if (window.builtinAttachments.isEmpty()) return false;
+        DesktopSlotContext<AbstractContainerMenu, Void> context = this.apiContext(window, null, (int) x, (int) y);
+        for (var attachment : window.builtinAttachments) {
+            if (attachment.slotAt(context, x, y) != null
+                    || (!attachment.replacesContent(context) && attachment.occludes(context, x, y))) return true;
+        }
+        return false;
+    }
+
     private @Nullable InventoryWindow windowAt(double mouseX, double mouseY) {
         if (this.workspacePointerWindow != null) return this.workspacePointerWindow;
         InventoryWindow modal = this.apiModalWindow();
@@ -11423,6 +11451,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         if (!stack.isEmpty()) {
             this.renderItemStack(graphics, stack, x, y);
         }
+        if (this.searchOverlay != null) this.tintSearchSlot(graphics, stack, x, y);
         if (hovered) {
             renderSlotHighlightFront(graphics, x, y);
         }
@@ -12188,6 +12217,29 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         return RecipeBrowserBridge.access();
     }
 
+    private void tickSearchOverlay() {
+        for (var window : this.windows) {
+            if (window.kind != WindowKind.JEI || window.persistentHidden || window.companionHidden) continue;
+            var access = this.jeiAccess();
+            this.updateSearchOverlay(access);
+            if (this.searchOverlay != null) this.searchOverlay.tick(access.filterText());
+            return;
+        }
+        this.updateSearchOverlay(null);
+    }
+
+    private void updateSearchOverlay(@Nullable RecipeBrowserAccess owner) {
+        if (this.searchOverlayOwner == owner) return;
+        if (this.searchOverlay != null) this.searchOverlay.closed();
+        this.searchOverlayOwner = owner;
+        this.searchOverlay = owner == null ? null : owner.openSearchOverlay();
+    }
+
+    private void tintSearchSlot(GuiGraphicsExtractor graphics, ItemStack stack, int x, int y) {
+        int color = this.searchOverlay.slotColor(stack);
+        if (color != 0) graphics.fill(x, y, x + SLOT_ITEM_SIZE, y + SLOT_ITEM_SIZE, color);
+    }
+
     private void initializeJeiWindow(InventoryWindow window) {
         this.refreshJeiSelection(window, this.jeiAccess().tabs());
         this.clampJeiScroll(window);
@@ -12477,6 +12529,14 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         int x = this.jeiSearchX(window);
         int y = this.jeiSearchY(window);
         int width = this.jeiSearchWidth(window);
+        int border = this.searchOverlay == null ? 0 : this.searchOverlay.frameColor();
+        if (border != 0) {
+            int right = x + width, bottom = y + JEI_SEARCH_HEIGHT;
+            graphics.fill(x - 1, y - 1, right + 1, y, border);
+            graphics.fill(x - 1, bottom, right + 1, bottom + 1, border);
+            graphics.fill(x - 1, y, x, bottom, border);
+            graphics.fill(right, y, right + 1, bottom, border);
+        }
         blitRegion(graphics, CREATIVE_SEARCH_BAR_TEXTURE, x, y, 0, 0, 1, JEI_SEARCH_HEIGHT, 1, JEI_SEARCH_HEIGHT, CREATIVE_SEARCH_TEXTURE_WIDTH, CREATIVE_SEARCH_TEXTURE_HEIGHT);
         blitRegion(graphics, CREATIVE_SEARCH_BAR_TEXTURE, x + 1, y, 1, 0, width - 2, JEI_SEARCH_HEIGHT, 1, JEI_SEARCH_HEIGHT, CREATIVE_SEARCH_TEXTURE_WIDTH, CREATIVE_SEARCH_TEXTURE_HEIGHT);
         blitRegion(graphics, CREATIVE_SEARCH_BAR_TEXTURE, x + width - 1, y, 2, 0, 1, JEI_SEARCH_HEIGHT, 1, JEI_SEARCH_HEIGHT, CREATIVE_SEARCH_TEXTURE_WIDTH, CREATIVE_SEARCH_TEXTURE_HEIGHT);
@@ -13764,6 +13824,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
         if (this.jeiSearchBoxContains(window, event.x(), event.y()) && event.button() == org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             this.editingJeiSearchWindow = window;
+            this.updateSearchOverlay(this.jeiAccess());
+            if (this.searchOverlay != null) this.searchOverlay.searchClicked();
             window.jeiSearchBox.text(this.jeiAccess().filterText());
             window.jeiSearchBox.focused(true);
             window.jeiSearchBox.moveToEnd(false);
@@ -15414,6 +15476,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         if (slot.hasItem()) {
             this.renderItemStack(graphics, slot.getItem(), x, y, slot.index);
         }
+        if (this.searchOverlay != null) this.tintSearchSlot(graphics, slot.getItem(), x, y);
         if (hovered) {
             renderSlotHighlightFront(graphics, x, y);
         }
@@ -15882,6 +15945,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         if (slot.hasItem()) {
             this.renderItemStack(graphics, slot.getItem(), x, y, slot.index);
         }
+        if (this.searchOverlay != null) this.tintSearchSlot(graphics, slot.getItem(), x, y);
         if (hovered && slot.isHighlightable()) {
             renderSlotHighlightFront(graphics, x, y);
         }
@@ -16471,6 +16535,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         } else {
             this.blitSprite(graphics, emptySprite, x, y, SLOT_ITEM_SIZE, SLOT_ITEM_SIZE);
         }
+        if (this.searchOverlay != null) this.tintSearchSlot(graphics, slot.getItem(), x, y);
         if (hovered && slot.isHighlightable()) {
             renderSlotHighlightFront(graphics, x, y);
         }
@@ -17612,6 +17677,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         } else if (slot.getNoItemIcon() != null) {
             this.blitSprite(graphics, slot.getNoItemIcon(), x, y, SLOT_ITEM_SIZE, SLOT_ITEM_SIZE);
         }
+        if (this.searchOverlay != null) this.tintSearchSlot(graphics, slot.getItem(), x, y);
         if (hovered && slot.isHighlightable()) {
             renderSlotHighlightFront(graphics, x, y);
         }
@@ -19422,6 +19488,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
                     scaledText(countText, textX, textY, count == 0 ? 0xFFFFFF00 : 0xFFFFFFFF, true, scale);
                 }
             }
+            if (InventoryDesktopScreen.this.searchOverlay != null) InventoryDesktopScreen.this.tintSearchSlot(this.graphics(), stack, x, y);
             if (hovered) {
                 renderSlotHighlightFront(this.graphics(), x, y);
             }
@@ -19474,6 +19541,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             } else if (slot.getNoItemIcon() != null) {
                 InventoryDesktopScreen.this.blitSprite(this.graphics(), slot.getNoItemIcon(), x, y, SLOT_ITEM_SIZE, SLOT_ITEM_SIZE);
             }
+            if (InventoryDesktopScreen.this.searchOverlay != null) InventoryDesktopScreen.this.tintSearchSlot(this.graphics(), slot.getItem(), x, y);
             if (hovered && slot.isHighlightable()) {
                 renderSlotHighlightFront(this.graphics(), x, y);
             }

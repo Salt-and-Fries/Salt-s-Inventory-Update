@@ -837,6 +837,7 @@ public interface RecipeBrowserAccess {
     boolean isAvailable();
     default boolean isNativeTextInputActive();
     String filterText();
+    default @Nullable RecipeBrowserSearchOverlay openSearchOverlay();
     void setFilterText(String text);
     List<RecipeBrowserTab> tabs();
     List<RecipeBrowserEntry> filteredEntries(RecipeBrowserTab tab);
@@ -1548,6 +1549,21 @@ public record RecipeBrowserRecipe(String uid, String categoryUid, @Nullable Stri
 }
 ```
 
+## RecipeBrowserSearchOverlay
+
+`com.salts_inventory_update.api.client.recipebrowser`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/recipebrowser/RecipeBrowserSearchOverlay.java).
+
+```java
+import net.minecraft.world.item.ItemStack;
+public interface RecipeBrowserSearchOverlay {
+    void searchClicked();
+    void tick(String query);
+    int frameColor();
+    int slotColor(ItemStack stack);
+    void closed();
+}
+```
+
 ## RecipeBrowserSortStage
 
 `com.salts_inventory_update.api.client.recipebrowser`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/recipebrowser/RecipeBrowserSortStage.java).
@@ -2013,6 +2029,17 @@ public interface DesktopEmbeddedSessionHandler<T extends AbstractContainerMenu> 
     boolean opened(DesktopEmbeddedSession<T> session);
     default void closed(int sessionId);
     default void customPayload(DesktopEmbeddedSession<T> session, Identifier channel, byte[] data);
+}
+```
+
+## DesktopNativePicture
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/identifier-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativePicture.java).
+
+```java
+import net.minecraft.client.gui.navigation.ScreenRectangle;
+public interface DesktopNativePicture<T> {
+    T moveDesktopPicture(ScreenRectangle area, ScreenRectangle scissor);
 }
 ```
 

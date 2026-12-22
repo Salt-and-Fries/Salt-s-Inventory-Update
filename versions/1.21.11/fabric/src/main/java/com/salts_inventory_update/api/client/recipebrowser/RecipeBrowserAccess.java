@@ -19,6 +19,9 @@ public interface RecipeBrowserAccess {
 
     String filterText();
 
+    /** Create a per-desktop overlay when the browser becomes visible. */
+    default @Nullable RecipeBrowserSearchOverlay openSearchOverlay() { return null; }
+
     void setFilterText(String text);
 
     List<RecipeBrowserTab> tabs();

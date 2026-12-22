@@ -85,7 +85,10 @@ abstract class FancySections implements DesktopBuiltinAttachment {
                     int offset = (int) row.invoke(null, section);
                     if (offset < 0) continue;
                     var label = (Component) title.invoke(section);
-                    if (label == null) label = Component.literal(id.invoke(section).toString());
+                    if (label == null || label.getString().isBlank()) {
+                        String key = id.invoke(section).toString();
+                        label = Component.translatableWithFallback("section." + key.replace(':', '.'), key);
+                    }
                     result.add(new Header(section, offset, (boolean) collapsible.invoke(section),
                         (boolean) collapsed.invoke(null, section), label, (ItemStack) icon.invoke(section)));
                 }
@@ -285,6 +288,7 @@ abstract class FancySections implements DesktopBuiltinAttachment {
             int y = c.windowY() + PANEL_Y + row * STEP;
             var frame = row == 0 ? Art.START : row == visible ? Art.END : Art.MIDDLE;
             draw(c, frame, x, y, 24, 24);
+            if (visible == 0) c.withClip(x, y + 21, 24, 3, () -> draw(c, Art.END, x, y, 24, 24));
             int index = row == 0 ? INDEX_TOGGLE : offset + row - 1;
             if (selected == index) c.fill(x + 4, y + 4, x + 20, y + 20, 0x60ffffff);
             if (row == 0) draw(c, visible > 0 ? Art.OPEN : Art.CLOSED, x + 8, y + 8, 8, 16);
