@@ -21,7 +21,7 @@ final class CoordinateBinding {
 
     private CoordinateBinding() {}
 
-    static void bind(MenuType<?> type) {
+    static void bind(MenuType<AbstractContainerMenu> type) {
         NativeMenuSupport.bindNative(type, true);
         DesktopServerApi.registerWindow(type, new DesktopServerWindowHandler<AbstractContainerMenu, Void>() {
             @Override public boolean supports(ServerPlayer player, AbstractContainerMenu menu) {
