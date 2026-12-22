@@ -23,6 +23,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   checks:
+    if: ${{ !(inputs.suite == 'packaged' && contains(fromJSON('["atm10-client","atm11-client","powah-26.2","powah-26.3"]'), inputs.profile)) }}
     name: Hosted CI
     uses: Salt-and-Fries/shared-ci/.github/workflows/validate.yml@6394cf8d54217ef9c9a4cdcf937fba36fbb727ce
     with:
@@ -30,3 +31,45 @@ jobs:
       gradle: wrapper
       python: '3.12'
       suite: ${{ inputs.suite || 'validate' }}
+  # shared-ci collects text reports only. These profiles also need the original
+  # framebuffer captures. Limit uploads to the QA observer's evidence directory.
+  client:
+    if: ${{ inputs.suite == 'packaged' && contains(fromJSON('["atm10-client","atm11-client","powah-26.2","powah-26.3"]'), inputs.profile) }}
+    name: Packaged client and captures
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Record exact checkout
+        run: |
+          actual=$(git rev-parse HEAD)
+          echo "Tested revision: $actual" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$actual" = "$GITHUB_SHA"
+          chmod +x gradlew
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb
+        with:
+          gradle-version: wrapper
+          cache-provider: basic
+          cache-read-only: true
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Launch isolated game
+        timeout-minutes: 34
+        env:
+          PROFILE: ${{ inputs.profile }}
+          LP_NUM_THREADS: '2'
+        run: bash .github/ci/with-display.sh python -B -m qa.atm.client "$PROFILE"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always() && !cancelled()
+        with:
+          name: captures-${{ inputs.profile }}-${{ github.sha }}-${{ github.run_attempt }}
+          retention-days: 5
+          if-no-files-found: error
+          path: build/ci-reports

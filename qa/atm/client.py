@@ -1,0 +1,155 @@
+"""GitHub-only NeoForge game profiles. Ship neither the driver nor any pack files."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+
+from . import pack
+
+
+ROOT = Path(__file__).resolve().parents[2]
+EVIDENCE = ROOT / "build/ci-reports"
+PROFILES = ("atm10-client", "atm11-client", "powah-26.2", "powah-26.3")
+POWAH = ("energy_cell", "energy_discharger", "ender_cell", "energy_hopper", "furnator",
+         "magmator", "player_transmitter", "solar_panel", "thermo_generator", "energy_cable")
+REDACT = re.compile(r"authorization|password|access[_-]?token|api[_-]?key|secret|sessionid|bearer "
+                    r"|github_pat_|gh[pousr]_|--userProperties", re.I)
+ERRORS = re.compile(r"Unable to initialize optional integration|Mixin apply.*salts_inventory"
+                    r"|Couldn.t load (mod/)?salts_inventory_(update|compat) pack metadata"
+                    r"|AE2 desktop hooks do not match")
+
+
+def write(path, value):
+    path.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
+
+
+def prepare(profile, directory):
+    scenario, version = profile.split("-")
+    game = directory / "game"
+    staging = directory / "staging.json"
+    pack.hosted_paths(game, staging)
+    directory.mkdir(parents=True, exist_ok=True)
+    if scenario in pack.LOCKS:
+        subprocess.run(["bash", ".github/ci/atm-stage.sh", scenario], check=True)
+        record = json.loads(staging.read_bytes())
+        mc, neo, expected = record["minecraft"], record["neoforge"], record["expectedModules"]
+    else:
+        mc = version
+        pin = json.loads(Path(__file__).with_name("powah.json").read_bytes())[mc]
+        for item in pin["files"]:
+            pack.download(item, game)
+        neo, expected = pin["neoforge"], {"powah": pin["powah"]}
+        write(EVIDENCE / "powah-fixtures.json", pin)
+    fixture = directory / "fixture.json"
+    write(fixture, {"minecraft": mc, "loader": "neoforge", "runtime": {"neoforge": neo},
+                    "scenario": scenario, "artifacts": []})
+    return mc, fixture, {"neoforge": neo, **expected}
+
+
+def gameplay_checks(scenario, mc, expected, report, output, game):
+    if (report["scenario"] != scenario or report["minecraft"] != mc or report["loader"] != "neoforge"
+            or report["failures"] or any(r["status"] == "FAIL" for r in report["results"])):
+        raise RuntimeError("Wrong or failing gameplay report")
+    loaded = report["loadedMods"]
+    for mod, version in expected.items():
+        if loaded.get(mod) != version:
+            raise RuntimeError(f"Expected {mod} {version}, observed {loaded.get(mod)}")
+    staged = json.loads((output / "staged-artifacts.json").read_bytes())["artifacts"]
+    for family, key in [("core", "coreCodeSource"), ("compatibility", "compatibilityCodeSource")]:
+        entry, = [r for r in staged if r["family"] == family]
+        with (game / "mods" / entry["filename"]).open("rb") as stream:
+            if hashlib.file_digest(stream, "sha256").hexdigest() != entry["sha256"]:
+                raise RuntimeError("Changed runtime JAR for " + family)
+        if entry["filename"] not in report[key]:
+            raise RuntimeError("Wrong code source for " + family)
+    required = {"integrated-server-connected", "authenticated-desktop-ready", "extension-present",
+                "desktop-ready-after-resource-reload", "inventory-after-resource-reload", "final-state-and-save"}
+    frames = {"inventory-after-resource-reload"}
+    if scenario == "powah":
+        menus = {"powah-" + name for name in POWAH}
+    else:
+        menus = {"ae2-sky_stone_chest", "ae2-drive", "sophisticated-barrel", "powah-furnator"}
+        frames.update({"pack-inventory", "ae2-sky-chest-pickup"})
+        required.update({"pack-inventory", "pack-close", "ae2-cursor-conserved", "ae2-store-in-player"})
+        for mod in ("jei", "powah", "sophisticatedstorage", "ftblibrary", "mousetweaks"):
+            if mod not in loaded:
+                raise RuntimeError("Missing pack mod " + mod)
+    for name in menus:
+        required.update(name + "-" + suffix for suffix in (
+            "captured-session", "window-size-positive", "api-definition", "session-closed"))
+    passed = {r["name"] for r in report["results"] if r["status"] == "PASS"}
+    if required - passed:
+        raise RuntimeError(f"Missing gameplay checks {sorted(required - passed)}")
+    for name in menus | frames:
+        png = output / "screenshots" / (name + ".png")
+        if png.is_symlink() or not png.is_file() or png.stat().st_size < 1000:
+            raise RuntimeError("Missing framebuffer capture " + name)
+    write(EVIDENCE / "subjects.json", staged)
+
+
+def collect(output, log, game):
+    for source in (log, game / "logs/latest.log"):
+        if not source.is_file() or source.is_symlink():
+            continue
+        with source.open("rb") as stream:
+            stream.seek(max(0, source.stat().st_size - 1_000_000))
+            lines = stream.read().decode("utf8", errors="replace").splitlines()
+        (EVIDENCE / source.name).write_text("\n".join(
+            "[redacted]" if REDACT.search(line) else line for line in lines), encoding="utf-8")
+    report = output / "results.json"
+    if report.is_file() and not report.is_symlink():
+        shutil.copyfile(report, EVIDENCE / report.name)
+    for path in (output / "screenshots").glob("*.png"):
+        if not path.is_symlink() and path.is_file() and path.stat().st_size < 12_000_000:
+            shutil.copyfile(path, EVIDENCE / path.name)
+
+
+def launch(profile):
+    scenario = profile.split("-")[0]
+    directory = Path(os.environ["RUNNER_TEMP"]) / scenario
+    EVIDENCE.mkdir(parents=True, exist_ok=True)
+    run = "ci-" + os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"]
+    receipt = {"sha": os.environ["GITHUB_SHA"], "profile": profile, "status": "started"}
+    write(EVIDENCE / "run.json", receipt)
+    mc, fixture, expected = prepare(profile, directory)
+    output = ROOT / "build/gameplay-qa/packaged-native" / f"{mc}-neoforge-{run}"
+    game, log = directory / "game", directory / "launch.log"
+    print(f"Launching {scenario} {mc} with {expected}", flush=True)
+    command = [
+        "./gradlew", "--no-daemon", "--max-workers=2", "--console=plain", "--no-parallel",
+        "-I", "functional-tests/chest-close-qa.init.gradle", f"-PcompatibilityQaManifest={fixture}",
+        "-PqaUseBuiltCore=true", "-PqaFullGameplay=true", f"-PqaMinecraft={mc}", "-PqaLoader=neoforge",
+        f"-PqaScenario={scenario}", f"-PqaRunId={run}", "-PqaIntegrationOnly=true",
+        "-PincludeFunctionalTests=false", "-PsaltsSmokeRun=true", f"-PsaltsSmokeProfile={run}",
+        "-PsaltsDesktopRunDiagnostics=false", "-PsaltsDesktopRunTrace=false",
+        f":{mc}:neoforge:runFullGameplayQa",
+    ]
+    try:
+        with log.open("x", encoding="utf8") as stream:
+            subprocess.run(["timeout", "--kill-after=30s", "29m", *command],
+                           stdout=stream, stderr=subprocess.STDOUT, check=True)
+        with log.open(encoding="utf8", errors="replace") as stream:
+            complete = False
+            for line in stream:
+                if ERRORS.search(line):
+                    raise RuntimeError("Optional integration failed during game launch")
+                complete |= "SIU_GAMEPLAY_SUMMARY status=PASS" in line
+        if not complete:
+            raise RuntimeError("No successful in-world summary")
+        report = json.loads((output / "results.json").read_bytes())
+        gameplay_checks(scenario, mc, expected, report, output, game)
+        receipt.update(status="passed", expected=expected, elapsedMs=report["elapsedMs"])
+        print(json.dumps(receipt))
+        write(EVIDENCE / "run.json", receipt)
+    finally:
+        collect(output, log, game)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("profile", choices=PROFILES)
+    launch(parser.parse_args().profile)

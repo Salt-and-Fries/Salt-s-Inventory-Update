@@ -1,0 +1,56 @@
+{
+  "26.2": {
+    "neoforge": "26.2.0.90",
+    "powah": "8.0.1-alpha",
+    "files": [
+      {
+        "project": 348521,
+        "file": 10271448,
+        "path": "mods/cloth-config-26.2.171.jar",
+        "size": 1136673,
+        "sha512": "a550e8e2fe8ebf5dc70a5f03e7564bac85434353e3db6a5f40e8892d006536213f9a7db7adf296a45494a0fd6d0d2d2862cd30adba711d71176b90a4d902ba43"
+      },
+      {
+        "project": 633483,
+        "file": 9549141,
+        "path": "mods/Powah-8.0.1-alpha.jar",
+        "size": 2703536,
+        "sha512": "0f1817990c86018e896460e732a63a372948896b81279fcdb809f654c38c51a5984f314d29863c40e8b6971e60ad8aa625db6872e1621a05b68c4e635dd19d0f"
+      },
+      {
+        "project": 1173950,
+        "file": 9094891,
+        "path": "mods/guideme-26.2.2-alpha.jar",
+        "size": 5216193,
+        "sha512": "08fea710bd9edec972754dc76c4f06d470d8ec2c73f12e145fc656023c954fd01e699a812ace279cf4d2a427e3b205546339a389e474e62ff043a15a827dd851"
+      }
+    ]
+  },
+  "26.3": {
+    "neoforge": "26.3.0.100",
+    "powah": "9.0.0-alpha",
+    "files": [
+      {
+        "project": 348521,
+        "file": 10271456,
+        "path": "mods/cloth-config-neoforge-26.3.172.jar",
+        "size": 1136483,
+        "sha512": "36a20748f056c3dbed229a8c96c752a7d67c0ef8b70af108ccc31b5ce17164fd3c796cd32f98f06e0d02ac5ed0e48e84870f8febda21189b1e7a306df229984b"
+      },
+      {
+        "project": 633483,
+        "file": 9561184,
+        "path": "mods/Powah-9.0.0-alpha.jar",
+        "size": 2698147,
+        "sha512": "f432fd94bd5db68bc6beda68e966c1e5dc2e139902462e8f9440f1991b183d8bfc1853281ba0e2e7cdd1c33934d6838dd00bda55415c82b0be0d1180d433a06a"
+      },
+      {
+        "project": 1173950,
+        "file": 9397723,
+        "path": "mods/guideme-26.3.7-alpha.jar",
+        "size": 5327448,
+        "sha512": "8baf0f39168b59faed239689a220fe041c490c09d71086ec5986e6b34463f0c56230cc0ba48c75fe8aaba9e30716416118d15d27ea938bee816d4f91557466f4"
+      }
+    ]
+  }
+}

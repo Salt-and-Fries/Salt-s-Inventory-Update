@@ -3420,7 +3420,18 @@ public final class InWorldGameplayHarness {
                 return null;
             });
         }, InWorldGameplayHarness::taskDone, () -> {}, label.equals("toms-inventory_cable_connector")?100:8);
-        add("open-"+label, () -> {server(() -> {
+        add("open-"+label, () -> {
+            if (isStagedClient()) {
+                // Go through the ordinary client use packet. Opening a provider directly
+                // bypasses mod-specific opening data, checks and side selection.
+                BlockPos pos = origin.offset(offset, 0, 0);
+                var hit = new net.minecraft.world.phys.BlockHitResult(
+                        new net.minecraft.world.phys.Vec3(pos.getX()+0.5, pos.getY()+0.5, pos.getZ()),
+                        net.minecraft.core.Direction.NORTH, pos, false);
+                mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+                return;
+            }
+            server(() -> {
             var p=player(); var level=serverLevel(p); BlockPos pos=origin.offset(offset,0,0);
             Object entity=level.getBlockEntity(pos);
                 Object provider=call(level.getBlockState(pos),"getMenuProvider",level,pos);
@@ -3440,7 +3451,7 @@ public final class InWorldGameplayHarness {
             activeWindow=windowSession(activeSession.sessionId());
             check(label+"-captured-session",activeWindow!=null && currentSession().menu()!=null);
             check(label+"-window-size-positive",((Number)field(activeWindow,"width")).intValue()>0 && ((Number)field(activeWindow,"height")).intValue()>0);
-            if(label.startsWith("toms-")||label.startsWith("sophisticated-")||label.startsWith("ae2-"))check(label+"-api-definition",field(activeWindow,"apiDefinition")!=null);
+            if(label.startsWith("toms-")||label.startsWith("sophisticated-")||label.startsWith("ae2-")||label.startsWith("powah-"))check(label+"-api-definition",field(activeWindow,"apiDefinition")!=null);
             if(label.equals("toms-level_emitter")||label.equals("toms-inventory_cable_connector")) {
                 Object context=call(screen(),"apiContext",activeWindow,null,0,0);
                 int rightExtent=label.equals("toms-level_emitter")?164:166,bottomExtent=label.equals("toms-level_emitter")?62:148;
@@ -3550,6 +3561,28 @@ public final class InWorldGameplayHarness {
         },6);
         add("furnace-store-result",InWorldGameplayHarness::storeInPlayer,()->carried()==0,()->{},5);
     }
+    private static boolean isStagedClient() {
+        return SCENARIO.equals("atm10") || SCENARIO.equals("atm11") || SCENARIO.equals("powah");
+    }
+
+    private static void addStagedClientInteractions() {
+        if (SCENARIO.equals("powah")) {
+            for (String block : List.of("energy_cell", "energy_discharger", "ender_cell", "energy_hopper",
+                    "furnator", "magmator", "player_transmitter", "solar_panel", "thermo_generator")) {
+                addContainer("powah-" + block, "powah:" + block + "_basic", 0);
+            }
+            addContainer("powah-energy_cable", "powah:energy_cable_starter", 0);
+            return;
+        }
+        add("pack-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                () -> windowKind("INVENTORY") != null, () -> capture("pack-inventory"), 20);
+        add("pack-close", InWorldGameplayHarness::closeWindows, () -> windowKind("INVENTORY") == null, () -> {}, 5);
+        addContainer("ae2-sky_stone_chest", "ae2:sky_stone_chest", 0);
+        addContainer("ae2-drive", "ae2:drive", 0);
+        addContainer("sophisticated-barrel", "sophisticatedstorage:barrel", 0);
+        addContainer("powah-furnator", "powah:furnator_basic", 0);
+    }
+
     private static void addIntegrations(){
         if(SCENARIO.equals("core"))return;
         add("extension-loaded",()->{},()->true,()->{
@@ -3569,6 +3602,7 @@ public final class InWorldGameplayHarness {
             }
         },3);
         if(SCENARIO.startsWith("browser-"))addRecipeBrowser();
+        if(isStagedClient()) addStagedClientInteractions();
         if(SCENARIO.equals("ae2")) {
             add("ae2-installed",()->{},()->true,()->check("ae2-present",
                     com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("ae2")),3);
@@ -4253,7 +4287,8 @@ public final class InWorldGameplayHarness {
                 break;
             } catch(ReflectiveOperationException|IllegalArgumentException ignored) { }
         }
-        SaltsInventoryConfig.update(config->{config.enableMod=true;config.openUnlocked=true;config.allowResizing=true;config.expandableInventory=true;if(MANUAL_MOUSE_TWEAKS)config.hasSeenInstructionsWindow=true;});
+        if (!isStagedClient()) SaltsInventoryConfig.update(config->{config.enableMod=true;config.openUnlocked=true;config.allowResizing=true;config.expandableInventory=true;if(MANUAL_MOUSE_TWEAKS)config.hasSeenInstructionsWindow=true;});
+        else SaltsInventoryConfig.update(config -> config.hasSeenInstructionsWindow = true);
         if (SCENARIO.equals("ae2-atlas")) SaltsInventoryConfig.update(config -> {
             config.openUnlocked=false;  config.expandableInventory=false;
             config.hasSeenInstructionsWindow=true;

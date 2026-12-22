@@ -18,7 +18,8 @@ gradle.projectsEvaluated {
     def upstreamOnly = root.providers.gradleProperty('qaUpstreamOnly').map { it.toBoolean() }.getOrElse(false)
     if (upstreamOnly && !dedicatedServer) throw new GradleException('Upstream baseline requires a dedicated server')
     def fullScenario = root.providers.gradleProperty('qaScenario').getOrElse('core')
-    if (fullGameplay && !(fullScenario in ['core','extension-empty','toms','sophisticated','ae2','ae2-atlas','browser-jei','browser-rei','browser-emi']))
+    def stagedClient = fullGameplay && fullScenario in ['atm10','atm11','powah']
+    if (fullGameplay && !stagedClient && !(fullScenario in ['core','extension-empty','toms','sophisticated','ae2','ae2-atlas','browser-jei','browser-rei','browser-emi']))
         throw new GradleException('Unsupported full gameplay scenario')
     def tomsPickup = root.providers.gradleProperty('qaTomsPickupOnly').map { it.toBoolean() }.getOrElse(false)
     def browserSearch = root.providers.gradleProperty('qaBrowserSearchOnly').map { it.toBoolean() }.getOrElse(false)
@@ -56,6 +57,13 @@ gradle.projectsEvaluated {
             throw new GradleException('Integration fixture does not match the target')
     }
     def key = "${mc}-${loader}-${runId}"
+    def stagedDir
+    if (stagedClient) {
+        if (loader != 'neoforge' || dedicatedServer || System.getenv('RUNNER_ENVIRONMENT') != 'github-hosted')
+            throw new GradleException('Staged client requires hosted NeoForge')
+        stagedDir = new File(System.getenv('RUNNER_TEMP'), fullScenario + '/game').canonicalFile
+        if (!new File(stagedDir, 'mods').isDirectory()) throw new GradleException('Missing staged game')
+    }
     def output = root.file(fullGameplay ? "build/gameplay-qa/packaged-native/${key}" : browserSearch ? "build/ancient-remnants-issue16/gameplay/${key}" : mouseTweaks ? "build/mouse-tweaks/gameplay/${key}" : keybinds ? "build/keybinds-followup/gameplay/${key}" : windowControls ? "build/window-controls/gameplay/${key}" : tomsPickup ? "build/toms-pickup-issue17/gameplay/${key}" : "build/core-window-cleanup/gameplay/${key}").canonicalFile
     def generated = target.layout.buildDirectory.dir('chest-close-qa-generated').get().asFile
     def qa = target.sourceSets.create('chestCloseQa')
@@ -151,6 +159,11 @@ public final class ChestCloseQaMod { public ChestCloseQaMod() {} }
         mainClass.set(run.mainClass)
         minHeapSize = '512m'; maxHeapSize = '3g'
         workingDir = target.layout.buildDirectory.dir(browserSearch ? "runtime-smoke/browser-search-${runId}" : windowControls ? "runtime-smoke/window-controls-${runId}" : tomsPickup ? "runtime-smoke/toms-pickup-${runId}" : "runtime-smoke/chest-close-${runId}").get().asFile
+        if (stagedClient) {
+            workingDir = stagedDir
+            maxHeapSize = fullScenario == 'powah' ? '4g' : '9g'
+            environment('SIU_QA_WORLD_TIMEOUT_MS', '300000')
+        }
         environment('SIU_FUNCTIONAL_TESTS', 'true')
         environment('SIU_GAMEPLAY_TESTS', 'true')
         environment('SIU_QA_CONFIG_MENU', configMenuQa.toString())
@@ -217,7 +230,7 @@ public final class ChestCloseQaMod { public ChestCloseQaMod() {} }
             def mods = new File(workingDir, 'mods').canonicalFile
             if (mods.parentFile != workingDir.canonicalFile) throw new GradleException('Unexpected QA mods path')
             mods.mkdirs()
-            mods.listFiles().findAll { it.isFile() && it.name.endsWith('.jar') }.each { it.delete() }
+            if (!stagedClient) mods.listFiles().findAll { it.isFile() && it.name.endsWith('.jar') }.each { it.delete() }
             def defaultArtifact = root.providers.gradleProperty('qaUseBuiltCore').map { it.toBoolean() }.getOrElse(false)
                 ? production.get().archiveFile.get().asFile.absolutePath
                 : 'dist/core/' + production.get().archiveFile.get().asFile.name
@@ -236,9 +249,15 @@ public final class ChestCloseQaMod { public ChestCloseQaMod() {} }
                 inputs += [file: upstreamFile, filename: upstreamFile.name, family: 'mouse-tweaks']
             }
             if (integrationFixture && !upstreamOnly) {
-                def extensionArtifact = root.file('dist/compatibility/' + extensionProduction.get().archiveFile.get().asFile.name)
+                def builtExtension = extensionProduction.get().archiveFile.get().asFile
+                def extensionArtifact = stagedClient ? builtExtension : root.file('dist/compatibility/' + builtExtension.name)
                 if (!extensionArtifact.isFile()) throw new GradleException('Build the matching extension first: ' + extensionArtifact)
                 inputs += [file: extensionArtifact, filename: extensionArtifact.name, family: 'compatibility']
+            }
+            if (stagedClient) {
+                (inputs*.filename + qaJar.get().archiveFile.get().asFile.name).each { name ->
+                    if (new File(mods, name).exists()) throw new GradleException('Would replace a pack file: ' + name)
+                }
             }
             if (fixture != null) {
                 fixture.artifacts.findAll { it.coordinate }.each { upstream ->
