@@ -1276,7 +1276,7 @@ public final class InWorldGameplayHarness {
         add("spatial-report-manual-layout",()->{InventoryDesktopScreen.openOrToggleInventory(mc);for(var w:screen().workspaceAccess().windows())w.handle().moveTo(w.kind()==DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY?240:8,35);},InWorldGameplayHarness::spatialActive,()->{},25);
     }
 
-    private static boolean mtShift;
+    private static boolean syntheticShift;
     private static com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTab searchItemTab;
     private static int searchCodexVariants;
     private static ItemStack searchItem(com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry entry) {
@@ -1333,7 +1333,7 @@ public final class InWorldGameplayHarness {
             closeWindows();
         }, 10);
     }
-    public static boolean mouseTweaksShiftHeld() {return mtShift;}
+    public static boolean syntheticShiftHeld() {return syntheticShift;}
     /** Setup and read-only server observation only. All subsequent gestures come from Computer Use. */
     private static void addManualMouseTweaksFixture() {
         add("manual-configure", () -> SaltsInventoryConfig.update(c -> {
@@ -1834,8 +1834,8 @@ public final class InWorldGameplayHarness {
             add("standalone-normal-return", () -> clickSlot(0,left()), () -> carried()==0,
                 () -> mtAuthoritative("standalone-normal-return",32,16,0,0), 5);
             add("standalone-shift-transfer", () -> {
-                mtShift=true;
-                try {clickSlot(0,left());} finally {mtShift=false;}
+                syntheticShift=true;
+                try {clickSlot(0,left());} finally {syntheticShift=false;}
             }, () -> currentSession().menu().getSlot(0).getItem().isEmpty() && DesktopContainerClient.canDispatchOptimisticMutationNow(),
                 () -> {
                     mtAuthoritative("standalone-shift-transfer",0,16,32,0);
@@ -1853,9 +1853,9 @@ public final class InWorldGameplayHarness {
         add("mt-shift-lmb", () -> {
             record("shift-client-states","INFO","player="+mc.player.inventoryMenu.getStateId()+" chest="+currentSession().menu().getStateId());
             server(() -> {record("shift-server-states","INFO","player="+player().inventoryMenu.getStateId()+" chest="+serverMenu().getStateId());return null;});
-            mtShift=true;
+            syntheticShift=true;
             try {mtEvent("mouseClicked",0,left());mtEvent("mouseDragged",1,left());mtEvent("mouseReleased",1,left());}
-            finally {mtShift=false;}
+            finally {syntheticShift=false;}
         }, () -> currentSession().menu().getSlot(0).getItem().isEmpty() && currentSession().menu().getSlot(1).getItem().isEmpty(),
             () -> mtAuthoritative("native-shift-lmb",0,0,48,0),5);
         mtSeed("rmb",0,0,0,12);
@@ -2395,6 +2395,7 @@ public final class InWorldGameplayHarness {
             ()->true,()->{
                 Object close=enumValue("com.salts_inventory_update.client.WindowControl","CLOSE");
                 Object window=windowSession(activeSession.sessionId());
+                check("native-view-shift-held",(Boolean)call(screen(),"isShiftHeld"));
                 check("native-view-maximize-sprite-selected",((Number)call(screen(),"controlTextureColumn",window,close)).intValue()==12);
                 check("native-view-maximize-tooltip",((net.minecraft.network.chat.Component)call(screen(),"managementControlLabel",window,close)).getString().equals("Maximize"));
                 capture("native-view-maximize-button");
@@ -2608,7 +2609,7 @@ public final class InWorldGameplayHarness {
     }
 
     private static void setNativeViewShift(boolean down) {
-        mtShift=down; // QA-only InputConstants fixture on GLFW releases.
+        syntheticShift=down; // QA-only InputConstants fixture on GLFW releases.
         if (VersionInfo.MINECRAFT_VERSION.equals("26.3"))
             call(ClassFor("org.lwjgl.sdl.SDLKeyboard"),"SDL_SetModState",(short)(down?1:0));
     }
@@ -4328,7 +4329,7 @@ public final class InWorldGameplayHarness {
         try{
             if(name.equals("mouseDragged"))call(s,name,x,y,button,dx,dy);else call(s,name,x,y,button);
         }catch(IllegalArgumentException modern){
-            Object info=construct(ClassFor("net.minecraft.client.input.MouseButtonInfo"),button,mtShift?1:0);
+            Object info=construct(ClassFor("net.minecraft.client.input.MouseButtonInfo"),button,syntheticShift?1:0);
             Object event=construct(ClassFor("net.minecraft.client.input.MouseButtonEvent"),x,y,info);
             if(name.equals("mouseDragged"))call(s,name,event,dx,dy);else if(name.equals("mouseClicked"))call(s,name,event,false);else call(s,name,event);
         }

@@ -1,4 +1,4 @@
-package com.salts_inventory_update.functionaltest.mixin;
+package com.salts_inventory_update.mixin.functionaltest;
 
 import com.salts_inventory_update.functionaltest.InWorldGameplayHarness;
 
@@ -10,9 +10,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** QA-only synthetic Shift state, never included in a production JAR. */
 @Mixin(value=InputConstants.class,remap=false)
-public abstract class MouseTweaksLegacyQaInputMixin {
+public abstract class LegacyShiftInputMixin {
     @Inject(method="isKeyDown(JI)Z",at=@At("HEAD"),cancellable=true)
     private static void shift(long window,int key,CallbackInfoReturnable<Boolean> ci){
-        if(InWorldGameplayHarness.mouseTweaksShiftHeld() && (key==InputConstants.KEY_LSHIFT || key==InputConstants.KEY_RSHIFT))ci.setReturnValue(true);
+        if(InWorldGameplayHarness.syntheticShiftHeld() && (key==InputConstants.KEY_LSHIFT || key==InputConstants.KEY_RSHIFT))ci.setReturnValue(true);
     }
 }

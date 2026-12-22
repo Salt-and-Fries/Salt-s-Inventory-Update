@@ -85,7 +85,7 @@ gradle.projectsEvaluated {
         inputs.property('minecraft', mc)
         inputs.property('mouseTweaks', mouseTweaks)
         inputs.property('spatial', spatialQa)
-        inputs.property('mouseTweaksQaSchema', '9')
+        inputs.property('mouseTweaksQaSchema', root.ext.qaShiftConfig(mc))
         inputs.property('loader', loader)
         inputs.property('version', target.version.toString())
         outputs.dir(generated)
@@ -96,9 +96,7 @@ gradle.projectsEvaluated {
                 [pack_format: 48, description: 'Disposable gameplay fixtures'] :
                 [pack_format: 15, min_format: 15, max_format: 999, supported_formats: [15,999], description: 'Disposable gameplay fixtures']])
             new File(resources, 'chipped-shift-qa.mixins.json').text = JsonOutput.toJson([required:true,minVersion:'0.8',package:'com.salts_inventory_update.functionaltest.mixin',client:['ChippedShiftQaMixin'],injectors:[defaultRequire:1]])
-            if (mouseTweaks) new File(resources, 'mouse-tweaks-qa.mixins.json').text = JsonOutput.toJson([
-                required: true, minVersion: '0.8', package: 'com.salts_inventory_update.functionaltest.mixin',
-                client: [mc == '26.3' ? 'MouseTweaksModernQaInputMixin' : mc in ['1.20.1','1.21.1'] ? 'MouseTweaksLegacyQaInputMixin' : 'MouseTweaksWindowQaInputMixin'], injectors: [defaultRequire: 1]])
+            if (mouseTweaks) new File(resources, 'mouse-tweaks-qa.mixins.json').text = root.ext.qaShiftConfig(mc)
             if (loader == 'fabric') {
                 new File(resources, 'fabric.mod.json').text = JsonOutput.toJson([
                     schemaVersion: 1, id: 'salts_gameplay_qa', version: '1.0.0', environment: 'client',

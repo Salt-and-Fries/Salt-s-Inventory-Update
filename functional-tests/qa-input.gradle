@@ -1,0 +1,40 @@
+import groovy.json.JsonOutput
+import org.gradle.language.jvm.tasks.ProcessResources
+
+// The source harness is part of Core's development source set. Packaged harnesses
+// use a separate QA mod. Both must intercept the input query used by this game.
+def shiftMixin = { String mc ->
+    switch (mc) {
+        case '1.20.1':
+        case '1.21.1': return 'LegacyShiftInputMixin'
+        case '1.21.11':
+        case '26.1.2':
+        case '26.2': return 'WindowShiftInputMixin'
+        case '26.3': return 'ModernShiftInputMixin'
+        default: throw new GradleException("Missing QA input binding for Minecraft $mc")
+    }
+}
+
+ext.qaShiftConfig = { String mc ->
+    JsonOutput.toJson([required: true, minVersion: '0.8',
+        package: 'com.salts_inventory_update.mixin.functionaltest',
+        client: [shiftMixin(mc)], injectors: [defaultRequire: 1]])
+}
+
+if (providers.gradleProperty('includeFunctionalTests').getOrElse('false').toBoolean()
+        && System.getenv('SIU_QA_NATIVE_VIEW') == 'true') {
+    // The mixin config is a common resource. Some loaders copy it into their own
+    // processed resources, others use the common output directly.
+    subprojects { target ->
+        if (!(target.path ==~ /:[0-9.]+:(common|fabric|forge|neoforge)/)) return
+        def input = shiftMixin(target.parent.name)
+        target.tasks.withType(ProcessResources).matching { it.name == 'processResources' }.configureEach {
+            inputs.property('qaShiftInput', input)
+            filesMatching('salts_inventory_update.mixins.json') {
+                filter { String line ->
+                    line.trim() == '"client": [' ? line + '"functionaltest.' + input + '",' : line
+                }
+            }
+        }
+    }
+}

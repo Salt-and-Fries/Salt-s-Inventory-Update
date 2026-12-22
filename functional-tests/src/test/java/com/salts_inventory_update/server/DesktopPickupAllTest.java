@@ -4,6 +4,7 @@ import com.salts_inventory_update.functionaltest.HeadlessFixtures;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.Map;
 
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
@@ -23,6 +24,8 @@ import static org.junit.jupiter.api.Assertions.*;
 final class DesktopPickupAllTest {
     private PickupAllTestPlayer player;
     private Object sessions;
+    private TestMenu menu;
+    private Map<Integer, Object> registered;
 
     @BeforeAll
     static void bootstrap() throws Exception {
@@ -55,12 +58,20 @@ final class DesktopPickupAllTest {
         Constructor<?> constructor = type.getDeclaredConstructor();
         constructor.setAccessible(true);
         sessions = constructor.newInstance();
+        // The server resolves native clicks against the live session, including the
+        // first click of a double-click when placement has emptied the cursor.
+        Field entries = type.getDeclaredField("sessions");
+        entries.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        var active = (Map<Integer, Object>) entries.get(sessions);
+        registered = active;
+        menu = new TestMenu();
+        registered.put(menu.containerId, HeadlessFixtures.serverSession(menu.containerId, menu));
+        menu.slots.get(0).set(new ItemStack(Items.DIRT, 12));
     }
 
     @Test
     void emptyServerCursorPicksUpTheJustPlacedAnchorUsingNativeCallbacks() throws Exception {
-        TestMenu menu = new TestMenu();
-        menu.slots.get(0).set(new ItemStack(Items.DIRT, 12));
         ItemStack carried = prepare(menu, 0, 0);
         assertEquals(12, carried.getCount());
         assertEquals(12, player.inventoryMenu.getCarried().getCount());
@@ -71,8 +82,6 @@ final class DesktopPickupAllTest {
     @Test
     void loadedServerCursorDoesNotPickUpTheAnchorAgain() throws Exception {
         player.inventoryMenu.setCarried(new ItemStack(Items.DIRT, 3));
-        TestMenu menu = new TestMenu();
-        menu.slots.get(0).set(new ItemStack(Items.DIRT, 12));
         assertEquals(3, prepare(menu, 0, 0).getCount());
         assertEquals(12, menu.slots.get(0).getItem().getCount());
         assertEquals(0, menu.taken);
@@ -80,8 +89,6 @@ final class DesktopPickupAllTest {
 
     @Test
     void rightButtonAndInvalidOrReadOnlyAnchorsCannotStartPickup() throws Exception {
-        TestMenu menu = new TestMenu();
-        menu.slots.get(0).set(new ItemStack(Items.DIRT, 12));
         assertTrue(prepare(menu, 0, 1).isEmpty());
         assertTrue(prepare(menu, -1, 0).isEmpty());
         assertTrue(prepare(menu, 9, 0).isEmpty());
@@ -94,12 +101,27 @@ final class DesktopPickupAllTest {
 
     @Test
     void invalidMenuCannotStartPickup() throws Exception {
-        TestMenu menu = new TestMenu();
-        menu.slots.get(0).set(new ItemStack(Items.DIRT, 12));
         menu.valid = false;
         assertTrue(prepare(menu, 0, 0).isEmpty());
         assertEquals(12, menu.slots.get(0).getItem().getCount());
         assertEquals(0, menu.taken);
+    }
+
+    @Test
+    void closedOrReplacedAnchorCannotStartPickupEvenWhenItsIdIsReused() throws Exception {
+        registered.remove(menu.containerId);
+        assertTrue(prepare(menu, 0, 0).isEmpty());
+        TestMenu replacement = new TestMenu();
+        replacement.slots.get(0).set(new ItemStack(Items.SAND, 7));
+        registered.put(replacement.containerId, HeadlessFixtures.serverSession(replacement.containerId, replacement));
+        assertTrue(prepare(menu, 0, 0).isEmpty());
+        assertTrue(player.inventoryMenu.getCarried().isEmpty());
+        assertEquals(12, menu.slots.get(0).getItem().getCount());
+        assertEquals(7, replacement.slots.get(0).getItem().getCount());
+        assertEquals(0, menu.taken);
+        assertEquals(0, replacement.taken);
+        assertEquals(7, prepare(replacement, 0, 0).getCount());
+        assertEquals(7, replacement.taken);
     }
 
     private ItemStack prepare(TestMenu menu, int slot, int button) throws Exception {

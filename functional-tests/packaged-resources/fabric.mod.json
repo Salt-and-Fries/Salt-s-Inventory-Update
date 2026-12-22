@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "name": "Salt's disposable gameplay QA",
   "environment": "client",
+  "mixins": ${qaMixins},
   "entrypoints": {
     "client": ["com.salts_inventory_update.functionaltest.GameplayQaInitializer"]
   },
