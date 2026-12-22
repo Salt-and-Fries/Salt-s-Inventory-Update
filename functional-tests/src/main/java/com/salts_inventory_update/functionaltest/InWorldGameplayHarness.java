@@ -4242,6 +4242,9 @@ public final class InWorldGameplayHarness {
                 var pair = entry.split("=", 2);
                 addContainer(pair[0], pair[1], 0);
             }
+            for (var cart : EnergizedFixture.Cart.values()) addBatteryCart(cart);
+            addItemIntegration("energy-inventory_charger", "energizedpower:inventory_charger");
+            addItemIntegration("energy-inventory_teleporter", EnergizedFixture.TELEPORTER);
             return;
         }
         if (SCENARIO.equals("sticks")) {
@@ -6475,7 +6478,35 @@ public final class InWorldGameplayHarness {
         },12);
         add("close-mount-"+id,InWorldGameplayHarness::closeWindows,()->sessions().isEmpty(),()->{},5);
     }
+    private static void addBatteryCart(EnergizedFixture.Cart cart) {
+        String label = cart.label;
+        var entity = new java.util.concurrent.atomic.AtomicInteger(-1);
+        add("place-" + label, () -> server(() -> cart.place(serverLevel(), player(), origin)),
+                () -> taskDone() && mc.player.getMainHandItem().isEmpty() && mc.level.getEntity((int) task.join()) != null,
+                () -> entity.set((int) task.join()), 8);
+        add("use-" + label, () -> {
+            var vehicle = mc.level.getEntity(entity.get());
+            call(mc.gameMode, "interact", mc.player, vehicle, new net.minecraft.world.phys.EntityHitResult(vehicle),
+                    net.minecraft.world.InteractionHand.MAIN_HAND);
+        }, () -> sessions().size() == 1, () -> {
+            activeSession = sessions().get(0);
+            activeWindow = windowSession(activeSession.sessionId());
+            check(label + "-captured-session", activeWindow != null && mc.player.containerMenu == mc.player.inventoryMenu);
+            check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", cart.menu));
+            check(label + "-window-size-positive", number(activeWindow, "width") > 0 && number(activeWindow, "height") > 0);
+            check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
+            capture(label);
+        }, 12);
+        add("remove-" + label, () -> server(() -> {
+            serverLevel().getEntity(entity.get()).discard();
+            return null;
+        }), () -> taskDone() && sessions().isEmpty() && mc.level.getEntity(entity.get()) == null,
+                () -> check(label + "-session-closed", mc.player.containerMenu == mc.player.inventoryMenu), 7);
+    }
+
     private static void addItemIntegration(String label,String itemId){
+        boolean energy = SCENARIO.equals("energized");
+        boolean sneak = itemId.equals(EnergizedFixture.TELEPORTER);
         boolean aeTool = SCENARIO.equals("aeaddons");
         boolean mounted = aeTool && label.startsWith("ae2-part-");
         BooleanSupplier ready = () -> {
@@ -6510,8 +6541,10 @@ public final class InWorldGameplayHarness {
             });
         },()->taskDone() && ready.getAsBoolean(),
                 ()->{},mounted ? 14 : itemId.equals(WirelessTerminalFixture.CRAFTING) ? 35 : 8);
+        if (sneak) add("sneak-" + label, () -> mc.options.keyShift.setDown(true),
+                () -> mc.player.isShiftKeyDown(), () -> {}, 6);
         add("open-"+label,()->{
-            if (aeTool) {
+            if (aeTool || energy) {
                 if (mounted) AePartFixture.use(mc, origin);
                 else mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
                 return;
@@ -6523,10 +6556,14 @@ public final class InWorldGameplayHarness {
             });
         },()->taskDone()&&!sessions().isEmpty(),()->{
             activeSession=sessions().get(sessions().size()-1);activeWindow=windowSession(activeSession.sessionId());
-            if (aeTool) {
+            if (sneak) mc.options.keyShift.setDown(false);
+            if (energy) {
+                check(label + "-client-lock", com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
+            }
+            if (aeTool || energy) {
                 check(label + "-captured-session", activeWindow != null && currentSession().menu() != null);
-                String menu = mounted ? AePartFixture.menu(itemId) : WirelessTerminalFixture.menu(itemId);
-                check(label + "-item-menu", currentSession().menu().getType() == registryValue("MENU", menu)
+                String menu = energy ? itemId : mounted ? AePartFixture.menu(itemId) : WirelessTerminalFixture.menu(itemId);
+                check(label + (energy ? "-menu-type" : "-item-menu"), currentSession().menu().getType() == registryValue("MENU", menu)
                         && ready.getAsBoolean());
                 if (itemId.equals("extendedae:active_formation_plane")) {
                     check(label + "-placement-mode", call(currentSession().menu(), "getPlaceMode") instanceof Enum<?>);
@@ -6541,6 +6578,9 @@ public final class InWorldGameplayHarness {
             }
             capture(label);
         },15);
+        if (energy) add("source-" + label, () -> server(() ->
+                com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-server-lock", Boolean.TRUE.equals(task.join())), 4);
         if (label.equals("ae2-pattern_modifier")) AdvancedAeProbe.patternPages();
         if (label.equals("ae2-void_cell")) AdvancedAeProbe.voidMode();
         if (aeTool) AdvancedAeProbe.checkHeader(label);
@@ -6552,7 +6592,9 @@ public final class InWorldGameplayHarness {
             addSophisticatedSettings();
         }
         add("close-"+label,InWorldGameplayHarness::closeWindows,()->sessions().isEmpty(),()->{
-            if (aeTool) check(label + "-session-closed", sessions().isEmpty());
+            if (aeTool || energy) check(label + "-session-closed", sessions().isEmpty());
+            if (energy) check(label + "-released", ready.getAsBoolean() && carried() == 0
+                    && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
         },5);
     }
     private static void addSophisticatedUpgrade(){

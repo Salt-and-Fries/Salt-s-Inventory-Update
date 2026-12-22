@@ -1,11 +1,49 @@
 package org.siu.fixture;
 
 import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 
 /** Both hosted clients click the same native controls and read the resulting menu state. */
 public final class EnergizedFixture {
     private EnergizedFixture() {}
+
+    public static final String TELEPORTER = "energizedpower:inventory_teleporter";
+
+    public enum Cart {
+        BASIC("minecart_battery_box", "MinecartBatteryBox"),
+        ADVANCED("minecart_advanced_battery_box", "MinecartAdvancedBatteryBox"),
+        ELITE("minecart_elite_battery_box", "MinecartEliteBatteryBox");
+
+        public final String menu, label;
+        private final String type;
+        Cart(String key, String type) {
+            this.menu = "energizedpower:" + key;
+            this.label = "energy-" + key;
+            this.type = type;
+        }
+
+        public int place(ServerLevel level, ServerPlayer player, BlockPos origin) {
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            player.inventoryMenu.broadcastFullState();
+            try {
+                var point = origin.north();
+                var cart = (Entity) Class.forName("me.jddev0.ep.entity." + type)
+                        .getConstructor(Level.class, double.class, double.class, double.class)
+                        .newInstance(level, point.getX() + 0.5, point.getY() + 0.05, point.getZ() + 0.5);
+                if (!level.addFreshEntity(cart)) throw new IllegalStateException("Cannot place " + menu);
+                return cart.getId();
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException("Cannot create " + menu, error);
+            }
+        }
+    }
 
     public static boolean amount(AbstractContainerMenu menu, int millibuckets) {
         try {

@@ -99,6 +99,7 @@ final class NativeReference {
         plan.blocks.forEach((name, id) -> {
             if (!name.equals(BOUNDARY)) container(name, id);
         });
+        if (plan.scenario.equals("energized")) for (var cart : EnergizedFixture.Cart.values()) batteryCart(cart);
         plan.items.forEach(this::heldItem);
         if (plan.scenario.equals("mobile") || plan.scenario.startsWith("mounted")) new MobileReference().schedule();
         steps.add(new Step("resource-pack-reload", () -> pending = mc.reloadResourcePacks(),
@@ -127,6 +128,18 @@ final class NativeReference {
         close("pack-creative", false);
         steps.add(new Step("pack-mode-survival", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
             () -> !mc.player.isCreative(), 8, () -> {}));
+    }
+
+    private void batteryCart(EnergizedFixture.Cart cart) {
+        var entity = new java.util.concurrent.atomic.AtomicInteger(-1);
+        steps.add(new Step("place-" + cart.label, () -> server(p -> entity.set(cart.place(Client.level(p), p, origin))),
+                () -> mc.player.getMainHandItem().isEmpty() && mc.level.getEntity(entity.get()) != null, 8, () -> {}));
+        steps.add(new Step("use-" + cart.label, () -> Client.interact(mc, mc.level.getEntity(entity.get())),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                        && view.getMenu() == mc.player.containerMenu, 12, () -> capture(cart.label, cart.menu)));
+        steps.add(new Step("remove-" + cart.label, () -> server(p -> Client.level(p).getEntity(entity.get()).discard()),
+                () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 6,
+                () -> server(p -> require(p.containerMenu == p.inventoryMenu, "Stale cart menu " + cart.label))));
     }
 
     private void heldItem(String name, String id) {
@@ -176,10 +189,13 @@ final class NativeReference {
             p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Client.item(id)));
             p.inventoryMenu.broadcastFullState();
         }), () -> mc.player.getMainHandItem().is(Client.item(id)), id.equals(WirelessTerminalFixture.CRAFTING) ? 35 : 8, () -> {}));
+        if (id.equals(EnergizedFixture.TELEPORTER)) steps.add(new Step("sneak-" + name,
+                () -> mc.options.keyShift.setDown(true), () -> mc.player.isShiftKeyDown(), 6, () -> {}));
         steps.add(new Step("open-" + name, () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                         && mc.player.containerMenu != mc.player.inventoryMenu && view.getMenu() == mc.player.containerMenu,
                 15, () -> {
+                    if (id.equals(EnergizedFixture.TELEPORTER)) mc.options.keyShift.setDown(false);
                     require(mc.player.getMainHandItem().is(Client.item(id)), "Held item changed at " + name);
                     capture(name, id);
                 }));

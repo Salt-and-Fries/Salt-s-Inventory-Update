@@ -89,6 +89,8 @@ def verify(plan, expected, output):
     required = {name: SCREEN_PACKAGES[block.split(":")[0]] for name, block in plan["blocks"].items()}
     item_screens = {
         **sticks.SCREENS,
+        "energizedpower:inventory_charger": "me.jddev0.ep.screen.InventoryChargerScreen",
+        "energizedpower:inventory_teleporter": "me.jddev0.ep.screen.InventoryTeleporterScreen",
         **ae2.WIRELESS,
         **ae2.PARTS,
         "advanced_ae:adv_pattern_encoder": ae2.ADVANCED + "AdvPatternEncoderScreen",
@@ -112,7 +114,7 @@ def verify(plan, expected, output):
     if "ae2-exp_pattern_provider" in required:
         required["ae2-exp_pattern_provider"] = "appeng.client.gui.implementations.PatternProviderScreen"
     if plan["scenario"] == "energized":
-        required.update({name: SCREEN_PACKAGES["energizedpower"] for name in energized.CONTROLS})
+        required.update({name: SCREEN_PACKAGES["energizedpower"] for name in energized.CONTROLS | energized.CARTS})
     if plan["scenario"] == "powah":
         for name in client.POWAH_FRAMES:
             required[name] = SCREEN_PACKAGES["powah"]
@@ -160,6 +162,8 @@ def verify(plan, expected, output):
             raise RuntimeError("Wrong wireless subview or transition for " + label)
         if label in ae2.WORK_AREA and not frame["block"] == frame["menu"] == "extendedae:vacuum_interface":
             raise RuntimeError("Work area left its Vacuum Interface session")
+        if label in energized.CARTS and not frame["block"] == frame["menu"] == energized.CARTS[label]:
+            raise RuntimeError("Wrong battery minecart for " + label)
         if label in energized.BLOCKS and frame["menu"] != "energizedpower:" + label.removeprefix("energy-"):
             raise RuntimeError("Wrong Energized Power menu for " + label)
         if label in energized.CONTROLS and not frame["block"] == frame["menu"] == energized.CONTROLS[label]:
@@ -229,7 +233,8 @@ def launch(profile, cable_boundary=False):
     output = directory / "reference"
     output.mkdir()
     plan = {"scenario": scenario, "minecraft": mc, "blocks": blocks(scenario, mc, cable_boundary),
-            "items": ae2.items(mc) if scenario == "aeaddons" else sticks.ITEMS if scenario == "sticks" else {}}
+            "items": ae2.items(mc) if scenario == "aeaddons" else sticks.ITEMS if scenario == "sticks" else
+                     energized.ITEMS if scenario == "energized" else {}}
     client.write(output / "plan.json", plan)
     run = "reference-" + os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"]
     command = [

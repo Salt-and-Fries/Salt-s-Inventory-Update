@@ -32,6 +32,9 @@ STATIONS = (
     "uncharger", "xp_storage_giant", "xp_storage_large", "xp_storage_medium",
     "xp_storage_tiny", "fluid_tank_small",
 )
+ITEMS = {"energy-" + key: "energizedpower:" + key for key in ("inventory_charger", "inventory_teleporter")}
+CARTS = {"energy-minecart_" + tier + "battery_box": "energizedpower:minecart_" + tier + "battery_box"
+         for tier in ("", "advanced_", "elite_")}
 CONTROLS = {"energy-control-" + action: "energizedpower:" + station
             for station, actions in (("powered_furnace", ("redstone", "comparator", "upgrade", "io", "top", "restore")),
                                      ("fluid_tank_small", ("fill", "drain")),
