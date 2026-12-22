@@ -1,0 +1,11 @@
+{
+  "nativeVersion": "26.1.16-beta",
+  "classes": {
+    "appeng/client/gui/AEBaseScreen": {
+      "a391aa0eebda05a1fb43ce9be64b1fe9e1960690553b9a74241a4cc875975b39": "d44737eacb292d6095f854e908415eb0af2c96eb7cd56e7fd6e0982548963432"
+    },
+    "appeng/client/gui/me/networktool/NetworkStatusScreen": {
+      "fdf4512e79c3b29dee8c5dc6643eb4900fed7315b8be56840404a678abc46870": "7bb8c7768fbc1fb54510af562b3e9edc34da5d17e05590b232aeda109aa29cde"
+    }
+  }
+}

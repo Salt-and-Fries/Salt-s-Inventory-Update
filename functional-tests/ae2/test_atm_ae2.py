@@ -99,10 +99,10 @@ class AtmAe2Test(unittest.TestCase):
         jars = [download(self.directory,
                          f"https://cdn.modrinth.com/data/XxWD5pD3/versions/{file}/appliedenergistics2-{version}.jar",
                          pin) for version, file, pin in TARGETS[minecraft]]
-        for jar in jars:
+        for (version, _, _), jar in zip(TARGETS[minecraft], jars, strict=True):
             for side in ("client", "server"):
                 with self.subTest(jar=jar.name, side=side):
-                    subprocess.run(["java", "-cp", classpath, "probe.OptionalAbiMain", jar, side, jars[0]],
+                    subprocess.run(["java", "-cp", classpath, "probe.OptionalAbiMain", jar, side, jars[0], version],
                                    check=True, timeout=90)
 
     def test_atm10(self):

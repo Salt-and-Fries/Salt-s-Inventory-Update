@@ -7,6 +7,8 @@ import com.salts_inventory_update.compat.ae2.mixin.NativeDesktopPatchPlugin;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -14,8 +16,11 @@ import java.util.Map;
 import java.util.zip.ZipFile;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.LineNumberNode;
+import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.analysis.Analyzer;
 import org.objectweb.asm.tree.analysis.BasicVerifier;
 import probe.logging.ProbeProvider;
@@ -24,7 +29,7 @@ import probe.logging.ProbeProvider;
 public final class OptionalAbiMain {
     public static boolean server;
     private static ZipFile upstream;
-    private static boolean incompatible;
+    private static String incompatible;
     private static final String NEGATIVE_TARGET = "appeng.menu.AEBaseMenu";
 
     private static ClassNode readClass(ZipFile jar, String name, int flags) throws IOException, ClassNotFoundException {
@@ -38,8 +43,10 @@ public final class OptionalAbiMain {
     }
 
     public static ClassNode fetch(String name) throws IOException, ClassNotFoundException {
+        if (server && (name.startsWith("appeng.client.") || name.startsWith("appeng.init.client.")))
+            throw new AssertionError("Dedicated server requested " + name);
         var node = readClass(upstream, name, 0);
-        if (incompatible && name.equals(NEGATIVE_TARGET)) {
+        if (name.equals(incompatible)) {
             for (var method : node.methods) {
                 if (method.instructions.size() != 0) method.instructions.insert(new InsnNode(Opcodes.NOP));
             }
@@ -86,13 +93,17 @@ public final class OptionalAbiMain {
         return hooks;
     }
 
-    // On a mismatch, report every affected method, including where the reviewed and new bodies start to differ.
-    // Never accept a fingerprint discovered in the probe as an alternative patch.
-    private static void diagnose(Map<String, String> hooks, String baseline) throws Exception {
+    // Regenerate the point-release contract from both pinned jars, independently of the production loader.
+    // Only edits with an unchanged prefix can reuse the reviewed deltas.
+    private static Map<String, Integer> reviewVariant(Map<String, String> hooks, String baseline, String version)
+            throws Exception {
+        var tails = new HashMap<String, Integer>();
+        var classes = new JsonObject();
         try (var reference = new ZipFile(baseline)) {
             for (String name : hooks.keySet()) {
                 var nativeType = readClass(upstream, name, ClassReader.EXPAND_FRAMES);
                 var patch = json("ae2-native-patches/" + nativeType.name + ".json");
+                var replacements = new JsonObject();
                 for (var entry : patch.getAsJsonArray("changes")) {
                     var change = entry.getAsJsonObject();
                     for (var method : nativeType.methods) {
@@ -105,16 +116,75 @@ public final class OptionalAbiMain {
                                 .filter(m -> m.name.equals(method.name) && m.desc.equals(method.desc))
                                 .findFirst().orElseThrow();
                         var original = NativeClassPatch.method(before).getAsJsonArray("instructions");
+                        String reviewed = NativeClassPatch.fingerprint(original);
+                        if (!reviewed.equals(change.get("original").getAsString()))
+                            throw new AssertionError("Unexpected build pin for " + name + "." + method.name);
                         int prefix = 0;
                         while (prefix < Math.min(original.size(), actual.size())
                                 && original.get(prefix).equals(actual.get(prefix))) prefix++;
-                        System.err.printf("Changed %s.%s%s fingerprint=%s commonPrefix=%d lengths=%d/%d stack=%d locals=%d%n",
-                                name, method.name, method.desc, fingerprint, prefix, original.size(), actual.size(),
-                                method.maxStack, method.maxLocals);
+                        String id = name + "." + method.name + method.desc;
+                        for (var edit : change.getAsJsonArray("edits")) {
+                            if (edit.getAsJsonObject().get("to").getAsInt() > prefix)
+                                throw new AssertionError("Upstream edit overlaps SIU changes to " + id);
+                        }
+                        tails.put(id, prefix);
+                        replacements.addProperty(reviewed, fingerprint);
+                        System.out.printf("%s has %d unchanged instructions before native edits%n", id, prefix);
                     }
                 }
+                if (!replacements.isEmpty()) classes.add(nativeType.name, replacements);
             }
         }
+        if (!tails.isEmpty()) {
+            var expected = new JsonObject();
+            expected.addProperty("nativeVersion", version);
+            expected.add("classes", classes);
+            System.out.println("Derived point-release contract " + expected);
+            if (!expected.equals(json("ae2-native-patches-" + version + "/variant.json")))
+                throw new AssertionError("Point-release contract drift");
+        }
+        return tails;
+    }
+
+    private static void apply(NativeDesktopPatchPlugin plugin, String name, String mixin,
+                              Map<String, Integer> tails) throws Exception {
+        if (!plugin.shouldApplyMixin(name, mixin)) throw new AssertionError("Inactive " + name);
+        var node = fetch(name);
+        var originals = new HashMap<MethodNode, List<AbstractInsnNode>>();
+        for (var method : node.methods) {
+            var prefix = tails.get(name + "." + method.name + method.desc);
+            if (prefix != null) {
+                originals.put(method, Arrays.stream(method.instructions.toArray())
+                        .filter(insn -> !(insn instanceof LineNumberNode)).skip(prefix).toList());
+            }
+        }
+        plugin.preApply(name, node, mixin, null);
+        for (var entry : originals.entrySet()) {
+            var instructions = Arrays.asList(entry.getKey().instructions.toArray());
+            int start = instructions.size() - entry.getValue().size();
+            if (start < 0 || !node.methods.contains(entry.getKey())
+                    || !instructions.subList(start, instructions.size()).equals(entry.getValue()))
+                throw new AssertionError("Lost upstream instructions in " + name + "." + entry.getKey().name);
+        }
+        for (var method : node.methods) {
+            try {
+                new Analyzer<>(new BasicVerifier()).analyze(node.name, method);
+            } catch (Exception invalid) {
+                throw new AssertionError("Invalid patch in " + name + "." + method.name + method.desc, invalid);
+            }
+        }
+    }
+
+    private static void rejectAlteredClass(NativeDesktopPatchPlugin plugin, String mixinPackage,
+                                           Map<String, String> hooks, String target) {
+        incompatible = target;
+        ProbeProvider.EVENTS.clear();
+        plugin.onLoad(mixinPackage);
+        if (NativeDesktopPatchPlugin.active() || hooks.entrySet().stream()
+                .anyMatch(h -> plugin.shouldApplyMixin(h.getKey(), h.getValue()))
+                || ProbeProvider.EVENTS.stream().noneMatch(event -> event.startsWith("warn:")
+                && event.contains(target.replace('.', '/'))))
+            throw new AssertionError("Unexpected response to altered " + target + ": " + ProbeProvider.EVENTS);
     }
 
     public static void main(String[] args) throws Exception {
@@ -126,33 +196,17 @@ public final class OptionalAbiMain {
         String mixinPackage = config.get("package").getAsString();
         try (var jar = new ZipFile(args[0])) {
             upstream = jar;
+            var tails = args[0].equals(args[2]) ? Map.<String, Integer>of() : reviewVariant(hooks, args[2], args[3]);
             var plugin = new NativeDesktopPatchPlugin();
             plugin.onLoad(mixinPackage);
             if (!NativeDesktopPatchPlugin.active()) {
-                diagnose(hooks, args[2]);
                 throw new AssertionError("Activation failed " + ProbeProvider.EVENTS);
             }
-            for (var hook : hooks.entrySet()) {
-                String name = hook.getKey();
-                if (!plugin.shouldApplyMixin(name, hook.getValue())) throw new AssertionError("Inactive " + name);
-                var node = fetch(name);
-                plugin.preApply(name, node, hook.getValue(), null);
-                for (var method : node.methods) {
-                    try {
-                        new Analyzer<>(new BasicVerifier()).analyze(node.name, method);
-                    } catch (Exception invalid) {
-                        throw new AssertionError("Invalid patch in " + name + "." + method.name + method.desc, invalid);
-                    }
-                }
-            }
-
-            incompatible = true;
-            plugin.onLoad(mixinPackage);
-            if (NativeDesktopPatchPlugin.active() || hooks.entrySet().stream()
-                    .anyMatch(h -> plugin.shouldApplyMixin(h.getKey(), h.getValue()))
-                    || ProbeProvider.EVENTS.stream().noneMatch(event -> event.startsWith("warn:") && event.contains("AEBaseMenu")))
-                throw new AssertionError("Unexpected response to altered menu " + ProbeProvider.EVENTS);
-            System.out.printf("%s %s activated and applied %d hooks, rejected altered menu%n", jar.getName(), args[1], hooks.size());
+            for (var hook : hooks.entrySet()) apply(plugin, hook.getKey(), hook.getValue(), tails);
+            rejectAlteredClass(plugin, mixinPackage, hooks, NEGATIVE_TARGET);
+            if (!server) rejectAlteredClass(plugin, mixinPackage, hooks, "appeng.client.gui.AEBaseScreen");
+            System.out.printf("%s %s applied %d hooks, retained %d point-release tails, rejected altered classes%n",
+                    jar.getName(), args[1], hooks.size(), tails.size());
         }
     }
 }

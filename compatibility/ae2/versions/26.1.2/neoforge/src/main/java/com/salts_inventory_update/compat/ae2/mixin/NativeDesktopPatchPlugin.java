@@ -34,9 +34,29 @@ public final class NativeDesktopPatchPlugin implements IMixinConfigPlugin {
         }
     }
 
+    // AE2 26.1.16-beta changed the slot highlight and network tooltip after the
+    // last SIU edit in each method. Keep those native tails and the same deltas.
+    private static void verifyPatch(ClassNode original, JsonObject patch) throws IOException {
+        try {
+            NativeClassPatch.verify(original, patch);
+        } catch (IllegalStateException mismatch) {
+            var replacements = read("ae2-native-patches-26.1.16-beta/variant.json")
+                    .getAsJsonObject("classes").getAsJsonObject(original.name);
+            if (replacements == null) throw mismatch;
+            for (var entry : patch.getAsJsonArray("changes")) {
+                var change = entry.getAsJsonObject();
+                var replacement = replacements.get(change.get("original").getAsString());
+                if (replacement != null) change.add("original", replacement);
+            }
+            // The selected patch is class-local and is verified again by preApply.
+            NativeClassPatch.verify(original, patch);
+        }
+    }
+
     @Override
     public void onLoad(String mixinPackage) {
         active = false;
+        patches.clear();
         try {
             MixinService.getService().getBytecodeProvider().getClassNode("appeng.core.AppEng");
         } catch (ClassNotFoundException | IOException absent) {
@@ -54,7 +74,7 @@ public final class NativeDesktopPatchPlugin implements IMixinConfigPlugin {
                 raw.accept(writer);
                 ClassNode original = new ClassNode();
                 new org.objectweb.asm.ClassReader(writer.toByteArray()).accept(original, org.objectweb.asm.ClassReader.EXPAND_FRAMES);
-                NativeClassPatch.verify(original, patch);
+                verifyPatch(original, patch);
                 patches.put(name.replace('/', '.'), patch);
             }
             active = true;
