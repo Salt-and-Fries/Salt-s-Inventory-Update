@@ -44,7 +44,7 @@ A successful report contains `status=staged`, event SHA, versions, export identi
 
 ## Optional Waystones inventory launcher
 
-Both exports set `inventoryButton = ""` in `overrides/config/waystones-common.toml`. Keep that setting unchanged in the full packs. The hosted `packaged` profiles `waystones-1.21.1` and `waystones-26.1.2` use only the corresponding pack's Waystones, Balm and required Shogi files, plus SIU and the gameplay observer. A disposable config selects `any` for the server-owned selection menu. The inventory button is supplied by Waystones itself.
+Both exports set `inventoryButton = ""` in `overrides/config/waystones-common.toml`. Keep that setting unchanged in the full packs. The hosted `packaged` profiles `waystones-1.21.1` and `waystones-26.1.2` use only the corresponding pack's Waystones, Balm and required Shogi files, plus SIU and the gameplay observer. The disposable config selects `ANY` on 1.21.1 and `any` on 26.1.2 for the server-owned destination menu. Case matters on 1.21.1, where lowercase `any` is a named destination. The inventory button is supplied by Waystones itself.
 
 | Minecraft | Fabric release | Forge or NeoForge release |
 | --- | --- | --- |

@@ -3463,6 +3463,7 @@ public final class InWorldGameplayHarness {
         }, label.equals("toms-inventory_cable_connector")?100:12);
         if(label.equals("crafting_table")) addCrafting();
         if(label.equals("furnace")) addSmelting();
+        if(label.equals("sophisticated-tank")) addTankInteractions();
         if(label.equals("toms-storage_terminal") || TOMS_PICKUP_ONLY && label.equals("toms-crafting_terminal"))
             addTerminalInteractions(TOMS_PICKUP_ONLY ? label : "terminal");
         if(VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
@@ -3563,10 +3564,21 @@ public final class InWorldGameplayHarness {
     }
     private static boolean isStagedClient() {
         return SCENARIO.equals("atm10") || SCENARIO.equals("atm11") || SCENARIO.equals("powah")
-            || SCENARIO.equals("waystones");
+            || SCENARIO.equals("waystones") || SCENARIO.equals("tanks");
     }
 
     private static void addStagedClientInteractions() {
+        if (SCENARIO.equals("tanks")) {
+            add("tank-seed", () -> server(() -> {
+                command("gamemode survival @a");
+                player().getInventory().setItem(9, new ItemStack(Items.WATER_BUCKET));
+                player().inventoryMenu.broadcastChanges();
+                return null;
+            }), () -> taskDone() && !infiniteItems() && mc.player.inventoryMenu.getSlot(9).getItem().is(Items.WATER_BUCKET),
+                () -> check("tank-survival", !infiniteItems() && mc.player.getMainHandItem().isEmpty()), 8);
+            addContainer("sophisticated-tank", "sophisticatedstorage:tank", 0);
+            return;
+        }
         if (SCENARIO.equals("waystones")) {
             new WaystonesProbe().schedule();
             return;
@@ -3588,11 +3600,94 @@ public final class InWorldGameplayHarness {
         addContainer("powah-furnator", "powah:furnator_basic", 0);
     }
 
+    private static int tankAmount(AbstractContainerMenu menu) {
+        return ((Number) call(call(menu, "getFluid"), "getAmount")).intValue();
+    }
+
+    private static double[] tankGauge() {
+        Object context = call(screen(), "apiContext", activeWindow, null, 0, 0);
+        return new double[] { ((Number) call(context, "contentX")).intValue() + 9,
+            ((Number) call(context, "contentY")).intValue() + 62 };
+    }
+
+    private static boolean tankCursor(ItemStack stack, boolean filled) {
+        return stack.getCount() == 1 && stack.is(filled ? Items.BUCKET : Items.WATER_BUCKET);
+    }
+
+    private static boolean tankClientReady(boolean filled) {
+        return !DesktopContainerClient.hasPendingSlotMutations()
+            && tankAmount(currentSession().menu()) == (filled ? 1000 : 0)
+            && tankCursor((ItemStack) field(screen(), "sharedCarried"), filled);
+    }
+
+    private static void addTankTransfer(boolean fill) {
+        String action = fill ? "tank-fill" : "tank-drain";
+        add(action, () -> {
+            double[] gauge = tankGauge();
+            hudPointerAt(mc.getWindow().getGuiScaledWidth() - 4, 4);
+            clickAt(gauge[0], gauge[1]);
+        }, () -> tankClientReady(fill), () -> capture(fill ? "tank-filled" : "tank-drained"), 8);
+        add(action + "-server", () -> server(() -> tankAmount(serverMenu()) == (fill ? 1000 : 0)
+                && tankCursor(player().inventoryMenu.getCarried(), fill)),
+            InWorldGameplayHarness::taskDone, () -> check(action + "-authority", Boolean.TRUE.equals(task.join())), 3);
+    }
+
+    private static void addTankInteractions() {
+        add("tank-open-inventory", () -> {
+            check("tank-hosted-layout", field(field(activeWindow, "apiState"), "kind").toString().equals("TANK")
+                && currentSession().menu().getClass().getName().equals("net.p3pp3rf1y.sophisticatedstorage.common.gui.TankContainerMenu"));
+            check("tank-client-empty", tankAmount(currentSession().menu()) == 0
+                && ((Number) call(currentSession().menu(), "getCapacity")).intValue() >= 1000);
+            moveQaWindow(activeWindow, 36, 45);
+            if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+        }, () -> windowKind("INVENTORY") != null, () -> {
+            Object inventory = windowKind("INVENTORY");
+            moveQaWindow(inventory, mc.getWindow().getGuiScaledWidth() - number(inventory, "width") - 24, 35);
+        }, 8);
+        add("tank-pickup", () -> {
+            var menu = currentSession().menu();
+            var slots = (List<?>) call(menu, "getExtraSlots");
+            double[] gauge = tankGauge();
+            boolean aligned = slots.size() == 4;
+            for (int i = 0; i < slots.size(); i++) {
+                Object hit = call(screen(), "slotAt", gauge[0] + 24 + i % 2 * 21, gauge[1] + 4 + i / 2 * 32);
+                aligned &= hit != null && ((Number) call(hit, "sessionId")).intValue() == activeSession.sessionId()
+                    && com.salts_inventory_update.api.desktop.DesktopMenuBindings.slot(menu,
+                        ((Number) call(hit, "slotId")).intValue()) == slots.get(i);
+            }
+            check("tank-four-slot-targets", aligned);
+            double[] point = slotPoint(0, 9, windowKind("INVENTORY"));
+            clickAt(point[0], point[1]);
+        }, () -> tankClientReady(false), () -> check("tank-picked-water", mc.player.inventoryMenu.getSlot(9).getItem().isEmpty()), 6);
+        add("tank-cancel", () -> {
+            double[] gauge = tankGauge();
+            mouse("mouseClicked", gauge[0], gauge[1], left(), 0, 0);
+            mouse("mouseDragged", gauge[0] + 24, gauge[1], left(), 24, 0);
+            mouse("mouseReleased", gauge[0] + 24, gauge[1], left(), 0, 0);
+        }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> check("tank-release-outside", tankClientReady(false)), 8);
+        addTankTransfer(true);
+        add("tank-hover", () -> {
+            double[] gauge = tankGauge();
+            hudPointerAt(gauge[0], gauge[1]);
+        }, () -> true, () -> capture("tank-fluid-tooltip"), 8);
+        addTankTransfer(false);
+        add("tank-return", InWorldGameplayHarness::storeInPlayer,
+            () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+        add("tank-conservation", () -> server(() -> {
+            var menu = serverMenu();
+            var inventory = player().inventoryMenu;
+            return tankAmount(menu) == 0 && inventory.getCarried().isEmpty() && tankCursor(inventory.getSlot(9).getItem(), false)
+                && inventory.slots.stream().map(Slot::getItem).mapToInt(ItemStack::getCount).sum() == 1
+                && ((List<?>) call(menu, "getExtraSlots")).stream().allMatch(slot -> ((Slot) slot).getItem().isEmpty());
+        }), InWorldGameplayHarness::taskDone, () -> check("tank-inventory-conserved", Boolean.TRUE.equals(task.join())), 3);
+    }
+
     /** Isolated opt-in fixture. The unmodified ATM packs intentionally leave the launcher off. */
     private static final class WaystonesProbe {
         private final Class<?> handler = ClassFor("net.blay09.mods.waystones.client.InventoryButtonGuiHandler");
         private final Class<?> attachment = ClassFor("com.salts_inventory_update.compat.nativewindows.WaystoneButton");
         private Object original;
+        private String originalMode;
 
         private Object widget() {
             var attached = ((List<?>) field(windowKind("CHARACTER"), "builtinAttachments")).stream()
@@ -3630,6 +3725,9 @@ public final class InWorldGameplayHarness {
                 setNativeScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)),
                 () -> nativeScreen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen, () -> {
                     original = field(handler, "warpButton");
+                    Object config = call(ClassFor("net.blay09.mods.waystones.config.WaystonesConfig"), "getActive");
+                    originalMode = (String) field(field(config, "inventoryButton"), "inventoryButton");
+                    check("waystones-any-mode", (boolean) call(call(config, "getInventoryButtonMode"), "isReturnToAny"));
                     check("waystones-native-widget", original != null
                         && ((List<?>) call(nativeScreen(), "children")).contains(original));
                 }, 12);
@@ -3672,7 +3770,7 @@ public final class InWorldGameplayHarness {
                     capture("waystones-creative");
                 }, 12);
             add("waystones-disabled", () -> setting(""), () -> widget() == null, () -> {}, 4);
-            add("waystones-reenabled", () -> setting("any"), () -> widget() != null && position(52, 54), () -> {}, 4);
+            add("waystones-reenabled", () -> setting(originalMode), () -> widget() != null && position(52, 54), () -> {}, 4);
             add("waystones-survival", () -> {
                 closeWindows();
                 server(() -> { command("gamemode survival @a"); return null; });
@@ -4386,6 +4484,7 @@ public final class InWorldGameplayHarness {
         }
         if (!isStagedClient()) SaltsInventoryConfig.update(config->{config.enableMod=true;config.openUnlocked=true;config.allowResizing=true;config.expandableInventory=true;if(MANUAL_MOUSE_TWEAKS)config.hasSeenInstructionsWindow=true;});
         else SaltsInventoryConfig.update(config -> config.hasSeenInstructionsWindow = true);
+        if (SCENARIO.equals("tanks")) SaltsInventoryConfig.update(config -> config.openUnlocked = true);
         if (SCENARIO.equals("ae2-atlas")) SaltsInventoryConfig.update(config -> {
             config.openUnlocked=false;  config.expandableInventory=false;
             config.hasSeenInstructionsWindow=true;

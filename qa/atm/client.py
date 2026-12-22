@@ -8,13 +8,13 @@ import re
 import shutil
 import subprocess
 
-from . import pack
+from . import pack, tanks
 
 
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "build/ci-reports"
 PROFILES = ("atm10-client", "atm11-client", "powah-26.2", "powah-26.3",
-            "waystones-1.21.1", "waystones-26.1.2")
+            "waystones-1.21.1", "waystones-26.1.2", "tanks-1.21.1", "tanks-26.1.2")
 POWAH = ("energy_cell", "energy_discharger", "ender_cell", "energy_hopper", "furnator",
          "magmator", "player_transmitter", "solar_panel", "thermo_generator", "energy_cable")
 REDACT = re.compile(r"authorization|password|access[_-]?token|api[_-]?key|secret|sessionid|bearer "
@@ -41,9 +41,11 @@ def waystones_fixture(version, game):
         pack.download(item, game)
     config = game / "config/waystones-common.toml"
     config.parent.mkdir()
-    config.write_text('[inventoryButton]\ninventoryButton = "any"\ninventoryButtonX = 58\ninventoryButtonY = 60\n'
+    # 21.1.48 treats lowercase "any" as a named destination. 26.1.2 accepts either case.
+    mode = "ANY" if version == "1.21.1" else "any"
+    config.write_text(f'[inventoryButton]\ninventoryButton = "{mode}"\ninventoryButtonX = 58\ninventoryButtonY = 60\n'
                       'creativeInventoryButtonX = 82\ncreativeInventoryButtonY = 27\n', encoding="utf-8")
-    write(EVIDENCE / "waystones-fixtures.json", {"source": source, "files": selection, "mode": "any"})
+    write(EVIDENCE / "waystones-fixtures.json", {"source": source, "files": selection, "mode": mode})
     return version, lock["neoforge"], expected
 
 
@@ -59,6 +61,10 @@ def prepare(profile, directory):
         mc, neo, expected = record["minecraft"], record["neoforge"], record["expectedModules"]
     elif scenario == "waystones":
         mc, neo, expected = waystones_fixture(version, game)
+    elif scenario == "tanks":
+        mc = version
+        neo, expected, receipt = tanks.stage(version, game)
+        write(EVIDENCE / "tank-fixtures.json", receipt)
     else:
         mc = version
         pin = json.loads(Path(__file__).with_name("powah.json").read_bytes())[mc]
@@ -93,6 +99,10 @@ def gameplay_checks(scenario, mc, expected, report, output, game):
     frames = {"inventory-after-resource-reload"}
     if scenario == "powah":
         menus = {"powah-" + name for name in POWAH}
+    elif scenario == "tanks":
+        menus = {"sophisticated-tank"}
+        frames.update(tanks.FRAMES)
+        required.update(tanks.CHECKS)
     elif scenario == "waystones":
         menus = set()
         frames.update({"waystones-native", "waystones-character", "waystones-selection", "waystones-creative"})
