@@ -17,7 +17,10 @@ import org.spongepowered.asm.mixin.injection.Coerce;
     "net.p3pp3rf1y.sophisticatedstorageinmotion.common.gui.MovingTankEntityContainerMenu"
 }, remap = false)
 abstract class MovingSaddleSlotMixin {
-    @WrapOperation(method = {"<init>", "instantiateExtraSlots"}, at = @At(value = "INVOKE",
+    @WrapOperation(method = {
+            "<init>(ILnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/entity/Entity;)V",
+            "instantiateExtraSlots(Lnet/minecraft/world/level/Level;I)Ljava/util/List;"
+        }, at = @At(value = "INVOKE",
             target = "Lnet/p3pp3rf1y/sophisticatedstorageinmotion/entity/IMovingStorageEntity;instantiateExtraSlots()Ljava/util/List;"),
             require = 1, remap = false)
     private static List<Slot> salts_inventory_update$useSaddleOwner(@Coerce Object owner, Operation<List<Slot>> factory) {
