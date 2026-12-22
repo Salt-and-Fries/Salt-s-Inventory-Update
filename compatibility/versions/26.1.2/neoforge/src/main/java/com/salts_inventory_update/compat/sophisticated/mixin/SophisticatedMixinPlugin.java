@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.sophisticated.mixin;
 
+import com.salts_inventory_update.compat.sophisticated.SophisticatedSaddleGuard;
 import java.util.List;
 import java.util.Set;
 import java.io.IOException;
@@ -16,6 +17,7 @@ public final class SophisticatedMixinPlugin implements IMixinConfigPlugin {
     private boolean enabled;
     private boolean backpacksEnabled;
     private boolean storageEnabled;
+    private boolean repairSaddle;
 
     @Override
     public void onLoad(String mixinPackage) {
@@ -23,6 +25,9 @@ public final class SophisticatedMixinPlugin implements IMixinConfigPlugin {
         this.backpacksEnabled = mods != null && mods.getModFileById("sophisticatedbackpacks") != null;
         this.storageEnabled = mods != null && mods.getModFileById("sophisticatedstorage") != null;
         this.enabled = this.backpacksEnabled || this.storageEnabled;
+        var motion = this.storageEnabled ? mods.getModFileById("sophisticatedstorageinmotion") : null;
+        this.repairSaddle = motion != null && SophisticatedSaddleGuard.needed(
+            motion.getFile().findResource(SophisticatedSaddleGuard.SLOT));
     }
 
     @Override
@@ -32,6 +37,9 @@ public final class SophisticatedMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        if (mixinClassName.endsWith(".MovingSaddleSlotMixin")) {
+            return this.repairSaddle;
+        }
         if (mixinClassName.endsWith(".CraftingUpgradeTabMixin")
             || mixinClassName.endsWith(".CraftingUpgradeTupleTabMixin")) {
             if (!this.enabled) return false;

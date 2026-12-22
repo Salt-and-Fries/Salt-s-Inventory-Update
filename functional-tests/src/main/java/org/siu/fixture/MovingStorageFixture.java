@@ -34,7 +34,7 @@ public final class MovingStorageFixture {
     }
 
     public static int spawn(ServerLevel level, ServerPlayer player, BlockPos origin, Item storage,
-                            boolean riding, boolean modern) {
+                            boolean riding, String minecraft) {
         // Keep the previous tank in place. Replacing it drops the tank and its
         // installed pump into the player's inventory as they approach the cart.
         BlockPos position = origin.north();
@@ -43,12 +43,14 @@ public final class MovingStorageFixture {
         try {
             Entity vehicle;
             if (riding) {
-                String folder = modern ? "equine" : "horse";
+                String folder = minecraft.startsWith("26.") ? "equine" : "horse";
                 Class<?> type = Class.forName("net.minecraft.world.entity.animal." + folder + ".Donkey");
-                // The two pack releases declare DONKEY on EntityType. The probe also
-                // compiles on later targets that moved the constant to EntityTypes.
+                Class<?> types = switch (minecraft) {
+                    case "26.2", "26.3" -> Class.forName("net.minecraft.world.entity.EntityTypes");
+                    default -> EntityType.class;
+                };
                 var donkey = (Mob) type.getConstructor(EntityType.class, Level.class)
-                        .newInstance(EntityType.class.getField("DONKEY").get(null), level);
+                        .newInstance(types.getField("DONKEY").get(null), level);
                 donkey.setPos(x, y, z);
                 donkey.setNoAi(true);
                 type.getMethod("setTamed", boolean.class).invoke(donkey, true);

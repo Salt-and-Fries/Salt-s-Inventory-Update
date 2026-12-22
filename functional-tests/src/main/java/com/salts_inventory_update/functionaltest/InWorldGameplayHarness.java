@@ -3627,9 +3627,10 @@ public final class InWorldGameplayHarness {
     private static boolean isStagedClient() {
         return SCENARIO.equals("atm10") || SCENARIO.equals("atm11") || SCENARIO.equals("powah")
             || SCENARIO.equals("aeaddons") || SCENARIO.equals("waystones") || SCENARIO.equals("tanks") || SCENARIO.equals("mounted")
+            || SCENARIO.equals("mobile")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
             || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii")
-            || SCENARIO.equals("attributes") || SCENARIO.equals("trashslot");
+            || SCENARIO.equals("darkmode") || SCENARIO.equals("attributes") || SCENARIO.equals("trashslot");
     }
 
     private static final class ComputerCraftProbe {
@@ -4091,7 +4092,7 @@ public final class InWorldGameplayHarness {
             new AdvancementProbe().schedule();
             return;
         }
-        if (SCENARIO.equals("tanks") || SCENARIO.equals("mounted")) {
+        if (SCENARIO.equals("tanks") || SCENARIO.equals("mounted") || SCENARIO.equals("mobile")) {
             add("tank-seed", () -> server(() -> {
                 command("gamemode survival @a");
                 player().getInventory().setItem(9, new ItemStack(Items.WATER_BUCKET));
@@ -4099,7 +4100,7 @@ public final class InWorldGameplayHarness {
                 return null;
             }), () -> taskDone() && !infiniteItems() && mc.player.inventoryMenu.getSlot(9).getItem().is(Items.WATER_BUCKET),
                 () -> check("tank-survival", !infiniteItems() && mc.player.getMainHandItem().isEmpty()), 8);
-            if (SCENARIO.equals("mounted")) {
+            if (SCENARIO.equals("mounted") || SCENARIO.equals("mobile")) {
                 new MovingStorageProbe().schedule();
                 return;
             }
@@ -4406,7 +4407,7 @@ public final class InWorldGameplayHarness {
                 closeWindows();
                 server(() -> MovingStorageFixture.spawn(serverLevel(), player(), origin,
                         (net.minecraft.world.item.Item) registryValue("ITEM", "sophisticatedstorage:" + item),
-                        riding, VersionInfo.MINECRAFT_VERSION.startsWith("26.")));
+                        riding, VersionInfo.MINECRAFT_VERSION));
             }, () -> {
                 if (!taskDone() || !mc.player.getMainHandItem().isEmpty()) return false;
                 var vehicle = mc.level.getEntity((int) task.join());
@@ -4439,7 +4440,10 @@ public final class InWorldGameplayHarness {
                     && ((ItemStack) field(screen(), "sharedCarried")).is(Items.SADDLE), () -> {}, 5);
             add(label + "-saddle", () -> {
                 var model = currentSession().menu();
-                int id = com.salts_inventory_update.api.desktop.DesktopMenuBindings.indexOf(model, MovingStorageFixture.saddle(model));
+                var saddle = MovingStorageFixture.saddle(model);
+                check(label + "-saddle-filter", !saddle.mayPlace(new ItemStack(Items.COBBLESTONE))
+                        && saddle.mayPlace(new ItemStack(Items.SADDLE)));
+                int id = com.salts_inventory_update.api.desktop.DesktopMenuBindings.indexOf(model, saddle);
                 // The saddle on a barrel hangs below the ordinary slot search rectangle.
                 // Use the publisher's portrait coordinates for the center of the cell.
                 var panel = call(field(field(activeWindow, "apiState"), "screen"), "getHorseControlRectangle");
@@ -4459,6 +4463,7 @@ public final class InWorldGameplayHarness {
                     && MovingStorageFixture.saddle(currentSession().menu()).getItem().is(Items.SADDLE),
                     () -> capture(label + "-saddled"), 8);
             add(label + "-verify", () -> server(() -> MovingStorageFixture.saddle(serverMenu()).getItem().is(Items.SADDLE)
+                    && !MovingStorageFixture.saddle(serverMenu()).mayPlace(new ItemStack(Items.SADDLE))
                     && player().inventoryMenu.getCarried().isEmpty() && player().getInventory().getItem(10).isEmpty()),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 3);
             add(label + "-toggle", () -> check(label + "-toggle-input", InventoryDesktopScreen.openOrToggleRiddenInventory(mc)),
@@ -6182,7 +6187,7 @@ public final class InWorldGameplayHarness {
         }
         if (!isStagedClient()) SaltsInventoryConfig.update(config->{config.enableMod=true;config.openUnlocked=true;config.allowResizing=true;config.expandableInventory=true;if(MANUAL_MOUSE_TWEAKS)config.hasSeenInstructionsWindow=true;});
         else SaltsInventoryConfig.update(config -> config.hasSeenInstructionsWindow = true);
-        if (SCENARIO.equals("tanks") || SCENARIO.equals("mounted")) {
+        if (SCENARIO.equals("tanks") || SCENARIO.equals("mounted") || SCENARIO.equals("mobile")) {
             SaltsInventoryConfig.update(config -> config.openUnlocked = true);
         }
         if (SCENARIO.equals("ae2-atlas")) SaltsInventoryConfig.update(config -> {

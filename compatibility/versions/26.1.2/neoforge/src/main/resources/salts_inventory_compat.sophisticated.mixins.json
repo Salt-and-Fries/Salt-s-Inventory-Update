@@ -11,6 +11,7 @@
     "PacketDistributorMixin",
     "ServerPlayerOpeningDataMixin",
     "SophisticatedStorageOpenersMixin",
+    "MovingSaddleSlotMixin",
     "ServerGamePacketListenerItemLockMixin"
   ],
   "client": [

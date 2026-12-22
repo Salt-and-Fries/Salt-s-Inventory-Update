@@ -8,14 +8,15 @@ import re
 import shutil
 import subprocess
 
-from . import advancements, ae2, aetherii, attributes, cc, cosmetic, esm, ftb, pack, sticks, tanks, trashslot
+from . import advancements, ae2, aetherii, attributes, cc, cosmetic, darkmode, esm, ftb, pack, sticks, tanks, trashslot
 
 
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "build/ci-reports"
-PANELS = {"advancements": advancements, "attributes": attributes, "trashslot": trashslot, "sticks": sticks}
+PANELS = {"advancements": advancements, "attributes": attributes, "darkmode": darkmode, "trashslot": trashslot, "sticks": sticks}
 PROFILES = ("atm10-client", "atm11-client", "powah-26.2", "powah-26.3",
             "waystones-1.21.1", "waystones-26.1.2", "tanks-1.21.1", "tanks-26.1.2", "mounted-1.21.1",
+            "mobile-26.2", "mobile-26.3",
             "ftb-1.21.1", "ftb-26.1.2", "tanks-26.2", "tanks-26.3", "esm-1.21.1", "esm-26.1.2",
             "aeaddons-1.21.1", "aeaddons-26.1.2", "cc-1.21.1", "cosmetic-1.21.1", "aetherii-26.1.2",
             *(f"{name}-{mc}" for name, panel in PANELS.items() for mc in panel.PROFILES))
@@ -99,9 +100,9 @@ def prepare(profile, directory):
         mc = version
         neo, expected, receipt = ftb.stage(version, game)
         write(EVIDENCE / "ftb-fixtures.json", receipt)
-    elif scenario in ("tanks", "mounted"):
+    elif scenario in ("tanks", "mounted", "mobile"):
         mc = version
-        neo, expected, receipt = tanks.stage(version, game, mounted=scenario == "mounted")
+        neo, expected, receipt = tanks.stage(version, game, mounted=scenario == "mounted", mobile=scenario == "mobile")
         write(EVIDENCE / "tank-fixtures.json", receipt)
     else:
         mc = version
@@ -172,6 +173,10 @@ def gameplay_checks(scenario, mc, expected, report, output, game):
         menus = set()
         frames.update(esm.FRAMES)
         required.update(esm.CHECKS)
+    elif scenario == "mobile":
+        menus = set()
+        frames.update(tanks.MOBILE_FRAMES)
+        required.update(tanks.MOBILE_CHECKS | {"tank-survival"})
     elif scenario == "mounted":
         menus = set()
         frames.update(tanks.MOUNTED_FRAMES)

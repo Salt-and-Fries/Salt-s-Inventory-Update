@@ -24,6 +24,12 @@ PORT_PROFILES = {
             "335eb50c18b16960ac3fc9db7f366de3340345abc9c2a91facd3aca5dbf8fdbbda5ce7ace915e32912de66e74fd24a9703358cabfb3fb25bd9107f93c7e0cec8"),
     }),
 }
+PORT_MOBILE = {
+    "26.2": ("0.10.43.422", 10466971, 458201,
+        "a87025310c64777e3e30f8d1735f6285e157356a06427833bfacc667fb54b9dbffe902ee3f70558c162cdbd92fcf66e950b11eefd1bd04146f41d492500ee04f"),
+    "26.3": ("0.10.43.423", 10467075, 457422,
+        "153ab48c7b1e80c38d4316f0e8a2300f9fde8d1580f3e0fd46f6d6f13d9b863fc063f9fdbbc6cca5a7508efcde09464515a1608759c1330271801e666b1457a1"),
+}
 NATIVE_FRAMES = {"tank-filled", "tank-fluid-tooltip", "tank-drained"}
 FRAMES = NATIVE_FRAMES | {"sophisticated-netherite-tank", "tank-advanced-pump", "tank-pump-disabled"}
 CHECKS = {"tank-survival", "tank-hosted-layout", "tank-client-empty", "tank-four-slot-targets",
@@ -46,11 +52,11 @@ MOBILE_FRAMES = {"moving-" + name for name in VEHICLE_FRAMES}
 MOBILE_CHECKS = {"moving-" + name for name in VEHICLE_CHECKS}
 MOBILE_FRAMES.update(label + suffix for label in RIDING for suffix in ("", "-saddled"))
 MOBILE_CHECKS.update(label + suffix for label in RIDING for suffix in (
-    "-mounted-input", "-hosted", "-matched-vehicle", "-saddle-hit", "-authority", "-toggle-input", "-toggle", "-reopen-input",
+    "-mounted-input", "-hosted", "-matched-vehicle", "-saddle-filter", "-saddle-hit", "-authority", "-toggle-input", "-toggle", "-reopen-input",
     "-reopen", "-dismount", "-dismount-nearby", "-source-closed"))
 
 
-def stage(version, game, *, mounted=False):
+def stage(version, game, *, mounted=False, mobile=False):
     if version in PACK_PROFILES:
         source, releases = PACK_PROFILES[version]
         if mounted:
@@ -64,6 +70,8 @@ def stage(version, game, *, mounted=False):
     else:
         source = "curseforge"
         neo, files = PORT_PROFILES[version]
+        if mobile:
+            files = {**files, "sophisticatedstorageinmotion": PORT_MOBILE[version]}
         releases = {mod: release for mod, (release, *_) in files.items()}
         selection = [{"path": f"mods/{mod}-{version}-{release}.jar", "file": fid, "size": size, "sha512": sha}
                      for mod, (release, fid, size, sha) in files.items()]
