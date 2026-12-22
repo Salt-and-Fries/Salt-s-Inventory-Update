@@ -62,9 +62,9 @@ final class DesktopApiContractTest {
         player.containerMenu = player.inventoryMenu;
         var type = menuType("inspection");
         var menu = new TestMenu(type);
-        var tool = net.minecraft.world.item.Items.STICK;
+        var tool = net.minecraft.world.item.Items.COAL;
         menu.getSlot(0).set(new ItemStack(net.minecraft.world.item.Items.DIRT, 9));
-        menu.getSlot(1).set(new ItemStack(net.minecraft.world.item.Items.STONE, 3));
+        menu.getSlot(1).set(new ItemStack(net.minecraft.world.item.Items.SAND, 3));
         menu.setCarried(new ItemStack(tool));
         var requests = new java.util.ArrayList<Integer>();
         var slot = java.nio.ByteBuffer.allocate(4).putInt(0).array();

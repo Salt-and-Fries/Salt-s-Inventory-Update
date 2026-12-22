@@ -39,7 +39,7 @@ record SlotGridLayout(int columns, int visibleRows, int totalRows, int slotCount
         return index < size ? (int) index : -1;
     }
 
-    /** Only for the plain player inventory. Custom surfaces still decide occlusion via their hit tester. */
+    /** Plain inventory and storage grids. Custom surfaces decide occlusion via their own hit tester. */
     List<DesktopSlotHit> inventoryTargets(AbstractContainerMenu menu, List<Slot> inventory, int left, int top,
                                          int scrollRow, List<Slot> hotbar, int hotbarX, int hotbarY) {
         List<DesktopSlotHit> targets = new ArrayList<>();

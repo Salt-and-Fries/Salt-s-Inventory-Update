@@ -109,7 +109,7 @@ public interface DesktopWindowContext<T, S> {
 
     int menuSlotId(Slot slot);
 
-    /** Native player-slot bounds of a built-in subview; absent when not exposed. */
+    /** Visible item bounds for built-in inventory, character and storage slots. Empty for unexposed slots. */
     default java.util.Optional<DesktopWindowBounds> builtinSlotBounds(int menuSlotId) { return java.util.Optional.empty(); }
 
     int fontWidth(String text);
