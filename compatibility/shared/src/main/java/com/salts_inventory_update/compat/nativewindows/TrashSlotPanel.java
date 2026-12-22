@@ -3,13 +3,18 @@ package com.salts_inventory_update.compat.nativewindows;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import java.util.List;
+import java.util.WeakHashMap;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /** TrashSlot's own movable tab, anchored to the detached player inventory. */
 abstract class TrashSlotPanel implements DesktopBuiltinAttachment {
+    // Client-thread geometry only. A moved tab may claim the theme button's default rectangle.
+    private static final WeakHashMap<DesktopWindowHandle, DesktopWindowRegion> LOCATIONS = new WeakHashMap<>();
+    static DesktopWindowRegion location(DesktopWindowHandle owner) { return LOCATIONS.get(owner); }
+    private DesktopWindowHandle owner;
+
     // Keep the native inventory size so moving a desktop window never writes its dimensions into
     // the user's vanilla settings. The inset leaves room for snaps on all four sides.
     static final int INSET = 256;
@@ -48,7 +53,10 @@ abstract class TrashSlotPanel implements DesktopBuiltinAttachment {
             }
             visible = bindings.enabled(host);
             if (visible) position(c);
-            else cancelPointer(c);
+            else {
+                cancelPointer(c);
+                hide();
+            }
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot initialize native TrashSlot", failure);
         }
@@ -67,6 +75,8 @@ abstract class TrashSlotPanel implements DesktopBuiltinAttachment {
                     || regions.get(0).width() != box.getWidth() || regions.get(0).height() != box.getHeight()) {
                 regions = List.of(DesktopWindowRegion.visualAndInteractive(localX, localY,
                     box.getWidth(), box.getHeight()).withRole(DesktopHitRole.CONTROL));
+                owner = c.windowHandle();
+                LOCATIONS.put(owner, regions.get(0));
             }
             return true;
         } catch (ReflectiveOperationException failure) {
@@ -170,12 +180,18 @@ abstract class TrashSlotPanel implements DesktopBuiltinAttachment {
     }
 
     @Override public void cancelPointer(DesktopWindowContext<AbstractContainerMenu, Void> c) { move(dx, dy, false); }
+    private void hide() {
+        if (owner != null) LOCATIONS.remove(owner);
+        owner = null;
+        regions = List.of();
+        hovered = false;
+    }
     private void clear() {
         move(dx, dy, false);
-        visible = hovered = false;
+        hide();
+        visible = false;
         player = null;
         host = null;
-        regions = List.of();
     }
     @Override public void closed(DesktopWindowContext<AbstractContainerMenu, Void> c) { clear(); }
     @Override public void suspended(DesktopWindowContext<AbstractContainerMenu, Void> c) { clear(); }

@@ -4084,6 +4084,10 @@ public final class InWorldGameplayHarness {
             new TrashSlotProbe().schedule();
             return;
         }
+        if (SCENARIO.equals("darkmode")) {
+            new DarkModeProbe().schedule();
+            return;
+        }
         if (SCENARIO.equals("attributes")) {
             new AttributeProbe().schedule();
             return;
@@ -4805,6 +4809,141 @@ public final class InWorldGameplayHarness {
                 closeWindows();
                 server(() -> { lease.close(); return !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(player(), 12); });
             }, InWorldGameplayHarness::taskDone, () -> check("trashslot-lease-released", Boolean.TRUE.equals(task.join())), 5);
+        }
+    }
+
+    private static final class DarkModeProbe {
+        private static final String ROOT = "com.buuz135.darkmodeeverywhere.";
+        private static final Class<?> PROXY = ClassFor(ROOT + "ClientProxy");
+        private static final Class<?> ATTACHMENT = ClassFor("com.salts_inventory_update.compat.nativewindows.DarkModeButton");
+        private Object original, priorSetting;
+        private int oldX, oldY;
+
+        private static Object inventory() { return windowKind("INVENTORY"); }
+
+        private Object widget() {
+            var tabs = ((List<?>) field(inventory(), "builtinAttachments")).stream().filter(ATTACHMENT::isInstance).toList();
+            if (tabs.size() != 1) throw new IllegalStateException("Dark Mode button count " + tabs.size());
+            return field(tabs.get(0), "widget");
+        }
+
+        private int x() { return (int) call(widget(), "getX") + 30; }
+        private int y() { return (int) call(widget(), "getY") + 10; }
+        private boolean aligned() {
+            return widget() != null && x() == number(inventory(), "x") + 50 + 30
+                && y() == number(inventory(), "y") + number(inventory(), "height") + 7 + 10;
+        }
+
+        private boolean active(int index) {
+            var shaders = (List<?>) field(PROXY, "SHADER_VALUES");
+            Object selected = field(PROXY, "SELECTED_SHADER_VALUE");
+            return shaders.size() > index && selected == shaders.get(index)
+                && (int) call(field(PROXY, "CONFIG"), "getSelectedShaderIndex") == index
+                && (index == 0 || (((Map<?, ?>) field(PROXY, "TEX_SHADERS")).containsKey(selected)
+                    && ((Map<?, ?>) field(PROXY, "TEX_COLOR_SHADERS")).containsKey(selected)));
+        }
+
+        private boolean saved(int index) {
+            var file = (java.io.File) field(ClassFor(ROOT + "ShaderConfig"), "configFilePath");
+            try {
+                return com.google.gson.JsonParser.parseString(Files.readString(file.toPath()))
+                    .getAsJsonObject().get("selectedShaderIndex").getAsInt() == index;
+            } catch (java.io.IOException failure) {
+                throw new IllegalStateException("Cannot read native shader config", failure);
+            }
+        }
+
+        private void visibility(boolean visible) {
+            Object settings = field(ClassFor(ROOT + "DarkConfig"), "CLIENT");
+            try {
+                var value = settings.getClass().getField("SHOW_BUTTON_IN_INVENTORY");
+                if (!visible) priorSetting = value.get(settings);
+                value.set(settings, visible ? priorSetting : construct(ClassFor(ROOT + "DarkConfig$SimpleValue"), false));
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot change isolated Dark Mode setting", failure);
+            }
+        }
+
+        private void reset() {
+            setNativeViewShift(true);
+            try { clickAt(x(), y()); }
+            finally { setNativeViewShift(false); }
+        }
+
+        void schedule() {
+            add("darkmode-seed", () -> server(() -> {
+                command("gamemode survival @a");
+                player().getInventory().setItem(9, new ItemStack(Items.DIAMOND, 3));
+                player().inventoryMenu.broadcastChanges();
+                return null;
+            }), () -> taskDone() && !infiniteItems() && mc.player.inventoryMenu.getSlot(9).getItem().is(Items.DIAMOND), () -> {}, 7);
+            add("darkmode-native-open", () -> setNativeScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)),
+                () -> nativeScreen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen, () -> {
+                    String label = net.minecraft.network.chat.Component.translatable("gui.darkmodeeverywhere.dark_mode").getString();
+                    var buttons = ((List<?>) call(nativeScreen(), "children")).stream()
+                        .filter(w -> w instanceof net.minecraft.client.gui.components.Button b && b.getMessage().getString().equals(label)).toList();
+                    check("darkmode-native-button", buttons.size() == 1 && active(0));
+                    original = buttons.get(0);
+                }, 10);
+            add("darkmode-native-point", () -> hudPointerAt((int) call(original, "getX") + 30, (int) call(original, "getY") + 10),
+                () -> true, () -> {
+                    check("darkmode-native-hover", (boolean) call(original, "isHoveredOrFocused"));
+                    capture("darkmode-native");
+                }, 8);
+            add("darkmode-native-select", () -> pressUiButton(original), () -> true, () -> {
+                check("darkmode-native-cycle", active(1) && saved(1));
+                capture("darkmode-native-dark");
+            }, 14);
+            add("darkmode-native-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null, () -> {}, 5);
+            add("darkmode-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                () -> inventory() != null, () -> check("darkmode-attached", aligned() && active(1) && widget() != original), 8);
+            add("darkmode-point", () -> hudPointerAt(x(), y()), () -> true, () -> {
+                check("darkmode-hover", (boolean) call(widget(), "isHoveredOrFocused"));
+                capture("darkmode-dark");
+            }, 8);
+            add("darkmode-secondary", () -> {
+                mouse("mouseClicked", x(), y(), right(), 0, 0);
+                mouse("mouseReleased", x(), y(), right(), 0, 0);
+            }, () -> true, () -> check("darkmode-right-click", active(1) && aligned()), 5);
+            add("darkmode-shift", this::reset, () -> true, () -> {
+                check("darkmode-reset", active(0) && saved(0));
+                capture("darkmode-light");
+            }, 14);
+            add("darkmode-drag", () -> {
+                oldX = x();
+                oldY = y();
+                if ((boolean) field(inventory(), "locked")) clickWindowControl(inventory(), "LOCK");
+                moveQaWindow(inventory(), 120, 155);
+            }, () -> true, () -> check("darkmode-move", aligned() && (x() != oldX || y() != oldY)), 8);
+            add("darkmode-select", () -> clickAt(x(), y()), () -> true, () -> {
+                check("darkmode-cycle", active(1) && saved(1));
+                check("darkmode-exclusions", (boolean) call(PROXY, "isElementNameBlacklisted", "renderCrosshair")
+                    && (boolean) call(PROXY, "isElementNameBlacklisted", "mezz.jei.common.render.FluidTankRenderer:drawTextureWithMasking"));
+            }, 14);
+            add("darkmode-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
+            add("darkmode-reopen", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                () -> inventory() != null, () -> check("darkmode-persistence", active(1) && saved(1) && aligned()), 9);
+            add("darkmode-character", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
+                () -> windowKind("CHARACTER") != null, () -> {}, 9);
+            add("darkmode-layer", () -> {
+                var character = windowKind("CHARACTER");
+                if ((boolean) field(character, "locked")) clickWindowControl(character, "LOCK");
+                moveQaWindow(character, number(inventory(), "x") + 110, number(inventory(), "y") - 40);
+                hudPointerAt(10, 10);
+            }, () -> true, () -> {
+                var character = windowKind("CHARACTER");
+                check("darkmode-overlapping", aligned() && active(1)
+                    && number(character, "x") < number(inventory(), "x") + number(inventory(), "width")
+                    && number(character, "y") + number(character, "height") > number(inventory(), "y"));
+                capture("darkmode-overlap");
+            }, 10);
+            add("darkmode-off", () -> visibility(false), () -> true, () -> check("darkmode-hidden", widget() == null && active(1)), 6);
+            add("darkmode-on", () -> visibility(true), () -> true, () -> check("darkmode-shown", aligned()), 6);
+            add("darkmode-return", this::reset, () -> true, () -> {
+                check("darkmode-cleanup", active(0) && saved(0) && aligned()
+                    && mc.player.inventoryMenu.getSlot(9).getItem().getCount() == 3);
+                capture("darkmode-restored");
+            }, 14);
         }
     }
 

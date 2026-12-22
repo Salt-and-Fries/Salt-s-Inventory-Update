@@ -148,6 +148,21 @@ public final class ReviewedNativeWindows {
                     }
                 });
         });
+        if (DesktopEnvironment.isModLoaded("darkmodeeverywhere")) CompatibilityRegistrations.register("darkmodeeverywhere", () -> {
+            var theme = DarkModeButton.Bindings.bind(false);
+            DesktopClientApi.registerBuiltinAttachment(
+                ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", "darkmodeeverywhere/inventory"),
+                DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY, () -> new DarkModeButton(theme) {
+                    @Override protected void draw(AbstractWidget widget, DesktopRenderContext<AbstractContainerMenu, Void> c) {
+                        widget.render(c.nativeGraphics(), c.mouseX(), c.mouseY(), 0f);
+                    }
+                    @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu, Void> c,
+                                                          MouseButtonEvent event, boolean twice) {
+                        var widget = hit(c, event.x(), event.y());
+                        return widget != null && widget.mouseClicked(event.x(), event.y(), event.button());
+                    }
+                });
+        });
         var launchers = new CharacterLaunchers();
         launchers.advancements(bindings -> {
             DesktopClientApi.registerBuiltinAttachment(

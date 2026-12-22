@@ -1,0 +1,163 @@
+package com.salts_inventory_update.compat.nativewindows;
+
+import com.salts_inventory_update.api.client.desktop.*;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.Arrays;
+import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+
+/** Dark Mode Everywhere owns shader selection, persistence, exclusions and rendering. */
+abstract class DarkModeButton implements DesktopBuiltinAttachment {
+    static final class Bindings {
+        private static final String ROOT = "com.buuz135.darkmodeeverywhere.";
+        private final Field client, x, y, show, config, values, selected, name;
+        private final Method read, select, displayName;
+
+        static Bindings bind(boolean modern) {
+            try {
+                return new Bindings(modern);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Unsupported Dark Mode Everywhere inventory button", failure);
+            }
+        }
+
+        private Bindings(boolean modern) throws ReflectiveOperationException {
+            var loader = getClass().getClassLoader();
+            var proxy = Class.forName(ROOT + "ClientProxy", false, loader);
+            config = proxy.getField("CONFIG");
+            values = proxy.getField("SHADER_VALUES");
+            selected = proxy.getField("SELECTED_SHADER_VALUE");
+            select = config.getType().getMethod("setSelectedShaderIndex", int.class);
+            name = modern ? null : selected.getType().getField("displayName");
+            displayName = modern ? selected.getType().getMethod("getDisplayName") : null;
+
+            client = Class.forName(ROOT + "DarkConfig", false, loader).getField("CLIENT");
+            x = client.getType().getField("GUI_BUTTON_X_OFFSET");
+            y = client.getType().getField("GUI_BUTTON_Y_OFFSET");
+            // The 1.20.1 Forge and 1.21.1 NeoForge 1.3 builds always show the inventory button.
+            show = Arrays.stream(client.getType().getFields())
+                .filter(f -> f.getName().equals("SHOW_BUTTON_IN_INVENTORY")).findFirst().orElse(null);
+            read = x.getType().getMethod("get");
+        }
+
+        void cycle(boolean reset) {
+            try {
+                // Use the live list even after a resource reload. Creating another ClientProxy
+                // would start an executor and reinitialize the entire rendering pipeline.
+                var shaders = (List<?>) values.get(null);
+                if (shaders.isEmpty()) return;
+                int next = reset ? 0 : (shaders.indexOf(selected.get(null)) + 1) % shaders.size();
+                select.invoke(config.get(null), next);
+                selected.set(null, shaders.get(next));
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot select Dark Mode Everywhere shader", failure);
+            }
+        }
+
+        Component label() {
+            try {
+                var shader = selected.get(null);
+                if (shader == null) return Component.translatable("gui.darkmodeeverywhere.light_mode");
+                return ((Component) (name != null ? name.get(shader) : displayName.invoke(shader))).plainCopy();
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot read Dark Mode Everywhere shader name", failure);
+            }
+        }
+    }
+
+    private static final int WIDTH = 60, HEIGHT = 20;
+    private final Bindings bindings;
+    private AbstractWidget widget;
+    private int left, bottom;
+    private boolean shift;
+    private List<DesktopWindowRegion> area = List.of();
+
+    DarkModeButton(Bindings bindings) { this.bindings = bindings; }
+
+    @Override public void opened(DesktopWindowContext<AbstractContainerMenu, Void> c) { tick(c); }
+
+    @Override public void tick(DesktopWindowContext<AbstractContainerMenu, Void> c) {
+        var player = c.minecraft().player;
+        if (!c.visible() || c.companion() || player == null || player.isSpectator()) {
+            clear();
+            return;
+        }
+        try {
+            var settings = bindings.client.get(null);
+            if (bindings.show != null && !(boolean) bindings.read.invoke(bindings.show.get(settings))) {
+                clear();
+                return;
+            }
+            left = (int) bindings.read.invoke(bindings.x.get(settings));
+            bottom = (int) bindings.read.invoke(bindings.y.get(settings));
+            if (widget == null) widget = Button.builder(Component.translatable("gui.darkmodeeverywhere.dark_mode"),
+                ignored -> bindings.cycle(shift)).bounds(0, 0, WIDTH, HEIGHT).build();
+            position(c);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read Dark Mode Everywhere settings", failure);
+        }
+    }
+
+    // Rebase the native bottom-left offsets on the Inventory footer, outside slots.
+    static int placement(int desired, int y, int width, DesktopWindowRegion trash) {
+        int x = Math.max(0, Math.min(width - WIDTH, desired));
+        if (trash != null && trash.y() < y + HEIGHT && trash.y() + trash.height() > y
+                && trash.x() < x + WIDTH && trash.x() + trash.width() > x) {
+            int before = trash.x() - WIDTH - 2;
+            int after = trash.x() + trash.width() + 2;
+            return before >= 0 && (after + WIDTH > width || x - before <= after - x) ? before : after;
+        }
+        return x;
+    }
+
+    private boolean position(DesktopWindowContext<AbstractContainerMenu, Void> c) {
+        if (widget == null) return false;
+        int y = c.windowHeight() + Math.max(2, Math.min(16, bottom));
+        int x = placement(left, y, c.windowWidth(), TrashSlotPanel.location(c.windowHandle()));
+        widget.setX(c.windowX() + x);
+        widget.setY(c.windowY() + y);
+        if (area.isEmpty() || area.get(0).x() != x || area.get(0).y() != y) {
+            area = List.of(DesktopWindowRegion.visualAndInteractive(x, y, WIDTH, HEIGHT).withRole(DesktopHitRole.CONTROL));
+        }
+        return true;
+    }
+
+    @Override public List<DesktopWindowRegion> regions(DesktopWindowContext<AbstractContainerMenu, Void> c) {
+        return position(c) ? area : List.of();
+    }
+
+    protected abstract void draw(AbstractWidget button, DesktopRenderContext<AbstractContainerMenu, Void> c);
+
+    @Override public void render(DesktopRenderContext<AbstractContainerMenu, Void> c) {
+        if (position(c)) c.withClip(widget.getX(), widget.getY(), WIDTH, HEIGHT, () -> draw(widget, c));
+    }
+
+    @Override public boolean occludes(DesktopWindowContext<AbstractContainerMenu, Void> c, double x, double y) {
+        return position(c) && widget.isMouseOver(x, y);
+    }
+
+    protected final AbstractWidget hit(DesktopInputContext<AbstractContainerMenu, Void> c, double x, double y) {
+        if (!occludes(c, x, y)) return null;
+        shift = c.shiftDown();
+        return widget;
+    }
+
+    @Override public boolean appendTooltip(DesktopRenderContext<AbstractContainerMenu, Void> c, int x, int y) {
+        if (!occludes(c, x, y)) return false;
+        c.tooltip(List.of(bindings.label(),
+            Component.translatable("gui.tooltip.darkmodeeverywhere.shader_switch_tooltip").withStyle(ChatFormatting.GRAY)), x, y);
+        return true;
+    }
+
+    private void clear() {
+        widget = null;
+        area = List.of();
+    }
+    @Override public void closed(DesktopWindowContext<AbstractContainerMenu, Void> c) { clear(); }
+    @Override public void suspended(DesktopWindowContext<AbstractContainerMenu, Void> c) { clear(); }
+}
