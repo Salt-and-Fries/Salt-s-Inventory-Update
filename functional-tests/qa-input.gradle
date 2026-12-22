@@ -32,7 +32,7 @@ if (providers.gradleProperty('includeFunctionalTests').getOrElse('false').toBool
             inputs.property('qaShiftInput', input)
             filesMatching('salts_inventory_update.mixins.json') {
                 filter { String line ->
-                    line.trim() == '"client": [' ? line + '"functionaltest.' + input + '",' : line
+                    line.replaceFirst(/"client"\s*:\s*\[/, '"client": ["functionaltest.' + input + '",')
                 }
             }
         }

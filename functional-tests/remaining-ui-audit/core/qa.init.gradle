@@ -84,6 +84,7 @@ gradle.projectsEvaluated {
     qa.java.srcDir(root.file("functional-tests/remaining-ui-audit/core/java-${mc}"))
 
     qa.java.include('**/InWorldGameplayHarness.java','**/EverythingAuditQa.java','**/ChestCloseQaMod.java')
+    if (mouseTweaks) qa.java.include('**/mixin/functionaltest/*ShiftInputMixin.java')
     if(transparentProbe && mc=='1.21.1' && loader=='fabric') qa.java.include('**/TransparentBackgroundProbeMixin.java')
     if(loader=='fabric')qa.java.include('**/AuditFabricInitializer.java')
     qa.java.srcDir(new File(generated, 'java'))

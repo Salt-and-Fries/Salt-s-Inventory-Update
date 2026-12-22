@@ -63,6 +63,7 @@ gradle.projectsEvaluated {
     qa.java.srcDir(root.file('functional-tests/automatic-window-bars/java'))
 
     qa.java.include('**/InWorldGameplayHarness.java','**/EverythingAuditQa.java','**/ChestCloseQaMod.java')
+    if (mouseTweaks) qa.java.include('**/mixin/functionaltest/*ShiftInputMixin.java')
     if(loader=='fabric')qa.java.include('**/AuditFabricInitializer.java')
     qa.java.srcDir(new File(generated, 'java'))
     qa.resources.srcDir(new File(generated, 'resources'))
