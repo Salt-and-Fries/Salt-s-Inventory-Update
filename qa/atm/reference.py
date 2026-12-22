@@ -6,10 +6,10 @@ import os
 from pathlib import Path
 import struct
 
-from . import ae2, aetherii, cc, client, craftingtweaks, energized, forge, sections, sticks, tanks
+from . import ae2, aetherii, cc, client, craftingtweaks, energized, forge, overlays, sections, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-", "energized-", "sections-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-", "energized-", "overlays-", "sections-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "decoration-")))
 MOBILE_MENUS = {
@@ -69,7 +69,7 @@ def blocks(scenario, minecraft, cable_boundary=False):
         if minecraft == "1.21.11":
             return {}
         return {"sophisticated-netherite-tank": "sophisticatedstorage:netherite_tank"}
-    if scenario in ("mounted", "mountedpack", "backpack", "sections", "sticks"):
+    if scenario in ("mounted", "mountedpack", "backpack", "overlays", "sections", "sticks"):
         return {}
     if scenario == "powah":
         selected = {"powah-" + key: "powah:" + key + ("_starter" if key == "energy_cable" else "_basic")
@@ -154,6 +154,9 @@ def verify(plan, expected, output):
     elif plan["scenario"] == "mounted":
         for name in MOUNTED_MENUS:
             required[name] = "net.p3pp3rf1y.sophisticatedstoragecreateintegration.client."
+    elif plan["scenario"] == "overlays":
+        for name in overlays.NATIVE_FRAMES:
+            required[name] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
     elif plan["scenario"] == "sections":
         for name in sections.NATIVE_FRAMES:
             required[name] = "net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen"

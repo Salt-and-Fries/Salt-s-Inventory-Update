@@ -24,6 +24,7 @@ import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserRecipe;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserSortStage;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserSource;
+import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserSearchOverlay;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTab;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTabKind;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTransferPlan;
@@ -101,6 +102,11 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserAccess {
     @Override
     public String filterText() {
         return this.filter().getFilterText();
+    }
+
+    @Override
+    public @Nullable RecipeBrowserSearchOverlay openSearchOverlay() {
+        return MoreOverlays.open(() -> this.filter().getFilteredIngredients(VanillaTypes.ITEM_STACK));
     }
 
     @Override

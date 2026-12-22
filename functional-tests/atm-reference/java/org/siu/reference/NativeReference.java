@@ -93,6 +93,7 @@ final class NativeReference {
             creativeSearch();
         }
         if (plan.scenario.equals("sections")) creativeSections();
+        if (plan.scenario.equals("overlays")) searchOverlays();
         if (plan.scenario.equals("tanks") || plan.scenario.equals("mobile") || plan.scenario.startsWith("mounted")) {
             steps.add(new Step("tank-seed", () -> server(p -> {
                 p.getInventory().setItem(9, new ItemStack(Items.WATER_BUCKET));
@@ -120,6 +121,54 @@ final class NativeReference {
         steps.add(new Step(name, () -> Client.screen(mc, new InventoryScreen(mc.player)),
                 () -> Client.screen(mc) instanceof InventoryScreen, delay, () -> capture(name, "")));
         close(name, false);
+    }
+
+    private void searchOverlays() {
+        steps.add(new Step("overlays-seed", () -> server(player -> {
+            player.getInventory().setItem(9, new ItemStack(Items.DIRT, 3));
+            player.getInventory().setItem(10, new ItemStack(Items.CRAFTING_TABLE));
+            player.inventoryMenu.broadcastChanges();
+        }), () -> mc.player.getInventory().getItem(10).is(Items.CRAFTING_TABLE), 6, () -> {}));
+        steps.add(new Step("overlays-open", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+            () -> Client.screen(mc) instanceof InventoryScreen, 25, () -> {}));
+        steps.add(new Step("overlays-filter", () -> toggleSearch("crafting table"), () -> true, 14,
+            () -> capture("overlays-filter", "")));
+        steps.add(new Step("overlays-off", () -> toggleSearch("crafting table"), () -> true, 10,
+            () -> capture("overlays-off", "")));
+        close("overlays-inventory", false);
+    }
+
+    private void toggleSearch(String text) {
+        try {
+            var module = Class.forName("at.ridgo8.moreoverlays.itemsearch.JeiModule");
+            var renderer = Class.forName("at.ridgo8.moreoverlays.itemsearch.GuiRenderer");
+            var instance = renderer.getField("INSTANCE").get(null);
+            var active = renderer.getMethod("isEnabled");
+            boolean initial = (boolean) active.invoke(instance);
+            var edit = (net.minecraft.client.gui.components.EditBox) module.getMethod("getJEITextField").invoke(null);
+            Class.forName("mezz.jei.api.runtime.IIngredientFilter").getMethod("setFilterText", String.class)
+                .invoke(module.getField("filter").get(null), text);
+            // Send the double-click through Minecraft so NeoForge's pre-screen listener receives it.
+            var window = mc.getWindow();
+            boolean legacy = plan.minecraft.equals("1.21.1");
+            long handle = (long) window.getClass().getMethod(legacy ? "getWindow" : "handle").invoke(window);
+            var mouse = mc.mouseHandler;
+            pointer(mc, containerScreen(), edit.getX() + 5, edit.getY() + 5);
+            if (legacy) {
+                var click = mouse.getClass().getDeclaredMethod("onPress", long.class, int.class, int.class, int.class);
+                click.setAccessible(true);
+                for (int action : new int[]{1, 0, 1, 0}) click.invoke(mouse, handle, 0, action, 0);
+            } else {
+                var info = Class.forName("net.minecraft.client.input.MouseButtonInfo");
+                var button = info.getConstructor(int.class, int.class).newInstance(0, 0);
+                var click = mouse.getClass().getDeclaredMethod("onButton", long.class, info, int.class);
+                click.setAccessible(true);
+                for (int action : new int[]{1, 0, 1, 0}) click.invoke(mouse, handle, button, action);
+            }
+            require(initial != (boolean) active.invoke(instance), "Native JEI double-click did not toggle highlighting");
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot operate native JEI search", failure);
+        }
     }
 
     private void creativeSections() {
