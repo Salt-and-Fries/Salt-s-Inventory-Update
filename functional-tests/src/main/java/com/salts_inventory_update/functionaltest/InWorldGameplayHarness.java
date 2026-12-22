@@ -3756,6 +3756,10 @@ public final class InWorldGameplayHarness {
             }), () -> taskDone() && !infiniteItems() && mc.player.inventoryMenu.getSlot(9).getItem().is(Items.WATER_BUCKET),
                     () -> check("ae2-reaction-survival", !infiniteItems() && mc.player.getMainHandItem().isEmpty()), 8);
             addContainer("ae2-reaction-action", "advanced_ae:reaction_chamber", 0);
+            for (String tool : List.of("config_modifier", "pattern_modifier"))
+                addItemIntegration("ae2-" + tool, "extendedae:" + tool);
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
+                addItemIntegration("ae2-portable_cell_workbench", "megacells:portable_cell_workbench");
         }
 
         static boolean accepts(int index, int button) {
@@ -3983,8 +3987,30 @@ public final class InWorldGameplayHarness {
             addContainer("powah-reactor", "powah:reactor_basic", 0);
             return;
         }
+        add("pack-menus", () -> org.siu.fixture.PackMenus.record(output), () -> true, () -> {}, 1);
         add("pack-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                 () -> windowKind("INVENTORY") != null, () -> capture("pack-inventory"), 20);
+        add("pack-character", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
+                () -> windowKind("CHARACTER") != null, () -> {
+                    check("pack-character-inventory", windowKind("INVENTORY") != null);
+                    capture("pack-character");
+                }, 12);
+        add("pack-jei", () -> InventoryDesktopScreen.openOrToggleJei(mc), () -> windowKind("JEI") != null, () -> {
+            var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
+            check("pack-jei-provider", access.isAvailable() && "jei".equals(access.source().id()));
+            searchItemTab = access.tabs().stream().filter(t -> t.uid().toLowerCase(Locale.ROOT).contains("item")
+                    && t.kind() == com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTabKind.INGREDIENTS)
+                    .findFirst().orElseThrow();
+            capture("pack-jei");
+        }, 12);
+        add("pack-jei-filter", () -> call(screen(), "setJeiSearchText", windowKind("JEI"), "crafting table"),
+                () -> com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access()
+                        .filteredEntries(searchItemTab).stream().anyMatch(entry -> {
+                            var stack = searchItem(entry);
+                            return stack != null && stack.is(Items.CRAFTING_TABLE);
+                        }), () -> capture("pack-jei-filter"), 15);
+        add("pack-jei-restore", () -> call(screen(), "setJeiSearchText", windowKind("JEI"), ""),
+                () -> windowKind("CHARACTER") != null && windowKind("INVENTORY") != null, () -> {}, 6);
         add("pack-close", InWorldGameplayHarness::closeWindows, () -> windowKind("INVENTORY") == null, () -> {}, 5);
         addContainer("ae2-sky_stone_chest", "ae2:sky_stone_chest", 0);
         addContainer("ae2-drive", "ae2:drive", 0);
@@ -5119,6 +5145,7 @@ public final class InWorldGameplayHarness {
         add("close-mount-"+id,InWorldGameplayHarness::closeWindows,()->sessions().isEmpty(),()->{},5);
     }
     private static void addItemIntegration(String label,String itemId){
+        boolean aeTool = SCENARIO.equals("aeaddons");
         add("seed-"+label,()->{
             closeWindows();server(()->{
                 var p=player();Object item=registryValue("ITEM",itemId);
@@ -5137,6 +5164,10 @@ public final class InWorldGameplayHarness {
             });
         },()->taskDone()&&mc.player.getItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND).getItem()==registryValue("ITEM",itemId),()->{},8);
         add("open-"+label,()->{
+            if (aeTool) {
+                mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
+                return;
+            }
             server(()->{
                 var p=player();Object item=p.getItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND).getItem();
                 if(label.equals("toms-inventory_configurator"))call(item,"onRightClick",p,p.getItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND),networkStoragePos,net.minecraft.world.InteractionHand.MAIN_HAND);
@@ -5144,6 +5175,12 @@ public final class InWorldGameplayHarness {
             });
         },()->taskDone()&&!sessions().isEmpty(),()->{
             activeSession=sessions().get(sessions().size()-1);activeWindow=windowSession(activeSession.sessionId());
+            if (aeTool) {
+                check(label + "-captured-session", activeWindow != null && currentSession().menu() != null);
+                check(label + "-item-menu", currentSession().menu().getType() == registryValue("MENU", itemId)
+                        && mc.player.getMainHandItem().getItem() == registryValue("ITEM", itemId));
+                check(label + "-window-size-positive", number(activeWindow, "width") > 0 && number(activeWindow, "height") > 0);
+            }
             check(label+"-api-definition",field(activeWindow,"apiDefinition")!=null);
             if(label.equals("toms-tag_item_filter")) {
                 Object context=call(screen(),"apiContext",activeWindow,null,0,0);
@@ -5158,7 +5195,9 @@ public final class InWorldGameplayHarness {
             addSophisticatedUpgrade();
             addSophisticatedSettings();
         }
-        add("close-"+label,InWorldGameplayHarness::closeWindows,()->sessions().isEmpty(),()->{},5);
+        add("close-"+label,InWorldGameplayHarness::closeWindows,()->sessions().isEmpty(),()->{
+            if (aeTool) check(label + "-session-closed", sessions().isEmpty());
+        },5);
     }
     private static void addSophisticatedUpgrade(){
         add("backpack-crafting-upgrade-seed",()->server(()->{

@@ -56,3 +56,10 @@ def blocks(version):
     else:
         owners["extendedae"].append("pulverizer")
     return {"ae2-" + name: owner + ":" + name for owner, names in owners.items() for name in names}
+
+
+def items(version):
+    tools = {"ae2-" + name: "extendedae:" + name for name in ("config_modifier", "pattern_modifier")}
+    if version == "1.21.1":
+        tools["ae2-portable_cell_workbench"] = "megacells:portable_cell_workbench"
+    return tools

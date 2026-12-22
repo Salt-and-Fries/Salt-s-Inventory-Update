@@ -4,10 +4,9 @@ Use the `packaged` suite of the GitHub-hosted `remote.yml` workflow. Run each in
 profile and its `reference-` counterpart on separate runners. For example, compare
 `powah-26.2` with `reference-powah-26.2`. The workflow invokes
 `python -B -m qa.atm.reference --profile PROFILE` under the same Xvfb setup as the
-packaged client. The accepted profiles are `atm10-client`, `atm11-client`, `powah-26.2`,
-`powah-26.3`, `tanks-1.21.1`, `tanks-26.1.2`, `tanks-26.2` and `tanks-26.3`. Staging is
-shared with the packaged client to keep pack settings, upstream files and loader versions
-identical.
+packaged client. The accepted profiles are listed in `qa/atm/reference.py` under
+`PROFILES`. Staging is shared with the packaged client to keep pack settings, upstream
+files and loader versions identical.
 
 The Gradle init script compiles the observer in its own source set. The client uses
 the staged upstream mods plus this observer. The observer and evidence verifier reject
@@ -69,6 +68,61 @@ Each run also completed the other nine machine openings, closes and resource rel
 
 These focused comparisons do not establish filled-machine behavior, reactor assembly,
 tab or channel interactions, tooltip accuracy, other GUI scales or full-pack performance.
+
+## Stationary Sophisticated Storage tanks
+
+The native runs below used `317b36d89508638bb873bb5ddb40376edf77b8ec`. The paired SIU
+runs used `503bfd1f86b0125e80e8b82fc84655b6fadb97a2`. All four native clients opened
+the tank, filled it with a water bucket in survival, put away the empty bucket to hover
+the fluid, retrieved the water and reopened the inventory after reloading resources.
+
+| Minecraft | Native | SIU reviewed here |
+| --- | --- | --- |
+| 1.21.1 | [51141242770](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51141242770) | [51138786237](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51138786237) |
+| 26.1.2 | [51141249199](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51141249199) | [51138794855](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51138794855) |
+| 26.2 | [51141256869](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51141256869) | Pending comparison |
+| 26.3 | [51141265366](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51141265366) | Pending comparison |
+
+In both pack versions the SIU body retains the 18 × 90 gauge, two pairs of bucket
+slots, vertical arrows, ghost buckets and left upgrade tab. Only the player inventory
+moves out. The water reaches one eighth of the gauge and the hover reports 1,000 mB
+out of 8,000 mB. These frames cover the stationary tank without upgrades. Pump controls,
+vehicle storage and mounted storage require separate comparisons.
+
+## AE2 add-ons
+
+The first native captures used `b341e6ba6f137dbcf1bf21262efb0b8a0b7dc049` with
+the exact AE2 and add-on releases from the corresponding pack. The first integrated
+ATM11 pass used `1eae01ae0f946faf646205a72ee7fce08fe5e853`, after
+[the original Reaction Chamber crash](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51140788622)
+exposed missing routing for AE2 Addon Lib tank updates.
+
+| Minecraft | Native | SIU reviewed here |
+| --- | --- | --- |
+| 1.21.1 | [51140215441](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51140215441) | Pending comparison |
+| 26.1.2 | [51140223599](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51140223599) | [51143402332](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51143402332) |
+
+All 18 ATM11 opening pairs were inspected at scale 2. The Reaction Chamber keeps its
+two gauges and clear controls, nine inputs, output and four upgrades. The two Advanced
+Pattern Providers retain four rows and one row respectively, plus the separate nine-slot
+return inventory. The Quantum Crafter keeps nine sets of gears and enable controls, 18
+outputs and five upgrades.
+
+ExtendedAE's Vacuum Interface still shows two active rows and five dimmed rows. The
+Crystal Assembler, Circuit Slicer, ME Canner and Pulverizer retain their distinct output
+layouts, progress art and ghost images. The Extended Drive's two slot banks, the two
+Interface variants' page and filters, the I/O Port's two banks and five upgrades,
+the Molecular Assembler's job and crafting grid, the Extended Pattern Provider's
+four rows and returns and the Ingredient Buffer's four rows remain visible above the
+separate player inventory. The Wireless Connector shows its disconnected state, cost
+and channel count. The Wireless Hub retains its two groups of four link controls.
+
+Seven titles were shortened beside the window controls in this first SIU pass. These
+were both Advanced Pattern Providers, both ExtendedAE Interface variants, the Extended
+Pattern Provider, the Extended Molecular Assembler and the Wireless Connector.
+The follow-up uses the free second line on those panels for controls when needed.
+Opening frames alone cannot establish action routing, recipe transfers, active
+networks, larger GUI scales or the corrected title clearance.
 
 ## Adding a case
 

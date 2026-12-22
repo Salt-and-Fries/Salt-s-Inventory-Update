@@ -162,3 +162,29 @@ acceptance. Pocket modes, printout pages, uploads and paste remain open.
   [frame review](../../functional-tests/atm-reference/README.md) for all
   20 comparisons. The unconnected synthetic click is retained as a
   separate diagnostic.
+
+## Follow-up evidence for the ATM releases
+
+- The first ExtendedAE interaction on [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51141906699) uncovered another
+  startup failure. ExtendedAE 2.2.44 inherits the export bus synchronization
+  method that the older build overrode. Commit `42939be4` respects that
+  inheritance. The separate [ATM10 addon profile](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51143754418) passed, as did
+  the [ATM11 profile](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51143402332) at `1eae01ae`. Both profiles opened the
+  Reaction Chamber without the missing packet failure. Fluid changes, title
+  clearance and packet rejection are additional checks on later revisions.
+- [Extreme Sound Muffler on ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51141922260) and [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51142089532)
+  passed 29 checks per profile. [CC on ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51141938765) exercised real
+  terminal echo, turtle movement and printer slot rejection. The drive's label
+  was truncated. The [rerun](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51144329764) after centering the socket and
+  reserving translated title space passed.
+- Powah on 26.2 ([original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51143939031), [SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51143924270)) and 26.3
+  ([original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51143946178), [SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51143931464)) passed at `c3e7f28a`.
+  This set includes assembled reactors, connected cables, gate and cell
+  controls and powered generation.
+- [Aether II on 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51143418361) is an original-screen reference.
+  Its [26.1.2 source](https://github.com/The-Aether-Team/The-Aether-II/tree/624b8fada58b)
+  and [1.21.11 source](https://github.com/The-Aether-Team/The-Aether-II/tree/c5c99f1bae39)
+  agree on the station slots. The newer forge evaluates tier costs through
+  registry access. Check the four button messages against the owning menu,
+  then check the resulting server item. Guidebook tabs keep their original
+  equipment session and full-screen lifecycle.

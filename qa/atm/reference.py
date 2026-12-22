@@ -81,6 +81,12 @@ def verify(plan, expected, output):
         if mods.get(mod) != version:
             raise RuntimeError(f"Expected {mod} {version}, observed {mods.get(mod)}")
     required = {name: SCREEN_PACKAGES[block.split(":")[0]] for name, block in plan["blocks"].items()}
+    item_screens = {
+        "extendedae:config_modifier": "com.glodblock.github.extendedae.client.gui.GuiConfigModifier",
+        "extendedae:pattern_modifier": "com.glodblock.github.extendedae.client.gui.GuiPatternModifier",
+        "megacells:portable_cell_workbench": "gripe._90.megacells.client.screen.PortableCellWorkbenchScreen",
+    }
+    required.update({name: item_screens[item] for name, item in plan["items"].items()})
     if "ae2-exp_pattern_provider" in required:
         required["ae2-exp_pattern_provider"] = "appeng.client.gui.implementations.PatternProviderScreen"
     if plan["scenario"] == "powah":
@@ -113,6 +119,8 @@ def verify(plan, expected, output):
             raise RuntimeError(f"Unexpected native screen or scale for {label}: {frame}")
         if label in plan["blocks"] and frame["block"] != plan["blocks"][label]:
             raise RuntimeError("Wrong fixture block for " + label)
+        if label in plan["items"] and not frame["block"] == frame["menu"] == plan["items"][label]:
+            raise RuntimeError("Wrong held item or menu for " + label)
         if label.startswith("ae2-exp_") and frame["menu"] != plan["blocks"][label]:
             raise RuntimeError("Wrong Expanded AE menu for " + label)
         if plan["scenario"] == "powah" and label in client.POWAH_FRAMES:
@@ -156,7 +164,8 @@ def launch(profile, cable_boundary=False):
     mc, fixture, expected = client.prepare(profile.replace("mobile-", "tanks-"), directory)
     output = directory / "reference"
     output.mkdir()
-    plan = {"scenario": scenario, "minecraft": mc, "blocks": blocks(scenario, mc, cable_boundary)}
+    plan = {"scenario": scenario, "minecraft": mc, "blocks": blocks(scenario, mc, cable_boundary),
+            "items": ae2.items(mc) if scenario == "aeaddons" else {}}
     client.write(output / "plan.json", plan)
     run = "reference-" + os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"]
     command = [

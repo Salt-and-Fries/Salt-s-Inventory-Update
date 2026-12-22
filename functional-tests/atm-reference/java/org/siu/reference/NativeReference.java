@@ -45,7 +45,8 @@ import org.siu.fixture.PowahFixture;
 public final class NativeReference {
     private static final String CABLE = "powah-energy_cable";
     private static final String BOUNDARY = CABLE + "-synthetic-boundary";
-    private record Plan(String scenario, String minecraft, LinkedHashMap<String, String> blocks) {}
+    private record Plan(String scenario, String minecraft, LinkedHashMap<String, String> blocks,
+                        LinkedHashMap<String, String> items) {}
     private record Step(String name, Runnable start, BooleanSupplier ready, int ticks, Runnable finish) {}
     private record Frame(String block, String screen, String menu, int slots, double guiScale, long elapsedMs) {}
 
@@ -80,7 +81,10 @@ public final class NativeReference {
         steps.add(new Step("dismiss-loading-screen", () -> Client.screen(mc, null),
                 () -> Client.screen(mc) == null, 15, () -> {}));
         steps.add(new Step("world-fixture", () -> server(this::platform), () -> origin != null, 10, () -> {}));
-        if (plan.scenario.startsWith("atm")) inventory("pack-inventory", 20);
+        if (plan.scenario.startsWith("atm")) {
+            steps.add(new Step("pack-menus", () -> org.siu.fixture.PackMenus.record(output), () -> true, 1, () -> {}));
+            inventory("pack-inventory", 20);
+        }
         if (plan.scenario.equals("tanks") || plan.scenario.equals("mobile") || plan.scenario.equals("mounted")) {
             steps.add(new Step("tank-seed", () -> server(p -> {
                 p.getInventory().setItem(9, new ItemStack(Items.WATER_BUCKET));
@@ -93,6 +97,7 @@ public final class NativeReference {
         plan.blocks.forEach((name, id) -> {
             if (!name.equals(BOUNDARY)) container(name, id);
         });
+        plan.items.forEach(this::heldItem);
         if (plan.scenario.equals("mobile") || plan.scenario.equals("mounted")) new MobileReference().schedule();
         steps.add(new Step("resource-pack-reload", () -> pending = mc.reloadResourcePacks(),
                 () -> !Client.overlay(mc), 15, () -> {}));
@@ -104,6 +109,21 @@ public final class NativeReference {
     private void inventory(String name, int delay) {
         steps.add(new Step(name, () -> Client.screen(mc, new InventoryScreen(mc.player)),
                 () -> Client.screen(mc) instanceof InventoryScreen, delay, () -> capture(name, "")));
+        close(name, false);
+    }
+
+    private void heldItem(String name, String id) {
+        steps.add(new Step("seed-" + name, () -> server(p -> {
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Client.item(id)));
+            p.inventoryMenu.broadcastFullState();
+        }), () -> mc.player.getMainHandItem().is(Client.item(id)), 8, () -> {}));
+        steps.add(new Step("open-" + name, () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                        && mc.player.containerMenu != mc.player.inventoryMenu && view.getMenu() == mc.player.containerMenu,
+                15, () -> {
+                    require(mc.player.getMainHandItem().is(Client.item(id)), "Held item changed at " + name);
+                    capture(name, id);
+                }));
         close(name, false);
     }
 

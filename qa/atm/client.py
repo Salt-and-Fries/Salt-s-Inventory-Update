@@ -159,7 +159,8 @@ def gameplay_checks(scenario, mc, expected, report, output, game):
         frames.update(cc.BLOCKS)
         required.update(cc.CHECKS)
     elif scenario == "aeaddons":
-        menus = set(ae2.blocks(mc)) | {"ae2-reaction-action"}
+        menus = set(ae2.blocks(mc)) | set(ae2.items(mc)) | {"ae2-reaction-action"}
+        required.update(name + "-item-menu" for name in ae2.items(mc))
         frames.update(ae2.FRAMES)
         required.update(ae2.CHECKS)
     elif scenario == "ftb":
@@ -190,7 +191,8 @@ def gameplay_checks(scenario, mc, expected, report, output, game):
                          "waystones-disabled", "waystones-reenabled", "waystones-survival"})
     else:
         menus = {"ae2-sky_stone_chest", "ae2-drive", "sophisticated-barrel", "powah-furnator"}
-        frames.update({"pack-inventory", "ae2-sky-chest-pickup"})
+        frames.update({"pack-inventory", "pack-character", "pack-jei", "pack-jei-filter", "ae2-sky-chest-pickup"})
+        required.update({"pack-menus", "pack-character-inventory", "pack-jei-provider", "pack-jei-filter", "pack-jei-restore"})
         required.update({"pack-inventory", "pack-close", "ae2-cursor-conserved", "ae2-store-in-player"})
         for mod in ("jei", "powah", "sophisticatedstorage", "ftblibrary", "mousetweaks"):
             if mod not in loaded:
@@ -230,9 +232,10 @@ def collect(output, log, game):
             lines = stream.read().decode("utf8", errors="replace").splitlines()
         (EVIDENCE / source.name).write_text("\n".join(
             "[redacted]" if REDACT.search(line) else line for line in lines), encoding="utf-8")
-    report = output / "results.json"
-    if report.is_file() and not report.is_symlink():
-        shutil.copyfile(report, EVIDENCE / report.name)
+    for filename in ("results.json", "pack-menus.json"):
+        report = output / filename
+        if report.is_file() and not report.is_symlink():
+            shutil.copyfile(report, EVIDENCE / report.name)
     for path in (output / "screenshots").glob("*.png"):
         if not path.is_symlink() and path.is_file() and path.stat().st_size < 12_000_000:
             shutil.copyfile(path, EVIDENCE / path.name)
