@@ -188,3 +188,81 @@ acceptance. Pocket modes, printout pages, uploads and paste remain open.
   registry access. Check the four button messages against the owning menu,
   then check the resulting server item. Guidebook tabs keep their original
   equipment session and full-screen lifecycle.
+
+## Login and recipe discovery
+
+- The [ATM10 8.8 stall](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51149766027) at `5a1750d3` reached the client login and
+  began the desktop handshake at 19:40:32 UTC. Core rejected the connection at
+  19:40:35, while the integrated server finished sending JEI data and announced
+  the player at 19:40:37. All four stack samples showed the render thread drawing
+  the disconnect screen. Its server thread was waiting between ticks. The client
+  deadline used the world's clock, which is synchronized during join. At
+  `075f5c60`, each version sends Hello immediately and counts the existing
+  timeout in local ticks with the player's chunk loaded. [Protocol tests](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51155771017)
+  include a long load, a valid late reply, an actual timeout, and rejection after
+  expiry. A complete pack run is required to establish recovery.
+- The [ATM11 run at 3253e468](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51150342295) recorded 1,038 menu keys and
+  1,024 registered screen factories. Those counts include vanilla and inherited
+  menus. They establish registration only. The search probe found a crafting
+  table in the item data while the selected tab displayed a different ingredient
+  type. The screenshot read “No results”. JEI now offers items first among the
+  ingredient types. A pinned default still takes precedence. The [full pack
+  rerun at 60bcf1a0](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51153622050) passed 54 checks with 11 captures. The item
+  tab is selected and the first result is the vanilla crafting table. Character,
+  Inventory and the recipe browser coexist. The guidebook and trash tab have
+  separate hit areas. This run covered an AE2 Sky Stone Chest pickup, Drive,
+  Sophisticated barrel, Powah Furnator, resource reload and save. It did not
+  exercise every registered menu or prove trash recovery.
+
+## Workstations and inventory
+
+- The [original Aether II screens](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51143418361) and [desktop comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51150325384)
+  share the furnace and smoker artwork, hourglass outline, crafting cells, altar
+  circuit, purifier plumbing, Arkenium Forge preview, rename field and hammer.
+  The Artisan's Bench output bevel extended four GUI pixels beyond the first
+  crop. The [revised run at b6c9f147](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51155249738) kept the complete 26-pixel
+  well, showed the recipe list, clicked its first choice and consumed one of
+  three stone on the server. It passed 102 checks with 18 captures. The test
+  includes dragging Inventory before opening Guidebook, smelting, crafting and
+  confirming the renamed iron sword. Charms and full processing cycles need
+  additional coverage.
+- Crafting on a Stick uses ordinary vanilla station menus. [Original 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51152440089)
+  and [original 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51152447643) retain the mod's nine handheld openings.
+  [The first 1.21.1 run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51151138435) and [26.1.2 run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51151144769) exposed an
+  unlocked backing item through the wheel. The synchronous item opener now
+  binds the actual inventory slot. A transformed stack can replace the original
+  at open, then only that instance is authoritative. On removal, the publisher's
+  store-items predicate also requires the original slot. The [1.21.1 rerun](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51154180141)
+  at `ae63e2f6` and [26.1.2 rerun](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51155242139) at `b6c9f147` each passed
+  108 checks and produced 15 captures, including wheel release and restoring
+  seven cobblestone to the center slot on the offhand copy. [Lock tests](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51154499505)
+  cover duplicate activation, replacement by an equal stack and nested failures.
+  Accessory-only sources still depend on the accessory provider.
+- **Upstream exclusion** for Crafting on a Stick on NeoForge 1.21.11.
+  Both Modrinth candidates, [1.21.0.3](https://modrinth.com/mod/Tg5fXO1x/version/N1ySP0g0)
+  and [1.21.0.4](https://modrinth.com/mod/Tg5fXO1x/version/1MPqh4Vt), declare
+  the required Minecraft range `[1.21,1.21.2)` in `META-INF/neoforge.mods.toml`.
+  The version tags include 1.21.11 in error. Keep the original target row so a
+  new build can be considered without changing the audit.
+- [Cosmetic Armor](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51148590965), [Better Advancements on 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51148368085)
+  and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51150333825) exercised the player panels and return path.
+  [Apothic Attributes on 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51150667880) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51151121670) covered
+  panel data, filtering and a readable modifier tooltip near a screen edge.
+  [Dark Mode Everywhere](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51154002686) exposed reduced contrast on small header
+  controls. [TrashSlot on 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51152454869) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51152463269) reached
+  the tab but did not deposit the cursor stack. Inventory and Creative contexts
+  now resolve the shared player menu. Check both again with real actions.
+- AE addon [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51153474568) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51153483215) at `5fe83100`
+  exercised the two Reaction Chamber gauges and linked handheld routes.
+  [Original 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51153490775) and [original 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51153498476) supplied the
+  comparisons. A passing interaction check still left the Quantum Crafter
+  clipping player inventory, truncated titles, and missing arrows on the
+  wireless filter. Follow up with populated cells and new captures.
+- Mounted storage [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51151564264) and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51151556542)
+  at `41af1525` kept both barrels through settings and disassembly.
+  [1.21.11 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51155015518) and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51155009541) at `86823ea2`
+  exercised horse slots and barrels. [26.1.2 without SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51150691203) and
+  [with SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51151130306) exposed an upstream saddle-slot cast. The correction
+  requires an exact match to the affected bytecode. Keep all three 26.x
+  versions open until the constructor and saddle checks both pass.
+
