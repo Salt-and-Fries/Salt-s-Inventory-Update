@@ -25,8 +25,10 @@ import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
@@ -36,6 +38,8 @@ import net.neoforged.neoforge.common.NeoForge;
 /** Comparison fixture. The installed client and server own screen creation, interaction and rendering. */
 @Mod("atm_ui_reference")
 public final class NativeReference {
+    private static final String CABLE = "powah-energy_cable";
+    private static final String BOUNDARY = CABLE + "-synthetic-boundary";
     private record Plan(String scenario, String minecraft, LinkedHashMap<String, String> blocks) {}
     private record Step(String name, Runnable start, BooleanSupplier ready, int ticks, Runnable finish) {}
     private record Frame(String block, String screen, String menu, int slots, double guiScale, long elapsedMs) {}
@@ -71,10 +75,14 @@ public final class NativeReference {
                 () -> Client.screen(mc) == null, 15, () -> {}));
         steps.add(new Step("world-fixture", () -> server(this::platform), () -> origin != null, 10, () -> {}));
         if (!plan.scenario.equals("powah")) inventory("pack-inventory", 20);
-        plan.blocks.forEach(this::container);
+        plan.blocks.forEach((name, id) -> {
+            if (!name.equals(BOUNDARY)) container(name, id);
+        });
         steps.add(new Step("resource-pack-reload", () -> pending = mc.reloadResourcePacks(),
                 () -> !Client.overlay(mc), 15, () -> {}));
         inventory("inventory-after-resource-reload", 10);
+        // This deliberately synthetic hit can disconnect the upstream game. Keep it last.
+        if (plan.blocks.containsKey(BOUNDARY)) container(BOUNDARY, plan.blocks.get(BOUNDARY));
     }
 
     private void inventory(String name, int delay) {
@@ -84,11 +92,23 @@ public final class NativeReference {
     }
 
     private void container(String name, String id) {
-        steps.add(new Step("fixture-" + name, () -> server(p -> place(p, id)),
+        steps.add(new Step("fixture-" + name, () -> server(p -> {
+            place(p, id);
+            if (name.equals(CABLE)) {
+                var level = Client.level(p);
+                var pos = origin.south();
+                var cell = Client.block("powah:energy_cell_basic");
+                level.setBlock(pos, cell.defaultBlockState(), 3);
+                cell.setPlacedBy(level, pos, level.getBlockState(pos), p, new ItemStack(cell.asItem()));
+            }
+        }),
                 () -> mc.level.getBlockState(origin).getBlock() == Client.block(id), 8, () -> {}));
         steps.add(new Step("open-" + name, () -> {
-            var hit = new BlockHitResult(new Vec3(origin.getX() + 0.5, origin.getY() + 0.5, origin.getZ()),
-                    Direction.NORTH, origin, false);
+            var hit = name.equals(CABLE) ? mc.level.clip(new ClipContext(mc.player.getEyePosition(),
+                    Vec3.atCenterOf(origin).add(0, 0, 0.25), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player))
+                    : new BlockHitResult(new Vec3(origin.getX() + 0.5, origin.getY() + 0.5, origin.getZ()),
+                            Direction.NORTH, origin, false);
+            require(hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(origin), "Missed " + name);
             mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
         }, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                 && mc.player.containerMenu != mc.player.inventoryMenu && view.getMenu() == mc.player.containerMenu,
@@ -196,6 +216,14 @@ public final class NativeReference {
     private void capture(String name, String block) {
         var screen = containerScreen();
         var menu = screen.getMenu();
+        if (name.equals(CABLE)) {
+            try {
+                require(menu.getClass().getMethod("getSide").invoke(menu) == Direction.SOUTH,
+                        "Expected the connected south arm, not the default north side");
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Missing Powah cable side", failure);
+            }
+        }
         String key = menu == mc.player.inventoryMenu ? "minecraft:inventory"
                 : BuiltInRegistries.MENU.getKey(menu.getType()).toString();
         frames.put(name, new Frame(block, screen.getClass().getName(), key, menu.slots.size(),

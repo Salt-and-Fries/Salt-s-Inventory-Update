@@ -39,6 +39,10 @@ correcting an assumption so the original scope stays traceable.
 
 ## Recording work
 
+The [verification log](verification.md) records the exact revisions, inputs,
+results and unresolved observations for each milestone. Keep the two packs
+separate from targeted fixtures with optional settings enabled.
+
 Join [progress](progress.csv) to targets by project, Minecraft and loader.
 An absent row is open. Record a source path and a concrete explanation per row.
 Use `implemented` when a route exists but still needs acceptance. Use `verified`

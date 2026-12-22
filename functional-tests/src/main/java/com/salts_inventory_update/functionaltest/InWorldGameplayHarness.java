@@ -3392,6 +3392,7 @@ public final class InWorldGameplayHarness {
     }
 
     private static void addContainer(String label, String blockId, int offset) {
+        boolean connectedCable = label.equals("powah-energy_cable");
         add("fixture-"+label, () -> {
             closeWindows();
             server(() -> {
@@ -3402,6 +3403,12 @@ public final class InWorldGameplayHarness {
                 level.setBlock(pos,(net.minecraft.world.level.block.state.BlockState)call(block,"defaultBlockState"),3);
                 // Preserve native placement initialization (including third-party ownership checks).
                 call(block,"setPlacedBy",level,pos,level.getBlockState(pos),p,new ItemStack((net.minecraft.world.item.Item)call(block,"asItem")));
+                if (connectedCable) {
+                    var cell = (net.minecraft.world.level.block.Block) registryValue("BLOCK", "powah:energy_cell_basic");
+                    var south = pos.south();
+                    level.setBlock(south, cell.defaultBlockState(), 3);
+                    cell.setPlacedBy(level, south, level.getBlockState(south), p, new ItemStack(cell.asItem()));
+                }
                 if(label.equals("toms-inventory_cable_connector")){
                     Object direction=call(level.getBlockState(pos),"getValue",field(ClassFor("com.tom.storagemod.block.InventoryCableConnectorBlock"),"FACING"));
                     BlockPos beaconPos=(BlockPos)call(pos,"relative",direction);
@@ -3425,9 +3432,17 @@ public final class InWorldGameplayHarness {
                 // Go through the ordinary client use packet. Opening a provider directly
                 // bypasses mod-specific opening data, checks and side selection.
                 BlockPos pos = origin.offset(offset, 0, 0);
-                var hit = new net.minecraft.world.phys.BlockHitResult(
-                        new net.minecraft.world.phys.Vec3(pos.getX()+0.5, pos.getY()+0.5, pos.getZ()),
-                        net.minecraft.core.Direction.NORTH, pos, false);
+                // A thin cable has no surface at the block boundary. Aim at the connected
+                // arm so the opening packet has to preserve a non-default direction.
+                var hit = connectedCable ? mc.level.clip(new net.minecraft.world.level.ClipContext(
+                        mc.player.getEyePosition(), net.minecraft.world.phys.Vec3.atCenterOf(pos).add(0, 0, 0.25),
+                        net.minecraft.world.level.ClipContext.Block.OUTLINE,
+                        net.minecraft.world.level.ClipContext.Fluid.NONE, mc.player))
+                        : new net.minecraft.world.phys.BlockHitResult(
+                                new net.minecraft.world.phys.Vec3(pos.getX()+0.5, pos.getY()+0.5, pos.getZ()),
+                                net.minecraft.core.Direction.NORTH, pos, false);
+                if (connectedCable) check(label+"-arm-hit", hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
+                        && hit.getBlockPos().equals(pos));
                 mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
                 return;
             }
@@ -3450,6 +3465,8 @@ public final class InWorldGameplayHarness {
             activeSession=sessions().get(sessions().size()-1);
             activeWindow=windowSession(activeSession.sessionId());
             check(label+"-captured-session",activeWindow!=null && currentSession().menu()!=null);
+            if (connectedCable) check(label+"-south-arm",
+                    call(currentSession().menu(), "getSide") == net.minecraft.core.Direction.SOUTH);
             check(label+"-window-size-positive",((Number)field(activeWindow,"width")).intValue()>0 && ((Number)field(activeWindow,"height")).intValue()>0);
             if(label.startsWith("toms-")||label.startsWith("sophisticated-")||label.startsWith("ae2-")||label.startsWith("powah-"))check(label+"-api-definition",field(activeWindow,"apiDefinition")!=null);
             if(label.equals("toms-level_emitter")||label.equals("toms-inventory_cable_connector")) {

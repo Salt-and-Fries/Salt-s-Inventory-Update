@@ -24,10 +24,13 @@ SCREEN_PACKAGES = {
 }
 
 
-def blocks(scenario):
+def blocks(scenario, cable_boundary=False):
     if scenario == "powah":
-        return {"powah-" + key: "powah:" + key + ("_starter" if key == "energy_cable" else "_basic")
-                for key in client.POWAH}
+        selected = {"powah-" + key: "powah:" + key + ("_starter" if key == "energy_cable" else "_basic")
+                    for key in client.POWAH}
+        if cable_boundary:
+            selected["powah-energy_cable-synthetic-boundary"] = selected.pop("powah-energy_cable")
+        return selected
     return PACK_BLOCKS
 
 
@@ -68,8 +71,10 @@ def verify(plan, expected, output):
     return {"frames": hashes, "elapsedMs": report["elapsedMs"]}
 
 
-def launch(profile):
+def launch(profile, cable_boundary=False):
     scenario = profile.split("-")[0]
+    if cable_boundary and scenario != "powah":
+        raise ValueError("The synthetic cable hit requires a Powah profile")
     directory = Path(os.environ["RUNNER_TEMP"]) / scenario
     client.EVIDENCE.mkdir(parents=True, exist_ok=True)
     receipt = {"sha": os.environ["GITHUB_SHA"], "profile": profile, "mode": "native-reference", "status": "started"}
@@ -77,7 +82,7 @@ def launch(profile):
     mc, fixture, expected = client.prepare(profile, directory)
     output = directory / "reference"
     output.mkdir()
-    plan = {"scenario": scenario, "minecraft": mc, "blocks": blocks(scenario)}
+    plan = {"scenario": scenario, "minecraft": mc, "blocks": blocks(scenario, cable_boundary)}
     client.write(output / "plan.json", plan)
     run = "reference-" + os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"]
     command = [
@@ -103,4 +108,7 @@ def launch(profile):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--profile", required=True, choices=PROFILES)
-    launch(parser.parse_args().profile)
+    parser.add_argument("--cable-boundary", action="store_true",
+                        help="Reproduce the isolated, synthetic boundary hit in place of the connected cable")
+    args = parser.parse_args()
+    launch(args.profile, args.cable_boundary)
