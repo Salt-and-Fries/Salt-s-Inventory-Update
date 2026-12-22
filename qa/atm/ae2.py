@@ -146,6 +146,9 @@ CHECKS.add("ae2-part-active_formation_plane-placement-mode")
 OMNI_CHECKS = {"ae2-omni-withdraw-authority", "ae2-omni-deposit-authority"}
 WUT_CHECKS = {name + "-" + check for name in WIRELESS_ACTIONS if name.startswith("ae2-wut-")
               for check in ("single-session", "authority")}
+WUT_PANELS = {"ae2-wut-encoding-panel": (UNIVERSAL, CRAFTING_MENU, WIRELESS[CRAFTING]),
+              "ae2-wut-access-panel": (UNIVERSAL, ENCODING, WIRELESS[ENCODING]),
+              "ae2-wut-crafting-panel": (UNIVERSAL, ACCESS, WIRELESS[ACCESS])}
 CHECKS.update(WUT_CHECKS)
 FORGE_CHECKS.update(WUT_CHECKS)
 CHECKS.update(OMNI_CHECKS)
@@ -166,6 +169,8 @@ def wireless_actions(version):
         actions.update(FORGE_CRAFT_MODES)
         return {name: (item, menu.replace("ae2wtlib:", "ae2:"), screen.replace(".magnet_card.", ".magnet_card.config."))
                 for name, (item, menu, screen) in actions.items()}
+    if version == "1.21.1":
+        actions.update(WUT_PANELS)
     return actions
 
 
@@ -175,7 +180,8 @@ def checks(version):
     if version == "1.20.1":
         return FORGE_CHECKS
     if version == "1.21.1":
-        return CHECKS | {"ae2-expanded-double-authority", "ae2-expanded-halve-authority", "ae2-tree-authority",
+        return CHECKS | {name + "-hit" for name in WUT_PANELS} | {
+                         "ae2-expanded-double-authority", "ae2-expanded-halve-authority", "ae2-tree-authority",
                          "ae2-tree-settings-tab", "ae2-jei-clear-authority"} | {
                              f"{name}-{check}" for name in JEI_TRANSFERS for check in (
                                  "first-target", "target", "authority", "tooltip", "tab-clearance", "stable", "browser-hit")}

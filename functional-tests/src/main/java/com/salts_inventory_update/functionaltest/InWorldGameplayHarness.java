@@ -3857,7 +3857,15 @@ public final class InWorldGameplayHarness {
         static void wirelessActions(String item) {
             if (item.equals(UniversalTerminalFixture.ITEM)) {
                 for (var mode : UniversalTerminalFixture.Switch.values()) {
-                    add(mode.label, () -> mode.select(content(), (x, y) -> clickAt(x, y)),
+                    boolean panel = VersionInfo.MINECRAFT_VERSION.equals("1.21.1");
+                    if (panel) add(mode.label + "-panel",
+                            () -> UniversalTerminalFixture.openPanel(content(), (x, y) -> clickAt(x, y)),
+                            () -> UniversalTerminalFixture.panelVisible(content()), () -> capture(mode.label + "-panel"), 5);
+                    add(mode.label, () -> mode.select(content(), (x, y) -> {
+                        if (panel) check(mode.label + "-panel-hit",
+                                call(screen(), "windowAt", x.doubleValue(), y.doubleValue()) == activeWindow);
+                        clickAt(x, y);
+                    }),
                             () -> showingContent() && mode.ready(content(), mc.player.getMainHandItem()), () -> {
                         check(mode.label + "-single-session", sessions().size() == 1);
                         capture(mode.label);

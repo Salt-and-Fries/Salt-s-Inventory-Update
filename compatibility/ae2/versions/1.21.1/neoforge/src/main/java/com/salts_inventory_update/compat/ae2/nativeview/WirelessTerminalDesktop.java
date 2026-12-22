@@ -3,6 +3,7 @@ package com.salts_inventory_update.compat.ae2.nativeview;
 import static com.salts_inventory_update.compat.ae2.nativeview.AddonFields.field;
 
 import appeng.client.gui.AEBaseScreen;
+import appeng.client.gui.ICompositeWidget;
 import appeng.client.gui.WidgetContainer;
 import java.util.List;
 import java.util.Map;
@@ -10,6 +11,13 @@ import java.util.Map;
 /** Reuses AE2WTLib's original controls while SIU owns player equipment/inventory. */
 final class WirelessTerminalDesktop {
     private WirelessTerminalDesktop() { }
+
+    static ICompositeWidget selector(AEBaseScreen<?> screen) {
+        if (!(screen.getMenu().getTarget() instanceof appeng.api.implementations.menuobjects.ItemMenuHost)) return null;
+        var widgets = field(screen, "widgets");
+        var composites = (Map<?, ?>) field(widgets, "compositeWidgets");
+        return composites.get("terminalSelection") instanceof ICompositeWidget panel ? panel : null;
+    }
 
     static void prepare(AEBaseScreen<?> screen) {
         if (!screen.getClass().getName().equals("de.mari_023.ae2wtlib.wct.WCTScreen")) return;

@@ -20,6 +20,22 @@ public final class UniversalTerminalFixture {
         return stack.getItem().getClass().getName().equals(WT + "wut.ItemWUT");
     }
 
+    public static boolean panelVisible(Screen source) {
+        var selector = button(source, "TerminalSelectionButton");
+        if (selector == null) return false;
+        try {
+            var visible = selector.getClass().getDeclaredMethod("alwaysVisible");
+            visible.setAccessible(true);
+            return (boolean) visible.invoke(selector) || (boolean) field(selector, "menuOpen");
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect the terminal selector", failure);
+        }
+    }
+
+    public static void openPanel(Screen source, BiConsumer<Integer, Integer> click) {
+        if (!panelVisible(source)) press(button(source, "TerminalSelectionButton"), click);
+    }
+
     public static void install(ItemStack stack) throws ReflectiveOperationException {
         if (legacy(stack)) {
             var tag = ItemStack.class.getMethod("getOrCreateTag").invoke(stack);
@@ -80,10 +96,7 @@ public final class UniversalTerminalFixture {
                 var selector = button(source, "TerminalSelectionButton");
                 if (selector != null) {
                     // WTLib 19 has one composite button for the entire panel.
-                    var visible = selector.getClass().getDeclaredMethod("alwaysVisible");
-                    visible.setAccessible(true);
-                    if (!(boolean) visible.invoke(selector) && !(boolean) field(selector, "menuOpen"))
-                        press(selector, click);
+                    if (!panelVisible(source)) throw new IllegalStateException("Terminal panel closed before selection");
                     int index = index(selector);
                     click.accept(buttonOrigin(selector, "buttonX", index) + 9,
                             buttonOrigin(selector, "buttonY", index) + 9);

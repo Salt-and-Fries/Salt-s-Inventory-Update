@@ -653,6 +653,11 @@ final class NativeReference {
     private void terminalActions(String id) {
         if (id.equals(UniversalTerminalFixture.ITEM)) {
             for (var mode : UniversalTerminalFixture.Switch.values()) {
+                if (plan.minecraft.equals("1.21.1"))
+                    steps.add(new Step(mode.label + "-panel", () -> UniversalTerminalFixture.openPanel(containerScreen(),
+                            (x, y) -> Client.clickAbsolute(containerScreen(), x, y)),
+                            () -> UniversalTerminalFixture.panelVisible(containerScreen()),
+                            5, () -> capture(mode.label + "-panel", id)));
                 steps.add(new Step(mode.label, () -> mode.select(containerScreen(),
                         (x, y) -> Client.clickAbsolute(containerScreen(), x, y)),
                         () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view

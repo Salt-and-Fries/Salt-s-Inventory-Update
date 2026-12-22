@@ -151,6 +151,7 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
     public static final class State {
         AEBaseMenu model;
         AEBaseScreen<?> content;
+        appeng.client.gui.ICompositeWidget terminalSelector;
         DesktopWindowHandle handle;
         final Map<Class<?>, int[]> viewSizes = new HashMap<>();
         int contentWidth;
@@ -253,6 +254,7 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
             }
             next.setDesktopNavigation(this::setContent);
             content = next;
+            terminalSelector = WirelessTerminalDesktop.selector(next);
 
         }
     }
@@ -401,6 +403,16 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
         for (var segment : content.desktopSurfaceSegments()) {
             regions.add(DesktopWindowRegion.visualAndInteractive(segment.getX(), segment.getY(),
                     segment.getWidth(), segment.getHeight() + ExtendedAeLayout.inset(content)));
+        }
+        // WTLib 19 draws the selector outside the toolbar button. Its native
+        // composite supplies local panel bounds or an empty rectangle when shut.
+        var selector = context.state().terminalSelector;
+        if (selector != null) {
+            var panel = selector.getBounds();
+            if (panel.getWidth() > 0 && panel.getHeight() > 0)
+                regions.add(DesktopWindowRegion.visualAndInteractive(panel.getX(),
+                        panel.getY() + ExtendedAeLayout.inset(content), panel.getWidth(), panel.getHeight())
+                        .withRole(DesktopHitRole.CONTROL));
         }
         boolean companion = context.companion() || context.model().isDesktopToolboxCompanion();
         // Keep explicit title movement/menu regions clear of even the largest native row.
