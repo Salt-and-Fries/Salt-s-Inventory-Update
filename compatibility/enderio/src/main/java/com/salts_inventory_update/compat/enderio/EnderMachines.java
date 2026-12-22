@@ -3,6 +3,7 @@ package com.salts_inventory_update.compat.enderio;
 import com.enderio.core.common.menu.BaseEnderMenu;
 import com.enderio.core.common.network.menu.ClientboundSyncSlotDataPacket;
 import com.enderio.core.common.network.menu.ServerboundSetSyncSlotDataPacket;
+import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
@@ -12,6 +13,8 @@ import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.compat.nativewindows.NativeMenuSupport;
 import java.util.List;
+import java.util.Set;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
@@ -19,6 +22,11 @@ import net.minecraft.world.inventory.MenuType;
 /** EnderCore combines machine fields, energy and editable settings in its own slot protocol. */
 public final class EnderMachines {
     private static final RegistrationSet<MenuType<?>> BOUND = RegistrationSet.identity();
+    static final Set<String> FILTERS = Set.of("basic_item_filter", "advanced_item_filter", "big_item_filter",
+            "big_advanced_item_filter", "limited_item_filter", "basic_fluid_filter", "basic_soul_filter",
+            "redstone_timer_filter", "redstone_count_filter", "redstone_and_filter");
+    private static final Set<String> CHANNEL_ITEMS = Set.of("redstone_or_filter", "redstone_nor_filter",
+            "redstone_and_filter", "redstone_nand_filter", "redstone_xor_filter", "redstone_xnor_filter");
     static final List<String> STATIONS = List.of(
             "alloy_smelter", "sag_mill", "stirling_generator", "wired_charger", "wireless_charger",
             "fluid_tank", "painting_machine", "slice_n_splice", "soul_binder", "soul_engine", "crafter",
@@ -34,33 +42,65 @@ public final class EnderMachines {
     }
 
     static void bind() {
-        for (var path : STATIONS) {
-            var type = NativeMenuSupport.type("enderio:" + path);
-            if (type == null || !BOUND.add(type)) continue;
-            NativeMenuSupport.bindNative(type, true);
-            DesktopServerApi.registerWindow(type, new DesktopServerWindowHandler<AbstractContainerMenu, Void>() {
-                @Override public boolean supports(ServerPlayer player, AbstractContainerMenu menu) {
-                    return menu instanceof BaseEnderMenu;
-                }
+        for (var path : STATIONS) bind(path, false);
+        for (var path : FILTERS) bind(path, true);
+    }
 
-                @Override public boolean usesNativePlayerInventoryQuickMove(AbstractContainerMenu menu) {
-                    return true;
-                }
-            });
-            DesktopServerApi.registerNativePayload(type, ServerboundSetSyncSlotDataPacket.TYPE.id(), context -> {
-                if (!context.visible() || !(context.menu() instanceof BaseEnderMenu menu)
-                        || !menu.stillValid(context.player())) return;
-                var packet = DesktopPayloadCodecs.decode(context.player().registryAccess(),
-                        ServerboundSetSyncSlotDataPacket.STREAM_CODEC, context.data());
-                if (packet.containerId() != menu.containerId || packet.index() < 0) {
-                    context.reject("Ender IO setting belongs to a different menu or slot");
-                    return;
-                }
-                // The publisher distinguishes editable slots from the larger read-only list.
-                menu.serverHandleIncomingPayload(packet.index(), packet.payload());
-                context.broadcastChanges();
-            });
-        }
+    private static void bind(String path, boolean filter) {
+        var type = NativeMenuSupport.type("enderio:" + path);
+        if (type == null || !BOUND.add(type)) return;
+        boolean redstone = path.startsWith("redstone_");
+        NativeMenuSupport.bindNative(type, !filter);
+        if (filter) registerSource(type, path);
+        DesktopServerApi.registerWindow(type, new DesktopServerWindowHandler<AbstractContainerMenu, Void>() {
+            @Override public boolean supports(ServerPlayer player, AbstractContainerMenu menu) {
+                return redstone || menu instanceof BaseEnderMenu;
+            }
+
+            @Override public boolean usesNativePlayerInventoryQuickMove(AbstractContainerMenu menu) {
+                return true;
+            }
+        });
+        // Redstone filters use the selected stack's capability and have no EnderCore fields.
+        if (redstone) return;
+        DesktopServerApi.registerNativePayload(type, ServerboundSetSyncSlotDataPacket.TYPE.id(), context -> {
+            if (!context.visible() || !(context.menu() instanceof BaseEnderMenu menu)
+                    || !menu.stillValid(context.player())) return;
+            var packet = DesktopPayloadCodecs.decode(context.player().registryAccess(),
+                    ServerboundSetSyncSlotDataPacket.STREAM_CODEC, context.data());
+            if (packet.containerId() != menu.containerId || packet.index() < 0) {
+                context.reject("Ender IO setting belongs to a different menu or slot");
+                return;
+            }
+            // The publisher distinguishes editable slots from the larger read-only list.
+            menu.serverHandleIncomingPayload(packet.index(), packet.payload());
+            context.broadcastChanges();
+        });
+    }
+
+    static boolean isFilter(AbstractContainerMenu menu) {
+        return FILTERS.contains(BuiltInRegistries.MENU.getKey(menu.getType()).getPath());
+    }
+
+    private static void registerSource(MenuType<?> type, String path) {
+        DesktopItemSources.register(type, (player, menu) -> {
+            var stack = player.getMainHandItem();
+            var item = stack.getItem();
+            var key = BuiltInRegistries.ITEM.getKey(item);
+            // The same filter editors also open against a conduit. Such menus have no held source.
+            if (stack.isEmpty() || !key.getNamespace().equals("enderio")) return null;
+            boolean matches = switch (path) {
+                case "redstone_count_filter" -> key.getPath().equals("redstone_counting_filter");
+                case "redstone_and_filter" -> CHANNEL_ITEMS.contains(key.getPath());
+                default -> key.getPath().equals(path);
+            };
+            if (!matches) return null;
+            for (int i = 0; i < 9; i++) {
+                if (player.getInventory().getItem(i) == stack)
+                    return new DesktopItemSources.Source(i, key + "/" + i, stack, candidate -> candidate.is(item));
+            }
+            throw new IllegalStateException("Selected filter is outside the hotbar");
+        });
     }
 
     public static boolean forward(ServerPlayer player, AbstractContainerMenu menu, ClientboundSyncSlotDataPacket update) {

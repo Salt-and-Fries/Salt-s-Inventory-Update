@@ -16,6 +16,7 @@ import com.salts_inventory_update.compat.nativewindows.NativeMenuSupport;
 import io.netty.buffer.Unpooled;
 import java.util.HashSet;
 import java.util.Set;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 
@@ -41,10 +42,26 @@ public final class EnderClient {
                     }
                 });
             }
-            DesktopClientApi.registerNativeMatcher(EnderTemplate.ID, 100, types,
-                    lookup -> lookup.menu() instanceof BaseEnderMenu,
-                    lookup -> new EnderTemplate((MachineLayer) lookup.menu()));
+            for (var path : EnderMachines.FILTERS) {
+                var type = NativeMenuSupport.type("enderio:" + path);
+                if (type != null) types.add(type);
+            }
+            DesktopClientApi.registerNativeMatcher(EnderTemplate.ID, 100, types, lookup -> true,
+                    lookup -> lookup.menu() instanceof MachineLayer layer
+                            ? new EnderTemplate(layer) : new RedstoneFilter());
         }));
+    }
+
+    private static final class RedstoneFilter extends MockupNativeTemplate<Void> {
+        RedstoneFilter() {
+            super(view -> EnderStationLayout.build(view, false, id -> false, null));
+        }
+
+        @Override public Component title(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+            var player = context.minecraft().player;
+            return player != null && context.originalTitle().getString().isBlank()
+                    ? player.getMainHandItem().getHoverName() : context.originalTitle();
+        }
     }
 
     abstract static class MachineTemplate extends MockupNativeTemplate<Void> {
@@ -72,6 +89,14 @@ public final class EnderClient {
 
     private static DesktopNativeLayout layout(DesktopNativeView view, MachineLayer layer) {
         var menu = (AbstractContainerMenu) layer;
+        if (EnderMachines.isFilter(menu)) {
+            // The native back arrow is inset only 3px. Keep it whole, alongside all toggle rows.
+            int bottom = view.slots().stream().filter(DesktopNativeView.Slot::player)
+                    .mapToInt(slot -> slot.bounds().y()).min().orElseThrow();
+            var area = new com.salts_inventory_update.api.client.desktop.DesktopWindowBounds(
+                    3, 3, view.imageBounds().width() - 6, bottom - 4);
+            return DesktopNativeLayout.builder().keep("filter", area, 0, 0).build();
+        }
         return EnderStationLayout.build(view, layer.siu$labels(),
                 id -> menu.getSlot(id).getContainerSlot() >= 36, layer.siu$panelBounds());
     }
