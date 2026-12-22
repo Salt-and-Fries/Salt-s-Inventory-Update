@@ -18,7 +18,7 @@ gradle.projectsEvaluated {
     def upstreamOnly = root.providers.gradleProperty('qaUpstreamOnly').map { it.toBoolean() }.getOrElse(false)
     if (upstreamOnly && !dedicatedServer) throw new GradleException('Upstream baseline requires a dedicated server')
     def fullScenario = root.providers.gradleProperty('qaScenario').getOrElse('core')
-    def stagedClient = fullGameplay && fullScenario in ['atm10','atm11','tweaks','refined','powah','waystones','tanks','mounted','mountedpack','mobile','backpack','wornpack','stash','decoration','ftb','esm','aeaddons','aefabric','cc','cosmetic','aetherii','enderio','endfilter','energized','advancements','attributes','darkmode','refoxed','fuel','transmog','tooltips','patchouli','relics','scans','essentials','overlays','sections','toolbelt','beltslot','sticks','trashslot']
+    def stagedClient = fullGameplay && fullScenario in ['atm10','atm11','tweaks','mekanism','refined','powah','waystones','tanks','mounted','mountedpack','mobile','backpack','wornpack','stash','decoration','ftb','esm','aeaddons','aefabric','cc','cosmetic','aetherii','enderio','endfilter','energized','advancements','attributes','darkmode','refoxed','fuel','transmog','tooltips','patchouli','relics','scans','essentials','overlays','sections','toolbelt','beltslot','sticks','trashslot']
     if (fullGameplay && !stagedClient && !(fullScenario in ['core','extension-empty','toms','sophisticated','ae2','ae2-atlas','browser-jei','browser-rei','browser-emi']))
         throw new GradleException('Unsupported full gameplay scenario')
     def tomsPickup = root.providers.gradleProperty('qaTomsPickupOnly').map { it.toBoolean() }.getOrElse(false)

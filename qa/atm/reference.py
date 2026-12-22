@@ -8,10 +8,10 @@ import struct
 
 from . import fabric
 
-from . import ae2, aetherii, cc, client, craftingtweaks, enderio, energized, forge, overlays, refined, sections, sticks, tanks
+from . import ae2, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, overlays, refined, sections, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "refined-", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "tooltips-", "patchouli-", "sections-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "refined-", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "tooltips-", "patchouli-", "sections-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -53,6 +53,7 @@ SCREEN_PACKAGES = {
     "megacells": "appeng.client.",
     "sophisticatedstorage": "net.p3pp3rf1y.",
     "powah": "owmii.powah.",
+    "mekanism": "mekanism.client.gui.",
     "refinedstorage": "com.refinedmods.refinedstorage.common.",
     "transmog": "com.hidoni.transmog.gui.TransmogScreen",
 }
@@ -89,6 +90,8 @@ def blocks(scenario, minecraft, cable_boundary=False):
         return {"stash-chest": "minecraft:chest"}
     if scenario in ("mounted", "mountedpack", "backpack", "overlays", "relics", "scans", "tooltips", "patchouli", "sections", "sticks"):
         return {}
+    if scenario == "mekanism":
+        return mekanism.BLOCKS
     if scenario == "refined":
         return refined.BLOCKS
     if scenario == "powah":
@@ -318,6 +321,8 @@ def verify(plan, expected, output):
                 menu = menu.replace("expandedae:", "ae2:")
             if frame["menu"] != menu or frame["screen"] != prefix:
                 raise RuntimeError("Wrong Expanded AE menu or screen for " + label)
+        if label in mekanism.BLOCKS and frame["menu"] != mekanism.menu(label):
+            raise RuntimeError(f"Wrong Mekanism menu for {label}: {frame['menu']}")
         if plan["scenario"] == "refined" and label.startswith("rs-"):
             block = "grid" if label in refined.FRAMES else label[3:]
             if frame["block"] != "refinedstorage:" + block or frame["menu"] != refined.menu(block):

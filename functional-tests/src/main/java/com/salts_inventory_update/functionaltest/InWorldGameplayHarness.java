@@ -3535,6 +3535,13 @@ public final class InWorldGameplayHarness {
             activeSession=sessions().get(sessions().size()-1);
             activeWindow=windowSession(activeSession.sessionId());
             check(label+"-captured-session",activeWindow!=null && currentSession().menu()!=null);
+            if (label.startsWith("mek-")) {
+                String block = label.substring(4);
+                String menu = block.endsWith("_factory") ? "factory" : block.startsWith("personal_")
+                        ? "personal_storage_block" : block.startsWith("basic_") ? block.substring(6) : block;
+                check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", "mekanism:" + menu));
+                check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
+            }
             if (label.startsWith("eio-")) check(label + "-menu-type",
                     currentSession().menu().getType() == registryValue("MENU", "enderio:" + label.substring(4)));
             if (label.startsWith("energy-")) check(label + "-menu-type",
@@ -3755,7 +3762,7 @@ public final class InWorldGameplayHarness {
         add("furnace-store-result",InWorldGameplayHarness::storeInPlayer,()->carried()==0,()->{},5);
     }
     private static boolean isStagedClient() {
-        return SCENARIO.equals("atm10") || SCENARIO.equals("atm11") || SCENARIO.equals("powah") || SCENARIO.equals("refined")
+        return SCENARIO.equals("atm10") || SCENARIO.equals("atm11") || SCENARIO.equals("powah") || SCENARIO.equals("refined") || SCENARIO.equals("mekanism")
             || AE_ADDONS || SCENARIO.equals("waystones") || SCENARIO.equals("tanks") || SCENARIO.startsWith("mounted")
             || SCENARIO.equals("mobile") || SCENARIO.equals("backpack") || SCENARIO.equals("wornpack") || SCENARIO.equals("stash") || SCENARIO.equals("decoration")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
@@ -4634,7 +4641,7 @@ public final class InWorldGameplayHarness {
             addContainer("table-workbench", "minecraft:crafting_table", 0);
             return;
         }
-        if (SCENARIO.equals("energized") || SCENARIO.equals("enderio") || SCENARIO.equals("endfilter")) {
+        if (SCENARIO.equals("mekanism") || SCENARIO.equals("energized") || SCENARIO.equals("enderio") || SCENARIO.equals("endfilter")) {
             for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 var pair = entry.split("=", 2);
                 if (SCENARIO.equals("endfilter")) addItemIntegration(pair[0], pair[1]);

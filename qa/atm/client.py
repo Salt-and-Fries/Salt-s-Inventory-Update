@@ -10,13 +10,13 @@ import subprocess
 
 from . import fabric
 
-from . import advancements, ae2, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, essentials, overlays, pack, patchouli, tooltips, transmog, relics, scans, refoxed, refined, sections, sticks, tanks, toolbelt, trashslot
+from . import advancements, ae2, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, essentials, overlays, pack, patchouli, tooltips, transmog, relics, scans, refoxed, mekanism, refined, sections, sticks, tanks, toolbelt, trashslot
 
 
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "build/ci-reports"
 PANELS = {"tweaks": craftingtweaks, "advancements": advancements, "attributes": attributes, "darkmode": darkmode, "refoxed": refoxed, "fuel": fuel, "overlays": overlays, "transmog": transmog, "relics": relics, "scans": scans, "tooltips": tooltips, "patchouli": patchouli, "essentials": essentials, "sections": sections, "toolbelt": toolbelt, "beltslot": beltslot, "trashslot": trashslot, "sticks": sticks}
-PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "refined-1.21.1", "refined-26.1.2",
+PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.21.1", "refined-1.21.1", "refined-26.1.2",
             "powah-1.20.1", "powah-1.21.1", "powah-26.1.2", "powah-26.2", "powah-26.3",
             "aeaddons-26.2", "aeaddons-26.3",
             "waystones-1.21.1", "waystones-26.1.2", "tanks-1.20.1", "tanks-1.21.1", "tanks-26.1.2", "mounted-1.21.1",
@@ -165,10 +165,10 @@ def prepare(profile, directory):
             (game / "mods").mkdir(parents=True)
             artifacts = forge.artifacts(destination, receipt["files"])
         write(EVIDENCE / "tank-fixtures.json", receipt)
-    elif scenario == "refined":
+    elif scenario in ("mekanism", "refined"):
         mc = version
-        runtime, expected, receipt = refined.stage(version, game)
-        write(EVIDENCE / "refined-fixtures.json", receipt)
+        runtime, expected, receipt = (mekanism if scenario == "mekanism" else refined).stage(version, game)
+        write(EVIDENCE / f"{scenario}-fixtures.json", receipt)
     elif scenario == "powah":
         mc = version
         destination = directory / "forge-inputs" if loader == "forge" else game
@@ -220,7 +220,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     required = {"integrated-server-connected", "authenticated-desktop-ready", "extension-present",
                 "desktop-ready-after-resource-reload", "inventory-after-resource-reload", "final-state-and-save"}
     frames = {"inventory-after-resource-reload"}
-    if scenario == "refined":
+    if scenario == "mekanism":
+        menus = set(mekanism.BLOCKS)
+        required.update(name + "-menu-type" for name in menus)
+    elif scenario == "refined":
         menus = set(refined.BLOCKS)
         frames.update(refined.FRAMES)
         required.update(name + "-menu-type" for name in menus)
@@ -469,8 +472,9 @@ def launch(profile):
     receipt = {"sha": os.environ["GITHUB_SHA"], "profile": profile, "status": "started"}
     write(EVIDENCE / "run.json", receipt)
     mc, fixture, expected = prepare(profile, directory)
-    if scenario in ("energized", "enderio", "endfilter"):
-        stations = (enderio.filters(mc) if scenario == "endfilter" else
+    if scenario in ("energized", "enderio", "endfilter", "mekanism"):
+        stations = (mekanism.BLOCKS if scenario == "mekanism" else
+                    enderio.filters(mc) if scenario == "endfilter" else
                     enderio.blocks(mc) if scenario == "enderio" else energized.BLOCKS)
         os.environ["SIU_QA_STATIONS"] = ",".join(f"{label}={block}" for label, block in stations.items())
     loader = "fabric" if profile in fabric.PROFILES else loader_for(mc)
