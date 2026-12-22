@@ -40,6 +40,7 @@ import org.siu.fixture.MountedStorageFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.ExtendedAeFixture;
+import org.siu.fixture.WirelessTerminalFixture;
 
 /** Comparison fixture. The installed client and server own screen creation, interaction and rendering. */
 @Mod("atm_ui_reference")
@@ -115,9 +116,13 @@ public final class NativeReference {
 
     private void heldItem(String name, String id) {
         steps.add(new Step("seed-" + name, () -> server(p -> {
+            if (WirelessTerminalFixture.ITEMS.contains(id)) {
+                WirelessTerminalFixture.prepare(mc.getSingleplayerServer(), p, origin, id, Client::item);
+                return;
+            }
             p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Client.item(id)));
             p.inventoryMenu.broadcastFullState();
-        }), () -> mc.player.getMainHandItem().is(Client.item(id)), 8, () -> {}));
+        }), () -> mc.player.getMainHandItem().is(Client.item(id)), id.equals(WirelessTerminalFixture.CRAFTING) ? 35 : 8, () -> {}));
         steps.add(new Step("open-" + name, () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                         && mc.player.containerMenu != mc.player.inventoryMenu && view.getMenu() == mc.player.containerMenu,
@@ -125,6 +130,13 @@ public final class NativeReference {
                     require(mc.player.getMainHandItem().is(Client.item(id)), "Held item changed at " + name);
                     capture(name, id);
                 }));
+        for (var action : WirelessTerminalFixture.actions(id)) {
+            steps.add(new Step(action.label(), () -> action.press(containerScreen(),
+                    (x, y) -> Client.clickAbsolute(containerScreen(), x, y)),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                            && view.getMenu() == mc.player.containerMenu && action.ready(view, view.getMenu()),
+                    12, () -> capture(action.label(), id)));
+        }
         if (id.equals("extendedae:pattern_modifier")) {
             for (int page : List.of(1, 2, 3, 0)) {
                 String label = "ae2-pattern-page-" + page;

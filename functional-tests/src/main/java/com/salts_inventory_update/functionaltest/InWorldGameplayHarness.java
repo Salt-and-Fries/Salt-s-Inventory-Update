@@ -26,6 +26,7 @@ import org.siu.fixture.MountedStorageFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.ExtendedAeFixture;
+import org.siu.fixture.WirelessTerminalFixture;
 
 /** Opt-in in-world QA. Uses disposable worlds, real menu capture, GUI callbacks,
  * authenticated packets, authoritative server assertions and game framebuffer captures.
@@ -3627,7 +3628,7 @@ public final class InWorldGameplayHarness {
         return SCENARIO.equals("atm10") || SCENARIO.equals("atm11") || SCENARIO.equals("powah")
             || SCENARIO.equals("aeaddons") || SCENARIO.equals("waystones") || SCENARIO.equals("tanks") || SCENARIO.equals("mounted")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
-            || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii") || SCENARIO.equals("attributes");
+            || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii") || SCENARIO.equals("attributes");
     }
 
     private static final class ComputerCraftProbe {
@@ -3753,6 +3754,19 @@ public final class InWorldGameplayHarness {
             }
         }
 
+        static void wirelessActions(String item) {
+            for (var action : WirelessTerminalFixture.actions(item)) {
+                add(action.label(), () -> action.press(content(), (x, y) -> clickAt(x, y)), () -> {
+                    // Magnet and Trash replace the server menu. Settings stays on the original session.
+                    if (sessions().isEmpty()) return false;
+                    activeSession = sessions().get(sessions().size() - 1);
+                    activeWindow = windowSession(activeSession.sessionId());
+                    return activeWindow != null && field(activeWindow, "apiState") != null
+                            && content() != null && action.ready(content(), currentSession().menu());
+                }, () -> capture(action.label()), 12);
+            }
+        }
+
         static void workArea() {
             add("ae2-work-area", () -> {
                 check("ae2-work-centered", ExtendedAeFixture.offset(currentSession().menu(), 0));
@@ -3803,6 +3817,8 @@ public final class InWorldGameplayHarness {
                 addItemIntegration("ae2-" + tool, "extendedae:" + tool);
             if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
                 addItemIntegration("ae2-portable_cell_workbench", "megacells:portable_cell_workbench");
+            for (String item : WirelessTerminalFixture.ITEMS)
+                addItemIntegration("ae2-" + item.substring(item.indexOf(':') + 1), item);
         }
 
         static boolean accepts(int index, int button) {
@@ -3943,7 +3959,82 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static final class PortableStations {
+        private static final String PREFIX = "crafting_on_a_stick:";
+
+        private static net.minecraft.world.item.Item item(String path) {
+            return Objects.requireNonNull((net.minecraft.world.item.Item) registryValue("ITEM", PREFIX + path));
+        }
+
+        static void schedule() {
+            for (var path : List.of("crafting_table", "loom", "grindstone", "cartography_table", "stonecutter",
+                    "smithing_table", "anvil", "chipped_anvil", "damaged_anvil")) {
+                String type = switch (path) {
+                    case "crafting_table" -> "crafting";
+                    case "smithing_table" -> "smithing";
+                    case "chipped_anvil", "damaged_anvil" -> "anvil";
+                    default -> path;
+                };
+                String name = "stick-" + path;
+                add(name + "-seed", () -> {
+                    closeWindows();
+                    server(() -> {
+                        var p = player();
+                        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(item(path)));
+                        p.inventoryMenu.broadcastFullState();
+                        return null;
+                    });
+                }, () -> taskDone() && mc.player.getMainHandItem().is(item(path)), () -> {}, 8);
+                add(name + "-use", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                        () -> sessions().size() == 1, () -> {
+                            activeSession = sessions().get(0);
+                            activeWindow = windowSession(activeSession.sessionId());
+                            check(name + "-captured-session", activeWindow != null);
+                            check(name + "-item-menu", activeSession.menu().getType() == registryValue("MENU", "minecraft:" + type)
+                                    && mc.player.getMainHandItem().is(item(path)));
+                            check(name + "-window-size-positive", number(activeWindow, "width") > 0
+                                    && number(activeWindow, "height") > 0);
+                            capture(name);
+                        }, 12);
+                if (path.equals("crafting_table")) addCrafting();
+                add(name + "-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(),
+                        () -> check(name + "-session-closed", mc.player.getMainHandItem().is(item(path)) && carried() == 0), 6);
+            }
+            // The wheel needs at least two different choices. Drive the registered
+            // binding, including the release handled inside the publisher's own screen.
+            add("stick-wheel-seed", () -> server(() -> {
+                var p = player();
+                p.getInventory().clearContent();
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(item("crafting_table")));
+                p.getInventory().setItem(9, new ItemStack(item("loom")));
+                p.inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getMainHandItem().is(item("crafting_table"))
+                    && mc.player.getInventory().getItem(9).is(item("loom")) && nativeScreen() == null, () -> {}, 8);
+            add("stick-wheel-open", () -> dispatchMovementKey("KEY_V", "PRESS"),
+                    () -> nativeScreen() != null && nativeScreen().getClass().getSimpleName().equalsIgnoreCase("CoasWheelScreen"),
+                    () -> capture("stick-wheel"), 10);
+            add("stick-wheel-choose", () -> dispatchMovementKey("KEY_V", "RELEASE"), () -> sessions().size() == 1, () -> {
+                activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
+                check("stick-wheel-real-menu", activeWindow != null && activeSession.menu().getType()
+                        == registryValue("MENU", "minecraft:crafting") && mc.player.containerMenu == mc.player.inventoryMenu);
+                capture("stick-wheel-crafting");
+            }, 10);
+            add("stick-wheel-protection", () -> server(() ->
+                    com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
+                    InWorldGameplayHarness::taskDone, () -> check("stick-wheel-source-locked", Boolean.TRUE.equals(task.join())), 4);
+            add("stick-wheel-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(),
+                    () -> check("stick-wheel-closed", carried() == 0 && mc.player.getMainHandItem().is(item("crafting_table"))
+                            && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)), 7);
+        }
+    }
+
     private static void addStagedClientInteractions() {
+        if (SCENARIO.equals("sticks")) {
+            PortableStations.schedule();
+            return;
+        }
         if (SCENARIO.equals("aetherii")) {
             new AetherIIProbe().schedule();
             return;
@@ -5240,6 +5331,11 @@ public final class InWorldGameplayHarness {
             closeWindows();server(()->{
                 var p=player();Object item=registryValue("ITEM",itemId);
                 if(item==null)throw new IllegalStateException("Missing fixture item "+itemId);
+                if (aeTool && WirelessTerminalFixture.ITEMS.contains(itemId)) {
+                    WirelessTerminalFixture.prepare(mc.getSingleplayerServer(), p, origin, itemId,
+                            id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                    return null;
+                }
                 ItemStack stack=new ItemStack((net.minecraft.world.item.Item)item);
                 if(label.equals("sophisticated-backpack")){
                     Class<?> wrapperType=ClassFor("net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackWrapper");
@@ -5252,7 +5348,8 @@ public final class InWorldGameplayHarness {
                 p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,stack);
                 p.inventoryMenu.broadcastFullState();return null;
             });
-        },()->taskDone()&&mc.player.getItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND).getItem()==registryValue("ITEM",itemId),()->{},8);
+        },()->taskDone()&&mc.player.getItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND).getItem()==registryValue("ITEM",itemId),
+                ()->{},itemId.equals(WirelessTerminalFixture.CRAFTING) ? 35 : 8);
         add("open-"+label,()->{
             if (aeTool) {
                 mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
@@ -5267,7 +5364,7 @@ public final class InWorldGameplayHarness {
             activeSession=sessions().get(sessions().size()-1);activeWindow=windowSession(activeSession.sessionId());
             if (aeTool) {
                 check(label + "-captured-session", activeWindow != null && currentSession().menu() != null);
-                check(label + "-item-menu", currentSession().menu().getType() == registryValue("MENU", itemId)
+                check(label + "-item-menu", currentSession().menu().getType() == registryValue("MENU", WirelessTerminalFixture.menu(itemId))
                         && mc.player.getMainHandItem().getItem() == registryValue("ITEM", itemId));
                 check(label + "-window-size-positive", number(activeWindow, "width") > 0 && number(activeWindow, "height") > 0);
             }
@@ -5280,6 +5377,7 @@ public final class InWorldGameplayHarness {
             capture(label);
         },15);
         if (label.equals("ae2-pattern_modifier")) AdvancedAeProbe.patternPages();
+        if (aeTool) AdvancedAeProbe.wirelessActions(itemId);
         if(label.equals("sophisticated-backpack")){
             addDrag("backpack-left-drag",left(),30,List.of(10,10,10));
             addDrag("backpack-right-drag",right(),30,List.of(1,1,1));

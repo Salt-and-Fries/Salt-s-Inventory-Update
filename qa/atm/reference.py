@@ -6,10 +6,10 @@ import os
 from pathlib import Path
 import struct
 
-from . import ae2, aetherii, cc, client, tanks
+from . import ae2, aetherii, cc, client, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mounted-1.21.1",)
 MOBILE_MENUS = {
     **{label: "sophisticatedstorage:tank" for label in ("sophisticated-netherite-tank", "tank-pump-disabled", "tank-advanced-pump")},
@@ -57,7 +57,7 @@ def blocks(scenario, minecraft, cable_boundary=False):
         return {"sophisticated-tank": "sophisticatedstorage:tank"}
     if scenario == "mobile":
         return {"sophisticated-netherite-tank": "sophisticatedstorage:netherite_tank"}
-    if scenario == "mounted":
+    if scenario in ("mounted", "sticks"):
         return {}
     if scenario == "powah":
         selected = {"powah-" + key: "powah:" + key + ("_starter" if key == "energy_cable" else "_basic")
@@ -82,12 +82,15 @@ def verify(plan, expected, output):
             raise RuntimeError(f"Expected {mod} {version}, observed {mods.get(mod)}")
     required = {name: SCREEN_PACKAGES[block.split(":")[0]] for name, block in plan["blocks"].items()}
     item_screens = {
+        **sticks.SCREENS,
+        **ae2.WIRELESS,
         "extendedae:config_modifier": "com.glodblock.github.extendedae.client.gui.GuiConfigModifier",
         "extendedae:pattern_modifier": "com.glodblock.github.extendedae.client.gui.GuiPatternModifier",
         "megacells:portable_cell_workbench": "gripe._90.megacells.client.screen.PortableCellWorkbenchScreen",
     }
     required.update({name: item_screens[item] for name, item in plan["items"].items()})
     if plan["scenario"] == "aeaddons":
+        required.update({name: view for name, (_, _, view) in ae2.WIRELESS_ACTIONS.items()})
         required.update({name: item_screens["extendedae:pattern_modifier"] for name in ae2.PATTERN_PAGES})
         for name in ae2.WORK_AREA:
             required[name] = SCREEN_PACKAGES["extendedae"] + (
@@ -124,8 +127,12 @@ def verify(plan, expected, output):
             raise RuntimeError(f"Unexpected native screen or scale for {label}: {frame}")
         if label in plan["blocks"] and frame["block"] != plan["blocks"][label]:
             raise RuntimeError("Wrong fixture block for " + label)
-        if label in plan["items"] and not frame["block"] == frame["menu"] == plan["items"][label]:
+        item = plan["items"].get(label)
+        expected_item_menu = ae2.CRAFTING_MENU if item == ae2.CRAFTING else sticks.MENUS.get(item, item)
+        if item and (frame["block"] != item or frame["menu"] != expected_item_menu):
             raise RuntimeError("Wrong held item or menu for " + label)
+        if label in ae2.WIRELESS_ACTIONS and (frame["block"], frame["menu"], frame["screen"]) != ae2.WIRELESS_ACTIONS[label]:
+            raise RuntimeError("Wrong wireless subview or transition for " + label)
         if label in ae2.WORK_AREA and not frame["block"] == frame["menu"] == "extendedae:vacuum_interface":
             raise RuntimeError("Work area left its Vacuum Interface session")
         if label in ae2.PATTERN_PAGES and not frame["block"] == frame["menu"] == "extendedae:pattern_modifier":
@@ -178,7 +185,7 @@ def launch(profile, cable_boundary=False):
     output = directory / "reference"
     output.mkdir()
     plan = {"scenario": scenario, "minecraft": mc, "blocks": blocks(scenario, mc, cable_boundary),
-            "items": ae2.items(mc) if scenario == "aeaddons" else {}}
+            "items": ae2.items(mc) if scenario == "aeaddons" else sticks.ITEMS if scenario == "sticks" else {}}
     client.write(output / "plan.json", plan)
     run = "reference-" + os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"]
     command = [

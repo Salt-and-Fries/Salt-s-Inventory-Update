@@ -12,7 +12,22 @@ CHECKS.update({"ae2-work-centered", "ae2-work-authority", "ae2-work-return"})
 WORK_AREA = {"ae2-work-area", "ae2-work-offset", "ae2-work-return"}
 PATTERN_PAGES = {f"ae2-pattern-page-{page}" for page in range(4)}
 CHECKS.update(name + "-authority" for name in PATTERN_PAGES)
-FRAMES = {"ae2-reaction-filled", "ae2-reaction-drained"} | WORK_AREA | PATTERN_PAGES
+CRAFTING = "ae2:wireless_crafting_terminal"
+ENCODING = "ae2wtlib:wireless_pattern_encoding_terminal"
+ACCESS = "ae2wtlib:wireless_pattern_access_terminal"
+WT = "de.mari_023.ae2wtlib."
+WIRELESS = {CRAFTING: WT + "wct.WCTScreen", ENCODING: WT + "wet.WETScreen", ACCESS: WT + "wat.WATScreen"}
+CRAFTING_MENU = "ae2wtlib:wireless_crafting_terminal"
+WIRELESS_ACTIONS = {
+    "ae2-wt-settings": (CRAFTING, CRAFTING_MENU, WT + "wct.WirelessTerminalSettingsScreen"),
+    "ae2-wt-magnet": (CRAFTING, "ae2wtlib:magnet", WT + "wct.magnet_card.MagnetScreen"),
+    "ae2-wt-trash": (CRAFTING, "ae2wtlib:trash", WT + "wct.TrashScreen"),
+    **{"ae2-wt-" + action + "-return": (CRAFTING, CRAFTING_MENU, WIRELESS[CRAFTING])
+       for action in ("settings", "magnet", "trash")},
+    **{"ae2-wt-" + mode: (ENCODING, ENCODING, WIRELESS[ENCODING])
+       for mode in ("processing", "smithing", "stonecutting", "crafting")},
+}
+FRAMES = {"ae2-reaction-filled", "ae2-reaction-drained"} | WORK_AREA | PATTERN_PAGES | set(WIRELESS_ACTIONS)
 
 
 PINS = {
@@ -66,4 +81,5 @@ def items(version):
     tools = {"ae2-" + name: "extendedae:" + name for name in ("config_modifier", "pattern_modifier")}
     if version == "1.21.1":
         tools["ae2-portable_cell_workbench"] = "megacells:portable_cell_workbench"
+    tools.update({"ae2-" + item.split(":")[1]: item for item in WIRELESS})
     return tools
