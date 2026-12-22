@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.sophisticated;
 
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.compat.sophisticated.client.SophisticatedMobileScreen;
 import net.minecraft.resources.ResourceLocation;
 import com.salts_inventory_update.compat.sophisticated.client.SophisticatedTankScreen;
@@ -29,8 +30,8 @@ import net.p3pp3rf1y.sophisticatedstorage.common.gui.StorageSettingsContainerMen
 import net.p3pp3rf1y.sophisticatedstorage.init.ModBlocks;
 
 public final class SophisticatedStorageCompat {
-    public static final ResourceLocation MOBILE_ACTION = new ResourceLocation("salts_inventory_compat", "mobile_storage_inventory");
-    public static final ResourceLocation TANK_ACTION = new ResourceLocation("salts_inventory_compat", SophisticatedTank.CHANNEL);
+    public static final ResourceLocation MOBILE_ACTION = ResourceIds.of("salts_inventory_compat", "mobile_storage_inventory");
+    public static final ResourceLocation TANK_ACTION = ResourceIds.of("salts_inventory_compat", SophisticatedTank.CHANNEL);
 
     private SophisticatedStorageCompat() {
     }

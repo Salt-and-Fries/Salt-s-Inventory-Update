@@ -10,9 +10,9 @@ Sophisticated Core, Storage and optional add-on classes.
 
 | Minecraft | Loader | Sophisticated Core | Storage | In Motion | Create Integration |
 | --- | --- | --- | --- | --- | --- |
-| 1.20.1 | Forge | 1.5.14.2419 | 1.5.32.2285 | 0.10.45.412 | 0.1.29.261 |
+| 1.20.1 | Forge | [1.5.50.2543](https://www.curseforge.com/minecraft/mc-mods/sophisticated-core/files/10466961) | [1.5.32.2285](https://www.curseforge.com/minecraft/mc-mods/sophisticated-storage/files/10466946) | [0.10.45.412](https://www.curseforge.com/minecraft/mc-mods/sophisticated-storage-in-motion/files/10196763) | [0.1.29.261](https://www.curseforge.com/minecraft/mc-mods/sophisticated-storage-create-integration/files/9922502) |
 | 1.21.1 | NeoForge | 1.5.51.2541 | [1.6.30.2280](https://www.curseforge.com/minecraft/mc-mods/sophisticated-storage/files/10407987), 1.6.31.2284 | [0.10.40.413](https://www.curseforge.com/minecraft/mc-mods/sophisticated-storage-in-motion/files/10196808) | [0.1.25.260](https://www.curseforge.com/minecraft/mc-mods/sophisticated-storage-create-integration/files/9895343) |
-| 1.21.11 | NeoForge | 1.5.2.2348 | [1.5.102.2142](https://modrinth.com/mod/sophisticated-storage/version/Y6cTQFva) | 0.10.32.361 | Parent dependency hold |
+| 1.21.11 | NeoForge | [1.5.2.2348](https://www.curseforge.com/minecraft/mc-mods/sophisticated-core/files/8985874) | [1.5.102.2142](https://www.curseforge.com/minecraft/mc-mods/sophisticated-storage/files/8985993) | [0.10.32.361](https://www.curseforge.com/minecraft/mc-mods/sophisticated-storage-in-motion/files/8687972) | Parent dependency hold |
 | 26.1.2 | NeoForge | 1.5.53.2545 | [1.5.146.2286](https://www.curseforge.com/minecraft/mc-mods/sophisticated-storage/files/10466923) | [0.10.42.424](https://www.curseforge.com/minecraft/mc-mods/sophisticated-storage-in-motion/files/10466982) | Parent dependency hold |
 | 26.2 | NeoForge | 1.5.51.2546 | 1.5.146.2287 | [0.10.43.422](https://www.curseforge.com/minecraft/mc-mods/sophisticated-storage-in-motion/files/10466971) | Parent dependency hold |
 | 26.3 | NeoForge | 1.5.53.2547 | 1.5.147.2288 | [0.10.43.423](https://www.curseforge.com/minecraft/mc-mods/sophisticated-storage-in-motion/files/10467075) | No target in audit |
@@ -22,6 +22,12 @@ ATM11 1.0.0 contains In Motion. The audited Create parent was unavailable on
 1.21.11, 26.1.2 and 26.2 NeoForge. Keep those three dependency holds open.
 Code gated by optional menu IDs cannot establish runtime compatibility on
 targets missing a required parent.
+
+For Forge 1.20.1 use Core 1.5.50.2543. The older 1.5.14.2419 build used
+for initial source inspection does not meet Storage 1.5.32.2285's declared
+minimum of 1.5.43. The Create fixture uses
+[6.0.8](https://www.curseforge.com/minecraft/mc-mods/create/files/7178761)
+with bundled Ponder 1.0.91, Flywheel 1.0.5 and Registrate MC1.20-1.3.3.
 
 The inspected [1.20.1](https://modrinth.com/mod/sophisticated-storage-unofficial-fabric-port/version/xezSXA8y)
 and [1.21.1](https://modrinth.com/mod/sophisticated-storage-unofficial-fabric-port/version/kjNlOByJ)
@@ -105,6 +111,7 @@ evidence only.
 | `3bad5544` | [26.1.2 pump](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51140811619) | Corrected switch passed both click directions and server checks |
 | `e356be69` | [Six-target checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51142105259), native [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51141944826) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51141952027) | Unit checks and original pump and minecart scenarios passed |
 | `e356be69` | SIU [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51141931656), [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51142097535) | Failed. One opening timed out on each target. The moving tank on 26.1.2 returned the empty bucket and stored water on the server but its client gauge stayed empty |
+| `b6c9f1475c370a6bb03044d5afd9a7ccd6f33ab5` | [Six-target tank and mobile JUnit suite](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51155209946) | 83 tests passed with zero skipped. Mixin startup was outside this suite. |
 
 The moving tank failure exposed a missing client refresh. Sophisticated Core
 checks for a changed vehicle storage stack inside its full native background
@@ -137,6 +144,25 @@ or immediately below the storage grid. The title and toolbar stay clear of
 the body and the saddle is clickable at its drawn position. SIU checked the
 server equipment slot, toggled the matching window, reopened, dismounted
 and checked it closed while still near the source.
+
+The [expanded 1.21.1 checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51153920614)
+at `2bf02801574cfc8e12702c67207e083abce0cf05` passed with 170 steps and
+checks and 26 captures. Each active saddle slot rejected cobblestone,
+accepted a saddle and rejected another saddle after the server equipped it.
+
+The [1.21.11 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51155015518)
+and [SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51155009541)
+passed at `86823ea2a1ef93b4dbe220ca2b9909907e75c16a`. The two available
+barrel families produced 13 native frames and 14 SIU frames, including the
+final world. SIU recorded 84 passing steps and checks. The paired
+`moving-barrel-loaded` images show 64 cobblestone in the upper left cell,
+the original 27 cells, upgrade rail, settings tab and all five toolbar
+actions. The `horse-barrel` and `horse-limited-saddled` images exposed a
+missing recessed slot behind the saddle in SIU. The same missing well
+appeared on 26.1.2. From 1.21.11 the In Motion artwork supplies only the
+transparent equipment icon. SIU now draws a slot background for each
+active equipment cell on these versions, leaving the four native tank
+cells and older releases' complete equipment artwork intact.
 
 The [26.1.2 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51150691203)
 at the same revision and [SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51151130306)
@@ -193,17 +219,47 @@ The player still has the water bucket. The probes checked the stack on
 the server after returning from settings and in each restored barrel after
 disassembly.
 
+### Forge staging
+
+The Forge 1.20.1 hosted client uses the same published inputs and
+[SRG to named remapper](../tools/remap-controlify-forge-qa.py) as the
+packaged Forge suites. The named runtime uses copies in the runner's
+`mods` directory. The [lineage check](../qa/atm/forge.py) retains both
+hashes and verifies the original file, its preserved copy, the mapped
+file, installer tool and mapping file. Native reference launches omit SIU
+and its gameplay driver. The [first three fixture checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51155958786)
+passed at `ef4e8de852f2e0ae5f39defe61de0b8f5fced315`. They verified
+input selection, the menu expectations by release and rejection of changed
+inputs. They did not launch Minecraft.
+
+At `73c2d24226082eba72240fb59101a5a2dd49089b`, the [stationary reference](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51156716450)
+and [mobile reference](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51156710641)
+passed on Forge 47.4.0. The [1.21.1 observer regression check](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51156723492)
+passed on NeoForge with the new loader entry point.
+
+The [first Forge SIU run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51155973684)
+at `ef4e8de852f2e0ae5f39defe61de0b8f5fced315` failed four client checks.
+The server stored 1,000 mB and returned the expected bucket. The stationary
+and moving gauges read 0/0 mB. Compare the donkey's empty tank with the
+original's 0/8,000 mB and the corresponding recessed saddle wells. The
+1.20.1 desktop tick and immediate broadcasts called the menu without
+associating its network session. Forge's menu update handler therefore
+looked for the tank on the player's ordinary container.
+
 ## Reproduction and remaining checks
 
-- Use `tanks-1.21.1` or `tanks-26.1.2` and the matching `reference-tanks-` and
+- Use `tanks-1.20.1`, `tanks-1.21.1` or `tanks-26.1.2` and the matching `reference-tanks-` and
   `reference-mobile-` profiles. Compare a water bucket before pickup, after
   filling and after draining. Close the source with the window open. Open
   both barrel settings screens and return with Escape. While riding each
   donkey, open the vehicle inventory, fit the saddle and toggle the menu.
-- Use `mobile-26.2` and `mobile-26.3` to exercise the same SIU minecart
+- Use `mobile-1.21.11` and `reference-mobile-1.21.11` for that release's
+  barrels, settings and rider equipment. Use `mobile-26.2` and
+  `mobile-26.3` to exercise the same SIU minecart
   and rider scenarios on the later releases. The corresponding `tanks-`
   profiles use only Sophisticated Core and Storage, without In Motion.
-- Use `mounted-1.21.1` and `reference-mounted-1.21.1` for the ATM10 mechanical
+- Use `mounted-1.20.1` and `reference-mounted-1.20.1` for Create on Forge.
+  Use `mounted-1.21.1` and `reference-mounted-1.21.1` for the ATM10 mechanical
   bearing, local block interaction, settings and disassembly. A minecart
   pass cannot establish Create behavior. Check the original storage block
   reappears after the bearing is removed.

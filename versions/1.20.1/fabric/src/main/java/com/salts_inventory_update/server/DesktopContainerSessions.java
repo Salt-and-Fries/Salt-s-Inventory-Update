@@ -4120,7 +4120,7 @@ public final class DesktopContainerSessions {
 
                     this.close(player, session.sessionId, true);
                 } else {
-                    session.menu.broadcastChanges();
+                    withNetworkSession(player, session, session.menu::broadcastChanges);
                     if (!owns(session)) continue;
                     session.dispatchTick(player, this);
                     if (owns(session)) syncMerchantOffers(player, session, false);
@@ -4132,7 +4132,7 @@ public final class DesktopContainerSessions {
         private void broadcastAll(ServerPlayer player) {
             for (Session session : List.copyOf(this.sessions.values())) {
                 if (!owns(session)) continue;
-                session.menu.broadcastChanges();
+                withNetworkSession(player, session, session.menu::broadcastChanges);
             }
             player.inventoryMenu.broadcastChanges();
             syncCarried(player, this);
