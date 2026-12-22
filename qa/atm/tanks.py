@@ -3,8 +3,10 @@ from . import pack
 
 
 PACK_PROFILES = {
-    "1.21.1": ("atm10", {"sophisticatedcore": "1.5.51.2541", "sophisticatedstorage": "1.6.30.2280"}),
-    "26.1.2": ("atm11", {"sophisticatedcore": "1.5.53.2545", "sophisticatedstorage": "1.5.146.2286"}),
+    "1.21.1": ("atm10", {"sophisticatedcore": "1.5.51.2541", "sophisticatedstorage": "1.6.30.2280",
+                        "sophisticatedstorageinmotion": "0.10.40.413"}),
+    "26.1.2": ("atm11", {"sophisticatedcore": "1.5.53.2545", "sophisticatedstorage": "1.5.146.2286",
+                        "sophisticatedstorageinmotion": "0.10.42.424"}),
 }
 # Pin the audited CurseForge files outside the two pack manifests as well.
 # The runtime reports only the three-part version, so verify all four parts on download.
@@ -22,14 +24,20 @@ PORT_PROFILES = {
             "335eb50c18b16960ac3fc9db7f366de3340345abc9c2a91facd3aca5dbf8fdbbda5ce7ace915e32912de66e74fd24a9703358cabfb3fb25bd9107f93c7e0cec8"),
     }),
 }
-FRAMES = {"tank-filled", "tank-fluid-tooltip", "tank-drained", "sophisticated-netherite-tank", "tank-advanced-pump",
-          "tank-pump-disabled"}
+NATIVE_FRAMES = {"tank-filled", "tank-fluid-tooltip", "tank-drained"}
+FRAMES = NATIVE_FRAMES | {"sophisticated-netherite-tank", "tank-advanced-pump", "tank-pump-disabled"}
 CHECKS = {"tank-survival", "tank-hosted-layout", "tank-client-empty", "tank-four-slot-targets",
           "tank-picked-water", "tank-release-outside", "tank-fill-authority", "tank-drain-authority",
           "tank-inventory-conserved", "tank-tooltip-name", "tank-tooltip-background", "tank-netherite-rail",
           "tank-pump-enable-alignment", "tank-pump-enable-server", "tank-pump-disable-alignment", "tank-pump-disable-server",
           "tank-pump-server", "tank-pump-tab", "sophisticated-netherite-tank-captured-session",
           "sophisticated-netherite-tank-api-definition", "sophisticated-netherite-tank-session-closed"}
+MOBILE_FRAMES = {"moving-tank", "moving-tank-filled", "moving-tank-drained",
+                 "moving-barrel", "moving-barrel-settings", "moving-barrel-returned",
+                 "moving-limited", "moving-limited-settings", "moving-limited-returned"}
+MOBILE_CHECKS = {label + "-hosted" for label in MOBILE_FRAMES if label not in {"moving-tank-filled", "moving-tank-drained"}}
+MOBILE_CHECKS.update({"moving-tank-fill-authority", "moving-tank-drain-authority", "moving-tank-source-closed",
+                      "moving-barrel-source-closed", "moving-limited-source-closed"})
 
 
 def stage(version, game):
@@ -47,6 +55,6 @@ def stage(version, game):
                      for mod, (release, fid, size, sha) in files.items()]
     for item in selection:
         pack.download(item, game)
-    # These two mods omit the final build number in their NeoForge metadata.
+    # Sophisticated mods omit the final build number in their NeoForge metadata.
     expected = {mod: release.rsplit(".", 1)[0] for mod, release in releases.items()}
     return neo, expected, {"source": source, "files": selection}

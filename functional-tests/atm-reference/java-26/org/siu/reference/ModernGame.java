@@ -12,6 +12,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
@@ -22,6 +23,7 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
 abstract class ModernGame {
     static ServerLevel level(ServerPlayer player) { return player.level(); }
     static Block block(String id) { return BuiltInRegistries.BLOCK.getValue(Identifier.parse(id)); }
+    static Item item(String id) { return BuiltInRegistries.ITEM.getValue(Identifier.parse(id)); }
 
     static void createWorld(Minecraft mc) {
         mc.resizeGui();

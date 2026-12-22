@@ -55,7 +55,10 @@ def verify(plan, expected, output):
             raise RuntimeError(f"Expected {mod} {version}, observed {mods.get(mod)}")
     required = {name: SCREEN_PACKAGES[block.split(":")[0]] for name, block in plan["blocks"].items()}
     if plan["scenario"] == "tanks":
-        required.update({name: SCREEN_PACKAGES["sophisticatedstorage"] for name in tanks.FRAMES})
+        # The reference follows the stationary tank. Pump and minecart scenarios
+        # have their own block, menu and closure sequences in the SIU driver.
+        for name in tanks.NATIVE_FRAMES:
+            required[name] = SCREEN_PACKAGES["sophisticatedstorage"]
     elif plan["scenario"].startswith("atm"):
         for mod in ("jei", "powah", "sophisticatedstorage", "ftblibrary", "mousetweaks"):
             if mod not in mods:

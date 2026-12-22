@@ -128,6 +128,9 @@ def gameplay_checks(scenario, mc, expected, report, output, game):
         menus = {"sophisticated-tank"}
         frames.update(tanks.FRAMES)
         required.update(tanks.CHECKS)
+        if mc in tanks.PACK_PROFILES:
+            frames.update(tanks.MOBILE_FRAMES)
+            required.update(tanks.MOBILE_CHECKS)
     elif scenario == "waystones":
         menus = set()
         frames.update({"waystones-native", "waystones-character", "waystones-selection", "waystones-creative"})

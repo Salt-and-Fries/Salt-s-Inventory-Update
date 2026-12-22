@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -28,6 +29,7 @@ final class Client {
     static void clearToasts(Minecraft mc) { mc.getToasts().clear(); }
     static ServerLevel level(ServerPlayer player) { return player.serverLevel(); }
     static Block block(String id) { return BuiltInRegistries.BLOCK.get(ResourceLocation.parse(id)); }
+    static Item item(String id) { return BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)); }
 
     static void createWorld(Minecraft mc) {
         mc.resizeDisplay();

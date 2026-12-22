@@ -3628,6 +3628,9 @@ public final class InWorldGameplayHarness {
                 return null;
             }), () -> taskDone() && !mc.player.inventoryMenu.getSlot(10).getItem().isEmpty(), () -> {}, 6);
             addContainer("sophisticated-netherite-tank", "sophisticatedstorage:netherite_tank", 0);
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1") || VersionInfo.MINECRAFT_VERSION.equals("26.1.2")) {
+                new MovingStorageProbe().schedule();
+            }
             return;
         }
         if (SCENARIO.equals("waystones")) {
@@ -3671,13 +3674,13 @@ public final class InWorldGameplayHarness {
             && tankCursor((ItemStack) field(screen(), "sharedCarried"), filled);
     }
 
-    private static void addTankTransfer(boolean fill) {
-        String action = fill ? "tank-fill" : "tank-drain";
+    private static void addTankTransfer(String label, boolean fill) {
+        String action = label + (fill ? "-fill" : "-drain");
         add(action, () -> {
             double[] gauge = tankGauge();
             hudPointerAt(mc.getWindow().getGuiScaledWidth() - 4, 4);
             clickAt(gauge[0], gauge[1]);
-        }, () -> tankClientReady(fill), () -> capture(fill ? "tank-filled" : "tank-drained"), 8);
+        }, () -> tankClientReady(fill), () -> capture(label + (fill ? "-filled" : "-drained")), 8);
         add(action + "-server", () -> server(() -> tankAmount(serverMenu()) == (fill ? 1000 : 0)
                 && tankCursor(player().inventoryMenu.getCarried(), fill)),
             InWorldGameplayHarness::taskDone, () -> check(action + "-authority", Boolean.TRUE.equals(task.join())), 3);
@@ -3720,7 +3723,7 @@ public final class InWorldGameplayHarness {
             mouse("mouseDragged", gauge[0] + 24, gauge[1], left(), 24, 0);
             mouse("mouseReleased", gauge[0] + 24, gauge[1], left(), 0, 0);
         }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> check("tank-release-outside", tankClientReady(false)), 8);
-        addTankTransfer(true);
+        addTankTransfer("tank", true);
         // Desktop tooltips are deliberately suppressed while an item is on the cursor.
         add("tank-stow-empty-bucket", InWorldGameplayHarness::storeInPlayer,
             () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
@@ -3746,7 +3749,7 @@ public final class InWorldGameplayHarness {
             double[] point = slotPoint(0, 9, windowKind("INVENTORY"));
             clickAt(point[0], point[1]);
         }, () -> tankClientReady(true), () -> {}, 6);
-        addTankTransfer(false);
+        addTankTransfer("tank", false);
         add("tank-return", InWorldGameplayHarness::storeInPlayer,
             () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
         add("tank-conservation", () -> server(() -> {
@@ -3812,6 +3815,84 @@ public final class InWorldGameplayHarness {
                 .filter(t -> t.getClass().getName().contains("PumpUpgradeTab")).findFirst().orElseThrow();
             clickAt(((Number) call(tab, "getX")).doubleValue() + 8, ((Number) call(tab, "getY")).doubleValue() + 8);
         }, () -> ((Optional<?>) call(tankTabs(), "getOpenTab")).isPresent(), () -> capture("tank-advanced-pump"), 10);
+    }
+
+    /** The two exported packs include In Motion. Use its installed storage and actual client interact packet. */
+    private static final class MovingStorageProbe {
+        private int cartId;
+
+        private void schedule() {
+            open("moving-tank", "tank", "MovingTankEntityContainerMenu", "TANK");
+            addTankInventory("moving-tank");
+            add("moving-tank-water", () -> {
+                double[] point = slotPoint(0, 9, windowKind("INVENTORY"));
+                clickAt(point[0], point[1]);
+            }, () -> tankClientReady(false), () -> {}, 6);
+            addTankTransfer("moving-tank", true);
+            addTankTransfer("moving-tank", false);
+            add("moving-tank-stow", InWorldGameplayHarness::storeInPlayer,
+                () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+            remove("moving-tank");
+            barrel("moving-barrel", "barrel", "MovingStorage", "STANDARD", "SETTINGS");
+            barrel("moving-limited", "limited_barrel_2", "MovingLimitedBarrel", "LIMITED_BARREL", "LIMITED_BARREL_SETTINGS");
+        }
+
+        private void open(String label, String item, String menuName, String layout) {
+            add(label + "-spawn", () -> {
+                closeWindows();
+                server(() -> {
+                    var level = serverLevel();
+                    level.setBlock(origin, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                    Object minecart = construct(ClassFor("net.p3pp3rf1y.sophisticatedstorageinmotion.entity.StorageMinecart"),
+                        level, origin.getX() + 0.5, (double) origin.getY(), origin.getZ() + 0.5);
+                    var storage = (net.minecraft.world.item.Item) registryValue("ITEM", "sophisticatedstorage:" + item);
+                    call(call(minecart, "getStorageHolder"), "setStorageItemFrom", new ItemStack(storage), true);
+                    if (!(boolean) call(level, "addFreshEntity", minecart)) throw new IllegalStateException("Minecart spawn rejected");
+                    return ((Number) call(minecart, "getId")).intValue();
+                });
+            }, () -> taskDone() && mc.level.getEntity((int) task.join()) != null, () -> cartId = (int) task.join(), 10);
+            add(label + "-use", () -> {
+                var cart = mc.level.getEntity(cartId);
+                var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+                if (VersionInfo.MINECRAFT_VERSION.startsWith("26.")) {
+                    call(mc.gameMode, "interact", mc.player, cart, new net.minecraft.world.phys.EntityHitResult(cart), hand);
+                } else {
+                    call(mc.gameMode, "interact", mc.player, cart, hand);
+                }
+            }, () -> showing(menuName), () -> inspect(label, layout), 12);
+        }
+
+        private boolean showing(String menuName) {
+            return sessions().size() == 1 && sessions().get(0).menu().getClass().getSimpleName().equals(menuName);
+        }
+
+        private void inspect(String label, String layout) {
+            activeSession = sessions().get(0);
+            activeWindow = windowSession(activeSession.sessionId());
+            check(label + "-hosted", activeWindow != null && field(activeWindow, "apiDefinition") != null
+                && field(field(activeWindow, "apiState"), "kind").toString().equals(layout));
+            capture(label);
+        }
+
+        private void barrel(String label, String item, String menu, String layout, String settingsLayout) {
+            open(label, item, menu + "ContainerMenu", layout);
+            add(label + "-settings", () -> {
+                Object tab = ((List<?>) call(tankTabs(), "children")).stream()
+                    .filter(t -> t.getClass().getSimpleName().equals("StorageSettingsTab")).findFirst().orElseThrow();
+                clickAt(((Number) call(tab, "getX")).doubleValue() + 8, ((Number) call(tab, "getY")).doubleValue() + 8);
+            }, () -> showing(menu + "SettingsContainerMenu"), () -> inspect(label + "-settings", settingsLayout), 12);
+            add(label + "-escape", InWorldGameplayHarness::pressEscape,
+                () -> showing(menu + "ContainerMenu"), () -> inspect(label + "-returned", layout), 12);
+            remove(label);
+        }
+
+        private void remove(String label) {
+            add(label + "-remove", () -> server(() -> {
+                serverLevel().getEntity(cartId).discard();
+                return null;
+            }), () -> taskDone() && sessions().isEmpty() && mc.level.getEntity(cartId) == null,
+                () -> check(label + "-source-closed", windowSession(activeSession.sessionId()) == null), 8);
+        }
     }
 
     /** Compare the live FTB widget on a vanilla inventory with the movable player window. */

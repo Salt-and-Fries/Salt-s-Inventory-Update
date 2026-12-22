@@ -162,8 +162,13 @@ public final class NativeReference {
             steps.add(new Step(label + "-server", () -> server(p ->
                     require(tankReady(p.containerMenu, fill), "Server mismatch for " + label)), () -> true, 3, () -> {}));
             if (fill) {
+                steps.add(new Step("tank-park-bucket", () -> Client.click(containerScreen(), waterSlot),
+                        () -> mc.player.containerMenu.getCarried().isEmpty() && waterSlot.getItem().is(Items.BUCKET),
+                        6, () -> {}));
                 steps.add(new Step("tank-fluid-tooltip", () -> Client.hover(mc, containerScreen(), 16, 62),
                         () -> true, 8, () -> capture("tank-fluid-tooltip", id)));
+                steps.add(new Step("tank-retrieve-bucket", () -> Client.click(containerScreen(), waterSlot),
+                        () -> tankReady(mc.player.containerMenu, true), 6, () -> {}));
             }
         }
         steps.add(new Step("tank-return", () -> Client.click(containerScreen(), waterSlot),
@@ -263,7 +268,15 @@ public final class NativeReference {
         var entity = level.getBlockEntity(origin);
         if (entity instanceof Container container) {
             container.clearContent();
-            if (container.getContainerSize() > 0) container.setItem(0, new ItemStack(Items.DIRT, 32));
+            if (id.equals("computercraft:printer")) {
+                container.setItem(0, new ItemStack(Client.item("minecraft:black_dye")));
+                container.setItem(1, new ItemStack(Items.PAPER));
+            } else if (id.equals("computercraft:disk_drive")) {
+                container.setItem(0, new ItemStack(Client.item("minecraft:music_disc_13")));
+            } else if (!id.startsWith("computercraft:computer_") && !id.startsWith("computercraft:turtle_")
+                    && container.getContainerSize() > 0) {
+                container.setItem(0, new ItemStack(Items.DIRT, 32));
+            }
         }
         if (id.equals("ae2:sky_stone_chest")) {
             try {
