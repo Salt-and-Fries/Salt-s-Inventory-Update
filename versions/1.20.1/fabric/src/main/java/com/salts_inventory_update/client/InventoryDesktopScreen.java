@@ -10118,9 +10118,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     private boolean apiOpened(InventoryWindow window) {
         this.enforceApiOptions(window);
         if (window.apiDisposed) return false;
-        if (window.kind == WindowKind.CHARACTER && window.builtinAttachments.isEmpty()) {
-            window.builtinAttachments = DesktopClientApi.createBuiltinAttachments(
-                com.salts_inventory_update.api.client.desktop.DesktopWorkspaceWindow.Kind.CHARACTER);
+        if (window.builtinAttachments.isEmpty() && (window.kind == WindowKind.CHARACTER
+                || window.kind == WindowKind.INVENTORY || window.kind == WindowKind.CREATIVE)) {
+            window.builtinAttachments = DesktopClientApi.createBuiltinAttachments(window.kind == WindowKind.CHARACTER
+                ? com.salts_inventory_update.api.client.desktop.DesktopWorkspaceWindow.Kind.CHARACTER
+                : com.salts_inventory_update.api.client.desktop.DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY);
             for (var attachment : window.builtinAttachments) {
                 attachment.opened(this.apiContext(window, null, Integer.MIN_VALUE, Integer.MIN_VALUE));
                 if (window.apiDisposed) return false;

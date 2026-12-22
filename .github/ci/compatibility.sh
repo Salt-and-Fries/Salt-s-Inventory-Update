@@ -1,6 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
-if [[ $(jq -r '.inputs.profile // ""' "$GITHUB_EVENT_PATH") == sophisticated-tank ]]; then
+profile=$(jq -r '.inputs.profile // ""' "$GITHUB_EVENT_PATH")
+if [[ $profile == ftb-sidebar ]]; then
+  # Exercise the shared geometry and compile each native widget/input bridge.
+  ./gradlew --no-daemon --max-workers=2 --continue \
+    :compatibility:1.20.1:fabric:test --tests '*FtbSidebarTest' \
+    :compatibility:1.20.1:forge:classes \
+    :compatibility:{1.21.1,1.21.11,26.1.2}:{fabric,neoforge}:classes \
+    :26.2:fabric:classes :26.3:fabric:classes
+  python .github/ci/junit-summary.py
+  exit 0
+fi
+if [[ $profile == sophisticated-tank ]]; then
   args=()
   for target in 1.20.1:forge 1.21.1:neoforge 26.1.2:neoforge 26.2:neoforge 26.3:neoforge; do
     args+=(":compatibility:$target:test" --tests '*SophisticatedTank*Test')

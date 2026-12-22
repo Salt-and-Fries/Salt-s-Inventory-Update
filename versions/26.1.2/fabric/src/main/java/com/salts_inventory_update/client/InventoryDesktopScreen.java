@@ -9137,7 +9137,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
             for (var attachment : window.builtinAttachments) {
                 graphics.nextStratum();
-                attachment.render(this.apiContext(window, graphics, mouseX, mouseY));
+                boolean pointerOwner = this.windowAt(mouseX, mouseY) == window && !this.attachedRecipeBookContains(window, mouseX, mouseY);
+                attachment.render(this.apiContext(window, graphics, pointerOwner ? mouseX : Integer.MIN_VALUE, pointerOwner ? mouseY : Integer.MIN_VALUE));
             }
             this.renderSurfaceControls(graphics, window, mouseX, mouseY);
             // Native decorations (including AE2) paint their header last. Keep
@@ -10546,7 +10547,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     private boolean isApiPointerCaptureValid(InventoryWindow window) {
         return this.windows.contains(window)
             && !window.persistentHidden && !window.companionHidden
-            && window.apiDefinition != null
+            && (window.apiDefinition != null || !window.builtinAttachments.isEmpty())
             && (this.apiModalWindow() == null || this.apiModalWindow() == window);
     }
 
@@ -10572,6 +10573,15 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     private void apiCancelPointer(InventoryWindow window) {
+        for (var attachment : window.builtinAttachments) {
+            try {
+                attachment.cancelPointer(this.apiContext(window, null, Integer.MIN_VALUE, Integer.MIN_VALUE));
+            } catch (RuntimeException failure) {
+                com.salts_inventory_update.api.integration.DesktopDiagnostics.report(
+                    com.salts_inventory_update.api.integration.DesktopDiagnostics.Level.ERROR,
+                    window.debugName(), "cancelPointer", "Attachment cancellation failed", failure);
+            }
+        }
         if (!(window.apiDefinition instanceof DesktopWindowPresentation internalDefinition)
            ) {
             return;
@@ -10587,6 +10597,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     private boolean apiMouseClicked(InventoryWindow window, MouseButtonEvent event, boolean doubleClick) {
+        window.apiPressCaptureRevision = window.apiInputRevision;
         for (var attachment : window.builtinAttachments) if (attachment.mouseClicked(
             this.apiContext(window, null, (int) event.x(), (int) event.y()), event, doubleClick)) return true;
         if (window.apiClosedDelivered || window.apiDisposed) return false;
@@ -10614,6 +10625,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     @SuppressWarnings({"rawtypes", "unchecked"})
     private boolean apiMouseReleased(InventoryWindow window, MouseButtonEvent event) {
         if (window.apiClosedDelivered || window.apiDisposed) return false;
+        for (var attachment : window.builtinAttachments) if (attachment.mouseReleased(
+            this.apiContext(window, null, (int) event.x(), (int) event.y()), event)) return true;
         if (window.apiDefinition == null) {
             return false;
         }
@@ -10637,6 +10650,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     @SuppressWarnings({"rawtypes", "unchecked"})
     private boolean apiMouseDragged(InventoryWindow window, MouseButtonEvent event, double dx, double dy) {
         if (window.apiClosedDelivered || window.apiDisposed) return false;
+        for (var attachment : window.builtinAttachments) if (attachment.mouseDragged(
+            this.apiContext(window, null, (int) event.x(), (int) event.y()), event, dx, dy)) return true;
         if (window.apiDefinition == null) {
             return false;
         }

@@ -4,6 +4,7 @@ import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import com.salts_inventory_update.compat.RegistrationSet;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import com.google.gson.Gson;
 import com.salts_inventory_update.api.client.desktop.*;
@@ -80,6 +81,28 @@ public final class ReviewedNativeWindows {
         });
         CompatibilityRegistrations.register("waystones", () ->
             NativeWindowPolish.install("waystones","waystones:waystone_modifiers",NativeWindowPolish::waystoneModifiers));
+        if (DesktopEnvironment.isModLoaded("ftblibrary")) {
+            CompatibilityRegistrations.register("ftblibrary", () -> {
+                var bindings = FtbSidebar.Bindings.bind(true);
+                DesktopClientApi.registerBuiltinAttachment(
+                    Identifier.fromNamespaceAndPath("salts_inventory_compat", "ftblibrary/sidebar"),
+                    DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY, () -> new FtbSidebar(bindings) {
+                        @Override protected void draw(AbstractWidget widget, DesktopRenderContext<AbstractContainerMenu, Void> c) {
+                            widget.extractRenderState(c.nativeGraphics(), c.mouseX(), c.mouseY(), 0f);
+                        }
+                        @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu, Void> c,
+                                                              MouseButtonEvent event, boolean twice) {
+                            var widget = press(c, event.x(), event.y(), event.button());
+                            return widget != null && accepted(widget.mouseClicked(event, twice));
+                        }
+                        @Override public boolean mouseReleased(DesktopInputContext<AbstractContainerMenu, Void> c,
+                                                               MouseButtonEvent event) {
+                            var widget = release(event.button());
+                            return widget != null && widget.mouseReleased(event);
+                        }
+                    });
+            });
+        }
         if (DesktopEnvironment.isModLoaded("waystones")) {
             CompatibilityRegistrations.register("waystones", () -> {
                 var bindings = WaystoneBindings.bind(GuiGraphicsExtractor.class, false);

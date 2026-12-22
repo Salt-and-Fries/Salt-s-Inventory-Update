@@ -9174,7 +9174,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
             for (var attachment : this.builtinAttachments(window)) {
                 graphics.nextStratum();
-                attachment.render(this.apiContext(window, graphics, mouseX, mouseY));
+                boolean pointerOwner = this.windowAt(mouseX, mouseY) == window && !this.attachedRecipeBookContains(window, mouseX, mouseY);
+                attachment.render(this.apiContext(window, graphics, pointerOwner ? mouseX : Integer.MIN_VALUE, pointerOwner ? mouseY : Integer.MIN_VALUE));
             }
             this.renderSurfaceControls(graphics, window, mouseX, mouseY);
             // Native decorations (including AE2) paint their header last. Keep

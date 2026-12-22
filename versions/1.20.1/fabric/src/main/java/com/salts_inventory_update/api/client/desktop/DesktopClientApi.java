@@ -127,8 +127,8 @@ public final class DesktopClientApi {
     public static synchronized void registerBuiltinAttachment(ResourceLocation id, DesktopWorkspaceWindow.Kind kind,
             java.util.function.Supplier<DesktopBuiltinAttachment> factory) {
         Objects.requireNonNull(id); Objects.requireNonNull(kind); Objects.requireNonNull(factory);
-        if (kind != DesktopWorkspaceWindow.Kind.CHARACTER)
-            throw new IllegalArgumentException("This API revision supports Character attachments");
+        if (kind == DesktopWorkspaceWindow.Kind.OTHER)
+            throw new IllegalArgumentException("Choose the Character or player inventory window");
         var registration = new BuiltinRegistration(kind, factory);
         if (BUILTIN_ATTACHMENTS.putIfAbsent(id, registration) != null)
             throw DesktopRegistrationScope.conflict("Built-in attachment already registered: " + id);
