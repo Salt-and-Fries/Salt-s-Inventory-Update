@@ -6,12 +6,11 @@ import os
 from pathlib import Path
 import struct
 
-from . import ae2, aetherii, cc, client, sticks, tanks
+from . import ae2, aetherii, cc, client, forge, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile != "tanks-1.20.1"
-                 and profile.startswith(("atm", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-", "sticks-")))
-PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mounted-1.21.1", "mobile-1.21.11")
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-", "sticks-")))
+PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mounted-1.21.1", "mobile-1.21.11", "mobile-1.20.1")
 MOBILE_MENUS = {
     **{label: "sophisticatedstorage:tank" for label in ("sophisticated-netherite-tank", "tank-pump-disabled", "tank-advanced-pump")},
     **{label: "sophisticatedstorageinmotion:moving_tank" for label in
@@ -191,6 +190,9 @@ def launch(profile, cable_boundary=False):
     client.write(client.EVIDENCE / "run.json", receipt)
     # Use identical in-pack add-ons in SIU and native captures.
     mc, fixture, expected = client.prepare(profile if profile in client.PROFILES else profile.replace("mobile-", "tanks-"), directory)
+    loader = client.loader_for(mc)
+    if loader == "forge":
+        staged = forge.native_inputs(directory / "game", fixture)
     output = directory / "reference"
     output.mkdir()
     plan = {"scenario": scenario, "minecraft": mc, "blocks": blocks(scenario, mc, cable_boundary),
@@ -200,14 +202,16 @@ def launch(profile, cable_boundary=False):
     command = [
         "./gradlew", "--no-daemon", "--max-workers=2", "--console=plain", "--no-parallel",
         "-I", "functional-tests/atm-reference/qa.init.gradle", f"-PcompatibilityQaManifest={fixture}",
-        f"-PqaMinecraft={mc}", "-PqaLoader=neoforge", f"-PqaScenario={scenario}",
+        f"-PqaMinecraft={mc}", f"-PqaLoader={loader}", f"-PqaScenario={scenario}",
         "-PincludeFunctionalTests=false", "-PsaltsSmokeRun=true", f"-PsaltsSmokeProfile={run}",
         "-PsaltsDesktopRunDiagnostics=false", "-PsaltsDesktopRunTrace=false",
-        f":{mc}:neoforge:runAtmReference",
+        f":{mc}:{loader}:runAtmReference",
     ]
     log = directory / "launch.log"
     try:
         client.run_client(command, log)
+        if loader == "forge":
+            client.write(client.EVIDENCE / "forge-remap-lineage.json", forge.verify(staged, directory / "game", output))
         receipt.update(status="passed", expected=expected, **verify(plan, expected, output))
         client.write(client.EVIDENCE / "run.json", receipt)
         print(json.dumps(receipt))

@@ -32,10 +32,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.fml.ModList;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.common.NeoForge;
 import org.siu.fixture.MountedStorageFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
@@ -44,8 +40,7 @@ import org.siu.fixture.WirelessTerminalFixture;
 import org.siu.fixture.ReactionChamberFixture;
 
 /** Comparison fixture. The installed client and server own screen creation, interaction and rendering. */
-@Mod("atm_ui_reference")
-public final class NativeReference {
+final class NativeReference {
     private static final String CABLE = "powah-energy_cable";
     private static final String BOUNDARY = CABLE + "-synthetic-boundary";
     private record Plan(String scenario, String minecraft, LinkedHashMap<String, String> blocks,
@@ -70,11 +65,10 @@ public final class NativeReference {
     private Step step;
     private boolean finished;
 
-    public NativeReference() throws IOException {
+    NativeReference() throws IOException {
         plan = gson.fromJson(Files.readString(output.resolve("plan.json")), Plan.class);
         Files.createDirectory(output.resolve("screenshots"));
         schedule();
-        NeoForge.EVENT_BUS.addListener(this::tick);
     }
 
     private void schedule() {
@@ -131,6 +125,7 @@ public final class NativeReference {
                     require(mc.player.getMainHandItem().is(Client.item(id)), "Held item changed at " + name);
                     capture(name, id);
                 }));
+        if (id.equals(WirelessTerminalFixture.CRAFTING)) wirelessStock(id);
         for (var action : WirelessTerminalFixture.actions(id)) {
             steps.add(new Step(action.label(), () -> action.press(containerScreen(),
                     (x, y) -> Client.clickAbsolute(containerScreen(), x, y)),
@@ -228,6 +223,26 @@ public final class NativeReference {
             screen.mouseMoved(x, y);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot move the native cursor", failure);
+        }
+    }
+
+    private void wirelessStock(String id) {
+        steps.add(new Step("wireless-stock", () -> {}, () -> WirelessTerminalFixture.transferState(
+                WirelessTerminalFixture.firstCell(mc.player.containerMenu.slots), mc.player.containerMenu.getCarried(), false),
+                5, () -> {}));
+        for (boolean withdrawn : List.of(true, false)) {
+            String label = withdrawn ? "ae2-wt-withdraw" : "ae2-wt-deposit";
+            steps.add(new Step(label, () -> Client.click(containerScreen(),
+                    WirelessTerminalFixture.firstCell(mc.player.containerMenu.slots)),
+                    () -> WirelessTerminalFixture.transferState(WirelessTerminalFixture.firstCell(mc.player.containerMenu.slots),
+                            mc.player.containerMenu.getCarried(), withdrawn), 10, () -> capture(label, id)));
+            steps.add(new Step(label + "-authority", () -> server(p -> {
+                var held = p.containerMenu.getCarried();
+                require(withdrawn ? held.is(Items.IRON_INGOT) && held.getCount() == WirelessTerminalFixture.STOCK
+                        : held.isEmpty(), "Wrong server cursor after " + label);
+                require(WirelessTerminalFixture.serverStock(mc.getSingleplayerServer(), origin,
+                        withdrawn ? 0 : WirelessTerminalFixture.STOCK), "Wrong cell balance after " + label);
+            }), () -> true, 3, () -> {}));
         }
     }
 
@@ -562,11 +577,10 @@ public final class NativeReference {
     }
 
     private void createWorld() {
-        for (var mod : ModList.get().getMods()) {
-            String id = mod.getModId();
+        ReferenceLoader.mods((id, version) -> {
             require(!id.startsWith("salts_inventory") && !id.equals("salts_gameplay_qa"), "Unexpected SIU mod " + id);
-            loaded.put(id, mod.getVersion().toString());
-        }
+            loaded.put(id, version);
+        });
         mc.options.pauseOnLostFocus = false;
         mc.options.renderDistance().set(2);
         mc.options.simulationDistance().set(5);
@@ -623,7 +637,7 @@ public final class NativeReference {
 
     private void server(Consumer<ServerPlayer> action) {
         var integrated = mc.getSingleplayerServer();
-        pending = CompletableFuture.runAsync(() -> action.accept(integrated.getPlayerList().getPlayers().getFirst()),
+        pending = CompletableFuture.runAsync(() -> action.accept(integrated.getPlayerList().getPlayers().get(0)),
                 integrated);
     }
 
@@ -660,7 +674,7 @@ public final class NativeReference {
         });
     }
 
-    private void tick(ClientTickEvent.Post event) {
+    void tick() {
         if (finished || ++ticks < 15) return;
         mc = Minecraft.getInstance();
         try {

@@ -30,6 +30,7 @@ WIRELESS = {
 CRAFTING_MENU = "ae2wtlib:wireless_crafting_terminal"
 ITEM_MENUS = {CRAFTING: CRAFTING_MENU, EXTENDED: "extendedae:u_wireless_ex_pattern_access_terminal"}
 WIRELESS_ACTIONS = {
+    **{"ae2-wt-" + action: (CRAFTING, CRAFTING_MENU, WIRELESS[CRAFTING]) for action in ("withdraw", "deposit")},
     "ae2-wt-settings": (CRAFTING, CRAFTING_MENU, WT + "wct.WirelessTerminalSettingsScreen"),
     "ae2-wt-magnet": (CRAFTING, "ae2wtlib:magnet", WT + "wct.magnet_card.MagnetScreen"),
     "ae2-wt-trash": (CRAFTING, "ae2wtlib:trash", WT + "wct.TrashScreen"),
@@ -38,6 +39,7 @@ WIRELESS_ACTIONS = {
     **{"ae2-wt-" + mode: (ENCODING, ENCODING, WIRELESS[ENCODING])
        for mode in ("processing", "smithing", "stonecutting", "crafting")},
 }
+CHECKS.update({"ae2-wt-withdraw-authority", "ae2-wt-deposit-authority"})
 REACTION = {"ae2-reaction-filled", "ae2-reaction-drained"}
 FRAMES = REACTION | WORK_AREA | PATTERN_PAGES | set(WIRELESS_ACTIONS)
 

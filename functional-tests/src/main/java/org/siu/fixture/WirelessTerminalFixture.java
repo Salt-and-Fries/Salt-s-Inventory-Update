@@ -9,8 +9,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 /** A small powered network for the pack's wireless items and screens. */
 public final class WirelessTerminalFixture {
@@ -20,6 +22,7 @@ public final class WirelessTerminalFixture {
     public static final String QUANTUM = "advanced_ae:wireless_quantum_crafter_terminal";
     public static final String EXTENDED = "extendedae:wireless_ex_pat";
     public static final List<String> ITEMS = List.of(CRAFTING, ENCODING, ACCESS, QUANTUM, EXTENDED);
+    public static final int STOCK = 17;
     private static final String RETURN = "item.ae2.wireless_crafting_terminal";
 
     private WirelessTerminalFixture() {}
@@ -40,6 +43,8 @@ public final class WirelessTerminalFixture {
         if (CRAFTING.equals(item)) {
             commands.performPrefixedCommand(source, "setblock " + x + " " + y + " " + z + " ae2:wireless_access_point");
             commands.performPrefixedCommand(source, "setblock " + x + " " + y + " " + (z + 1) + " ae2:creative_energy_cell");
+            commands.performPrefixedCommand(source, "setblock " + (x + 1) + " " + y + " " + z + " ae2:drive");
+            loadDrive(server, access, lookup.apply("ae2:item_storage_cell_1k"));
         }
         commands.performPrefixedCommand(source, "item replace entity @a weapon.mainhand with " + item
                 + "[ae2:stored_energy=1000000.0d,ae2:wireless_link_target={dimension:\"minecraft:overworld\",pos:[I;"
@@ -59,6 +64,62 @@ public final class WirelessTerminalFixture {
             }
         }
         player.inventoryMenu.broadcastFullState();
+    }
+
+    private static Object key() throws ReflectiveOperationException {
+        return Class.forName("appeng.api.stacks.AEItemKey").getMethod("of", ItemStack.class)
+                .invoke(null, new ItemStack(Items.IRON_INGOT));
+    }
+
+    private static void loadDrive(MinecraftServer server, BlockPos access, Item item) {
+        // Populate a real cell before mounting it so the first network update
+        // advertises its stock. All subsequent changes must come from clicks.
+        var stack = new ItemStack(item);
+        try {
+            var cell = Class.forName("appeng.api.storage.StorageCells").getMethod("getCellInventory",
+                    ItemStack.class, Class.forName("appeng.api.storage.cells.ISaveProvider")).invoke(null, stack, null);
+            var mode = Class.forName("appeng.api.config.Actionable");
+            var source = Class.forName("appeng.api.networking.security.IActionSource");
+            var type = Class.forName("appeng.api.storage.cells.StorageCell");
+            var insert = type.getMethod("insert", Class.forName("appeng.api.stacks.AEKey"), long.class, mode, source);
+            if ((long) insert.invoke(cell, key(), (long) STOCK, mode.getField("MODULATE").get(null),
+                    source.getMethod("empty").invoke(null)) != STOCK)
+                throw new IllegalStateException("Could not stock the ME cell");
+            type.getMethod("persist").invoke(cell);
+            var drive = server.overworld().getBlockEntity(access.east());
+            var inventory = drive.getClass().getMethod("getInternalInventory").invoke(drive);
+            Class.forName("appeng.api.inventories.InternalInventory")
+                    .getMethod("setItemDirect", int.class, ItemStack.class).invoke(inventory, 0, stack);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot prepare AE2 drive", failure);
+        }
+    }
+
+    public static boolean serverStock(MinecraftServer server, BlockPos access, int expected) {
+        try {
+            var drive = server.overworld().getBlockEntity(access.east());
+            var storage = drive.getClass().getMethod("getCellInventory", int.class).invoke(drive, 0);
+            var items = Class.forName("appeng.api.storage.MEStorage").getMethod("getAvailableStacks").invoke(storage);
+            var count = items.getClass().getMethod("get", Class.forName("appeng.api.stacks.AEKey"));
+            return (long) count.invoke(items, key()) == expected;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read AE2 drive contents", failure);
+        }
+    }
+
+    public static Slot firstCell(List<?> slots) {
+        return slots.stream().filter(s -> s.getClass().getName().equals("appeng.client.gui.me.common.RepoSlot"))
+                .map(Slot.class::cast).findFirst().orElseThrow();
+    }
+
+    public static boolean transferState(Slot cell, ItemStack carried, boolean withdrawn) {
+        try {
+            long count = (long) cell.getClass().getMethod("getStoredAmount").invoke(cell);
+            return withdrawn ? count == 0 && carried.is(Items.IRON_INGOT) && carried.getCount() == STOCK
+                    : count == STOCK && cell.getItem().is(Items.IRON_INGOT) && carried.isEmpty();
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read terminal catalog", failure);
+        }
     }
 
     public record Action(String label, String key, String screen, String mode) {

@@ -3759,6 +3759,7 @@ public final class InWorldGameplayHarness {
         }
 
         static void wirelessActions(String item) {
+            if (item.equals(WirelessTerminalFixture.CRAFTING)) wirelessStock();
             for (var action : WirelessTerminalFixture.actions(item)) {
                 add(action.label(), () -> action.press(content(), (x, y) -> clickAt(x, y)), () -> {
                     // Magnet and Trash replace the server menu. Settings stays on the original session.
@@ -3768,6 +3769,32 @@ public final class InWorldGameplayHarness {
                     return activeWindow != null && field(activeWindow, "apiState") != null
                             && content() != null && action.ready(content(), currentSession().menu());
                 }, () -> capture(action.label()), 12);
+            }
+        }
+
+        static net.minecraft.world.inventory.Slot wirelessCell() {
+            return WirelessTerminalFixture.firstCell((List<?>) call(content(), "desktopSlots"));
+        }
+
+        static boolean wirelessState(boolean withdrawn) {
+            return !DesktopContainerClient.hasPendingSlotMutations()
+                    && WirelessTerminalFixture.transferState(wirelessCell(), (ItemStack) field(screen(), "sharedCarried"), withdrawn);
+        }
+
+        static void wirelessStock() {
+            add("ae2-wt-stock", () -> {}, () -> wirelessState(false), () -> {}, 5);
+            for (boolean withdrawn : List.of(true, false)) {
+                String label = withdrawn ? "ae2-wt-withdraw" : "ae2-wt-deposit";
+                add(label, () -> {
+                    var cell = wirelessCell();
+                    clickAt((int) call(content(), "getGuiLeft") + cell.x + 8, (int) call(content(), "getGuiTop") + cell.y + 8);
+                }, () -> wirelessState(withdrawn), () -> capture(label), 10);
+                add(label + "-authority", () -> server(() -> {
+                    var held = player().inventoryMenu.getCarried();
+                    return (withdrawn ? held.is(Items.IRON_INGOT) && held.getCount() == WirelessTerminalFixture.STOCK
+                            : held.isEmpty()) && WirelessTerminalFixture.serverStock(mc.getSingleplayerServer(), origin,
+                                    withdrawn ? 0 : WirelessTerminalFixture.STOCK);
+                }), InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 3);
             }
         }
 

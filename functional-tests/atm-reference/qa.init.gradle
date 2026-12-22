@@ -4,18 +4,23 @@ import org.gradle.api.tasks.bundling.Jar
 gradle.projectsEvaluated {
     def root = gradle.rootProject
     def mc = root.providers.gradleProperty('qaMinecraft').get()
+    def loader = root.providers.gradleProperty('qaLoader').get()
+    def forge = mc == '1.20.1'
     def scenario = root.providers.gradleProperty('qaScenario').get()
     if (System.getenv('RUNNER_ENVIRONMENT') != 'github-hosted' ||
-            !(mc in ['1.21.1', '1.21.11', '26.1.2', '26.2', '26.3']) || !(scenario in ['atm10', 'atm11', 'powah', 'tanks', 'mobile', 'mounted', 'aeaddons', 'cc', 'aetherii', 'sticks']))
+            loader != (forge ? 'forge' : 'neoforge') || !(mc in ['1.20.1', '1.21.1', '1.21.11', '26.1.2', '26.3']) ||
+            !(scenario in ['atm10', 'atm11', 'powah', 'tanks', 'mobile', 'mounted', 'aeaddons', 'cc', 'aetherii', 'sticks']))
         throw new GradleException('Native comparison captures require a hosted ATM fixture')
     def directory = new File(System.getenv('RUNNER_TEMP'), scenario).canonicalFile
     def game = new File(directory, 'game')
     def output = new File(directory, 'reference')
     def mods = new File(game, 'mods')
-    def target = root.project(":${mc}:neoforge")
+    def target = root.project(":${mc}:${loader}")
     def observer = target.sourceSets.create('atmReference')
     def sources = root.file('functional-tests/atm-reference')
     observer.java.srcDir(new File(sources, 'java'))
+    observer.java.srcDir(new File(sources, "java-${loader}"))
+    if (mc in ['1.20.1', '1.21.1']) observer.java.srcDir(new File(sources, 'java-classic'))
     observer.java.srcDir(root.file('functional-tests/src/main/java/org/siu/fixture'))
     observer.resources.srcDir(new File(sources, 'resources'))
     observer.java.srcDir(new File(sources, mc.startsWith('1.') ? "java-${mc}" : 'java-26'))
@@ -24,6 +29,10 @@ gradle.projectsEvaluated {
     observer.compileClasspath += target.sourceSets.main.compileClasspath
     def artifact = target.tasks.register('atmReferenceJar', Jar) {
         from(observer.output)
+        if (forge) {
+            rename('neoforge.mods.toml', 'mods.toml')
+            from(new File(sources, 'resources-forge'))
+        }
         archiveFileName.set('atm-ui-reference.jar')
         destinationDirectory.set(target.layout.buildDirectory.dir('atm-reference'))
     }
@@ -52,10 +61,40 @@ gradle.projectsEvaluated {
             def jar = artifact.get().archiveFile.get().asFile
             if (mods.listFiles().any { it.name.startsWith('salts_inventory') || it.name == jar.name })
                 throw new GradleException('Native fixture already contains a project artifact')
+            if (forge) {
+                def inputs = new File(game, 'original-mods').listFiles()
+                if (!inputs || mods.listFiles().length || inputs.any { !it.name.endsWith('.jar') || it.name.startsWith('salts_inventory') })
+                    throw new GradleException('Expected only published Forge originals and an empty mods directory')
+                def arguments = ['python', root.file('tools/remap-controlify-forge-qa.py'),
+                    '--java', javaLauncher.get().executablePath.asFile,
+                    '--installer-tools', target.configurations.getByName('installerToolsRuntime').singleFile,
+                    '--mappings', target.extensions.getByName('obfuscation').srgToNamedMappings.get().asFile,
+                    '--output-directory', mods, '--evidence', new File(output, 'forge-remap-lineage.json')]
+                inputs.each { file -> arguments += ['--jar', file] }
+                def conversion = root.providers.exec { commandLine(arguments) }
+                println(conversion.standardOutput.asText.get())
+                conversion.result.get().assertNormalExitValue()
+            }
             root.copy { from(jar); into(mods) }
             def runtime = run.hasProperty('classpathProvider') ? run.classpathProvider : run.classpath
             classpath = runtime.filter(retain)
             args = run.args + run.argumentProviders.collectMany { it.asArguments().toList() }
+            if (forge) {
+                // The Forge run arguments explicitly name the development project's mixins.
+                // Native observation must leave activation to the staged upstream JARs.
+                args = args.collect { arg ->
+                    if (!arg.startsWith('@')) return arg
+                    def original = new File(arg.substring(1))
+                    def copy = new File(output, "native-${original.name}")
+                    boolean skip = false
+                    copy.text = original.readLines().findAll { line ->
+                        if (skip) { skip = false; return false }
+                        if (line.trim() == '--mixin.config') { skip = true; return false }
+                        return true
+                    }.join('\n') + '\n'
+                    return '@' + copy.absolutePath
+                }
+            }
             systemProperties(run.systemProperties.findAll { key, value -> key != 'fml.modFolders' })
             systemProperty('max.bg.threads', '2')
             def vm = run.jvmArgs + run.jvmArgumentProviders.collectMany { it.asArguments().toList() }

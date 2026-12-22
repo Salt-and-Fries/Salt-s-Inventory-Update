@@ -2,6 +2,7 @@
 import hashlib
 import json
 from pathlib import Path
+import shutil
 
 
 def artifacts(directory, files):
@@ -13,6 +14,26 @@ def artifacts(directory, files):
 def sha256(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def native_inputs(game, fixture):
+    """The native observer only remaps upstream mods, without Core or Compatibility."""
+    originals = game / "original-mods"
+    originals.mkdir()
+    staged = []
+    for entry in json.loads(fixture.read_bytes())["artifacts"]:
+        path = Path(entry["path"])
+        name = entry["filename"]
+        if path.name != name or name.startswith("salts_inventory") or not name.endswith(".jar"):
+            raise RuntimeError("Unexpected native Forge archive")
+        target = originals / name
+        with path.open("rb") as source, target.open("xb") as copy:
+            shutil.copyfileobj(source, copy)
+        with target.open("rb") as copy:
+            if hashlib.file_digest(copy, "sha512").hexdigest() != entry["sha512"]:
+                raise RuntimeError("Changed native Forge original " + name)
+        staged.append({"file": str(path), "filename": name, "sha256": sha256(target)})
+    return staged
 
 
 def verify(staged, game, output):
