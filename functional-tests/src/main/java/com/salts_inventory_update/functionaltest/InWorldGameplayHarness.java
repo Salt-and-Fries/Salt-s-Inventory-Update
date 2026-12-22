@@ -677,7 +677,11 @@ public final class InWorldGameplayHarness {
     private static void spatialLater(long delay,Runnable action) {spatialActions.add(new SpatialAction(System.currentTimeMillis()+delay,action));}
     private static void spatialAlt() {dispatchMovementKey("KEY_LALT","PRESS");dispatchMovementKey("KEY_LALT","RELEASE");}
     private static final int SPATIAL_CLOSE_DURATION_MS = 900;
+    private enum SpatialTrace { TRANSITION, CLOSE, INTERRUPT_OPEN, CLOSE_HELD }
     private static void spatialCloseCase(String label, Runnable action) {
+        spatialCloseCase(label, action, SpatialTrace.CLOSE);
+    }
+    private static void spatialCloseCase(String label, Runnable action, SpatialTrace trace) {
         // Spatial GUI stops submitting quads once the close completes. First person ignores the
         // camera duration and reverses the open scale/fade only as far as opening progressed.
         // Exercise the same long native transition in each projection, with no previous capture
@@ -689,20 +693,31 @@ public final class InWorldGameplayHarness {
                 spatialSet(name, SPATIAL_CLOSE_DURATION_MS);
             }
         }, 0);
-        spatialTransitionCase(label, action, true);
+        spatialTransitionCase(label, action, trace);
         add(label + "-restore", () -> previous.forEach(InWorldGameplayHarness::spatialSet),
             () -> PENDING_CAPTURES.get() == 0, () -> {}, 0);
     }
     private static void spatialTransitionCase(String label,Runnable start) {
-        spatialTransitionCase(label, start, false);
+        spatialTransitionCase(label, start, SpatialTrace.TRANSITION);
     }
-    private static void spatialTransitionCase(String label, Runnable start, boolean requireClosing) {
+    private static void spatialTransitionCase(String label, Runnable start, SpatialTrace trace) {
+        boolean heldClose = trace == SpatialTrace.CLOSE_HELD;
+        Class<?> probe = ClassFor("com.salts_inventory_update.functionaltest.SpatialTransitionProbe");
+        if (heldClose) {
+            // Keep one continuous trace across movement and close. Closing partway through
+            // movement legitimately preserves the last camera offset as the starting pose.
+            add(label + "-enter-movement", () -> {
+                call(probe, "begin");
+                spatialAlt();
+            }, () -> (Boolean) call(probe, "movementAtEye"),
+                () -> check(label + "-movement-active", screen().isCameraControlActive()), 0);
+        }
         add(label,()->{
-            call(ClassFor("com.salts_inventory_update.functionaltest.SpatialTransitionProbe"),"begin");
+            if (!heldClose) call(probe, "begin");
             start.run();
             spatialLater(180,()->capture(label+"-during"));
         },()->true,()->{
-            @SuppressWarnings("unchecked") var samples=(List<double[]>)call(ClassFor("com.salts_inventory_update.functionaltest.SpatialTransitionProbe"),"finish");
+            @SuppressWarnings("unchecked") var samples=(List<double[]>)call(probe, "finish");
             double maxJump=0,maxRate=0;int discontinuities=0,closingFrames=0;
             for(int i=0;i<samples.size();i++){
                 var s=samples.get(i);if(s[1]==2)closingFrames++;
@@ -715,9 +730,9 @@ public final class InWorldGameplayHarness {
             try{Files.writeString(output.resolve(label+"-frames.json"),new GsonBuilder().setPrettyPrinting().create().toJson(samples));}catch(Exception failure){throw new IllegalStateException(failure);}
             record(label+"-measurement","INFO","frames="+samples.size()+", closing="+closingFrames+", largest corner step="+maxJump+", max NDC/sec="+maxRate+", discontinuities="+discontinuities);
             check(label+"-rendered",samples.size()>5);
-            if (requireClosing) {
+            if (trace != SpatialTrace.TRANSITION) {
                 check(label+"-observed-closing",closingFrames>0);
-                if (label.endsWith("-interrupt-open")) {
+                if (trace == SpatialTrace.INTERRUPT_OPEN) {
                     check(label+"-observed-opening",!samples.isEmpty() && samples.get(0)[1]!=2);
                 }
             }
@@ -726,7 +741,8 @@ public final class InWorldGameplayHarness {
                 var point=spatialMapped(mc.getWindow().getScreenWidth()*.05,mc.getWindow().getScreenHeight()*.5);
                 check(label+"-normal-screen-alignment",Math.abs(point[0]-mc.getWindow().getGuiScaledWidth()*.05)<2&&Math.abs(point[1]-mc.getWindow().getGuiScaledHeight()*.5)<2);
             }
-            if(label.endsWith("close-held"))check(label+"-camera-stays-at-eye",samples.stream().filter(s->s[0]>samples.get(0)[0]+.6).allMatch(s->s[2]<.05));
+            if (heldClose) check(label + "-camera-stays-at-eye", closingFrames > 0
+                && samples.stream().filter(s -> s[1] == 2).allMatch(s -> s[2] < .05));
             capture(label+"-settled");
         },24);
     }
@@ -755,13 +771,14 @@ public final class InWorldGameplayHarness {
             spatialCloseCase("transitions-"+presentation+"-interrupt-open",()->{
                 InventoryDesktopScreen.openOrToggleInventory(mc);
                 spatialLater(310, InWorldGameplayHarness::closeWindows);
-            });
+            }, SpatialTrace.INTERRUPT_OPEN);
             spatialTransitionCase("transitions-"+presentation+"-reopen-during-close",()->{
                 InventoryDesktopScreen.openOrToggleInventory(mc);spatialLater(180,()->{
                     closeWindows();spatialLater(100,()->InventoryDesktopScreen.openOrToggleInventory(mc));
                 });
-            }, true);
-            spatialTransitionCase("transitions-"+presentation+"-close-held",()->{spatialAlt();spatialLater(500,InWorldGameplayHarness::closeWindows);});
+            }, SpatialTrace.CLOSE);
+            spatialCloseCase("transitions-"+presentation+"-close-held", InWorldGameplayHarness::closeWindows,
+                SpatialTrace.CLOSE_HELD);
         }
         add("transitions-hold-configure",()->{
             SaltsInventoryConfig.update(c->{c.toggleMovementControl=false;c.returnHotbarToInventory=false;});

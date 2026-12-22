@@ -1,5 +1,7 @@
 package com.salts_inventory_update.functionaltest;
 
+import com.salts_inventory_update.spatial.SpatialGuiIntegration;
+import com.salts_inventory_update.spatial.SpatialMovementTransition;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -11,13 +13,15 @@ import org.tastytrash.spatialGUI.SpatialGUI;
 /** QA-only measurements of the actual submitted surface, including the upstream close pass. */
 public final class SpatialTransitionProbe {
     private static boolean enabled;
+    private static boolean movementAtEye;
     private static long frame = -1;
     private static double[] lastObserved;
     private static final List<double[]> samples = new ArrayList<>();
     public static void begin() {
-        samples.clear();enabled=true;frame=-1;
+        samples.clear();enabled=true;frame=-1;movementAtEye=false;
         if(lastObserved!=null&&System.nanoTime()/1e9-lastObserved[0]<.2)samples.add(lastObserved.clone());
     }
+    public static boolean movementAtEye() { return movementAtEye; }
     public static List<double[]> finish() { enabled=false; return new ArrayList<>(samples); }
     public static void observe(Matrix4f world) {
         long current=org.tastytrash.spatialGUI.render.SpatialGUIRenderer.frameCounter();
@@ -42,6 +46,12 @@ public final class SpatialTransitionProbe {
             sample[4+i*2]=p.x/(-p.z*ty*aspect);sample[5+i*2]=p.y/(-p.z*ty);
         }
         lastObserved=sample;
-        if(enabled)samples.add(sample);
+        if (enabled) {
+            samples.add(sample);
+            // Wall time can advance while rendering is stalled. Only a new submitted
+            // surface can establish that movement mode has reached the player's eye.
+            movementAtEye = sample[1] == 0 && sample[2] < .05 && SpatialGuiIntegration.movement()
+                && SpatialMovementTransition.blend() == 1.0;
+        }
     }
 }
