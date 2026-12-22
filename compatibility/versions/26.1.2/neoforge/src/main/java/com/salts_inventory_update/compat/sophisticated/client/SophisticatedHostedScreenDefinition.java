@@ -1,6 +1,5 @@
 package com.salts_inventory_update.compat.sophisticated.client;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import java.util.UUID;
 import net.minecraft.world.entity.animal.equine.AbstractChestedHorse;
 import com.salts_inventory_update.compat.sophisticated.SophisticatedStorageCompat;
@@ -94,16 +93,10 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
 
     private final LayoutKind kind;
     private final ScreenFactory<T> factory;
-    private final @Nullable BackpackShortcuts shortcuts;
 
     public SophisticatedHostedScreenDefinition(LayoutKind kind, ScreenFactory<T> factory) {
-        this(kind, factory, null);
-    }
-
-    public SophisticatedHostedScreenDefinition(LayoutKind kind, ScreenFactory<T> factory, @Nullable BackpackShortcuts shortcuts) {
         this.kind = kind;
         this.factory = factory;
-        this.shortcuts = shortcuts;
     }
 
     @Override
@@ -502,11 +495,14 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         }
         updateLayout(context);
         Layout layout = state.layout;
-        state.pointerInside = active && layout != null && layout.containsVisual(mouseX, mouseY);
-        PlacedSlot hovered = state.pointerInside ? interactiveSlotAt(state, layout, mouseX, mouseY) : null;
-        state.hoveredSlot = hovered == null ? null : hovered.slot;
-        SophisticatedHostedScreenBridge.setHoveredSlot(state.screen, state.hoveredSlot);
-        if (!state.pointerInside) {
+        PlacedSlot hovered = active && layout != null && layout.containsVisual(mouseX, mouseY)
+            ? interactiveSlotAt(state, layout, mouseX, mouseY)
+            : null;
+        SophisticatedHostedScreenBridge.setHoveredSlot(
+            state.screen,
+            hovered == null ? null : hovered.slot
+        );
+        if (!active || layout == null || !layout.containsVisual(mouseX, mouseY)) {
             dismissTemplateInputs(state);
         }
     }
@@ -555,11 +551,6 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         Layout layout = state.layout;
         if (layout == null) {
             return false;
-        }
-        if (shortcuts != null && state.screen.getFocused() == null && layout.containsVisual(event.x(), event.y())) {
-            var hovered = interactiveSlotAt(state, layout, event.x(), event.y());
-            if (shortcuts.handle(context, hovered == null ? null : hovered.slot,
-                    InputConstants.Type.MOUSE.getOrCreate(event.button()))) return true;
         }
         if (layout.scrollbar != null && contains(layout.scrollbar, event.x(), event.y())) {
             if (event.button() != org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT) {
@@ -784,8 +775,6 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             return false;
         }
         AbstractContainerScreen<?> screen = context.state().screen;
-        if (shortcuts != null && screen.getFocused() == null && context.state().pointerInside
-                && shortcuts.handle(context, context.state().hoveredSlot, BackpackKeys.key(event))) return true;
         if (screen.getFocused() == null && context.minecraft().options.keyInventory.matches(event)) {
             return false;
         }
@@ -2019,8 +2008,6 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
     public static final class State {
         private final LayoutKind kind;
         private final AbstractContainerScreen<?> screen;
-        private @Nullable Slot hoveredSlot;
-        private boolean pointerInside;
         private final boolean horse;
         private final @Nullable UUID riddenSource;
         private final SophisticatedScreenAccess access;

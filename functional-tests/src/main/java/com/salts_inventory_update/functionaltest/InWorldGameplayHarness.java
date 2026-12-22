@@ -3649,7 +3649,7 @@ public final class InWorldGameplayHarness {
     private static boolean isStagedClient() {
         return SCENARIO.equals("atm10") || SCENARIO.equals("atm11") || SCENARIO.equals("powah")
             || SCENARIO.equals("aeaddons") || SCENARIO.equals("waystones") || SCENARIO.equals("tanks") || SCENARIO.startsWith("mounted")
-            || SCENARIO.equals("mobile")
+            || SCENARIO.equals("mobile") || SCENARIO.equals("backpack")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
             || SCENARIO.equals("energized") || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii")
             || SCENARIO.equals("refoxed") || SCENARIO.equals("toolbelt") || SCENARIO.equals("beltslot")
@@ -4333,6 +4333,10 @@ public final class InWorldGameplayHarness {
             new AdvancementProbe().schedule();
             return;
         }
+        if (SCENARIO.equals("backpack")) {
+            new MovingStorageProbe().portableBackpack();
+            return;
+        }
         if (SCENARIO.equals("tanks") || SCENARIO.startsWith("mounted") || SCENARIO.equals("mobile")) {
             add("tank-seed", () -> server(() -> {
                 command("gamemode survival @a");
@@ -4898,6 +4902,78 @@ public final class InWorldGameplayHarness {
             remove(label);
         }
 
+        private static void backpackKey() {
+            int key = ((Number) field(ClassFor("com.mojang.blaze3d.platform.InputConstants"), "KEY_B")).intValue();
+            String version = VersionInfo.MINECRAFT_VERSION;
+            if (version.equals("1.20.1") || version.equals("1.21.1")) call(screen(), "keyPressed", key, 0, 0);
+            else call(screen(), "keyPressed", construct(ClassFor("net.minecraft.client.input.KeyEvent"), key, 0, 0));
+        }
+
+        private static void hoverBackpack(double[] point) {
+            hudPointerAt(point[0], point[1]);
+            call(screen(), "mouseMoved", point[0], point[1]);
+        }
+
+        private static void mouseBackpack(double[] point) {
+            Object binding = field(ClassFor("net.p3pp3rf1y.sophisticatedbackpacks.client.KeybindHandler"), "BACKPACK_OPEN_KEYBIND");
+            Object old = call(binding, "getKey");
+            int button = 4;
+            call(binding, "setKey", call(enumValue("com.mojang.blaze3d.platform.InputConstants$Type", "MOUSE"), "getOrCreate", button));
+            try {
+                call(ClassFor("net.minecraft.client.KeyMapping"), "resetMapping");
+                hoverBackpack(point);
+                mouse("mouseClicked", point[0], point[1], button, 0, 0);
+                mouse("mouseReleased", point[0], point[1], button, 0, 0);
+            } finally {
+                call(binding, "setKey", old);
+                call(ClassFor("net.minecraft.client.KeyMapping"), "resetMapping");
+            }
+        }
+
+        private static boolean backpackLocked(net.minecraft.world.entity.player.Player owner) {
+            return com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(owner, 9);
+        }
+
+        private void portableBackpack() {
+            add("backpack-seed", () -> server(() -> {
+                command("gamemode survival @a");
+                var item = (net.minecraft.world.item.Item) registryValue("ITEM", "sophisticatedbackpacks:backpack");
+                player().getInventory().setItem(9, new ItemStack(item));
+                MountedStorageFixture.seedBackpack(player(), id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                return null;
+            }), () -> taskDone() && !infiniteItems() && !mc.player.getInventory().getItem(13).isEmpty(),
+                    () -> check("backpack-survival", !infiniteItems() && mc.player.getMainHandItem().isEmpty()), 8);
+            add("backpack-player", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                    () -> windowKind("INVENTORY") != null, () -> {}, 6);
+            add("backpack-target", () -> hoverBackpack(slotPoint(0, 9, windowKind("INVENTORY"))),
+                    () -> true, () -> {}, 5);
+            add("backpack-open", MovingStorageProbe::backpackKey, () -> showing("BackpackContainer"), () -> {
+                inspect("backpack", "STANDARD");
+                check("backpack-locked", backpackLocked(mc.player));
+            }, 12);
+            addTankInventory("backpack");
+            nestedBackpack("backpack");
+            add("backpack-close-target", () -> hoverBackpack(slotPoint(2)), () -> true, () -> {}, 5);
+            add("backpack-close", MovingStorageProbe::backpackKey, () -> sessions().isEmpty(),
+                    () -> check("backpack-released", !backpackLocked(mc.player)), 8);
+            add("backpack-reopen", () -> mouseBackpack(slotPoint(0, 9, windowKind("INVENTORY"))),
+                    () -> showing("BackpackContainer"), () -> {
+                        inspect("backpack-mouse", "STANDARD");
+                        check("backpack-mouse-contents", backpackLocked(mc.player) && carried() == 0 &&
+                                currentSession().menu().getSlot(1).getItem().getItem() == registryValue("ITEM", MountedStorageFixture.CHILD));
+                    }, 12);
+            add("backpack-aux-child", () -> mouseBackpack(slotPoint(1)), () -> showing("BackpackContainer")
+                    && !MountedStorageFixture.firstLevel(sessions().get(0).menu()),
+                    () -> check("backpack-mouse-child", backpackLocked(mc.player)), 12);
+            add("backpack-aux-return", MovingStorageProbe::backpackKey, () -> showing("BackpackContainer")
+                    && MountedStorageFixture.firstLevel(sessions().get(0).menu()), () -> {}, 12);
+            add("backpack-mouse-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(),
+                    () -> check("backpack-mouse-release", !backpackLocked(mc.player)), 6);
+            add("backpack-unlocked", () -> server(() -> !backpackLocked(player()) && player().inventoryMenu.getCarried().isEmpty()
+                    && player().getInventory().getItem(9).getItem() == registryValue("ITEM", "sophisticatedbackpacks:backpack")),
+                    InWorldGameplayHarness::taskDone, () -> check("backpack-server-release", Boolean.TRUE.equals(task.join())), 4);
+        }
+
         private void nestedBackpack(String label) {
             for (String input : List.of(MountedStorageFixture.INCEPTION, MountedStorageFixture.CHILD)) {
                 boolean upgrade = input.equals(MountedStorageFixture.INCEPTION);
@@ -4915,23 +4991,28 @@ public final class InWorldGameplayHarness {
                         && (upgrade ? MountedStorageFixture.firstUpgrade(currentSession().menu()) : currentSession().menu().getSlot(1))
                                 .getItem().getItem() == registryValue("ITEM", input), () -> capture(action), 8);
             }
-            add(label + "-hover-child", () -> {
-                double[] point = slotPoint(1);
-                hudPointerAt(point[0], point[1]);
-                call(screen(), "mouseMoved", point[0], point[1]);
-            }, () -> call(field(field(activeWindow, "apiState"), "screen"), "getSlotUnderMouse") == currentSession().menu().getSlot(1),
+            String container = mounted ? "MountedBackpackContainerMenu" : "BackpackContainer";
+            add(label + "-hover-child", () -> hoverBackpack(slotPoint(1)),
+                    () -> field(field(field(activeWindow, "apiState"), "screen"), "hoveredSlot") == currentSession().menu().getSlot(1),
                     () -> {}, 6);
-            add(label + "-child", () -> call(screen(), "keyPressed", 66, 0, 0),
-                    () -> showing("MountedBackpackContainerMenu") && !MountedStorageFixture.firstLevel(sessions().get(0).menu()),
+            add(label + "-child", MovingStorageProbe::backpackKey,
+                    () -> showing(container) && !MountedStorageFixture.firstLevel(sessions().get(0).menu()),
                     () -> {
-                        check(label + "-child-source", activeSession.sourceKey().equals(sessions().get(0).sourceKey()));
+                        if (mounted) check(label + "-child-source", activeSession.sourceKey().equals(sessions().get(0).sourceKey()));
+                        else check(label + "-child-lock", backpackLocked(mc.player));
                         inspect(label + "-child", "STANDARD");
                     }, 12);
+            if (!mounted) {
+                add(label + "-child-locked", () -> server(() -> backpackLocked(player())
+                        && !MountedStorageFixture.firstLevel(serverMenu())), InWorldGameplayHarness::taskDone,
+                        () -> check(label + "-child-server-lock", Boolean.TRUE.equals(task.join())), 4);
+            }
             add(label + "-parent", InWorldGameplayHarness::pressEscape,
-                    () -> showing("MountedBackpackContainerMenu") && MountedStorageFixture.firstLevel(sessions().get(0).menu())
-                            && MovingStorageFixture.loaded(sessions().get(0).menu()),
+                    () -> showing(container) && MountedStorageFixture.firstLevel(sessions().get(0).menu())
+                            && (!mounted || MovingStorageFixture.loaded(sessions().get(0).menu())),
                     () -> {
-                        check(label + "-parent-source", activeSession.sourceKey().equals(sessions().get(0).sourceKey()));
+                        if (mounted) check(label + "-parent-source", activeSession.sourceKey().equals(sessions().get(0).sourceKey()));
+                        else check(label + "-parent-lock", backpackLocked(mc.player));
                         inspect(label + "-parent", "STANDARD");
                     }, 12);
             add(label + "-nested-state", () -> server(() ->
@@ -5354,6 +5435,76 @@ public final class InWorldGameplayHarness {
             add(name + "-server", () -> server(() -> sorted(player())), InWorldGameplayHarness::taskDone,
                 () -> check(name + "-synced", Boolean.TRUE.equals(task.join()) && sorted(mc.player) && carried() == 0), 5);
         }
+        private int inChest(AbstractContainerMenu menu, net.minecraft.world.item.Item item) {
+            return menu.slots.subList(0, 27).stream().map(Slot::getItem).filter(stack -> stack.is(item))
+                .mapToInt(ItemStack::getCount).sum();
+        }
+        private boolean chestState(AbstractContainerMenu chest, AbstractContainerMenu player, int dirt, int gravel) {
+            var stored = chest.slots.subList(0, 27).stream().map(Slot::getItem).mapToInt(ItemStack::getCount).sum();
+            var carried = player.slots.subList(9, 45).stream().map(Slot::getItem).mapToInt(ItemStack::getCount).sum();
+            return inChest(chest, Items.DIRT) == dirt && inChest(chest, Items.GRAVEL) == gravel
+                && stored == dirt + gravel && stored + carried == 51
+                && player.getSlot(12).getItem().is(Items.STONE) && player.getSlot(12).getItem().getCount() == 4
+                && player.getSlot(36).getItem().is(Items.STONE) && player.getSlot(36).getItem().getCount() == 2
+                && player.getCarried().isEmpty();
+        }
+        private void chestAction(int command, boolean shift) {
+            var panel = panel(activeWindow);
+            var buttons = (List<?>) field(panel, "area");
+            var target = (DesktopWindowRegion) buttons.get(command - ((boolean) field(panel, "visible") ? 0 : 1));
+            int x = number(activeWindow, "x") + target.x() + 7;
+            int y = number(activeWindow, "y") + target.y() + 8;
+            hudPointerAt(x, y);
+            if (shift) setNativeViewShift(true);
+            try { clickAt(x, y); }
+            finally { if (shift) setNativeViewShift(false); }
+        }
+        private void transfer(String label, int command, boolean shift, int dirt, int gravel) {
+            add("refoxed-" + label, () -> chestAction(command, shift),
+                () -> chestState(activeSession.menu(), mc.player.inventoryMenu, dirt, gravel), () -> {}, 6);
+            add("refoxed-" + label + "-verify", () -> server(() -> chestState(serverMenu(), player().inventoryMenu, dirt, gravel)),
+                InWorldGameplayHarness::taskDone, () -> check("refoxed-" + label + "-synced",
+                    Boolean.TRUE.equals(task.join()) && carried() == 0), 5);
+        }
+        private void storage() {
+            addContainer("chest", "minecraft:chest", 0);
+            add("refoxed-chest-seed", () -> server(() -> {
+                var menu = serverMenu();
+                menu.getSlot(7).set(new ItemStack(Items.DIRT, 3));
+                menu.getSlot(17).set(new ItemStack(Items.GRAVEL, 2));
+                menu.broadcastChanges();
+                return null;
+            }), () -> taskDone() && chestState(activeSession.menu(), mc.player.inventoryMenu, 35, 2), () -> {
+                var tab = panel(activeWindow);
+                boolean button = !VersionInfo.MINECRAFT_VERSION.equals("1.21.1");
+                check("refoxed-chest-config", (boolean) field(tab, "enabled") && (boolean) field(tab, "quick")
+                    && (boolean) field(tab, "visible") == button && ((List<?>) field(tab, "area")).size() == (button ? 3 : 2));
+                capture("refoxed-storage");
+            }, 7);
+            add("refoxed-chest-malformed", () -> {
+                var context = call(screen(), "apiContext", activeWindow, null, Integer.MIN_VALUE, Integer.MIN_VALUE);
+                check("refoxed-chest-dispatched", (boolean) call(panel(activeWindow), "send", context, new byte[]{0, 1}));
+            }, () -> true, () -> check("refoxed-chest-rejected", activeSession.menu().getSlot(7).getItem().getCount() == 3), 10);
+            add("refoxed-chest-merge", () -> {
+                if ((boolean) field(panel(activeWindow), "visible")) chestAction(0, false);
+                else clickSlot(7, 2);
+            }, () -> !activeSession.menu().getSlot(7).hasItem() && activeSession.menu().getSlot(1).hasItem(),
+                () -> check("refoxed-chest-sorted", chestState(activeSession.menu(), mc.player.inventoryMenu, 35, 2)
+                    && activeSession.menu().getSlot(0).hasItem() && !activeSession.menu().getSlot(17).hasItem()), 8);
+            transfer("deposit", 1, false, 43, 2);
+            add("refoxed-chest-split", () -> server(() -> {
+                var chest = serverMenu();
+                var slot = chest.getSlot(chest.getSlot(0).getItem().is(Items.DIRT) ? 0 : 1);
+                player().inventoryMenu.getSlot(9).set(slot.remove(1));
+                chest.broadcastChanges();
+                player().inventoryMenu.broadcastChanges();
+                return null;
+            }), () -> taskDone() && count(9) == 1 && inChest(activeSession.menu(), Items.DIRT) == 42, () -> {}, 6);
+            transfer("withdraw", 2, false, 0, 2);
+            transfer("withdraw-all", 2, true, 0, 0);
+            transfer("deposit-all", 1, true, 43, 2);
+            add("refoxed-end-storage", () -> {}, () -> true, () -> capture("refoxed-quick-stacked"), 7);
+        }
         void schedule() {
             add("refoxed-seed", () -> server(() -> {
                 command("gamemode survival @a");
@@ -5404,6 +5555,7 @@ public final class InWorldGameplayHarness {
                 mouse("mouseReleased", point[0], point[1], 2, 0, 0);
             });
             add("refoxed-result", () -> {}, () -> true, () -> capture("refoxed-sorted"), 5);
+            storage();
             add("refoxed-release", () -> {
                 closeWindows();
                 server(() -> {
@@ -7312,7 +7464,7 @@ public final class InWorldGameplayHarness {
         }
         if (!isStagedClient()) SaltsInventoryConfig.update(config->{config.enableMod=true;config.openUnlocked=true;config.allowResizing=true;config.expandableInventory=true;if(MANUAL_MOUSE_TWEAKS)config.hasSeenInstructionsWindow=true;});
         else SaltsInventoryConfig.update(config -> config.hasSeenInstructionsWindow = true);
-        if (SCENARIO.equals("tanks") || SCENARIO.startsWith("mounted") || SCENARIO.equals("mobile")) {
+        if (SCENARIO.equals("tanks") || SCENARIO.startsWith("mounted") || SCENARIO.equals("mobile") || SCENARIO.equals("backpack")) {
             SaltsInventoryConfig.update(config -> config.openUnlocked = true);
         }
         if (SCENARIO.equals("ae2-atlas")) SaltsInventoryConfig.update(config -> {

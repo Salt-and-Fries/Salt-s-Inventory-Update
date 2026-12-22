@@ -22,6 +22,22 @@ class RefoxedSortTest {
         assertFalse(RefoxedSort.valid(new byte[36], true));
     }
 
+    @Test void storageCommandsRequireTheCurrentSlotCountAndKnownDirections() {
+        assertTrue(RefoxedStorage.valid(new byte[]{0, 0, 1, -1, -1}, false, 2));
+        assertFalse(RefoxedStorage.valid(new byte[]{0, 0, 2, -1, -1}, false, 2));
+        assertFalse(RefoxedStorage.valid(new byte[]{0, -1, -2, 0, 0}, false, 2));
+        assertFalse(RefoxedStorage.valid(new byte[]{0, 0, 0, 0}, false, 2));
+        assertFalse(RefoxedStorage.valid(new byte[]{0}, false, 2));
+        assertTrue(RefoxedStorage.valid(new byte[]{0}, true, 2));
+        for (byte direction = 1; direction <= 4; direction++) {
+            assertTrue(RefoxedStorage.valid(new byte[]{direction}, false, 63));
+            assertFalse(RefoxedStorage.valid(new byte[]{direction}, true, 63));
+            assertFalse(RefoxedStorage.valid(new byte[]{direction, 0}, false, 63));
+        }
+        assertFalse(RefoxedStorage.valid(new byte[]{5}, false, 63));
+        assertFalse(RefoxedStorage.valid(new byte[]{1}, false, 0));
+    }
+
     @Test void sortTabUsesFirstRowAndClearsMovedTrashSlot() {
         assertEquals(24, RefoxedButton.top(176, null));
         for (int y = -16; y <= 86; y++) {

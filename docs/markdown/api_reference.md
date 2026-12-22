@@ -390,7 +390,7 @@ public final class DesktopWindowTasks implements AutoCloseable {
 ```java
 public record DesktopWorkspaceWindow(DesktopWindowHandle handle, Kind kind, String title, boolean closable) {
     public enum Kind {
-        PLAYER_INVENTORY, CHARACTER, OTHER
+        PLAYER_INVENTORY, CHARACTER, STORAGE, OTHER
     }
 }
 ```
@@ -1276,6 +1276,7 @@ public interface DesktopWindowContext<T, S> {
     int windowY();
     int windowWidth();
     int windowHeight();
+    default int footerY();
     int contentX();
     int contentY();
     int contentWidth();
@@ -1750,6 +1751,33 @@ public interface DesktopServerWindowHandler<T extends AbstractContainerMenu, S> 
 }
 ```
 
+## DesktopStorageAction
+
+`com.salts_inventory_update.api.server.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/server/desktop/DesktopStorageAction.java).
+
+```java
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
+import java.util.function.IntPredicate;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
+import org.jspecify.annotations.Nullable;
+public interface DesktopStorageAction {
+    @Nullable Request resolve(ServerPlayer player, AbstractContainerMenu menu, byte[] data);
+    sealed interface Request permits Sort, Transfer {
+        @Nullable List<Integer> storageRange();
+    }
+    record Sort(@Nullable List<Integer> storageRange, Comparator<ItemStack> order) implements Request {
+        public Sort(@Nullable List<Integer> storageRange, Comparator<ItemStack> order);
+    }
+    record Transfer(@Nullable List<Integer> storageRange, IntPredicate playerSlots, boolean toStorage, boolean matchingOnly) implements Request {
+        public Transfer(@Nullable List<Integer> storageRange, IntPredicate playerSlots, boolean toStorage, boolean matchingOnly);
+    }
+}
+```
+
 ## DesktopTransferDecision
 
 `com.salts_inventory_update.api.server.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/server/desktop/DesktopTransferDecision.java).
@@ -2050,6 +2078,8 @@ import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 public final class DesktopServerApi {
     public static synchronized void registerPlayerPayload(Identifier channel, BiConsumer<ServerPlayer, byte[]> action);
     public static synchronized @Nullable BiConsumer<ServerPlayer, byte[]> findPlayerPayload(Identifier channel);
+    public static synchronized void registerStorageAction(Identifier channel, DesktopStorageAction resolver);
+    public static synchronized @Nullable DesktopStorageAction findStorageAction(Identifier channel);
     public static synchronized <T extends AbstractContainerMenu, S> void registerWindow( MenuType<T> menuType, DesktopServerWindowHandler<T, S> handler );
     public static synchronized <T extends AbstractContainerMenu, S> void replaceWindow( MenuType<T> menuType, DesktopServerWindowHandler<T, S> handler );
     public static synchronized <T extends AbstractContainerMenu> void registerPayload( MenuType<T> menuType, Identifier channel, DesktopServerPayloadHandler<T> handler );

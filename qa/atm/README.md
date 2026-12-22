@@ -58,3 +58,17 @@ Both exports set `inventoryButton = ""` in `overrides/config/waystones-common.to
 These are the inspected upstream releases. `InventoryButtonGuiHandler` registers callbacks only on a real inventory or the creative player tab. SIU uses that same widget and those callbacks on Character. The inventory portrait defaults are (58, 60) in survival and (88, 33) in creative. The attachment translates both into the same 16 × 16 space and limits offsets to the uncluttered portrait area. The unit profile `compatibility:1.20.1:fabric:com.salts_inventory_update.compat.nativewindows.WaystoneButtonTest` covers the default offsets, custom offsets, Aether's alternate layout and the native menu list.
 
 Compare `waystones-native.png` with `waystones-character.png` for artwork, tooltip and position. The native reference is the vanilla InventoryScreen inside the same harness. Check `waystones-selection.png` against the server menu assertion, then `waystones-creative.png` for the creative offset. These two focused NeoForge runs cover secondary and primary clicks, closing, reopening and disabling the control. Named destinations, nearest-waystone confirmation, populated destination lists, paid teleports and cooldown expiration need additional gameplay evidence.
+## Creative reference limitation in ATM11 1.0.0
+
+The [unmodified reference run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51165849557)
+at `a87e0003a08a749075001dc74f69321e01a2325d` captured survival Inventory. Opening Creative failed
+in the vanilla screen constructor. [Theurgy 1.119.0](https://www.curseforge.com/minecraft/mc-mods/theurgy/files/9648857)
+submits both the Mercurial List Filter and Attribute Filter a second time in its creative tab builder.
+NeoForge rejects the repeated List Filter first. JEI also reports the failing tab while collecting ingredients.
+No full-pack native Creative frame exists for this exact pin. Keep that upstream result visible.
+
+The 26.1.2 NeoForge Compatibility JAR deduplicates those two exact emissions in Theurgy's generator
+per tab build. The hosted SIU profile requires one of each filter and the following Hermetica item,
+then exercises the bottom tabs, search focus and input. Do not change the reference pack to make the
+baseline pass. When Theurgy is updated, recheck the generator and retire the mixin when appropriate.
+

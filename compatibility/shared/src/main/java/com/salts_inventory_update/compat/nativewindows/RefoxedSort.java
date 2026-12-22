@@ -72,6 +72,10 @@ final class RefoxedSort {
         return reserved;
     }
 
+    IntList lockedSlots(ServerPlayer player) throws ReflectiveOperationException {
+        return reserved(player, rules.invoke(null, player));
+    }
+
     void handle(ServerPlayer player, byte[] ranks) {
         if (!valid(ranks, allowedOrder == null) || player.isCreative() || player.isSpectator()
                 || player.containerMenu != player.inventoryMenu || !player.inventoryMenu.getCarried().isEmpty()) return;

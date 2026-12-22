@@ -75,6 +75,15 @@ class ForgeFixtureTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "Changed native Forge original"):
             forge.native_inputs(other, fixture)
 
+    def test_backpack_shortcuts_do_not_rely_on_storage_or_create(self):
+        for version in ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3"):
+            with self.subTest(version=version), patch.object(client.pack, "download"):
+                _, mods, receipt = tanks.stage(version, self.directory, portable=True)
+                self.assertEqual(set(mods), {"sophisticatedcore", "sophisticatedbackpacks"})
+                self.assertEqual(len(receipt["files"]), 2)
+                with self.assertRaises(ValueError):
+                    tanks.stage(version, self.directory, portable=True, mobile=True)
+
     def test_create_backpack_fixtures_do_not_require_storage(self):
         for version in ("1.20.1", "1.21.1"):
             with self.subTest(version=version), patch.object(client.pack, "download"):

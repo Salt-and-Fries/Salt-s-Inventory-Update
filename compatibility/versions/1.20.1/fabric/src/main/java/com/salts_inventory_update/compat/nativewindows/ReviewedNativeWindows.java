@@ -31,9 +31,12 @@ public final class ReviewedNativeWindows {
     public static void initializeCommon() {
         CompatibilityRegistrations.register("energizedpower", EnergizedPowerSources::initialize);
         CompatibilityRegistrations.register("toolbelt", ToolBeltSources::initialize);
-        if (DesktopEnvironment.isModLoaded("invtweaks")) CompatibilityRegistrations.register("invtweaks", () ->
-            DesktopServerApi.registerPlayerPayload(ResourceIds.of("salts_inventory_compat", "invtweaks/player"),
-                RefoxedSort.bind(true)::handle));
+        if (DesktopEnvironment.isModLoaded("invtweaks")) CompatibilityRegistrations.register("invtweaks", () -> {
+            var playerSort = RefoxedSort.bind(true);
+            DesktopServerApi.registerPlayerPayload(ResourceIds.of("salts_inventory_compat", "invtweaks/player"), playerSort::handle);
+            DesktopServerApi.registerStorageAction(ResourceIds.of("salts_inventory_compat", "invtweaks/storage"),
+                RefoxedStorage.bind(true, playerSort));
+        });
         if (DesktopEnvironment.isModLoaded("trashslot")) CompatibilityRegistrations.register("trashslot", () ->
             DesktopServerApi.registerPlayerPayload(ResourceIds.of("salts_inventory_compat", "trashslot/inventory"),
                 TrashActions.bind(TrashActions.Release.LEGACY,
@@ -125,30 +128,33 @@ public final class ReviewedNativeWindows {
             });
         }
         if (DesktopEnvironment.isModLoaded("invtweaks")) CompatibilityRegistrations.register("invtweaks", () -> {
-            var channel = ResourceIds.of("salts_inventory_compat", "invtweaks/player");
             var atlas = ResourceIds.of("invtweaks", "textures/gui/button_sprites.png");
             var bindings = RefoxedButton.Bindings.bind(true);
-            DesktopClientApi.registerBuiltinAttachment(channel, DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY,
-                () -> new RefoxedButton(bindings) {
-                    @Override protected void draw(DesktopRenderContext<AbstractContainerMenu, Void> c, int x, int y, boolean hover) {
-                        c.texture(atlas, x, y, 0, hover ? 16 : 0, 14, 16, 14, 16, 256, 256);
-                    }
-                    @Override protected boolean send(DesktopInputContext<AbstractContainerMenu, Void> c, byte[] data) {
-                        return c.sendPayload(channel, data);
-                    }
-                    @Override public boolean inventoryKeyPressed(DesktopInputContext<AbstractContainerMenu, Void> c,
-                                                                 int id, com.salts_inventory_update.api.client.input.KeyEvent event) {
-                        return shortcut(c, id, com.mojang.blaze3d.platform.InputConstants.getKey(event.key(), event.scancode()));
-                    }
-                    @Override public boolean inventoryMousePressed(DesktopInputContext<AbstractContainerMenu, Void> c,
-                                                                   int id, MouseButtonEvent event) {
-                        return shortcut(c, id, com.mojang.blaze3d.platform.InputConstants.Type.MOUSE.getOrCreate(event.button()));
-                    }
-                    @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu, Void> c,
-                                                          MouseButtonEvent event, boolean twice) {
-                        return click(c, event.x(), event.y(), event.button());
-                    }
-                });
+            for (boolean storage : new boolean[]{false, true}) {
+                var channel = ResourceIds.of("salts_inventory_compat", storage ? "invtweaks/storage" : "invtweaks/player");
+                DesktopClientApi.registerBuiltinAttachment(channel, storage
+                    ? DesktopWorkspaceWindow.Kind.STORAGE : DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY,
+                    () -> new RefoxedButton(bindings, storage) {
+                        @Override protected void draw(DesktopRenderContext<AbstractContainerMenu, Void> c, int x, int y, int u, boolean hover) {
+                            c.texture(atlas, x, y, u, hover ? 16 : 0, 14, 16, 14, 16, 256, 256);
+                        }
+                        @Override protected boolean send(DesktopInputContext<AbstractContainerMenu, Void> c, byte[] data) {
+                            return c.sendPayload(channel, data);
+                        }
+                        @Override public boolean inventoryKeyPressed(DesktopInputContext<AbstractContainerMenu, Void> c,
+                                                                     int id, com.salts_inventory_update.api.client.input.KeyEvent event) {
+                            return shortcut(c, id, com.mojang.blaze3d.platform.InputConstants.getKey(event.key(), event.scancode()));
+                        }
+                        @Override public boolean inventoryMousePressed(DesktopInputContext<AbstractContainerMenu, Void> c,
+                                                                       int id, MouseButtonEvent event) {
+                            return shortcut(c, id, com.mojang.blaze3d.platform.InputConstants.Type.MOUSE.getOrCreate(event.button()));
+                        }
+                        @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu, Void> c,
+                                                              MouseButtonEvent event, boolean twice) {
+                            return click(c, event.x(), event.y(), event.button());
+                        }
+                    });
+            }
         });
         if (DesktopEnvironment.isModLoaded("trashslot")) CompatibilityRegistrations.register("trashslot", () -> {
             var channel = ResourceIds.of("salts_inventory_compat", "trashslot/inventory");

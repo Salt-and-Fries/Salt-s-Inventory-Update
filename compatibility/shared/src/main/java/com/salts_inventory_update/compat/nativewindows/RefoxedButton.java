@@ -4,6 +4,8 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.salts_inventory_update.api.client.desktop.*;
 import it.unimi.dsi.fastutil.ints.IntList;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -11,12 +13,14 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
 
-/** Inventory Tweaks ReFoxed player controls. The widget and the key bindings can be disabled separately. */
+/** Inventory Tweaks ReFoxed controls. Buttons and shortcuts can be disabled independently. */
 abstract class RefoxedButton implements DesktopBuiltinAttachment {
     static final class Bindings {
-        private final Method sort, button, ranks, matches;
-        private final KeyMapping player, either;
+        private final Method sort, button, ranks, matches, quick, all, order;
+        private final KeyMapping player, inventory, either;
+        private final RefoxedStorage.Rules rules;
 
         static Bindings bind(boolean legacy) {
             try {
@@ -31,32 +35,40 @@ abstract class RefoxedButton implements DesktopBuiltinAttachment {
             sort = config.getMethod("isSortEnabled", boolean.class);
             button = config.getMethod("isButtonEnabled", boolean.class);
             ranks = legacy ? null : RefoxedSort.type("util.ClientSortOrder").getMethod("ranks", Player.class, boolean.class);
+            quick = legacy ? null : config.getMethod("isQuickStackEnabled");
+            all = legacy ? null : RefoxedSort.type("util.ClientUtils").getMethod("isQuickStackAllDown");
+            order = legacy ? null : RefoxedSort.type("util.ClientSortOrder").getMethod("comparator");
+            rules = new RefoxedStorage.Rules();
             var keys = RefoxedSort.type("events.KeyMappings");
             player = (KeyMapping) keys.getField("SORT_PLAYER").get(null);
+            inventory = (KeyMapping) keys.getField("SORT_INVENTORY").get(null);
             either = (KeyMapping) keys.getField("SORT_EITHER").get(null);
             // Respect the configured Forge/NeoForge modifier and GUI conflict context.
             matches = KeyMapping.class.getMethod("isActiveAndMatches", InputConstants.Key.class);
         }
 
-        boolean enabled(Method option) {
+        boolean enabled(Method option, Object... args) {
             try {
-                return (boolean) option.invoke(null, true);
+                return option != null && (boolean) option.invoke(null, args);
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("Cannot read Inventory Tweaks client config", failure);
             }
         }
 
-        boolean matches(InputConstants.Key key, boolean overSlot) {
+        boolean matches(InputConstants.Key key, boolean storage, boolean overSlot) {
             try {
-                return (boolean) matches.invoke(player, key) || overSlot && (boolean) matches.invoke(either, key);
+                return (boolean) matches.invoke(storage ? inventory : player, key)
+                    || overSlot && (boolean) matches.invoke(either, key);
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("Cannot query Inventory Tweaks key mappings", failure);
             }
         }
 
-        byte[] request(Player owner) {
+        @SuppressWarnings("unchecked")
+        byte[] request(Player owner, AbstractContainerMenu storage) {
             if (ranks == null) return new byte[1];
             try {
+                if (storage != null) return RefoxedStorage.order(storage, (Comparator<ItemStack>) order.invoke(null));
                 var order = (IntList) ranks.invoke(null, owner, true);
                 byte[] data = new byte[RefoxedSort.SLOTS];
                 for (int i = 0; i < data.length; i++) data[i] = (byte) order.getInt(i);
@@ -68,17 +80,28 @@ abstract class RefoxedButton implements DesktopBuiltinAttachment {
     }
 
     private final Bindings bindings;
-    private boolean enabled, visible;
+    private final boolean storage;
+    private boolean enabled, visible, quick;
     private List<DesktopWindowRegion> area = List.of();
-    RefoxedButton(Bindings bindings) { this.bindings = bindings; }
+    RefoxedButton(Bindings bindings, boolean storage) { this.bindings = bindings; this.storage = storage; }
 
     @Override public void opened(DesktopWindowContext<AbstractContainerMenu, Void> c) { tick(c); }
 
     @Override public void tick(DesktopWindowContext<AbstractContainerMenu, Void> c) {
         var owner = c.minecraft().player;
-        enabled = c.visible() && !c.companion() && owner != null && !owner.isCreative()
-            && !owner.isSpectator() && bindings.enabled(bindings.sort);
-        visible = enabled && bindings.enabled(bindings.button);
+        boolean active = c.visible() && !c.companion() && owner != null && !owner.isCreative() && !owner.isSpectator();
+        if (storage && active) {
+            try {
+                Object override = bindings.rules.lookup(owner, c.model());
+                active = bindings.rules.enabled(override)
+                    && (bindings.rules.explicitPosition(override) || c.containerSlots().size() >= 9);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot inspect Inventory Tweaks storage settings", failure);
+            }
+        }
+        enabled = active && bindings.enabled(bindings.sort, !storage);
+        visible = enabled && bindings.enabled(bindings.button, !storage);
+        quick = storage && active && bindings.enabled(bindings.quick);
     }
 
     // Preserve the original 14x16 tab, attached to the first external edge instead of covering
@@ -93,48 +116,79 @@ abstract class RefoxedButton implements DesktopBuiltinAttachment {
     }
 
     @Override public List<DesktopWindowRegion> regions(DesktopWindowContext<AbstractContainerMenu, Void> c) {
-        if (!visible) return List.of();
+        int count = (visible ? 1 : 0) + (quick ? 2 : 0);
+        if (count == 0) return List.of();
         int x = c.windowWidth() - 2;
-        int y = top(x, TrashSlotPanel.location(c.windowHandle()));
-        if (area.isEmpty() || area.get(0).x() != x || area.get(0).y() != y) {
-            area = List.of(DesktopWindowRegion.visualAndInteractive(x, y, 14, 16).withRole(DesktopHitRole.CONTROL));
+        int y = storage ? 24 : top(x, TrashSlotPanel.location(c.windowHandle()));
+        if (storage) for (var r : c.surface().regions()) {
+            if (r.y() < y + count * 18 && r.y() + r.height() > y && r.x() + r.width() > x)
+                x = r.x() + r.width() + 2;
+        }
+        if (area.size() != count || area.get(0).x() != x || area.get(0).y() != y) {
+            var regions = new ArrayList<DesktopWindowRegion>(count);
+            for (int i = 0; i < count; i++) regions.add(
+                DesktopWindowRegion.visualAndInteractive(x, y + 18 * i, 14, 16).withRole(DesktopHitRole.CONTROL));
+            area = List.copyOf(regions);
         }
         return area;
     }
 
     @Override public boolean occludes(DesktopWindowContext<AbstractContainerMenu, Void> c, double x, double y) {
-        return !regions(c).isEmpty() && area.get(0).contains(c.windowX(), c.windowY(), x, y);
+        return control(c, x, y) >= 0;
     }
 
-    protected abstract void draw(DesktopRenderContext<AbstractContainerMenu, Void> c, int x, int y, boolean hover);
+    private int control(DesktopWindowContext<AbstractContainerMenu, Void> c, double x, double y) {
+        var regions = regions(c);
+        for (int i = 0; i < regions.size(); i++) {
+            if (regions.get(i).contains(c.windowX(), c.windowY(), x, y)) return visible ? i : i + 1;
+        }
+        return -1;
+    }
+
+    protected abstract void draw(DesktopRenderContext<AbstractContainerMenu, Void> c, int x, int y, int u, boolean hover);
     protected abstract boolean send(DesktopInputContext<AbstractContainerMenu, Void> c, byte[] data);
 
     @Override public void render(DesktopRenderContext<AbstractContainerMenu, Void> c) {
-        if (regions(c).isEmpty()) return;
-        var r = area.get(0);
-        draw(c, c.windowX() + r.x(), c.windowY() + r.y(),
-            r.contains(c.windowX(), c.windowY(), c.mouseX(), c.mouseY()));
+        var regions = regions(c);
+        boolean shift = quick && bindings.enabled(bindings.all);
+        for (int i = 0; i < regions.size(); i++) {
+            var r = regions.get(i);
+            int action = visible ? i : i + 1;
+            int u = 14 * action + (action > 0 && shift ? 28 : 0);
+            draw(c, c.windowX() + r.x(), c.windowY() + r.y(), u,
+                r.contains(c.windowX(), c.windowY(), c.mouseX(), c.mouseY()));
+        }
     }
 
     @Override public boolean appendTooltip(DesktopRenderContext<AbstractContainerMenu, Void> c, int x, int y) {
-        if (!occludes(c, x, y)) return false;
-        c.tooltip(Component.translatable("key.invtweaks_sort_player.desc"), x, y);
+        int action = control(c, x, y);
+        if (action < 0) return false;
+        String label = switch (action) {
+            case RefoxedStorage.DEPOSIT -> "invtweaks.button.quick_stack.to_container";
+            case RefoxedStorage.WITHDRAW -> "invtweaks.button.quick_stack.to_player";
+            default -> storage ? "key.invtweaks_sort_inventory.desc" : "key.invtweaks_sort_player.desc";
+        };
+        c.tooltip(Component.translatable(label), x, y);
         return true;
     }
 
     protected final boolean click(DesktopInputContext<AbstractContainerMenu, Void> c, double x, double y, int button) {
-        if (button != 0 || !occludes(c, x, y)) return false;
-        sort(c);
+        int action = control(c, x, y);
+        if (button != 0 || action < 0) return false;
+        perform(c, action);
         return true;
     }
 
     protected final boolean shortcut(DesktopInputContext<AbstractContainerMenu, Void> c, int id, InputConstants.Key key) {
-        return enabled && bindings.matches(key, id >= 9 && id <= 44) && sort(c);
+        return enabled && bindings.matches(key, storage, storage ? id >= 0 : id >= 9 && id <= 44)
+            && perform(c, RefoxedStorage.SORT);
     }
 
-    private boolean sort(DesktopInputContext<AbstractContainerMenu, Void> c) {
-        if (!enabled || !c.inventoryAvailable() || !c.carriedStack().isEmpty()) return false;
-        if (!send(c, bindings.request(c.minecraft().player))) return false;
+    private boolean perform(DesktopInputContext<AbstractContainerMenu, Void> c, int action) {
+        if (!c.inventoryAvailable() || !c.carriedStack().isEmpty()) return false;
+        var data = action == RefoxedStorage.SORT ? bindings.request(c.minecraft().player, storage ? c.model() : null)
+            : new byte[]{(byte) (action + (c.shiftDown() ? 2 : 0))};
+        if (!send(c, data)) return false;
         c.minecraft().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1));
         return true;
     }

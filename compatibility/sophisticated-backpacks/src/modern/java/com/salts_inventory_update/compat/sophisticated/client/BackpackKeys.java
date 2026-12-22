@@ -5,21 +5,19 @@ import com.salts_inventory_update.api.client.desktop.DesktopBuiltinAttachment;
 import com.salts_inventory_update.api.client.desktop.DesktopInputContext;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import java.util.function.BiConsumer;
-import java.util.function.Predicate;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.p3pp3rf1y.sophisticatedbackpacks.client.KeybindHandler;
 import net.p3pp3rf1y.sophisticatedbackpacks.network.BackpackOpenPayload;
 
-public record BackpackKeys(Predicate<InputConstants.Key> binding, BiConsumer<Integer, String> open)
+public record BackpackKeys(BackpackShortcuts shortcuts)
         implements DesktopBuiltinAttachment {
-    public static BackpackShortcuts register(MenuType<?> type) {
+    public static void register(MenuType<?> type) {
         var mapping = KeybindHandler.BACKPACK_OPEN_KEYBIND;
         // The native conflict context expects an AbstractContainerScreen. SIU supplies
         // the focused backpack window or a real player slot instead.
-        return BackpackShortcuts.register(type,
+        BackpackShortcuts.register(type,
                 key -> key.equals(mapping.getKey()) && mapping.getKeyModifier().isActive(mapping.getKeyConflictContext()),
                 (index, handler) -> ClientPacketDistributor.sendToServer(new BackpackOpenPayload(index, "", handler)),
                 (context, index) -> SophisticatedBackpackClientPackets.send(context, new BackpackOpenPayload(index)));
@@ -27,12 +25,12 @@ public record BackpackKeys(Predicate<InputConstants.Key> binding, BiConsumer<Int
 
     @Override
     public boolean inventoryKeyPressed(DesktopInputContext<AbstractContainerMenu, Void> context, int slotId, KeyEvent event) {
-        return BackpackShortcuts.inventory(context, slotId, key(event), binding, open);
+        return shortcuts.handle(context, slotId, key(event));
     }
 
     @Override
     public boolean inventoryMousePressed(DesktopInputContext<AbstractContainerMenu, Void> context, int slotId, MouseButtonEvent event) {
-        return BackpackShortcuts.inventory(context, slotId, InputConstants.Type.MOUSE.getOrCreate(event.button()), binding, open);
+        return shortcuts.handle(context, slotId, InputConstants.Type.MOUSE.getOrCreate(event.button()));
     }
 
     static InputConstants.Key key(KeyEvent event) {

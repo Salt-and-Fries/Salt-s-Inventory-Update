@@ -112,20 +112,22 @@ public final class SophisticatedBackpacksCompat {
         private static void initialize() {
             MenuType<BackpackContainer> backpack = ModItems.BACKPACK_CONTAINER_TYPE.get();
             var mapping = KeybindHandler.BACKPACK_OPEN_KEYBIND;
-            var shortcuts = BackpackShortcuts.register(backpack,
-                    key -> key.equals(mapping.getKey()) && mapping.getKeyModifier().isActive(mapping.getKeyConflictContext()),
+            // SIU supplies the real hovered slot in place of the native AbstractContainerScreen.
+            java.util.function.Predicate<com.mojang.blaze3d.platform.InputConstants.Key> binding =
+                    key -> key.equals(mapping.getKey()) && mapping.getKeyModifier().isActive(mapping.getKeyConflictContext());
+            BackpackShortcuts.register(backpack, binding,
                     (index, handler) -> PacketDistributor.sendToServer(new BackpackOpenPayload(index, "", handler)),
                     (context, index) -> SophisticatedBackpackClientPackets.send(context, new BackpackOpenPayload(index)));
             for (var route : MountedBackpack.values()) {
                 var type = route.type();
                 if (type == null) continue;
+                if (route == MountedBackpack.MAIN) BackpackShortcuts.registerStorage(type, binding, MountedBackpackWindow::navigate);
                 DesktopMenuFactories.register(type, (minecraft, player, containerId, data) ->
                     fromOpeningData(minecraft, data, buffer -> route.open(containerId, player.getInventory(), buffer)));
                 var kind = route == MountedBackpack.SETTINGS ? SophisticatedHostedScreenDefinition.LayoutKind.SETTINGS
                         : SophisticatedHostedScreenDefinition.LayoutKind.STANDARD;
                 DesktopClientApi.registerWindow(type, new SophisticatedHostedScreenDefinition<>(kind,
-                    (menu, inventory, title) -> MountedBackpackWindow.create(route, menu, inventory, title),
-                    route == MountedBackpack.MAIN ? new BackpackShortcuts(shortcuts.binding(), MountedBackpackWindow::navigate) : null));
+                    (menu, inventory, title) -> MountedBackpackWindow.create(route, menu, inventory, title)));
             }
             MenuType<BackpackSettingsContainerMenu> settings = ModItems.SETTINGS_CONTAINER_TYPE.get();
             DesktopMenuFactories.register(backpack, (minecraft, player, containerId, data) ->
@@ -136,7 +138,7 @@ public final class SophisticatedBackpacksCompat {
             );
             DesktopClientApi.registerWindow(
                 backpack,
-                new SophisticatedHostedScreenDefinition<>(SophisticatedHostedScreenDefinition.LayoutKind.STANDARD, BackpackScreen::constructScreen, shortcuts)
+                new SophisticatedHostedScreenDefinition<>(SophisticatedHostedScreenDefinition.LayoutKind.STANDARD, BackpackScreen::constructScreen)
             );
             DesktopClientApi.registerWindow(
                 settings,

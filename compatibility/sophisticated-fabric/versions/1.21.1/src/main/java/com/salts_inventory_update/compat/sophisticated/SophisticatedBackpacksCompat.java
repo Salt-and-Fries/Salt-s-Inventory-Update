@@ -99,7 +99,7 @@ public final class SophisticatedBackpacksCompat {
         private static void initialize() {
             MenuType<BackpackContainer> backpack = ModItems.BACKPACK_CONTAINER_TYPE.get();
             var mapping = KeybindHandler.BACKPACK_OPEN_KEYBIND;
-            var shortcuts = BackpackShortcuts.register(backpack,
+            BackpackShortcuts.register(backpack,
                     key -> mapping.saveString().equals(key.getName()),
                     (index, handler) -> PacketDistributor.sendToServer(new BackpackOpenPayload(index, "", handler)),
                     (context, index) -> SophisticatedBackpackClientPackets.send(context, new BackpackOpenPayload(index)));
@@ -112,7 +112,7 @@ public final class SophisticatedBackpacksCompat {
             );
             DesktopClientApi.registerWindow(
                 backpack,
-                new SophisticatedHostedScreenDefinition<>(SophisticatedHostedScreenDefinition.LayoutKind.STANDARD, BackpackScreen::constructScreen, shortcuts)
+                new SophisticatedHostedScreenDefinition<>(SophisticatedHostedScreenDefinition.LayoutKind.STANDARD, BackpackScreen::constructScreen)
             );
             DesktopClientApi.registerWindow(
                 settings,

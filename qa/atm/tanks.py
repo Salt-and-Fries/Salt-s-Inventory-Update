@@ -1,4 +1,4 @@
-"""Hosted Sophisticated Storage tank and vehicle profiles."""
+"""Hosted Sophisticated Storage and Backpack profiles."""
 from . import pack
 
 
@@ -59,6 +59,16 @@ PORT_MOBILE = {
     "26.3": ("0.10.43.423", 10467075, 457422,
         "153ab48c7b1e80c38d4316f0e8a2300f9fde8d1580f3e0fd46f6d6f13d9b863fc063f9fdbbc6cca5a7508efcde09464515a1608759c1330271801e666b1457a1"),
 }
+PACK_BACKPACK = {"1.21.1": "3.26.27.2292", "26.1.2": "3.26.29.2300"}
+PORT_BACKPACK = {
+    "1.20.1": FORGE_BACKPACK["sophisticatedbackpacks"],
+    "1.21.11": ("3.26.4.2261", 9692655, 1260618,
+        "a2422d2e040dd01ea54d570065bbb13c8b03fc77045f3af4ccb34c624a047165a9646dc29eb8abcd3fe4506dd5ec56340d0b1df536f1fc66fb31502ab4e4ab1f"),
+    "26.2": ("3.26.28.2301", 10466878, 1406689,
+        "26bd34f095e75e0a7b917fb3b454d6dc12df19b48fac32812dfe62b6b3f5840fd5d737745f79f69ebff84f077f814745eeb3110f4aa85dca77e2461906613029"),
+    "26.3": ("3.26.30.2302", 10466915, 1408449,
+        "5393f334999c561bbbedd30c20014f499362f502fd43287fbfd674881fc080c77062e395589046a92aa77617c7d92cf51aad9ca18d21f977183b612547ecab13"),
+}
 NATIVE_FRAMES = {"tank-filled", "tank-fluid-tooltip", "tank-drained"}
 FRAMES = NATIVE_FRAMES | {"sophisticated-netherite-tank", "tank-advanced-pump", "tank-pump-disabled"}
 CHECKS = {"tank-survival", "tank-hosted-layout", "tank-client-empty", "tank-four-slot-targets",
@@ -82,6 +92,12 @@ BACKPACK_CHECKS = {"mounted-backpack" + suffix for suffix in (
     "-hosted", "-load", "-settings-hosted", "-escape", "-returned-hosted", "-authority",
     "-inception", "-nested", "-child-hosted", "-parent-hosted", "-child-source", "-parent-source",
     "-nested-authority", "-source-closed", "-restored", "-contents-restored")} | {"tank-survival"}
+PORTABLE_FRAMES = {"backpack" + suffix for suffix in (
+    "", "-inception", "-nested", "-child", "-parent", "-mouse")}
+PORTABLE_CHECKS = {"backpack" + suffix for suffix in (
+    "-survival", "-hosted", "-locked", "-inception", "-nested", "-child-hosted", "-child-lock",
+    "-child-server-lock", "-parent-hosted", "-parent-lock", "-nested-authority", "-released",
+    "-mouse-hosted", "-mouse-contents", "-mouse-child", "-aux-return", "-mouse-release", "-server-release")}
 RIDING = {"horse-tank": "tank", "horse-barrel": "storage", "horse-limited": "limited_barrel"}
 MOBILE_FRAMES = {"moving-" + name for name in VEHICLE_FRAMES}
 MOBILE_CHECKS = {"moving-" + name for name in VEHICLE_CHECKS}
@@ -102,14 +118,17 @@ def mobile_evidence(version):
     return MOBILE_FRAMES, MOBILE_CHECKS
 
 
-def stage(version, game, *, mounted=False, mobile=False, backpack=False):
+def stage(version, game, *, mounted=False, mobile=False, backpack=False, portable=False):
+    if portable and (mounted or mobile or backpack):
+        raise ValueError("The portable backpack fixture uses only Backpacks and Core")
     if (mounted or backpack) and (version not in ("1.20.1", "1.21.1") or mobile or (mounted and backpack)):
         raise ValueError("The Create fixture requires a supported standalone bearing profile")
     if version in PACK_PROFILES:
         source, releases = PACK_PROFILES[version]
-        if backpack:
-            releases = {"sophisticatedcore": releases["sophisticatedcore"], "sophisticatedbackpacks": "3.26.27.2292",
-                        "sophisticatedbackpackscreateintegration": "0.2.3.194", "create": "6.0.10"}
+        if portable or backpack:
+            releases = {"sophisticatedcore": releases["sophisticatedcore"], "sophisticatedbackpacks": PACK_BACKPACK[version]}
+            if backpack:
+                releases.update({"sophisticatedbackpackscreateintegration": "0.2.3.194", "create": "6.0.10"})
         elif mounted:
             # ATM10's Create release includes Flywheel, Ponder and Registrate.
             releases = {mod: release for mod, release in releases.items() if mod != "sophisticatedstorageinmotion"}
@@ -121,7 +140,9 @@ def stage(version, game, *, mounted=False, mobile=False, backpack=False):
     else:
         source = "curseforge"
         runtime, files = PORT_PROFILES[version]
-        if backpack:
+        if portable:
+            files = {"sophisticatedcore": files["sophisticatedcore"], "sophisticatedbackpacks": PORT_BACKPACK[version]}
+        elif backpack:
             files = {"sophisticatedcore": files["sophisticatedcore"], **FORGE_BACKPACK}
         elif mounted:
             files = {mod: pin for mod, pin in files.items() if mod != "sophisticatedstorageinmotion"}

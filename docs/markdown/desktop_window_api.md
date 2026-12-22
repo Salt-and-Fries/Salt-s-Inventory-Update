@@ -569,12 +569,11 @@ Core API 7 also provides public detached-HUD layout providers for whole-layout m
 
 ### Built-in Character attachments (1.21.1)
 
-These APIs are available in the 1.20.1 and 1.21.1 Core sources; the rebuilt Fabric pairs use
-them for Trinkets 3.7.2 and 3.10.0 respectively. The existing section anchor is retained.
+The 1.20.1 and 1.21.1 Fabric pairs use these APIs for Trinkets 3.7.2 and 3.10.0 respectively.
 Core adds `DesktopClientApi.registerBuiltinAttachment(id, Kind.CHARACTER, factory)`.
 Each factory creates one `DesktopBuiltinAttachment` per Character lifetime. Contributions compose
 with the built-in player preview, armor, offhand, crafting grid and recipe guide; they do not replace
-the workspace host or create a second player inventory. Other built-in kinds are rejected in this revision.
+the workspace host or create a second player inventory. Other supported kinds are described below.
 
 Callbacks receive the existing `DesktopWindowContext<AbstractContainerMenu, Void>` interfaces:
 `model()` is the real player menu, `sessionId()` is the authenticated player session, and
@@ -630,6 +629,9 @@ return `true` from `manualCreativeSearchFocus()` to leave the search box unfocus
 when the player clicks its tab. Clicking the field or using the search shortcut still
 focuses it. `clearCreativeSearchOnRightClick()` enables clearing and focusing the
 field with a secondary click. Both options default to `false` and compose independently.
+Use `DesktopWindowContext.footerY()` for the first absolute Y coordinate after the owner's
+bottom tabs. Subtract `windowY()` when building local attachment regions. Add the measured
+button gap after that coordinate, so the control cannot cover a tab in the Creative window.
 
 Implement `inventoryKeyPressed` and `inventoryMousePressed` to consume a bound shortcut
 on a player slot. The slot ID refers to the player's inventory menu. A key event with
@@ -640,6 +642,27 @@ For a custom action on this menu, register a namespaced channel with
 the input context. Core authenticates the player menu and publishes the resulting slot and
 cursor state. The server handler must validate its payload, slot permissions and
 `DesktopItemSources` locks before mutating anything.
+
+`Kind.STORAGE` contributes to real, session-backed storage windows recognized by Core's
+in-place sort. A contribution belongs to one open menu. Match the actual menu in `model()`
+before drawing, consuming keys or sending actions. Ordinary machine inputs, outputs and
+virtual inventories do not become sortable merely by registering an attachment. Storage
+menus must be opened through gameplay. A host cannot create them with `ensureWindow`.
+
+On storage attachments the shortcut slot ID belongs to that menu. Mouse shortcuts require
+a hovered slot. A key can reach the focused storage window without a hovered slot and
+receives `-1` in that case. Use `sendPayload(channel, data)` on the storage context to
+address that session, even with multiple containers open.
+
+Register `DesktopServerApi.registerStorageAction(channel, resolver)` on both logical sides
+using a channel distinct from per-menu payload handlers. The server passes the authorized
+player, detached menu and untrusted bytes. Reject malformed data or disabled operations by
+returning `null`. Return a `DesktopStorageAction.Sort` with a server comparator, or a
+`DesktopStorageAction.Transfer` with a player inventory index predicate, direction
+and matching-only flag. For either operation a null range selects eligible storage slots.
+An explicit list uses menu IDs in traversal order. An empty list selects nothing.
+Core filters ineligible slots and applies the existing sort and quick-move transactions.
+Leave inventories and `player.containerMenu` unchanged in the resolver.
 
 When an item opens a menu synchronously, `DesktopMenuBindings.openFromItem(player,
 stack, locked, open)` associates the physical stack with the new menu. It returns
