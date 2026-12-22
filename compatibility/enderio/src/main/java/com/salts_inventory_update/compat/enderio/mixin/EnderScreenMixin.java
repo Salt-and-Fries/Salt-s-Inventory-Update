@@ -2,7 +2,11 @@ package com.salts_inventory_update.compat.enderio.mixin;
 
 import com.enderio.core.client.gui.widgets.BaseEnumPickerWidget;
 import com.enderio.enderio.client.foundation.widgets.ioconfig.IOConfigOverlay;
+import com.enderio.enderio.content.filters.fluid.FluidFilterSlot;
+import com.enderio.enderio.content.filters.soul.SoulFilterSlot;
+import com.enderio.enderio.content.machines.obelisks.ObeliskMenu;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeRenderTarget;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeSlotDecorations;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import com.salts_inventory_update.compat.enderio.MachineLayer;
 import net.minecraft.client.gui.components.Renderable;
@@ -17,7 +21,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Pseudo
 @Mixin(targets = "com.enderio.core.client.gui.screen.EnderContainerScreen", remap = false)
-abstract class EnderScreenMixin {
+abstract class EnderScreenMixin implements DesktopNativeSlotDecorations {
+    // Ender IO draws these in its slot pass. Fluid and soul filters store a
+    // resource, never an inventory stack, even when the cell contains a ghost.
+    @Override public boolean desktopDecorateEmptySlot(int id) {
+        var menu = ((AbstractContainerScreen<?>) (Object) this).getMenu();
+        if (menu instanceof ObeliskMenu<?> obelisk)
+            return id == 1 && obelisk.getBlockEntity().requiresFilter();
+        var slot = menu.getSlot(id);
+        return slot instanceof FluidFilterSlot || slot instanceof SoulFilterSlot;
+    }
+
     @Shadow protected boolean shouldRenderLabels;
 
     @Inject(method = "<init>", at = @At("RETURN"))

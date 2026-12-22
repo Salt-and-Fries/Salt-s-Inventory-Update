@@ -48,13 +48,14 @@ public final class EnderClient {
             }
             DesktopClientApi.registerNativeMatcher(EnderTemplate.ID, 100, types, lookup -> true,
                     lookup -> lookup.menu() instanceof MachineLayer layer
-                            ? new EnderTemplate(layer) : new RedstoneFilter());
+                            ? new EnderTemplate(layer) : new RedstoneFilter(lookup.menu()));
         }));
     }
 
     private static final class RedstoneFilter extends MockupNativeTemplate<Void> {
-        RedstoneFilter() {
-            super(view -> EnderStationLayout.build(view, false, id -> false, null));
+        RedstoneFilter(AbstractContainerMenu menu) {
+            super(view -> EnderStationLayout.redstone(
+                    net.minecraft.core.registries.BuiltInRegistries.MENU.getKey(menu.getType()).getPath()));
         }
 
         @Override public Component title(DesktopWindowContext<AbstractContainerMenu, Void> context) {
@@ -89,14 +90,7 @@ public final class EnderClient {
 
     private static DesktopNativeLayout layout(DesktopNativeView view, MachineLayer layer) {
         var menu = (AbstractContainerMenu) layer;
-        if (EnderMachines.isFilter(menu)) {
-            // The native back arrow is inset only 3px. Keep it whole, alongside all toggle rows.
-            int bottom = view.slots().stream().filter(DesktopNativeView.Slot::player)
-                    .mapToInt(slot -> slot.bounds().y()).min().orElseThrow();
-            var area = new com.salts_inventory_update.api.client.desktop.DesktopWindowBounds(
-                    3, 3, view.imageBounds().width() - 6, bottom - 4);
-            return DesktopNativeLayout.builder().keep("filter", area, 0, 0).build();
-        }
+        if (EnderMachines.isFilter(menu)) return EnderStationLayout.filter(view);
         return EnderStationLayout.build(view, layer.siu$labels(),
                 id -> menu.getSlot(id).getContainerSlot() >= 36, layer.siu$panelBounds());
     }

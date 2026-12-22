@@ -11,6 +11,33 @@ import org.jspecify.annotations.Nullable;
 public final class EnderStationLayout {
     private EnderStationLayout() {}
 
+    /** Keep the nine-column grid. Fit the protruding back button in the
+     * empty left end of the options strip, clear of the desktop title. */
+    public static DesktopNativeLayout filter(DesktopNativeView view) {
+        int rows = view.slots().stream().filter(slot -> !slot.player())
+                .mapToInt(slot -> slot.bounds().y() + slot.bounds().height()).max().orElseThrow() - 26;
+        return DesktopNativeLayout.builder()
+                .keep("filters", new DesktopWindowBounds(13, 26, 162, rows), 0, 0)
+                .keep("back", new DesktopWindowBounds(3, 3, 16, 16), 0, rows + 2)
+                .keep("options", new DesktopWindowBounds(31, 26 + rows, 144, 18), 18, rows + 1)
+                .build();
+    }
+
+    /** Only these controls are interactive. The redstone editor texture
+     * has a blank protrusion where the other filters keep their back arrow. */
+    public static DesktopNativeLayout redstone(String path) {
+        var layout = DesktopNativeLayout.builder();
+        if (path.equals("redstone_and_filter")) {
+            return layout.canvas(162, 16)
+                    .keep("first", new DesktopWindowBounds(15, 30, 16, 16), 43, 0)
+                    .keep("second", new DesktopWindowBounds(75, 30, 16, 16), 103, 0).build();
+        }
+        boolean counter = path.equals("redstone_count_filter");
+        if (counter) layout.keep("channel", new DesktopWindowBounds(15, 30, 16, 16), 28, 10);
+        return layout.canvas(162, 41)
+                .keep("number", new DesktopWindowBounds(60, 20, 60, 41), counter ? 73 : 51, 0).build();
+    }
+
     public static DesktopNativeLayout build(DesktopNativeView view, boolean labelled, IntPredicate equipment,
                                              @Nullable DesktopWindowBounds panel) {
         int top = labelled ? 17 : 4;
@@ -38,13 +65,19 @@ public final class EnderStationLayout {
         var body = new DesktopWindowBounds(4, top, view.imageBounds().width() - 8, bottom - top);
         var layout = DesktopNativeLayout.builder().keep("station", body, 0, 0);
         if (below) layout.keep("io", panel, panel.x() - body.x(), body.height() + 3);
+        // The charger's armor column starts below a second top bevel.
+        // Drop the bevel without cutting into its first slot or the I/O scene.
+        int first = Integer.MAX_VALUE;
         for (var slot : view.slots()) {
             if (!slot.player() || !equipment.test(slot.menuSlotId())) continue;
+            first = Math.min(first, slot.bounds().y());
             var box = slot.bounds();
             if (box.y() + box.height() > bottom) {
                 layout.move("equipment-" + slot.menuSlotId(), box, box.x() - body.x(), box.y() - top);
             }
         }
+        if (first != Integer.MAX_VALUE && first > top)
+            layout.hide(new DesktopWindowBounds(body.x(), top, 22, first - top));
         return layout.build();
     }
 }

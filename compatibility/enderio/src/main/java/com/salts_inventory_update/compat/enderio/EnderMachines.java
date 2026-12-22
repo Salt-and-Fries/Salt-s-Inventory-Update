@@ -3,7 +3,9 @@ package com.salts_inventory_update.compat.enderio;
 import com.enderio.core.common.menu.BaseEnderMenu;
 import com.enderio.core.common.network.menu.ClientboundSyncSlotDataPacket;
 import com.enderio.core.common.network.menu.ServerboundSetSyncSlotDataPacket;
+import com.enderio.enderio.content.filters.FilterSlot;
 import com.salts_inventory_update.api.desktop.DesktopItemSources;
+import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
@@ -50,8 +52,16 @@ public final class EnderMachines {
         var type = NativeMenuSupport.type("enderio:" + path);
         if (type == null || !BOUND.add(type)) return;
         boolean redstone = path.startsWith("redstone_");
-        NativeMenuSupport.bindNative(type, !filter);
-        if (filter) registerSource(type, path);
+        if (filter) {
+            NativeMenuSupport.bindNative(type, false, new DesktopMenuBindings.SlotAccess() {
+                @Override public int size(AbstractContainerMenu menu) { return menu.slots.size(); }
+                @Override public boolean isVirtualSlot(AbstractContainerMenu menu, net.minecraft.world.inventory.Slot slot) {
+                    return slot instanceof FilterSlot<?>;
+                }
+            }, null);
+            DesktopMenuBindings.registerStorage(type, (menu, slot) -> false);
+            registerSource(type, path);
+        } else NativeMenuSupport.bindNative(type, true);
         DesktopServerApi.registerWindow(type, new DesktopServerWindowHandler<AbstractContainerMenu, Void>() {
             @Override public boolean supports(ServerPlayer player, AbstractContainerMenu menu) {
                 return redstone || menu instanceof BaseEnderMenu;
