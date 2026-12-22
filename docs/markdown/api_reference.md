@@ -521,6 +521,10 @@ import java.util.List;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.client.input.MouseButtonEvent;
 public interface DesktopBuiltinAttachment {
+    default boolean manualCreativeSearchFocus();
+    default boolean clearCreativeSearchOnRightClick();
+    default boolean inventoryKeyPressed(DesktopInputContext<AbstractContainerMenu, Void> c, int slotId, net.minecraft.client.input.KeyEvent event);
+    default boolean inventoryMousePressed(DesktopInputContext<AbstractContainerMenu, Void> c, int slotId, MouseButtonEvent event);
     default boolean isolatesContent();
     default java.util.Optional<DesktopWindowSize> windowSize();
     default boolean mouseReleased(DesktopInputContext<AbstractContainerMenu, Void> c, MouseButtonEvent event);
@@ -1585,11 +1589,14 @@ import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import org.jspecify.annotations.Nullable;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 public final class DesktopMenuBindings {
+    public static <T> T openFromItem(Player player, ItemStack stack, T locked, java.util.function.Supplier<T> open);
+    public static int itemSourceSlot(AbstractContainerMenu menu);
     public static int maxMenuSlots();
     public static void registerStorage(MenuType<?> type, java.util.function.BiPredicate<AbstractContainerMenu, Slot> slots);
     public static void register(MenuType<?> menuType, SlotAccess slotAccess, boolean requiresOpeningData);
@@ -2031,6 +2038,8 @@ public interface DesktopWindowDefinition<T, S> {
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.BiConsumer;
+import net.minecraft.server.level.ServerPlayer;
 import org.jspecify.annotations.Nullable;
 import net.minecraft.resources.Identifier;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -2039,6 +2048,8 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 public final class DesktopServerApi {
+    public static synchronized void registerPlayerPayload(Identifier channel, BiConsumer<ServerPlayer, byte[]> action);
+    public static synchronized @Nullable BiConsumer<ServerPlayer, byte[]> findPlayerPayload(Identifier channel);
     public static synchronized <T extends AbstractContainerMenu, S> void registerWindow( MenuType<T> menuType, DesktopServerWindowHandler<T, S> handler );
     public static synchronized <T extends AbstractContainerMenu, S> void replaceWindow( MenuType<T> menuType, DesktopServerWindowHandler<T, S> handler );
     public static synchronized <T extends AbstractContainerMenu> void registerPayload( MenuType<T> menuType, Identifier channel, DesktopServerPayloadHandler<T> handler );

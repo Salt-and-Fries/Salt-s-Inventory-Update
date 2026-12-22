@@ -625,6 +625,28 @@ It does not grant access to slots from a different menu or install another item-
 The older Trinkets attachment contracts described above retain their existing signatures;
 the additional click and tooltip callbacks have default implementations.
 
+`Kind.PLAYER_INVENTORY` covers both survival Inventory and Creative. Attachments may
+return `true` from `manualCreativeSearchFocus()` to leave the search box unfocused
+when the player clicks its tab. Clicking the field or using the search shortcut still
+focuses it. `clearCreativeSearchOnRightClick()` enables clearing and focusing the
+field with a secondary click. Both options default to `false` and compose independently.
+
+Implement `inventoryKeyPressed` and `inventoryMousePressed` to consume a bound shortcut
+on a player slot. The slot ID refers to the player's inventory menu. A key event with
+no hovered player slot uses `-1`. Return `false` to preserve the ordinary gesture.
+Check the shared cursor through `carriedStack()` before starting a transaction.
+For a custom action on this menu, register a namespaced channel with
+`DesktopServerApi.registerPlayerPayload(channel, handler)` and call `sendPayload` from
+the input context. Core authenticates the player menu and publishes the resulting slot and
+cursor state. The server handler must validate its payload, slot permissions and
+`DesktopItemSources` locks before mutating anything.
+
+When an item opens a menu synchronously, `DesktopMenuBindings.openFromItem(player,
+stack, locked, open)` associates the physical stack with the new menu. It returns
+`locked` without running the opener if the source is already in use. Apply a returned
+replacement stack to that same slot. `DesktopMenuBindings.itemSourceSlot(menu)`
+reports the physical source through menu removal and returns `-1` for unbound menus.
+
 A separate `DesktopWindowDefinition` can return a `DesktopWindowAttachment` from
 `attachment(context)`. Supply the owner's window-handle UUID, preferred child body height,
 top protrusion (for example a cosmetic tab) and gap. Core places the child above the owner,

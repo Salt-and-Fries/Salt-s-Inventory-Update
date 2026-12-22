@@ -1,16 +1,15 @@
 # Curios integration
 
-Salt's Inventory Compatibility 0.1.2 integrates Curios with Character on every supported
-Minecraft/loader combination that has an upstream Curios release. Install the matching
-rebuilt Core 0.1.5 and Compatibility 0.1.2 on both client and server, plus the listed native
+Salt's Inventory Compatibility integrates Curios with Character on the versions below.
+Install matching Core and Compatibility builds on both client and server, plus the listed native
 Curios release and the accessory mods or datapacks that allocate its slots.
 
 | Minecraft | Loader | Reviewed Curios release |
 | --- | --- | --- |
 | 1.20.1 | Forge | 5.14.1+1.20.1 |
-| 1.21.1 | NeoForge | 9.5.1+1.21.1 |
+| 1.21.1 | NeoForge | 9.5.1+1.21.1 or 9.6.1+1.21.1 (ATM10 8.8) |
 | 1.21.11 | NeoForge | 14.0.0+1.21.11 |
-| 26.1.2 | NeoForge | 15.0.0+26.1.2 |
+| 26.1.2 | NeoForge | 15.0.0+26.1.2 or 15.0.1+26.1.2 (ATM11 1.0.0) |
 | 26.2 | NeoForge | 16.0.0+26.2 |
 | 26.3 | NeoForge | 17.0.0-beta.3+26.3 |
 
