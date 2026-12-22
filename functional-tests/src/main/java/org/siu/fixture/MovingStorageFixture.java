@@ -1,6 +1,7 @@
 package org.siu.fixture;
 
 import java.util.List;
+import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -27,10 +28,10 @@ public final class MovingStorageFixture {
             return CART;
         }
 
-        public Item equipment() {
+        public Item equipment(Function<String, Item> items) {
             return switch (this) {
                 case DONKEY -> Items.SADDLE;
-                case LLAMA -> Items.RED_CARPET;
+                case LLAMA -> items.apply("minecraft:red_carpet");
                 case CART -> throw new IllegalStateException("Minecart has no equipment slot");
             };
         }
@@ -52,7 +53,7 @@ public final class MovingStorageFixture {
     }
 
     public static int spawn(ServerLevel level, ServerPlayer player, BlockPos origin, Item storage,
-                            Vehicle kind, String minecraft) {
+                            Vehicle kind, String minecraft, Function<String, Item> items) {
         // Keep the previous tank in place. Replacing it drops the tank and its
         // installed pump into the player's inventory as they approach the cart.
         BlockPos position = origin.north();
@@ -74,7 +75,7 @@ public final class MovingStorageFixture {
                 mount.setPos(x, y, z);
                 mount.setNoAi(true);
                 type.getMethod("setTamed", boolean.class).invoke(mount, true);
-                player.getInventory().setItem(10, new ItemStack(kind.equipment()));
+                player.getInventory().setItem(10, new ItemStack(kind.equipment(items)));
                 player.inventoryMenu.broadcastChanges();
                 vehicle = mount;
             } else {

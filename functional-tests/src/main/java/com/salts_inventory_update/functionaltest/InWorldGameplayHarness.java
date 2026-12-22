@@ -4611,7 +4611,8 @@ public final class InWorldGameplayHarness {
                 closeWindows();
                 server(() -> MovingStorageFixture.spawn(serverLevel(), player(), origin,
                         (net.minecraft.world.item.Item) registryValue("ITEM", "sophisticatedstorage:" + item),
-                        kind, VersionInfo.MINECRAFT_VERSION));
+                        kind, VersionInfo.MINECRAFT_VERSION,
+                        id -> (net.minecraft.world.item.Item) registryValue("ITEM", id)));
             }, () -> {
                 if (!taskDone() || !mc.player.getMainHandItem().isEmpty()) return false;
                 var vehicle = mc.level.getEntity((int) task.join());
@@ -4635,7 +4636,7 @@ public final class InWorldGameplayHarness {
 
         private void horse(String label, String item, String menu, String layout) {
             var kind = MovingStorageFixture.Vehicle.forProbe(label);
-            var equipment = kind.equipment();
+            var equipment = kind.equipment(id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
             boolean llama = kind == MovingStorageFixture.Vehicle.LLAMA;
             String action = label + (llama ? "-carpet" : "-saddle");
             open(label, item, menu, layout);

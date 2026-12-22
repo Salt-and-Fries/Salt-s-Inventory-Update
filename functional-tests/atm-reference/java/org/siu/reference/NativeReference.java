@@ -436,7 +436,7 @@ final class NativeReference {
                 return;
             }
             steps.add(new Step("spawn-" + name, () -> server(p -> vehicleId = MovingStorageFixture.spawn(
-                    Client.level(p), p, origin, Client.item(item), kind, plan.minecraft)),
+                    Client.level(p), p, origin, Client.item(item), kind, plan.minecraft, Client::item)),
                     () -> MovingStorageFixture.ready(mc.level.getEntity(vehicleId), Client.item(item))
                             && (!riding || mc.player.getVehicle() == mc.level.getEntity(vehicleId)), 10, () -> {}));
             steps.add(new Step("interact-" + name, () -> {
