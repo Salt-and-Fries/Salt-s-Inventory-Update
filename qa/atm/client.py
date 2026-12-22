@@ -13,7 +13,8 @@ from . import pack
 
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "build/ci-reports"
-PROFILES = ("atm10-client", "atm11-client", "powah-26.2", "powah-26.3")
+PROFILES = ("atm10-client", "atm11-client", "powah-26.2", "powah-26.3",
+            "waystones-1.21.1", "waystones-26.1.2")
 POWAH = ("energy_cell", "energy_discharger", "ender_cell", "energy_hopper", "furnator",
          "magmator", "player_transmitter", "solar_panel", "thermo_generator", "energy_cable")
 REDACT = re.compile(r"authorization|password|access[_-]?token|api[_-]?key|secret|sessionid|bearer "
@@ -27,6 +28,25 @@ def write(path, value):
     path.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
 
 
+def waystones_fixture(version, game):
+    # Both full packs deliberately leave the button off. Change only this isolated fixture.
+    source, expected = {
+        "1.21.1": ("atm10", {"waystones": "21.1.48", "balm": "21.0.68"}),
+        "26.1.2": ("atm11", {"waystones": "26.1.2.19", "balm": "26.1.2.16", "shogi": "26.1.2.12"}),
+    }[version]
+    lock = pack.read_lock(source)
+    pins = {f["path"]: f for f in lock["files"]}
+    selection = [pins[f"mods/{mod}-neoforge-{version}-{release}.jar"] for mod, release in expected.items()]
+    for item in selection:
+        pack.download(item, game)
+    config = game / "config/waystones-common.toml"
+    config.parent.mkdir()
+    config.write_text('[inventoryButton]\ninventoryButton = "any"\ninventoryButtonX = 58\ninventoryButtonY = 60\n'
+                      'creativeInventoryButtonX = 82\ncreativeInventoryButtonY = 27\n', encoding="utf-8")
+    write(EVIDENCE / "waystones-fixtures.json", {"source": source, "files": selection, "mode": "any"})
+    return version, lock["neoforge"], expected
+
+
 def prepare(profile, directory):
     scenario, version = profile.split("-")
     game = directory / "game"
@@ -37,6 +57,8 @@ def prepare(profile, directory):
         subprocess.run(["bash", ".github/ci/atm-stage.sh", scenario], check=True)
         record = json.loads(staging.read_bytes())
         mc, neo, expected = record["minecraft"], record["neoforge"], record["expectedModules"]
+    elif scenario == "waystones":
+        mc, neo, expected = waystones_fixture(version, game)
     else:
         mc = version
         pin = json.loads(Path(__file__).with_name("powah.json").read_bytes())[mc]
@@ -71,6 +93,13 @@ def gameplay_checks(scenario, mc, expected, report, output, game):
     frames = {"inventory-after-resource-reload"}
     if scenario == "powah":
         menus = {"powah-" + name for name in POWAH}
+    elif scenario == "waystones":
+        menus = set()
+        frames.update({"waystones-native", "waystones-character", "waystones-selection", "waystones-creative"})
+        required.update({"waystones-native-hover", "waystones-launcher-position", "waystones-launcher-hover",
+                         "waystones-restore-native-widget", "waystones-right-click-ignored", "waystones-native-menu",
+                         "waystones-server-menu", "waystones-dismiss", "waystones-creative-offset",
+                         "waystones-disabled", "waystones-reenabled", "waystones-survival"})
     else:
         menus = {"ae2-sky_stone_chest", "ae2-drive", "sophisticated-barrel", "powah-furnator"}
         frames.update({"pack-inventory", "ae2-sky-chest-pickup"})

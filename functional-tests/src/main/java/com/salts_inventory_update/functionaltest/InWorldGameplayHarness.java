@@ -3562,10 +3562,15 @@ public final class InWorldGameplayHarness {
         add("furnace-store-result",InWorldGameplayHarness::storeInPlayer,()->carried()==0,()->{},5);
     }
     private static boolean isStagedClient() {
-        return SCENARIO.equals("atm10") || SCENARIO.equals("atm11") || SCENARIO.equals("powah");
+        return SCENARIO.equals("atm10") || SCENARIO.equals("atm11") || SCENARIO.equals("powah")
+            || SCENARIO.equals("waystones");
     }
 
     private static void addStagedClientInteractions() {
+        if (SCENARIO.equals("waystones")) {
+            new WaystonesProbe().schedule();
+            return;
+        }
         if (SCENARIO.equals("powah")) {
             for (String block : List.of("energy_cell", "energy_discharger", "ender_cell", "energy_hopper",
                     "furnator", "magmator", "player_transmitter", "solar_panel", "thermo_generator")) {
@@ -3581,6 +3586,98 @@ public final class InWorldGameplayHarness {
         addContainer("ae2-drive", "ae2:drive", 0);
         addContainer("sophisticated-barrel", "sophisticatedstorage:barrel", 0);
         addContainer("powah-furnator", "powah:furnator_basic", 0);
+    }
+
+    /** Isolated opt-in fixture. The unmodified ATM packs intentionally leave the launcher off. */
+    private static final class WaystonesProbe {
+        private final Class<?> handler = ClassFor("net.blay09.mods.waystones.client.InventoryButtonGuiHandler");
+        private final Class<?> attachment = ClassFor("com.salts_inventory_update.compat.nativewindows.WaystoneButton");
+        private Object original;
+
+        private Object widget() {
+            var attached = ((List<?>) field(windowKind("CHARACTER"), "builtinAttachments")).stream()
+                .filter(attachment::isInstance).toList();
+            if (attached.size() != 1) throw new IllegalStateException("Expected one Waystones attachment, got " + attached.size());
+            return field(attached.get(0), "button");
+        }
+
+        private int center(String axis) {
+            return (int) call(widget(), "get" + axis) + 8;
+        }
+
+        private boolean position(int x, int y) {
+            Object owner = windowKind("CHARACTER");
+            return center("X") == (int) call(screen(), "characterContentX", owner) + x + 8
+                && center("Y") == (int) call(screen(), "characterContentY", owner) + y + 8;
+        }
+
+        private void setting(String target) {
+            Object config = call(ClassFor("net.blay09.mods.waystones.config.WaystonesConfig"), "getActive");
+            Object options = field(config, "inventoryButton");
+            try {
+                options.getClass().getField("inventoryButton").set(options, target);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot change the disposable fixture setting", failure);
+            }
+        }
+
+        private boolean selector() {
+            return nativeScreen() != null && nativeScreen().getClass().getName().endsWith(".WaystoneSelectionScreen");
+        }
+
+        private void schedule() {
+            add("waystones-native-inventory", () ->
+                setNativeScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)),
+                () -> nativeScreen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen, () -> {
+                    original = field(handler, "warpButton");
+                    check("waystones-native-widget", original != null
+                        && ((List<?>) call(nativeScreen(), "children")).contains(original));
+                }, 12);
+            add("waystones-native-pointer", () -> hudPointerAt((int) call(original, "getX") + 8,
+                (int) call(original, "getY") + 8), () -> true, () -> {
+                    check("waystones-native-hover", (boolean) call(original, "isHoveredOrFocused"));
+                    capture("waystones-native");
+                }, 10);
+            add("waystones-native-close", () -> call(nativeScreen(), "onClose"),
+                () -> nativeScreen() == null, () -> {}, 5);
+            add("waystones-open", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
+                () -> windowKind("CHARACTER") != null, () -> check("waystones-launcher-position", position(58, 60)), 12);
+            add("waystones-pointer", () -> hudPointerAt(center("X"), center("Y")), () -> true, () -> {
+                check("waystones-launcher-hover", (boolean) call(widget(), "isHoveredOrFocused"));
+                check("waystones-restore-native-widget", field(handler, "warpButton") == original);
+                capture("waystones-character");
+            }, 10);
+            add("waystones-right-click", () -> {
+                mouse("mouseClicked", center("X"), center("Y"), right(), 0, 0);
+                mouse("mouseReleased", center("X"), center("Y"), right(), 0, 0);
+            }, () -> true, () -> check("waystones-right-click-ignored", windowKind("CHARACTER") != null
+                && mc.player.containerMenu == mc.player.inventoryMenu && !selector()), 8);
+            add("waystones-launch", () -> clickAt(center("X"), center("Y")), this::selector, () -> {
+                check("waystones-native-menu", mc.player.containerMenu.getType() == registryValue("MENU", "waystones:inventory_selection")
+                    && sessions().isEmpty());
+                capture("waystones-selection");
+            }, 12);
+            add("waystones-authority", () -> server(() -> player().containerMenu.getType()
+                == registryValue("MENU", "waystones:inventory_selection")), InWorldGameplayHarness::taskDone,
+                () -> check("waystones-server-menu", Boolean.TRUE.equals(task.join())), 2);
+            add("waystones-dismiss", () -> call(nativeScreen(), "onClose"),
+                () -> !selector() && mc.player.containerMenu == mc.player.inventoryMenu, () -> {}, 5);
+            add("waystones-mode", () -> {
+                closeWindows();
+                server(() -> { command("gamemode creative @a"); return null; });
+            }, () -> taskDone() && infiniteItems(), () -> {}, 6);
+            add("waystones-reopen", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
+                () -> windowKind("CHARACTER") != null, () -> {
+                    check("waystones-creative-offset", position(52, 54));
+                    capture("waystones-creative");
+                }, 12);
+            add("waystones-disabled", () -> setting(""), () -> widget() == null, () -> {}, 4);
+            add("waystones-reenabled", () -> setting("any"), () -> widget() != null && position(52, 54), () -> {}, 4);
+            add("waystones-survival", () -> {
+                closeWindows();
+                server(() -> { command("gamemode survival @a"); return null; });
+            }, () -> taskDone() && !infiniteItems(), () -> {}, 5);
+        }
     }
 
     private static void addIntegrations(){

@@ -23,7 +23,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   checks:
-    if: ${{ !(inputs.suite == 'packaged' && contains(fromJSON('["atm10-client","atm11-client","powah-26.2","powah-26.3"]'), inputs.profile)) }}
+    if: ${{ !(inputs.suite == 'packaged' && contains(fromJSON('["atm10-client","atm11-client","powah-26.2","powah-26.3","waystones-1.21.1","waystones-26.1.2"]'), inputs.profile)) }}
     name: Hosted CI
     uses: Salt-and-Fries/shared-ci/.github/workflows/validate.yml@6394cf8d54217ef9c9a4cdcf937fba36fbb727ce
     with:
@@ -34,7 +34,7 @@ jobs:
   # shared-ci collects text reports only. These profiles also need the original
   # framebuffer captures. Limit uploads to the QA observer's evidence directory.
   client:
-    if: ${{ inputs.suite == 'packaged' && contains(fromJSON('["atm10-client","atm11-client","powah-26.2","powah-26.3"]'), inputs.profile) }}
+    if: ${{ inputs.suite == 'packaged' && contains(fromJSON('["atm10-client","atm11-client","powah-26.2","powah-26.3","waystones-1.21.1","waystones-26.1.2"]'), inputs.profile) }}
     name: Packaged client and captures
     runs-on: ubuntu-24.04
     timeout-minutes: 40
