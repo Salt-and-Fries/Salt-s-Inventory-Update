@@ -287,6 +287,9 @@ class EvidenceTests(unittest.TestCase):
                     focused.check_feature(row, "fixture")
             path.write_text("menu\nae2:drive")
             focused.check_feature(row, "fixture")
+            for key in ("ae2-atlas", "ae2-cpu-lifecycle"):
+                with self.assertRaises(RuntimeError):
+                    focused.check_feature(catalog()["26.3:neoforge:" + key], "fixture")
             copied.write_bytes(b"different")
             with self.assertRaises(AssertionError):
                 focused.check_feature(row, "fixture")

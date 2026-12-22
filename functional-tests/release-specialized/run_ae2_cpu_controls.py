@@ -170,7 +170,8 @@ def main():
             additional_modes=['ANY','PLAYER_ONLY','MACHINE_ONLY'],suspend_resume=mc!='1.20.1',
             scope='Additional native widget checks on real held jobs through a separate derived QA copy. No native execution or acceptance by this plan.'),indent=2));return
     with runtime_lock(ROOT):
-        out=ROOT/'output/release-readiness'/args.run;assert not out.exists();out.mkdir()
+        out=ROOT/'output/release-readiness'/args.run
+        out.mkdir(parents=True)
         record=dict(status='preparing',target=args.target,subjects=current_subjects(args.target),
             started=datetime.datetime.now(datetime.timezone.utc).isoformat(),
             scope='Supplemental native CPU scheduling selector and applicable Suspend/Resume checks on both genuine jobs. Original two desktop cancellation/lifecycle cycles are preserved. Modern original suspended hold is observed, then native Resume runs while a declared empty-assembler removal holds the job; that prerequisite restores after original Cancel. No client status assignment or input retry. Presentation-only atlas variants remain separate.')

@@ -131,11 +131,27 @@ def stage_subjects(rows):
     return [subjects(row) for row in rows]
 
 
+def check_atlas(row, run_id):
+    folder = ROOT / "build/gameplay-qa/packaged-native" / f"{row['minecraft']}-{row['loader']}-{run_id}"
+    report = json.loads((folder / "results.json").read_text(encoding="utf-8"))
+    atlas_runtime(ROOT, folder, report, row, subjects(row, check_build=False))
+    passed = {r["name"] for r in report["results"] if r["status"] == "PASS"}
+    if row["name"] == "ae2-atlas":
+        if not {"ae2-atlas-40-containers", "ae2-atlas-native-presentations"} <= passed:
+            raise RuntimeError("Missing complete AE2 atlas coverage")
+        return
+    menu = {"ae2-drive": "ae2:drive", "ae2-cpu-lifecycle": "ae2:craftingcpu"}[row["name"]]
+    if "ae2-atlas-focused-container" not in passed:
+        raise RuntimeError("Missing AE2 focused menu result")
+    with (folder / "atlas/manifest.csv").open(encoding="utf-8-sig", newline="") as stream:
+        if [item["menu"] for item in csv.DictReader(stream)] != [menu]:
+            raise RuntimeError(f"{menu} was not the sole captured menu")
+
+
 def check_feature(row, run_id):
-    drive = row["name"] == "ae2-drive"
-    if drive:
-        folder = ROOT / "build/gameplay-qa/packaged-native" / f"{row['minecraft']}-{row['loader']}-{run_id}"
-    elif row.get("source"):
+    if row["script"] == "functional-tests/scripts/Run-Ae2ReleaseQa.ps1":
+        return check_atlas(row, run_id)
+    if row.get("source"):
         scenario = row["args"][row["args"].index("-Scenario") + 1]
         folder = ROOT / "build/gameplay-qa" / scenario / f"{row['minecraft']}-{row['loader']}-{run_id}"
     elif row["script"] == ORDINARY:
@@ -148,19 +164,10 @@ def check_feature(row, run_id):
                 or report["loader"] != row["loader"] or report["failures"] != 0
                 or not report["results"] or report["completeCoreFeatureSuite"] != (row["name"] == "complete-core")):
             raise RuntimeError("Wrong source scenario or unsuccessful test report")
-    elif drive:
-        atlas_runtime(ROOT, folder, report, row, subjects(row, check_build=False))
     else:
         for _, jar in artifact_paths(row):
             provenance.runtime_subject(ROOT, folder, report["runDirectory"], jar.name,
                                        provenance.sha(jar), row["loader"])
-    if drive:
-        if not any(r["name"] == "ae2-atlas-focused-container" and r["status"] == "PASS" for r in report["results"]):
-            raise RuntimeError("Missing AE2 focused menu result")
-        with (folder / "atlas/manifest.csv").open(encoding="utf-8-sig", newline="") as stream:
-            if [item["menu"] for item in csv.DictReader(stream)] != ["ae2:drive"]:
-                raise RuntimeError("AE2 Drive was not the sole captured menu")
-        return
     missing = missing_interactions(row, report)
     if missing:
         raise RuntimeError(f"Missing interaction evidence for {row['key']}: {sorted(missing)}")
