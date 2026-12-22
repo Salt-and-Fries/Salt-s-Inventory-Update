@@ -18,6 +18,7 @@ EXTENDEDAE = 892005
 EXPANDEDAE = 1213351
 MEGACELLS = 622112
 WIRELESS = 459929
+OMNI = 1359517
 CRAFTING_TREE = 1086241
 
 # Legacy releases from the same UI audit. They aren't part of either modern client export.
@@ -99,6 +100,17 @@ class AtmAddonStylesTest(unittest.TestCase):
                 self.assertIn(base if terminal == "pattern_access" else cells, include_paths(name, styles[name]))
         elif pin["project"] == MEGACELLS:
             self.check_megacells(styles, desktop, loader)
+        elif pin["project"] == OMNI:
+            name = "terminals/portable_universal_cell.json"
+            self.assertEqual(set(styles), {name})
+            self.assertEqual(styles[name]["includes"], ["terminal.json"])
+            self.assertEqual(styles[name]["terminalStyle"], {
+                "maxRows": 3, "supportsAutoCrafting": False, "stackSizeStyle": "FLUIDS",
+                "showTooltipsWithItemInHand": True,
+            })
+            self.assertEqual(styles[name]["text"]["dialog_title"]["text"]["translate"], "gui.ae2.PortableCell")
+            self.assertEqual(set(desktop(name)), {"includes", "desktop"})
+            self.assertEqual(desktop(name)["desktop"], desktop("terminals/portable_fluid_cell.json")["desktop"])
         elif pin["project"] == CRAFTING_TREE:
             fragments.update(("common.json", "palette.json"))
             self.assertIn("palette.json", styles["common.json"]["includes"])
@@ -358,7 +370,7 @@ class AtmAddonStylesTest(unittest.TestCase):
 
     def test_pack_addons(self):
         for name, projects in (("atm10", (ADVANCED, EXTENDEDAE, EXPANDEDAE, MEGACELLS, WIRELESS, CRAFTING_TREE)),
-                               ("atm11", (ADVANCED, EXTENDEDAE, WIRELESS))):
+                               ("atm11", (ADVANCED, EXTENDEDAE, WIRELESS, OMNI))):
             lock = pack.read_lock(name)
             files = {entry["project"]: entry for entry in lock["files"]}
             for project in projects:
@@ -373,14 +385,33 @@ class AtmAddonStylesTest(unittest.TestCase):
             with self.subTest(archive=path):
                 self.exercise("1.20.1", loader, dict(project=project, file=file, path=path, size=size, sha512=digest))
 
-    def test_later_wireless_terminals(self):
-        for mc, file, path, size, digest in (
-            ("26.2", 9032646, "ae2wtlib-26.2.0-beta.jar", 246949,
-             "a1ff8a5551dfa07a59e9167fb5c9e9f16f715072e4057ce4ec635189ebfd3948"
-             "face5b86f3279d1e7042f72b1ea4d72909093eefdae1f8bb9c5b8a98fde60ff3"),
-            ("26.3", 10237220, "ae2wtlib-26.3.3-beta.jar", 248534,
-             "269394e2d283fd21aae32238aee3f69065596c2823788027b62b2656aae8eda8"
-             "2de0830b2f014d882ec79bae3479a18f1afcb87cee541c270dedc64c4b278c6a"),
-        ):
-            with self.subTest(archive=path):
-                self.exercise(mc, "neoforge", dict(project=WIRELESS, file=file, path=path, size=size, sha512=digest))
+    def test_portable_addons(self):
+        for mc in ("1.20.1", "1.21.1", "26.2", "26.3"):
+            projects = {OMNI, WIRELESS} if mc in ae2.PORTABLE_RUNTIME else {OMNI}
+            files = {project: (file, path, size, digest)
+                     for project, file, path, size, digest in ae2.EXTRA_FILES[mc]}
+            for project in projects:
+                file, path, size, digest = files[project]
+                with self.subTest(archive=path):
+                    self.exercise(mc, "forge" if mc == "1.20.1" else "neoforge",
+                                  dict(project=project, file=file, path=path, size=size, sha512=digest))
+
+    def test_portable_action_coverage(self):
+        self.assertEqual(set(ae2.PORTABLE_RUNTIME), {"26.2", "26.3"})
+        self.assertNotIn(ae2.OMNI, ae2.FABRIC_ITEMS.values())
+        for mc in ("1.20.1", "1.21.1", "26.1.2", "26.2", "26.3"):
+            with self.subTest(minecraft=mc):
+                self.assertEqual(ae2.items(mc)["ae2-portable_omni_cell_1k"], ae2.OMNI)
+                actions = ae2.wireless_actions(mc)
+                for name in ("ae2-omni-withdraw", "ae2-omni-deposit", "ae2-wt-withdraw", "ae2-wt-deposit"):
+                    self.assertIn(name, actions)
+                    self.assertIn(name, ae2.frames(mc))
+                    self.assertIn(name + "-authority", ae2.checks(mc))
+                self.assertEqual(actions["ae2-omni-withdraw"], (
+                    ae2.OMNI, "ae2:portable_universal_cell", "appeng.client.gui.me.common.MEStorageScreen"))
+                if mc in ae2.PORTABLE_RUNTIME:
+                    self.assertEqual(set(ae2.items(mc).values()), {ae2.CRAFTING, ae2.ENCODING, ae2.ACCESS, ae2.OMNI})
+                    self.assertFalse(ae2.blocks(mc))
+                    self.assertTrue({"ae2-wt-settings", "ae2-wt-trash", "ae2-wt-magnet", "ae2-wt-processing"}
+                                    <= ae2.frames(mc))
+                    self.assertFalse(ae2.frames(mc) & (ae2.REACTION | ae2.ARMOR_STYLE | set(ae2.TREE_ACTIONS)))
