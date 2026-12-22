@@ -105,6 +105,97 @@ public final class EnderIoFixture {
         return List.of(new Setting("mode", "getMode", 69), new Setting("redstone", "getRedstoneControl", 51));
     }
 
+    /** Build a real bundle beside a powered inventory. Resolve its datapack keys
+     * through the running level, as the publisher's GameTests do. */
+    public static final class Bundle {
+        public static final String NAME = "eio-conduit";
+        public static final String FILTER = "enderio:basic_item_filter";
+        private static final net.minecraft.core.Direction SIDE = net.minecraft.core.Direction.SOUTH;
+        private boolean initial;
+        private net.minecraft.world.phys.BlockHitResult hit;
+
+        public void place(net.minecraft.server.level.ServerLevel level, net.minecraft.server.level.ServerPlayer player,
+                          net.minecraft.core.BlockPos pos, net.minecraft.world.level.block.Block conduit,
+                          net.minecraft.world.level.block.Block machine, net.minecraft.world.item.Item filter) {
+            try {
+                player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+                player.inventoryMenu.broadcastFullState();
+                level.removeBlock(pos, false);
+                level.setBlock(pos.south(), machine.defaultBlockState(), 3);
+                level.setBlock(pos, conduit.defaultBlockState(), 3);
+                var bundle = level.getBlockEntity(pos);
+                var key = net.minecraft.resources.ResourceKey.class;
+                var conduitKeys = Class.forName("com.enderio.enderio.init.EIOConduits");
+                var registryKey = Class.forName("com.enderio.enderio.api.EnderIORegistries$Keys").getField("CONDUIT").get(null);
+                var registry = net.minecraft.core.RegistryAccess.class;
+                java.lang.reflect.Method lookup, holder;
+                try {
+                    lookup = registry.getMethod("registryOrThrow", key);
+                    holder = net.minecraft.core.Registry.class.getMethod("getHolderOrThrow", key);
+                } catch (NoSuchMethodException modern) {
+                    lookup = registry.getMethod("lookupOrThrow", key);
+                    holder = net.minecraft.core.Registry.class.getMethod("getOrThrow", key);
+                }
+                var types = lookup.invoke(level.registryAccess(), registryKey);
+                var items = holder.invoke(types, conduitKeys.getField("ITEM").get(null));
+                var energy = holder.invoke(types, conduitKeys.getField("ENERGY").get(null));
+                var add = bundle.getClass().getMethod("addConduit", net.minecraft.core.Holder.class,
+                        net.minecraft.core.Direction.class, net.minecraft.world.entity.player.Player.class);
+                add.invoke(bundle, items, SIDE, player);
+                add.invoke(bundle, energy, SIDE, player);
+                var inventory = bundle.getClass().getMethod("getConnectionInventory", net.minecraft.core.Holder.class,
+                        net.minecraft.core.Direction.class).invoke(bundle, items, SIDE);
+                Class.forName("net.neoforged.neoforge.items.IItemHandlerModifiable")
+                        .getMethod("setStackInSlot", int.class, net.minecraft.world.item.ItemStack.class)
+                        .invoke(inventory, 1, new net.minecraft.world.item.ItemStack(filter));
+                var shape = read(bundle, "getShape");
+                var find = shape.getClass().getMethod("getConnectionFromHit", net.minecraft.core.BlockPos.class,
+                        net.minecraft.world.phys.HitResult.class);
+                // Use the actual offset of the item pipe, independent of the bundle's axis.
+                var voxels = (net.minecraft.world.phys.shapes.VoxelShape) shape.getClass()
+                        .getMethod("getShapeFor", net.minecraft.core.Holder.class).invoke(shape, items);
+                for (var box : voxels.toAabbs()) {
+                    var test = new net.minecraft.world.phys.BlockHitResult(box.getCenter().add(
+                            net.minecraft.world.phys.Vec3.atLowerCornerOf(pos)), SIDE.getOpposite(), pos, false);
+                    var connection = find.invoke(shape, pos, test);
+                    if (connection != null && read(connection, "getSecond") == items && read(connection, "getFirst") == SIDE) {
+                        hit = test;
+                        return;
+                    }
+                }
+                throw new IllegalStateException("No item connection to the smelter in " + voxels.toAabbs());
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Could not prepare Ender IO bundle", failure);
+            }
+        }
+
+        public void open(net.minecraft.client.Minecraft mc) {
+            mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+        }
+
+        public static boolean is(AbstractContainerMenu menu, String kind) {
+            if (!menu.getClass().getSimpleName().equals("ConduitMenu")) return false;
+            var conduit = (net.minecraft.core.Holder<?>) read(menu, "getConduit");
+            return conduit.value().getClass().getSimpleName().equals(kind + "Conduit")
+                    && connected(menu).size() == 2;
+        }
+
+        private static List<?> connected(AbstractContainerMenu menu) {
+            return (List<?>) read(menu, "getConnectedConduits");
+        }
+
+        public static int otherTab(AbstractContainerMenu menu) {
+            return 1 - connected(menu).indexOf(read(menu, "getConduit"));
+        }
+
+        public static boolean inserting(AbstractContainerMenu menu) {
+            return (boolean) read(read(menu, "connectionConfig"), "isInsert");
+        }
+
+        public void remember(AbstractContainerMenu menu) { initial = inserting(menu); }
+        public boolean changed(AbstractContainerMenu menu) { return inserting(menu) != initial; }
+    }
+
     private static Object read(Object owner, String getter) {
         try {
             return owner.getClass().getMethod(getter).invoke(owner);

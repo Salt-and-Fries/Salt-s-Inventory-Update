@@ -4,6 +4,7 @@
   "package": "com.salts_inventory_update.compat.enderio.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
+    "ConduitMenuMixin",
     "CoordinateAccess",
     "EnderMenuMixin"
   ],

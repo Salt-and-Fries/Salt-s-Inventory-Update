@@ -3,6 +3,7 @@ package com.salts_inventory_update.compat.enderio;
 import com.enderio.core.common.menu.BaseEnderMenu;
 import com.enderio.core.common.network.menu.ClientboundSyncSlotDataPacket;
 import com.enderio.enderio.api.attachment.CoordinateSelection;
+import com.enderio.enderio.content.conduits.menu.ConduitMenu;
 import com.enderio.enderio.content.tools.coordinate_selector.CoordinateMenu;
 import com.enderio.enderio.init.EIOItems;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
@@ -63,11 +64,11 @@ public final class EnderClient {
                     var buffer = DesktopPayloadCodecs.wrap(Unpooled.wrappedBuffer(data), player.registryAccess());
                     try {
                         var selection = CoordinateSelection.STREAM_CODEC.decode(buffer);
-                        // Both publisher versions write "name == null", i.e. a new printout.
-                        // Their client factory instead treats true as an existing printout.
+                        // The selector writes an empty name, and both callers can write false.
+                        // Existing printouts are opened with their displayed item name.
                         boolean creating = buffer.readBoolean();
                         String name = buffer.readUtf(50);
-                        return new CoordinateMenu(id, selection, creating ? null : name);
+                        return new CoordinateMenu(id, selection, creating || name.isEmpty() ? null : name);
                     } finally {
                         buffer.release();
                     }
@@ -142,6 +143,8 @@ public final class EnderClient {
         }
 
         @Override public String layoutRevision(DesktopWindowContext<AbstractContainerMenu, PickerPopup> context) {
+            if (context.model() instanceof ConduitMenu conduit)
+                return "conduits-" + conduit.getConnectedConduits().size();
             return ((MachineLayer) context.model()).siu$panelBounds() == null ? "machine" : "io";
         }
 
@@ -156,6 +159,8 @@ public final class EnderClient {
 
     private static DesktopNativeLayout layout(DesktopNativeView view, MachineLayer layer) {
         var menu = (AbstractContainerMenu) layer;
+        if (menu instanceof ConduitMenu conduit)
+            return EnderStationLayout.conduit(conduit.getConnectedConduits().size());
         if (EnderMachines.isFilter(menu)) return EnderStationLayout.filter(view);
         return EnderStationLayout.build(view, layer.siu$labels(),
                 id -> menu.getSlot(id).getContainerSlot() >= 36, layer.siu$panelBounds());

@@ -34,7 +34,7 @@ public final class EnderMachines {
             "fluid_tank", "painting_machine", "slice_n_splice", "soul_binder", "soul_engine", "crafter",
             "powered_spawner", "enchanter", "impulse_hopper", "vacuum_chest", "xp_vacuum", "vat",
             "capacitor_bank", "farming_station", "drain", "niard", "attractor_obelisk", "aversion_obelisk",
-            "inhibitor_obelisk", "relocator_obelisk", "weather_obelisk", "xp_obelisk", "travel_anchor");
+            "inhibitor_obelisk", "relocator_obelisk", "weather_obelisk", "xp_obelisk", "travel_anchor", "conduit");
 
     private EnderMachines() {}
 
@@ -63,6 +63,9 @@ public final class EnderMachines {
             }, null);
             DesktopMenuBindings.registerStorage(type, (menu, slot) -> false);
             registerSource(type, path);
+            if (!redstone) ConduitBinding.bindBack(type);
+        } else if (path.equals("conduit")) {
+            ConduitBinding.bind(type);
         } else NativeMenuSupport.bindNative(type, true);
         DesktopServerApi.registerWindow(type, new DesktopServerWindowHandler<AbstractContainerMenu, Void>() {
             @Override public boolean supports(ServerPlayer player, AbstractContainerMenu menu) {
@@ -94,6 +97,10 @@ public final class EnderMachines {
         return FILTERS.contains(BuiltInRegistries.MENU.getKey(menu.getType()).getPath());
     }
 
+    static boolean handFilter(AbstractContainerMenu menu, net.minecraft.world.entity.player.Player player) {
+        return menu.slots.stream().anyMatch(slot -> slot.container == player.getInventory() && !slot.mayPickup(player));
+    }
+
     private static void registerSource(MenuType<?> type, String path) {
         DesktopItemSources.register(type, (player, menu) -> {
             var stack = player.getMainHandItem();
@@ -109,7 +116,7 @@ public final class EnderMachines {
             };
             if (!matches) return null;
             if (menu instanceof BaseEnderMenu && player instanceof ServerPlayer
-                    && menu.slots.stream().noneMatch(slot -> slot.container == player.getInventory() && !slot.mayPickup(player)))
+                    && !handFilter(menu, player))
                 return null;
             for (int i = 0; i < 9; i++) {
                 if (player.getInventory().getItem(i) == stack)

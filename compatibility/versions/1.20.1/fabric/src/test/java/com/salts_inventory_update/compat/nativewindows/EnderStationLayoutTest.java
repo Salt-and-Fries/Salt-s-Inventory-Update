@@ -42,6 +42,20 @@ class EnderStationLayoutTest {
         assertTrue(layout.sourceAt(84, layout.height()).isEmpty());
     }
 
+    @Test void conduitTabsKeepOriginalActionsWhenWrappedAroundTheShorterBody() {
+        var layout = EnderStationLayout.conduit(9);
+        assertEquals(198, layout.width());
+        assertEquals(108, layout.height());
+        assertTrue(layout.sourceAt(19, 109).isEmpty());
+        for (int i = 0; i < 9; i++) {
+            var hit = layout.exteriorSourceAt(219 + 24 * (i / 4), 32 + 24 * (i % 4)).orElseThrow();
+            assertEquals("conduit-tab-" + i, hit.regionId());
+            assertEquals(215, hit.x());
+            assertEquals(16 + 24 * i, hit.y());
+        }
+        assertTrue(layout.exteriorSourceAt(267, 56).isEmpty());
+    }
+
     @Test void filtersPreserveEveryRowAndPlaceBackClearOfTheOptions() {
         for (int rows : new int[] {1, 2, 4}) {
             int height = rows * 18;

@@ -42,6 +42,7 @@ import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.EnderIoFixture;
+import org.siu.fixture.EnderIoFixture.Bundle;
 import org.siu.fixture.CraftingTweakFixture;
 import org.siu.fixture.ExtendedAeFixture;
 import org.siu.fixture.WirelessTerminalFixture;
@@ -119,6 +120,7 @@ final class NativeReference {
         if (plan.scenario.equals("energized")) for (var cart : EnergizedFixture.Cart.values()) batteryCart(cart);
         plan.items.forEach(this::heldItem);
         if (plan.scenario.equals("endfilter")) enderCoordinates();
+        if (plan.scenario.equals("enderio") && !plan.minecraft.equals("1.20.1")) enderBundle();
         if (plan.scenario.equals("mobile") || plan.scenario.startsWith("mounted")) new MobileReference().schedule();
         if (plan.scenario.equals("backpack")) new MobileReference().portableBackpack();
         if (plan.scenario.equals("stash")) new MobileReference().stash();
@@ -551,6 +553,40 @@ final class NativeReference {
         steps.add(new Step("ae2-tree-stock", () -> server(p -> require(
                 WirelessTerminalFixture.serverStock(mc.getSingleplayerServer(), origin, WirelessTerminalFixture.STOCK),
                 "Inspecting a plan consumed ME stock")), () -> true, 3, () -> {}));
+    }
+
+    private void enderBundle() {
+        var bundle = new Bundle();
+        steps.add(new Step("eio-bundle-place", () -> server(p -> bundle.place(Client.level(p), p, origin,
+                Client.block("enderio:conduit"), Client.block("enderio:alloy_smelter"), Client.item(Bundle.FILTER))),
+                () -> mc.level.getBlockState(origin).getBlock() == Client.block("enderio:conduit"), 16, () -> {}));
+        steps.add(new Step("eio-bundle-open", () -> bundle.open(mc),
+                () -> Bundle.is(mc.player.containerMenu, "Item"), 10, () -> {
+            bundle.remember(mc.player.containerMenu);
+            capture("eio-conduit-item", "enderio:conduit");
+        }));
+        steps.add(new Step("eio-bundle-toggle", () -> Client.click(containerScreen(), 30, 15),
+                () -> bundle.changed(mc.player.containerMenu), 8, () -> {}));
+        steps.add(new Step("eio-bundle-server", () -> server(p -> require(bundle.changed(p.containerMenu),
+                "Insert setting did not reach the bundle")), () -> true, 5, () -> {}));
+        for (String kind : List.of("Energy", "Item")) {
+            steps.add(new Step("eio-tab-" + kind,
+                    () -> Client.click(containerScreen(), 216, 16 + 24 * Bundle.otherTab(mc.player.containerMenu)),
+                    () -> Bundle.is(mc.player.containerMenu, kind), 10, () -> {
+                if (kind.equals("Energy")) capture("eio-conduit-energy", "enderio:conduit");
+                else require(bundle.changed(mc.player.containerMenu), "Insert setting lost after switching tabs");
+            }));
+        }
+        steps.add(new Step("eio-bundle-enable", () -> {
+            if (!Bundle.inserting(mc.player.containerMenu)) Client.click(containerScreen(), 30, 15);
+        }, () -> Bundle.inserting(mc.player.containerMenu), 8, () -> {}));
+        steps.add(new Step("eio-bundle-edit", () -> Client.click(containerScreen(), 31, 97),
+                () -> mc.player.containerMenu.getClass().getSimpleName().contains("FilterMenu"), 10,
+                () -> capture("eio-conduit-filter", "enderio:conduit")));
+        steps.add(new Step("eio-bundle-back", () -> Client.click(containerScreen(), 11, 11),
+                () -> Bundle.is(mc.player.containerMenu, "Item"), 10, () -> capture("eio-conduit-return", "enderio:conduit")));
+        steps.add(new Step("eio-bundle-close", () -> containerScreen().onClose(),
+                () -> Client.screen(mc) == null, 6, () -> {}));
     }
 
     private void enderCoordinates() {

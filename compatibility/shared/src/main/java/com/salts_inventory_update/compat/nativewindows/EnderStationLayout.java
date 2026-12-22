@@ -11,6 +11,17 @@ import org.jspecify.annotations.Nullable;
 public final class EnderStationLayout {
     private EnderStationLayout() {}
 
+    /** Split the native nine-tab strip into columns no taller than the detached body.
+     * The selected tab overlaps its frame by three pixels. Keep those pixels behind the frame. */
+    public static DesktopNativeLayout conduit(int tabs) {
+        var layout = DesktopNativeLayout.builder().keep("connection", new DesktopWindowBounds(4, 4, 198, 108), 0, 0);
+        for (int i = 0; i < tabs; i++) {
+            layout.exterior("conduit-tab-" + i, new DesktopWindowBounds(203, 4 + 24 * i, 24, 24),
+                    207 + 24 * (i / 4), 20 + 24 * (i % 4));
+        }
+        return layout.build();
+    }
+
     /** Keep the nine-column grid. Fit the protruding back button in the
      * empty left end of the options strip, clear of the desktop title. */
     public static DesktopNativeLayout filter(DesktopNativeView view) {

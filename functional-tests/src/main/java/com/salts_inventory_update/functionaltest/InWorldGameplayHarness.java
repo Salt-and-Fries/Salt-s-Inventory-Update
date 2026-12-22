@@ -31,6 +31,7 @@ import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.EnderIoFixture;
+import org.siu.fixture.EnderIoFixture.Bundle;
 import org.siu.fixture.CraftingTweakFixture;
 import org.siu.fixture.ExtendedAeFixture;
 import org.siu.fixture.WirelessTerminalFixture;
@@ -4585,6 +4586,7 @@ public final class InWorldGameplayHarness {
                 else addContainer(pair[0], pair[1], 0);
             }
             if (SCENARIO.equals("endfilter")) enderCoordinates();
+            if (SCENARIO.equals("enderio") && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) enderBundle();
             if (!SCENARIO.equals("energized")) return;
             for (var cart : EnergizedFixture.Cart.values()) addBatteryCart(cart);
             addItemIntegration("energy-inventory_charger", "energizedpower:inventory_charger");
@@ -8493,6 +8495,58 @@ public final class InWorldGameplayHarness {
                     && player().getInventory().getItem(9).isEmpty()
                     && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player());
         }), InWorldGameplayHarness::taskDone, () -> check(label + "-server-restored", Boolean.TRUE.equals(task.join())), 4);
+    }
+
+    private static void enderBundle() {
+        var bundle = new Bundle();
+        add("eio-bundle-place", () -> server(() -> {
+            bundle.place(serverLevel(), player(), origin,
+                    (net.minecraft.world.level.block.Block) registryValue("BLOCK", "enderio:conduit"),
+                    (net.minecraft.world.level.block.Block) registryValue("BLOCK", "enderio:alloy_smelter"),
+                    (net.minecraft.world.item.Item) registryValue("ITEM", Bundle.FILTER));
+            return null;
+        }), () -> taskDone() && mc.level.getBlockState(origin).getBlock() == registryValue("BLOCK", "enderio:conduit"),
+                () -> {}, 16);
+        add("eio-bundle-open", () -> bundle.open(mc), () -> bundleWindow("Item"), () -> {
+            bundle.remember(activeSession.menu());
+            capture("eio-conduit-item");
+        }, 10);
+        add("eio-bundle-toggle", () -> clickAt(number(activeWindow, "x") + 32, number(activeWindow, "y") + 31),
+                () -> bundle.changed(currentSession().menu()), () -> {}, 8);
+        add("eio-bundle-server", () -> server(() -> bundle.changed(serverMenu())), InWorldGameplayHarness::taskDone,
+                () -> check("eio-bundle-authority", Boolean.TRUE.equals(task.join())), 5);
+        for (String kind : List.of("Energy", "Item")) {
+            add("eio-tab-" + kind, () -> clickAt(number(activeWindow, "x") + 219,
+                    number(activeWindow, "y") + 32 + 24 * Bundle.otherTab(currentSession().menu())),
+                    () -> bundleWindow(kind), () -> {
+                if (kind.equals("Energy")) capture("eio-conduit-energy");
+                else check("eio-bundle-retained", bundle.changed(activeSession.menu()));
+            }, 10);
+        }
+        add("eio-bundle-enable", () -> {
+            if (!Bundle.inserting(currentSession().menu()))
+                clickAt(number(activeWindow, "x") + 32, number(activeWindow, "y") + 31);
+        }, () -> Bundle.inserting(currentSession().menu()), () -> {}, 8);
+        add("eio-bundle-edit", () -> clickAt(number(activeWindow, "x") + 33, number(activeWindow, "y") + 113),
+                () -> bundleWindow("Filter"), () -> capture("eio-conduit-filter"), 10);
+        add("eio-bundle-back", () -> clickAt(number(activeWindow, "x") + 14, number(activeWindow, "y") + 48),
+                () -> bundleWindow("Item"), () -> {
+            check("eio-bundle-return", Bundle.inserting(activeSession.menu()) && sessions().size() == 1);
+            capture("eio-conduit-return");
+        }, 10);
+        add("eio-bundle-close", InWorldGameplayHarness::closeWindows,
+                () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 6);
+    }
+
+    private static boolean bundleWindow(String kind) {
+        var windows = sessions();
+        if (windows.size() != 1) return false;
+        var session = windows.get(0);
+        if (kind.equals("Filter") ? session.menu().getType() != registryValue("MENU", Bundle.FILTER)
+                : !Bundle.is(session.menu(), kind)) return false;
+        activeSession = session;
+        activeWindow = windowSession(session.sessionId());
+        return activeWindow != null;
     }
 
     private static void enderCoordinates() {

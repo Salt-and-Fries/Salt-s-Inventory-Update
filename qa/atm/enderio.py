@@ -24,6 +24,8 @@ def filter_menu(item):
     return item
 
 
+BUNDLE = {"eio-conduit-" + kind: "enderio:" + ("basic_item_filter" if kind == "filter" else "conduit")
+          for kind in ("item", "energy", "filter", "return")}
 CONTROLS = {"eio-picker", "eio-control-mode", "eio-control-redstone", "eio-control-io", "eio-control-io-closed"}
 BLOCKS = {
     "eio-" + menu: "enderio:" + {"slice_n_splice": "slice_and_splice",
@@ -52,7 +54,7 @@ def blocks(version):
 def controls(version):
     if version == "1.20.1":
         return {"eio-control-io", "eio-control-io-closed"}
-    return CONTROLS
+    return CONTROLS | set(BUNDLE)
 
 
 def stage(version, game):

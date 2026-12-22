@@ -260,6 +260,8 @@ def verify(plan, expected, output):
             raise RuntimeError("Wrong Energized Power menu for " + label)
         if label == "eio-coordinate" and frame["menu"] != "enderio:coordinate":
             raise RuntimeError("Coordinate selector did not open its native editor")
+        if label in enderio.BUNDLE and (frame["block"], frame["menu"]) != ("enderio:conduit", enderio.BUNDLE[label]):
+            raise RuntimeError("Wrong conduit connection or editor for " + label)
         if label in enderio.CONTROLS and not frame["block"] == frame["menu"] == "enderio:alloy_smelter":
             raise RuntimeError("Wrong smelter for " + label)
         if label in plan["blocks"] and label.startswith("eio-") and frame["menu"] != "enderio:" + label[4:]:
