@@ -5494,6 +5494,7 @@ public final class InWorldGameplayHarness {
                     Boolean.TRUE.equals(task.join()) && carried() == 0), 5);
         }
         private void storage() {
+            boolean legacy = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
             addContainer("chest", "minecraft:chest", 0);
             add("refoxed-chest-seed", () -> server(() -> {
                 var menu = serverMenu();
@@ -5504,8 +5505,8 @@ public final class InWorldGameplayHarness {
             }), () -> taskDone() && chestState(activeSession.menu(), mc.player.inventoryMenu, 35, 2), () -> {
                 var tab = panel(activeWindow);
                 boolean button = !VersionInfo.MINECRAFT_VERSION.equals("1.21.1");
-                check("refoxed-chest-config", (boolean) field(tab, "enabled") && (boolean) field(tab, "quick")
-                    && (boolean) field(tab, "visible") == button && ((List<?>) field(tab, "area")).size() == (button ? 3 : 2));
+                check("refoxed-chest-config", (boolean) field(tab, "enabled") && (boolean) field(tab, "quick") == !legacy
+                    && (boolean) field(tab, "visible") == button && ((List<?>) field(tab, "area")).size() == (legacy ? 1 : button ? 3 : 2));
                 capture("refoxed-storage");
             }, 7);
             add("refoxed-chest-malformed", () -> {
@@ -5518,6 +5519,13 @@ public final class InWorldGameplayHarness {
             }, () -> !activeSession.menu().getSlot(7).hasItem() && activeSession.menu().getSlot(1).hasItem(),
                 () -> check("refoxed-chest-sorted", chestState(activeSession.menu(), mc.player.inventoryMenu, 35, 2)
                     && activeSession.menu().getSlot(0).hasItem() && !activeSession.menu().getSlot(17).hasItem()), 8);
+            add("refoxed-chest-authority", () -> server(() -> {
+                var chest = serverMenu();
+                return chestState(chest, player().inventoryMenu, 35, 2)
+                    && chest.getSlot(0).hasItem() && chest.getSlot(1).hasItem()
+                    && !chest.getSlot(7).hasItem() && !chest.getSlot(17).hasItem();
+            }), InWorldGameplayHarness::taskDone, () -> check("refoxed-chest-synced", Boolean.TRUE.equals(task.join())), 5);
+            if (legacy) return; // Forge 1.2.2 predates quick stack.
             transfer("deposit", 1, false, 43, 2);
             add("refoxed-chest-split", () -> server(() -> {
                 var chest = serverMenu();
@@ -5571,7 +5579,7 @@ public final class InWorldGameplayHarness {
             verify("click", this::click);
             add("refoxed-reseed-key", () -> server(this::seed), this::seeded, () -> {}, 6);
             verify("key", () -> {
-                if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) call(screen(), "keyPressed", 92, 0, 0);
+                if (VersionInfo.MINECRAFT_VERSION.startsWith("1.")) call(screen(), "keyPressed", 92, 0, 0);
                 else call(screen(), "keyPressed", construct(ClassFor("net.minecraft.client.input.KeyEvent"), 92, 0, 0));
             });
             add("refoxed-reseed-middle", () -> server(this::seed), this::seeded, () -> {}, 6);

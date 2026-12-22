@@ -15,6 +15,18 @@ class ForgeFixtureTests(unittest.TestCase):
         self.addCleanup(root.cleanup)
         self.directory = Path(root.name)
 
+    def test_refoxed_forge_stages_the_legacy_original_only(self):
+        with (patch.object(client.pack, "hosted_paths"), patch.object(client.pack, "download") as download,
+              patch.object(client, "EVIDENCE", self.directory)):
+            mc, fixture, expected = client.prepare("refoxed-1.20.1", self.directory)
+        self.assertEqual(mc, "1.20.1")
+        self.assertEqual(expected, {"forge": "47.4.0", "invtweaks": "1.2.2"})
+        artifact, = json.loads(fixture.read_bytes())["artifacts"]
+        self.assertEqual(artifact["curseforgeFileId"], 6816947)
+        self.assertEqual(Path(artifact["path"]), self.directory / "forge-inputs/mods/invtweaks-1.20.1-1.2.2.jar")
+        self.assertEqual(download.call_count, 1)
+        self.assertFalse(list((self.directory / "game/mods").iterdir()))
+
     def test_originals_staged_separately_from_named_runtime(self):
         with (patch.object(client.pack, "hosted_paths"), patch.object(client.pack, "download") as download,
               patch.object(client, "EVIDENCE", self.directory)):

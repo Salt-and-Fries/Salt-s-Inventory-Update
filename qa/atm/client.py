@@ -85,7 +85,11 @@ def prepare(profile, directory):
     elif scenario in PANELS:
         mc = version
         fixture = PANELS[scenario]
-        runtime, expected, receipt = fixture.stage(version, game)
+        destination = directory / "forge-inputs" if loader == "forge" else game
+        runtime, expected, receipt = fixture.stage(version, destination)
+        if loader == "forge":
+            (game / "mods").mkdir(parents=True)
+            artifacts = forge.artifacts(destination, receipt["files"])
         write(EVIDENCE / f"{scenario}-fixtures.json", receipt)
     elif scenario == "cosmetic":
         mc = version
@@ -184,6 +188,9 @@ def gameplay_checks(scenario, mc, expected, report, output, game):
         fixture = PANELS[scenario]
         frames.update(fixture.FRAMES)
         required.update(fixture.CHECKS)
+        if scenario == "refoxed" and mc != "1.20.1":
+            frames.add("refoxed-quick-stacked")
+            required.update(refoxed.QUICK_STACK_CHECKS)
     elif scenario == "cosmetic":
         menus = {"cosmetic-armor"}
         frames.update(cosmetic.FRAMES)

@@ -1,4 +1,4 @@
-"""Verify Inventory Tweaks ReFoxed using ATM10's real settings and its published 26.1.2 port."""
+"""Verify ReFoxed with ATM10 settings and the published Forge and 26.1.2 NeoForge builds."""
 from pathlib import Path
 import tempfile
 from zipfile import ZipFile
@@ -6,19 +6,27 @@ from zipfile import ZipFile
 from . import pack
 
 
-PROFILES = {"1.21.1": "atm10", "26.1.2": "atm11"}
+PROFILES = {"1.20.1": "forge", "1.21.1": "atm10", "26.1.2": "atm11"}
+FORGE = {"project": 976858, "file": 6816947, "path": "mods/invtweaks-1.20.1-1.2.2.jar", "size": 75049,
+         "sha512": "8a3802b080a900f111d205f6ada25c05c86ea8069f0befe83ec5b428a42b1eac76eda81df26750c78a68a4971a539892025c6ec213c6371993f379b7b0fdcaeb"}
 PORT = {"project": 976858, "file": 9833230, "path": "mods/invtweaks-26.1.2-1.4.0.jar", "size": 96723,
         "sha512": "0a36ee2070e17bfd00315f753feccbc19baa68e6f502e5d786d8de534010906351c204180f4cbe21724d1adc1cae4b2fa8c072b4283058294a9aa4515da2a5d9"}
 FRAMES = {"refoxed-native", "refoxed-attached", "refoxed-moved", "refoxed-sorted",
-          "chest", "refoxed-storage", "refoxed-quick-stacked"}
+          "chest", "refoxed-storage"}
 CHECKS = {"refoxed-lease", "refoxed-original", "refoxed-visible", "refoxed-move", "refoxed-cursor-preserved",
           "refoxed-click-synced", "refoxed-key-synced", "refoxed-middle-synced", "refoxed-creative-hidden",
           "refoxed-source-released", "refoxed-survival", "chest-captured-session", "refoxed-chest-config",
-          "refoxed-chest-dispatched", "refoxed-chest-rejected", "refoxed-chest-sorted", "refoxed-deposit-synced",
-          "refoxed-withdraw-synced", "refoxed-withdraw-all-synced", "refoxed-deposit-all-synced"}
+          "refoxed-chest-dispatched", "refoxed-chest-rejected", "refoxed-chest-sorted", "refoxed-chest-synced"}
+QUICK_STACK_CHECKS = {"refoxed-deposit-synced", "refoxed-withdraw-synced", "refoxed-withdraw-all-synced",
+                      "refoxed-deposit-all-synced"}
 
 
 def stage(version, game):
+    if version == "1.20.1":
+        pack.download(FORGE, game)
+        return "47.4.0", {"invtweaks": "1.2.2"}, {
+            "source": "curseforge-standalone", "config": "default", "files": [FORGE],
+        }
     lock = pack.read_lock(PROFILES[version])
     release = f"{version}-1.4.0"
     if version == "1.21.1":
