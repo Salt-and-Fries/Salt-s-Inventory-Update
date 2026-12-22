@@ -119,7 +119,11 @@ public final class NativeClassPatch {
             if (start == null || end == null || target == null) throw new IllegalArgumentException("Invalid native exception handler");
             method.tryCatchBlocks.add(new TryCatchBlockNode(start, end, target, string(handler, "type")));
         }
-        method.localVariables = null;
+        // The old ranges can point at labels removed by a delta. Mixin 0.8.5
+        // infers locals on an empty table and dereferences a null one, e.g.
+        // when ExpandedAE captures a local in PatternEncodingTermScreen.
+        if (method.localVariables == null) method.localVariables = new ArrayList<>();
+        else method.localVariables.clear();
         method.visibleLocalVariableAnnotations = null;
         method.invisibleLocalVariableAnnotations = null;
     }

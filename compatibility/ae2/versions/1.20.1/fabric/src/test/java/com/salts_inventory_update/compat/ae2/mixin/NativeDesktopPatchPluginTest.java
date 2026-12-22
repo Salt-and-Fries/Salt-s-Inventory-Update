@@ -6,9 +6,42 @@ import com.google.gson.JsonParser;
 import com.google.gson.JsonObject;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.LabelNode;
+import org.objectweb.asm.tree.LocalVariableNode;
+import org.objectweb.asm.tree.MethodNode;
 
 class NativeDesktopPatchPluginTest {
+    @Test void editedAndAddedMethodsAllowLaterMixinLocalCapture() {
+        var owner = new ClassNode();
+        owner.name = "fixture/EncodingScreen";
+        var existing = new MethodNode(Opcodes.ACC_PUBLIC, "refresh", "()V", null, null);
+        var start = new LabelNode();
+        var end = new LabelNode();
+        existing.instructions.add(start);
+        existing.instructions.add(new InsnNode(Opcodes.RETURN));
+        existing.instructions.add(end);
+        existing.maxLocals = 1;
+        existing.localVariables.add(new LocalVariableNode("this", "Lfixture/EncodingScreen;", null, start, end, 0));
+        owner.methods.add(existing);
+        var original = NativeClassPatch.method(existing);
+        var patch = JsonParser.parseString("""
+                {"class":"fixture/EncodingScreen","fields":[],"methods":[],"changes":[
+                    {"name":"refresh","desc":"()V","edits":[],"handlers":[],"maxStack":0,"maxLocals":1}
+                ]}
+                """).getAsJsonObject();
+        patch.getAsJsonArray("changes").get(0).getAsJsonObject().addProperty(
+                "original", NativeClassPatch.fingerprint(original.get("instructions")));
+        original.addProperty("name", "refreshDesktop");
+        patch.getAsJsonArray("methods").add(original);
+
+        NativeClassPatch.apply(owner, patch);
+        assertEquals(2, owner.methods.size());
+        assertNotSame(owner.methods.get(0).localVariables, owner.methods.get(1).localVariables);
+        for (var method : owner.methods) assertTrue(method.localVariables.isEmpty(), method.name);
+    }
     private static void inputMembers(com.google.gson.JsonElement node,java.util.Set<String> names){
         if(node.isJsonArray()){for(var child:node.getAsJsonArray())inputMembers(child,names);}
         else if(node.isJsonObject()){
