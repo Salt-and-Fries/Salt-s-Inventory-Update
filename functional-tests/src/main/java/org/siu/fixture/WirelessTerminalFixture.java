@@ -12,18 +12,24 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-/** A small powered network for the pack's actual AE2WTLib items and screens. */
+/** A small powered network for the pack's wireless items and screens. */
 public final class WirelessTerminalFixture {
     public static final String CRAFTING = "ae2:wireless_crafting_terminal";
     public static final String ENCODING = "ae2wtlib:wireless_pattern_encoding_terminal";
     public static final String ACCESS = "ae2wtlib:wireless_pattern_access_terminal";
-    public static final List<String> ITEMS = List.of(CRAFTING, ENCODING, ACCESS);
+    public static final String QUANTUM = "advanced_ae:wireless_quantum_crafter_terminal";
+    public static final String EXTENDED = "extendedae:wireless_ex_pat";
+    public static final List<String> ITEMS = List.of(CRAFTING, ENCODING, ACCESS, QUANTUM, EXTENDED);
     private static final String RETURN = "item.ae2.wireless_crafting_terminal";
 
     private WirelessTerminalFixture() {}
 
     public static String menu(String item) {
-        return CRAFTING.equals(item) ? "ae2wtlib:wireless_crafting_terminal" : item;
+        return switch (item) {
+            case CRAFTING -> "ae2wtlib:wireless_crafting_terminal";
+            case EXTENDED -> "extendedae:u_wireless_ex_pattern_access_terminal";
+            default -> item;
+        };
     }
 
     public static void prepare(MinecraftServer server, ServerPlayer player, BlockPos access,

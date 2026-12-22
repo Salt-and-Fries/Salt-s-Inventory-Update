@@ -3816,6 +3816,7 @@ public final class InWorldGameplayHarness {
             addContainer("ae2-reaction-action", "advanced_ae:reaction_chamber", 0);
             for (String tool : List.of("config_modifier", "pattern_modifier"))
                 addItemIntegration("ae2-" + tool, "extendedae:" + tool);
+            addItemIntegration("ae2-adv_pattern_encoder", "advanced_ae:adv_pattern_encoder");
             if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
                 addItemIntegration("ae2-portable_cell_workbench", "megacells:portable_cell_workbench");
             for (String item : WirelessTerminalFixture.ITEMS)

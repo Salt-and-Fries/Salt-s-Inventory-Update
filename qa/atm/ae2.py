@@ -16,9 +16,16 @@ CHECKS.update(name + "-authority" for name in PATTERN_PAGES)
 CRAFTING = "ae2:wireless_crafting_terminal"
 ENCODING = "ae2wtlib:wireless_pattern_encoding_terminal"
 ACCESS = "ae2wtlib:wireless_pattern_access_terminal"
+EXTENDED = "extendedae:wireless_ex_pat"
+ADVANCED = "net.pedroksl.advanced_ae.client.gui."
 WT = "de.mari_023.ae2wtlib."
-WIRELESS = {CRAFTING: WT + "wct.WCTScreen", ENCODING: WT + "wet.WETScreen", ACCESS: WT + "wat.WATScreen"}
+WIRELESS = {
+    CRAFTING: WT + "wct.WCTScreen", ENCODING: WT + "wet.WETScreen", ACCESS: WT + "wat.WATScreen",
+    "advanced_ae:wireless_quantum_crafter_terminal": ADVANCED + "QuantumCrafterWirelessTermScreen",
+    EXTENDED: "com.glodblock.github.extendedae.xmod.wt.GuiWirelessExPAT",
+}
 CRAFTING_MENU = "ae2wtlib:wireless_crafting_terminal"
+ITEM_MENUS = {CRAFTING: CRAFTING_MENU, EXTENDED: "extendedae:u_wireless_ex_pattern_access_terminal"}
 WIRELESS_ACTIONS = {
     "ae2-wt-settings": (CRAFTING, CRAFTING_MENU, WT + "wct.WirelessTerminalSettingsScreen"),
     "ae2-wt-magnet": (CRAFTING, "ae2wtlib:magnet", WT + "wct.magnet_card.MagnetScreen"),
@@ -80,6 +87,7 @@ def blocks(version):
 
 def items(version):
     tools = {"ae2-" + name: "extendedae:" + name for name in ("config_modifier", "pattern_modifier")}
+    tools["ae2-adv_pattern_encoder"] = "advanced_ae:adv_pattern_encoder"
     if version == "1.21.1":
         tools["ae2-portable_cell_workbench"] = "megacells:portable_cell_workbench"
     tools.update({"ae2-" + item.split(":")[1]: item for item in WIRELESS})

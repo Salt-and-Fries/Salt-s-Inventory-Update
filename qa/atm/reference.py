@@ -84,6 +84,7 @@ def verify(plan, expected, output):
     item_screens = {
         **sticks.SCREENS,
         **ae2.WIRELESS,
+        "advanced_ae:adv_pattern_encoder": ae2.ADVANCED + "AdvPatternEncoderScreen",
         "extendedae:config_modifier": "com.glodblock.github.extendedae.client.gui.GuiConfigModifier",
         "extendedae:pattern_modifier": "com.glodblock.github.extendedae.client.gui.GuiPatternModifier",
         "megacells:portable_cell_workbench": "gripe._90.megacells.client.screen.PortableCellWorkbenchScreen",
@@ -128,7 +129,7 @@ def verify(plan, expected, output):
         if label in plan["blocks"] and frame["block"] != plan["blocks"][label]:
             raise RuntimeError("Wrong fixture block for " + label)
         item = plan["items"].get(label)
-        expected_item_menu = ae2.CRAFTING_MENU if item == ae2.CRAFTING else sticks.MENUS.get(item, item)
+        expected_item_menu = ae2.ITEM_MENUS.get(item, sticks.MENUS.get(item, item))
         if item and (frame["block"] != item or frame["menu"] != expected_item_menu):
             raise RuntimeError("Wrong held item or menu for " + label)
         if label in ae2.WIRELESS_ACTIONS and (frame["block"], frame["menu"], frame["screen"]) != ae2.WIRELESS_ACTIONS[label]:
