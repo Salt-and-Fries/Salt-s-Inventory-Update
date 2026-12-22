@@ -2,23 +2,12 @@
   "includes": [
     "../../megacells/mega_emc_interface.json"
   ],
-  "text": {
-    "interface_stored_items": {
-      "text": {
-        "text": ""
-      },
-      "position": {
-        "left": 105,
-        "top": 145
-      }
-    }
-  },
   "desktop": {
     "width": 176,
-    "height": 149,
+    "height": 158,
     "resize": "fixed",
     "showTitle": true,
     "preserveAeLayout": true,
-    "inventoryCut": 91
+    "inventoryCut": 80
   }
 }

@@ -20,6 +20,9 @@ WIRELESS = 459929
 
 # Legacy releases from the same UI audit. They aren't part of either modern client export.
 LEGACY = [
+    ("forge", EXPANDEDAE, 9225557, "expandedae-1.4.3.jar", 983237,
+     "2c0eb6997e8c88948104e86e1b2e4f7fb6a927df4be507e029c3b3ad8363ca3f"
+     "b5001388229205ad5421c98fb10760090607c9a1a7a1104788171647cb1c06ec"),
     ("forge", ADVANCED, 8564205, "AdvancedAE-1.3.6-1.20.1.jar", 2486306,
      "11a675245ce0d18428ceba4524a2e89e037d09d8a932ac5d50594b1a0d88920f"
      "f8d2dd4622b011c6f51454b211d5e33ca08450882bb6334c47bf693ccbd916ef"),
@@ -55,29 +58,14 @@ class AtmAddonStylesTest(unittest.TestCase):
             with ZipFile(Path(temporary) / pin["path"]) as jar:
                 styles = {path.removeprefix(SCREENS): json.loads(jar.read(path))
                           for path in jar.namelist() if path.startswith(SCREENS) and path.endswith(".json")
-                          and not path.endswith("/schema.json")}
+                          and not path.endswith(("/schema.json", "/exp$schema.json"))}
                 self.assertTrue(styles)
 
         fragments = set()
         if pin["project"] == ADVANCED:
             self.check_advanced(styles, desktop, mc)
         elif pin["project"] == EXPANDEDAE:
-            fragments.update(("terminals/exp_encoding_terminal_base.json", "terminals/encoding/modify_processing.json"))
-            entry = "terminals/exp_encoding_terminal.json"
-            self.assertEqual(fragments, include_paths(entry, styles[entry]))
-            self.assertEqual(styles["terminals/exp_encoding_terminal_base.json"]["terminalStyle"]["bottom"]["srcRect"],
-                             [0, 71, 195, 180])
-            self.assertEqual(set(styles["terminals/encoding/modify_processing.json"]["widgets"]),
-                             {"processingCycleOutput", "mult2", "mult3", "mult8", "div2", "div3", "div8"})
-            self.assertIn("io_port.json", styles["exp_io_port.json"]["includes"])
-            self.assertEqual(desktop("exp_io_port.json")["desktop"], desktop("io_port.json")["desktop"])
-            for name in (entry, "expandedae/wireless_exp_encoding_terminal.json"):
-                self.assertEqual(desktop(name)["desktop"], desktop("terminals/pattern_encoding_terminal.json")["desktop"])
-            provider = "exp_pattern_provider.json"
-            body = desktop(provider)["desktop"]
-            self.assertEqual([body["width"], body["height"] + body["inventoryCut"]],
-                             styles[provider]["background"]["srcRect"][2:])
-            self.assertLessEqual(styles[provider]["slots"]["STORAGE"]["top"] + 16, body["height"])
+            fragments.update(self.check_expanded(styles, desktop, mc))
         elif pin["project"] == EXTENDEDAE:
             fragments.add("pattern_modifier_inventory.json")
             self.assertIn("pattern_modifier_inventory.json", styles["pattern_modifier.json"]["includes"])
@@ -132,6 +120,47 @@ class AtmAddonStylesTest(unittest.TestCase):
                     if "top" in slot:
                         self.assertLessEqual(slot["top"] + 16, body["height"])
 
+    def check_expanded(self, styles, desktop, mc):
+        processing = "terminals/encoding/modify_processing.json"
+        self.assertEqual(set(styles[processing]["widgets"]),
+                         {"processingCycleOutput", "mult2", "mult3", "mult8", "div2", "div3", "div8"})
+        legacy = mc == "1.20.1"
+        io_port = "exp_io_port.json"
+        provider = "exp_pattern_provider.json"
+        if legacy:
+            entry = "terminals/modify_pattern_encoding_terminal.json"
+            wireless = "wtlib/modify_wireless_pattern_encoding_terminal.json"
+            self.assertEqual({"terminals/pattern_encoding_terminal.json", processing}, include_paths(entry, styles[entry]))
+            self.assertEqual({entry, "wtlib/universal_terminal_with_viewcells.json"}, include_paths(wireless, styles[wireless]))
+            giga = "giga_pattern_provider.json"
+            self.assertEqual(desktop(giga)["desktop"], desktop(provider)["desktop"])
+            for page in range(1, 5):
+                self.assertEqual(styles[giga]["slots"][f"EXP_PAGE_{page}"], styles[provider]["slots"]["ENCODED_PATTERN"])
+            name = "set_processing_pattern_name.json"
+            body = desktop(name)["desktop"]
+            self.assertEqual(styles[name]["generatedBackground"], {"width": body["width"], "height": body["height"]})
+            self.assertEqual(body["inventoryCut"], 0)
+            for widget in ("name", "confirm", "back"):
+                control = styles[name]["widgets"][widget]
+                self.assertLessEqual(control["top"] + control.get("height", 16), body["height"])
+        else:
+            entry = "terminals/exp_encoding_terminal.json"
+            wireless = "expandedae/wireless_exp_encoding_terminal.json"
+            base = "terminals/exp_encoding_terminal_base.json"
+            self.assertEqual({processing, base}, include_paths(entry, styles[entry]))
+            self.assertEqual(styles[base]["terminalStyle"]["bottom"]["srcRect"], [0, 71, 195, 180])
+            self.assertIn("io_port.json", styles[io_port]["includes"])
+            self.assertEqual(desktop(io_port)["desktop"], desktop("io_port.json")["desktop"])
+        for name in (entry, wireless):
+            self.assertEqual(desktop(name)["desktop"], desktop("terminals/pattern_encoding_terminal.json")["desktop"])
+        for name in ((provider, io_port, giga) if legacy else (provider,)):
+            body = desktop(name)["desktop"]
+            self.assertEqual([body["width"], body["height"] + body["inventoryCut"]],
+                             styles[name]["background"]["srcRect"][2:])
+            slot = styles[name]["slots"]["MACHINE_OUTPUT" if name == io_port else "STORAGE"]
+            self.assertLessEqual(slot["top"] + (52 if name == io_port else 16), body["height"])
+        return {processing} if legacy else {processing, base}
+
     def check_extended(self, styles, desktop, mc):
         dimensions = {"vacuum_interface.json": (176, 166, 87), "set_work_area.json": (122, 75, 0)}
         if mc == "26.1.2":
@@ -172,7 +201,17 @@ class AtmAddonStylesTest(unittest.TestCase):
         overlay = desktop(emc)
         self.assertEqual(overlay["desktop"], desktop(normal)["desktop"])
         self.assertEqual(overlay.get("background"), desktop(normal).get("background"))
-        self.assertNotIn("dialog_title", overlay["text"])
+        # Keep the localized Stored Items caption on the last safe row. The first
+        # player inventory well starts at 154, beneath our four-pixel closing edge.
+        for name in (normal, emc):
+            self.assertNotIn("text", desktop(name))
+        caption = native["text"]["interface_stored_items"]
+        self.assertEqual(caption["text"], {"translate": "gui.ae2.StoredItems"})
+        edge = overlay["desktop"]["height"] - 4
+        self.assertLessEqual(caption["position"]["top"] + 9, edge)
+        self.assertLessEqual(edge, 154)
+        self.assertEqual(overlay["desktop"]["height"] + overlay["desktop"]["inventoryCut"],
+                         native["background"]["srcRect"][3])
         self.assertNotIn("widgets", overlay)
         self.assertNotIn("slots", overlay)
 
