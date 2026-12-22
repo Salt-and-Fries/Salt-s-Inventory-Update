@@ -46,6 +46,7 @@ public final class CompatibilityBootstrap {
     public static void initializeClient() {
         if (DesktopEnvironment.isModLoaded("neoforge")) {
             initialize("betteradvancedtooltips", "com.salts_inventory_update.compat.nativewindows.AdvancedTooltips", "initialize");
+            initialize("thaumaturge", "com.salts_inventory_update.compat.thaumaturge.InventoryScanning", "initialize");
             initialize("relics", "com.salts_inventory_update.compat.nativewindows.RelicsSatchel", "initialize");
             initialize("relics", "com.salts_inventory_update.compat.nativewindows.RelicResearchClient", "initialize");
         }

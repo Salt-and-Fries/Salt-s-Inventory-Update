@@ -77,6 +77,23 @@ public final class PowahFixture {
         }
     }
 
+    // Powah 5 has no gauge-click packet. Its generators accept a held bucket on block use.
+    public static void moveBucket(ServerPlayer player, boolean intoHand) {
+        var inventory = player.getInventory();
+        var source = intoHand ? inventory.getItem(9) : player.getMainHandItem();
+        var target = intoHand ? player.getMainHandItem() : inventory.getItem(9);
+        if (!target.isEmpty() || source.getCount() != 1 || (!intoHand && !source.is(Items.BUCKET)))
+            throw new IllegalStateException("Unexpected Powah bucket state");
+        player.setItemInHand(InteractionHand.MAIN_HAND, intoHand ? source : ItemStack.EMPTY);
+        inventory.setItem(9, intoHand ? ItemStack.EMPTY : source);
+        player.inventoryMenu.broadcastChanges();
+    }
+
+    public static void useGenerator(Minecraft mc, BlockPos origin) {
+        mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(origin).add(0, 0, -0.5), Direction.NORTH, origin, false));
+    }
+
     // The fixture opens the south arm. No other face may change with it.
     private static boolean cableFaces(Object machine, String south) {
         Object config = call(machine, "getSideConfig");

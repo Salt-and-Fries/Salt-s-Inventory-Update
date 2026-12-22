@@ -62,6 +62,15 @@ gradle.projectsEvaluated {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/energized-power/src/main/java'))
         if (extension.parent.name in ['1.21.11', '26.1.2'])
             extension.sourceSets.main.java.srcDir(root.file('compatibility/aether-ii/src/main/java'))
+        def thaumaturge = ['1.21.1': '9815157', '26.1.2': '9428045'][extension.parent.name]
+        if (extension.name == 'neoforge' && thaumaturge != null) {
+            extension.sourceSets.main.java.srcDir(root.file('compatibility/thaumaturge/src/main/java'))
+            extension.repositories.maven {
+                url = 'https://www.cursemaven.com'
+                content { includeModule('curse.maven', 'thaumaturge-1628024') }
+            }
+            extension.dependencies.add('compileOnly', "curse.maven:thaumaturge-1628024:${thaumaturge}") { transitive = false }
+        }
         def storageTank = (extension.name == 'forge' && extension.parent.name == '1.20.1') ||
             (extension.name == 'neoforge' && extension.parent.name in ['1.21.1', '26.1.2', '26.2', '26.3'])
         def mobileStorage = storageTank || (extension.name == 'neoforge' && extension.parent.name == '1.21.11')

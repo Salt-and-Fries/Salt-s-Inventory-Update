@@ -27,6 +27,7 @@ import org.siu.fixture.DecorationFixture;
 import org.siu.fixture.CreativeSectionsFixture;
 import org.siu.fixture.TransmogFixture;
 import org.siu.fixture.RelicsFixture;
+import org.siu.fixture.ScanFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.EnergizedFixture;
@@ -3726,7 +3727,7 @@ public final class InWorldGameplayHarness {
             || SCENARIO.equals("mobile") || SCENARIO.equals("backpack") || SCENARIO.equals("wornpack") || SCENARIO.equals("stash") || SCENARIO.equals("decoration")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
             || SCENARIO.equals("energized") || SCENARIO.equals("enderio") || SCENARIO.equals("endfilter") || SCENARIO.equals("tweaks") || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii")
-            || SCENARIO.equals("refoxed") || SCENARIO.equals("fuel") || SCENARIO.equals("essentials") || SCENARIO.equals("transmog") || SCENARIO.equals("relics") || SCENARIO.equals("tooltips") || SCENARIO.equals("patchouli") || SCENARIO.equals("overlays") || SCENARIO.equals("sections")
+            || SCENARIO.equals("refoxed") || SCENARIO.equals("fuel") || SCENARIO.equals("essentials") || SCENARIO.equals("transmog") || SCENARIO.equals("relics") || SCENARIO.equals("scans") || SCENARIO.equals("tooltips") || SCENARIO.equals("patchouli") || SCENARIO.equals("overlays") || SCENARIO.equals("sections")
             || SCENARIO.equals("toolbelt") || SCENARIO.equals("beltslot")
             || SCENARIO.equals("darkmode") || SCENARIO.equals("attributes") || SCENARIO.equals("trashslot");
     }
@@ -4679,6 +4680,10 @@ public final class InWorldGameplayHarness {
             new EssentialsProbe().schedule();
             return;
         }
+        if (SCENARIO.equals("scans")) {
+            ScansProbe.schedule();
+            return;
+        }
         if (SCENARIO.equals("relics")) {
             new RelicsProbe().schedule();
             return;
@@ -4933,6 +4938,36 @@ public final class InWorldGameplayHarness {
     }
 
     private static void addPowahInteraction(PowahFixture.Action action) {
+        if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1") && action.bucket()) {
+            add(action.label + "-close", () -> {
+                check(action.label + "-initial", action.ready(currentSession().menu()));
+                closeWindows();
+            }, () -> sessions().isEmpty() && screen() == null, () -> {}, 5);
+            add(action.label + "-equip", () -> server(() -> {
+                PowahFixture.moveBucket(player(), true);
+                return null;
+            }), () -> taskDone() && mc.player.getMainHandItem().is((net.minecraft.world.item.Item)
+                    registryValue("ITEM", action.item)), () -> {}, 5);
+            add(action.label + "-fill", () -> PowahFixture.useGenerator(mc, origin),
+                    () -> mc.player.getMainHandItem().is(Items.BUCKET), () -> {}, 8);
+            add(action.label + "-store", () -> server(() -> {
+                PowahFixture.moveBucket(player(), false);
+                return null;
+            }), () -> taskDone() && mc.player.getMainHandItem().isEmpty()
+                    && mc.player.getInventory().getItem(9).is(Items.BUCKET), () -> {}, 5);
+            add(action.label, () -> PowahFixture.useGenerator(mc, origin),
+                    () -> sessions().size() == 1 && windowSession(sessions().get(0).sessionId()) != null
+                            && action.applied(sessions().get(0).menu()) && carried() == 0, () -> {
+                activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
+                check(action.label + "-reopened", field(activeWindow, "apiDefinition") != null);
+                capture(action.label);
+            }, 12);
+            add(action.label + "-authority", () -> server(() -> action.applied(serverMenu())
+                    && player().getInventory().getItem(9).is(Items.BUCKET) && player().inventoryMenu.getCarried().isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check(action.label + "-server", Boolean.TRUE.equals(task.join())), 3);
+            return;
+        }
         if (action.item != null) {
             add(action.label + "-inventory", () -> {
                 if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
@@ -6509,6 +6544,90 @@ public final class InWorldGameplayHarness {
             armor();
             add("essentials-close", InWorldGameplayHarness::closeWindows,
                 () -> nativeScreen() == null && sessions().isEmpty() && carried() == 0, () -> {}, 4);
+        }
+    }
+
+    private static final class ScansProbe {
+        private static net.minecraft.world.item.Item tool() {
+            return (net.minecraft.world.item.Item) registryValue("ITEM", ScanFixture.TOOL);
+        }
+
+        private static double[] cell(int id) { return slotPoint(0, id, windowKind("INVENTORY")); }
+        private static void hover(double[] xy) { hudPointerAt(xy[0], xy[1]); }
+
+        private static void toolClick() {
+            var p = cell(ScanFixture.HELD);
+            hover(p);
+            clickAt(p[0], p[1]);
+        }
+
+        private static com.salts_inventory_update.api.client.desktop.DesktopInspection sample(double[] xy) {
+            return screen().workspaceAccess().inspectionAt(xy[0], xy[1]).orElse(null);
+        }
+
+        private static double[] model() {
+            var owner = windowKind("CHARACTER");
+            return new double[] { ((Number) call(screen(), "characterContentX", owner)).intValue() + 50,
+                ((Number) call(screen(), "characterContentY", owner)).intValue() + 39 };
+        }
+
+        private static boolean returnTool() {
+            return carried() == 0 && mc.player.getInventory().getItem(ScanFixture.HELD).is(tool());
+        }
+
+        static void schedule() {
+            add("scans-seed", () -> server(() -> { ScanFixture.seed(player(), tool()); return null; }),
+                () -> taskDone() && mc.player.getInventory().getItem(ScanFixture.HELD).is(tool()), () -> {}, 8);
+            add("scans-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                () -> windowKind("INVENTORY") != null, () -> check("scans-no-cursor", sample(cell(ScanFixture.CLAY)) == null), 8);
+            add("scans-hold", ScansProbe::toolClick, () -> carried() == 1, () -> {}, 6);
+            add("scans-partial", () -> hover(cell(ScanFixture.CLAY)), () -> true, () -> {}, 9);
+            add("scans-interrupt", () -> hudPointerAt(4, 4), () -> true,
+                () -> check("scans-interrupted", !ScanFixture.known(mc.player, Items.CLAY_BALL) && carried() == 1), 27);
+            add("scans-hover", () -> hover(cell(ScanFixture.CLAY)), () -> true, () -> {
+                var hit = sample(cell(ScanFixture.CLAY));
+                check("scans-player-slot", hit != null && hit.sessionId() == 0 && hit.slotId() == ScanFixture.CLAY
+                    && hit.target().is(Items.CLAY_BALL) && hit.target().getCount() == 7);
+                capture("scans-hover");
+            }, 10);
+            add("scans-learned", () -> {}, () -> ScanFixture.known(mc.player, Items.CLAY_BALL),
+                () -> capture("scans-learned"), 10);
+            add("scans-player-sync", () -> server(() -> ScanFixture.known(player(), Items.CLAY_BALL)
+                && player().inventoryMenu.getCarried().is(tool()) && player().getInventory().getItem(ScanFixture.CLAY).getCount() == 7),
+                InWorldGameplayHarness::taskDone, () -> check("scans-player-server", Boolean.TRUE.equals(task.join())), 5);
+            add("scans-character", () -> {
+                if (windowKind("CHARACTER") == null) InventoryDesktopScreen.openOrToggleCharacter(mc);
+            }, () -> windowKind("CHARACTER") != null, () -> hover(model()), 7);
+            add("scans-self", () -> {}, () -> true, () -> {
+                var hit = sample(model());
+                check("scans-model", hit != null && hit.slotId() == -1 && hit.target().isEmpty() && hit.sessionId() == 0);
+                capture("scans-self");
+            }, 10);
+            add("scans-return", ScansProbe::toolClick, ScansProbe::returnTool, () -> {}, 7);
+            addContainer("scans-storage", "minecraft:chest", 0);
+            var close = STEPS.removeLast();
+            add("scans-show-inventory", () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> windowKind("INVENTORY") != null, () -> {}, 8);
+            add("scans-storage-hold", ScansProbe::toolClick, () -> carried() == 1, () -> {}, 7);
+            add("scans-storage-hover", () -> hover(slotPoint(0)), () -> true, () -> {
+                var hit = sample(slotPoint(0));
+                check("scans-menu-slot", hit != null && hit.sessionId() == activeSession.sessionId()
+                    && hit.slotId() == 0 && hit.target().is(Items.DIRT) && hit.target().getCount() == 32);
+                capture("scans-storage-hover");
+            }, 10);
+            add("scans-storage-learned", () -> {}, () -> ScanFixture.known(mc.player, Items.DIRT),
+                () -> capture("scans-storage-learned"), 10);
+            add("scans-storage-sync", () -> server(() -> ScanFixture.known(player(), Items.DIRT)
+                && player().inventoryMenu.getCarried().is(tool()) && serverMenu().getSlot(0).getItem().getCount() == 32),
+                InWorldGameplayHarness::taskDone, () -> check("scans-storage-server", Boolean.TRUE.equals(task.join())), 5);
+            add("scans-storage-return", ScansProbe::toolClick, ScansProbe::returnTool, () -> {}, 7);
+            STEPS.addLast(close);
+            add("scans-conserved", () -> server(() -> player().inventoryMenu.getCarried().isEmpty()
+                    && player().getInventory().getItem(ScanFixture.HELD).is(tool())
+                    && player().getInventory().getItem(ScanFixture.CLAY).getCount() == 7
+                    && ScanFixture.known(player(), Items.DIRT) && ScanFixture.known(player(), Items.CLAY_BALL)),
+                InWorldGameplayHarness::taskDone, () -> check("scans-conservation", Boolean.TRUE.equals(task.join())), 5);
         }
     }
 

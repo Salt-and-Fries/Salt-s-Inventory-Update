@@ -38,6 +38,7 @@ import org.siu.fixture.DecorationFixture;
 import org.siu.fixture.CreativeSectionsFixture;
 import org.siu.fixture.TransmogFixture;
 import org.siu.fixture.RelicsFixture;
+import org.siu.fixture.ScanFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.EnergizedFixture;
@@ -102,6 +103,7 @@ final class NativeReference {
         if (plan.scenario.equals("sections")) creativeSections();
         if (plan.scenario.equals("overlays")) searchOverlays();
         if (plan.scenario.equals("relics")) relics();
+        if (plan.scenario.equals("scans")) scans();
         if (plan.scenario.equals("tooltips")) tooltips();
         if (plan.scenario.equals("patchouli")) patchouli();
         if (plan.scenario.equals("tanks") || plan.scenario.equals("mobile") || plan.scenario.startsWith("mounted")) {
@@ -149,6 +151,27 @@ final class NativeReference {
         return containerScreen().getMenu().slots.stream()
             .filter(s -> s.container == mc.player.getInventory() && s.getContainerSlot() == slot)
             .findFirst().orElseThrow();
+    }
+
+    private void scans() {
+        steps.add(new Step("scans-seed", () -> server(p -> ScanFixture.seed(p, Client.item(ScanFixture.TOOL))),
+            () -> mc.player.getInventory().getItem(ScanFixture.HELD).is(Client.item(ScanFixture.TOOL)), 8, () -> {}));
+        steps.add(new Step("scans-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+            () -> Client.screen(mc) instanceof InventoryScreen, 8, () -> {}));
+        steps.add(new Step("scans-hold", () -> Client.click(containerScreen(), playerSource(ScanFixture.HELD)),
+            () -> mc.player.inventoryMenu.getCarried().is(Client.item(ScanFixture.TOOL)), 6, () -> {}));
+        steps.add(new Step("scans-hover", () -> {
+            var slot = playerSource(ScanFixture.CLAY);
+            Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+        }, () -> true, 10, () -> capture("scans-hover", "")));
+        steps.add(new Step("scans-learned", () -> {}, () -> ScanFixture.known(mc.player, Items.CLAY_BALL),
+            10, () -> capture("scans-learned", "")));
+        steps.add(new Step("scans-self", () -> Client.hover(mc, containerScreen(), 51, 39),
+            () -> true, 10, () -> capture("scans-self", "")));
+        steps.add(new Step("scans-store", () -> Client.click(containerScreen(), playerSource(ScanFixture.HELD)),
+            () -> mc.player.inventoryMenu.getCarried().isEmpty()
+                && mc.player.getInventory().getItem(ScanFixture.HELD).is(Client.item(ScanFixture.TOOL)), 6, () -> {}));
+        close("scans-inventory", false);
     }
 
     private void researchRelic() {
@@ -850,6 +873,26 @@ final class NativeReference {
     }
 
     private void powahInteraction(PowahFixture.Action action, String id) {
+        if (plan.minecraft.equals("1.20.1") && action.bucket()) {
+            steps.add(new Step(action.label + "-initial", () -> require(action.ready(mc.player.containerMenu),
+                    "Generator already running before bucket use"), () -> true, 1, () -> {}));
+            close(action.label + "-empty", false);
+            steps.add(new Step(action.label + "-equip", () -> server(p -> PowahFixture.moveBucket(p, true)),
+                    () -> mc.player.getMainHandItem().is(Client.item(action.item)), 5, () -> {}));
+            steps.add(new Step(action.label + "-fill", () -> PowahFixture.useGenerator(mc, origin),
+                    () -> mc.player.getMainHandItem().is(Items.BUCKET), 8, () -> {}));
+            steps.add(new Step(action.label + "-store", () -> server(p -> PowahFixture.moveBucket(p, false)),
+                    () -> mc.player.getMainHandItem().isEmpty() && mc.player.getInventory().getItem(9).is(Items.BUCKET),
+                    5, () -> {}));
+            steps.add(new Step(action.label, () -> PowahFixture.useGenerator(mc, origin),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && view.getMenu() == mc.player.containerMenu
+                            && action.applied(view.getMenu()) && view.getMenu().getCarried().isEmpty(),
+                    12, () -> capture(action.label, id)));
+            steps.add(new Step(action.label + "-authority", () -> server(p -> require(action.applied(p.containerMenu)
+                    && p.getInventory().getItem(9).is(Items.BUCKET) && p.containerMenu.getCarried().isEmpty(),
+                    "Generator bucket mismatch for " + action.label)), () -> true, 3, () -> {}));
+            return;
+        }
         if (action.item != null) {
             steps.add(new Step(action.label + "-pickup", () -> {
                 Slot source = containerScreen().getMenu().slots.stream()
