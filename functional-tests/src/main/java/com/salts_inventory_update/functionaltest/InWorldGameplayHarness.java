@@ -4416,7 +4416,17 @@ public final class InWorldGameplayHarness {
         private void schedule() {
             String prefix = mounted ? "mounted-" : "moving-";
             String menu = mounted ? "Mounted" : "Moving";
-            String tank = prefix + "tank";
+            boolean hasTank = !VersionInfo.MINECRAFT_VERSION.equals("1.21.11");
+            if (hasTank) tank(prefix + "tank");
+            barrel(prefix + "barrel", "barrel", menu + "Storage", "STANDARD", "SETTINGS");
+            barrel(prefix + "limited", "limited_barrel_2", menu + "LimitedBarrel", "LIMITED_BARREL", "LIMITED_BARREL_SETTINGS");
+            if (mounted) return;
+            if (hasTank) horse("horse-tank", "tank", "MovingTankEntityContainerMenu", "TANK");
+            horse("horse-barrel", "barrel", "MovingStorageContainerMenu", "STANDARD");
+            horse("horse-limited", "limited_barrel_2", "MovingLimitedBarrelContainerMenu", "LIMITED_BARREL");
+        }
+
+        private void tank(String tank) {
             open(tank, "tank", mounted ? "MountedTankContainerMenu" : "MovingTankEntityContainerMenu", "TANK");
             addTankInventory(tank);
             add(tank + "-water", () -> {
@@ -4428,12 +4438,6 @@ public final class InWorldGameplayHarness {
             add(tank + "-stow", InWorldGameplayHarness::storeInPlayer,
                 () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
             remove(tank);
-            barrel(prefix + "barrel", "barrel", menu + "Storage", "STANDARD", "SETTINGS");
-            barrel(prefix + "limited", "limited_barrel_2", menu + "LimitedBarrel", "LIMITED_BARREL", "LIMITED_BARREL_SETTINGS");
-            if (mounted) return;
-            horse("horse-tank", "tank", "MovingTankEntityContainerMenu", "TANK");
-            horse("horse-barrel", "barrel", "MovingStorageContainerMenu", "STANDARD");
-            horse("horse-limited", "limited_barrel_2", "MovingLimitedBarrelContainerMenu", "LIMITED_BARREL");
         }
 
         private void open(String label, String item, String menuName, String layout) {

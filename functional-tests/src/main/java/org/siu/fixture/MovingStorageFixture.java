@@ -43,7 +43,7 @@ public final class MovingStorageFixture {
         try {
             Entity vehicle;
             if (riding) {
-                String folder = minecraft.startsWith("26.") ? "equine" : "horse";
+                String folder = minecraft.equals("1.21.1") || minecraft.equals("1.20.1") ? "horse" : "equine";
                 Class<?> type = Class.forName("net.minecraft.world.entity.animal." + folder + ".Donkey");
                 Class<?> types = switch (minecraft) {
                     case "26.2", "26.3" -> Class.forName("net.minecraft.world.entity.EntityTypes");

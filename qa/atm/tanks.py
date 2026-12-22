@@ -11,6 +11,12 @@ PACK_PROFILES = {
 # Pin the audited CurseForge files outside the two pack manifests as well.
 # The runtime reports only the three-part version, so verify all four parts on download.
 PORT_PROFILES = {
+    "1.21.11": ("21.11.42", {
+        "sophisticatedcore": ("1.5.2.2348", 8985874, 1922197,
+            "60656cc6ebfbe83b0ee6fd18e5fd7c7e714c5e050c07c792709c09eb3089367b07ce4a25557894c47e542ecb147c051d0ec9dc2a950bb8c0c17afe9b77680b87"),
+        "sophisticatedstorage": ("1.5.102.2142", 8985993, 1983530,
+            "10a5c8fb4ca8f6b1d2355697dd9dd37b10779f8d9b4d90bcdd6f1473794a5788dc7bae0c7c544a86e407fbc4bf9b82b342e41c36e6c5c88b1ad221b8c207e000"),
+    }),
     "26.2": ("26.2.0.90", {
         "sophisticatedcore": ("1.5.51.2546", 10467223, 1980538,
             "fbb5db3423a06e588aad62f1c48a58ee91bdbd5866812aa049877e16dafd1b8a39e1d1efc206f92784de14f13932c5634ac7c719f7566087a30b2f49dfdbd2b9"),
@@ -25,6 +31,8 @@ PORT_PROFILES = {
     }),
 }
 PORT_MOBILE = {
+    "1.21.11": ("0.10.32.361", 8687972, 427887,
+        "240abbf0dec925611b439fe7b9d77bad314b5fc2070a6dd0c567434e6f7ff65b889538f56747ba1db6c6f32947b87f593c849f4c7565294ebbb90a155fadef0b"),
     "26.2": ("0.10.43.422", 10466971, 458201,
         "a87025310c64777e3e30f8d1735f6285e157356a06427833bfacc667fb54b9dbffe902ee3f70558c162cdbd92fcf66e950b11eefd1bd04146f41d492500ee04f"),
     "26.3": ("0.10.43.423", 10467075, 457422,
@@ -54,6 +62,14 @@ MOBILE_FRAMES.update(label + suffix for label in RIDING for suffix in ("", "-sad
 MOBILE_CHECKS.update(label + suffix for label in RIDING for suffix in (
     "-mounted-input", "-hosted", "-matched-vehicle", "-saddle-filter", "-saddle-hit", "-authority", "-toggle-input", "-toggle", "-reopen-input",
     "-reopen", "-dismount", "-dismount-nearby", "-source-closed"))
+
+
+def mobile_evidence(version):
+    # This release predates both stationary and moving tanks.
+    if version == "1.21.11":
+        return tuple({key for key in names if not key.startswith(("moving-tank", "horse-tank"))}
+                     for names in (MOBILE_FRAMES, MOBILE_CHECKS))
+    return MOBILE_FRAMES, MOBILE_CHECKS
 
 
 def stage(version, game, *, mounted=False, mobile=False):

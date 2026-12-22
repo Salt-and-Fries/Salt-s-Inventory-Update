@@ -14,8 +14,8 @@ Sophisticated Core, Storage and optional add-on classes.
 | 1.21.1 | NeoForge | 1.5.51.2541 | [1.6.30.2280](https://www.curseforge.com/minecraft/mc-mods/sophisticated-storage/files/10407987), 1.6.31.2284 | [0.10.40.413](https://www.curseforge.com/minecraft/mc-mods/sophisticated-storage-in-motion/files/10196808) | [0.1.25.260](https://www.curseforge.com/minecraft/mc-mods/sophisticated-storage-create-integration/files/9895343) |
 | 1.21.11 | NeoForge | 1.5.2.2348 | [1.5.102.2142](https://modrinth.com/mod/sophisticated-storage/version/Y6cTQFva) | 0.10.32.361 | Parent dependency hold |
 | 26.1.2 | NeoForge | 1.5.53.2545 | [1.5.146.2286](https://www.curseforge.com/minecraft/mc-mods/sophisticated-storage/files/10466923) | [0.10.42.424](https://www.curseforge.com/minecraft/mc-mods/sophisticated-storage-in-motion/files/10466982) | Parent dependency hold |
-| 26.2 | NeoForge | 1.5.51.2546 | 1.5.146.2287 | 0.10.43.422 | Parent dependency hold |
-| 26.3 | NeoForge | 1.5.53.2547 | 1.5.147.2288 | 0.10.43.423 | No target in audit |
+| 26.2 | NeoForge | 1.5.51.2546 | 1.5.146.2287 | [0.10.43.422](https://www.curseforge.com/minecraft/mc-mods/sophisticated-storage-in-motion/files/10466971) | Parent dependency hold |
+| 26.3 | NeoForge | 1.5.53.2547 | 1.5.147.2288 | [0.10.43.423](https://www.curseforge.com/minecraft/mc-mods/sophisticated-storage-in-motion/files/10467075) | No target in audit |
 
 ATM10 8.8 uses Storage 1.6.30.2280 and [Create 6.0.10](https://www.curseforge.com/minecraft/mc-mods/create/files/7963363).
 ATM11 1.0.0 contains In Motion. The audited Create parent was unavailable on
@@ -123,6 +123,76 @@ stationary blocks and spawns the vehicle in its own clear cell. This
 preserves the conservation assertion. The [26.1.2 reference](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51147717404)
 at `031080be` timed out opening the first minecart before the rider cases.
 
+### Donkey comparison and In Motion saddle defect
+
+At `f065242ce2b02d83483dc76de383e2b1453dac46` the 1.21.1
+[original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51150683966)
+and [SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51150675800)
+both passed. The former took 20 captures, the latter 24 with 155 passing
+steps and checks. Compare `horse-tank-saddled`, `horse-barrel-saddled` and
+`horse-limited-saddled`. Each shows the same saddle in the lower left of
+the live portrait panel. The original panel sits to the left of the player's
+inventory. SIU keeps it with the source, inside the lower right of the tank
+or immediately below the storage grid. The title and toolbar stay clear of
+the body and the saddle is clickable at its drawn position. SIU checked the
+server equipment slot, toggled the matching window, reopened, dismounted
+and checked it closed while still near the source.
+
+The [26.1.2 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51150691203)
+at the same revision and [SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51151130306)
+at `c02ecabfeb76e26a079acb9249a9a9122a22c632` both failed at the first
+saddle click. The original In Motion `MixinAbstractChestedHorse$2.mayPlace`
+casts the anonymous equipment slot itself to `AbstractChestedHorse` when
+checking `CAN_EQUIP_SADDLE`. The audited 26.2 and 26.3 JARs contain the same
+invalid cast.
+
+[SophisticatedSaddleGuard](sophisticated-mobile/src/modern/java/com/salts_inventory_update/compat/sophisticated/SophisticatedSaddleGuard.java)
+checks the actual In Motion bytecode before enabling the repair on 26.x
+NeoForge. It looks for that specific receiver, cast and tag in the original
+slot method. A missing add-on or a corrected method bypasses the repair.
+The two moving menu factories then bind only the single saddle slot to its
+actual horse on both client and server. The replacement retains the
+publisher's inventory, equipment callbacks, pickup policy and active state.
+It checks the horse's saddle eligibility, the item and the empty slot.
+Other equipment and vehicles use the original slots.
+
+### Create contraption comparison
+
+Both [native](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51148391968)
+and [packaged SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51148618969)
+passed at `969e1b24a462fb2aed98a6ad0ee289f064140c19` with Create 6.0.10,
+Flywheel 1.0.6 and Ponder 1.0.82+mc1.21.1. Neither client loaded In Motion.
+SIU recorded 49 passing steps and checks plus 11 captures. The
+[fixture](../functional-tests/src/main/java/org/siu/fixture/MountedStorageFixture.java)
+powers an upward mechanical bearing with a creative motor. The client
+sends Create's normal interaction packet for the local anchor on the
+assembled entity. This exercises the server opening route and the
+publisher's local block lookup. It does not test aiming at a rotating
+contraption with the mouse.
+
+The paired `mounted-tank-filled` and `mounted-tank-drained` frames show
+1,000/8,000 mB and then 0/8,000 mB. The blue fill rises from the base of
+the gauge and both arrows stay above the output wells. The server confirmed
+the water amount and bucket in each direction. The original `mounted-barrel`
+had three top controls and two transfer buttons above the player inventory.
+SIU groups all five above the 27 storage cells. The limited view keeps two
+oversized cells with their vertical bars and percentages. The paired
+`-settings` views keep the three template buttons and the correct five or
+four side tabs. Escape returned to the correct menu in each case. Breaking
+the bearing closed the session and restored each block.
+
+These first SIU captures had a QA diagnostic overlay across part of the
+title area. The [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51151564264)
+and [SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51151556542)
+reruns at `41af1525bd5644f69972ced334d4a88e578728f7` passed with unobscured
+titles and 13 captures each. SIU recorded 65 passing steps and checks.
+In both `mounted-barrel-loaded` frames the first slot holds 64 cobblestone.
+Both `mounted-limited-loaded` views show 64 in the upper cell, 6% and 0%
+at right, and a short green segment at the bottom of the upper indicator.
+The player still has the water bucket. The probes checked the stack on
+the server after returning from settings and in each restored barrel after
+disassembly.
+
 ## Reproduction and remaining checks
 
 - Use `tanks-1.21.1` or `tanks-26.1.2` and the matching `reference-tanks-` and
@@ -130,6 +200,9 @@ at `031080be` timed out opening the first minecart before the rider cases.
   filling and after draining. Close the source with the window open. Open
   both barrel settings screens and return with Escape. While riding each
   donkey, open the vehicle inventory, fit the saddle and toggle the menu.
+- Use `mobile-26.2` and `mobile-26.3` to exercise the same SIU minecart
+  and rider scenarios on the later releases. The corresponding `tanks-`
+  profiles use only Sophisticated Core and Storage, without In Motion.
 - Use `mounted-1.21.1` and `reference-mounted-1.21.1` for the ATM10 mechanical
   bearing, local block interaction, settings and disassembly. A minecart
   pass cannot establish Create behavior. Check the original storage block

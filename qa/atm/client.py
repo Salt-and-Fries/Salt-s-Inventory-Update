@@ -16,7 +16,7 @@ EVIDENCE = ROOT / "build/ci-reports"
 PANELS = {"advancements": advancements, "attributes": attributes, "darkmode": darkmode, "trashslot": trashslot, "sticks": sticks}
 PROFILES = ("atm10-client", "atm11-client", "powah-26.2", "powah-26.3",
             "waystones-1.21.1", "waystones-26.1.2", "tanks-1.21.1", "tanks-26.1.2", "mounted-1.21.1",
-            "mobile-26.2", "mobile-26.3",
+            "mobile-1.21.11", "mobile-26.2", "mobile-26.3",
             "ftb-1.21.1", "ftb-26.1.2", "tanks-26.2", "tanks-26.3", "esm-1.21.1", "esm-26.1.2",
             "aeaddons-1.21.1", "aeaddons-26.1.2", "cc-1.21.1", "cosmetic-1.21.1", "aetherii-26.1.2",
             *(f"{name}-{mc}" for name, panel in PANELS.items() for mc in panel.PROFILES))
@@ -175,8 +175,9 @@ def gameplay_checks(scenario, mc, expected, report, output, game):
         required.update(esm.CHECKS)
     elif scenario == "mobile":
         menus = set()
-        frames.update(tanks.MOBILE_FRAMES)
-        required.update(tanks.MOBILE_CHECKS | {"tank-survival"})
+        vehicle_frames, vehicle_checks = tanks.mobile_evidence(mc)
+        frames.update(vehicle_frames)
+        required.update(vehicle_checks | {"tank-survival"})
     elif scenario == "mounted":
         menus = set()
         frames.update(tanks.MOUNTED_FRAMES)
