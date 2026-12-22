@@ -28,6 +28,8 @@ public final class ReviewedNativeWindows {
     private ReviewedNativeWindows() { }
 
     public static void initializeCommon() {
+        if (DesktopEnvironment.isModLoaded("craftingtweaks")) CompatibilityRegistrations.register("craftingtweaks", () ->
+            DesktopServerApi.registerPayload(MenuType.CRAFTING, ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", "craftingtweaks/table"), CraftingGridActions.bind()));
         CompatibilityRegistrations.register("energizedpower", EnergizedPowerSources::initialize);
         CompatibilityRegistrations.register("toolbelt", ToolBeltSources::initialize);
         CompatibilityRegistrations.register("energizedpower", EnergizedPowerActions::initialize);
@@ -70,6 +72,9 @@ public final class ReviewedNativeWindows {
         });
     }
     public static void initializeClient() {
+        if (DesktopEnvironment.isModLoaded("craftingtweaks")) CompatibilityRegistrations.register("craftingtweaks", () ->
+            CraftingControls.install(ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", "craftingtweaks/table"),
+                ResourceLocation.fromNamespaceAndPath("craftingtweaks", "gui.png")));
         boolean xycraftSearch = DesktopEnvironment.isModLoaded("xycraft_core");
         if (xycraftSearch || DesktopEnvironment.isModLoaded("allthetweaks")) {
             CompatibilityRegistrations.register(xycraftSearch ? "xycraft_core" : "allthetweaks", () ->

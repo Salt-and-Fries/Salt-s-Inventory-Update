@@ -1,0 +1,134 @@
+package com.salts_inventory_update.compat.nativewindows;
+
+import com.salts_inventory_update.api.client.desktop.*;
+import com.salts_inventory_update.compat.nativewindows.CraftingGridActions.Action;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.List;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+
+/** A left-hand column of Crafting Tweaks controls beside a built-in 3x3 grid. */
+abstract class CraftingButtons implements DesktopBuiltinAttachment {
+    static final class Bindings {
+        private final Method config, mode, key, mouse;
+        private final Field[] mappings = new Field[Action.ALL.length];
+
+        static Bindings bind() {
+            try {
+                return new Bindings();
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException("Unsupported Crafting Tweaks bindings", error);
+            }
+        }
+
+        private Bindings() throws ReflectiveOperationException {
+            var options = Class.forName(CraftingGridActions.ROOT + "config.CraftingTweaksConfig");
+            config = options.getMethod("getActive");
+            mode = config.getReturnType().getMethod("getCraftingTweaksMode", String.class);
+            var keys = Class.forName(CraftingGridActions.ROOT + "client.ModKeyMappings");
+            for (var action : Action.ALL) mappings[action.ordinal()] = keys.getField("key" + action.name);
+            var mapping = mappings[0].getType();
+            key = mapping.getMethod("isActiveAndMatchesKey", int.class, int.class, int.class);
+            mouse = mapping.getMethod("isActiveAndMatchesMouse", int.class);
+        }
+
+        String mode() {
+            try {
+                return ((Enum<?>) mode.invoke(config.invoke(null), "minecraft")).name();
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException("Cannot read crafting controls mode", error);
+            }
+        }
+
+        Action match(boolean button, int code, int scan, int modifiers) {
+            try {
+                for (var action : Action.ALL) {
+                    var mapping = mappings[action.ordinal()].get(null);
+                    if (button ? (boolean) mouse.invoke(mapping, code)
+                            : (boolean) key.invoke(mapping, code, scan, modifiers)) return action;
+                }
+                return null;
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException("Cannot read crafting shortcut", error);
+            }
+        }
+    }
+
+    private final Bindings bindings;
+    private boolean buttons, shortcuts;
+    private List<DesktopWindowRegion> controls = List.of();
+
+    CraftingButtons(Bindings bindings) { this.bindings = bindings; }
+
+    @Override public void opened(DesktopWindowContext<AbstractContainerMenu, Void> c) {
+        String mode = bindings.mode();
+        buttons = mode.equals("DEFAULT") || mode.equals("BUTTONS");
+        shortcuts = mode.equals("DEFAULT") || mode.equals("HOTKEYS");
+    }
+
+    @Override public List<DesktopWindowRegion> regions(DesktopWindowContext<AbstractContainerMenu, Void> c) {
+        if (!buttons) return List.of();
+        int x = c.recipeBookVisible() ? c.windowWidth() + 2 : -18;
+        int y = c.windowHeight() - 59;
+        if (controls.isEmpty() || controls.get(0).x() != x || controls.get(0).y() != y)
+            controls = List.of(button(x, y), button(x, y + 18), button(x, y + 36));
+        return controls;
+    }
+
+    private static DesktopWindowRegion button(int x, int y) {
+        return DesktopWindowRegion.visualAndInteractive(x, y, 16, 16).withRole(DesktopHitRole.CONTROL);
+    }
+
+    private int hit(DesktopWindowContext<AbstractContainerMenu, Void> c, double x, double y) {
+        var rows = regions(c);
+        for (int i = 0; i < rows.size(); i++) if (rows.get(i).contains(c.windowX(), c.windowY(), x, y)) return i;
+        return -1;
+    }
+
+    protected abstract void draw(DesktopRenderContext<AbstractContainerMenu, Void> c, int x, int y, int u, int v);
+    protected abstract boolean send(DesktopInputContext<AbstractContainerMenu, Void> c, byte[] data);
+    protected abstract boolean shifted();
+
+    @Override public void render(DesktopRenderContext<AbstractContainerMenu, Void> c) {
+        var rows = regions(c);
+        int variant = shifted() ? 3 : 0;
+        for (int i = 0; i < rows.size(); i++) {
+            var row = rows.get(i);
+            boolean hover = row.contains(c.windowX(), c.windowY(), c.mouseX(), c.mouseY());
+            draw(c, c.windowX() + row.x(), c.windowY() + row.y(), Action.ALL[variant + i].u,
+                    !c.carriedStack().isEmpty() ? 32 : hover ? 16 : 0);
+        }
+    }
+
+    @Override public boolean appendTooltip(DesktopRenderContext<AbstractContainerMenu, Void> c, int x, int y) {
+        int i = hit(c, x, y);
+        if (i < 0) return false;
+        Action action = Action.ALL[i + (shifted() ? 3 : 0)];
+        var text = Component.translatable(action.tooltip);
+        if (action == Action.FORCE_CLEAR)
+            c.tooltip(List.of(text, Component.translatable("tooltip.craftingtweaks.forceClearInfo")), x, y);
+        else c.tooltip(text, x, y);
+        return true;
+    }
+
+    protected final boolean click(DesktopInputContext<AbstractContainerMenu, Void> c, double x, double y, int button) {
+        int i = hit(c, x, y);
+        if (i < 0 || button != 0) return false;
+        if (perform(c, Action.ALL[i + (c.shiftDown() ? 3 : 0)]))
+            c.minecraft().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1));
+        return true;
+    }
+
+    protected final boolean shortcut(DesktopInputContext<AbstractContainerMenu, Void> c,
+                                     boolean mouse, int code, int scan, int modifiers) {
+        return shortcuts && perform(c, bindings.match(mouse, code, scan, modifiers));
+    }
+
+    private boolean perform(DesktopInputContext<AbstractContainerMenu, Void> c, Action action) {
+        return action != null && c.inventoryAvailable() && c.carriedStack().isEmpty()
+                && send(c, new byte[]{(byte) action.ordinal()});
+    }
+}

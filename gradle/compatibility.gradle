@@ -63,11 +63,12 @@ gradle.projectsEvaluated {
         def storageTank = (extension.name == 'forge' && extension.parent.name == '1.20.1') ||
             (extension.name == 'neoforge' && extension.parent.name in ['1.21.1', '26.1.2', '26.2', '26.3'])
         def mobileStorage = storageTank || (extension.name == 'neoforge' && extension.parent.name == '1.21.11')
-        def legacyBackpackInput = extension.parent.name in ['1.20.1', '1.21.1']
-        if (mobileStorage || (extension.name == 'fabric' && legacyBackpackInput)) {
+        def legacyInput = extension.parent.name in ['1.20.1', '1.21.1']
+        def input = legacyInput ? 'legacy' : 'modern'
+        extension.sourceSets.main.java.srcDir(root.file("compatibility/crafting-tweaks/src/${input}/java"))
+        if (mobileStorage || (extension.name == 'fabric' && legacyInput)) {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/sophisticated-backpacks/src/main/java'))
             extension.sourceSets.test.java.srcDir(root.file('compatibility/sophisticated-backpacks/src/test/java'))
-            def input = legacyBackpackInput ? 'legacy' : 'modern'
             extension.sourceSets.main.java.srcDir(root.file("compatibility/sophisticated-backpacks/src/${input}/java"))
         }
         if (mobileStorage) {
