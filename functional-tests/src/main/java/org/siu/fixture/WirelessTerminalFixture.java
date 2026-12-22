@@ -32,7 +32,8 @@ public final class WirelessTerminalFixture {
 
     private WirelessTerminalFixture() {}
 
-    public static List<String> items(String version) {
+    public static List<String> items(String version, boolean fabric) {
+        if (fabric) return List.of(CRAFTING, ENCODING, ACCESS, EXTENDED);
         return switch (version) {
             case "1.20.1" -> List.of(CRAFTING, ENCODING, ACCESS, QUANTUM, LEGACY_EXTENDED, LEGACY_CRAFTING);
             case "1.21.1" -> List.of(CRAFTING, ENCODING, ACCESS, QUANTUM, EXTENDED, EXPANDED);
@@ -42,7 +43,7 @@ public final class WirelessTerminalFixture {
 
     public static String menu(String item, String version) {
         if (version.equals("1.20.1") && !item.startsWith("advanced_ae:")) {
-            return "ae2:" + (item.equals(LEGACY_EXTENDED) ? "u_wireless_ex_pattern_access_terminal"
+            return "ae2:" + (item.equals(LEGACY_EXTENDED) || item.equals(EXTENDED) ? "u_wireless_ex_pattern_access_terminal"
                     : item.substring(item.indexOf(':') + 1));
         }
         return switch (item) {
@@ -257,15 +258,22 @@ public final class WirelessTerminalFixture {
         }
     }
 
-    public static List<Action> actions(String item) {
+    public static List<Action> actions(String item, boolean fabric) {
         return switch (item) {
-            case CRAFTING -> List.of(
-                    new Action("ae2-wt-settings", "gui.ae2wtlib.wireless_terminal_settings_title", "WirelessTerminalSettingsScreen", null),
-                    new Action("ae2-wt-settings-return", RETURN, "WCTScreen", null),
+            case CRAFTING -> {
+                var buttons = new java.util.ArrayList<Action>();
+                // WTLib 15.2.1 retains the toolbar. The settings screen arrived later.
+                if (!fabric) {
+                    buttons.add(new Action("ae2-wt-settings", "gui.ae2wtlib.wireless_terminal_settings_title", "WirelessTerminalSettingsScreen", null));
+                    buttons.add(new Action("ae2-wt-settings-return", RETURN, "WCTScreen", null));
+                }
+                buttons.addAll(List.of(
                     new Action("ae2-wt-magnet", "gui.ae2wtlib.Magnet", "MagnetScreen", null),
                     new Action("ae2-wt-magnet-return", RETURN, "WCTScreen", null),
                     new Action("ae2-wt-trash", "gui.ae2wtlib.trash", "TrashScreen", null),
-                    new Action("ae2-wt-trash-return", RETURN, "WCTScreen", null));
+                    new Action("ae2-wt-trash-return", RETURN, "WCTScreen", null)));
+                yield buttons;
+            }
             case ENCODING -> List.of(
                     new Action("ae2-wt-processing", "gui.ae2.ProcessingPattern", "WETScreen", "PROCESSING"),
                     new Action("ae2-wt-smithing", "gui.ae2.SmithingTablePattern", "WETScreen", "SMITHING_TABLE"),

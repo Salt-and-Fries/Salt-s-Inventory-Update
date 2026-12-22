@@ -319,7 +319,7 @@ final class NativeReference {
             return;
         }
         steps.add(new Step("seed-" + name, () -> server(p -> {
-            if (WirelessTerminalFixture.items(plan.minecraft).contains(id)) {
+            if (WirelessTerminalFixture.items(plan.minecraft, plan.scenario.equals("aefabric")).contains(id)) {
                 WirelessTerminalFixture.prepare(mc.getSingleplayerServer(), p, origin, id, Client::item);
                 return;
             }
@@ -367,7 +367,7 @@ final class NativeReference {
                     ExtendedAeFixture.matterBalls(p.containerMenu), "Void Cell mode differs on server")),
                     () -> true, 3, () -> {}));
         }
-        for (var action : WirelessTerminalFixture.actions(id)) {
+        for (var action : WirelessTerminalFixture.actions(id, plan.scenario.equals("aefabric"))) {
             steps.add(new Step(action.label(), () -> action.press(containerScreen(),
                     (x, y) -> Client.clickAbsolute(containerScreen(), x, y)),
                     () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
@@ -375,9 +375,10 @@ final class NativeReference {
                     12, () -> capture(action.label(), id)));
             if (action.expandedProcessing(plan.scenario.equals("aeaddons") && plan.minecraft.equals("1.20.1"))) patternAmounts(id);
         }
-        if (id.equals(WirelessTerminalFixture.CRAFTING) && !plan.minecraft.equals("26.1.2")) craftingTree(id);
+        if (id.equals(WirelessTerminalFixture.CRAFTING) && plan.scenario.equals("aeaddons")
+                && !plan.minecraft.equals("26.1.2")) craftingTree(id);
         if (name.equals("ae2-pattern_modifier")) {
-            for (int page : ExtendedAeFixture.pages(id)) {
+            for (int page : ExtendedAeFixture.pages(plan.minecraft)) {
                 String label = "ae2-pattern-page-" + page;
                 steps.add(new Step(label, () -> ExtendedAeFixture.changePage(containerScreen(), id,
                         (x, y) -> Client.clickAbsolute(containerScreen(), x, y)),

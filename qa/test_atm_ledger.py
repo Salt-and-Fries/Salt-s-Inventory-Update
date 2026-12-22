@@ -40,10 +40,9 @@ class AtmLedgerTest(unittest.TestCase):
             self.assertEqual(set(re.findall(r"'([^']+)'", scenarios[1])),
                              {p.split("-")[0] for p in profiles}, script)
             fabric = re.search(
-                rf"loader == 'fabric' && mc in \[([^\]]+)\] && {variable} in \[([^\]]+)\]", config)
+                rf"loader == 'fabric' && \({variable} \+ '-' \+ mc \+ '-fabric'\) in \[([^\]]+)\]", config)
             self.assertIsNotNone(fabric, script)
-            versions, fixtures = (re.findall(r"'([^']+)'", group) for group in fabric.groups())
-            self.assertCountEqual([f"{f}-{v}-fabric" for v in versions for f in fixtures],
+            self.assertCountEqual(re.findall(r"'([^']+)'", fabric[1]),
                                   [p for p in profiles if p.endswith("-fabric")], script)
 
     def test_inventory_matches_the_original_scope(self):

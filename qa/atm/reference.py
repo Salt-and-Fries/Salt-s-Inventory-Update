@@ -13,7 +13,7 @@ from . import ae2, aetherii, cc, client, craftingtweaks, enderio, energized, for
 
 PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-", "enderio-", "energized-", "overlays-", "patchouli-", "sections-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
-PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "decoration-")))
+PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
     **{label: "sophisticatedstorage:tank" for label in ("sophisticated-netherite-tank", "tank-pump-disabled", "tank-advanced-pump")},
     **{label: "sophisticatedstorageinmotion:moving_tank" for label in
@@ -66,6 +66,8 @@ def blocks(scenario, minecraft, cable_boundary=False):
         return cc.BLOCKS
     if scenario == "aeaddons":
         return ae2.blocks(minecraft)
+    if scenario == "aefabric":
+        return ae2.FABRIC_BLOCKS
     if scenario == "tanks":
         return {"sophisticated-tank": "sophisticatedstorage:tank"}
     if scenario == "decoration":
@@ -111,11 +113,19 @@ def verify(plan, expected, output):
         "extendedae:void_cell": "com.glodblock.github.extendedae.client.gui.GuiVoidCell",
         "megacells:portable_cell_workbench": "gripe._90.megacells.client.screen.PortableCellWorkbenchScreen",
     }
+    if plan["scenario"] == "aefabric":
+        item_screens.update(ae2.FABRIC_PARTS | ae2.FABRIC_WIRELESS)
+        item_screens["extendedae:pattern_modifier"] = ae2.FABRIC_PREFIX + "client.gui.GuiPatternModifier"
+        required.update({name: ae2.FABRIC_PREFIX + "client.gui." for name, block in plan["blocks"].items()
+                         if block.startswith("extendedae:")})
+        required.update(dict.fromkeys(ae2.FORGE_PAGES, item_screens["extendedae:pattern_modifier"]))
     required.update({name: ae2.ARMOR_SCREENS[name] if item == ae2.HELMET else item_screens[item]
                      for name, item in plan["items"].items()})
     wireless = ae2.wireless_actions(plan["minecraft"]) if plan["scenario"] == "aeaddons" else {}
+    if plan["scenario"] == "aefabric":
+        wireless = ae2.FABRIC_ACTIONS
+    required.update({name: view for name, (_, _, view) in wireless.items()})
     if plan["scenario"] == "aeaddons":
-        required.update({name: view for name, (_, _, view) in wireless.items()})
         required.update({name: ae2.ADVANCED + "ReactionChamberScreen" for name in ae2.REACTION})
         required.update(dict.fromkeys(ae2.ARMOR_TOGGLES, ae2.ARMOR_SCREENS["ae2-quantum_armor_config"]))
         required.update(dict.fromkeys(ae2.ARMOR_STYLE, ae2.ARMOR_SCREENS["ae2-quantum_armor_style_config"]))
@@ -195,7 +205,7 @@ def verify(plan, expected, output):
             raise RuntimeError("Wrong fixture block for " + label)
         item = plan["items"].get(label.removesuffix("-loaded") if plan["scenario"] == "energized" else label)
         expected_item_menu = ae2.ITEM_MENUS.get(item, sticks.MENUS.get(item, item))
-        if plan["scenario"] == "aeaddons" and plan["minecraft"] == "1.20.1" and item and not item.startswith("advanced_ae:"):
+        if plan["scenario"] in ("aeaddons", "aefabric") and plan["minecraft"] == "1.20.1" and item and not item.startswith("advanced_ae:"):
             key = item.split(":")[1].removesuffix("_part")
             expected_item_menu = "ae2:" + {"ex_pattern_access": "ex_pattern_access_terminal",
                                            "wireless_ex_pat": "u_wireless_ex_pattern_access_terminal"}.get(key, key)
@@ -225,7 +235,7 @@ def verify(plan, expected, output):
         if label in ae2.REACTION and not frame["block"] == frame["menu"] == "advanced_ae:reaction_chamber":
             raise RuntimeError("Bucket transfer left its Reaction Chamber session")
         if label in ae2.PATTERN_PAGES:
-            modifier = (("expatternprovider:pattern_modifier", "ae2:pattern_modifier") if plan["minecraft"] == "1.20.1"
+            modifier = ((plan["items"]["ae2-pattern_modifier"], "ae2:pattern_modifier") if plan["minecraft"] == "1.20.1"
                         else ("extendedae:pattern_modifier", "extendedae:pattern_modifier"))
             if (frame["block"], frame["menu"]) != modifier:
                 raise RuntimeError("Page change left its Pattern Modifier session")
@@ -304,7 +314,8 @@ def launch(profile, cable_boundary=False):
     output = directory / "reference"
     output.mkdir()
     plan = {"scenario": scenario, "minecraft": mc, "blocks": blocks(scenario, mc, cable_boundary),
-            "items": ae2.items(mc) if scenario == "aeaddons" else sticks.ITEMS if scenario == "sticks" else
+            "items": ae2.items(mc) if scenario == "aeaddons" else ae2.FABRIC_ITEMS if scenario == "aefabric" else
+                     sticks.ITEMS if scenario == "sticks" else
                      energized.ITEMS if scenario == "energized" else {}}
     client.write(output / "plan.json", plan)
     run = "reference-" + os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"]

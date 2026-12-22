@@ -23,10 +23,13 @@ class FabricFixtureTests(unittest.TestCase):
                 self.assertIn(profile, client.PROFILES)
                 self.assertIn(profile, reference.PROFILES)
                 fixture_mod = "sophisticatedbackpacks" if profile.startswith("backpack-") else "sophisticatedstorage"
+                ae = {"XxWD5pD3": "ae2", "JiOqfoFM": "extendedae", "UhW5uCKw": "glodium",
+                      "jjuIRIVr": "megacells", "9s6osm5g": "cloth-config", "pNabrMMw": "ae2wtlib"}
 
                 def stage(pin, path):
                     self.assertEqual(len(pin["sha512"]), 128)
-                    write_jar(path, "forgeconfigapiport" if pin["project_id"] == "ohNO6lps" else path.name.split("-")[0])
+                    mod = "forgeconfigapiport" if pin["project_id"] == "ohNO6lps" else path.name.split("-")[0]
+                    write_jar(path, ae.get(pin["project_id"], mod))
 
                 with (patch.object(client.pack, "hosted_paths"), patch.object(fabric, "download", stage),
                       patch.object(client, "EVIDENCE", root)):
@@ -37,11 +40,20 @@ class FabricFixtureTests(unittest.TestCase):
                 self.assertEqual(data["scenario"], profile.split("-")[0])
                 self.assertEqual(data["runtime"]["fabric_loader"], expected["fabricloader"])
                 self.assertEqual(data["runtime"]["fabric_api"], expected["fabric-api"])
-                self.assertEqual(set(expected), {"fabric-api", "fabricloader", "forgeconfigapiport",
-                                                 "sophisticatedcore", fixture_mod})
+                if profile.startswith("aefabric-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", *ae.values()})
+                else:
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "forgeconfigapiport",
+                                                     "sophisticatedcore", fixture_mod})
                 self.assertFalse(list((root / "game/mods").iterdir()))
                 with self.assertRaisesRegex(RuntimeError, "Changed native Fabric input"):
                     fabric.native_inputs(root / "game", fixture)
+
+    def test_ae_fabric_releases_only_apply_to_the_legacy_port(self):
+        self.assertIn("aefabric-1.20.1-fabric", fabric.PROFILES)
+        self.assertNotIn("aefabric-1.21.1-fabric", fabric.PROFILES)
+        with self.assertRaisesRegex(ValueError, "1.20.1"):
+            fabric.selection("1.21.1", "aefabric")
 
     def test_changed_download_is_never_written(self):
         with tempfile.TemporaryDirectory() as temp, patch.object(fabric, "urlopen", return_value=io.BytesIO(b"wrong")):

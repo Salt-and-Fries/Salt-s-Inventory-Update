@@ -20,15 +20,20 @@ import net.minecraft.world.phys.Vec3;
 public final class AePartFixture {
     private AePartFixture() {}
 
-    public static List<String> items(String version) {
+    public static List<String> items(String version, boolean fabric) {
         var items = new ArrayList<String>();
-        boolean forge = version.equals("1.20.1");
+        boolean legacy = version.equals("1.20.1");
+        boolean forge = legacy && !fabric;
         for (String part : List.of("mod_export_bus", "mod_storage_bus", "precise_export_bus", "precise_storage_bus",
                 "tag_export_bus", "tag_storage_bus", "threshold_export_bus", "threshold_level_emitter",
                 "ex_export_bus_part", "ex_import_bus_part", "active_formation_plane",
                 "smart_annihilation_plane", "ex_pattern_access_part")) {
-            if (forge && part.equals("smart_annihilation_plane")) continue;
+            if (legacy && part.equals("smart_annihilation_plane")) continue;
             items.add((forge ? "expatternprovider:" : "extendedae:") + part);
+        }
+        if (fabric) {
+            items.add("megacells:cell_dock");
+            return items;
         }
         if (forge) items.add("expatternprovider:ex_crafting_terminal");
         for (String part : List.of("stock_export_bus_part", "advanced_io_bus_part", "import_export_bus_part")) {

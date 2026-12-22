@@ -68,6 +68,8 @@ public final class InWorldGameplayHarness {
     private static final java.util.concurrent.atomic.AtomicInteger PENDING_CAPTURES=new java.util.concurrent.atomic.AtomicInteger();
     private static final Map<String,Consumer<Path>> CAPTURE_CHECKS=new java.util.concurrent.ConcurrentHashMap<>();
     private static final String SCENARIO = Optional.ofNullable(System.getenv("SIU_QA_SCENARIO")).orElse("core");
+    private static final boolean AE_FABRIC = SCENARIO.equals("aefabric");
+    private static final boolean AE_ADDONS = AE_FABRIC || SCENARIO.equals("aeaddons");
     private static final boolean TOMS_PICKUP_ONLY = "true".equalsIgnoreCase(System.getenv("SIU_QA_TOMS_PICKUP_ONLY"));
     private static final boolean MOUSE_TWEAKS_ONLY = "true".equalsIgnoreCase(System.getenv("SIU_QA_MOUSE_TWEAKS_ONLY"));
     private static final boolean MT_ABSENT = "true".equalsIgnoreCase(System.getenv("SIU_QA_MOUSE_TWEAKS_ABSENT"));
@@ -3560,7 +3562,7 @@ public final class InWorldGameplayHarness {
         if (label.equals("ae2-giga_pattern_provider")) AdvancedAeProbe.gigaPages();
         if (label.equals("ae2-vacuum_interface")) AdvancedAeProbe.workArea();
         if (label.equals("ae2-quantum_crafter")) AdvancedAeProbe.rejectTankAction();
-        if (SCENARIO.equals("aeaddons")) AdvancedAeProbe.checkHeader(label);
+        if (AE_ADDONS) AdvancedAeProbe.checkHeader(label);
         if (label.equals(EnderIoFixture.SMELTER)) addEnderSmelter();
         if (label.equals("energy-fluid_tank_small")) addEnergyTank(false);
         if (label.equals("energy-advanced_fluid_pump")) addEnergyTank(true);
@@ -3714,7 +3716,7 @@ public final class InWorldGameplayHarness {
     }
     private static boolean isStagedClient() {
         return SCENARIO.equals("atm10") || SCENARIO.equals("atm11") || SCENARIO.equals("powah")
-            || SCENARIO.equals("aeaddons") || SCENARIO.equals("waystones") || SCENARIO.equals("tanks") || SCENARIO.startsWith("mounted")
+            || AE_ADDONS || SCENARIO.equals("waystones") || SCENARIO.equals("tanks") || SCENARIO.startsWith("mounted")
             || SCENARIO.equals("mobile") || SCENARIO.equals("backpack") || SCENARIO.equals("decoration")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
             || SCENARIO.equals("energized") || SCENARIO.equals("enderio") || SCENARIO.equals("tweaks") || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii")
@@ -3837,7 +3839,7 @@ public final class InWorldGameplayHarness {
         }
 
         static void patternPages(String item) {
-            for (int page : ExtendedAeFixture.pages(item)) {
+            for (int page : ExtendedAeFixture.pages(VersionInfo.MINECRAFT_VERSION)) {
                 String label = "ae2-pattern-page-" + page;
                 add(label, () -> ExtendedAeFixture.changePage(content(), item, (x, y) -> clickAt(x, y)),
                         () -> ExtendedAeFixture.page(currentSession().menu()) == page, () -> capture(label), 8);
@@ -3855,13 +3857,13 @@ public final class InWorldGameplayHarness {
                                 && Boolean.TRUE.equals(call(screen(), "isJeiTransferTargetCandidateWindow", activeWindow))), 1);
             }
             if (item.equals(WirelessTerminalFixture.CRAFTING)) wirelessStock();
-            for (var action : WirelessTerminalFixture.actions(item)) {
+            for (var action : WirelessTerminalFixture.actions(item, AE_FABRIC)) {
                 add(action.label(), () -> action.press(content(), (x, y) -> clickAt(x, y)),
                         () -> showingContent() && action.ready(content(), currentSession().menu()),
                         () -> capture(action.label()), 12);
                 if (action.expandedProcessing(SCENARIO.equals("aeaddons") && VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))) patternAmounts();
             }
-            if (VersionInfo.MINECRAFT_VERSION.equals("26.1.2")) return;
+            if (AE_FABRIC || VersionInfo.MINECRAFT_VERSION.equals("26.1.2")) return;
             if (item.equals(WirelessTerminalFixture.CRAFTING)) {
                 if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) jeiTransfer(true);
                 craftingTree();
@@ -4125,12 +4127,30 @@ public final class InWorldGameplayHarness {
                 if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
                     addItemIntegration("ae2-portable_cell_workbench", "megacells:portable_cell_workbench");
             }
-            for (String item : WirelessTerminalFixture.items(VersionInfo.MINECRAFT_VERSION)) {
+            terminalsAndParts();
+            armor();
+        }
+
+        static void terminalsAndParts() {
+            for (String item : WirelessTerminalFixture.items(VersionInfo.MINECRAFT_VERSION, AE_FABRIC)) {
                 addItemIntegration("ae2-" + item.substring(item.indexOf(':') + 1), item);
             }
-            for (String item : AePartFixture.items(VersionInfo.MINECRAFT_VERSION))
+            for (String item : AePartFixture.items(VersionInfo.MINECRAFT_VERSION, AE_FABRIC))
                 addItemIntegration("ae2-part-" + item.substring(item.indexOf(':') + 1), item);
-            armor();
+        }
+
+        static void fabric() {
+            add("ae2-survival", () -> server(() -> {
+                command("gamemode survival @a");
+                return null;
+            }), () -> taskDone() && !infiniteItems(), () -> {}, 8);
+            for (String name : List.of("caner", "ex_drive", "ex_inscriber", "ex_interface", "ex_io_port",
+                    "ex_molecular_assembler", "ex_pattern_provider", "ingredient_buffer", "wireless_connect"))
+                addContainer("ae2-" + name, "extendedae:" + name, 0);
+            for (String name : List.of("mega_interface", "mega_pattern_provider"))
+                addContainer("ae2-" + name, "megacells:" + name, 0);
+            addItemIntegration("ae2-pattern_modifier", "extendedae:pattern_modifier");
+            terminalsAndParts();
         }
 
         static void armor() {
@@ -4523,6 +4543,10 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("cc")) {
             ComputerCraftProbe.schedule();
+            return;
+        }
+        if (AE_FABRIC) {
+            AdvancedAeProbe.fabric();
             return;
         }
         if (SCENARIO.equals("aeaddons")) {
@@ -7750,7 +7774,7 @@ public final class InWorldGameplayHarness {
     private static void addItemIntegration(String label,String itemId){
         boolean energy = SCENARIO.equals("energized");
         boolean sneak = itemId.equals(EnergizedFixture.TELEPORTER);
-        boolean aeTool = SCENARIO.equals("aeaddons");
+        boolean aeTool = AE_ADDONS;
         boolean mounted = aeTool && label.startsWith("ae2-part-");
         BooleanSupplier ready = () -> {
             var item = (net.minecraft.world.item.Item) registryValue("ITEM", itemId);
@@ -7765,7 +7789,7 @@ public final class InWorldGameplayHarness {
                             id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                     return null;
                 }
-                if (aeTool && WirelessTerminalFixture.items(VersionInfo.MINECRAFT_VERSION).contains(itemId)) {
+                if (aeTool && WirelessTerminalFixture.items(VersionInfo.MINECRAFT_VERSION, AE_FABRIC).contains(itemId)) {
                     WirelessTerminalFixture.prepare(mc.getSingleplayerServer(), p, origin, itemId,
                             id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                     return null;

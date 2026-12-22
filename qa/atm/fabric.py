@@ -20,14 +20,42 @@ CONFIG_PORT = {
                "cd9296e78ba969f7aed6e3692aa25eb61c102c79c55ca5f9592576bacaa26feab5d5d48fa30cf07ca852e0f1d42afc4d4558feff69a67b225183d2bc15898cf9"),
 }
 PROFILES = tuple(f"{scenario}-{mc}-fabric" for scenario in FEATURES for mc in CONFIG_PORT)
+PROFILES += ("aefabric-1.20.1-fabric",)
+
+# Exact Fabric releases. The coverage lock's AE2 build is 15.4.11. Exercise the
+# 15.4.12 publisher update here with the add-ons that actually shipped for it.
+AE_RELEASES = (
+    ("XxWD5pD3", "hRMIJ07u", "appliedenergistics2-fabric-15.4.12.jar",
+     "b37fe52ed322ef444637272bb272d012aa24d11a41cfcd7429f1d72b1c6592ec"
+     "df908b324a7bcb7175bc193a9dde305cfb189c300d7290bb239e3069c1f303b7"),
+    ("JiOqfoFM", "Wmmw6SrO", "ExtendedAE-1.20-1.0.2-fabric.jar",
+     "89c415a25d4b59e9df3241cdf03f4283ec86cebf39c8cc425e462e45342ebb0b"
+     "b69737015621a801a3925d2b2e3338ea4f6a56c3dc47a08fa1ba78f8fba4123c"),
+    ("UhW5uCKw", "sIc0jtl4", "Glodium-1.20-1.1-fabric.jar",
+     "752beae6da1e204fd78d277dd30b28dd8a70dd54f26c665f6e68c9be34d77e93"
+     "53975c3ad64804cbd4045e8d7e41447d5bd89e4f3ddcd16308530cf66e3c4f00"),
+    ("jjuIRIVr", "NINqmdmJ", "megacells-fabric-2.4.6-1.20.1.jar",
+     "1a3b63876be10bc8dc4c5fcbb7f9f782e1f7ce42f070cffd871ace519f9ad945"
+     "b5cbc28aeb2d810cc8bb671d6fa5dc1dd0188edcb4d2cd00c32a03779402613b"),
+    ("9s6osm5g", "2xQdCMyG", "cloth-config-11.1.136-fabric.jar",
+     "2da85c071c854223cc30c8e46794391b77e53f28ecdbbde59dc83b3dbbdfc74b"
+     "e9e68da9ed464e7f98b4361033899ba4f681ebff1f35edc2c60e599a59796f1c"),
+)
 
 
 def selection(mc, scenario):
     target, = [t for t in json.loads(LOCK.read_bytes())["targets"]
                if t["minecraft"] == mc and t["loader"] == "fabric"]
-    files = [target["integrations"][name] for name in FEATURES[scenario]]
-    release, filename, digest = CONFIG_PORT[mc]
-    files.append({"project_id": "ohNO6lps", "version_id": release, "filename": filename, "sha512": digest})
+    if scenario == "aefabric":
+        if mc != "1.20.1":
+            raise ValueError("AE2 Fabric requires the 1.20.1 port")
+        files = [{"project_id": project, "version_id": release, "filename": filename, "sha512": digest}
+                 for project, release, filename, digest in AE_RELEASES]
+        files.append(target["integrations"]["ae2-wireless-terminals"])
+    else:
+        files = [target["integrations"][name] for name in FEATURES[scenario]]
+        release, filename, digest = CONFIG_PORT[mc]
+        files.append({"project_id": "ohNO6lps", "version_id": release, "filename": filename, "sha512": digest})
     provided = {"P7dR8mSH", *(f["project_id"] for f in files)}  # Loom supplies Fabric API.
     for pin in files:
         for dep in pin.get("dependencies", []):

@@ -1,4 +1,4 @@
-"""Real AE menu owners from the two pack releases and their legacy Forge port."""
+"""Real AE menu owners from both pack releases and their legacy Forge and Fabric ports."""
 from . import pack
 
 
@@ -149,6 +149,36 @@ def checks(version):
     return CHECKS
 
 
+# The Fabric port uses different namespaces and has no Forge-only AdvancedAE,
+# ExpandedAE or Crafting Tree. Derive shared part/screen contracts from the
+# same IDs, without requiring absent toolbar controls or newer Pattern pages.
+FABRIC_PREFIX = "com.github.glodblock.extendedae."
+FABRIC_BLOCKS = {
+    **{"ae2-" + name: "extendedae:" + name for name in (
+        "caner", "ex_drive", "ex_inscriber", "ex_interface", "ex_io_port",
+        "ex_molecular_assembler", "ex_pattern_provider", "ingredient_buffer", "wireless_connect")},
+    **{"ae2-" + name: "megacells:" + name for name in ("mega_interface", "mega_pattern_provider")},
+}
+FABRIC_PARTS = {item: view.replace("com.glodblock.github.extendedae.", FABRIC_PREFIX)
+                for item, view in PARTS.items() if item.startswith("extendedae:") and item != "extendedae:smart_annihilation_plane"}
+FABRIC_PARTS["megacells:cell_dock"] = FORGE_PARTS["megacells:cell_dock"]
+FABRIC_WIRELESS = {item: WIRELESS[item] for item in (CRAFTING, ENCODING, ACCESS)}
+FABRIC_WIRELESS[EXTENDED] = FABRIC_PREFIX + "xmod.wt.GuiUWirelessExPAT"
+FABRIC_ITEMS = {
+    "ae2-pattern_modifier": "extendedae:pattern_modifier",
+    **{"ae2-" + item.split(":")[1]: item for item in FABRIC_WIRELESS},
+    **{"ae2-part-" + item.split(":")[1]: item for item in FABRIC_PARTS},
+}
+FABRIC_CHECKS = {"ae2-survival", "ae2-part-active_formation_plane-placement-mode",
+                 "ae2-wt-withdraw-authority", "ae2-wt-deposit-authority"}
+FABRIC_CHECKS.update(name + "-authority" for name in FORGE_PAGES)
+FABRIC_CHECKS.update(f"ae2-{panel}-{check}" for panel in (
+    "ex_interface", "ex_pattern_provider", "ex_molecular_assembler", "wireless_connect",
+    "mega_pattern_provider", "part-precise_storage_bus", "part-threshold_level_emitter",
+    "part-active_formation_plane", "part-ex_pattern_access_part", "wireless_ex_pat")
+    for check in ("full-title", "title-clearance"))
+
+
 def frames(version):
     if version == "1.20.1":
         return REACTION | FORGE_PAGES | GIGA_PAGES | ARMOR_TOGGLES | ARMOR_STYLE | set(wireless_actions(version))
@@ -295,3 +325,7 @@ def items(version):
         tools["ae2-part-" + name] = item
     tools.update(dict.fromkeys(ARMOR_SCREENS, HELMET))
     return tools
+
+
+FABRIC_ACTIONS = {name: action for name, action in wireless_actions("1.20.1").items()
+                  if name.startswith("ae2-wt-") and not name.startswith("ae2-wt-settings")}

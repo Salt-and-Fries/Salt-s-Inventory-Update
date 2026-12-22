@@ -216,6 +216,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = {"cc-printer", "cc-disk"}
         frames.update(cc.BLOCKS)
         required.update(cc.CHECKS)
+    elif scenario == "aefabric":
+        menus = set(ae2.FABRIC_BLOCKS) | set(ae2.FABRIC_ITEMS)
+        required.update(name + "-item-menu" for name in ae2.FABRIC_ITEMS)
+        required.update(ae2.FABRIC_CHECKS)
+        frames.update(ae2.FORGE_PAGES | set(ae2.FABRIC_ACTIONS))
     elif scenario == "aeaddons":
         menus = set(ae2.blocks(mc)) | set(ae2.items(mc)) | {"ae2-reaction-action"}
         required.update(name + "-item-menu" for name in ae2.items(mc))

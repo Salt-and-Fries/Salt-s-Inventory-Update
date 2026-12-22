@@ -20,8 +20,8 @@ public final class ExtendedAeFixture {
         action(screen, "gui.extendedae.vacuum_interface.set_work_area", click);
     }
 
-    public static List<Integer> pages(String item) {
-        return item.equals("expatternprovider:pattern_modifier") ? List.of(1, 2, 0) : List.of(1, 2, 3, 0);
+    public static List<Integer> pages(String version) {
+        return version.equals("1.20.1") ? List.of(1, 2, 0) : List.of(1, 2, 3, 0);
     }
 
     public static void changePage(Screen screen, String item, BiConsumer<Integer, Integer> click) {
