@@ -275,10 +275,10 @@ final class NativeReference {
             if (action.expandedProcessing()) patternAmounts(id);
         }
         if (id.equals(WirelessTerminalFixture.CRAFTING) && plan.minecraft.equals("1.21.1")) craftingTree(id);
-        if (id.equals("extendedae:pattern_modifier")) {
-            for (int page : List.of(1, 2, 3, 0)) {
+        if (name.equals("ae2-pattern_modifier")) {
+            for (int page : ExtendedAeFixture.pages(id)) {
                 String label = "ae2-pattern-page-" + page;
-                steps.add(new Step(label, () -> ExtendedAeFixture.changePage(containerScreen(),
+                steps.add(new Step(label, () -> ExtendedAeFixture.changePage(containerScreen(), id,
                         (x, y) -> Client.clickAbsolute(containerScreen(), x, y)),
                         () -> ExtendedAeFixture.page(mc.player.containerMenu) == page, 8, () -> capture(label, id)));
                 steps.add(new Step(label + "-server", () -> server(p -> require(

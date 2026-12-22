@@ -3791,10 +3791,10 @@ public final class InWorldGameplayHarness {
             return (net.minecraft.client.gui.screens.Screen) field(field(activeWindow, "apiState"), "content");
         }
 
-        static void patternPages() {
-            for (int page : List.of(1, 2, 3, 0)) {
+        static void patternPages(String item) {
+            for (int page : ExtendedAeFixture.pages(item)) {
                 String label = "ae2-pattern-page-" + page;
-                add(label, () -> ExtendedAeFixture.changePage(content(), (x, y) -> clickAt(x, y)),
+                add(label, () -> ExtendedAeFixture.changePage(content(), item, (x, y) -> clickAt(x, y)),
                         () -> ExtendedAeFixture.page(currentSession().menu()) == page, () -> capture(label), 8);
                 add(label + "-server", () -> server(() -> ExtendedAeFixture.page(serverMenu()) == page),
                         InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 3);
@@ -4032,6 +4032,9 @@ public final class InWorldGameplayHarness {
             addContainer("ae2-reaction-action", "advanced_ae:reaction_chamber", 0);
             if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
                 addItemIntegration("ae2-adv_pattern_encoder", "advanced_ae:adv_pattern_encoder");
+                addItemIntegration("ae2-pattern_modifier", "expatternprovider:pattern_modifier");
+                for (String item : AePartFixture.items(VersionInfo.MINECRAFT_VERSION))
+                    addItemIntegration("ae2-part-" + item.substring(item.indexOf(':') + 1), item);
                 return;
             }
             for (String tool : List.of("config_modifier", "pattern_modifier", "void_cell"))
@@ -4410,20 +4413,23 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("aeaddons")) {
             for (String name : List.of("reaction_chamber", "adv_pattern_provider", "small_adv_pattern_provider", "quantum_crafter"))
                 addContainer("ae2-" + name, "advanced_ae:" + name, 0);
-            if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
-                AdvancedAeProbe.schedule();
-                return;
+            boolean forge = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
+            String extended = forge ? "expatternprovider:" : "extendedae:";
+            if (!forge) {
+                addContainer("ae2-vacuum_interface", "extendedae:vacuum_interface", 0);
+                addContainer("ae2-crystal_assembler", "extendedae:crystal_assembler", 0);
             }
-            for (String name : List.of("vacuum_interface", "crystal_assembler", "circuit_cutter", "caner", "ex_drive",
+            for (String name : List.of("circuit_cutter", "caner", "ex_drive",
                     "ex_interface", "ex_io_port", "ex_molecular_assembler", "ex_pattern_provider",
                     "ingredient_buffer", "oversize_interface", "wireless_connect", "wireless_hub"))
-                addContainer("ae2-" + name, "extendedae:" + name, 0);
-            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
-                addContainer("ae2-ex_inscriber", "extendedae:ex_inscriber", 0);
+                addContainer("ae2-" + name, extended + name, 0);
+            if (forge || VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+                addContainer("ae2-ex_inscriber", extended + "ex_inscriber", 0);
                 for (String name : List.of("mega_interface", "mega_pattern_provider"))
                     addContainer("ae2-" + name, "megacells:" + name, 0);
                 for (String name : List.of("exp_io_port", "exp_pattern_provider"))
                     addContainer("ae2-" + name, "expandedae:" + name, 0);
+                if (forge) addContainer("ae2-giga_pattern_provider", "expandedae:giga_pattern_provider", 0);
             } else {
                 addContainer("ae2-pulverizer", "extendedae:pulverizer", 0);
             }
@@ -7225,7 +7231,7 @@ public final class InWorldGameplayHarness {
                         : WirelessTerminalFixture.menu(itemId);
                 check(label + (energy ? "-menu-type" : "-item-menu"), currentSession().menu().getType() == registryValue("MENU", menu)
                         && ready.getAsBoolean());
-                if (itemId.equals("extendedae:active_formation_plane")) {
+                if (label.equals("ae2-part-active_formation_plane")) {
                     check(label + "-placement-mode", call(currentSession().menu(), "getPlaceMode") instanceof Enum<?>);
                 }
                 check(label + "-window-size-positive", number(activeWindow, "width") > 0 && number(activeWindow, "height") > 0);
@@ -7242,7 +7248,7 @@ public final class InWorldGameplayHarness {
                 com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server-lock", Boolean.TRUE.equals(task.join())), 4);
         if (energy) insertAndReopen(label, itemId, ready);
-        if (label.equals("ae2-pattern_modifier")) AdvancedAeProbe.patternPages();
+        if (label.equals("ae2-pattern_modifier")) AdvancedAeProbe.patternPages(itemId);
         if (label.equals("ae2-void_cell")) AdvancedAeProbe.voidMode();
         if (aeTool) AdvancedAeProbe.checkHeader(label);
         if (aeTool) AdvancedAeProbe.wirelessActions(itemId);

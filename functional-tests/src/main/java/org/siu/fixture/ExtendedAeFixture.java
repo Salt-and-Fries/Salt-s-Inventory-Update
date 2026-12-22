@@ -1,6 +1,7 @@
 package org.siu.fixture;
 
 import java.util.Comparator;
+import java.util.List;
 import java.util.function.BiConsumer;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
@@ -19,8 +20,12 @@ public final class ExtendedAeFixture {
         action(screen, "gui.extendedae.vacuum_interface.set_work_area", click);
     }
 
-    public static void changePage(Screen screen, BiConsumer<Integer, Integer> click) {
-        action(screen, "gui.extendedae.pattern_modifier.change", click);
+    public static List<Integer> pages(String item) {
+        return item.equals("expatternprovider:pattern_modifier") ? List.of(1, 2, 0) : List.of(1, 2, 3, 0);
+    }
+
+    public static void changePage(Screen screen, String item, BiConsumer<Integer, Integer> click) {
+        action(screen, "gui." + item.replace(':', '.') + ".change", click);
     }
 
     private static void action(Screen screen, String key, BiConsumer<Integer, Integer> click) {

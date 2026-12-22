@@ -16,6 +16,7 @@ CHECKS.update(f"ae2-{panel}-{check}" for panel in (
 CHECKS.update({"ae2-work-centered", "ae2-work-authority", "ae2-work-return"})
 WORK_AREA = {"ae2-work-area", "ae2-work-offset", "ae2-work-return"}
 PATTERN_PAGES = {f"ae2-pattern-page-{page}" for page in range(4)}
+FORGE_PAGES = {f"ae2-pattern-page-{page}" for page in range(3)}
 CHECKS.update(name + "-authority" for name in PATTERN_PAGES)
 CHECKS.update(name + "-" + check for name in ("ae2-work-area",
               "ae2-void_cell", "ae2-quantum_armor_config",
@@ -68,6 +69,17 @@ PARTS = {
 }
 ITEM_MENUS.update({item: item.removesuffix("_part") for item in PARTS})
 ITEM_MENUS["extendedae:ex_pattern_access_part"] = "extendedae:ex_pattern_access_terminal"
+FORGE_PARTS = {key.replace("extendedae:", "expatternprovider:"): value for key, value in PARTS.items()
+               if key not in ("extendedae:smart_annihilation_plane", "advanced_ae:quantum_crafter_terminal_part",
+                              "expandedae:exp_encoding_terminal")}
+FORGE_PARTS["expatternprovider:ex_crafting_terminal"] = "com.glodblock.github.extendedae.client.gui.GuiExCraftingTerminal"
+FORGE_PARTS["megacells:cell_dock"] = "gripe._90.megacells.client.gui.CellDockScreen"
+FORGE_CHECKS.update(name + "-authority" for name in FORGE_PAGES)
+FORGE_CHECKS.update(f"ae2-{panel}-{check}" for panel in (
+    "ex_interface", "oversize_interface", "ex_pattern_provider", "ex_molecular_assembler", "wireless_connect",
+    "exp_pattern_provider", "mega_pattern_provider", "part-precise_storage_bus", "part-threshold_level_emitter",
+    "part-active_formation_plane", "part-ex_pattern_access_part") for check in ("full-title", "title-clearance"))
+FORGE_CHECKS.add("ae2-part-active_formation_plane-placement-mode")
 CRAFT_MENU = "appeng.client.gui.me.crafting."
 TREE_GUI = "com.neuvillette.ae2ct.gui."
 TREE_ACTIONS = {
@@ -116,7 +128,7 @@ def checks(version):
 
 def frames(version):
     if version == "1.20.1":
-        return REACTION
+        return REACTION | FORGE_PAGES
     expected = REACTION | WORK_AREA | PATTERN_PAGES | ARMOR_TOGGLES | set(wireless_actions(version)) | {"ae2-void-matter"}
     if "ae2jeiintegration" in PINS[version][1]:
         expected.update(JEI_TRANSFERS)
@@ -138,11 +150,40 @@ FORGE_FILES = [
     (1084104, 8564205, "AdvancedAE-1.3.6-1.20.1.jar", 2486306,
      "11a675245ce0d18428ceba4524a2e89e037d09d8a932ac5d50594b1a0d88920f"
      "f8d2dd4622b011c6f51454b211d5e33ca08450882bb6334c47bf693ccbd916ef"),
+    (892005, 9304849, "ExtendedAE-1.20-1.4.22-forge.jar", 2973223,
+     "7a9c79563fd32f8dc59387e8a485880b07125c518900bc9a905bdb292274d1d7"
+     "0352211abdb5d1bf1395dfd183b235a7eb084db0ef5a045d3baecabe29c8a297"),
+    (957920, 5226922, "Glodium-1.20-1.5-forge.jar", 60550,
+     "57ba996845f588191b12f5e4c578b6f33a2b431facd54176dc61abba0f08f86c"
+     "bc03c39cf795c7d5dea4926a923ec88e646a25d1a9a3a5bb9508fcb79a661a5e"),
+    (348521, 10271108, "cloth-config-11.1.165-forge.jar", 1182234,
+     "63b799f6a435851c623caabc9d5209716a81151e7f2f06ff5947dce7e74ffad9"
+     "da9cf952c9256c23ec4e15e29dbd7d982cb0c8367b1e8ef319aeee496126ff9d"),
+    (309927, 6418456, "curios-forge-5.14.1+1.20.1.jar", 398066,
+     "1373f95fd111c977db2f6adcef8e4eb486a2d926a3e17374692dee4ac3d65857"
+     "de6446c16922b531aa5ace2c23c666a7fcc28c720b2917c1e04808d15648ba87"),
+    (419699, 5137938, "architectury-9.2.14-forge.jar", 580602,
+     "cf67f2050cafa00f0bee42e6d7bef77fdb808ac4f71742f7b4d6d5c1e6ffb495"
+     "61a5a252f332d2b78a9767bdb5faa284611790dba303fbdc736ae36d794f61c7"),
+    (622112, 6175008, "megacells-forge-2.4.6-1.20.1.jar", 387196,
+     "a4fe5ee459310785e3bfb2ec7ceab5fb817e2faa26397599cbb6a114147a0199"
+     "254df2e35d110aa31b07379ac36a246fa4d5dac07020384316eb47ba6b322e25"),
+    (459929, 7251206, "ae2wtlib-15.3.3-forge.jar", 229518,
+     "f036f278e6d1360147b04f2090829154e75e456f3b2c0af7571b537bf0fd13e9"
+     "7f29211f7a044f9437a171a1c525195737860895118eab70b2b4af54485367d4"),
+    (1213351, 9225557, "expandedae-1.4.3.jar", 983237,
+     "2c0eb6997e8c88948104e86e1b2e4f7fb6a927df4be507e029c3b3ad8363ca3f"
+     "b5001388229205ad5421c98fb10760090607c9a1a7a1104788171647cb1c06ec"),
+    (1086241, 7182165, "ae2ct-1.20.1-1.1.1.jar", 242196,
+     "962bc5ff0421a959a0ddac6684e8b97bbcdb84b963c26b983283b1d3750221ae"
+     "31dd5ff7a7db8aa794a62f29f50be6ce659e71de093a674775bb34f2918d3737"),
 ]
 PINS = {
     "1.20.1": ("forge", {
         "ae2": "15.4.12", "guideme": "20.1.15", "advanced_ae": "1.3.6-1.20.1", "ae2addonlib": "1.0.4-1.20.1",
-        "geckolib": "4.8.6",
+        "geckolib": "4.8.6", "expatternprovider": "1.20-1.4.22-forge", "glodium": "1.20-1.5-forge",
+        "cloth_config": "11.1.165", "curios": "5.14.1+1.20.1", "architectury": "9.2.14",
+        "megacells": "2.4.6-1.20.1", "ae2wtlib": "15.3.3-forge", "expandedae": "1.4.3", "ae2ct": "1.20.1-1.1.1",
     }),
     "1.21.1": ("atm10", {
         "ae2": "19.2.20", "guideme": "21.1.22", "geckolib": "4.9.6", "glodium": "1.21-2.2-neoforge",
@@ -192,12 +233,17 @@ def blocks(version):
                        "ex_interface", "ex_io_port", "ex_molecular_assembler", "ex_pattern_provider",
                        "ingredient_buffer", "oversize_interface", "wireless_connect", "wireless_hub"],
     }
-    if version == "1.20.1":
-        del owners["extendedae"]
-    elif version == "1.21.1":
-        owners["extendedae"].append("ex_inscriber")
+    if version in ("1.20.1", "1.21.1"):
+        if version == "1.20.1":
+            owners["expatternprovider"] = [name for name in owners.pop("extendedae")
+                                            if name not in ("vacuum_interface", "crystal_assembler")]
+            owners["expatternprovider"].append("ex_inscriber")
+        else:
+            owners["extendedae"].append("ex_inscriber")
         owners["megacells"] = ["mega_interface", "mega_pattern_provider"]
         owners["expandedae"] = ["exp_io_port", "exp_pattern_provider"]
+        if version == "1.20.1":
+            owners["expandedae"].append("giga_pattern_provider")
     else:
         owners["extendedae"].append("pulverizer")
     return {"ae2-" + name: owner + ":" + name for owner, names in owners.items() for name in names}
@@ -205,7 +251,9 @@ def blocks(version):
 
 def items(version):
     if version == "1.20.1":
-        return {"ae2-adv_pattern_encoder": "advanced_ae:adv_pattern_encoder"}
+        return {"ae2-adv_pattern_encoder": "advanced_ae:adv_pattern_encoder",
+                "ae2-pattern_modifier": "expatternprovider:pattern_modifier",
+                **{"ae2-part-" + key.split(":")[1]: key for key in FORGE_PARTS}}
     tools = {"ae2-" + name: "extendedae:" + name for name in ("config_modifier", "pattern_modifier", "void_cell")}
     tools["ae2-adv_pattern_encoder"] = "advanced_ae:adv_pattern_encoder"
     if version == "1.21.1":

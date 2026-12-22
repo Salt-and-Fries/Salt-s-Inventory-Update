@@ -63,6 +63,10 @@ public final class AePartFixture {
             var cable = lookup.apply("ae2:fluix_glass_cable");
             if (!contains(level, pos, null, cable)) {
                 level.removeBlock(pos, false);
+                if (level.isEmptyBlock(pos.south())) {
+                    server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),
+                            "setblock " + pos.getX() + " " + pos.getY() + " " + (pos.getZ() + 1) + " ae2:creative_energy_cell");
+                }
                 if (put.invoke(null, level, pos, null, player, cable) == null)
                     throw new IllegalStateException("Cannot place ME cable");
             }

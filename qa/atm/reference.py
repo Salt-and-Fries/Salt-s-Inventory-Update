@@ -42,6 +42,7 @@ SCREEN_PACKAGES = {
     "advanced_ae": "net.pedroksl.advanced_ae.client.gui.",
     "expandedae": "appeng.client.gui.implementations.IOPortScreen",
     "extendedae": "com.glodblock.github.extendedae.client.gui.",
+    "expatternprovider": "com.glodblock.github.extendedae.client.gui.",
     # Both stationary MEGA Cells blocks use upstream AE2 screens.
     "megacells": "appeng.client.",
     "sophisticatedstorage": "net.p3pp3rf1y.",
@@ -97,10 +98,11 @@ def verify(plan, expected, output):
         "energizedpower:inventory_charger": "me.jddev0.ep.screen.InventoryChargerScreen",
         "energizedpower:inventory_teleporter": "me.jddev0.ep.screen.InventoryTeleporterScreen",
         **ae2.WIRELESS,
-        **ae2.PARTS,
+        **(ae2.FORGE_PARTS if plan["minecraft"] == "1.20.1" else ae2.PARTS),
         "advanced_ae:adv_pattern_encoder": ae2.ADVANCED + "AdvPatternEncoderScreen",
         "extendedae:config_modifier": "com.glodblock.github.extendedae.client.gui.GuiConfigModifier",
         "extendedae:pattern_modifier": "com.glodblock.github.extendedae.client.gui.GuiPatternModifier",
+        "expatternprovider:pattern_modifier": "com.glodblock.github.extendedae.client.gui.GuiPatternModifier",
         "extendedae:void_cell": "com.glodblock.github.extendedae.client.gui.GuiVoidCell",
         "megacells:portable_cell_workbench": "gripe._90.megacells.client.screen.PortableCellWorkbenchScreen",
     }
@@ -108,6 +110,9 @@ def verify(plan, expected, output):
                      for name, item in plan["items"].items()})
     if plan["scenario"] == "aeaddons":
         required.update({name: ae2.ADVANCED + "ReactionChamberScreen" for name in ae2.REACTION})
+        if plan["minecraft"] == "1.20.1":
+            required.update(dict.fromkeys(ae2.FORGE_PAGES, item_screens["expatternprovider:pattern_modifier"]))
+            required["ae2-giga_pattern_provider"] = "lu.kolja.expandedae.screen.GigaPatternProviderScreen"
     if plan["scenario"] == "aeaddons" and plan["minecraft"] != "1.20.1":
         required.update({name: view for name, (_, _, view) in ae2.wireless_actions(plan["minecraft"]).items()})
         required.update({name: item_screens["extendedae:pattern_modifier"] for name in ae2.PATTERN_PAGES})
@@ -172,6 +177,9 @@ def verify(plan, expected, output):
             raise RuntimeError("Wrong fixture block for " + label)
         item = plan["items"].get(label.removesuffix("-loaded") if plan["scenario"] == "energized" else label)
         expected_item_menu = ae2.ITEM_MENUS.get(item, sticks.MENUS.get(item, item))
+        if plan["scenario"] == "aeaddons" and plan["minecraft"] == "1.20.1" and item and not item.startswith("advanced_ae:"):
+            key = item.split(":")[1].removesuffix("_part")
+            expected_item_menu = "ae2:" + ("ex_pattern_access_terminal" if key == "ex_pattern_access" else key)
         if item == ae2.HELMET:
             expected_item_menu = "advanced_ae:" + label.removeprefix("ae2-")
         if item and (frame["block"] != item or frame["menu"] != expected_item_menu):
@@ -190,16 +198,21 @@ def verify(plan, expected, output):
             raise RuntimeError("Unexpected Energized Power control owner for " + label)
         if label in ae2.REACTION and not frame["block"] == frame["menu"] == "advanced_ae:reaction_chamber":
             raise RuntimeError("Bucket transfer left its Reaction Chamber session")
-        if label in ae2.PATTERN_PAGES and not frame["block"] == frame["menu"] == "extendedae:pattern_modifier":
-            raise RuntimeError("Page change left its Pattern Modifier session")
+        if label in ae2.PATTERN_PAGES:
+            modifier = (("expatternprovider:pattern_modifier", "ae2:pattern_modifier") if plan["minecraft"] == "1.20.1"
+                        else ("extendedae:pattern_modifier", "extendedae:pattern_modifier"))
+            if (frame["block"], frame["menu"]) != modifier:
+                raise RuntimeError("Page change left its Pattern Modifier session")
         if label == "ae2-void-matter" and not frame["block"] == frame["menu"] == "extendedae:void_cell":
             raise RuntimeError("Mode change left its Void Cell session")
         if label in ae2.ARMOR_TOGGLES and (frame["block"], frame["menu"]) != (ae2.HELMET, "advanced_ae:quantum_armor_config"):
             raise RuntimeError("Upgrade toggle left the equipped Quantum Helmet's menu")
-        if label.startswith("ae2-exp_"):
-            # Expanded AE 2.1.4 registers its own factory but constructs AE2's
+        if label.startswith("ae2-exp_") or label == "ae2-giga_pattern_provider":
+            # Both releases register their own factory but construct AE2's
             # IOPortMenu, which passes its own TYPE to the superclass.
             menu = "ae2:ioport" if label == "ae2-exp_io_port" else plan["blocks"][label]
+            if plan["minecraft"] == "1.20.1":
+                menu = menu.replace("expandedae:", "ae2:")
             if frame["menu"] != menu or frame["screen"] != prefix:
                 raise RuntimeError("Wrong Expanded AE menu or screen for " + label)
         if plan["scenario"] == "powah" and label in client.POWAH_FRAMES:

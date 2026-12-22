@@ -32,6 +32,7 @@ public final class WirelessTerminalFixture {
         return switch (item) {
             case CRAFTING -> "ae2wtlib:wireless_crafting_terminal";
             case EXTENDED -> "extendedae:u_wireless_ex_pattern_access_terminal";
+            case "expatternprovider:pattern_modifier" -> "ae2:pattern_modifier";
             default -> item;
         };
     }
