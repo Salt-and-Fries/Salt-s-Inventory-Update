@@ -39,6 +39,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import org.siu.fixture.MountedStorageFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
+import org.siu.fixture.VacuumAreaFixture;
 
 /** Comparison fixture. The installed client and server own screen creation, interaction and rendering. */
 @Mod("atm_ui_reference")
@@ -161,6 +162,7 @@ public final class NativeReference {
                 && mc.player.containerMenu != mc.player.inventoryMenu && view.getMenu() == mc.player.containerMenu,
                 12, () -> capture(name, id)));
         if (id.equals("ae2:sky_stone_chest")) chestInteraction(id);
+        if (id.equals("extendedae:vacuum_interface")) vacuumArea(id);
         if (id.equals("sophisticatedstorage:tank")) tankInteraction("tank", id);
         if (id.equals("sophisticatedstorage:netherite_tank")) new MobileReference().pump(id);
         if (powah) for (var action : PowahFixture.actions(name)) powahInteraction(action, id);
@@ -423,6 +425,23 @@ public final class NativeReference {
         private void clickWidget(Object widget, int dx, int dy) {
             Client.clickAbsolute(containerScreen(), (int) read(widget, "getX") + dx, (int) read(widget, "getY") + dy);
         }
+    }
+
+    private void vacuumArea(String id) {
+        steps.add(new Step("ae2-work-area", () -> {
+            require(VacuumAreaFixture.offset(mc.player.containerMenu, 0), "Vacuum fixture was not centered");
+            VacuumAreaFixture.open(containerScreen(), (x, y) -> Client.clickAbsolute(containerScreen(), x, y));
+        }, () -> VacuumAreaFixture.editing(containerScreen()), 10, () -> capture("ae2-work-area", id)));
+        steps.add(new Step("ae2-work-offset", () -> VacuumAreaFixture.incrementX(containerScreen(),
+                (x, y) -> Client.clickAbsolute(containerScreen(), x, y)),
+                () -> VacuumAreaFixture.offset(mc.player.containerMenu, 1), 8, () -> capture("ae2-work-offset", id)));
+        steps.add(new Step("ae2-work-authority", () -> server(p -> require(
+                VacuumAreaFixture.offset(Client.level(p).getBlockEntity(origin), 1), "Server vacuum offset did not change")),
+                () -> true, 3, () -> {}));
+        steps.add(new Step("ae2-work-return", () -> VacuumAreaFixture.back(containerScreen(),
+                (x, y) -> Client.clickAbsolute(containerScreen(), x, y)),
+                () -> containerScreen().getClass().getSimpleName().equals("GuiVacuumInterface")
+                        && VacuumAreaFixture.offset(mc.player.containerMenu, 1), 10, () -> capture("ae2-work-return", id)));
     }
 
     private void chestInteraction(String id) {

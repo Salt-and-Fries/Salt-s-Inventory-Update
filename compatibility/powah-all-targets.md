@@ -10,8 +10,8 @@ the installed Powah menus. Core and the public API are unchanged by these ports.
 | 1.20.1 | Forge | 5.0.11 | Prior focused live checks retained |
 | 1.21.1 | NeoForge | [6.2.10](https://www.curseforge.com/minecraft/mc-mods/powah-rearchitected/files/8011715) | ATM10 8.8 version, prior live checks |
 | 26.1.2 | NeoForge | [7.0.4-alpha](https://www.curseforge.com/minecraft/mc-mods/powah-rearchitected/files/8025339) | ATM11 1.0.0 version, prior live checks before sharing the implementation |
-| 26.2 | NeoForge | [8.0.1-alpha](https://www.curseforge.com/minecraft/mc-mods/powah-rearchitected/files/9549141) | Publisher JAR inspection and shared adapter |
-| 26.3 | NeoForge | [9.0.0-alpha](https://www.curseforge.com/minecraft/mc-mods/powah-rearchitected/files/9561184) | Publisher JAR inspection and shared adapter |
+| 26.2 | NeoForge | [8.0.1-alpha](https://www.curseforge.com/minecraft/mc-mods/powah-rearchitected/files/9549141) | Packaged client and native comparison passed at `c3e7f28a` |
+| 26.3 | NeoForge | [9.0.0-alpha](https://www.curseforge.com/minecraft/mc-mods/powah-rearchitected/files/9561184) | Packaged client and native comparison passed at `c3e7f28a` |
 
 The two latest ports cover releases published after the November 2, 2026
 review. The ATM audit found no matching 1.21.11 or newer Fabric release in the
@@ -66,10 +66,9 @@ Pin, lock and Shift-sort icons use the same control state mapping as AE2.
 - The modern packets are typed payload records. Compatibility uses the
   publisher's stream codecs, checks the authenticated owner, position, face,
   channel and applicable menu, and invokes its original action handlers.
-- New native tank clicks are preserved: left-click fills from the shared cursor
-  or fills an empty carried container; right-click drains into it. The original
-  item/fluid capability rules stay in charge. Cursor results are committed
-  through SIU's public shared-cursor API.
+- The original tank handler chooses whether to transfer fluid from the
+  carried container or drain into it. Powah's item and fluid capability rules
+  stay in charge. SIU commits the result through its public shared-cursor API.
 - The 1.21.1 native fluid draw bypasses GUI capture, so its publisher renderer is
   reused on the final surface with native tint and fill. The 26.x renderers
   already use the new GUI extractor and need no duplicate overlay.
@@ -82,12 +81,60 @@ Pin, lock and Shift-sort icons use the same control state mapping as AE2.
 
 [PowahLayoutTest](powah/src/test/java/com/salts_inventory_update/compat/powah/PowahLayoutTest.java)
 covers frame dimensions, separation of player and helper slots, hit mapping,
-long titles and high-resolution transparency masks. The live suite also needs
-all twelve real openings, server-side action results and visual review at
-each supported target. Compare captures of the filled and drained tanks,
-the channel selector, the activated reactor and the moved exterior buttons
-against their original positions and the gallery below. Use the current
-GitHub run and commit for acceptance.
+long titles and high-resolution transparency masks. The
+[world fixture](../functional-tests/src/main/java/org/siu/fixture/PowahFixture.java)
+supplies identical blocks, fuel and click targets to a client without SIU
+and to the packaged Core 0.1.7 and Compatibility 0.1.4 clients.
+
+All four GitHub Actions runs below passed on
+`c3e7f28aa987ce0be60f815cd61e6168bdae6ce7`. Each integrated-server SIU
+run recorded 141 passing steps and checks plus 22 captures. Each reference
+recorded 21 captures. The paired sets cover twelve opening routes, eight
+changes of state and the inventory after resource reload. SIU also captured
+the world after closing. Both 26.3 clients recovered from a swapchain
+resize warning before producing the 1280 × 900 evidence at GUI scale 2.
+
+| Minecraft | NeoForge, Cloth Config, GuideME | Native | SIU |
+| --- | --- | --- | --- |
+| 26.2 | 26.2.0.90, 26.2.171, 26.2.2-alpha | [Reference 51143939031](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51143939031) | [Gameplay 51143924270](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51143924270) |
+| 26.3 | 26.3.0.100, 26.3.172, 26.3.7-alpha | [Reference 51143946178](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51143946178) | [Gameplay 51143931464](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51143931464) |
+
+### Capture review
+
+Compare files with matching `powah-` names in the run artifacts. The table
+records the pairs reviewed by eye. Both clients on both releases executed
+all cases. The SIU checks require the expected window definition, positive
+dimensions, a captured session, and closure. The eight action checks require
+a change from the initial machine state and confirm the result on the
+integrated server. Screen images alone cannot prove that a machine accepted
+an action.
+
+| Capture suffixes | Reviewed pairs | Observations |
+| --- | --- | --- |
+| `energy_cell`, `cell-redstone` | 26.2 | Both energy slots keep the lightning stencil. The exterior right tab changes from dark to red when the machine enters ON mode. The face grid above stays aligned. |
+| `energy_discharger`, `energy_hopper` | 26.2 | All seven battery wells sit under the striped display on the discharger. The hopper keeps its shorter, display-only panel. Both titles fit alongside SIU's overflow and close buttons. |
+| `ender_cell`, `cell-channel`, `ender_gate`, `gate-channel` | 26.3 | Both teal strips show twelve positions and move the bright outline from 1 to 2. The gate retains its own title, restricted face grid and 2k FE/t rate. The cell shows 4k FE/t. The fixture checks the actual tile type to distinguish these two users of one menu. |
+| `furnator`, `furnator-active` | 26.3 | Moving eight coal to the central well leaves seven visible after ignition. The burn indicator fills and the bolt turns red. The count stays inside the original slot. |
+| `magmator`, `magmator-active` | 26.3, active also 26.2 | The bolt changes color and the orange lava texture starts at the base of the right tank. The empty bucket returns to the cursor. |
+| `thermo_generator`, `thermo-active` | 26.2, active also 26.3 | With magma below the machine, a water bucket changes 0 FE/t to 80% (48 FE/t). Both clients show blue water within the lower tank and the empty bucket on the cursor. Both tank actions produced stored energy. |
+| `player_transmitter` | 26.3 | The antenna is intact above the card well. The long title clears the overflow controls and the native face selector remains attached. |
+| `solar_panel` | 26.2 | The red fill starts at the left edge. Both captures read 1,200/80k FE and 320 FE/t with the same active faces. |
+| `energy_cable` | 26.2 | Clicking the south arm opens the compact South row. Both in-panel controls and the full Starter title are visible. There is no second exterior redstone tab. |
+| `reactor`, `reactor-auto`, `reactor-active` | 26.2, active also 26.3 | The client places 36 Basic reactor blocks and opens the formed structure through its west shell. The left generation tab turns red. Eight uraninite produce the green vertical fuel column beside the thermometer. Both side tabs, three input wells and the native reactor illustration remain clear. |
+
+SIU moves the title into the drag area and keeps the original working panel
+at its native scale. The separate three-row inventory appears below the
+machine for item interactions. The HUD hotbar stays available. The 26.2
+post-reload comparison shows one SIU inventory and no remaining machine
+window. This checks recovery after closing the machines. It does not
+exercise reloading during a transfer.
+
+For follow-up runs use `powah-26.2`, `powah-26.3` and the matching
+`reference-powah-` profiles. Still check draining partially filled machines,
+binding a card and rejoining, Shift-moving Ender Cell upgrades, changing
+individual cable faces, and dragging an open reactor against screen edges at
+other GUI scales. These focused runs do not establish full-pack behavior,
+dedicated-server play, or the older releases' current status.
 
 ## Historical baseline
 

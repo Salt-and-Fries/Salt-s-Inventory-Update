@@ -10678,6 +10678,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     @SuppressWarnings({"rawtypes", "unchecked"})
     private boolean apiMouseScrolled(InventoryWindow window, double mouseX, double mouseY, double scrollX, double scrollY) {
         if (window.apiClosedDelivered || window.apiDisposed) return false;
+        for (var attachment : this.builtinAttachments(window)) if (attachment.mouseScrolled(this.apiContext(window, null, (int) mouseX, (int) mouseY), mouseX, mouseY, scrollX, scrollY)) return true;
         if (window.apiDefinition == null) {
             return false;
         }

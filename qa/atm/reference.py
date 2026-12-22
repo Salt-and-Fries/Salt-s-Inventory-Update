@@ -87,6 +87,10 @@ def verify(plan, expected, output):
         "megacells:portable_cell_workbench": "gripe._90.megacells.client.screen.PortableCellWorkbenchScreen",
     }
     required.update({name: item_screens[item] for name, item in plan["items"].items()})
+    if plan["scenario"] == "aeaddons":
+        for name in ae2.WORK_AREA:
+            required[name] = SCREEN_PACKAGES["extendedae"] + (
+                "GuiVacuumInterface" if name == "ae2-work-return" else "subgui.WorkAreaConfig")
     if "ae2-exp_pattern_provider" in required:
         required["ae2-exp_pattern_provider"] = "appeng.client.gui.implementations.PatternProviderScreen"
     if plan["scenario"] == "powah":
@@ -121,6 +125,8 @@ def verify(plan, expected, output):
             raise RuntimeError("Wrong fixture block for " + label)
         if label in plan["items"] and not frame["block"] == frame["menu"] == plan["items"][label]:
             raise RuntimeError("Wrong held item or menu for " + label)
+        if label in ae2.WORK_AREA and not frame["block"] == frame["menu"] == "extendedae:vacuum_interface":
+            raise RuntimeError("Work area left its Vacuum Interface session")
         if label.startswith("ae2-exp_") and frame["menu"] != plan["blocks"][label]:
             raise RuntimeError("Wrong Expanded AE menu for " + label)
         if plan["scenario"] == "powah" and label in client.POWAH_FRAMES:

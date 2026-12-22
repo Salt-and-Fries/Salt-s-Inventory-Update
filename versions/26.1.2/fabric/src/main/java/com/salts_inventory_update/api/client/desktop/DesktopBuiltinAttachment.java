@@ -34,6 +34,7 @@ public interface DesktopBuiltinAttachment {
     default boolean mouseClicked(DesktopInputContext<AbstractContainerMenu, Void> context,
                                  MouseButtonEvent event, boolean doubleClick) { return false; }
     default boolean mouseReleased(DesktopInputContext<AbstractContainerMenu, Void> context, MouseButtonEvent event) { return false; }
+    default boolean mouseScrolled(DesktopInputContext<AbstractContainerMenu, Void> c, double x, double y, double dx, double dy) { return false; }
     default boolean mouseDragged(DesktopInputContext<AbstractContainerMenu, Void> context, MouseButtonEvent event, double dx, double dy) { return false; }
     default void cancelPointer(DesktopWindowContext<AbstractContainerMenu, Void> context) { }
     default boolean appendTooltip(DesktopRenderContext<AbstractContainerMenu, Void> context,

@@ -25,6 +25,7 @@ import java.util.function.*;
 import org.siu.fixture.MountedStorageFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
+import org.siu.fixture.VacuumAreaFixture;
 
 /** Opt-in in-world QA. Uses disposable worlds, real menu capture, GUI callbacks,
  * authenticated packets, authoritative server assertions and game framebuffer captures.
@@ -3506,6 +3507,7 @@ public final class InWorldGameplayHarness {
         if(label.equals("sophisticated-tank")) addTankInteractions();
         if(label.equals("sophisticated-netherite-tank")) addTankPumpInteractions();
         if (label.equals("ae2-reaction-action")) AdvancedAeProbe.transfer();
+        if (label.equals("ae2-vacuum_interface")) AdvancedAeProbe.workArea();
         if (label.equals("ae2-quantum_crafter")) AdvancedAeProbe.rejectTankAction();
         if (SCENARIO.equals("aeaddons")) AdvancedAeProbe.checkHeader(label);
         if (powah) for (var action : PowahFixture.actions(label)) addPowahInteraction(action);
@@ -3725,6 +3727,25 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class AdvancedAeProbe {
+        static net.minecraft.client.gui.screens.Screen content() {
+            return (net.minecraft.client.gui.screens.Screen) field(field(activeWindow, "apiState"), "content");
+        }
+
+        static void workArea() {
+            add("ae2-work-area", () -> {
+                check("ae2-work-centered", VacuumAreaFixture.offset(currentSession().menu(), 0));
+                VacuumAreaFixture.open(content(), (x, y) -> clickAt(x, y));
+            }, () -> VacuumAreaFixture.editing(content()), () -> capture("ae2-work-area"), 10);
+            add("ae2-work-offset", () -> VacuumAreaFixture.incrementX(content(), (x, y) -> clickAt(x, y)),
+                    () -> VacuumAreaFixture.offset(currentSession().menu(), 1), () -> capture("ae2-work-offset"), 8);
+            add("ae2-work-authority", () -> server(() -> VacuumAreaFixture.offset(serverMenu(), 1)
+                    && VacuumAreaFixture.offset(serverLevel(player()).getBlockEntity(origin), 1)),
+                    InWorldGameplayHarness::taskDone, () -> check("ae2-work-authority", Boolean.TRUE.equals(task.join())), 3);
+            add("ae2-work-return", () -> VacuumAreaFixture.back(content(), (x, y) -> clickAt(x, y)),
+                    () -> content().getClass().getSimpleName().equals("GuiVacuumInterface")
+                            && VacuumAreaFixture.offset(currentSession().menu(), 1), () -> capture("ae2-work-return"), 10);
+        }
+
         static void checkHeader(String label) {
             switch (label) {
                 case "ae2-adv_pattern_provider", "ae2-small_adv_pattern_provider", "ae2-ex_interface",

@@ -8,7 +8,9 @@ CHECKS = {"ae2-reaction-survival", "ae2-reaction-reject-other-menu", "ae2-reacti
 CHECKS.update(f"ae2-{panel}-{check}" for panel in ("adv_pattern_provider", "small_adv_pattern_provider",
               "ex_interface", "oversize_interface", "ex_pattern_provider", "ex_molecular_assembler", "wireless_connect")
               for check in ("full-title", "title-clearance"))
-FRAMES = {"ae2-reaction-filled", "ae2-reaction-drained"}
+CHECKS.update({"ae2-work-centered", "ae2-work-authority", "ae2-work-return"})
+WORK_AREA = {"ae2-work-area", "ae2-work-offset", "ae2-work-return"}
+FRAMES = {"ae2-reaction-filled", "ae2-reaction-drained"} | WORK_AREA
 
 
 PINS = {
