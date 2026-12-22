@@ -19381,7 +19381,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         }
 
         @Override
-        public @Nullable DesktopWindowContext.CreativeItem creativeItemAt(double x, double y) {
+        public DesktopWindowContext.@Nullable CreativeItem creativeItemAt(double x, double y) {
             var tab = this.window.creativeSelectedTab;
             if (this.window.kind != WindowKind.CREATIVE || tab == null || !this.visible()) return null;
             var hit = InventoryDesktopScreen.this.creativeItemAt(this.window, x, y, false);
