@@ -1,6 +1,7 @@
 package com.salts_inventory_update.compat.ae2.nativeview;
 
 import appeng.client.gui.AEBaseScreen;
+import com.salts_inventory_update.api.client.desktop.DesktopChromeMetrics;
 import net.minecraft.client.Minecraft;
 
 /** These native panels leave space for controls at the right of their second line. */
@@ -32,8 +33,10 @@ final class AddonHeader {
                     if (id == null || !(id.getNamespace().equals("megacells") || id.getNamespace().equals("expandedae")))
                         return original;
                 }
-                // More and Close take 2 x 11, a gap of 3, right inset 2 and title clearance 6.
-                if (Minecraft.getInstance().font.width(screen.desktopManagementTitle()) > right - left - 33) {
+                // The manager includes a gap after the last control too. Reserve
+                // the same six pixels of title clearance that AEWindow applies.
+                int available = right - left - DesktopChromeMetrics.SALT.controlsWidth(2) - 6;
+                if (Minecraft.getInstance().font.width(screen.desktopManagementTitle()) > available) {
                     return titleY + 10;
                 }
             }
