@@ -1,0 +1,13 @@
+{
+  "includes": [
+    "../quantum_crafter_pattern_config.json"
+  ],
+  "desktop": {
+    "width": 176,
+    "height": 142,
+    "resize": "fixed",
+    "showTitle": true,
+    "preserveAeLayout": true,
+    "inventoryCut": 0
+  }
+}

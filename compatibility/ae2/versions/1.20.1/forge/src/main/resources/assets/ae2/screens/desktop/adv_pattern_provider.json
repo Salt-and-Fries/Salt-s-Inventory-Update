@@ -1,0 +1,13 @@
+{
+  "includes": [
+    "../adv_pattern_provider.json"
+  ],
+  "desktop": {
+    "width": 176,
+    "height": 152,
+    "resize": "fixed",
+    "showTitle": true,
+    "preserveAeLayout": true,
+    "inventoryCut": 91
+  }
+}

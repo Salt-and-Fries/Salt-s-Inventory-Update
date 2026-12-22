@@ -12,12 +12,16 @@ from qa.atm import pack
 ROOT = Path(__file__).resolve().parents[2]
 VERSIONS = ROOT / "compatibility/ae2/versions"
 SCREENS = "assets/ae2/screens/"
+ADVANCED = 1084104
 EXTENDEDAE = 892005
 MEGACELLS = 622112
 WIRELESS = 459929
 
 # Legacy releases from the same UI audit. They aren't part of either modern client export.
 LEGACY = [
+    ("forge", ADVANCED, 8564205, "AdvancedAE-1.3.6-1.20.1.jar", 2486306,
+     "11a675245ce0d18428ceba4524a2e89e037d09d8a932ac5d50594b1a0d88920f"
+     "f8d2dd4622b011c6f51454b211d5e33ca08450882bb6334c47bf693ccbd916ef"),
     ("fabric", WIRELESS, 4936436, "ae2wtlib-15.2.1-fabric.jar", 228542,
      "aa1593f4466370daf2c4acbeea93dbb6249e9aaddaacc0383b0b016067ca4720"
      "2398d89255812fa5758c56e873fbedb23595c1f05be01e9736f978a771332bca"),
@@ -40,6 +44,7 @@ class AtmAddonStylesTest(unittest.TestCase):
         def desktop(name):
             candidates = [VERSIONS / mc / source / "src/main/resources" / SCREENS / "desktop" / name
                           for source in ("common", loader)]
+            candidates.append(VERSIONS.parent / "src/main/resources" / SCREENS / "desktop" / name)
             found = [p for p in candidates if p.is_file()]
             self.assertEqual(len(found), 1, f"{mc} {loader} {name}: missing or ambiguous desktop document")
             return json.loads(found[0].read_bytes())
@@ -53,7 +58,9 @@ class AtmAddonStylesTest(unittest.TestCase):
                 self.assertTrue(styles)
 
         fragments = set()
-        if pin["project"] == EXTENDEDAE:
+        if pin["project"] == ADVANCED:
+            self.check_advanced(styles, desktop, mc)
+        elif pin["project"] == EXTENDEDAE:
             fragments.add("pattern_modifier_inventory.json")
             self.assertIn("pattern_modifier_inventory.json", styles["pattern_modifier.json"]["includes"])
             self.assertEqual(set(styles["pattern_modifier_inventory.json"]["slots"]),
@@ -78,6 +85,34 @@ class AtmAddonStylesTest(unittest.TestCase):
                 self.assertIn(name, include_paths("desktop/" + name, overlay))
                 self.assertTrue(overlay["desktop"]["preserveAeLayout"])
         print(f"{pin['path']}: {len(styles) - len(fragments)} desktop documents and {len(fragments)} fragments")
+
+    def check_advanced(self, styles, desktop, mc):
+        self.assertEqual(len(styles), 18)
+        for name, source in styles.items():
+            with self.subTest(document=name):
+                overlay = desktop(name)
+                self.assertEqual(set(overlay), {"includes", "desktop"})
+                body = overlay["desktop"]
+                if name == "quantum_computer.json":
+                    self.assertEqual(source["includes"], ["crafting_status.json"])
+                    expected = (238, 185, 0)
+                elif name.endswith("_bus.json"):
+                    self.assertEqual(source["includes"], ["io_bus.json"])
+                    expected = (176, 160 if mc == "1.20.1" else 162, 91)
+                elif name.endswith("quantum_crafter_terminal.json"):
+                    # The native screen sizes itself as a header, four rows and a player footer.
+                    expected = (195, 95 if mc == "1.20.1" else 97, 91)
+                else:
+                    width, height = source["background"]["srcRect"][2:]
+                    cut = 91 if "common/player_inventory.json" in source["includes"] else 0
+                    expected = (width, height - cut, cut)
+                self.assertEqual((body["width"], body["height"], body["inventoryCut"]), expected)
+                for widget in source.get("widgets", {}).values():
+                    if "top" in widget:
+                        self.assertLessEqual(widget["top"] + widget.get("height", 1), body["height"])
+                for slot in source.get("slots", {}).values():
+                    if "top" in slot:
+                        self.assertLessEqual(slot["top"] + 16, body["height"])
 
     def check_extended(self, styles, desktop, mc):
         dimensions = {"vacuum_interface.json": (176, 166, 87), "set_work_area.json": (122, 75, 0)}
@@ -124,7 +159,8 @@ class AtmAddonStylesTest(unittest.TestCase):
         self.assertNotIn("slots", overlay)
 
     def test_pack_addons(self):
-        for name, projects in (("atm10", (EXTENDEDAE, MEGACELLS, WIRELESS)), ("atm11", (EXTENDEDAE, WIRELESS))):
+        for name, projects in (("atm10", (ADVANCED, EXTENDEDAE, MEGACELLS, WIRELESS)),
+                               ("atm11", (ADVANCED, EXTENDEDAE, WIRELESS))):
             lock = pack.read_lock(name)
             files = {entry["project"]: entry for entry in lock["files"]}
             for project in projects:

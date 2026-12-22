@@ -3767,6 +3767,25 @@ public final class InWorldGameplayHarness {
         return call(call(field(field(activeWindow, "apiState"), "access"), "components"), "sideTabs");
     }
 
+    private static void addTankPumpToggle(boolean enable) {
+        String label = enable ? "tank-pump-enable" : "tank-pump-disable";
+        add(label, () -> {
+            Object components = call(field(field(activeWindow, "apiState"), "access"), "components");
+            var switches = (List<?>) call(components, "upgradeSwitches");
+            Object toggle = switches.get(0);
+            int x = ((Number) call(toggle, "getX")).intValue(), y = ((Number) call(toggle, "getY")).intValue();
+            int width = ((Number) call(toggle, "getWidth")).intValue(), height = ((Number) call(toggle, "getHeight")).intValue();
+            var menu = currentSession().menu();
+            double[] slot = slotPoint(com.salts_inventory_update.api.desktop.DesktopMenuBindings.indexOf(menu, tankLastUpgrade(menu)));
+            check(label + "-alignment", switches.size() == 1 && x + width == slot[0] - 10 && y + height / 2 == slot[1]);
+            clickAt(x + width / 2.0, y + height / 2.0);
+        }, () -> !DesktopContainerClient.hasPendingSlotMutations()
+            && (boolean) call(currentSession().menu(), "getUpgradeEnabled", 4) == enable,
+            () -> { if (!enable) capture("tank-pump-disabled"); }, 8);
+        add(label + "-verify", () -> server(() -> (boolean) call(serverMenu(), "getUpgradeEnabled", 4) == enable),
+            InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 3);
+    }
+
     private static void addTankPumpInteractions() {
         addTankInventory("tank-pump");
         add("tank-pump-pickup", () -> {
@@ -3786,6 +3805,8 @@ public final class InWorldGameplayHarness {
         add("tank-pump-check", () -> server(() -> tankLastUpgrade(serverMenu()).getItem().getItem()
                 == registryValue("ITEM", "sophisticatedstorage:advanced_pump_upgrade")),
             InWorldGameplayHarness::taskDone, () -> check("tank-pump-server", Boolean.TRUE.equals(task.join())), 3);
+        addTankPumpToggle(false);
+        addTankPumpToggle(true);
         add("tank-pump-tab", () -> {
             Object tab = ((List<?>) call(tankTabs(), "children")).stream()
                 .filter(t -> t.getClass().getName().contains("PumpUpgradeTab")).findFirst().orElseThrow();
@@ -3928,27 +3949,6 @@ public final class InWorldGameplayHarness {
     }
 
     /** Isolated opt-in fixture. The unmodified ATM packs intentionally leave the launcher off. */
-    private static final class WaystonesProbe {
-        private final Class<?> handler = ClassFor("net.blay09.mods.waystones.client.InventoryButtonGuiHandler");
-        private final Class<?> attachment = ClassFor("com.salts_inventory_update.compat.nativewindows.WaystoneButton");
-        private Object original;
-        private String originalMode;
-
-        private Object widget() {
-            var attached = ((List<?>) field(windowKind("CHARACTER"), "builtinAttachments")).stream()
-                .filter(attachment::isInstance).toList();
-            if (attached.size() != 1) throw new IllegalStateException("Expected one Waystones attachment, got " + attached.size());
-            return field(attached.get(0), "button");
-        }
-
-        private int center(String axis) {
-            return (int) call(widget(), "get" + axis) + 8;
-        }
-
-        private boolean position(int x, int y) {
-            Object owner = windowKind("CHARACTER");
-            return center("X") == (int) call(screen(), "characterContentX", owner) + x + 8
-                && center("Y") == (int) call(screen(), "characterContentY", owner) + y + 8;
     private static final class MufflerProbe {
         private final Class<?> type = ClassFor("com.leobeliik.extremesoundmuffler.gui.buttons.ESMInv");
         private final Class<?> attachment = ClassFor("com.salts_inventory_update.compat.nativewindows.MufflerButton");
@@ -4046,6 +4046,27 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static final class WaystonesProbe {
+        private final Class<?> handler = ClassFor("net.blay09.mods.waystones.client.InventoryButtonGuiHandler");
+        private final Class<?> attachment = ClassFor("com.salts_inventory_update.compat.nativewindows.WaystoneButton");
+        private Object original;
+        private String originalMode;
+
+        private Object widget() {
+            var attached = ((List<?>) field(windowKind("CHARACTER"), "builtinAttachments")).stream()
+                .filter(attachment::isInstance).toList();
+            if (attached.size() != 1) throw new IllegalStateException("Expected one Waystones attachment, got " + attached.size());
+            return field(attached.get(0), "button");
+        }
+
+        private int center(String axis) {
+            return (int) call(widget(), "get" + axis) + 8;
+        }
+
+        private boolean position(int x, int y) {
+            Object owner = windowKind("CHARACTER");
+            return center("X") == (int) call(screen(), "characterContentX", owner) + x + 8
+                && center("Y") == (int) call(screen(), "characterContentY", owner) + y + 8;
         }
 
         private void setting(String target) {

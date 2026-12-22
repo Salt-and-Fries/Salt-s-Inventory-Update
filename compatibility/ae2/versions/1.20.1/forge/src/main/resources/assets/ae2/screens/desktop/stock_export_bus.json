@@ -1,0 +1,13 @@
+{
+  "includes": [
+    "../stock_export_bus.json"
+  ],
+  "desktop": {
+    "width": 176,
+    "height": 160,
+    "resize": "fixed",
+    "showTitle": true,
+    "preserveAeLayout": true,
+    "inventoryCut": 91
+  }
+}

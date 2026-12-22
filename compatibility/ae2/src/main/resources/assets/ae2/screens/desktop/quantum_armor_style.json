@@ -1,0 +1,13 @@
+{
+  "includes": [
+    "../quantum_armor_style.json"
+  ],
+  "desktop": {
+    "width": 126,
+    "height": 130,
+    "resize": "fixed",
+    "showTitle": true,
+    "preserveAeLayout": true,
+    "inventoryCut": 0
+  }
+}

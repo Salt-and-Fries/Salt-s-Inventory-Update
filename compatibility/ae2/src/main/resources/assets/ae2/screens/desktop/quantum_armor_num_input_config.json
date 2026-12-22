@@ -1,0 +1,13 @@
+{
+  "includes": [
+    "../quantum_armor_num_input_config.json"
+  ],
+  "desktop": {
+    "width": 99,
+    "height": 78,
+    "resize": "fixed",
+    "showTitle": true,
+    "preserveAeLayout": true,
+    "inventoryCut": 0
+  }
+}

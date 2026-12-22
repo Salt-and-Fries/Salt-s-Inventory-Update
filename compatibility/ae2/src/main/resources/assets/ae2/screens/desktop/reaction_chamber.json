@@ -1,0 +1,13 @@
+{
+  "includes": [
+    "../reaction_chamber.json"
+  ],
+  "desktop": {
+    "width": 176,
+    "height": 89,
+    "resize": "fixed",
+    "showTitle": true,
+    "preserveAeLayout": true,
+    "inventoryCut": 91
+  }
+}
