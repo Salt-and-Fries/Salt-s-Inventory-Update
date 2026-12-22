@@ -5429,7 +5429,7 @@ public final class InWorldGameplayHarness {
         }
 
         private void wornOpen(String label) {
-            add(label + "-world", InWorldGameplayHarness::closeWindows, () -> mc.screen == null && sessions().isEmpty(),
+            add(label + "-world", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null && sessions().isEmpty(),
                     () -> {}, 8);
             add(label + "-key", () -> dispatchMovementKey("KEY_B", "PRESS"), () -> showing("BackpackContainer"),
                     () -> {
