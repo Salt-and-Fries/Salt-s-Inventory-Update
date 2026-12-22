@@ -1,0 +1,88 @@
+package com.salts_inventory_update.compat.refined;
+
+import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+final class RefinedLayoutTest {
+    private static DesktopNativeView.Slot slot(int index, int x, int y, boolean player) {
+        return new DesktopNativeView.Slot(index, new DesktopWindowBounds(x, y, 18, 18), player, true);
+    }
+
+    private static DesktopNativeView.Widget widget(int x, int y, int width, int height) {
+        return new DesktopNativeView.Widget("widget", "button", null,
+                new DesktopWindowBounds(x, y, width, height), true, true);
+    }
+
+    private static DesktopNativeLayout layout(String screen, int width, int height, List<DesktopNativeView.Slot> slots,
+                                              List<DesktopNativeView.Widget> widgets) {
+        var image = new DesktopWindowBounds(0, 0, width, height);
+        return RefinedLayout.compose(new DesktopNativeView("rs." + screen, image, image, slots, widgets));
+    }
+
+    @Test void stretchableGridKeepsEveryResourceAndSearchControlButNoInventoryRows() {
+        for (int rows : List.of(3, 11, 15, 26)) {
+            int end = 19 + 18 * rows;
+            var player = slot(0, 7, end + 16, true);
+            var search = widget(95, 7, 67, 9);
+            var view = layout("GridScreen", 193, end + 99, List.of(player), List.of(widget(79, 5, 12, 12), search));
+            assertEquals(1, view.placements(search.bounds()).size());
+            assertTrue(view.placements(player.bounds()).isEmpty());
+            assertTrue(view.sourceAt(6, 6).isEmpty(), "original title covered");
+            for (int row = 0; row < rows; ++row) {
+                for (int col = 0; col < 9; ++col) {
+                    int x = 7 + 18 * col, y = 19 + 18 * row;
+                    assertEquals(1, view.placements(new DesktopWindowBounds(x, y, 18, 18)).size());
+                    assertEquals(new DesktopNativeLayout.Point("work", x + 8, y + 8),
+                            view.sourceAt(x + 4, y + 4).orElseThrow());
+                }
+            }
+            assertEquals(1, view.placements(new DesktopWindowBounds(174, 20, 12, rows * 18 - 2)).size());
+            assertTrue(view.sourceAt(15, end + 4).isEmpty());
+        }
+    }
+
+    @Test void upgradeCellsRemainWholeAlongsideShallowWorkingPanel() {
+        var slots = new ArrayList<DesktopNativeView.Slot>();
+        slots.add(slot(0, 7, 54, true));
+        slots.add(slot(36, 151, 19, false));
+        for (int i = 0; i < 4; i++) slots.add(slot(37 + i, 186, 5 + i * 18, false));
+        var buttons = List.of(widget(-20, 6, 18, 18), widget(-20, 26, 18, 18),
+                widget(-20, 46, 18, 18), widget(-20, 66, 18, 18));
+        var view = layout("AutocrafterScreen", 210, 137, slots, buttons);
+        assertTrue(view.placements(slots.getFirst().bounds()).isEmpty());
+        for (var slot : slots.subList(1, slots.size())) {
+            var target = view.placements(slot.bounds());
+            assertEquals(1, target.size());
+            assertEquals(slot.menuSlotId() >= 37, target.getFirst().exterior());
+        }
+        for (var button : buttons) {
+            var target = view.placements(button.bounds()).getFirst();
+            assertTrue(target.exterior());
+            assertTrue(target.bounds().x() < 0);
+            var point = view.exteriorSourceAt(target.bounds().x() + 8, target.bounds().y() + 8).orElseThrow();
+            assertEquals(button.bounds().y() + 8, point.y());
+        }
+    }
+
+    @Test void portableDiskIsAboveTheSideButtonsAndTheInventoryIsSeparate() {
+        var disk = slot(36, -20, 7, false);
+        var view = layout("PortableGridScreen", 193, 176, List.of(slot(0, 7, 93, true), disk),
+                List.of(widget(-20, 32, 18, 18)));
+        assertTrue(view.placements(disk.bounds()).getFirst().exterior());
+        assertEquals("disk", view.exteriorSourceAt(-12, 36).orElseThrow().regionId());
+        assertEquals("action-0", view.exteriorSourceAt(-12, 55).orElseThrow().regionId());
+        assertTrue(view.exteriorSourceAt(-12, 51).isEmpty());
+    }
+
+    @Test void taskManagerKeepsSelectionAndCancelTargetsWithoutAnyPlayerSlots() {
+        var view = layout("AutocraftingMonitorScreen", 254, 231, List.of(), List.of(widget(256, 6, 18, 18)));
+        assertEquals("tasks", view.sourceAt(14, 44).orElseThrow().regionId());
+        assertEquals(1, view.placements(new DesktopWindowBounds(120, 204, 100, 20)).size());
+        assertEquals("action-0", view.exteriorSourceAt(view.width() + 20, 27).orElseThrow().regionId());
+    }
+}
