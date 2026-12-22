@@ -1,0 +1,73 @@
+"""Staged Forge clients must trace every loaded copy to its shipping artifact."""
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from qa.atm import client, forge, tanks
+
+
+class ForgeFixtureTests(unittest.TestCase):
+    def setUp(self):
+        root = tempfile.TemporaryDirectory()
+        self.addCleanup(root.cleanup)
+        self.directory = Path(root.name)
+
+    def test_originals_staged_separately_from_named_runtime(self):
+        with (patch.object(client.pack, "hosted_paths"), patch.object(client.pack, "download") as download,
+              patch.object(client, "EVIDENCE", self.directory)):
+            mc, fixture, expected = client.prepare("tanks-1.20.1", self.directory)
+        data = json.loads(fixture.read_bytes())
+        self.assertEqual(mc, "1.20.1")
+        self.assertEqual(data["loader"], "forge")
+        self.assertEqual(data["runtime"], {"forge": "47.4.0"})
+        self.assertEqual(expected["sophisticatedstorageinmotion"], "0.10.45.412")
+        self.assertEqual(download.call_count, 3)
+        self.assertFalse(list((self.directory / "game" / "mods").iterdir()))
+        self.assertEqual({row["curseforgeFileId"] for row in data["artifacts"]}, {10466961, 10466946, 10196763})
+        for row in data["artifacts"]:
+            self.assertEqual(Path(row["path"]), self.directory / "forge-inputs" / "mods" / row["filename"])
+
+    def test_mobile_profiles_keep_required_menus(self):
+        for version, has_tank in [("1.21.11", False), ("26.2", True), ("26.3", True)]:
+            with self.subTest(version=version), patch.object(client.pack, "download"):
+                _, mods, _ = tanks.stage(version, self.directory, mobile=True)
+                self.assertIn("sophisticatedstorageinmotion", mods)
+                frames, checks = tanks.mobile_evidence(version)
+                self.assertEqual("moving-tank-filled" in frames, has_tank)
+                self.assertEqual("horse-tank-saddle-filter" in checks, has_tank)
+                self.assertIn("moving-limited-loaded", frames)
+                self.assertIn("horse-barrel-authority", checks)
+                if has_tank:
+                    _, regular, _ = tanks.stage(version, self.directory)
+                    self.assertNotIn("sophisticatedstorageinmotion", regular)
+
+    def test_changed_jar_or_mapping_is_rejected(self):
+        game = self.directory / "game"
+        source = self.directory / "subject.jar"
+        original = game / "original-mods" / source.name
+        mapped = game / "mods" / source.name
+        mappings = self.directory / "mappings"
+        tool = self.directory / "installer"
+        source.write_bytes(b"published")
+        original.parent.mkdir(parents=True)
+        original.write_bytes(source.read_bytes())
+        mapped.parent.mkdir()
+        mapped.write_bytes(b"runtime")
+        mappings.write_bytes(b"names")
+        tool.write_bytes(b"program")
+        staged = [{"filename": source.name, "file": str(source), "sha256": forge.sha256(source)}]
+        record = {"operation": "SRG_TO_MCP", "installer_tools": str(tool), "installer_tools_sha256": forge.sha256(tool),
+                  "mappings": str(mappings), "mappings_sha256": forge.sha256(mappings),
+                  "artifacts": [{"original": str(original), "original_sha256": forge.sha256(original),
+                                 "mapped": str(mapped), "mapped_sha256": forge.sha256(mapped)}]}
+        (self.directory / "forge-remap-lineage.json").write_text(json.dumps(record), encoding="utf8")
+        self.assertEqual(forge.verify(staged, game, self.directory), record)
+        for path in (source, original, mapped, mappings, tool):
+            with self.subTest(path=path):
+                content = path.read_bytes()
+                path.write_bytes(b"changed")
+                with self.assertRaises(RuntimeError):
+                    forge.verify(staged, game, self.directory)
+                path.write_bytes(content)
