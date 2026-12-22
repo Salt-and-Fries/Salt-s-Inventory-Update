@@ -20,6 +20,7 @@ MEGACELLS = 622112
 WIRELESS = 459929
 OMNI = 1359517
 CRAFTING_TREE = 1086241
+FLOW = 1739441
 
 # Legacy releases from the same UI audit. They aren't part of either modern client export.
 LEGACY = [
@@ -100,6 +101,8 @@ class AtmAddonStylesTest(unittest.TestCase):
                 self.assertIn(base if terminal == "pattern_access" else cells, include_paths(name, styles[name]))
         elif pin["project"] == MEGACELLS:
             self.check_megacells(styles, desktop, loader)
+        elif pin["project"] == FLOW:
+            self.check_flow(styles, desktop)
         elif pin["project"] == OMNI:
             name = "terminals/portable_universal_cell.json"
             self.assertEqual(set(styles), {name})
@@ -138,6 +141,27 @@ class AtmAddonStylesTest(unittest.TestCase):
                 self.assertIn(name, include_paths("desktop/" + name, overlay))
                 self.assertTrue(overlay["desktop"]["preserveAeLayout"])
         print(f"{pin['path']}: {len(styles) - len(fragments)} desktop documents and {len(fragments)} fragments")
+
+    def check_flow(self, styles, desktop):
+        emitter, monitor, terminal = ("appliedflowanalytics/flow_" + part + ".json"
+                                      for part in ("level_emitter", "monitor", "terminal"))
+        self.assertEqual(set(styles), {emitter, monitor, terminal})
+        self.assertEqual(include_paths(emitter, styles[emitter]), {"level_emitter.json"})
+        self.assertEqual(desktop(emitter)["desktop"], desktop("level_emitter.json")["desktop"])
+        self.assertEqual(styles[monitor]["slots"], {"CONFIG": {"left": 80, "top": 37}})
+        self.assertIn("common/player_inventory.json", include_paths(monitor, styles[monitor]))
+        self.assertNotIn("common/player_inventory.json", include_paths(terminal, styles[terminal]))
+        self.assertEqual(styles[terminal]["images"]["detail"]["srcRect"], [0, 0, 256, 231])
+        for name, cut in ((monitor, 91), (terminal, 0)):
+            original, overlay = styles[name], desktop(name)
+            width, height = original["background"]["srcRect"][2:]
+            self.assertEqual(set(overlay), {"includes", "desktop"})
+            layout = overlay["desktop"]
+            self.assertEqual((layout["width"], layout["height"], layout["inventoryCut"]), (width, height - cut, cut))
+            self.assertEqual(layout["resize"], "fixed")
+            for widget in original.get("widgets", {}).values():
+                self.assertLessEqual(widget["top"] + widget["height"], layout["height"])
+                self.assertLessEqual(widget["left"] + widget.get("width", 0), layout["width"])
 
     def check_wireless_grids(self, styles, desktop, mc):
         if mc != "1.20.1":
@@ -377,7 +401,7 @@ class AtmAddonStylesTest(unittest.TestCase):
 
     def test_pack_addons(self):
         for name, projects in (("atm10", (ADVANCED, EXTENDEDAE, EXPANDEDAE, MEGACELLS, WIRELESS, CRAFTING_TREE)),
-                               ("atm11", (ADVANCED, EXTENDEDAE, WIRELESS, OMNI))):
+                               ("atm11", (ADVANCED, EXTENDEDAE, WIRELESS, OMNI, FLOW))):
             lock = pack.read_lock(name)
             files = {entry["project"]: entry for entry in lock["files"]}
             for project in projects:
@@ -395,6 +419,8 @@ class AtmAddonStylesTest(unittest.TestCase):
     def test_portable_addons(self):
         for mc in ("1.20.1", "1.21.1", "26.2", "26.3"):
             projects = {OMNI, WIRELESS} if mc in ae2.PORTABLE_RUNTIME else {OMNI}
+            if mc == "1.21.1":
+                projects.add(FLOW)
             files = {project: (file, path, size, digest)
                      for project, file, path, size, digest in ae2.EXTRA_FILES[mc]}
             for project in projects:
@@ -412,6 +438,10 @@ class AtmAddonStylesTest(unittest.TestCase):
                 checks = ae2.FABRIC_CHECKS if fabric else ae2.checks(mc)
                 items = ae2.FABRIC_ITEMS if fabric else ae2.items(mc)
                 self.assertIn(ae2.UNIVERSAL, items.values())
+                if mc == "26.1.2":
+                    self.assertIn("ae2-wut-extended-access", ae2.frames(mc))
+                    self.assertIn("ae2-wut-extended-access-authority", checks)
+                    self.assertIn("ae2-wut-extended-access-single-session", checks)
                 for choice, item in (("encoding", ae2.ENCODING), ("access", ae2.ACCESS), ("crafting", ae2.CRAFTING)):
                     name = "ae2-wut-" + choice
                     menu = ae2.CRAFTING_MENU if choice == "crafting" else item

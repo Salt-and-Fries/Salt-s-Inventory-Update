@@ -71,10 +71,11 @@ abstract class RelicResearch implements DesktopBuiltinAttachment {
             int slot = 5;
             while (slot < slots.size() && slots.get(slot).getItem() != stack) slot++;
             if (slot == slots.size()) return;
-            // Relics' Item mixin leaves the two spacers but omits the prompt on non-container screens.
+            // ItemMixin and ItemClientMixin use two single-space components around the
+            // prompt, omitting only the translated line on non-container screens.
             var prompt = Component.translatable(hint, key.getTranslatedKeyMessage()).withStyle(ChatFormatting.GRAY);
             for (int i = 1; i < lines.size(); i++) {
-                if (lines.get(i - 1).getString().isEmpty() && lines.get(i).getString().isEmpty()) {
+                if (lines.get(i - 1).getString().isBlank() && lines.get(i).getString().isBlank()) {
                     lines.add(i, prompt);
                     return;
                 }

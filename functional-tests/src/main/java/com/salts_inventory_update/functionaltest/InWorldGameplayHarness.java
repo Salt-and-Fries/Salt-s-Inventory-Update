@@ -6698,7 +6698,16 @@ public final class InWorldGameplayHarness {
                     handle = ((DesktopWindowContext<?, ?>) call(screen(), "apiContext", windowKind("INVENTORY"), null, 0, 0)).windowHandle();
                     point(slot(10));
                 }, 8);
-            add("relics-hint", () -> {}, () -> true, () -> capture("relics-hint"), 8);
+            add("relics-hint", () -> {}, () -> true, () -> {
+                var lines = (List<?>) call(net.minecraft.client.gui.screens.Screen.class, "getTooltipFromItem",
+                    mc, mc.player.getInventory().getItem(10));
+                var key = VersionInfo.MINECRAFT_VERSION.equals("1.20.1")
+                    ? "tooltip.relics.researching.info" : "relics.description.researching.info";
+                check("relics-research-prompt", lines.stream().map(line -> call(line, "getContents"))
+                    .filter(text -> text.getClass().getSimpleName().equals("TranslatableContents")
+                        && key.equals(call(text, "getKey"))).count() == 1);
+                capture("relics-hint");
+            }, 8);
             add("relics-hold", () -> setNativeViewShift(true),
                 () -> RelicsFixture.progress() > 0, () -> capture("relics-hold"), 6);
             add("relics-interrupt", () -> point(slot(11)), () -> RelicsFixture.progress() == 0, () -> {
