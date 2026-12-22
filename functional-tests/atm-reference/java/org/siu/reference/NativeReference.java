@@ -41,6 +41,7 @@ import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.ExtendedAeFixture;
 import org.siu.fixture.WirelessTerminalFixture;
+import org.siu.fixture.ReactionChamberFixture;
 
 /** Comparison fixture. The installed client and server own screen creation, interaction and rendering. */
 @Mod("atm_ui_reference")
@@ -186,6 +187,7 @@ public final class NativeReference {
                 12, () -> capture(name, id)));
         if (id.equals("ae2:sky_stone_chest")) chestInteraction(id);
         if (id.equals("extendedae:vacuum_interface")) vacuumArea(id);
+        if (id.equals("advanced_ae:reaction_chamber")) reactionChamber(id);
         if (id.equals("sophisticatedstorage:tank")) tankInteraction("tank", id);
         if (id.equals("sophisticatedstorage:netherite_tank")) new MobileReference().pump(id);
         if (powah) for (var action : PowahFixture.actions(name)) powahInteraction(action, id);
@@ -227,6 +229,44 @@ public final class NativeReference {
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot move the native cursor", failure);
         }
+    }
+
+    private void reactionChamber(String id) {
+        steps.add(new Step("reaction-seed", () -> server(p -> {
+            require(ReactionChamberFixture.serverAmount(p.containerMenu, 0), "Expected two empty reaction tanks");
+            p.getInventory().setItem(9, new ItemStack(Items.WATER_BUCKET));
+            p.containerMenu.broadcastFullState();
+        }), () -> mc.player.containerMenu.slots.stream().anyMatch(s -> s.getItem().is(Items.WATER_BUCKET)), 6, () -> {}));
+        steps.add(new Step("reaction-pickup", () -> {
+            waterSlot = mc.player.containerMenu.slots.stream().filter(s -> s.getItem().is(Items.WATER_BUCKET))
+                    .findFirst().orElseThrow();
+            Client.click(containerScreen(), waterSlot);
+        }, () -> mc.player.containerMenu.getCarried().is(Items.WATER_BUCKET), 6, () -> {}));
+        for (boolean fill : List.of(true, false)) {
+            String label = "ae2-reaction-" + (fill ? "filled" : "drained");
+            int expected = fill ? 1000 : 0;
+            var bucket = fill ? Items.BUCKET : Items.WATER_BUCKET;
+            steps.add(new Step(label, () -> {
+                var view = containerScreen();
+                require(ReactionChamberFixture.hasGauges(view), "Missing reaction gauge");
+                var gauge = ReactionChamberFixture.input(view);
+                Client.clickAbsolute(view, gauge.getX() + gauge.getWidth() / 2, gauge.getY() + gauge.getHeight() / 2);
+            }, () -> mc.player.containerMenu.getCarried().is(bucket)
+                    && ReactionChamberFixture.clientAmount(containerScreen(), expected), 10, () -> capture(label, id)));
+            steps.add(new Step(label + "-authority", () -> server(p -> {
+                var carried = p.containerMenu.getCarried();
+                require(carried.is(bucket) && carried.getCount() == 1
+                        && ReactionChamberFixture.serverAmount(p.containerMenu, expected), "Server mismatch for " + label);
+            }), () -> true, 3, () -> {}));
+        }
+        steps.add(new Step("reaction-return", () -> Client.click(containerScreen(), waterSlot),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && waterSlot.getItem().is(Items.WATER_BUCKET),
+                6, () -> {
+                    waterSlot = null;
+                    server(p -> require(p.containerMenu.getCarried().isEmpty()
+                            && p.getInventory().getItem(9).is(Items.WATER_BUCKET)
+                            && p.getInventory().getItem(9).getCount() == 1, "Missing returned water bucket"));
+                }));
     }
 
     private void tankInteraction(String prefix, String id) {

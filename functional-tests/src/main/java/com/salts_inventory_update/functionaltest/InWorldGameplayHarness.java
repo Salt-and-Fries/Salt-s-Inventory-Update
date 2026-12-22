@@ -27,6 +27,7 @@ import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.ExtendedAeFixture;
 import org.siu.fixture.WirelessTerminalFixture;
+import org.siu.fixture.ReactionChamberFixture;
 
 /** Opt-in in-world QA. Uses disposable worlds, real menu capture, GUI callbacks,
  * authenticated packets, authoritative server assertions and game framebuffer captures.
@@ -3839,10 +3840,6 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check("ae2-reaction-reject-other-menu", Boolean.TRUE.equals(task.join())), 3);
         }
 
-        static Object gauge() {
-            return field(field(field(activeWindow, "apiState"), "content"), "inputSlot");
-        }
-
         static void transfer() {
             add("ae2-reaction-bounds", () -> server(() -> accepts(1, 0) && accepts(0, 1)
                     && !accepts(-1, 0) && !accepts(2, 0) && !accepts(1, 2)), InWorldGameplayHarness::taskDone,
@@ -3857,24 +3854,19 @@ public final class InWorldGameplayHarness {
                 String action = "ae2-reaction-" + (fill ? "filled" : "drained");
                 int expected = fill ? 1000 : 0;
                 add(action, () -> {
-                    Object gauge = gauge();
-                    Object output = field(content(), "outputSlot");
-                    check(action + "-gauges", content().children().contains(gauge)
-                            && content().children().contains(output) && output != gauge);
-                    int x = (int) call(gauge, "getX") + (int) call(gauge, "getWidth") / 2;
-                    int y = (int) call(gauge, "getY") + (int) call(gauge, "getHeight") / 2;
+                    var gauge = ReactionChamberFixture.input(content());
+                    check(action + "-gauges", ReactionChamberFixture.hasGauges(content()));
+                    int x = gauge.getX() + gauge.getWidth() / 2;
+                    int y = gauge.getY() + gauge.getHeight() / 2;
                     check(action + "-target", x > number(activeWindow, "x") && y > number(activeWindow, "y")
                             && x < number(activeWindow, "x") + number(activeWindow, "width")
                             && y < number(activeWindow, "y") + number(activeWindow, "height"));
                     clickAt(x, y);
                 }, () -> !DesktopContainerClient.hasPendingSlotMutations()
-                        && (int) call(field(gauge(), "content"), "getAmount") == expected
+                        && ReactionChamberFixture.clientAmount(content(), expected)
                         && tankCursor((ItemStack) field(screen(), "sharedCarried"), fill), () -> capture(action), 10);
                 add(action + "-server", () -> server(() -> {
-                    var tank = call(serverMenu(), "getTank");
-                    Object input = call(tank, "getStack", 1);
-                    long amount = input == null ? 0L : ((Number) call(input, "amount")).longValue();
-                    return amount == expected && call(tank, "getStack", 0) == null
+                    return ReactionChamberFixture.serverAmount(serverMenu(), expected)
                             && tankCursor(player().inventoryMenu.getCarried(), fill);
                 }), InWorldGameplayHarness::taskDone, () -> check(action + "-authority", Boolean.TRUE.equals(task.join())), 3);
             }

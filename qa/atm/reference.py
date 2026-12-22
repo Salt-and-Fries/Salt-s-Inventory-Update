@@ -96,6 +96,7 @@ def verify(plan, expected, output):
     if plan["scenario"] == "aeaddons":
         required.update({name: view for name, (_, _, view) in ae2.WIRELESS_ACTIONS.items()})
         required.update({name: item_screens["extendedae:pattern_modifier"] for name in ae2.PATTERN_PAGES})
+        required.update({name: ae2.ADVANCED + "ReactionChamberScreen" for name in ae2.REACTION})
         for name in ae2.WORK_AREA:
             required[name] = SCREEN_PACKAGES["extendedae"] + (
                 "GuiVacuumInterface" if name == "ae2-work-return" else "subgui.WorkAreaConfig")
@@ -141,6 +142,8 @@ def verify(plan, expected, output):
             raise RuntimeError("Wrong wireless subview or transition for " + label)
         if label in ae2.WORK_AREA and not frame["block"] == frame["menu"] == "extendedae:vacuum_interface":
             raise RuntimeError("Work area left its Vacuum Interface session")
+        if label in ae2.REACTION and not frame["block"] == frame["menu"] == "advanced_ae:reaction_chamber":
+            raise RuntimeError("Bucket transfer left its Reaction Chamber session")
         if label in ae2.PATTERN_PAGES and not frame["block"] == frame["menu"] == "extendedae:pattern_modifier":
             raise RuntimeError("Page change left its Pattern Modifier session")
         if label.startswith("ae2-exp_"):

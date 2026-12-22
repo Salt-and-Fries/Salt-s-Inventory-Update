@@ -36,7 +36,8 @@ WIRELESS_ACTIONS = {
     **{"ae2-wt-" + mode: (ENCODING, ENCODING, WIRELESS[ENCODING])
        for mode in ("processing", "smithing", "stonecutting", "crafting")},
 }
-FRAMES = {"ae2-reaction-filled", "ae2-reaction-drained"} | WORK_AREA | PATTERN_PAGES | set(WIRELESS_ACTIONS)
+REACTION = {"ae2-reaction-filled", "ae2-reaction-drained"}
+FRAMES = REACTION | WORK_AREA | PATTERN_PAGES | set(WIRELESS_ACTIONS)
 
 
 PINS = {
