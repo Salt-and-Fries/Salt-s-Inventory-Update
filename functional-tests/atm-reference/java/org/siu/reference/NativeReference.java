@@ -102,7 +102,7 @@ final class NativeReference {
         if (plan.scenario.startsWith("atm")) {
             steps.add(new Step("pack-menus", () -> org.siu.fixture.PackMenus.record(output), () -> true, 1, () -> {}));
             inventory("pack-inventory", 20);
-            creativeSearch();
+            if (!plan.scenario.equals("atm11")) creativeSearch();
         }
         if (plan.scenario.equals("sections")) creativeSections();
         if (plan.scenario.equals("overlays")) searchOverlays();
@@ -135,6 +135,9 @@ final class NativeReference {
         steps.add(new Step("resource-pack-reload", () -> pending = mc.reloadResourcePacks(),
                 () -> !Client.overlay(mc), 15, () -> {}));
         inventory("inventory-after-resource-reload", 10);
+        // The original ATM11 pack can abort Creative population on Theurgy's
+        // duplicate stack. Preserve independent block captures and still fail the run.
+        if (plan.scenario.equals("atm11")) creativeSearch();
         // This deliberately synthetic hit can disconnect the upstream game. Keep it last.
         if (plan.blocks.containsKey(BOUNDARY)) container(BOUNDARY, plan.blocks.get(BOUNDARY));
     }

@@ -365,12 +365,32 @@ wrapped its two lowest toolbar buttons into an outer column beside the
 shorter desktop panel. The right-side view cells, upgrade rail, mode tabs
 and 17 stored ingots were retained.
 
+On 1.21.1, [the original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51195551226)
+and [SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51195544617)
+at `653ed0fc` passed with 102 and 108 frames respectively. SIU passed
+663 checks. The popup stays immediately to the left of its native selector,
+including when the shorter Encoding toolbar wraps onto a second column.
+All three icons appear on their own backing. The selector's expanded
+hit area now follows its live composite bounds. Opening each popup,
+checking which desktop window owned the pointer and clicking the target
+on the following frame passed for all three destinations. Pattern Access
+kept the ME Drive heading, provider entry, upgrade rail and search field.
+
 The same [26.2 SIU pilot](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51191791533)
 at `b6810291` exposed two duplicate-session failures and a server tick
 exception. WTLib 26's selector sends an AE2 hotkey. Opening globally
 left a Pattern Access menu reading Crafting settings from the changed
 item. The new path resolves that selector's registered terminal name
 inside its originating item menu and requests a session replacement.
+
+The [ATM11 pilot](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51194322175)
+at `9600578c` exposed a second failure. ExtendedAE and WTLib register
+the same hotkey for their two distinct Pattern Access terminals. Resolving
+the first matching name could select an uninstalled card. The 26.x adapter
+now reads the selected terminal definition at the native button callback,
+before the duplicate hotkey discards its identity. The 26.1.2 SIU case
+installs both cards together and checks each menu and the server's
+selection. The unmodified reference keeps the three standard cards.
 
 ### Portable Omni Cells
 
@@ -391,6 +411,12 @@ comparison. Omni Cells 1.1.6's storage handler returns no client inventory
 while AE2 15's portable host requires one during construction. SIU supplies
 an empty client view only for that detached portable host. The physical
 contents remain on the server.
+
+[The reordered original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51193231992)
+at `ba4bf78f` reached 100 other frames and reproduced the missing Omni
+screen as its final failure. [The Forge SIU run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51192858336)
+did confirm the server-backed withdrawal and deposit. That run failed
+separately on the Expanded AE pattern naming flow.
 
 ## Adding a case
 
