@@ -6,6 +6,10 @@ A good SIU window should feel like the original mod learned to live on a
 desktop. Preserve the mod's visual identity, working layout and behavior, then
 give the player SIU's window management and independent inventory.
 
+For a new integration, use the [compatibility window design guide](compatibility-window-design-guide.md).
+It compares original and implemented screens, explains how to map artwork and
+input together, and includes a design handoff and verification checklist.
+
 This guide records the approach refined with the user throughout Project
 Everything. The strongest results came from close observation, the user's
 specific feedback, restrained changes and repeated visual checks. These are
