@@ -1,0 +1,70 @@
+package org.siu.fixture;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import java.util.function.BiConsumer;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+
+/** Dispatch Advanced AE's own registered hotkeys against an equipped upgrade. */
+public final class AeArmorFixture {
+    public static final String HELMET = "advanced_ae:quantum_helmet";
+    public static final String CONFIG = "quantum_armor_config";
+    public static final String WORKBENCH = "portable_workbench";
+    public static final String STYLE = "quantum_armor_style_config";
+
+    private AeArmorFixture() {}
+
+    public static void equip(ServerPlayer player, Item item) {
+        var stack = new ItemStack(item);
+        try {
+            var upgrade = Class.forName("net.pedroksl.advanced_ae.common.items.upgrades.UpgradeType");
+            if (!(boolean) item.getClass().getMethod("applyUpgrade", ItemStack.class, upgrade)
+                    .invoke(item, stack, upgrade.getField("WORKBENCH").get(null))) {
+                throw new IllegalStateException("Quantum Helmet rejected Portable Workbench");
+            }
+            var mode = Class.forName("appeng.api.config.Actionable");
+            item.getClass().getMethod("injectAEPower", ItemStack.class, double.class, mode)
+                    .invoke(item, stack, 100_000d, mode.getField("MODULATE").get(null));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot install Portable Workbench", failure);
+        }
+        player.setItemSlot(EquipmentSlot.HEAD, stack);
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    public static void open(String name) {
+        try {
+            var keys = Class.forName("net.pedroksl.advanced_ae.client.AAEHotkeys").getField("INSTANCE").get(null);
+            var key = keys.getClass().getMethod("getHotkeyMapping", String.class).invoke(keys, name);
+            if (key == null) throw new IllegalStateException("Missing Advanced AE hotkey " + name);
+            var mapping = (KeyMapping) key.getClass().getMethod("mapping").invoke(key);
+            var previous = (InputConstants.Key) KeyMapping.class.getMethod("getKey").invoke(mapping);
+            // Both commands are unbound by default. Bind F23 for this one
+            // click and let the addon's handler issue the real server packet.
+            var temporary = InputConstants.Type.KEYSYM.getOrCreate(312);
+            try {
+                mapping.setKey(temporary);
+                KeyMapping.resetMapping();
+                KeyMapping.click(temporary);
+                key.getClass().getMethod("check").invoke(key);
+            } finally {
+                mapping.setKey(previous);
+                KeyMapping.resetMapping();
+            }
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot activate Advanced AE hotkey " + name, failure);
+        }
+    }
+
+    public static void palette(Screen source, BiConsumer<Integer, Integer> click) {
+        var button = source.children().stream().filter(AbstractWidget.class::isInstance)
+                .map(AbstractWidget.class::cast).filter(w -> w.visible && w.active
+                        && w.getClass().getSimpleName().equals("PaletteButton")).findFirst().orElseThrow();
+        click.accept(button.getX() + button.getWidth() / 2, button.getY() + button.getHeight() / 2);
+    }
+}

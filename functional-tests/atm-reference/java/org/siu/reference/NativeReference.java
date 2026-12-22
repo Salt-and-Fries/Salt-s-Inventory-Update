@@ -38,6 +38,7 @@ import org.siu.fixture.PowahFixture;
 import org.siu.fixture.ExtendedAeFixture;
 import org.siu.fixture.WirelessTerminalFixture;
 import org.siu.fixture.AePartFixture;
+import org.siu.fixture.AeArmorFixture;
 import org.siu.fixture.ReactionChamberFixture;
 
 /** Comparison fixture. The installed client and server own screen creation, interaction and rendering. */
@@ -111,6 +112,23 @@ final class NativeReference {
     }
 
     private void heldItem(String name, String id) {
+        if (id.equals(AeArmorFixture.HELMET)) {
+            if (name.equals("ae2-" + AeArmorFixture.CONFIG)) {
+                steps.add(new Step("equip-" + name, () -> server(p -> AeArmorFixture.equip(p, Client.item(id))),
+                        () -> mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(Client.item(id)),
+                        8, () -> {}));
+            }
+            steps.add(new Step("open-" + name, () -> {
+                if (name.equals("ae2-" + AeArmorFixture.STYLE))
+                    AeArmorFixture.palette(containerScreen(), (x, y) -> Client.clickAbsolute(containerScreen(), x, y));
+                else AeArmorFixture.open(name.substring(4));
+            }, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                    && view.getMenu() == mc.player.containerMenu && mc.player.containerMenu != mc.player.inventoryMenu
+                    && BuiltInRegistries.MENU.getKey(view.getMenu().getType()).toString().equals("advanced_ae:" + name.substring(4)),
+                    16, () -> capture(name, id)));
+            if (!name.equals("ae2-" + AeArmorFixture.CONFIG)) close(name, false);
+            return;
+        }
         if (name.startsWith("ae2-part-")) {
             steps.add(new Step("mount-" + name, () -> server(p ->
                     AePartFixture.mount(mc.getSingleplayerServer(), p, origin, id, Client::item)),

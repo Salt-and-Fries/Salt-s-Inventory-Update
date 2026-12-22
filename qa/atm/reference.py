@@ -96,7 +96,8 @@ def verify(plan, expected, output):
         "extendedae:void_cell": "com.glodblock.github.extendedae.client.gui.GuiVoidCell",
         "megacells:portable_cell_workbench": "gripe._90.megacells.client.screen.PortableCellWorkbenchScreen",
     }
-    required.update({name: item_screens[item] for name, item in plan["items"].items()})
+    required.update({name: ae2.ARMOR_SCREENS[name] if item == ae2.HELMET else item_screens[item]
+                     for name, item in plan["items"].items()})
     if plan["scenario"] == "aeaddons":
         required.update({name: view for name, (_, _, view) in ae2.wireless_actions(plan["minecraft"]).items()})
         required.update({name: item_screens["extendedae:pattern_modifier"] for name in ae2.PATTERN_PAGES})
@@ -140,6 +141,8 @@ def verify(plan, expected, output):
             raise RuntimeError("Wrong fixture block for " + label)
         item = plan["items"].get(label)
         expected_item_menu = ae2.ITEM_MENUS.get(item, sticks.MENUS.get(item, item))
+        if item == ae2.HELMET:
+            expected_item_menu = "advanced_ae:" + label.removeprefix("ae2-")
         if item and (frame["block"] != item or frame["menu"] != expected_item_menu):
             raise RuntimeError("Wrong held item or menu for " + label)
         if label in ae2.WIRELESS_ACTIONS and (frame["block"], frame["menu"], frame["screen"]) != ae2.WIRELESS_ACTIONS[label]:

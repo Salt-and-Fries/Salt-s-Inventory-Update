@@ -22,6 +22,12 @@ ACCESS = "ae2wtlib:wireless_pattern_access_terminal"
 EXTENDED = "extendedae:wireless_ex_pat"
 EXPANDED = "expandedae:wireless_exp_encoding_terminal"
 ADVANCED = "net.pedroksl.advanced_ae.client.gui."
+HELMET = "advanced_ae:quantum_helmet"
+ARMOR_SCREENS = {
+    "ae2-quantum_armor_config": ADVANCED + "QuantumArmorConfigScreen",
+    "ae2-quantum_armor_style_config": ADVANCED + "QuantumArmorStyleConfigScreen",
+    "ae2-portable_workbench": ADVANCED + "PortableWorkbenchScreen",
+}
 WT = "de.mari_023.ae2wtlib."
 WIRELESS = {
     CRAFTING: WT + "wct.WCTScreen", ENCODING: WT + "wet.WETScreen", ACCESS: WT + "wat.WATScreen",
@@ -138,4 +144,5 @@ def items(version):
         if name.startswith("quantum_crafter_terminal") and name != quantum:
             continue
         tools["ae2-part-" + name] = item
+    tools.update(dict.fromkeys(ARMOR_SCREENS, HELMET))
     return tools

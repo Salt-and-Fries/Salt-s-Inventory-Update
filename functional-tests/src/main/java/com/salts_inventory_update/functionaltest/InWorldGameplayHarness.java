@@ -28,6 +28,7 @@ import org.siu.fixture.PowahFixture;
 import org.siu.fixture.ExtendedAeFixture;
 import org.siu.fixture.WirelessTerminalFixture;
 import org.siu.fixture.AePartFixture;
+import org.siu.fixture.AeArmorFixture;
 import org.siu.fixture.ReactionChamberFixture;
 
 /** Opt-in in-world QA. Uses disposable worlds, real menu capture, GUI callbacks,
@@ -3872,6 +3873,42 @@ public final class InWorldGameplayHarness {
             }
             for (String item : AePartFixture.items(VersionInfo.MINECRAFT_VERSION))
                 addItemIntegration("ae2-part-" + item.substring(item.indexOf(':') + 1), item);
+            armor();
+        }
+
+        static void armor() {
+            var helmet = (net.minecraft.world.item.Item) registryValue("ITEM", AeArmorFixture.HELMET);
+            var head = net.minecraft.world.entity.EquipmentSlot.HEAD;
+            add("ae2-equip-helmet", () -> server(() -> {
+                AeArmorFixture.equip(player(), helmet);
+                return null;
+            }), () -> taskDone() && mc.player.getItemBySlot(head).is(helmet), () -> {}, 8);
+            for (String menu : List.of(AeArmorFixture.CONFIG, AeArmorFixture.STYLE, AeArmorFixture.WORKBENCH)) {
+                String label = "ae2-" + menu;
+                add("open-" + label, () -> {
+                    if (menu.equals(AeArmorFixture.STYLE))
+                        AeArmorFixture.palette(content(), (x, y) -> clickAt(x, y));
+                    else AeArmorFixture.open(menu);
+                }, () -> {
+                    if (sessions().isEmpty()) return false;
+                    activeSession = sessions().get(sessions().size() - 1);
+                    activeWindow = windowSession(activeSession.sessionId());
+                    return activeWindow != null && currentSession().menu().getType() == registryValue("MENU", "advanced_ae:" + menu);
+                }, () -> {
+                    check(label + "-captured-session", activeWindow != null && currentSession().menu() != null);
+                    check(label + "-item-menu", mc.player.getItemBySlot(head).is(helmet)
+                            && currentSession().menu().getType() == registryValue("MENU", "advanced_ae:" + menu));
+                    check(label + "-window-size-positive", number(activeWindow, "width") > 0 && number(activeWindow, "height") > 0);
+                    check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
+                    capture(label);
+                }, 16);
+                if (menu.equals(AeArmorFixture.CONFIG)) continue;
+                add("close-" + label, InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {
+                    check(label + "-session-closed", sessions().isEmpty());
+                    if (menu.equals(AeArmorFixture.STYLE))
+                        check("ae2-" + AeArmorFixture.CONFIG + "-session-closed", sessions().isEmpty());
+                }, 5);
+            }
         }
 
         static boolean accepts(int index, int button) {

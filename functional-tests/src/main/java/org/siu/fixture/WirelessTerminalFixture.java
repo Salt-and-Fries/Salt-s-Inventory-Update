@@ -42,9 +42,11 @@ public final class WirelessTerminalFixture {
         var source = server.createCommandSourceStack().withSuppressedOutput();
         int x = access.getX(), y = access.getY(), z = access.getZ();
         if (CRAFTING.equals(item)) {
-            commands.performPrefixedCommand(source, "setblock " + x + " " + y + " " + z + " ae2:wireless_access_point");
-            commands.performPrefixedCommand(source, "setblock " + x + " " + y + " " + (z + 1) + " ae2:creative_energy_cell");
-            commands.performPrefixedCommand(source, "setblock " + (x + 1) + " " + y + " " + z + " ae2:drive");
+            // The access point only connects on its back. Turn the drive's
+            // nonconducting front out of line with the power source and radio.
+            commands.performPrefixedCommand(source, "setblock " + x + " " + y + " " + z + " ae2:wireless_access_point[facing=north]");
+            commands.performPrefixedCommand(source, "setblock " + x + " " + y + " " + (z + 1) + " ae2:drive[facing=east]");
+            commands.performPrefixedCommand(source, "setblock " + x + " " + y + " " + (z + 2) + " ae2:creative_energy_cell");
             loadDrive(server, access, lookup.apply("ae2:item_storage_cell_1k"));
         }
         commands.performPrefixedCommand(source, "item replace entity @a weapon.mainhand with " + item
@@ -87,7 +89,7 @@ public final class WirelessTerminalFixture {
                     source.getMethod("empty").invoke(null)) != STOCK)
                 throw new IllegalStateException("Could not stock the ME cell");
             type.getMethod("persist").invoke(cell);
-            var drive = server.overworld().getBlockEntity(access.east());
+            var drive = server.overworld().getBlockEntity(access.south());
             var inventory = drive.getClass().getMethod("getInternalInventory").invoke(drive);
             Class.forName("appeng.api.inventories.InternalInventory")
                     .getMethod("setItemDirect", int.class, ItemStack.class).invoke(inventory, 0, stack);
@@ -98,7 +100,7 @@ public final class WirelessTerminalFixture {
 
     public static boolean serverStock(MinecraftServer server, BlockPos access, int expected) {
         try {
-            var drive = server.overworld().getBlockEntity(access.east());
+            var drive = server.overworld().getBlockEntity(access.south());
             var storage = drive.getClass().getMethod("getCellInventory", int.class).invoke(drive, 0);
             var items = Class.forName("appeng.api.storage.MEStorage").getMethod("getAvailableStacks").invoke(storage);
             var count = items.getClass().getMethod("get", Class.forName("appeng.api.stacks.AEKey"));
