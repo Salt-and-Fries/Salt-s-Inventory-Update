@@ -6,13 +6,16 @@ import java.util.function.Function;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ItemLike;
 
 /** A small powered network for the pack's wireless items and screens. */
 public final class WirelessTerminalFixture {
@@ -22,17 +25,29 @@ public final class WirelessTerminalFixture {
     public static final String QUANTUM = "advanced_ae:wireless_quantum_crafter_terminal";
     public static final String EXTENDED = "extendedae:wireless_ex_pat";
     public static final String EXPANDED = "expandedae:wireless_exp_encoding_terminal";
-    public static final List<String> ITEMS = List.of(CRAFTING, ENCODING, ACCESS, QUANTUM, EXTENDED, EXPANDED);
+    private static final String LEGACY_EXTENDED = "expatternprovider:wireless_ex_pat";
+    private static final String LEGACY_CRAFTING = "expatternprovider:wireless_ex_ct";
     public static final int STOCK = 17;
     private static final String RETURN = "item.ae2.wireless_crafting_terminal";
 
     private WirelessTerminalFixture() {}
 
-    public static String menu(String item) {
+    public static List<String> items(String version) {
+        return switch (version) {
+            case "1.20.1" -> List.of(CRAFTING, ENCODING, ACCESS, QUANTUM, LEGACY_EXTENDED, LEGACY_CRAFTING);
+            case "1.21.1" -> List.of(CRAFTING, ENCODING, ACCESS, QUANTUM, EXTENDED, EXPANDED);
+            default -> List.of(CRAFTING, ENCODING, ACCESS, QUANTUM, EXTENDED);
+        };
+    }
+
+    public static String menu(String item, String version) {
+        if (version.equals("1.20.1") && !item.startsWith("advanced_ae:")) {
+            return "ae2:" + (item.equals(LEGACY_EXTENDED) ? "u_wireless_ex_pattern_access_terminal"
+                    : item.substring(item.indexOf(':') + 1));
+        }
         return switch (item) {
             case CRAFTING -> "ae2wtlib:wireless_crafting_terminal";
             case EXTENDED -> "extendedae:u_wireless_ex_pattern_access_terminal";
-            case "expatternprovider:pattern_modifier" -> "ae2:pattern_modifier";
             default -> item;
         };
     }
@@ -50,23 +65,33 @@ public final class WirelessTerminalFixture {
             commands.performPrefixedCommand(source, "setblock " + x + " " + y + " " + (z + 2) + " ae2:creative_energy_cell");
             loadDrive(server, access, lookup.apply("ae2:item_storage_cell_1k"));
         }
-        commands.performPrefixedCommand(source, "item replace entity @a weapon.mainhand with " + item
-                + "[ae2:stored_energy=1000000.0d,ae2:wireless_link_target={dimension:\"minecraft:overworld\",pos:[I;"
-                + x + "," + y + "," + z + "]}]");
-        ItemStack terminal = player.getMainHandItem();
-        if (!terminal.is(lookup.apply(item))) throw new IllegalStateException("Missing linked " + item);
-        if (CRAFTING.equals(item)) {
-            try {
+        // Use the public linking and charging APIs. These work with both the
+        // Forge release's tags and the newer AE2 data components.
+        var terminal = new ItemStack(lookup.apply(item));
+        try {
+            var registry = Class.forName("appeng.api.features.GridLinkables");
+            var handler = registry.getMethod("get", ItemLike.class).invoke(null, terminal.getItem());
+            var link = Class.forName("appeng.api.features.IGridLinkableHandler");
+            if (handler == null || !(boolean) link.getMethod("canLink", ItemStack.class).invoke(handler, terminal))
+                throw new IllegalStateException("Cannot link " + item);
+            link.getMethod("link", ItemStack.class, GlobalPos.class)
+                    .invoke(handler, terminal, GlobalPos.of(server.overworld().dimension(), access));
+            var mode = Class.forName("appeng.api.config.Actionable");
+            var power = Class.forName("appeng.api.implementations.items.IAEItemPowerStorage");
+            power.getMethod("injectAEPower", ItemStack.class, double.class, mode)
+                    .invoke(terminal.getItem(), terminal, 1_000_000d, mode.getField("MODULATE").get(null));
+            if (CRAFTING.equals(item)) {
                 var upgrades = terminal.getItem().getClass().getMethod("getUpgrades", ItemStack.class)
                         .invoke(terminal.getItem(), terminal);
                 var inventory = Class.forName("appeng.api.inventories.InternalInventory");
                 var remaining = (ItemStack) inventory.getMethod("addItems", ItemStack.class)
                         .invoke(upgrades, new ItemStack(lookup.apply("ae2wtlib:magnet_card")));
                 if (!remaining.isEmpty()) throw new IllegalStateException("Magnet upgrade was rejected");
-            } catch (ReflectiveOperationException failure) {
-                throw new IllegalStateException("Couldn't install the wireless magnet upgrade", failure);
             }
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot prepare wireless terminal " + item, failure);
         }
+        player.setItemInHand(InteractionHand.MAIN_HAND, terminal);
         player.inventoryMenu.broadcastFullState();
     }
 

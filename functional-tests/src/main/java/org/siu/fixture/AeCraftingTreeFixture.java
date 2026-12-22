@@ -1,5 +1,6 @@
 package org.siu.fixture;
 
+import java.lang.reflect.Array;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -23,16 +24,26 @@ public final class AeCraftingTreeFixture {
     private Object originalMenu;
     private Screen confirmation;
 
-    public static void prepare(MinecraftServer server, BlockPos access) {
+    private static Object ingredient(Class<?> stack, ItemStack item, boolean array) throws ReflectiveOperationException {
+        var value = stack.getMethod("fromItemStack", ItemStack.class).invoke(null, item);
+        if (!array) return List.of(value);
+        var result = Array.newInstance(stack, 1);
+        Array.set(result, 0, value);
+        return result;
+    }
+
+    public static void prepare(MinecraftServer server, BlockPos access, String version) {
         var pos = access.south().west();
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),
                 "setblock " + pos.getX() + " " + pos.getY() + " " + pos.getZ() + " ae2:pattern_provider");
         try {
-            var stack = Class.forName("appeng.api.stacks.GenericStack").getMethod("fromItemStack", ItemStack.class);
+            var stack = Class.forName("appeng.api.stacks.GenericStack");
+            boolean legacy = version.equals("1.20.1");
+            var parameter = legacy ? stack.arrayType() : List.class;
             var pattern = Class.forName("appeng.api.crafting.PatternDetailsHelper")
-                    .getMethod("encodeProcessingPattern", List.class, List.class)
-                    .invoke(null, List.of(stack.invoke(null, new ItemStack(Items.IRON_INGOT, 9))),
-                            List.of(stack.invoke(null, new ItemStack(Items.IRON_BLOCK))));
+                    .getMethod("encodeProcessingPattern", parameter, parameter)
+                    .invoke(null, ingredient(stack, new ItemStack(Items.IRON_INGOT, 9), legacy),
+                            ingredient(stack, new ItemStack(Items.IRON_BLOCK), legacy));
             var provider = server.overworld().getBlockEntity(pos);
             var logic = provider.getClass().getMethod("getLogic").invoke(provider);
             var inventory = logic.getClass().getMethod("getPatternInv").invoke(logic);

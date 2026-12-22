@@ -3848,11 +3848,11 @@ public final class InWorldGameplayHarness {
                         () -> capture(action.label()), 12);
                 if (action.expandedProcessing()) patternAmounts();
             }
-            if (!VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) return;
+            if (VersionInfo.MINECRAFT_VERSION.equals("26.1.2")) return;
             if (item.equals(WirelessTerminalFixture.CRAFTING)) {
-                jeiTransfer(true);
+                if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) jeiTransfer(true);
                 craftingTree();
-            } else if (item.equals(WirelessTerminalFixture.ENCODING)) {
+            } else if (item.equals(WirelessTerminalFixture.ENCODING) && VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
                 jeiTransfer(false);
             }
         }
@@ -3872,7 +3872,6 @@ public final class InWorldGameplayHarness {
         static void jeiTransfer(boolean crafting) {
             String label = crafting ? "ae2-jei-craft" : "ae2-jei-pattern";
             add(label + "-open", () -> {
-                moveQaWindow(activeWindow, 58, 35);
                 InventoryDesktopScreen.openOrToggleJei(mc);
                 var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
                 access.setFilterText("");
@@ -3880,6 +3879,7 @@ public final class InWorldGameplayHarness {
                 call(screen(), "enterJeiRecipeView", window, access.entryForItemStack(new ItemStack(Items.IRON_BLOCK)),
                         com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode.RECIPES);
                 moveQaWindow(window, Math.max(8, number(screen(), "width") - number(window, "width") - 8), 20);
+                moveQaWindow(activeWindow, 58, 35);
             }, () -> windowKind("JEI") != null && ironGrid(currentSession().menu(), crafting, false), () -> {}, 10);
             var point = new double[2];
             add(label + "-hover", () -> {
@@ -3940,7 +3940,7 @@ public final class InWorldGameplayHarness {
         static void craftingTree() {
             var tree = new AeCraftingTreeFixture();
             add("ae2-tree-pattern", () -> server(() -> {
-                AeCraftingTreeFixture.prepare(mc.getSingleplayerServer(), origin);
+                AeCraftingTreeFixture.prepare(mc.getSingleplayerServer(), origin, VersionInfo.MINECRAFT_VERSION);
                 return null;
             }), () -> taskDone() && AeCraftingTreeFixture.recipe((List<?>) call(content(), "desktopSlots")) != null, () -> {}, 6);
             add(AeCraftingTreeFixture.AMOUNT, () -> {
@@ -4069,25 +4069,23 @@ public final class InWorldGameplayHarness {
             }), () -> taskDone() && !infiniteItems() && mc.player.inventoryMenu.getSlot(9).getItem().is(Items.WATER_BUCKET),
                     () -> check("ae2-reaction-survival", !infiniteItems() && mc.player.getMainHandItem().isEmpty()), 8);
             addContainer("ae2-reaction-action", "advanced_ae:reaction_chamber", 0);
-            if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
+            boolean legacy = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
+            if (legacy) {
                 addItemIntegration("ae2-adv_pattern_encoder", "advanced_ae:adv_pattern_encoder");
                 addItemIntegration("ae2-pattern_modifier", "expatternprovider:pattern_modifier");
-                for (String item : AePartFixture.items(VersionInfo.MINECRAFT_VERSION))
-                    addItemIntegration("ae2-part-" + item.substring(item.indexOf(':') + 1), item);
-                return;
+            } else {
+                for (String tool : List.of("config_modifier", "pattern_modifier", "void_cell"))
+                    addItemIntegration("ae2-" + tool, "extendedae:" + tool);
+                addItemIntegration("ae2-adv_pattern_encoder", "advanced_ae:adv_pattern_encoder");
+                if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
+                    addItemIntegration("ae2-portable_cell_workbench", "megacells:portable_cell_workbench");
             }
-            for (String tool : List.of("config_modifier", "pattern_modifier", "void_cell"))
-                addItemIntegration("ae2-" + tool, "extendedae:" + tool);
-            addItemIntegration("ae2-adv_pattern_encoder", "advanced_ae:adv_pattern_encoder");
-            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
-                addItemIntegration("ae2-portable_cell_workbench", "megacells:portable_cell_workbench");
-            for (String item : WirelessTerminalFixture.ITEMS) {
-                if (item.equals(WirelessTerminalFixture.EXPANDED) && !VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) continue;
+            for (String item : WirelessTerminalFixture.items(VersionInfo.MINECRAFT_VERSION)) {
                 addItemIntegration("ae2-" + item.substring(item.indexOf(':') + 1), item);
             }
             for (String item : AePartFixture.items(VersionInfo.MINECRAFT_VERSION))
                 addItemIntegration("ae2-part-" + item.substring(item.indexOf(':') + 1), item);
-            armor();
+            if (!legacy) armor();
         }
 
         static void armor() {
@@ -7328,7 +7326,7 @@ public final class InWorldGameplayHarness {
                             id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                     return null;
                 }
-                if (aeTool && WirelessTerminalFixture.ITEMS.contains(itemId)) {
+                if (aeTool && WirelessTerminalFixture.items(VersionInfo.MINECRAFT_VERSION).contains(itemId)) {
                     WirelessTerminalFixture.prepare(mc.getSingleplayerServer(), p, origin, itemId,
                             id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                     return null;
@@ -7371,7 +7369,7 @@ public final class InWorldGameplayHarness {
             if (aeTool || energy) {
                 check(label + "-captured-session", activeWindow != null && currentSession().menu() != null);
                 String menu = energy ? itemId : mounted ? AePartFixture.menu(itemId, VersionInfo.MINECRAFT_VERSION)
-                        : WirelessTerminalFixture.menu(itemId);
+                        : WirelessTerminalFixture.menu(itemId, VersionInfo.MINECRAFT_VERSION);
                 check(label + (energy ? "-menu-type" : "-item-menu"), currentSession().menu().getType() == registryValue("MENU", menu)
                         && ready.getAsBoolean());
                 if (label.equals("ae2-part-active_formation_plane")) {

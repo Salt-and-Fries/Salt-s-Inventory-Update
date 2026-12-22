@@ -97,7 +97,7 @@ def verify(plan, expected, output):
         **sticks.SCREENS,
         "energizedpower:inventory_charger": "me.jddev0.ep.screen.InventoryChargerScreen",
         "energizedpower:inventory_teleporter": "me.jddev0.ep.screen.InventoryTeleporterScreen",
-        **ae2.WIRELESS,
+        **(ae2.FORGE_WIRELESS if plan["minecraft"] == "1.20.1" else ae2.WIRELESS),
         **(ae2.FORGE_PARTS if plan["minecraft"] == "1.20.1" else ae2.PARTS),
         "advanced_ae:adv_pattern_encoder": ae2.ADVANCED + "AdvPatternEncoderScreen",
         "extendedae:config_modifier": "com.glodblock.github.extendedae.client.gui.GuiConfigModifier",
@@ -108,13 +108,14 @@ def verify(plan, expected, output):
     }
     required.update({name: ae2.ARMOR_SCREENS[name] if item == ae2.HELMET else item_screens[item]
                      for name, item in plan["items"].items()})
+    wireless = ae2.wireless_actions(plan["minecraft"]) if plan["scenario"] == "aeaddons" else {}
     if plan["scenario"] == "aeaddons":
+        required.update({name: view for name, (_, _, view) in wireless.items()})
         required.update({name: ae2.ADVANCED + "ReactionChamberScreen" for name in ae2.REACTION})
         if plan["minecraft"] == "1.20.1":
             required.update(dict.fromkeys(ae2.FORGE_PAGES, item_screens["expatternprovider:pattern_modifier"]))
             required["ae2-giga_pattern_provider"] = "lu.kolja.expandedae.screen.GigaPatternProviderScreen"
     if plan["scenario"] == "aeaddons" and plan["minecraft"] != "1.20.1":
-        required.update({name: view for name, (_, _, view) in ae2.wireless_actions(plan["minecraft"]).items()})
         required.update({name: item_screens["extendedae:pattern_modifier"] for name in ae2.PATTERN_PAGES})
         required["ae2-void-matter"] = item_screens["extendedae:void_cell"]
         required.update(dict.fromkeys(ae2.ARMOR_TOGGLES, ae2.ARMOR_SCREENS["ae2-quantum_armor_config"]))
@@ -182,12 +183,13 @@ def verify(plan, expected, output):
         expected_item_menu = ae2.ITEM_MENUS.get(item, sticks.MENUS.get(item, item))
         if plan["scenario"] == "aeaddons" and plan["minecraft"] == "1.20.1" and item and not item.startswith("advanced_ae:"):
             key = item.split(":")[1].removesuffix("_part")
-            expected_item_menu = "ae2:" + ("ex_pattern_access_terminal" if key == "ex_pattern_access" else key)
+            expected_item_menu = "ae2:" + {"ex_pattern_access": "ex_pattern_access_terminal",
+                                           "wireless_ex_pat": "u_wireless_ex_pattern_access_terminal"}.get(key, key)
         if item == ae2.HELMET:
             expected_item_menu = "advanced_ae:" + label.removeprefix("ae2-")
         if item and (frame["block"] != item or frame["menu"] != expected_item_menu):
             raise RuntimeError("Wrong held item or menu for " + label)
-        if label in ae2.WIRELESS_ACTIONS and (frame["block"], frame["menu"], frame["screen"]) != ae2.WIRELESS_ACTIONS[label]:
+        if label in wireless and (frame["block"], frame["menu"], frame["screen"]) != wireless[label]:
             raise RuntimeError("Wrong wireless subview or transition for " + label)
         if label in ae2.WORK_AREA and not frame["block"] == frame["menu"] == "extendedae:vacuum_interface":
             raise RuntimeError("Work area left its Vacuum Interface session")

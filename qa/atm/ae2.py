@@ -47,6 +47,11 @@ WIRELESS = {
     EXTENDED: "com.glodblock.github.extendedae.xmod.wt.GuiWirelessExPAT",
     EXPANDED: "lu.kolja.expandedae.terminal.wtlib.ExpWETScreen",
 }
+FORGE_WIRELESS = {
+    **{item: screen for item, screen in WIRELESS.items() if item not in (EXTENDED, EXPANDED)},
+    "expatternprovider:wireless_ex_pat": "com.glodblock.github.extendedae.xmod.wt.GuiUWirelessExPAT",
+    "expatternprovider:wireless_ex_ct": "com.glodblock.github.extendedae.client.gui.GuiWirelessExCT",
+}
 CRAFTING_MENU = "ae2wtlib:wireless_crafting_terminal"
 ITEM_MENUS = {CRAFTING: CRAFTING_MENU, EXTENDED: "extendedae:u_wireless_ex_pattern_access_terminal"}
 PARTS = {
@@ -78,7 +83,10 @@ FORGE_CHECKS.update(name + "-authority" for name in FORGE_PAGES)
 FORGE_CHECKS.update(f"ae2-{panel}-{check}" for panel in (
     "ex_interface", "oversize_interface", "ex_pattern_provider", "ex_molecular_assembler", "wireless_connect",
     "exp_pattern_provider", "mega_pattern_provider", "part-precise_storage_bus", "part-threshold_level_emitter",
-    "part-active_formation_plane", "part-ex_pattern_access_part") for check in ("full-title", "title-clearance"))
+    "part-active_formation_plane", "part-ex_pattern_access_part", "wireless_ex_pat",
+    "wireless_quantum_crafter_terminal") for check in ("full-title", "title-clearance"))
+FORGE_CHECKS.update({"ae2-wireless_quantum_crafter_terminal-search", "ae2-wireless_quantum_crafter_terminal-rows",
+                     "ae2-wt-withdraw-authority", "ae2-wt-deposit-authority", "ae2-tree-authority", "ae2-tree-settings-tab"})
 FORGE_CHECKS.add("ae2-part-active_formation_plane-placement-mode")
 CRAFT_MENU = "appeng.client.gui.me.crafting."
 TREE_GUI = "com.neuvillette.ae2ct.gui."
@@ -112,8 +120,12 @@ JEI_TRANSFERS = {"ae2-jei-craft", "ae2-jei-pattern"}
 
 def wireless_actions(version):
     selected = items(version).values()
-    return {name: action for name, action in WIRELESS_ACTIONS.items() if action[0] in selected
-            and (name not in TREE_ACTIONS or "ae2ct" in PINS[version][1])}
+    actions = {name: action for name, action in WIRELESS_ACTIONS.items() if action[0] in selected
+               and (name not in TREE_ACTIONS or "ae2ct" in PINS[version][1])}
+    if version == "1.20.1":
+        return {name: (item, menu.replace("ae2wtlib:", "ae2:"), screen.replace(".magnet_card.", ".magnet_card.config."))
+                for name, (item, menu, screen) in actions.items()}
+    return actions
 
 
 def checks(version):
@@ -128,7 +140,7 @@ def checks(version):
 
 def frames(version):
     if version == "1.20.1":
-        return REACTION | FORGE_PAGES
+        return REACTION | FORGE_PAGES | set(wireless_actions(version))
     expected = REACTION | WORK_AREA | PATTERN_PAGES | ARMOR_TOGGLES | set(wireless_actions(version)) | {"ae2-void-matter"}
     if "ae2jeiintegration" in PINS[version][1]:
         expected.update(JEI_TRANSFERS)
@@ -253,6 +265,7 @@ def items(version):
     if version == "1.20.1":
         return {"ae2-adv_pattern_encoder": "advanced_ae:adv_pattern_encoder",
                 "ae2-pattern_modifier": "expatternprovider:pattern_modifier",
+                **{"ae2-" + key.split(":")[1]: key for key in FORGE_WIRELESS},
                 **{"ae2-part-" + key.split(":")[1]: key for key in FORGE_PARTS}}
     tools = {"ae2-" + name: "extendedae:" + name for name in ("config_modifier", "pattern_modifier", "void_cell")}
     tools["ae2-adv_pattern_encoder"] = "advanced_ae:adv_pattern_encoder"
