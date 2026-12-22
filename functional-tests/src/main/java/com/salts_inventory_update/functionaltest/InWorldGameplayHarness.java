@@ -4786,6 +4786,7 @@ public final class InWorldGameplayHarness {
             if (click) clickAt(point[0], point[1]);
         }
         private void trash(int button) {
+            hudPointerAt(x(), y());
             mouse("mouseClicked", x(), y(), button, 0, 0);
             mouse("mouseReleased", x(), y(), button, 0, 0);
         }
@@ -4838,7 +4839,14 @@ public final class InWorldGameplayHarness {
             add("trashslot-vanilla-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null, () -> {}, 5);
             add("trashslot-open", () -> InventoryDesktopScreen.openOrToggleInventory(mc), () -> windowKind("INVENTORY") != null,
                 () -> { check("trashslot-visible", active() && stored() == 0); capture("trashslot-inventory"); }, 12);
-            add("trashslot-pickup", () -> point(9, true), () -> carried() == 4, () -> {}, 7);
+            add("trashslot-pickup", () -> point(9, true), () -> carried() == 4, () -> {
+                var context = (DesktopWindowContext<?, ?>) call(screen(), "apiContext", windowKind("INVENTORY"),
+                    null, Integer.MIN_VALUE, Integer.MIN_VALUE);
+                check("trashslot-attachment-cursor", context.inventoryAvailable()
+                    && context.model() == mc.player.inventoryMenu && context.sessionId() == DesktopPackets.PLAYER_MENU_SESSION
+                    && context.menuSlot(9) == mc.player.inventoryMenu.getSlot(9)
+                    && context.carriedStack().is(Items.DIRT) && context.carriedStack().getCount() == 4);
+            }, 7);
             add("trashslot-right-deposit", () -> trash(right()), () -> carried() == 3 && stored() == 1,
                 () -> capture("trashslot-stored"), 7);
             verify("trashslot-deposit-one", 3, 1, 0);

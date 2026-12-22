@@ -18917,8 +18917,13 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             this.candidateSurface = candidateSurface;
         }
 
+        private boolean playerView() {
+            return this.window.kind == WindowKind.CHARACTER || this.window.kind == WindowKind.INVENTORY
+                || this.window.kind == WindowKind.CREATIVE;
+        }
+
         private AbstractContainerMenu contextMenu() {
-            return this.window.kind == WindowKind.CHARACTER ? InventoryDesktopScreen.this.playerMenu() : this.window.containerMenu();
+            return this.playerView() ? InventoryDesktopScreen.this.playerMenu() : this.window.containerMenu();
         }
 
         @Override public java.util.Optional<DesktopWindowBounds> builtinSlotBounds(int id) {
@@ -19022,7 +19027,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
         @Override
         public int sessionId() {
-            return this.window.kind == WindowKind.CHARACTER ? DesktopPackets.PLAYER_MENU_SESSION : this.window.sessionId();
+            return this.playerView() ? DesktopPackets.PLAYER_MENU_SESSION : this.window.sessionId();
         }
 
         @Override
@@ -19037,7 +19042,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
         @Override
         public List<Slot> containerSlots() {
-            return this.window.kind == WindowKind.CHARACTER ? DesktopMenuBindings.all(this.contextMenu()) : this.window.containerSlots();
+            return this.playerView() ? DesktopMenuBindings.all(this.contextMenu()) : this.window.containerSlots();
         }
 
         @Override
@@ -19123,7 +19128,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
         @Override
         public @Nullable Slot containerSlot(int containerSlotIndex) {
-            List<Slot> slots = this.window.containerSlots();
+            List<Slot> slots = this.containerSlots();
             return containerSlotIndex >= 0 && containerSlotIndex < slots.size() ? slots.get(containerSlotIndex) : null;
         }
 

@@ -19054,14 +19054,23 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             return InventoryDesktopScreen.this.minecraft;
         }
 
+        private boolean playerView() {
+            return this.window.kind == WindowKind.CHARACTER || this.window.kind == WindowKind.INVENTORY
+                || this.window.kind == WindowKind.CREATIVE;
+        }
+
+        private AbstractContainerMenu contextMenu() {
+            return this.playerView() ? InventoryDesktopScreen.this.playerMenu() : this.window.containerMenu();
+        }
+
         @Override
         public T model() {
-            return (T) (this.window.kind == WindowKind.CLIENT_API ? this.window.apiModel : (this.window.kind == WindowKind.CHARACTER ? InventoryDesktopScreen.this.playerMenu() : this.window.containerMenu()));
+            return (T) (this.window.kind == WindowKind.CLIENT_API ? this.window.apiModel : this.contextMenu());
         }
 
         @Override
         public boolean inventoryAvailable() {
-            return this.window.kind != WindowKind.CLIENT_API && (this.window.kind == WindowKind.CHARACTER ? InventoryDesktopScreen.this.playerMenu() : this.window.containerMenu()) != null && !this.window.persistentHidden && !this.window.companionHidden
+            return this.window.kind != WindowKind.CLIENT_API && this.contextMenu() != null && !this.window.persistentHidden && !this.window.companionHidden
                 && InventoryDesktopScreen.this.windows.contains(this.window);
         }
 
@@ -19105,7 +19114,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
         @Override
         public int sessionId() {
-            return this.window.sessionId();
+            return this.playerView() ? DesktopPackets.PLAYER_MENU_SESSION : this.window.sessionId();
         }
 
         @Override
@@ -19120,7 +19129,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
         @Override
         public List<Slot> containerSlots() {
-            return this.window.containerSlots();
+            return this.playerView() ? DesktopMenuBindings.all(this.contextMenu()) : this.window.containerSlots();
         }
 
         @Override
@@ -19200,19 +19209,19 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
         @Override
         public @Nullable Slot menuSlot(int menuSlotId) {
-            AbstractContainerMenu menu = (this.window.kind == WindowKind.CHARACTER ? InventoryDesktopScreen.this.playerMenu() : this.window.containerMenu());
+            AbstractContainerMenu menu = this.contextMenu();
             return menu == null ? null : DesktopMenuBindings.slot(menu, menuSlotId);
         }
 
         @Override
         public @Nullable Slot containerSlot(int containerSlotIndex) {
-            List<Slot> slots = this.window.containerSlots();
+            List<Slot> slots = this.containerSlots();
             return containerSlotIndex >= 0 && containerSlotIndex < slots.size() ? slots.get(containerSlotIndex) : null;
         }
 
         @Override
         public int menuSlotId(Slot slot) {
-            AbstractContainerMenu menu = (this.window.kind == WindowKind.CHARACTER ? InventoryDesktopScreen.this.playerMenu() : this.window.containerMenu());
+            AbstractContainerMenu menu = this.contextMenu();
             return menu == null ? -1 : DesktopMenuBindings.indexOf(menu, slot);
         }
 
@@ -19353,7 +19362,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
                     "client api textureless slot render desktop={} window={} menu={} menuSlot={} containerSlot={} x={} y={} stack={} dragPreview={}",
                     InventoryDesktopScreen.this.desktopId,
                     this.window.debugName(),
-                    safeMenuKey((this.window.kind == WindowKind.CHARACTER ? InventoryDesktopScreen.this.playerMenu() : this.window.containerMenu())),
+                    safeMenuKey(this.contextMenu()),
                     menuSlotId,
                     slot.getContainerSlot(),
                     x,
@@ -19464,7 +19473,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         @Override
         public boolean clickSlot(int menuSlotId, int button, ClickType input) {
             Slot slot = this.menuSlot(menuSlotId);
-            AbstractContainerMenu menu = (this.window.kind == WindowKind.CHARACTER ? InventoryDesktopScreen.this.playerMenu() : this.window.containerMenu());
+            AbstractContainerMenu menu = this.contextMenu();
             if (slot == null || menu == null) {
                 return false;
             }
@@ -19476,7 +19485,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         @Override
         public boolean quickMoveSlot(int menuSlotId) {
             Slot slot = this.menuSlot(menuSlotId);
-            AbstractContainerMenu menu = (this.window.kind == WindowKind.CHARACTER ? InventoryDesktopScreen.this.playerMenu() : this.window.containerMenu());
+            AbstractContainerMenu menu = this.contextMenu();
             if (slot == null || menu == null) {
                 return false;
             }
