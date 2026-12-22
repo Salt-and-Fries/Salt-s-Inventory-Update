@@ -8,8 +8,8 @@ the installed Powah menus. Core and the public API are unchanged by these ports.
 | --- | --- | --- | --- |
 | 1.20.1 | Fabric | 5.0.11 | Prior focused live checks retained |
 | 1.20.1 | Forge | 5.0.11 | Prior focused live checks retained |
-| 1.21.1 | NeoForge | [6.2.10](https://www.curseforge.com/minecraft/mc-mods/powah-rearchitected/files/8011715) | ATM10 8.8 version, prior live checks |
-| 26.1.2 | NeoForge | [7.0.4-alpha](https://www.curseforge.com/minecraft/mc-mods/powah-rearchitected/files/8025339) | ATM11 1.0.0 version, prior live checks before sharing the implementation |
+| 1.21.1 | NeoForge | [6.2.10](https://www.curseforge.com/minecraft/mc-mods/powah-rearchitected/files/8011715) | ATM10 8.8 version, 145 hosted checks including a cable face edit |
+| 26.1.2 | NeoForge | [7.0.4-alpha](https://www.curseforge.com/minecraft/mc-mods/powah-rearchitected/files/8025339) | ATM11 1.0.0 version, 145 hosted checks including a cable face edit |
 | 26.2 | NeoForge | [8.0.1-alpha](https://www.curseforge.com/minecraft/mc-mods/powah-rearchitected/files/9549141) | Packaged client and native comparison passed at `c3e7f28a` |
 | 26.3 | NeoForge | [9.0.0-alpha](https://www.curseforge.com/minecraft/mc-mods/powah-rearchitected/files/9561184) | Packaged client and native comparison passed at `c3e7f28a` |
 
@@ -129,12 +129,43 @@ post-reload comparison shows one SIU inventory and no remaining machine
 window. This checks recovery after closing the machines. It does not
 exercise reloading during a transfer.
 
-For follow-up runs use `powah-26.2`, `powah-26.3` and the matching
-`reference-powah-` profiles. Still check draining partially filled machines,
-binding a card and rejoining, Shift-moving Ender Cell upgrades, changing
-individual cable faces, and dragging an open reactor against screen edges at
-other GUI scales. These focused runs do not establish full-pack behavior,
-dedicated-server play, or the older releases' current status.
+### Isolated ATM10 and ATM11 versions
+
+The original and SIU runs used identical files from the pack locks.
+The paired comparison jobs joined 21 captures each from `7955cd8d`.
+I inspected the paired sheets for both versions.
+
+| Minecraft | NeoForge, Cloth Config, GuideME | Original | SIU | Paired captures |
+| --- | --- | --- | --- | --- |
+| 1.21.1 | 21.1.268, 15.0.166, 21.1.22 | [51195629883](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51195629883) | [51195617393](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51195617393) | [51197243406](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51197243406) |
+| 26.1.2 | 26.1.2.130, 26.1.170, 26.1.17-beta | [51195636723](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51195636723) | [51195623676](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51195623676) | [51197249621](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51197249621) |
+
+Both layouts preserve the seven battery wells, the two distinct Ender
+titles, all twelve channel indicators, the redstone button and the
+reactor's left generation tab. Both active Thermo Generators read 80%
+and 48 FE/t. The isolated 1.21.1 draw also includes both liquid columns
+inside their original gauge bounds. The SIU Furnator and Magmator show
+an outlined bolt at rest and a colored bolt when running. The original
+1.21.1 showed a colored bolt even before receiving fuel. The active
+captures and server checks establish actual generation independently
+of a particular animation frame.
+
+A second pass on `25690399` added a click on the cable's left face
+control. The probe checks all six initial modes, opens the connected
+South arm and requires only South to switch from ALL to EXTRACT on both
+client and server. Each SIU run passed 145 checks and captured 23 frames.
+Each unmodified reference client captured 22 frames.
+
+| Minecraft | Original | SIU |
+| --- | --- | --- |
+| 1.21.1 | [51197810585](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51197810585) | [51197798509](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51197798509) |
+| 26.1.2 | [51197817813](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51197817813) | [51197804483](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51197804483) |
+
+For follow-up runs use `powah-` and `reference-powah-` with a Minecraft
+version, adding `-fabric` for Fabric. Still check draining partially filled
+machines, binding a card and rejoining, Shift-moving Ender Cell upgrades
+and dragging an open reactor against screen edges at other GUI scales.
+These focused runs do not establish full-pack or dedicated-server play.
 
 ## Historical baseline
 

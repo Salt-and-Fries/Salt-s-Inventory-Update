@@ -535,8 +535,20 @@ The probe checks eight stone and seven dirt in the first two bag cells.
 After stashing another 32 dirt directly from a vanilla chest, the server
 reports an empty chest. The reopened backpack contains eight stone and
 39 dirt on both sides. These scenarios use the pack versions in isolation.
-The later hover guard for overlapping custom storage windows still needs
-a dedicated stacked-window capture.
+At `fea2ff17`, the [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51196952205)
+and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51196958106)
+runs each passed 59 checks and produced 13 captures. I reviewed
+`stash-hosted-hover` and `stash-overlap` in both sets. When a second
+bag is on the cursor, the exposed dirt stack shows the localized action
+and contents hint. Moving the detached inventory over that same point
+leaves just its empty front cell and the carried bag. No hint bleeds
+through from the storage window. Both bags retain their expected contents.
+
+The [Forge 1.20.1 compilation](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51194866857)
+caught a Java 17 pattern match against an interface already implemented
+by every render context. The stash renderer now uses the interface
+directly. The [focused eight-target suite](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51196704661)
+at `024b231b` ran 141 JUnit cases with no failures, errors or skips.
 
 ### Curios back slot
 
