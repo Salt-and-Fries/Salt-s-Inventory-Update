@@ -18,6 +18,10 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 public final class MountedStorageFixture {
     private MountedStorageFixture() {}
 
+    public static String blockId(String item) {
+        return (item.equals("backpack") ? "sophisticatedbackpacks:" : "sophisticatedstorage:") + item;
+    }
+
     public static BlockPos bearing(BlockPos origin, String item) {
         // Leave restored blocks intact, including their contents.
         return switch (item) {
@@ -30,25 +34,34 @@ public final class MountedStorageFixture {
     public static boolean contentsRestored(ServerLevel level, BlockPos bearing) {
         try {
             Object blockEntity = level.getBlockEntity(bearing.above());
-            Object wrapper = Class.forName("net.p3pp3rf1y.sophisticatedstorage.block.StorageBlockEntity")
-                    .getMethod("getStorageWrapper").invoke(blockEntity);
+            Object wrapper = blockEntity.getClass().getMethod("getStorageWrapper").invoke(blockEntity);
             Object handler = Class.forName("net.p3pp3rf1y.sophisticatedcore.api.IStorageWrapper")
                     .getMethod("getInventoryHandler").invoke(wrapper);
             var slot = Class.forName("net.p3pp3rf1y.sophisticatedcore.inventory.InventoryHandler")
                     .getMethod("getStackInSlot", int.class);
             return MovingStorageFixture.sample((ItemStack) slot.invoke(handler, 0));
         } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Cannot inspect disassembled barrel", failure);
+            throw new IllegalStateException("Cannot inspect disassembled storage", failure);
         }
     }
 
     public static void assemble(ServerLevel level, ServerPlayer player, BlockPos origin, String item,
                                 Function<String, Block> lookup) {
-        Block storage = lookup.apply("sophisticatedstorage:" + item);
+        Block storage = lookup.apply(blockId(item));
         Block bearing = lookup.apply("create:mechanical_bearing");
         Block motor = lookup.apply("create:creative_motor");
         level.setBlock(origin.above(), storage.defaultBlockState(), 3);
-        storage.setPlacedBy(level, origin.above(), level.getBlockState(origin.above()), player, new ItemStack(storage.asItem()));
+        var stack = new ItemStack(storage.asItem());
+        storage.setPlacedBy(level, origin.above(), level.getBlockState(origin.above()), player, stack);
+        if (item.equals("backpack")) {
+            // BackpackItem initializes the placed block's wrapper with the actual stack.
+            Object backpack = level.getBlockEntity(origin.above());
+            try {
+                backpack.getClass().getMethod("setBackpack", ItemStack.class).invoke(backpack, stack);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot initialize Create backpack", failure);
+            }
+        }
         level.setBlock(origin, bearing.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.UP), 3);
         level.setBlock(origin.below(), motor.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.UP), 3);
     }

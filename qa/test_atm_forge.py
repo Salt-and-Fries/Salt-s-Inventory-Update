@@ -75,6 +75,15 @@ class ForgeFixtureTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "Changed native Forge original"):
             forge.native_inputs(other, fixture)
 
+    def test_create_backpack_fixtures_do_not_require_storage(self):
+        for version in ("1.20.1", "1.21.1"):
+            with self.subTest(version=version), patch.object(client.pack, "download"):
+                _, mods, _ = tanks.stage(version, self.directory, backpack=True)
+                self.assertEqual(set(mods), {"create", "sophisticatedcore", "sophisticatedbackpacks",
+                                             "sophisticatedbackpackscreateintegration"})
+                with self.assertRaises(ValueError):
+                    tanks.stage(version, self.directory, mounted=True, backpack=True)
+
     def test_changed_jar_or_mapping_is_rejected(self):
         game = self.directory / "game"
         source = self.directory / "subject.jar"

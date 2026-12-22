@@ -3646,7 +3646,7 @@ public final class InWorldGameplayHarness {
     }
     private static boolean isStagedClient() {
         return SCENARIO.equals("atm10") || SCENARIO.equals("atm11") || SCENARIO.equals("powah")
-            || SCENARIO.equals("aeaddons") || SCENARIO.equals("waystones") || SCENARIO.equals("tanks") || SCENARIO.equals("mounted")
+            || SCENARIO.equals("aeaddons") || SCENARIO.equals("waystones") || SCENARIO.equals("tanks") || SCENARIO.startsWith("mounted")
             || SCENARIO.equals("mobile")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
             || SCENARIO.equals("energized") || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii")
@@ -4286,7 +4286,7 @@ public final class InWorldGameplayHarness {
             new AdvancementProbe().schedule();
             return;
         }
-        if (SCENARIO.equals("tanks") || SCENARIO.equals("mounted") || SCENARIO.equals("mobile")) {
+        if (SCENARIO.equals("tanks") || SCENARIO.startsWith("mounted") || SCENARIO.equals("mobile")) {
             add("tank-seed", () -> server(() -> {
                 command("gamemode survival @a");
                 player().getInventory().setItem(9, new ItemStack(Items.WATER_BUCKET));
@@ -4294,7 +4294,7 @@ public final class InWorldGameplayHarness {
                 return null;
             }), () -> taskDone() && !infiniteItems() && mc.player.inventoryMenu.getSlot(9).getItem().is(Items.WATER_BUCKET),
                 () -> check("tank-survival", !infiniteItems() && mc.player.getMainHandItem().isEmpty()), 8);
-            if (SCENARIO.equals("mounted") || SCENARIO.equals("mobile")) {
+            if (SCENARIO.startsWith("mounted") || SCENARIO.equals("mobile")) {
                 new MovingStorageProbe().schedule();
                 return;
             }
@@ -4552,12 +4552,16 @@ public final class InWorldGameplayHarness {
 
     /** Exercise the same layouts on In Motion entities and on a rotating Create bearing. */
     private static final class MovingStorageProbe {
-        private final boolean mounted = SCENARIO.equals("mounted");
+        private final boolean mounted = SCENARIO.startsWith("mounted");
         private int vehicleId;
         private String storage;
         private BlockPos bearing;
 
         private void schedule() {
+            if (SCENARIO.equals("mountedpack")) {
+                barrel("mounted-backpack", "backpack", "MountedBackpack", "STANDARD", "SETTINGS");
+                return;
+            }
             String prefix = mounted ? "mounted-" : "moving-";
             String menu = mounted ? "Mounted" : "Moving";
             boolean hasTank = !VersionInfo.MINECRAFT_VERSION.equals("1.21.11");
@@ -4592,7 +4596,7 @@ public final class InWorldGameplayHarness {
             if (mounted) {
                 add(label + "-assemble", () -> {
                     closeWindows();
-                    storage = "sophisticatedstorage:" + item;
+                    storage = MountedStorageFixture.blockId(item);
                     bearing = MountedStorageFixture.bearing(origin, item);
                     server(() -> {
                         MountedStorageFixture.assemble(serverLevel(), player(), bearing, item,
@@ -6904,7 +6908,7 @@ public final class InWorldGameplayHarness {
         }
         if (!isStagedClient()) SaltsInventoryConfig.update(config->{config.enableMod=true;config.openUnlocked=true;config.allowResizing=true;config.expandableInventory=true;if(MANUAL_MOUSE_TWEAKS)config.hasSeenInstructionsWindow=true;});
         else SaltsInventoryConfig.update(config -> config.hasSeenInstructionsWindow = true);
-        if (SCENARIO.equals("tanks") || SCENARIO.equals("mounted") || SCENARIO.equals("mobile")) {
+        if (SCENARIO.equals("tanks") || SCENARIO.startsWith("mounted") || SCENARIO.equals("mobile")) {
             SaltsInventoryConfig.update(config -> config.openUnlocked = true);
         }
         if (SCENARIO.equals("ae2-atlas")) SaltsInventoryConfig.update(config -> {

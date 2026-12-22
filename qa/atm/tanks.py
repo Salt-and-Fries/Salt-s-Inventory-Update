@@ -44,6 +44,13 @@ FORGE_MOUNTED = {
     "sophisticatedstoragecreateintegration": ("0.1.29.261", 9922502, 177317,
         "b8c7fb586d783bfff6b39a7529ee2ee06ecb13e56b42a0ed47bd4241f47f15e885304f0e50e7f770942f263ae595567852213819871a6448357b1b4b5ebcb160"),
 }
+FORGE_BACKPACK = {
+    "create": FORGE_MOUNTED["create"],
+    "sophisticatedbackpacks": ("3.26.27.2293", 10219307, 1350084,
+        "544bb22c1c3ec4ddec092ef407de4e66713ffec36c95324082f5888e9d5777ae25eaf203d61fee80cfe3f09cac347591fbd100acbaab6d0a117a2bd9120ccf62"),
+    "sophisticatedbackpackscreateintegration": ("0.1.13.193", 9151525, 97694,
+        "5e55527d2a7b5c5f3664f23450f14e63b2887ab46590aa90083243106f9d313cfdb2bfe43c6e042fa5950e36544128d9f8eb6fae8040877bc5b33a7767741646"),
+}
 PORT_MOBILE = {
     "1.21.11": ("0.10.32.361", 8687972, 427887,
         "240abbf0dec925611b439fe7b9d77bad314b5fc2070a6dd0c567434e6f7ff65b889538f56747ba1db6c6f32947b87f593c849f4c7565294ebbb90a155fadef0b"),
@@ -69,6 +76,10 @@ MOUNTED_FRAMES = {"mounted-" + name for name in VEHICLE_FRAMES}
 MOUNTED_CHECKS = {"mounted-" + name for name in VEHICLE_CHECKS} | {"tank-survival"}
 MOUNTED_CHECKS.update(f"mounted-{kind}-restored" for kind in ("tank", "barrel", "limited"))
 MOUNTED_CHECKS.update(f"mounted-{kind}-contents-restored" for kind in ("barrel", "limited"))
+BACKPACK_FRAMES = {"mounted-backpack" + suffix for suffix in ("", "-loaded", "-settings", "-returned")}
+BACKPACK_CHECKS = {"mounted-backpack" + suffix for suffix in (
+    "-hosted", "-load", "-settings-hosted", "-escape", "-returned-hosted", "-authority",
+    "-source-closed", "-restored", "-contents-restored")} | {"tank-survival"}
 RIDING = {"horse-tank": "tank", "horse-barrel": "storage", "horse-limited": "limited_barrel"}
 MOBILE_FRAMES = {"moving-" + name for name in VEHICLE_FRAMES}
 MOBILE_CHECKS = {"moving-" + name for name in VEHICLE_CHECKS}
@@ -89,12 +100,15 @@ def mobile_evidence(version):
     return MOBILE_FRAMES, MOBILE_CHECKS
 
 
-def stage(version, game, *, mounted=False, mobile=False):
-    if mounted and (version not in ("1.20.1", "1.21.1") or mobile):
+def stage(version, game, *, mounted=False, mobile=False, backpack=False):
+    if (mounted or backpack) and (version not in ("1.20.1", "1.21.1") or mobile or (mounted and backpack)):
         raise ValueError("The Create fixture requires a supported standalone bearing profile")
     if version in PACK_PROFILES:
         source, releases = PACK_PROFILES[version]
-        if mounted:
+        if backpack:
+            releases = {"sophisticatedcore": releases["sophisticatedcore"], "sophisticatedbackpacks": "3.26.27.2292",
+                        "sophisticatedbackpackscreateintegration": "0.2.3.194", "create": "6.0.10"}
+        elif mounted:
             # ATM10's Create release includes Flywheel, Ponder and Registrate.
             releases = {mod: release for mod, release in releases.items() if mod != "sophisticatedstorageinmotion"}
             releases.update({"sophisticatedstoragecreateintegration": "0.1.25.260", "create": "6.0.10"})
@@ -105,7 +119,9 @@ def stage(version, game, *, mounted=False, mobile=False):
     else:
         source = "curseforge"
         runtime, files = PORT_PROFILES[version]
-        if mounted:
+        if backpack:
+            files = {"sophisticatedcore": files["sophisticatedcore"], **FORGE_BACKPACK}
+        elif mounted:
             files = {mod: pin for mod, pin in files.items() if mod != "sophisticatedstorageinmotion"}
             files.update(FORGE_MOUNTED)
         if mobile:

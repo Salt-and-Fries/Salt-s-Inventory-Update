@@ -85,7 +85,7 @@ final class NativeReference {
             steps.add(new Step("pack-menus", () -> org.siu.fixture.PackMenus.record(output), () -> true, 1, () -> {}));
             inventory("pack-inventory", 20);
         }
-        if (plan.scenario.equals("tanks") || plan.scenario.equals("mobile") || plan.scenario.equals("mounted")) {
+        if (plan.scenario.equals("tanks") || plan.scenario.equals("mobile") || plan.scenario.startsWith("mounted")) {
             steps.add(new Step("tank-seed", () -> server(p -> {
                 p.getInventory().setItem(9, new ItemStack(Items.WATER_BUCKET));
                 if (plan.blocks.containsKey("sophisticated-netherite-tank"))
@@ -98,7 +98,7 @@ final class NativeReference {
             if (!name.equals(BOUNDARY)) container(name, id);
         });
         plan.items.forEach(this::heldItem);
-        if (plan.scenario.equals("mobile") || plan.scenario.equals("mounted")) new MobileReference().schedule();
+        if (plan.scenario.equals("mobile") || plan.scenario.startsWith("mounted")) new MobileReference().schedule();
         steps.add(new Step("resource-pack-reload", () -> pending = mc.reloadResourcePacks(),
                 () -> !Client.overlay(mc), 15, () -> {}));
         inventory("inventory-after-resource-reload", 10);
@@ -396,12 +396,16 @@ final class NativeReference {
         private static final String CART = "sophisticatedstorageinmotion:storage_minecart";
         private static final String DONKEY = "minecraft:donkey";
         private static final String PUMP = "sophisticatedstorage:advanced_pump_upgrade";
-        private final boolean mounted = plan.scenario.equals("mounted");
+        private final boolean mounted = plan.scenario.startsWith("mounted");
         private int vehicleId;
         private String mountedBlock;
         private BlockPos bearing;
 
         private void schedule() {
+            if (plan.scenario.equals("mountedpack")) {
+                barrel("mounted-backpack", "backpack", "MountedBackpack");
+                return;
+            }
             String prefix = mounted ? "mounted-" : "moving-";
             String menu = mounted ? "Mounted" : "Moving";
             boolean hasTank = !plan.minecraft.equals("1.21.11");
@@ -422,7 +426,7 @@ final class NativeReference {
         private void vehicle(String name, String storage, String menuName) {
             var kind = MovingStorageFixture.Vehicle.forProbe(name);
             boolean riding = kind != MovingStorageFixture.Vehicle.CART;
-            String item = "sophisticatedstorage:" + storage;
+            String item = MountedStorageFixture.blockId(storage);
             if (mounted) {
                 steps.add(new Step("assemble-" + name, () -> {
                             bearing = MountedStorageFixture.bearing(origin, storage);
@@ -492,7 +496,7 @@ final class NativeReference {
             steps.add(new Step(name + "-seed", () -> server(MovingStorageFixture::seedBarrel),
                     () -> MovingStorageFixture.sample(mc.player.getInventory().getItem(11)), 6, () -> {}));
             vehicle(name, item, menu + "ContainerMenu");
-            String source = mounted ? "sophisticatedstorage:" + item : CART;
+            String source = mounted ? MountedStorageFixture.blockId(item) : CART;
             steps.add(new Step(name + "-pickup", () -> {
                 var slot = mc.player.containerMenu.slots.stream().filter(s -> MovingStorageFixture.sample(s.getItem()))
                         .findFirst().orElseThrow();
