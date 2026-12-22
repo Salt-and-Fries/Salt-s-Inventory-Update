@@ -4605,6 +4605,7 @@ public final class InWorldGameplayHarness {
         private static final Class<?> BUTTON = ClassFor("betteradvancements.common.gui.BetterAdvancementsScreenButton");
         private static final Class<?> ATTACHMENT = ClassFor("com.salts_inventory_update.compat.nativewindows.AdvancementTab");
         private Object original;
+        private Object retainedOwner;
         private int beforeX, beforeY;
 
         private Object widget() {
@@ -4640,6 +4641,22 @@ public final class InWorldGameplayHarness {
                 closeWindows();
                 server(() -> { command("gamemode " + name + " @a"); return null; });
             }, () -> taskDone() && infiniteItems() == creative, () -> {}, 6);
+        }
+
+        private void resumeInventory(String kind) {
+            String label = "advancements-" + kind.toLowerCase(java.util.Locale.ROOT);
+            add(label + "-open", () -> {
+                closeWindows();
+                InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> nativeScreen() == screen() && windowKind(kind) != null,
+                () -> retainedOwner = windowKind(kind), 8);
+            add(label + "-child", () -> pressUiButton(original), AdvancementProbe::tree, () -> {}, 5);
+            add(label + "-back", () -> call(nativeScreen(), "onClose"),
+                () -> nativeScreen() == null && windowKind(kind) == retainedOwner, () -> {}, 5);
+            add(label + "-resume", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                () -> nativeScreen() == screen() && windowKind(kind) == retainedOwner, () -> {}, 7);
+            add(label + "-toggle", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                () -> windowKind(kind) == null, () -> {}, 8);
         }
 
         void schedule() {
@@ -4678,7 +4695,10 @@ public final class InWorldGameplayHarness {
                 mouse("mouseClicked", center("X"), center("Y"), right(), 0, 0);
                 mouse("mouseReleased", center("X"), center("Y"), right(), 0, 0);
             }, () -> true, () -> check("advancements-right-click", !tree() && positioned()), 5);
-            add("advancements-open", () -> clickAt(center("X"), center("Y")), AdvancementProbe::tree, () -> {
+            add("advancements-open", () -> {
+                retainedOwner = windowKind("CHARACTER");
+                clickAt(center("X"), center("Y"));
+            }, AdvancementProbe::tree, () -> {
                 check("advancements-populated", !((Map<?, ?>) field(nativeScreen(), "tabs")).isEmpty()
                     && field(nativeScreen(), "selectedTab") != null);
                 capture("advancements-tree");
@@ -4686,11 +4706,15 @@ public final class InWorldGameplayHarness {
             add("advancements-return", () -> call(nativeScreen(), "onClose"),
                 () -> !tree() && (nativeScreen() == null || nativeScreen() == screen()), () -> {}, 8);
             add("advancements-reopen", () -> {
-                if (windowKind("CHARACTER") == null) InventoryDesktopScreen.openOrToggleCharacter(mc);
-            }, () -> windowKind("CHARACTER") != null && widget() != null, () -> {}, 8);
+                if (nativeScreen() == null) InventoryDesktopScreen.openOrToggleCharacter(mc);
+            }, () -> nativeScreen() == screen() && windowKind("CHARACTER") == retainedOwner && positioned(), () -> {}, 8);
             add("advancements-disabled", () -> option(false), () -> widget() == null, () -> {}, 5);
             add("advancements-reenabled", () -> option(true), this::positioned, () -> {}, 5);
+            add("advancements-character-toggle", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
+                () -> windowKind("CHARACTER") == null, () -> {}, 8);
+            resumeInventory("INVENTORY");
             mode("creative", true);
+            resumeInventory("CREATIVE");
             add("advancements-creative", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
                 () -> windowKind("CHARACTER") != null, () -> check("advancements-creative-hidden", widget() == null), 10);
             mode("survival", false);

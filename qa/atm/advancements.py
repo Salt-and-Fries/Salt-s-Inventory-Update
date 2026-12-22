@@ -7,7 +7,9 @@ FRAMES = {"advancements-native", "advancements-character", "advancements-moved",
 CHECKS = {"advancements-native-button", "advancements-native-hover", "advancements-single-tab",
           "advancements-tab-hover", "advancements-move", "advancements-right-click", "advancements-open",
           "advancements-populated", "advancements-return", "advancements-disabled",
-          "advancements-reenabled", "advancements-creative-hidden", "advancements-restored"}
+          "advancements-reopen", "advancements-reenabled", "advancements-creative-hidden", "advancements-restored",
+          "advancements-character-toggle", "advancements-inventory-resume", "advancements-inventory-toggle",
+          "advancements-creative-resume", "advancements-creative-toggle"}
 
 
 def stage(version, game):

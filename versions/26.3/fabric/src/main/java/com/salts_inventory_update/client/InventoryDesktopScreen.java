@@ -8553,7 +8553,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     }
 
     private boolean restorePersistentWindowsForStandalone(WindowKind requestedKind) {
-        boolean requestedWasHidden = this.hasPersistentHiddenStandaloneWindow(requestedKind);
+        // A native child screen can return directly to the world. The suspended desktop still
+        // owns its visible windows, so the first key resumes them instead of toggling one off.
+        boolean suspended = !this.externallyPresented() && Minecraft.getInstance().gui.screen() != this;
+        boolean requestedWasHidden = suspended ? this.hasStandaloneWindow(requestedKind)
+            : this.hasPersistentHiddenStandaloneWindow(requestedKind);
         this.restorePersistentWindows();
         return requestedWasHidden;
     }
