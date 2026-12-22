@@ -904,10 +904,24 @@ final class NativeReference {
         var barrel = Client.item(DecorationFixture.BARREL);
         steps.add(new Step("decoration-pickup-barrel", () -> Client.click(containerScreen(), mc.player.containerMenu.slots.stream()
                 .filter(s -> s.getItem().is(barrel)).findFirst().orElseThrow()),
-                () -> mc.player.containerMenu.getCarried().is(barrel), 5, () -> {}));
-        steps.add(new Step("decoration-barrel", () -> Client.click(containerScreen(), DecorationFixture.storage(mc.player.containerMenu)),
-                () -> mc.player.containerMenu.getCarried().isEmpty() && DecorationFixture.inherited(mc.player.containerMenu)
-                        && DecorationFixture.storage(mc.player.containerMenu).getItem().is(barrel), 8, () -> capture("decoration-barrel", source)));
+                () -> mc.player.containerMenu.getCarried().is(barrel), 5, () -> {
+                    var input = DecorationFixture.storage(mc.player.containerMenu);
+                    Client.hover(mc, containerScreen(), input.x + 8, input.y + 8);
+                }));
+        steps.add(new Step("decoration-hover-input", () -> {}, () -> true, 4, () -> {}));
+        steps.add(new Step("decoration-barrel", () -> {
+            Client.click(containerScreen(), DecorationFixture.storage(mc.player.containerMenu));
+            Client.hover(mc, containerScreen(), 0, 0);
+        }, () -> true, 10, () -> capture("decoration-barrel", source)));
+        steps.add(new Step("decoration-input-check", () -> {
+            var menu = mc.player.containerMenu;
+            var input = DecorationFixture.storage(menu).getItem();
+            require(menu.getCarried().isEmpty() && input.is(barrel) && DecorationFixture.inherited(menu),
+                    "Native barrel input=" + input + " cursor=" + menu.getCarried() + " inherited=" + DecorationFixture.inherited(menu));
+            server(p -> require(DecorationFixture.storage(p.containerMenu).getItem().is(barrel)
+                    && p.containerMenu.getCarried().isEmpty() && DecorationFixture.inherited(p.containerMenu),
+                    "Native barrel input did not reach the server"));
+        }, () -> true, 3, () -> {}));
         Runnable openPicker = () -> {
             var menu = mc.player.containerMenu;
             Client.click(containerScreen(), menu.getSlot(8).x + 8, menu.getSlot(1).y + 8);
