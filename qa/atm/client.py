@@ -227,7 +227,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + "-server" for name in refined.FRAMES)
     elif scenario == "powah":
         menus = {"powah-" + name for name in POWAH}
-        required.update({"powah-energy_cable-arm-hit", "powah-energy_cable-south-arm", "powah-reactor-assembled"})
+        required.update({"powah-energy_cable-arm-hit", "powah-energy_cable-south-arm", "powah-reactor-assembled",
+                         "powah-reactor-consumed"})
         frames.update(POWAH_FRAMES)
         if mc == "1.20.1":
             required.update("powah-" + name + "-active-" + step for name in ("magmator", "thermo")

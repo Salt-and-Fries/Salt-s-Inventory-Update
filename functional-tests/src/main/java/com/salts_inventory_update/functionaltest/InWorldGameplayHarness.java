@@ -3487,8 +3487,12 @@ public final class InWorldGameplayHarness {
                 () -> {}, label.equals("toms-inventory_cable_connector")?100:8);
         if (label.startsWith("rs-")) add(label + "-network", () -> {},
                 () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId), () -> {}, 24);
-        if (reactor) add("powah-reactor-assembled", () -> PowahFixture.placeReactor(mc, origin),
-                () -> PowahFixture.built(mc, origin), () -> {}, 8);
+        if (reactor) {
+            add("powah-reactor-assembled", () -> PowahFixture.placeReactor(mc, origin),
+                    () -> PowahFixture.built(mc.level, origin, mc.player), () -> {}, 8);
+            add("powah-reactor-structure", () -> server(() -> PowahFixture.built(serverLevel(), origin, player())),
+                    InWorldGameplayHarness::taskDone, () -> check("powah-reactor-consumed", Boolean.TRUE.equals(task.join())), 3);
+        }
         add("open-"+label, () -> {
             if (isStagedClient()) {
                 if (reactor) {
@@ -5013,7 +5017,7 @@ public final class InWorldGameplayHarness {
             add(action.label + "-close", () -> {
                 check(action.label + "-initial", action.ready(currentSession().menu()));
                 closeWindows();
-            }, () -> sessions().isEmpty() && screen() == null, () -> {}, 5);
+            }, () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 5);
             add(action.label + "-equip", () -> server(() -> {
                 PowahFixture.moveBucket(player(), true);
                 return null;

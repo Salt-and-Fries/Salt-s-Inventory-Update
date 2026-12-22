@@ -773,7 +773,8 @@ final class NativeReference {
                         : mc.level.getBlockState(origin).getBlock() == Client.block(id), 8, () -> {}));
         if (name.startsWith("rs-")) steps.add(new Step(name + "-network", () -> {}, () -> true, 24, () -> {}));
         if (reactor) steps.add(new Step("powah-reactor-assembled", () -> PowahFixture.placeReactor(mc, origin),
-                () -> PowahFixture.built(mc, origin), 8, () -> {}));
+                () -> PowahFixture.built(mc.level, origin, mc.player), 8, () -> server(p ->
+                        require(PowahFixture.built(Client.level(p), origin, p), "Incomplete server reactor"))));
         steps.add(new Step("open-" + name, () -> {
             if (reactor) {
                 mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, PowahFixture.reactorHit(origin));

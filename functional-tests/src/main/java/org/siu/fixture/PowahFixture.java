@@ -157,10 +157,18 @@ public final class PowahFixture {
                 Vec3.atCenterOf(origin).add(0, -0.5, 0), Direction.UP, origin.below(), false));
     }
 
-    public static boolean built(Minecraft mc, BlockPos origin) {
-        var core = mc.level.getBlockEntity(origin);
-        return core != null && mc.player.getMainHandItem().isEmpty()
-                && (boolean) call(core, "isBuilt") && mc.level.getBlockEntity(origin.west().above()) != null;
+    public static boolean built(net.minecraft.world.level.Level level, BlockPos origin,
+                                net.minecraft.world.entity.player.Player player) {
+        var core = level.getBlockEntity(origin);
+        if (core == null || !(boolean) call(core, "isBuilt") || level.getBlockEntity(origin.west().above()) == null)
+            return false;
+        // Earlier fixtures can drop coal or an Ender Gate into the vacated hand.
+        // Check that all 36 reactor pieces were consumed, wherever a pickup landed.
+        var piece = level.getBlockState(origin).getBlock().asItem();
+        var inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); ++i)
+            if (inventory.getItem(i).is(piece)) return false;
+        return true;
     }
 
     // Click the shell facing the player. Powah forwards it to the core, which owns the menu.
