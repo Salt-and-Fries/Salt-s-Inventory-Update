@@ -9,7 +9,8 @@ import struct
 from . import ae2, aetherii, cc, client, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile != "tanks-1.20.1"
+                 and profile.startswith(("atm", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mounted-1.21.1", "mobile-1.21.11")
 MOBILE_MENUS = {
     **{label: "sophisticatedstorage:tank" for label in ("sophisticated-netherite-tank", "tank-pump-disabled", "tank-advanced-pump")},

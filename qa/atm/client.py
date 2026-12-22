@@ -1,4 +1,4 @@
-"""GitHub-only NeoForge game profiles. Ship neither the driver nor any pack files."""
+"""GitHub-only NeoForge and Forge game profiles. Ship neither the driver nor any pack files."""
 import argparse
 import hashlib
 import json
@@ -8,14 +8,14 @@ import re
 import shutil
 import subprocess
 
-from . import advancements, ae2, aetherii, attributes, cc, cosmetic, darkmode, esm, ftb, pack, sticks, tanks, trashslot
+from . import advancements, ae2, aetherii, attributes, cc, cosmetic, darkmode, esm, forge, ftb, pack, sticks, tanks, trashslot
 
 
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "build/ci-reports"
 PANELS = {"advancements": advancements, "attributes": attributes, "darkmode": darkmode, "trashslot": trashslot, "sticks": sticks}
 PROFILES = ("atm10-client", "atm11-client", "powah-26.2", "powah-26.3",
-            "waystones-1.21.1", "waystones-26.1.2", "tanks-1.21.1", "tanks-26.1.2", "mounted-1.21.1",
+            "waystones-1.21.1", "waystones-26.1.2", "tanks-1.20.1", "tanks-1.21.1", "tanks-26.1.2", "mounted-1.21.1",
             "mobile-1.21.11", "mobile-26.2", "mobile-26.3",
             "ftb-1.21.1", "ftb-26.1.2", "tanks-26.2", "tanks-26.3", "esm-1.21.1", "esm-26.1.2",
             "aeaddons-1.21.1", "aeaddons-26.1.2", "cc-1.21.1", "cosmetic-1.21.1", "aetherii-26.1.2",
@@ -59,66 +59,77 @@ def waystones_fixture(version, game):
     return version, lock["neoforge"], expected
 
 
+def loader_for(version):
+    return "forge" if version == "1.20.1" else "neoforge"
+
+
 def prepare(profile, directory):
     scenario, version = profile.split("-")
     game = directory / "game"
+    loader = loader_for(version)
+    artifacts = []
     staging = directory / "staging.json"
     pack.hosted_paths(game, staging)
     directory.mkdir(parents=True, exist_ok=True)
     if scenario in pack.LOCKS:
         subprocess.run(["bash", ".github/ci/atm-stage.sh", scenario], check=True)
         record = json.loads(staging.read_bytes())
-        mc, neo, expected = record["minecraft"], record["neoforge"], record["expectedModules"]
+        mc, runtime, expected = record["minecraft"], record["neoforge"], record["expectedModules"]
     elif scenario == "waystones":
-        mc, neo, expected = waystones_fixture(version, game)
+        mc, runtime, expected = waystones_fixture(version, game)
     elif scenario == "aetherii":
         mc = version
-        neo, expected, receipt = aetherii.stage(game)
+        runtime, expected, receipt = aetherii.stage(game)
         write(EVIDENCE / "aetherii-fixtures.json", receipt)
     elif scenario in PANELS:
         mc = version
         fixture = PANELS[scenario]
-        neo, expected, receipt = fixture.stage(version, game)
+        runtime, expected, receipt = fixture.stage(version, game)
         write(EVIDENCE / f"{scenario}-fixtures.json", receipt)
     elif scenario == "cosmetic":
         mc = version
-        neo, expected, receipt = cosmetic.stage(version, game)
+        runtime, expected, receipt = cosmetic.stage(version, game)
         write(EVIDENCE / "cosmetic-fixtures.json", receipt)
     elif scenario == "cc":
         mc = version
-        neo, expected, receipt = cc.stage(game)
+        runtime, expected, receipt = cc.stage(game)
         write(EVIDENCE / "cc-fixtures.json", receipt)
     elif scenario == "aeaddons":
         mc = version
-        neo, expected, receipt = ae2.stage(version, game)
+        runtime, expected, receipt = ae2.stage(version, game)
         write(EVIDENCE / "aeaddons-fixtures.json", receipt)
     elif scenario == "esm":
         mc = version
-        neo, expected, receipt = esm.stage(version, game)
+        runtime, expected, receipt = esm.stage(version, game)
         write(EVIDENCE / "esm-fixtures.json", receipt)
     elif scenario == "ftb":
         mc = version
-        neo, expected, receipt = ftb.stage(version, game)
+        runtime, expected, receipt = ftb.stage(version, game)
         write(EVIDENCE / "ftb-fixtures.json", receipt)
     elif scenario in ("tanks", "mounted", "mobile"):
         mc = version
-        neo, expected, receipt = tanks.stage(version, game, mounted=scenario == "mounted", mobile=scenario == "mobile")
+        destination = directory / "forge-inputs" if loader == "forge" else game
+        runtime, expected, receipt = tanks.stage(version, destination, mounted=scenario == "mounted", mobile=scenario == "mobile")
+        if loader == "forge":
+            (game / "mods").mkdir(parents=True)
+            artifacts = forge.artifacts(destination, receipt["files"])
         write(EVIDENCE / "tank-fixtures.json", receipt)
     else:
         mc = version
         pin = json.loads(Path(__file__).with_name("powah.json").read_bytes())[mc]
         for item in pin["files"]:
             pack.download(item, game)
-        neo, expected = pin["neoforge"], {"powah": pin["powah"]}
+        runtime, expected = pin["neoforge"], {"powah": pin["powah"]}
         write(EVIDENCE / "powah-fixtures.json", pin)
     fixture = directory / "fixture.json"
-    write(fixture, {"minecraft": mc, "loader": "neoforge", "runtime": {"neoforge": neo},
-                    "scenario": scenario, "artifacts": []})
-    return mc, fixture, {"neoforge": neo, **expected}
+    write(fixture, {"minecraft": mc, "loader": loader, "runtime": {loader: runtime},
+                    "scenario": scenario, "artifacts": artifacts})
+    return mc, fixture, {loader: runtime, **expected}
 
 
 def gameplay_checks(scenario, mc, expected, report, output, game):
-    if (report["scenario"] != scenario or report["minecraft"] != mc or report["loader"] != "neoforge"
+    loader = loader_for(mc)
+    if (report["scenario"] != scenario or report["minecraft"] != mc or report["loader"] != loader
             or report["failures"] or any(r["status"] == "FAIL" for r in report["results"])):
         raise RuntimeError("Wrong or failing gameplay report")
     loaded = report["loadedMods"]
@@ -126,11 +137,14 @@ def gameplay_checks(scenario, mc, expected, report, output, game):
         if loaded.get(mod) != version:
             raise RuntimeError(f"Expected {mod} {version}, observed {loaded.get(mod)}")
     staged = json.loads((output / "staged-artifacts.json").read_bytes())["artifacts"]
+    if loader == "forge":
+        write(EVIDENCE / "forge-remap-lineage.json", forge.verify(staged, game, output))
     for family, key in [("core", "coreCodeSource"), ("compatibility", "compatibilityCodeSource")]:
         entry, = [r for r in staged if r["family"] == family]
-        with (game / "mods" / entry["filename"]).open("rb") as stream:
-            if hashlib.file_digest(stream, "sha256").hexdigest() != entry["sha256"]:
-                raise RuntimeError("Changed runtime JAR for " + family)
+        if loader == "neoforge":
+            with (game / "mods" / entry["filename"]).open("rb") as stream:
+                if hashlib.file_digest(stream, "sha256").hexdigest() != entry["sha256"]:
+                    raise RuntimeError("Changed runtime JAR for " + family)
         if entry["filename"] not in report[key]:
             raise RuntimeError("Wrong code source for " + family)
     required = {"integrated-server-connected", "authenticated-desktop-ready", "extension-present",
@@ -188,7 +202,7 @@ def gameplay_checks(scenario, mc, expected, report, output, game):
         menus = {"sophisticated-tank"}
         frames.update(tanks.FRAMES)
         required.update(tanks.CHECKS)
-        if mc in tanks.PACK_PROFILES:
+        if mc in tanks.PACK_PROFILES or mc == "1.20.1":
             frames.update(tanks.MOBILE_FRAMES)
             required.update(tanks.MOBILE_CHECKS)
     elif scenario == "waystones":
@@ -287,17 +301,18 @@ def launch(profile):
     receipt = {"sha": os.environ["GITHUB_SHA"], "profile": profile, "status": "started"}
     write(EVIDENCE / "run.json", receipt)
     mc, fixture, expected = prepare(profile, directory)
-    output = ROOT / "build/gameplay-qa/packaged-native" / f"{mc}-neoforge-{run}"
+    loader = loader_for(mc)
+    output = ROOT / "build/gameplay-qa/packaged-native" / f"{mc}-{loader}-{run}"
     game, log = directory / "game", directory / "launch.log"
     print(f"Launching {scenario} {mc} with {expected}", flush=True)
     command = [
         "./gradlew", "--no-daemon", "--max-workers=2", "--console=plain", "--no-parallel",
         "-I", "functional-tests/chest-close-qa.init.gradle", f"-PcompatibilityQaManifest={fixture}",
-        "-PqaUseBuiltCore=true", "-PqaFullGameplay=true", f"-PqaMinecraft={mc}", "-PqaLoader=neoforge",
+        "-PqaUseBuiltCore=true", "-PqaFullGameplay=true", f"-PqaMinecraft={mc}", f"-PqaLoader={loader}",
         f"-PqaScenario={scenario}", f"-PqaRunId={run}", "-PqaIntegrationOnly=true",
         "-PincludeFunctionalTests=false", "-PsaltsSmokeRun=true", f"-PsaltsSmokeProfile={run}",
         "-PsaltsDesktopRunDiagnostics=false", "-PsaltsDesktopRunTrace=false",
-        f":{mc}:neoforge:runFullGameplayQa",
+        f":{mc}:{loader}:runFullGameplayQa",
     ]
     try:
         run_client(command, log)

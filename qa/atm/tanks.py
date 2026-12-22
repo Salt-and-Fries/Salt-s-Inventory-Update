@@ -1,4 +1,4 @@
-"""Hosted Sophisticated Storage tank profiles for both packs and later NeoForge ports."""
+"""Hosted Sophisticated Storage tank and vehicle profiles."""
 from . import pack
 
 
@@ -11,6 +11,14 @@ PACK_PROFILES = {
 # Pin the audited CurseForge files outside the two pack manifests as well.
 # The runtime reports only the three-part version, so verify all four parts on download.
 PORT_PROFILES = {
+    "1.20.1": ("47.4.0", {
+        "sophisticatedcore": ("1.5.50.2543", 10466961, 1817731,
+            "f2006d3cac53e54563ddcaa257e5ec149aa2ccc34f74d416366de5179b23e54b0de00cc770a9b3a6af1d1a163d28caf7a202e52cc46c963466f46c28d44012aa"),
+        "sophisticatedstorage": ("1.5.32.2285", 10466946, 2126609,
+            "b68f66702ea3e44e3a4fd3fa0749aa31f5c42e16b01c1a3aeb4e5ec5a27faa5019bb9db6138c05a96870c0f2c638d120f486b3dbfbf0734986cbc985b7c2de90"),
+        "sophisticatedstorageinmotion": ("0.10.45.412", 10196763, 444705,
+            "f22de74beac099f56eafdcdcc9b6364177b5096ef105cbae71d5e7692f6e1928d8fc7c05c1c117e29e9c51588ec1d957c619e37f8653490df7de3da5a2fbc19e"),
+    }),
     "1.21.11": ("21.11.42", {
         "sophisticatedcore": ("1.5.2.2348", 8985874, 1922196,
             "afee71dd3d4558ca75dedd13bfc5bf2574b58757b9ec527a9643ffde8d1663c36713dab4a91b49c72222e0895ad5d854de3e904195c18aae49e94fd25797d018"),
@@ -80,12 +88,12 @@ def stage(version, game, *, mounted=False, mobile=False):
             releases = {mod: release for mod, release in releases.items() if mod != "sophisticatedstorageinmotion"}
             releases.update({"sophisticatedstoragecreateintegration": "0.1.25.260", "create": "6.0.10"})
         lock = pack.read_lock(source)
-        neo = lock["neoforge"]
+        runtime = lock["neoforge"]
         pins = {item["path"]: item for item in lock["files"]}
         selection = [pins[f"mods/{mod}-{version}-{release}.jar"] for mod, release in releases.items()]
     else:
         source = "curseforge"
-        neo, files = PORT_PROFILES[version]
+        runtime, files = PORT_PROFILES[version]
         if mobile:
             files = {**files, "sophisticatedstorageinmotion": PORT_MOBILE[version]}
         releases = {mod: release for mod, (release, *_) in files.items()}
@@ -94,5 +102,6 @@ def stage(version, game, *, mounted=False, mobile=False):
     for item in selection:
         pack.download(item, game)
     # Sophisticated mods omit the final build number in their NeoForge metadata.
-    expected = {mod: release if mod == "create" else release.rsplit(".", 1)[0] for mod, release in releases.items()}
-    return neo, expected, {"source": source, "files": selection}
+    expected = {mod: release if version == "1.20.1" or mod == "create" else release.rsplit(".", 1)[0]
+                for mod, release in releases.items()}
+    return runtime, expected, {"source": source, "files": selection}

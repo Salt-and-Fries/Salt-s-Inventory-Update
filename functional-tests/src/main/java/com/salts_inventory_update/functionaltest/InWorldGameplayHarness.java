@@ -4192,7 +4192,8 @@ public final class InWorldGameplayHarness {
                 return null;
             }), () -> taskDone() && !mc.player.inventoryMenu.getSlot(10).getItem().isEmpty(), () -> {}, 6);
             addContainer("sophisticated-netherite-tank", "sophisticatedstorage:netherite_tank", 0);
-            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1") || VersionInfo.MINECRAFT_VERSION.equals("26.1.2")) {
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1") || VersionInfo.MINECRAFT_VERSION.equals("1.21.1")
+                    || VersionInfo.MINECRAFT_VERSION.equals("26.1.2")) {
                 new MovingStorageProbe().schedule();
             }
             return;

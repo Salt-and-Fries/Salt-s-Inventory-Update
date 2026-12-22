@@ -61,10 +61,13 @@ gradle.projectsEvaluated {
     def key = "${mc}-${loader}-${runId}"
     def stagedDir
     if (stagedClient) {
-        if (loader != 'neoforge' || dedicatedServer || System.getenv('RUNNER_ENVIRONMENT') != 'github-hosted')
-            throw new GradleException('Staged client requires hosted NeoForge')
+        def stagedForge = mc == '1.20.1' && loader == 'forge'
+        if ((!stagedForge && loader != 'neoforge') || dedicatedServer || System.getenv('RUNNER_ENVIRONMENT') != 'github-hosted')
+            throw new GradleException('Staged client requires hosted NeoForge or Forge 1.20.1')
         stagedDir = new File(System.getenv('RUNNER_TEMP'), fullScenario + '/game').canonicalFile
         if (!new File(stagedDir, 'mods').isDirectory()) throw new GradleException('Missing staged game')
+        if (stagedForge && (fixture.artifacts.isEmpty() || new File(stagedDir, 'mods').listFiles().length != 0))
+            throw new GradleException('Stage Forge originals separately from the remapped mods directory')
     }
     def output = root.file(fullGameplay ? "build/gameplay-qa/packaged-native/${key}" : browserSearch ? "build/ancient-remnants-issue16/gameplay/${key}" : mouseTweaks ? "build/mouse-tweaks/gameplay/${key}" : keybinds ? "build/keybinds-followup/gameplay/${key}" : windowControls ? "build/window-controls/gameplay/${key}" : tomsPickup ? "build/toms-pickup-issue17/gameplay/${key}" : "build/core-window-cleanup/gameplay/${key}").canonicalFile
     def generated = target.layout.buildDirectory.dir('chest-close-qa-generated').get().asFile
@@ -263,7 +266,7 @@ public final class ChestCloseQaMod { public ChestCloseQaMod() {} }
                 }
             }
             if (fixture != null) {
-                fixture.artifacts.findAll { it.coordinate }.each { upstream ->
+                fixture.artifacts.findAll { it.coordinate || (stagedClient && loader == 'forge' && it.curseforgeFileId) }.each { upstream ->
                     def file = root.file(upstream.path)
                     def upstreamHash = MessageDigest.getInstance('SHA-512').digest(file.bytes).encodeHex().toString()
                     if (upstreamHash != upstream.sha512) throw new GradleException('Upstream fixture hash mismatch: ' + file)
