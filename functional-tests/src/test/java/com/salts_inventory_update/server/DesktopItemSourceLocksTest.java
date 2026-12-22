@@ -12,6 +12,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import com.salts_inventory_update.api.desktop.DesktopItemSources;
+import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.integration.DesktopDiagnostics;
 import com.salts_inventory_update.functionaltest.HeadlessFixtures;
 import com.salts_inventory_update.functionaltest.HeadlessItemDefaults;
@@ -130,6 +131,57 @@ final class DesktopItemSourceLocksTest {
         }
         assertFalse(DesktopItemSources.hasLockedSourceInRange(owner, 1, 2));
         assertFalse(DesktopItemSources.matchesLockedSource(owner, backing));
+    }
+
+    @Test
+    void portableOpenProtectsOnlyTheUsedCopyAndTracksTheNativeReplacement() throws Exception {
+        var owner = player();
+        var inventory = owner.getInventory();
+        ItemStack used = inventory.getItem(1).copy();
+        inventory.setItem(2, used);
+        var session = menu(MenuType.CRAFTING);
+        try {
+            ItemStack replacement = DesktopMenuBindings.openFromItem(owner, used, ItemStack.EMPTY, () -> {
+                assertNotNull(AutomaticContainerSources.bindOpeningItem(owner, session));
+                assertNull(AutomaticContainerSources.bindOpeningItem(owner, menu(MenuType.CRAFTING)));
+                return used.copy();
+            });
+            inventory.setItem(2, replacement);
+            assertEquals(2, DesktopMenuBindings.itemSourceSlot(session));
+            assertTrue(AutomaticContainerSources.valid(session));
+            assertFalse(DesktopItemSources.isInventorySlotLocked(owner, 1));
+            assertTrue(DesktopItemSources.isInventorySlotLocked(owner, 2));
+            assertSame(replacement, DesktopMenuBindings.openFromItem(owner, replacement, replacement,
+                    () -> { throw new AssertionError("Duplicate activation"); }));
+            inventory.setItem(2, replacement.copy());
+            assertFalse(AutomaticContainerSources.valid(session), "An equal stack cannot take over a live menu");
+        } finally {
+            AutomaticContainerSources.release(session);
+        }
+        assertEquals(-1, DesktopMenuBindings.itemSourceSlot(session));
+        assertFalse(DesktopItemSources.hasLockedSourceInRange(owner, 0, 3));
+    }
+
+    @Test
+    void nestedFailedUseRestoresTheOuterSourceAndNeverClaimsAnotherPlayer() throws Exception {
+        var owner = player();
+        var other = player();
+        var session = menu(MenuType.CRAFTING);
+        var stack = owner.getInventory().getItem(1);
+        try {
+            DesktopMenuBindings.openFromItem(owner, stack, stack, () -> {
+                assertThrows(IllegalStateException.class, () -> DesktopMenuBindings.openFromItem(
+                        other, other.getInventory().getItem(1), ItemStack.EMPTY,
+                        () -> { throw new IllegalStateException("Opening failed"); }));
+                assertNull(AutomaticContainerSources.bindOpeningItem(other, menu(MenuType.CRAFTING)));
+                assertNotNull(AutomaticContainerSources.bindOpeningItem(owner, session));
+                return stack;
+            });
+            assertTrue(AutomaticContainerSources.valid(session));
+            assertNull(AutomaticContainerSources.bindOpeningItem(owner, menu(MenuType.CRAFTING)));
+        } finally {
+            AutomaticContainerSources.release(session);
+        }
     }
 
     @Test
