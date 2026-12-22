@@ -440,12 +440,14 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
         };
     }
 
-    private static int widgetBoundary(AEBaseScreen<?> content, int left, int right, int top) {
+    private static int widgetBoundary(AEBaseScreen<?> content, int left, int right, int top, boolean controlsOnly) {
         int y = top + content.getGuiTop() - ExtendedAeLayout.inset(content);
         for (var child : content.children()) {
             if (child instanceof net.minecraft.client.gui.components.AbstractWidget widget && widget.visible
                     && widget.getY() < y + 11 && widget.getY() + widget.getHeight() > y
-                    && widget.getX() - content.getGuiLeft() > left) {
+                    && widget.getX() - content.getGuiLeft() > left
+                    && (!controlsOnly || widget.getX() - content.getGuiLeft() + widget.getWidth()
+                            > right - DesktopChromeMetrics.SALT.controlsWidth(2))) {
                 right = Math.min(right, widget.getX() - content.getGuiLeft());
             }
         }
@@ -456,7 +458,7 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
         var content = context.state().content;
         var title = content.desktopManagementTitlePosition();
         int top = Math.max(0, title.getY() + ExtendedAeLayout.inset(content) - 2);
-        int right = widgetBoundary(content, title.getX(), context.windowWidth(), top);
+        int right = widgetBoundary(content, title.getX(), context.windowWidth(), top, false);
         var slots = content.desktopSlots().stream().filter(content::desktopSlotVisible).toList();
         // Preserve native slot/art positions. Find the nearest clear title
         // band above them instead of moving the Drive's slots away from its art.
@@ -480,9 +482,9 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
         int originalTop = top;
         top = AddonHeader.controlTop(content, right, title.getX(), titleY, top);
         if (top != originalTop) {
-            // A long title can move management controls onto the second row.
-            // Leave room for the Extended Pattern Provider's priority tab there.
-            right = widgetBoundary(content, title.getX(), right, top);
+            // Wrapped More/Close must avoid a provider's priority tab at right,
+            // but stay clear of the pattern terminal's filter icons at left.
+            right = widgetBoundary(content, title.getX(), right, top, true);
         }
         return new DesktopChromeMetrics(Math.max(19, top + 11), Math.max(0, title.getX()), titleY,
                 11, 11, 3, context.windowWidth() - right + 2, top, 3);

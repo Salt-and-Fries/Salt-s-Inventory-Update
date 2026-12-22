@@ -4134,6 +4134,16 @@ public final class InWorldGameplayHarness {
                     check(label + "-title-clearance", !controls.isEmpty() && controls.stream()
                             .map(DesktopControlState.class::cast).map(DesktopControlState::bounds)
                             .allMatch(rect -> rect.y() >= bottom || rect.x() >= right));
+                    if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1") && (label.equals("ae2-wireless_ex_pat")
+                            || label.equals("ae2-part-ex_pattern_access_part"))) {
+                        // The original 1.20.1 skin draws two filter icons left of the search widgets.
+                        int x = (int) call(content, "getGuiLeft") + 21;
+                        int y = (int) call(content, "getGuiTop") + 25;
+                        check(label + "-filter-clearance", !controls.isEmpty() && controls.stream()
+                                .map(DesktopControlState.class::cast).map(DesktopControlState::bounds)
+                                .allMatch(rect -> rect.x() + rect.width() <= x || rect.x() >= x + 76
+                                        || rect.y() + rect.height() <= y || rect.y() >= y + 25));
+                    }
                     if (label.equals("ae2-wireless_quantum_crafter_terminal")) {
                         var search = (net.minecraft.client.gui.components.EditBox) field(content, "searchField");
                         int listY = (int) call(content, "getGuiTop") + 17;

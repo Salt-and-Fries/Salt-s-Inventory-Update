@@ -109,6 +109,8 @@ FORGE_CHECKS.update(f"ae2-{panel}-{check}" for panel in (
 FORGE_CHECKS.update({"ae2-wireless_quantum_crafter_terminal-search", "ae2-wireless_quantum_crafter_terminal-rows",
                      "ae2-wt-withdraw-authority", "ae2-wt-deposit-authority", "ae2-tree-authority", "ae2-tree-settings-tab"})
 FORGE_CHECKS.add("ae2-part-active_formation_plane-placement-mode")
+FILTER_CLEARANCE = {"ae2-wireless_ex_pat-filter-clearance", "ae2-part-ex_pattern_access_part-filter-clearance"}
+FORGE_CHECKS.update(FILTER_CLEARANCE)
 FORGE_CHECKS.update({"ae2-expanded-double-authority", "ae2-expanded-halve-authority", "ae2-expanded-rename-authority"})
 CRAFT_MENU = "appeng.client.gui.me.crafting."
 TREE_GUI = "com.neuvillette.ae2ct.gui."
@@ -199,7 +201,7 @@ FABRIC_ITEMS = {
     **{"ae2-" + item.split(":")[1]: item for item in FABRIC_WIRELESS},
     **{"ae2-part-" + item.split(":")[1]: item for item in FABRIC_PARTS},
 }
-FABRIC_CHECKS = WUT_CHECKS | {"ae2-survival", "ae2-part-active_formation_plane-placement-mode",
+FABRIC_CHECKS = WUT_CHECKS | FILTER_CLEARANCE | {"ae2-survival", "ae2-part-active_formation_plane-placement-mode",
                  "ae2-wt-withdraw-authority", "ae2-wt-deposit-authority"}
 FABRIC_CHECKS.update(name + "-authority" for name in FORGE_PAGES)
 FABRIC_CHECKS.update(f"ae2-{panel}-{check}" for panel in (
