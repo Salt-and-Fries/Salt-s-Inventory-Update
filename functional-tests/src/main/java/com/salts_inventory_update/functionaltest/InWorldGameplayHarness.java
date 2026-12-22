@@ -3711,7 +3711,8 @@ public final class InWorldGameplayHarness {
             || SCENARIO.equals("mobile") || SCENARIO.equals("backpack") || SCENARIO.equals("decoration")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
             || SCENARIO.equals("energized") || SCENARIO.equals("tweaks") || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii")
-            || SCENARIO.equals("refoxed") || SCENARIO.equals("fuel") || SCENARIO.equals("sections") || SCENARIO.equals("toolbelt") || SCENARIO.equals("beltslot")
+            || SCENARIO.equals("refoxed") || SCENARIO.equals("fuel") || SCENARIO.equals("overlays") || SCENARIO.equals("sections")
+            || SCENARIO.equals("toolbelt") || SCENARIO.equals("beltslot")
             || SCENARIO.equals("darkmode") || SCENARIO.equals("attributes") || SCENARIO.equals("trashslot");
     }
 
@@ -4489,6 +4490,10 @@ public final class InWorldGameplayHarness {
             new TrashSlotProbe().schedule();
             return;
         }
+        if (SCENARIO.equals("overlays")) {
+            OverlayProbe.schedule();
+            return;
+        }
         if (SCENARIO.equals("fuel")) {
             FuelProbe.schedule();
             return;
@@ -4813,6 +4818,16 @@ public final class InWorldGameplayHarness {
         java.util.function.BooleanSupplier pickerOpen = () ->
                 DecorationFixture.pickerOpen(field(field(activeWindow, "apiState"), "screen"));
         add("decoration-picker", openPicker, pickerOpen, () -> capture("decoration-picker"), 5);
+        add("decoration-modal-slots", () -> {
+            // A barrel is visible under the lower frame. The picker owns this hit.
+            double x = picker[0] - 17, y = picker[1] + 85;
+            check("decoration-picker-masks-barrel", call(screen(), "slotAt", x, y) == null);
+            clickAt(x, y);
+        }, () -> pickerOpen.getAsBoolean() && carried() == 0
+                && DecorationFixture.storage(currentSession().menu()).getItem().is(decorationBarrel()), () -> {}, 4);
+        add("decoration-picker-escape", InWorldGameplayHarness::pressEscape,
+                () -> !pickerOpen.getAsBoolean() && DecorationFixture.color(currentSession().menu()) == -1, () -> {}, 4);
+        add("decoration-open-tint", openPicker, pickerOpen, () -> {}, 4);
         add("decoration-tint", () -> {
             clickAt(picker[0] - 33, picker[1] + 24);
             clickAt(picker[0] - 24, picker[1] + 74);
@@ -4825,13 +4840,19 @@ public final class InWorldGameplayHarness {
         add("decoration-reopen-picker", openPicker, pickerOpen, () -> {}, 5);
         add("decoration-clear", () -> clickAt(picker[0], picker[1] + 74),
                 () -> !pickerOpen.getAsBoolean() && DecorationFixture.color(currentSession().menu()) == -1, () -> {}, 5);
-        add("decoration-toggle", () -> {
+        Runnable toggleInheritance = () -> {
             var point = slotPoint(0);
             clickAt(point[0], point[1] + 15);
-        }, () -> !DecorationFixture.inherited(currentSession().menu()) && DesktopContainerClient.canDispatchOptimisticMutationNow(),
+        };
+        add("decoration-toggle", toggleInheritance,
+                () -> !DecorationFixture.inherited(currentSession().menu()) && DesktopContainerClient.canDispatchOptimisticMutationNow(),
                 () -> capture("decoration-toggle"), 8);
         add("decoration-toggle-check", () -> server(() -> !DecorationFixture.inherited(serverMenu()) && DecorationFixture.color(serverMenu()) == -1),
                 InWorldGameplayHarness::taskDone, () -> check("decoration-toggle-authority", Boolean.TRUE.equals(task.join())), 3);
+        // The ordinary barrel has no inner trim of its own. Restore the link to the top trim.
+        add("decoration-restore", toggleInheritance, () -> DecorationFixture.inherited(currentSession().menu()), () -> {}, 6);
+        add("decoration-restore-check", () -> server(() -> DecorationFixture.inherited(serverMenu())),
+                InWorldGameplayHarness::taskDone, () -> check("decoration-restore-authority", Boolean.TRUE.equals(task.join())), 3);
         add("decoration-pickup-block", () -> {
             var point = slotPoint(0, 10, windowKind("INVENTORY"));
             clickAt(point[0], point[1]);
@@ -5643,6 +5664,88 @@ public final class InWorldGameplayHarness {
     private static void pickPlayer(int slot) {
         double[] p = slotPoint(DesktopPackets.PLAYER_MENU_SESSION, slot, windowKind("INVENTORY"));
         clickAt(p[0], p[1]);
+    }
+
+    private static final class OverlayProbe {
+        private static Object browser() { return windowKind("JEI"); }
+        private static com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserSearchOverlay overlay() {
+            return (com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserSearchOverlay) field(screen(), "searchOverlay");
+        }
+        private static boolean nativeMode() {
+            return (boolean) call(field(ClassFor("at.ridgo8.moreoverlays.itemsearch.GuiRenderer"), "INSTANCE"), "isEnabled");
+        }
+        private static void searchClick() {
+            double x = (int) call(screen(), "jeiSearchX", browser()) + 5;
+            double y = (int) call(screen(), "jeiSearchY", browser()) + 5;
+            hudPointerAt(x, y);
+            clickAt(x, y);
+        }
+        private static void setQuery(String text) { call(screen(), "setJeiSearchText", browser(), text); }
+        private static int color(int index) { return overlay().slotColor(mc.player.getInventory().getItem(index)); }
+        private static void open(String prefix) {
+            add(prefix + "-browser", () -> InventoryDesktopScreen.openOrToggleJei(mc),
+                () -> browser() != null && overlay() != null && !"".equals(field(browser(), "jeiSelectedTabUid")), () -> {
+                    setQuery("");
+                    check(prefix + "-provider", !nativeMode() && overlay().frameColor() == 0);
+                }, 14);
+        }
+        private static void schedule() {
+            add("overlays-seed", () -> server(() -> {
+                player().getInventory().setItem(9, new ItemStack(Items.DIRT, 3));
+                player().getInventory().setItem(10, new ItemStack(Items.CRAFTING_TABLE));
+                player().inventoryMenu.broadcastChanges();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(10).is(Items.CRAFTING_TABLE), () -> {}, 8);
+            add("overlays-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                () -> windowKind("INVENTORY") != null, () -> {}, 6);
+            open("overlays");
+            add("overlays-activate", () -> {
+                searchClick();
+                check("overlays-single", !nativeMode() && field(screen(), "editingJeiSearchWindow") == browser());
+                searchClick();
+            }, () -> overlay().frameColor() != 0, () -> {
+                check("overlays-double", nativeMode() && overlay().frameColor() == 0xffffff00);
+                check("overlays-unfiltered", color(9) == 0 && color(10) == 0 && color(11) == 0);
+                capture("overlays-empty");
+            }, 10);
+            add("overlays-type", () -> {
+                for (char ch : "crafting table".toCharArray()) {
+                    if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) call(screen(), "charTyped", ch, 0);
+                    else call(screen(), "charTyped", construct(ClassFor("net.minecraft.client.input.CharacterEvent"), (int) ch));
+                }
+            }, () -> color(9) != 0 && color(10) == 0, () -> {
+                check("overlays-typed", "crafting table".equals(com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge
+                    .access().filterText()) && color(11) == color(9));
+                capture("overlays-filter");
+            }, 15);
+            add("overlays-grab", () -> pickPlayer(9), () -> carried() == 3, () -> {
+                check("overlays-pick", nativeMode() && color(9) != 0);
+                pickPlayer(9);
+            }, 6);
+            add("overlays-reset", () -> { searchClick(); searchClick(); },
+                () -> !nativeMode() && overlay().frameColor() == 0 && carried() == 0, () -> {
+                    check("overlays-native-mode", color(9) == 0 && color(10) == 0);
+                    capture("overlays-off");
+                }, 8);
+            add("overlays-query", () -> { searchClick(); searchClick(); setQuery("dirt"); },
+                () -> color(9) == 0 && color(10) != 0, () -> {
+                    check("overlays-change", nativeMode() && color(11) == color(10));
+                    capture("overlays-new-query");
+                }, 10);
+            add("overlays-blank", () -> setQuery(""), () -> color(9) == 0 && color(10) == 0, () ->
+                check("overlays-clear", nativeMode() && overlay().frameColor() != 0), 6);
+            add("overlays-hide", () -> InventoryDesktopScreen.openOrToggleJei(mc), () -> browser() == null && overlay() == null,
+                () -> check("overlays-close", !nativeMode() && windowKind("INVENTORY") != null), 6);
+            addContainer("chest", "minecraft:chest", 0);
+            var close = STEPS.removeLast();
+            open("overlays-chest");
+            add("overlays-container", () -> { searchClick(); searchClick(); setQuery("crafting table"); },
+                () -> overlay().slotColor(activeSession.menu().getSlot(0).getItem()) != 0, () -> {
+                    check("overlays-storage", nativeMode() && activeSession.menu().getSlot(0).getItem().is(Items.DIRT));
+                    capture("overlays-chest");
+                }, 10);
+            STEPS.addLast(close);
+        }
     }
 
     private static final class FuelProbe {
