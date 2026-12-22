@@ -4,7 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Exact optional ABI used by the runtime and by the hosted checks against both publisher JARs. */
+/** Exact optional ABI used by the runtime and by the hosted checks against publisher JARs. */
 public final class AdvancedAeProtocol {
     public static final String ADDON = "net.pedroksl.advanced_ae.";
     public static final String PACKET = ADDON + "network.packet.";
@@ -73,5 +73,25 @@ public final class AdvancedAeProtocol {
         var result = new LinkedHashMap<>(updates(false));
         result.putAll(updates(true));
         return Map.copyOf(result);
+    }
+
+    public static Map<String, String> forgeActions() {
+        var result = actions(false);
+        result.put(PACKET + "AdvPatternEncoderChangeDirectionPacket", "patternencoder.AdvPatternEncoderMenu");
+        return Map.copyOf(result);
+    }
+
+    public static Map<String, List<Callback>> forgeUpdates() {
+        var result = new LinkedHashMap<>(updates(false));
+        result.put(PACKET + "quantumarmor.QuantumArmorUpgradeStatePacket",
+                List.of(new Callback("QuantumArmorConfigScreen", "refreshList", "selectedIndex", "stack")));
+        return Map.copyOf(result);
+    }
+
+    public static boolean owns(Object owner, String name) {
+        for (Class<?> type = owner.getClass(); type != null; type = type.getSuperclass()) {
+            if (name.equals(type.getName())) return true;
+        }
+        return false;
     }
 }

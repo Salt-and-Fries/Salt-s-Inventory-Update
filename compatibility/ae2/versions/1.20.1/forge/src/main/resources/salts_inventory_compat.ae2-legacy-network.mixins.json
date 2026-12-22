@@ -3,6 +3,9 @@
   "minVersion": "0.8",
   "package": "com.salts_inventory_update.compat.ae2.extended.mixin",
   "plugin": "com.salts_inventory_update.compat.ae2.mixin.AE2MixinPlugin",
+  "mixins": [
+    "AdvancedAeNetworkMixin"
+  ],
   "client": [
     "ForgeNativePacketsMixin"
   ],

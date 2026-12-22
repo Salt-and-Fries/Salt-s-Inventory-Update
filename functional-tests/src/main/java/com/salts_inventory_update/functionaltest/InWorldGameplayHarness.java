@@ -3962,7 +3962,8 @@ public final class InWorldGameplayHarness {
         static boolean accepts(int index, int button) {
             String path = VersionInfo.MINECRAFT_VERSION.equals("26.1.2") ? "core.network" : "network";
             var type = ClassFor("net.pedroksl.ae2addonlib." + path + ".serverPacket.FluidTankItemUsePacket");
-            return (boolean) call(ClassFor("com.salts_inventory_update.compat.ae2.menu.AdvancedAePackets"),
+            String adapter = VersionInfo.MINECRAFT_VERSION.equals("1.20.1") ? "nativeview" : "menu";
+            return (boolean) call(ClassFor("com.salts_inventory_update.compat.ae2." + adapter + ".AdvancedAePackets"),
                     "accepts", serverMenu(), construct(type, index, button));
         }
 

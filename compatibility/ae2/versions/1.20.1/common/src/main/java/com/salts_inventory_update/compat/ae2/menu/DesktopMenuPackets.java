@@ -1,6 +1,8 @@
 package com.salts_inventory_update.compat.ae2.menu;
 
 import com.salts_inventory_update.compat.ResourceIds;
+import com.salts_inventory_update.api.integration.DesktopEnvironment;
+import com.salts_inventory_update.compat.ae2.nativeview.AdvancedAePackets;
 import appeng.core.sync.BasePacket;
 import appeng.core.sync.BasePacketHandler.PacketTypes;
 import appeng.core.sync.packets.GuiDataSyncPacket;
@@ -52,24 +54,34 @@ public final class DesktopMenuPackets {
     private static void update(PacketTypes type) { UPDATES.put(channel(type), type); }
 
     public static ResourceLocation channel(BasePacket packet) {
+        if (packet instanceof AdvancedAePackets) return AdvancedAePackets.CHANNEL;
         return channel(packetType(packet.getPacketID()));
     }
 
-    public static Iterable<ResourceLocation> actionChannels() { return ACTIONS.keySet(); }
+    public static Iterable<ResourceLocation> actionChannels() {
+        if (!DesktopEnvironment.isModLoaded("advanced_ae")) return ACTIONS.keySet();
+        var channels = new java.util.ArrayList<>(ACTIONS.keySet());
+        channels.add(AdvancedAePackets.CHANNEL);
+        return channels;
+    }
 
     public static byte[] encodeAction(BasePacket packet, RegistryAccess registries) {
+        if (packet instanceof AdvancedAePackets advanced) return advanced.encode(true);
         return encode(ACTIONS, packet, 32768);
     }
 
     public static BasePacket decodeAction(ResourceLocation channel, byte[] data, RegistryAccess registries) {
+        if (channel.equals(AdvancedAePackets.CHANNEL)) return AdvancedAePackets.decode(true, data);
         return decode(ACTIONS, channel, data, 32768);
     }
 
     public static byte[] encodeUpdate(BasePacket packet, RegistryAccess registries) {
+        if (packet instanceof AdvancedAePackets advanced) return advanced.encode(false);
         return encode(UPDATES, packet, 1048576);
     }
 
     public static BasePacket decodeUpdate(ResourceLocation channel, byte[] data, RegistryAccess registries) {
+        if (channel.equals(AdvancedAePackets.CHANNEL)) return AdvancedAePackets.decode(false, data);
         return decode(UPDATES, channel, data, 1048576);
     }
 

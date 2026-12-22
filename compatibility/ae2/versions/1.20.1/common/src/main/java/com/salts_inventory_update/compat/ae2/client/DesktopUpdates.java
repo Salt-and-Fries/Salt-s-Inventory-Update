@@ -10,6 +10,7 @@ import appeng.core.sync.packets.*;
 import appeng.menu.me.common.MEStorageMenu;
 import appeng.menu.me.crafting.CraftConfirmMenu;
 import com.salts_inventory_update.compat.ae2.nativeview.NativeMenuPacketScope;
+import com.salts_inventory_update.compat.ae2.nativeview.AdvancedAePackets;
 
 /** Applies native decoded data to the lifetime-selected model without installing a screen. */
 public final class DesktopUpdates {
@@ -18,7 +19,8 @@ public final class DesktopUpdates {
         var menu=content.getMenu();
         NativeMenuPacketScope.run(menu, () -> {
             if(com.salts_inventory_update.compat.ae2.nativeview.ExtendedAePackets.applyNativeUpdate(packet,content))return;
-            if (packet instanceof GuiDataSyncPacket update) menu.receiveServerSyncData(update);
+            if (packet instanceof AdvancedAePackets update) update.apply(content);
+            else if (packet instanceof GuiDataSyncPacket update) menu.receiveServerSyncData(update);
             else if (packet instanceof ConfigValuePacket update && menu instanceof IConfigurableObject configurable)
                 withNativeMenu(menu, () -> update.clientPacketData(menu.getPlayer()));
             else if (packet instanceof MEInventoryUpdatePacket update && menu instanceof MEStorageMenu storage) {

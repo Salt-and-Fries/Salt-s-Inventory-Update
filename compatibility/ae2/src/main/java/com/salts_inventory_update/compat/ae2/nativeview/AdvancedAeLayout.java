@@ -16,6 +16,7 @@ final class AdvancedAeLayout {
                  "net.pedroksl.advanced_ae.client.gui.QuantumCrafterTermScreen",
                  "net.pedroksl.advanced_ae.client.gui.QuantumCrafterWirelessTermScreen" -> SEARCH_ROW;
             case "net.pedroksl.advanced_ae.gui.AdvPatternEncoderMenu",
+                 "net.pedroksl.advanced_ae.gui.patternencoder.AdvPatternEncoderMenu",
                  "net.pedroksl.advanced_ae.client.gui.AdvPatternEncoderScreen" -> ENCODER_CONTROLS;
             default -> 0;
         };

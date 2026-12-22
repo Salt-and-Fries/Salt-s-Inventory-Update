@@ -5,6 +5,7 @@ import static com.salts_inventory_update.compat.ae2.menu.AdvancedAeProtocol.ACTI
 import static com.salts_inventory_update.compat.ae2.menu.AdvancedAeProtocol.LIB;
 import static com.salts_inventory_update.compat.ae2.menu.AdvancedAeProtocol.PACKET;
 import static com.salts_inventory_update.compat.ae2.menu.AdvancedAeProtocol.QUICK_MOVE;
+import static com.salts_inventory_update.compat.ae2.menu.AdvancedAeProtocol.owns;
 
 import java.util.List;
 import java.util.Map;
@@ -127,13 +128,6 @@ public final class AdvancedAePackets {
             for (var callback : callbacks) deliver(screen, packet, callback);
         }
         return true;
-    }
-
-    private static boolean owns(Object owner, String name) {
-        for (Class<?> type = owner.getClass(); type != null; type = type.getSuperclass()) {
-            if (name.equals(type.getName())) return true;
-        }
-        return false;
     }
 
     private static Object read(Object packet, String name) {

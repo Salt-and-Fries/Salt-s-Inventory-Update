@@ -94,7 +94,7 @@ class AtmAe2Test(unittest.TestCase):
             "javac", "-proc:none", "-cp", os.pathsep.join(map(str, self.libraries)), "-d", classes,
             *sorted((SEAMS / "org").rglob("*.java")), SEAMS / "probe/logging/ProbeProvider.java",
             HERE / "atm/OptionalAbiMain.java",
-            AE2 / "modern-neoforge/src/main/java/com/salts_inventory_update/compat/ae2/menu/AdvancedAeProtocol.java",
+            AE2 / "src/main/java/com/salts_inventory_update/compat/ae2/menu/AdvancedAeProtocol.java",
             AE2 / "src/main" / MIXIN / "AE2MixinPlugin.java",
             AE2 / "src/main" / MIXIN / "NativeInstructionCodec.java",
             AE2 / "src/main" / MIXIN / "NativeClassPatch.java",
