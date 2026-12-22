@@ -2206,6 +2206,20 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         window.apiHandle = new DesktopWindowHandle() {
             @Override public UUID instanceId() { return window.apiInstanceId; }
             @Override public boolean isOpen() { return !window.apiDisposed && InventoryDesktopScreen.this.windows.contains(window); }
+            @Override public int playerSlotAt(double x, double y) {
+                requireThread();
+                var screen = InventoryDesktopScreen.this;
+                if (!isOpen() || !Double.isFinite(x) || !Double.isFinite(y)
+                        || screen.playerShortcutOwner() != window || screen.apiModalWindow() != null
+                        || screen.popupControlAt(x, y) != null) return -1;
+                var player = screen.player();
+                var hit = screen.slotAt(x, y);
+                if (player == null || player.isSpectator() || hit == null
+                        || hit.sessionId() != DesktopPackets.PLAYER_MENU_SESSION || hit.menu() != player.inventoryMenu
+                        || hit.slot().container != player.getInventory() || !hit.slot().isActive()
+                        || DesktopItemSources.isSlotLocked(player, hit.slot())) return -1;
+                return hit.slotId();
+            }
             private void requireThread() {
                 if (!Minecraft.getInstance().isSameThread()) throw new IllegalStateException("Use desktop handles on the client main thread");
             }

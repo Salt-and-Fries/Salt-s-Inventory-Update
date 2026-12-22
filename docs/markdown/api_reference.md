@@ -276,6 +276,7 @@ import java.util.UUID;
 public interface DesktopWindowHandle {
     UUID instanceId();
     boolean isOpen();
+    default int playerSlotAt(double x, double y);
     boolean focus();
     boolean close();
     DesktopWindowState state();
@@ -1659,6 +1660,27 @@ public record RecipeBrowserTransferPlan(RecipeBrowserTransferRect button, List<I
 
 ```java
 public record RecipeBrowserTransferRect(int x, int y, int width, int height) {
+}
+```
+
+## DesktopExternalItemSources
+
+`com.salts_inventory_update.api.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/desktop/DesktopExternalItemSources.java).
+
+```java
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
+import org.jspecify.annotations.Nullable;
+public final class DesktopExternalItemSources {
+    public static void register(MenuType<?> type, Resolver resolver);
+    @FunctionalInterface public interface Resolver {
+        @Nullable Lease acquire(Player player, AbstractContainerMenu menu);
+    }
+    public interface Lease extends AutoCloseable {
+        boolean isValid();
+        @Override void close();
+    }
 }
 ```
 

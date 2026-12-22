@@ -9,6 +9,12 @@ import java.util.UUID;
 public interface DesktopWindowHandle {
     UUID instanceId();
     boolean isOpen();
+    /**
+     * Resolve a real, active player-inventory slot under a desktop pointer for the current
+     * inventory shortcut owner. Returns its player menu slot ID, or -1 if unavailable,
+     * locked, obscured, or this window no longer owns inventory input. Input callbacks only.
+     */
+    default int playerSlotAt(double x, double y) { return -1; }
     /** Returns false when closed or when another modal window owns focus. */
     boolean focus();
     /** Permanently disposes an independent instance. Shared companions reject this; release server ownership instead. */
