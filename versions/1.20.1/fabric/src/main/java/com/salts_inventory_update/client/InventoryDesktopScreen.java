@@ -2023,8 +2023,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             case MANAGEMENT_MENU -> this.activateControl(window, WindowControl.ELLIPSIS);
 
 
-            case PIN -> window.pinMode = PinMode.PINNED;
+            case PIN -> {
+                window.allowRecipePlacement = false;
+                window.pinMode = PinMode.PINNED;
+            }
             case UNPIN -> {
+                window.allowRecipePlacement = false;
                 window.pinMode = PinMode.UNPINNED;
 
             }
@@ -2087,6 +2091,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             @Override public boolean moveTo(int x, int y) {
                 requireThread();
                 if (!InventoryDesktopScreen.this.apiActionAvailable(window, DesktopWindowAction.MOVE)) return false;
+                window.allowRecipePlacement = false;
                 window.x = x; window.y = y;
                 InventoryDesktopScreen.this.clampWindowIntoDesktop(window, 0);
                 InventoryDesktopScreen.this.apiMoved(window);
@@ -2103,6 +2108,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
                 width = Math.max(InventoryDesktopScreen.this.minResizableWidth(window), width);
                 height = Math.max(InventoryDesktopScreen.this.minResizableHeight(window), height);
                 if (maximum != null) { width = Math.min(width, maximum.width()); height = Math.min(height, maximum.height()); }
+                window.allowRecipePlacement = false;
                 InventoryDesktopScreen.this.applyInternalWindowSize(window, DesktopWindowSize.of(width, height));
                 InventoryDesktopScreen.this.snapResizableWindow(window);
                 InventoryDesktopScreen.this.commitApiSurface(window);
@@ -3513,6 +3519,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
                 this.resizeStartWidth, this.resizeStartHeight).resizeGesture(this.surfaceResizeRole,
                 (int) event.x() - this.resizeStartMouseX, (int) event.y() - this.resizeStartMouseY,
                 minWidth, minHeight, maxWidth, maxHeight);
+            window.allowRecipePlacement = false;
             window.x = resized.x(); window.y = resized.y();
             window.width = resized.width(); window.height = resized.height();
             if (this.isResizableStorageWindow(window)) {
@@ -3548,6 +3555,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         }
 
         if (this.movingWindow != null) {
+            this.movingWindow.allowRecipePlacement = false;
             this.movingWindow.x = (int) event.x() - this.moveOffsetX;
             this.movingWindow.y = (int) event.y() - this.moveOffsetY;
             this.clampWindowIntoDesktop(this.movingWindow, 0);
@@ -8277,12 +8285,48 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         return true;
     }
 
+    private DesktopWindowBounds recipePlacementBounds(InventoryWindow window) {
+        var bounds = this.visibleWindowBounds(window);
+        return new DesktopWindowBounds(bounds.x(), bounds.y(), bounds.width(), bounds.height());
+    }
+
+    private void fitNewRecipePair(InventoryWindow opened) {
+        InventoryWindow target = opened.kind == WindowKind.JEI ? this.lastFocusedJeiTransferTargetWindow : opened;
+        if (target == null || target.kind != WindowKind.CONTAINER || !target.allowRecipePlacement
+            || target.pinMode != PinMode.UNPINNED || !this.windows.contains(target)
+            || this.externallyPresented() || !this.isJeiTransferTargetCandidateWindow(target)) return;
+        InventoryWindow browser = opened.kind == WindowKind.JEI ? opened : this.windowForStateKey("local:jei");
+        if (browser == null || browser.persistentHidden || !browser.allowRecipePlacement
+            || browser.pinMode != PinMode.UNPINNED || browser.x != this.desktopWidth() - browser.width - WINDOW_PLACEMENT_MARGIN
+            || browser.y > jeiRecipeTopTabProtrusion() + WINDOW_PLACEMENT_MARGIN
+            || !this.apiOptions(target).movable() || this.attachmentOwner(target) != null || this.attachedChild(target) != null
+            || this.movingWindow != null || this.resizingWindow != null) return;
+
+        // Reserve the recipe tabs even when the browser opens in ingredient mode.
+        // No later search, recipe selection or focus change should move the target.
+        target.allowRecipePlacement = false;
+        var footprint = this.recipePlacementBounds(browser);
+        int left = Math.min(footprint.x(), Math.min(jeiRecipeStationTabsX(browser), jeiRecipeOptionButtonBackgroundRect(browser).x()));
+        var reserved = new DesktopWindowBounds(left, footprint.y(), footprint.width() + footprint.x() - left, footprint.height());
+        var neighbors = List.copyOf(this.windows).stream()
+            .filter(other -> other != browser && other != target && !other.persistentHidden && !other.companionHidden)
+            .map(this::recipePlacementBounds);
+        int offset = com.salts_inventory_update.layout.RecipeTargetPlacement.offset(
+            this.recipePlacementBounds(target), reserved, WINDOW_PLACEMENT_MARGIN, WINDOW_PLACEMENT_GAP, neighbors);
+        if (offset == 0) return;
+        target.x += offset;
+        this.apiMoved(target);
+        this.commitApiSurface(target);
+        this.notifyApiWindowState(target);
+    }
+
     private void handleWindowOpened(InventoryWindow window, String reason) {
         if (!this.windows.contains(window) || window.persistentHidden) {
             return;
         }
 
         this.exitLinkMode("window-open");
+        this.fitNewRecipePair(window);
         this.openLinkedWindows(window, reason);
     }
 
@@ -8622,6 +8666,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
                 }
             }
             case PIN -> {
+                window.allowRecipePlacement = false;
                 window.pinMode = window.pinMode.next();
                 {
                     this.saveWindowState(window);
@@ -8632,6 +8677,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             }
             case LOCK -> {
                 boolean locking = !window.locked;
+                window.allowRecipePlacement = false;
                 window.locked = locking;
                 this.movingWindow = null;
                 if (window.locked) {
@@ -18869,10 +18915,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         int y,
         boolean locked,
         PinMode pinMode,
+        boolean allowRecipePlacement,
         boolean persistentHidden
     ) {
         private static WindowTransitionState capture(InventoryWindow window) {
-            return new WindowTransitionState(window.x, window.y, window.locked, window.pinMode, window.persistentHidden);
+            return new WindowTransitionState(window.x, window.y, window.locked, window.pinMode,
+                    window.allowRecipePlacement, window.persistentHidden);
         }
 
         private void apply(InventoryWindow window) {
@@ -18880,6 +18928,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             window.y = this.y;
             window.locked = this.locked;
             window.pinMode = this.pinMode;
+            window.allowRecipePlacement = this.allowRecipePlacement;
 
 
             window.persistentHidden = this.persistentHidden;
@@ -19811,6 +19860,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         private final int legacyMinSlotY;
 
         private boolean focused;
+        private boolean allowRecipePlacement = true;
         private boolean persistentHidden;
         private boolean locked = !SaltsInventoryConfig.get().openUnlocked;
         private PinMode pinMode = PinMode.UNPINNED;

@@ -3873,19 +3873,26 @@ public final class InWorldGameplayHarness {
 
         static void jeiTransfer(boolean crafting) {
             String label = crafting ? "ae2-jei-craft" : "ae2-jei-pattern";
+            int[] position = new int[2];
             add(label + "-open", () -> {
                 InventoryDesktopScreen.openOrToggleJei(mc);
+                position[0] = number(activeWindow, "x");
+                position[1] = number(activeWindow, "y");
                 var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
                 access.setFilterText("");
                 Object window = windowKind("JEI");
                 call(screen(), "enterJeiRecipeView", window, access.entryForItemStack(new ItemStack(Items.IRON_BLOCK)),
                         com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode.RECIPES);
-                moveQaWindow(window, Math.max(8, number(screen(), "width") - number(window, "width") - 8), 20);
-                moveQaWindow(activeWindow, 58, 35);
             }, () -> windowKind("JEI") != null && ironGrid(currentSession().menu(), crafting, false), () -> {}, 10);
             var point = new double[2];
             add(label + "-hover", () -> {
                 Object window = windowKind("JEI");
+                var target = call(screen(), "visibleWindowBounds", activeWindow);
+                var browser = call(screen(), "visibleWindowBounds", window);
+                check(label + "-tab-clearance", Boolean.FALSE.equals(call(target, "intersectsWithGap", browser, 0)));
+                check(label + "-stable", position[0] == number(activeWindow, "x") && position[1] == number(activeWindow, "y"));
+                // Raise the terminal. The + button must still belong to the browser.
+                clickAt(position[0] + 25, position[1] + 5);
                 Object category = call(screen(), "selectedRecipeBrowserCategory", window);
                 var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
                 for (Object placement : (List<?>) call(screen(), "visibleJeiRecipePlacements", window, category)) {
@@ -3898,6 +3905,7 @@ public final class InWorldGameplayHarness {
                     Object hit = call(screen(), "jeiRecipeTransferButtonAt", window, x, y);
                     if (hit == null || !Boolean.TRUE.equals(call(call(hit, "availability"), "craftable"))) continue;
                     check(label + "-target", call(call(hit, "target"), "menu") == currentSession().menu());
+                    check(label + "-browser-hit", call(screen(), "windowAt", x, y) == window);
                     check(label + "-tooltip", !plan.nativeAction().tooltip().get().isEmpty());
                     point[0] = x;
                     point[1] = y;

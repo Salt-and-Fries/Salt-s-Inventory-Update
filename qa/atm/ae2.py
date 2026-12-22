@@ -134,7 +134,8 @@ def checks(version):
     if version == "1.21.1":
         return CHECKS | {"ae2-expanded-double-authority", "ae2-expanded-halve-authority", "ae2-tree-authority",
                          "ae2-tree-settings-tab", "ae2-jei-clear-authority"} | {
-                             f"{name}-{check}" for name in JEI_TRANSFERS for check in ("target", "authority", "tooltip")}
+                             f"{name}-{check}" for name in JEI_TRANSFERS for check in (
+                                 "target", "authority", "tooltip", "tab-clearance", "stable", "browser-hit")}
     return CHECKS
 
 
