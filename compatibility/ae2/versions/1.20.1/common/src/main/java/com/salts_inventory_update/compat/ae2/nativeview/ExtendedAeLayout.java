@@ -3,6 +3,7 @@ package com.salts_inventory_update.compat.ae2.nativeview;
 import static com.salts_inventory_update.compat.ae2.nativeview.AddonFields.field;
 import static com.salts_inventory_update.compat.ae2.nativeview.AddonFields.optionalField;
 import static com.salts_inventory_update.compat.ae2.nativeview.AddonFields.setField;
+import static com.salts_inventory_update.compat.ae2.nativeview.AddonWidgets.retain;
 
 import appeng.client.gui.AEBaseScreen;
 import appeng.client.gui.style.BackgroundGenerator;
@@ -32,16 +33,6 @@ public final class ExtendedAeLayout {
                 int i=0;for(Object b:(Object[])field(screen,field))retain(screen,"siu_"+field+i++,b,0,0);
             }
         }
-    }
-    @SuppressWarnings("unchecked") private static void retain(AEBaseScreen<?> screen,String name,Object widget,int x,int y){
-        var container=(appeng.client.gui.WidgetContainer)field(screen,"widgets");
-        if(((java.util.Map<?,?>)field(container,"widgets")).get(name)==widget)return;
-        var styles=(java.util.Map<String,appeng.client.gui.style.WidgetStyle>)field(screen.getStyle(),"widgets");
-        var style=new appeng.client.gui.style.WidgetStyle();style.setLeft(x);style.setTop(y);
-        styles.put(name,style);
-        if(widget instanceof net.minecraft.client.gui.components.AbstractWidget button){style.setWidth(button.getWidth());style.setHeight(button.getHeight());container.add(name,button);}
-        else if(widget instanceof appeng.client.gui.ICompositeWidget composite)container.add(name,composite);
-        else throw new IllegalStateException("Unsupported Extended AE control "+widget.getClass().getName());
     }
     public static boolean fixed(AEBaseScreen<?> screen){
         return AdvancedAeLayout.inset(screen) != 0 || ExtendedAePackets.supports(screen) && screen.getStyle().getTerminalStyle() == null;

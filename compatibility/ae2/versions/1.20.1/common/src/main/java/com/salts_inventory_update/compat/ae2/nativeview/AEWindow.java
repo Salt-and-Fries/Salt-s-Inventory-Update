@@ -584,10 +584,19 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
         if (player != null) {
             context.model().setCarried(player.inventoryMenu.getCarried().copy());
         }
-        NativeMenuPacketScope.run(context.model(), () -> context.state().content.layoutDesktop(
-                context.contentX(), context.contentY(), context.contentWidth(), context.contentHeight(),
-                new net.minecraft.client.renderer.Rect2i(context.windowX(), context.windowY(),
-                        context.windowWidth(), context.windowHeight())));
+        // Native add-ons can install controls inside init or replace the view
+        // from updateBeforeRender. Complete the new layout before drawing it.
+        for (int transition = 0; ; transition++) {
+            var laidOut = context.state().content;
+            NativeMenuPacketScope.run(context.model(), () -> laidOut.layoutDesktop(
+                    context.contentX(), context.contentY(), context.contentWidth(), context.contentHeight(),
+                    new net.minecraft.client.renderer.Rect2i(context.windowX(), context.windowY(),
+                            context.windowWidth(), context.windowHeight())));
+            if (laidOut == context.state().content && !AddonWidgets.restoreAfterInit(laidOut)) break;
+            if (transition == 7) {
+                throw new IllegalStateException("AE desktop navigation did not settle during layout");
+            }
+        }
         ExtendedAeLayout.layout(context.state().content);
         var content = context.state().content;
         int titleBottom = context.windowY() + content.desktopManagementTitlePosition().getY() + ExtendedAeLayout.inset(content) + 9;

@@ -211,6 +211,40 @@ the original localized title “Quantum Crafter T.” and moves search to its
 own line above four complete rows. Both versions checked title clearance,
 search bounds and catalog height. The catalog was empty in these captures.
 
+### Powered terminals, mounted parts and Quantum Armor
+
+The SIU runs and 1.21.1 native run used `bdc60cd1`. The 26.1.2 native run
+used `83a0cda5`. These are targeted, pack-pinned clients at GUI scale 2.
+
+| Minecraft | Native reference | SIU client | Checks passed | Native / SIU frames |
+| --- | --- | --- | ---: | ---: |
+| 1.21.1 | [51163359596](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51163359596) | [51163341154](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51163341154) | 549 | 82 / 84 |
+| 26.1.2 | [51161751383](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51161751383) | [51163349857](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51163349857) | 478 | 72 / 74 |
+
+- The clients withdrew all 17 iron ingots from the powered wireless network
+  and returned them. The cursor, repository and server count changed together.
+  The 1.21.1 Expanded AE encoder showed its six pattern quantity controls in
+  Processing and removed them on return to Crafting.
+- The earlier 1.21.1 [native](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51159834795)
+  and [SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51159840860)
+  frames at `622346d4` cover 19 cable-mounted parts. These include the MEGA
+  Cell Dock, four Advanced AE parts, Expanded AE's encoder, and 13 ExtendedAE
+  parts. The paired frames show the tag syntax legend, mod text fields, two
+  threshold inputs, precise bus instructions, enabled rows, toolbars and card
+  sockets. Five titles were shortened by desktop controls. The wireless
+  Extended Pattern Access Terminal used a shorter translation. These runs
+  predate the title and Wireless Crafting footer corrections.
+- The [26.1.2 Active Formation Plane failure](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51160513730)
+  occurred during the first server snapshot. Its placement mode had not
+  loaded yet. The SIU rerun opened all 17 mounted parts including the plane
+  with its host-supplied placement mode. The Void Cell mode changed to Matter Ball.
+- Both native and hosted Quantum Armor screens show the equipped helmet in
+  the same selector. The host keeps the four read-only selectors visible.
+  Toggling Portable Workbench off and on changed the equipped item on the
+  server. The palette retained each release's initial color and return arrow.
+  Comparing these frames does not establish that editing and persisting a
+  custom tint works or that every bus and upgrade action has been exercised.
+
 ## Adding a case
 
 Add a case label and block ID to `qa/atm/reference.py` and its integrated counterpart

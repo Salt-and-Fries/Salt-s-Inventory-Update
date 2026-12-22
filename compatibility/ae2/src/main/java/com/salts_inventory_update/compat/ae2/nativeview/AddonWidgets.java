@@ -29,7 +29,7 @@ final class AddonWidgets {
     @SuppressWarnings("unchecked")
     static void retain(AEBaseScreen<?> screen, String name, Object widget, int x, int y) {
         var container = (WidgetContainer) field(screen, "widgets");
-        var retained = (Map<?, ?>) field(container, "widgets");
+        var retained = (Map<?, ?>) field(container, widget instanceof AbstractWidget ? "widgets" : "compositeWidgets");
         if (retained.get(name) == widget) return;
         // AE2 rejects duplicate IDs even when an add-on replaces its own controls.
         retained.remove(name);
