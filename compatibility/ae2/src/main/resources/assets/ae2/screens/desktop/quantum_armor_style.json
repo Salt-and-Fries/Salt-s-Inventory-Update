@@ -9,5 +9,11 @@
     "showTitle": true,
     "preserveAeLayout": true,
     "inventoryCut": 0
+  },
+  "text": {
+    "dialog_title": {
+      "text": {"translate": "gui.advanced_ae.StyleConfig"},
+      "position": {"left": 4, "top": 4}
+    }
   }
 }

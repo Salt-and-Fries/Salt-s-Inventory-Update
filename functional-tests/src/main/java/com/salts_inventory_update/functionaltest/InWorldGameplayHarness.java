@@ -4049,8 +4049,15 @@ public final class InWorldGameplayHarness {
             add("ae2-expanded-name", () -> AePatternNameFixture.open(currentSession().menu(), slot -> {
                 int x = (int) call(content(), "getGuiLeft") + slot.x + 8;
                 int y = (int) call(content(), "getGuiTop") + slot.y + 8;
+                if (call(content(), "desktopSlotAt", (double) x, (double) y) != slot)
+                    throw new IllegalStateException("Processing input center does not hit its own slot");
+                if (!Boolean.TRUE.equals(call(currentSession().menu(), "canModifyAmountForSlot", slot)))
+                    throw new IllegalStateException("AE2 rejected the editable processing input");
                 mouse("mouseClicked", x, y, 2, 0, 0);
                 mouse("mouseReleased", x, y, 2, 0, 0);
+                if (!AePatternNameFixture.editing(content()))
+                    throw new IllegalStateException("Ctrl + pick-block left " + content().getClass().getName()
+                            + " active at " + x + "," + y + " over slot " + slot.index);
             }), () -> showingContent() && AePatternNameFixture.editing(content()), () -> capture("ae2-expanded-name"), 8);
             add("ae2-expanded-edit", () -> AePatternNameFixture.edit(content()),
                     () -> true, () -> capture("ae2-expanded-edit"), 6);
@@ -4117,7 +4124,7 @@ public final class InWorldGameplayHarness {
                 case "ae2-adv_pattern_provider", "ae2-small_adv_pattern_provider", "ae2-ex_interface",
                      "ae2-exp_pattern_provider", "ae2-mega_pattern_provider", "ae2-giga_pattern_provider", "ae2-portable_cell_workbench",
                      "ae2-work-area", "ae2-adv_pattern_encoder", "ae2-wireless_quantum_crafter_terminal",
-                     "ae2-void_cell", "ae2-quantum_armor_config",
+                     "ae2-void_cell", "ae2-quantum_armor_config", "ae2-quantum_armor_style_config",
                      "ae2-part-precise_storage_bus", "ae2-part-threshold_level_emitter",
                      "ae2-part-active_formation_plane", "ae2-part-smart_annihilation_plane",
                      "ae2-part-ex_pattern_access_part", "ae2-wireless_ex_pat",

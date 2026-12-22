@@ -201,6 +201,13 @@ class AtmAddonStylesTest(unittest.TestCase):
                     self.assertEqual(title["position"], {"left": 8, "top": 4})
                     # The second desktop control row ends before the armor list starts.
                     self.assertLess(title["position"]["top"] + 10 + 11, source["slots"]["AAE_ARMOR"]["top"])
+                if name == "quantum_armor_style.json":
+                    keys.add("text")
+                    title = overlay["text"]["dialog_title"]
+                    self.assertEqual(title["text"], source["text"]["dialog_title"]["text"])
+                    self.assertEqual(title["position"], {"left": 4, "top": 4})
+                    if mc != "1.20.1":
+                        self.assertEqual(title, source["text"]["dialog_title"])
                 if catalog:
                     keys.add("widgets")
                     self.assertEqual(overlay["widgets"], {"search": {"left": 7, "top": 4, "width": 162, "height": 12}})

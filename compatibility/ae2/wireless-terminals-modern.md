@@ -31,6 +31,14 @@ crafting area. The embedded equipment slots and player preview are replaced
 by SIU's Character/Inventory windows. Native toolbars, scrolling upgrades,
 universal-terminal selector and conditional attachments remain upstream-owned.
 
+WTLib 19 sends the selector's destination directly. WTLib 26 sends an AE2
+hotkey for the same terminal. Inside a desktop item menu, Compatibility
+resolves the selector to its registered terminal name. The server checks
+the menu owner, live item and installed terminal before asking WTLib to
+switch that session. World hotkeys and ordinary native menus keep their
+usual route. See the [held-item comparison](../../functional-tests/atm-reference/README.md#universal-wireless-terminal)
+for the newer release pins and the tested transitions.
+
 Trash and Magnet Filter retain all 27 and 54 slots respectively, sampling
 their wells from the installed add-on's atlas. Their return tab stays in the
 top-right, with SIU controls to its left. Modern AE2 itself uses a back-arrow

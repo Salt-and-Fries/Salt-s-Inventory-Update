@@ -54,7 +54,10 @@ records the other feature checks and historical screenshots.
 | Pattern Encoding | [Open](../../output/ae2-wireless-implemented/fabric-pattern-encoding.png) | [Open](../../output/ae2-wireless-implemented/forge-pattern-encoding.png) |
 | Pattern Access | [Open](../../output/ae2-wireless-implemented/fabric-pattern-access.png) | [Open](../../output/ae2-wireless-implemented/forge-pattern-access.png) |
 
-Coverage limits: optional Curios/Trinkets-hosted terminal locators, universal
-terminal radial selection, long-distance Quantum Bridge operation and a full
-autocrafting CPU job, and interactive resizing are outside this focused pass. Existing native behavior
-and adapters continue to handle those paths; they are not claimed as tested.
+The [held universal terminal fixture](../../functional-tests/atm-reference/README.md#universal-wireless-terminal)
+uses the native Cycle button to move from Crafting to Pattern Encoding,
+then Pattern Access and back to Crafting. The server applies WTLib's cycle
+direction to the owning item menu within a single desktop session.
+Curios and Trinkets locators, radial selection, long-distance Quantum
+Bridge operation, full autocrafting CPU jobs and interactive resizing
+remain outside these checks.

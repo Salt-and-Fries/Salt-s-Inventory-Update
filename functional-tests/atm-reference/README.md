@@ -351,6 +351,27 @@ button overlapped the first filter icon by seven by three GUI pixels.
 The updated checks reserve both filter icons and search fields on Forge
 and Fabric 1.20.1.
 
+### Universal wireless terminal
+
+The fixture links a real universal item with Crafting, Pattern Encoding
+and Pattern Access installed. Each transition clicks the native selector,
+checks the destination screen and held item's current terminal, then reads
+the same item on the server. SIU also checks that only one session is open.
+The Fabric 1.20.1 [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51190568587)
+at `d62c95da` passed with 47 frames. [SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51191785064)
+at `b6810291` passed 309 checks and captured 48 frames. The left cycle
+button remained available across all three modes. The Encoding screen
+wrapped its two lowest toolbar buttons into an outer column beside the
+shorter desktop panel. The right-side view cells, upgrade rail, mode tabs
+and 17 stored ingots were retained.
+
+The same [26.2 SIU pilot](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51191791533)
+at `b6810291` exposed two duplicate-session failures and a server tick
+exception. WTLib 26's selector sends an AE2 hotkey. Opening globally
+left a Pattern Access menu reading Crafting settings from the changed
+item. The new path resolves that selector's registered terminal name
+inside its originating item menu and requests a session replacement.
+
 ### Portable Omni Cells
 
 The [26.3 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51190239950)

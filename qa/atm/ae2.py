@@ -45,6 +45,7 @@ for required in (CHECKS, FORGE_CHECKS):
     required.update({"ae2-armor-tint-scope", "ae2-armor-tint-authority"})
     required.update(name + "-authority" for name in ARMOR_TOGGLES)
     required.update({"ae2-quantum_armor_config-armor-selectors", "ae2-quantum_armor_style_config-armor-selectors",
+                     "ae2-quantum_armor_style_config-full-title", "ae2-quantum_armor_style_config-title-clearance",
                      "ae2-quantum_armor_config-full-title", "ae2-quantum_armor_config-title-clearance"})
 ARMOR_SCREENS = {
     "ae2-quantum_armor_config": ADVANCED + "QuantumArmorConfigScreen",
