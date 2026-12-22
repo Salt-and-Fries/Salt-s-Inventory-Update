@@ -149,6 +149,29 @@ class AtmAe2Test(unittest.TestCase):
         subprocess.run(["java", "-cp", classes, "com.salts_inventory_update.compat.ae2.nativeview.AddonFieldsProbe"],
                        check=True, timeout=30)
 
+    def test_equipment_selectors_remain_native_in_each_visibility_patch(self):
+        sys.path.insert(0, str(ROOT / "tools"))
+        try:
+            generator = importlib.import_module("generate-ae2-native-deltas")
+        finally:
+            sys.path.pop(0)
+        for path in (AE2 / "versions").glob("*/*/src/main/resources/ae2-native-patches*/appeng/menu/AEBaseMenu.json"):
+            with self.subTest(file=path):
+                patch = json.loads(path.read_bytes())
+                method, = (m for m in patch["methods"] if m["name"] == "isPlayerInventorySlot")
+                nodes = method["instructions"]
+                self.assertEqual(nodes[9]["constant"], {"kind": "string", "value": "AAE_ARMOR"})
+                self.assertEqual([n["name"] for n in nodes if n.get("owner") == "appeng/menu/SlotSemantics"],
+                                 ["PLAYER_INVENTORY", "PLAYER_HOTBAR"])
+                self.assertEqual((nodes[13]["op"], nodes[13]["label"]), (154, "o3"))
+                generator.validate_labels(method)
+                original = list(nodes)
+                nodes[7:16] = [nodes[14]]
+                generator.armor_selector_visibility(patch)
+                self.assertEqual(nodes, original)
+                generator.armor_selector_visibility(patch)
+                self.assertEqual(nodes, original)
+
     def test_slot_renderers_reproduce_from_transfer(self):
         def renderer(minecraft, loader="neoforge", suffix=""):
             path = (AE2 / "versions" / minecraft / loader / "src/main/resources"

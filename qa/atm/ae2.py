@@ -26,6 +26,7 @@ ADVANCED = "net.pedroksl.advanced_ae.client.gui."
 HELMET = "advanced_ae:quantum_helmet"
 ARMOR_TOGGLES = {"ae2-armor-enabled", "ae2-armor-disabled"}
 CHECKS.update(name + "-authority" for name in ARMOR_TOGGLES)
+CHECKS.update({"ae2-quantum_armor_config-armor-selectors", "ae2-quantum_armor_style_config-armor-selectors"})
 ARMOR_SCREENS = {
     "ae2-quantum_armor_config": ADVANCED + "QuantumArmorConfigScreen",
     "ae2-quantum_armor_style_config": ADVANCED + "QuantumArmorStyleConfigScreen",
@@ -74,6 +75,7 @@ WIRELESS_ACTIONS = {
 }
 CHECKS.update({"ae2-wt-withdraw-authority", "ae2-wt-deposit-authority"})
 CHECKS.add("ae2-void-authority")
+CHECKS.add("ae2-part-active_formation_plane-placement-mode")
 REACTION = {"ae2-reaction-filled", "ae2-reaction-drained"}
 
 

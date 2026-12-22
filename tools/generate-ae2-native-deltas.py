@@ -99,7 +99,46 @@ def align_labels(original, integrated):
     return translate(integrated), translate
 
 
+def armor_selector_visibility(inventory):
+    """Keep the addon's four equipment selectors in their native menu.
+
+    These slots use the player's inventory as backing storage. The rest of the
+    player inventory, including the ordinary AE2 equipment slots, stays hidden.
+    Only this desktop visibility predicate changes. Slot ownership is untouched.
+    """
+    if inventory.get('class') != 'appeng/menu/AEBaseMenu':
+        return
+    for method in inventory['methods']:
+        if method['name'] != 'isPlayerInventorySlot':
+            continue
+        nodes = method['instructions']
+        if any(n.get('constant') == {'kind': 'string', 'value': 'AAE_ARMOR'} for n in nodes):
+            continue
+        # The native semantic has just been stored in local 2. Reuse the
+        # existing false branch and the full local frame at the true branch.
+        labels = {n['label']: i for i, n in enumerate(nodes) if n['type'] == 8}
+        pos = labels['o1']
+        frame = nodes[labels['o2'] + 1]
+        if (nodes[pos - 1] != {'type': 2, 'op': 58, 'var': 2}
+                or frame['locals'][-1]['value'] != 'appeng/menu/SlotSemantic'
+                or frame['stack'] or nodes[labels['o3'] + 2]['op'] != 3):
+            raise ValueError('Unexpected AE2 player inventory predicate')
+        nodes[pos:pos + 1] = [
+            {'type': 2, 'op': 25, 'var': 2},
+            {'type': 7, 'op': 198, 'label': 'o1'},
+            {'type': 9, 'op': 18, 'constant': {'kind': 'string', 'value': 'AAE_ARMOR'}},
+            {'type': 2, 'op': 25, 'var': 2},
+            {'type': 5, 'op': 182, 'owner': 'appeng/menu/SlotSemantic', 'name': 'id',
+             'desc': '()Ljava/lang/String;', 'interface': False},
+            {'type': 5, 'op': 182, 'owner': 'java/lang/String', 'name': 'equals',
+             'desc': '(Ljava/lang/Object;)Z', 'interface': False},
+            {'type': 7, 'op': 154, 'label': 'o3'},
+            nodes[pos], copy.deepcopy(frame),
+        ]
+
+
 def generate(original, integrated):
+    armor_selector_visibility(integrated)
     patch = {'class': original['class'], 'fields':[], 'fieldChanges':[], 'methods':[], 'changes':[], 'removedMethods':[]}
     if original.get('superName') != integrated.get('superName'):
         raise ValueError('Changed native superclass: ' + original['class'])

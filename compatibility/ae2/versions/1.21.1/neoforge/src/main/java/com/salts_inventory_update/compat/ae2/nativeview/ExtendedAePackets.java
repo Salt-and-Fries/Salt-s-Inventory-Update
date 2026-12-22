@@ -5,7 +5,9 @@ import static com.salts_inventory_update.compat.ae2.nativeview.AddonFields.optio
 
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 
+import appeng.api.util.IConfigurableObject;
 import appeng.menu.AEBaseMenu;
+import appeng.menu.implementations.UpgradeableMenu;
 import com.salts_inventory_update.api.server.desktop.*;
 import com.salts_inventory_update.compat.ae2.menu.MenuPacketScope;
 import io.netty.buffer.Unpooled;
@@ -66,14 +68,12 @@ public final class ExtendedAePackets {
             }finally{b.release();}
         });
     }
-    /** Match the native machine opening lifecycle before its first GuiSync. */
-    public static void prepareOpening(AEBaseMenu menu){
-        if(!supports(menu))return;
-        String name=menu.getClass().getSimpleName();
-        if (name.equals("ContainerCrystalAssembler") || name.equals("ContainerCircuitCutter")
-                || name.equals("ContainerVacuumInterface")) {
-            Object host=invoke(menu,"getHost");
-            invoke(menu,"loadSettingsFromHost",invoke(host,"getConfigManager"));
+    /** The desktop sends GuiSync before the first native broadcastChanges.
+     * Load the same host settings first, including mounted part enums. */
+    public static void prepareOpening(AEBaseMenu menu) {
+        if (supports(menu) && menu instanceof UpgradeableMenu<?> upgrades
+                && upgrades.getHost() instanceof IConfigurableObject host) {
+            invoke(menu, "loadSettingsFromHost", host.getConfigManager());
         }
     }
     public static void opened(DesktopServerSessionContext<AEBaseMenu,?> c){

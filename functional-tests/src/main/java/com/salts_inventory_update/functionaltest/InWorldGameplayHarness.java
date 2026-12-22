@@ -3918,6 +3918,16 @@ public final class InWorldGameplayHarness {
                     check(label + "-captured-session", activeWindow != null && currentSession().menu() != null);
                     check(label + "-item-menu", mc.player.getItemBySlot(head).is(helmet)
                             && currentSession().menu().getType() == registryValue("MENU", "advanced_ae:" + menu));
+                    if (!menu.equals(AeArmorFixture.WORKBENCH)) {
+                        var slots = currentSession().menu().slots.stream().filter(slot -> {
+                            Object semantic = call(currentSession().menu(), "getSlotSemantic", slot);
+                            return semantic != null && "AAE_ARMOR".equals(call(semantic, "id"));
+                        }).toList();
+                        check(label + "-armor-selectors", slots.size() == 4
+                                && slots.stream().anyMatch(s -> s.getItem().is(helmet))
+                                && slots.stream().allMatch(s -> (boolean) call(content(), "desktopSlotVisible", s)
+                                        && !s.mayPickup(mc.player) && !s.mayPlace(new ItemStack(helmet))));
+                    }
                     check(label + "-window-size-positive", number(activeWindow, "width") > 0 && number(activeWindow, "height") > 0);
                     check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
                     capture(label);
@@ -6300,6 +6310,9 @@ public final class InWorldGameplayHarness {
                 String menu = mounted ? AePartFixture.menu(itemId) : WirelessTerminalFixture.menu(itemId);
                 check(label + "-item-menu", currentSession().menu().getType() == registryValue("MENU", menu)
                         && ready.getAsBoolean());
+                if (itemId.equals("extendedae:active_formation_plane")) {
+                    check(label + "-placement-mode", call(currentSession().menu(), "getPlaceMode") instanceof Enum<?>);
+                }
                 check(label + "-window-size-positive", number(activeWindow, "width") > 0 && number(activeWindow, "height") > 0);
             }
             check(label+"-api-definition",field(activeWindow,"apiDefinition")!=null);
