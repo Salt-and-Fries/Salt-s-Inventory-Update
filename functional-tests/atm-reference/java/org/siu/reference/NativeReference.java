@@ -321,10 +321,10 @@ public final class NativeReference {
         try {
             Client.clearToasts(mc);
             if (step == null && mc.player == null && Client.overlay(mc)) return;
-            if (deadline > 0 && System.currentTimeMillis() > deadline)
-                throw new IllegalStateException("Timed out at " + (step == null ? "async completion" : step.name)
-                        + ", screen " + Client.screen(mc));
-            if (!pending.isDone()) return;
+            if (!pending.isDone()) {
+                checkDeadline();
+                return;
+            }
             pending.join();
             if (step == null) {
                 step = steps.pollFirst();
@@ -335,7 +335,8 @@ public final class NativeReference {
                 // Full-pack JEI registration blocks the first world ticks and resource reload.
                 boolean loading = switch (step.name) {
                     case "world-create-and-connect" -> true;
-                    case "world-fixture", "dismiss-loading-screen", "resource-pack-reload" -> plan.scenario.startsWith("atm");
+                    case "world-fixture", "dismiss-loading-screen", "pack-inventory", "resource-pack-reload" ->
+                            plan.scenario.startsWith("atm");
                     default -> false;
                 };
                 deadline = System.currentTimeMillis() + (loading ? 300000 : 45000);
@@ -346,6 +347,9 @@ public final class NativeReference {
                 pending.join();
             }
             if (!step.ready.getAsBoolean()) {
+                // JEI can block rendering for over a minute. A completed operation must
+                // still get its settling ticks when that synchronous work returns.
+                checkDeadline();
                 settled = 0;
             } else if (settled++ >= step.ticks) {
                 step.finish.run();
@@ -355,6 +359,12 @@ public final class NativeReference {
             failure.printStackTrace();
             finish("failed");
         }
+    }
+
+    private void checkDeadline() {
+        if (System.currentTimeMillis() > deadline)
+            throw new IllegalStateException("Timed out at " + (step == null ? "async completion" : step.name)
+                    + ", screen " + Client.screen(mc));
     }
 
     private void finish(String status) {
