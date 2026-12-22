@@ -74,12 +74,17 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
     }
     private static final Map<UUID, State> OPEN = new HashMap<>();
 
+    public static boolean ownsPayloadScope(AEBaseMenu menu) {
+        if (com.salts_inventory_update.compat.ae2.menu.MenuPacketScope.current() != menu || menu.desktopSyncId() == null)
+            return false;
+        var owner = OPEN.get(menu.desktopSyncId());
+        return owner != null && owner.model == menu && owner.handle != null && owner.handle.isOpen()
+                && owner.payloadSender != null && !owner.closeAfterPayloads;
+    }
+
     public static boolean routeTerminalChoice(Object packet) {
         if (!(com.salts_inventory_update.compat.ae2.menu.MenuPacketScope.current() instanceof AEBaseMenu menu)
-                || menu.desktopSyncId() == null) return false;
-        var owner = OPEN.get(menu.desktopSyncId());
-        if (owner == null || owner.model != menu || owner.handle == null || !owner.handle.isOpen()
-                || owner.payloadSender == null || owner.closeAfterPayloads) return false;
+                || !ownsPayloadScope(menu)) return false;
         if (!(menu.getTarget() instanceof appeng.api.implementations.menuobjects.ItemMenuHost host)) return false;
         return com.salts_inventory_update.compat.ae2.menu.WirelessTerminalPackets.route(packet, host.getItemStack(), data -> {
             queueExtendedPayload(menu, com.salts_inventory_update.compat.ae2.server.AE2ServerIntegration.WIRELESS_CHANNEL, data, null);
@@ -928,6 +933,7 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
     @Override
     public void customPayload(DesktopWindowContext<AEBaseMenu, State> context,
             net.minecraft.resources.ResourceLocation channel, byte[] data) {
+        if (FlowAnalytics.receive(context.model(), context.state().content, channel, data)) return;
         if(channel.equals(ExtendedAePackets.SYNC)){ExtendedAePackets.receive(context.state().content,data);return;}
         if(channel.equals(RequesterDesktop.SYNC)) { RequesterDesktop.receive(context.state().content,data);return; }
         if (channel.equals(com.salts_inventory_update.compat.ae2.server.AE2ServerIntegration.TOOLBOX_CHANNEL)) {

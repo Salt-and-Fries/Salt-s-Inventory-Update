@@ -200,6 +200,7 @@ public final class AE2ServerIntegration {
             }
         });
         com.salts_inventory_update.compat.ae2.nativeview.ExtendedAePackets.register(type);
+        com.salts_inventory_update.compat.ae2.nativeview.FlowAnalytics.register(type);
         DesktopServerApi.registerWindow(type, new DesktopServerWindowHandler<AEBaseMenu, ToolboxState>() {
             @Override
             public boolean supports(net.minecraft.server.level.ServerPlayer player, AEBaseMenu menu) {

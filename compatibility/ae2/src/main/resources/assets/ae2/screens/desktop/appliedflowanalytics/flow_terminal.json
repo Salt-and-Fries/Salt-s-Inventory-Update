@@ -1,0 +1,11 @@
+{
+  "includes": ["../../appliedflowanalytics/flow_terminal.json"],
+  "desktop": {
+    "width": 256,
+    "height": 231,
+    "resize": "fixed",
+    "showTitle": true,
+    "preserveAeLayout": true,
+    "inventoryCut": 0
+  }
+}

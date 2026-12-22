@@ -74,12 +74,17 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
     }
     private static final Map<UUID, State> OPEN = new HashMap<>();
 
+    public static boolean ownsPayloadScope(AEBaseMenu menu) {
+        if (com.salts_inventory_update.compat.ae2.menu.MenuPacketScope.current() != menu || menu.desktopSyncId() == null)
+            return false;
+        var owner = OPEN.get(menu.desktopSyncId());
+        return owner != null && owner.model == menu && owner.handle != null && owner.handle.isOpen()
+                && owner.payloadSender != null && !owner.closeAfterPayloads;
+    }
+
     public static boolean routeTerminalChoice(Object packet) {
         if (!(com.salts_inventory_update.compat.ae2.menu.MenuPacketScope.current() instanceof AEBaseMenu menu)
-                || menu.desktopSyncId() == null) return false;
-        var owner = OPEN.get(menu.desktopSyncId());
-        if (owner == null || owner.model != menu || owner.handle == null || !owner.handle.isOpen()
-                || owner.payloadSender == null || owner.closeAfterPayloads) return false;
+                || !ownsPayloadScope(menu)) return false;
         if (!(menu.getTarget() instanceof appeng.api.implementations.menuobjects.ItemMenuHost host)) return false;
         return com.salts_inventory_update.compat.ae2.menu.WirelessTerminalPackets.route(packet, host.getItemStack(), data -> {
             queueExtendedPayload(menu, com.salts_inventory_update.compat.ae2.server.AE2ServerIntegration.WIRELESS_CHANNEL, data, null);
@@ -181,6 +186,14 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
             });
         }
 
+        void bindInput(DesktopWindowContext<AEBaseMenu, State> context) {
+            bind(context.model(), context.originalTitle());
+            // A terminal can request its first snapshot before any mouse or key input.
+            if (payloadSender == null && context instanceof DesktopInputContext<?, ?> input) {
+                payloadSender = input::sendPayload;
+            }
+        }
+
         void bind(AEBaseMenu menu, Component title) {
             if (model == menu) {
                 return;
@@ -268,7 +281,7 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
     @Override
     public void opened(DesktopWindowContext<AEBaseMenu, State> context) {
         var state = context.state();
-        state.bind(context.model(), context.originalTitle());
+        state.bindInput(context);
         state.handle = context.windowHandle();
         state.companion = context.companion();
         state.sessionId = context.sessionId();
@@ -848,7 +861,7 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
 
     @Override
     public void tick(DesktopWindowContext<AEBaseMenu, State> context) {
-        context.state().bind(context.model(), context.originalTitle());
+        context.state().bindInput(context);
         var state = context.state();
         if (context.companion() && !state.pendingCompanionDock) {
             var parent = OPEN.values().stream().filter(owner -> !owner.companion
@@ -891,6 +904,7 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
     @Override
     public void customPayload(DesktopWindowContext<AEBaseMenu, State> context,
             net.minecraft.resources.Identifier channel, byte[] data) {
+        if (FlowAnalytics.receive(context.model(), context.state().content, channel, data)) return;
         if(channel.equals(ExtendedAePackets.SYNC)){ExtendedAePackets.receive(context.state().content,data);return;}
         if(channel.equals(RequesterDesktop.SYNC)) { RequesterDesktop.receive(context.state().content,data);return; }
         if (channel.equals(com.salts_inventory_update.compat.ae2.server.AE2ServerIntegration.TOOLBOX_CHANNEL)) {

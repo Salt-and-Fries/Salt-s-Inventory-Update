@@ -133,22 +133,12 @@ public final class ExtendedAePackets {
         finally{buffer.release();}
         return true;
     }
-    private static void sendParts(Route route,byte[] data){
-        if(data.length>2*1024*1024)throw new IllegalArgumentException("Extended AE update too large");
-        UUID message=UUID.randomUUID();int count=(data.length+29999)/30000;
-        for(int i=0;i<count;i++){var b=new FriendlyByteBuf(Unpooled.buffer());try{b.writeUUID(message);b.writeVarInt(i);b.writeVarInt(count);b.writeVarInt(data.length);b.writeBytes(data,i*30000,Math.min(30000,data.length-i*30000));byte[] part=new byte[b.readableBytes()];b.readBytes(part);DesktopSessions.sendSessionPayload(route.player(),route.session(),SYNC,part);}finally{b.release();}}
+    private static void sendParts(Route route, byte[] data) {
+        AddonUpdateFragments.send(data, part -> DesktopSessions.sendSessionPayload(route.player(), route.session(), SYNC, part));
     }
-    private record Pending(int count,int size,byte[][] parts,long started){ }
-    private static final Map<Object,Map<UUID,Pending>> PARTS=new WeakHashMap<>();
-    public static void receive(Object screen,byte[] bytes){
-        if(!supports(screen))return;var b=new FriendlyByteBuf(Unpooled.wrappedBuffer(bytes));
-        try{
-            UUID id=b.readUUID();int index=b.readVarInt(),count=b.readVarInt(),size=b.readVarInt();if(size<=0||size>2*1024*1024||count!=(size+29999)/30000||index<0||index>=count||b.readableBytes()!=Math.min(30000,size-index*30000))throw new IllegalArgumentException("Invalid Extended AE update fragment");
-            var queue=PARTS.computeIfAbsent(screen,k->new LinkedHashMap<>());queue.values().removeIf(p->System.currentTimeMillis()-p.started()>10000);if(queue.size()>=8&&!queue.containsKey(id))throw new IllegalArgumentException("Too many Extended AE updates");
-            var pending=queue.computeIfAbsent(id,k->new Pending(count,size,new byte[count][],System.currentTimeMillis()));if(pending.count()!=count||pending.size()!=size||pending.parts()[index]!=null)throw new IllegalArgumentException("Duplicate Extended AE update fragment");
-            pending.parts()[index]=new byte[b.readableBytes()];b.readBytes(pending.parts()[index]);if(Arrays.stream(pending.parts()).anyMatch(Objects::isNull))return;
-            byte[] data=new byte[size];int off=0;for(byte[] p:pending.parts()){System.arraycopy(p,0,data,off,p.length);off+=p.length;}queue.remove(id);ClientDecoder.decode(screen,data);
-        }finally{b.release();}
+
+    public static void receive(Object screen, byte[] bytes) {
+        if (supports(screen)) AddonUpdateFragments.receive(screen, bytes, data -> ClientDecoder.decode(screen, data));
     }
     // Defining this common adapter also verifies its methods on a dedicated
     // server. Keep LocalPlayer and other client types in a separately loaded
