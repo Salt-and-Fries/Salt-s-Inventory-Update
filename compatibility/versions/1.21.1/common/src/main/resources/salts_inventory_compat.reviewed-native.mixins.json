@@ -21,6 +21,7 @@
     "SpellbookReturnMixin",
     "ArsBagSourceMixin",
     "ArsCasterBagMixin",
+    "ArsOffhandMixin",
     "ArsLecternReplyMixin",
     "OccultRemoteMixin",
     "OccultCheckMixin",

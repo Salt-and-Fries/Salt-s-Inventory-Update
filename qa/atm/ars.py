@@ -21,6 +21,9 @@ FRAMES = {"ars-lectern", "ars-repository"}
 CHECKS = {name + "-" + phase for name in FRAMES for phase in
           ("captured-session", "menu-type", "window-size-positive", "session-closed")}
 NETWORK = {"ars-listed", "ars-filter", "ars-withdrawn", "ars-expanded"}
+OFFHAND = {"ars-curio-offhand", "ars-caster-offhand"}
+FRAMES.update(OFFHAND)
+CHECKS.update(label + "-" + phase for label in OFFHAND for phase in ("server", "client", "released"))
 FRAMES.update(NETWORK)
 CHECKS.update("ars-" + phase + "-authority" for phase in ("taken", "restored", "full", "grid"))
 FRAMES.update(ITEMS)

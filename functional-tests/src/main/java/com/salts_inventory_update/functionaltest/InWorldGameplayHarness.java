@@ -5839,7 +5839,9 @@ public final class InWorldGameplayHarness {
             if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
                 addContainer("ars-altar", "ars_ocultas:altar", 2, "ars_ocultas:altar");
             addItemIntegration("ars-curio", "ars_elemental:curio_bag");
+            arsOffhand("ars_elemental:curio_bag", "ars-curio-offhand");
             addItemIntegration("ars-caster", "ars_elemental:caster_bag");
+            arsOffhand("ars_elemental:caster_bag", "ars-caster-offhand");
             addItemIntegration("ars-binder", "not_enough_glyphs:spell_binder");
             addContainer("ars-lectern", "ars_nouveau:storage_lectern", 1, "ars_nouveau:storage_lectern");
             return;
@@ -10339,6 +10341,49 @@ public final class InWorldGameplayHarness {
         add("spells-close", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
             () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu,
             () -> check("spells-research-return", sessions().isEmpty() && mc.player.getMainHandItem().is(item.get())), 6);
+    }
+
+    private static void arsOffhand(String item, String label) {
+        var hand = net.minecraft.world.InteractionHand.OFF_HAND;
+        add(label + "-seed", () -> server(() -> {
+            var p = player();
+            var held = p.getMainHandItem();
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            p.setItemInHand(hand, held);
+            p.getInventory().setItem(1, new ItemStack(held.getItem()));
+            p.inventoryMenu.broadcastFullState();
+            return null;
+        }), () -> taskDone() && mc.player.getItemInHand(hand).getItem() == registryValue("ITEM", item)
+                && mc.player.getInventory().getItem(1).getItem() == registryValue("ITEM", item), () -> {}, 7);
+        add(label + "-open", () -> mc.gameMode.useItem(mc.player, hand), () -> sessions().size() == 1, () -> {
+            activeSession = sessions().get(0);
+            activeWindow = windowSession(activeSession.sessionId());
+            check(label + "-client", arsSource(mc.player, currentSession().menu(), item));
+            capture(label);
+        }, 12);
+        add(label + "-owner", () -> server(() -> arsSource(player(), serverMenu(), item)),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 6);
+        add(label + "-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 7);
+        add(label + "-clear", () -> server(() -> {
+            if (com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(player())) return false;
+            player().getInventory().clearContent();
+            player().inventoryMenu.broadcastFullState();
+            return true;
+        }), () -> taskDone() && mc.player.getItemInHand(hand).isEmpty(), () -> check(label + "-released",
+                Boolean.TRUE.equals(task.join())
+                && !com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(mc.player)), 8);
+    }
+
+    private static boolean arsSource(net.minecraft.world.entity.player.Player player,
+                                     net.minecraft.world.inventory.AbstractContainerMenu menu, String item) {
+        var held = player.getItemInHand(net.minecraft.world.InteractionHand.OFF_HAND);
+        var other = player.getInventory().getItem(1);
+        return menu.getType() == registryValue("MENU", ArsFixture.menu(item))
+                && menu.getSlot(0).getItem().getItem() == registryValue("ITEM", ArsFixture.insert(item))
+                && ItemStack.matches((ItemStack) field(menu, "siu$openingBag"), held)
+                && other.is(held.getItem()) && !ItemStack.matches(other, held)
+                && com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(player)
+                && !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(player, 1);
     }
 
     private static void arsTerminal(java.util.function.Supplier<BlockPos> position) {
