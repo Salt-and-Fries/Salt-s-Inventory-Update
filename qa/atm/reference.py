@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, villagers, mystical, quarry, farming, kitchen, pocket, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -80,6 +80,7 @@ SCREEN_PACKAGES = {
     "powah": "owmii.powah.",
     "pylons": "net.permutated.pylons.machines.",
     "pipez": "de.maxhenkel.pipez.gui.",
+    **{mod: "mcjty." + mod + "." for mod in client.rftools.MACHINES},
     "xycraft_machines": "tv.soaryn.xycraft.machines.",
     "torchmaster": "net.xalcon.torchmaster.client.gui.FeralFlareLanternScreen",
     "energymeter": "com.",  # The older release changes package. Exact owner is checked below.
@@ -156,6 +157,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return client.jewelry.BLOCKS
     if scenario == "apotheosis":
         return {name: target[0] for name, target in client.apotheosis.routes(minecraft).items()}
+    if scenario == "rftools":
+        return client.rftools.BLOCKS
     if scenario == "xycraft":
         return client.xycraft.blocks(minecraft)
     if scenario == "lantern":
@@ -992,6 +995,8 @@ def verify(plan, expected, output):
         if plan["scenario"] == "decoration" and label != "inventory-after-resource-reload":
             if frame["menu"] != "sophisticatedstorage:decoration_table" or frame["block"] != frame["menu"]:
                 raise RuntimeError("Wrong decoration table menu for " + label)
+        if label.startswith("rf-") and frame["menu"] != client.rftools.menu(plan["blocks"][label]):
+            raise RuntimeError(f"Wrong RFTools owner for {label}: {frame}")
         if label.startswith("xy-"):
             owner = "xy-fabricator" if label in client.xycraft.FRAMES else label
             block = plan["blocks"][owner]

@@ -3568,7 +3568,7 @@ public final class InWorldGameplayHarness {
                     return null;
                 }
                 if (label.startsWith("ars-") || label.startsWith("spells-") || label.equals("jewelry-station") || label.startsWith("apoth-") || label.startsWith("occult-") || label.startsWith("drawer-") || label.startsWith("industrial-")
-                        || label.startsWith("xy-") || label.equals("torch-lantern") || label.startsWith("meter-") || label.startsWith("pylon-")) {
+                        || label.startsWith("rf-") || label.startsWith("xy-") || label.equals("torch-lantern") || label.startsWith("meter-") || label.startsWith("pylon-")) {
                     p.getInventory().clearContent();
                     if (label.startsWith("spells-")) SpellbookFixture.seed(p, label,
                             id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
@@ -3809,7 +3809,7 @@ public final class InWorldGameplayHarness {
                     check(label + "-vanilla-table", board instanceof net.minecraft.world.inventory.CraftingMenu);
                 else check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
-            if (label.startsWith("farm-") || label.startsWith("kitchen-") || label.startsWith("cookbook-") || label.startsWith("xy-") || label.equals("torch-lantern") || label.startsWith("pipe-")) {
+            if (label.startsWith("farm-") || label.startsWith("kitchen-") || label.startsWith("cookbook-") || label.startsWith("rf-") || label.startsWith("xy-") || label.equals("torch-lantern") || label.startsWith("pipe-")) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
@@ -5498,12 +5498,12 @@ public final class InWorldGameplayHarness {
             addContainer("table-workbench", "minecraft:crafting_table", 0);
             return;
         }
-        if (SCENARIO.equals("mekanism") || SCENARIO.equals("mekdevices") || SCENARIO.equals("energized")
+        if (SCENARIO.equals("rftools") || SCENARIO.equals("mekanism") || SCENARIO.equals("mekdevices") || SCENARIO.equals("energized")
                 || SCENARIO.equals("enderio") || SCENARIO.equals("endfilter") || SCENARIO.equals("industrial")
                 || SCENARIO.equals("infinity")) {
             for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 var pair = entry.split("=", 3);
-                if (SCENARIO.equals("mekanism")) addContainer(pair[0], pair[1], 0, pair[2]);
+                if (SCENARIO.equals("mekanism") || SCENARIO.equals("rftools")) addContainer(pair[0], pair[1], 0, pair[2]);
                 else if (SCENARIO.equals("industrial")) addContainer(pair[0], pair[1], 0, DrawerFixture.ADDON);
                 else if (TransportFixture.matches(pair[0])) addContainer(pair[0], pair[1], 0, pair[1]);
                 else if (SCENARIO.equals("infinity")) addItemIntegration(pair[0], pair[1]);

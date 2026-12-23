@@ -1,0 +1,374 @@
+{
+  "1.20.1": {
+    "mods": {
+      "rftoolsbase": "1.20-5.0.9",
+      "rftoolspower": "1.20-6.0.6",
+      "rftoolsstorage": "1.20-5.0.6",
+      "rftoolsbuilder": "1.20-6.0.14",
+      "rftoolsutility": "1.20-6.0.11",
+      "xnet": "1.20-6.1.10",
+      "mcjtylib": "1.20-8.0.12"
+    },
+    "files": [
+      {
+        "project": 326041,
+        "file": 10108420,
+        "path": "mods/rftoolsbase-1.20-5.0.9.jar",
+        "size": 421658,
+        "sha512": "e4ee0b76c84f58800e8d1179f5ba5289d98692c3126ec80fc6d904b90afd42abd42ad911666c09c217eef1e4f24faeeb690dc5b6719d3e7504c4e9bc50b6a786"
+      },
+      {
+        "project": 290209,
+        "file": 9769022,
+        "path": "mods/rftoolspower-1.20-6.0.6.jar",
+        "size": 561302,
+        "sha512": "e8b93af222b6641a91914e057ec416925198e5d0b0d3c00b20294e876ecc34675da8fce3c0aa3cd2a63106a74177b7f9344bac9dace6c6daceae73cb491d3def"
+      },
+      {
+        "project": 350006,
+        "file": 9787627,
+        "path": "mods/rftoolsstorage-1.20-5.0.6.jar",
+        "size": 375958,
+        "sha512": "84a673d3a1f84aaa921bc15353962edbf30761f878fc8b826a6f5be0162f15d5dd98c641f25ff32aec13819ae409b86e35abe9f85c4b9cdb7780b2a0eff86fe1"
+      },
+      {
+        "project": 347706,
+        "file": 9969293,
+        "path": "mods/rftoolsbuilder-1.20-6.0.14.jar",
+        "size": 1021438,
+        "sha512": "b1cd034f33f4fd8d8bd7adf24605f5f445c2d259cd93cdfa8080bd1d804d2ed6b80f16f3724351fd9469fb0b08e52a897061d39a2895cbb8a1a02351b310acc7"
+      },
+      {
+        "project": 342466,
+        "file": 10009777,
+        "path": "mods/rftoolsutility-1.20-6.0.11.jar",
+        "size": 1374551,
+        "sha512": "9f5bceb6c7c2afe4b04561efcc4640bc51fe378ae79533c66fc258449cffe21e6d9f194e3ac11ba260cd954bda47231f946fba115e62f4130bd08e7b75f10847"
+      },
+      {
+        "project": 260912,
+        "file": 10108452,
+        "path": "mods/xnet-1.20-6.1.10.jar",
+        "size": 602602,
+        "sha512": "7454a6d2ae6d6df9de4a47ffbe0e171337ebf426b2a50fdd483adafd02284354da749a0749941067ec9a16e59171806ed75ee1d7bde9761c7d0188d696c81250"
+      },
+      {
+        "project": 233105,
+        "file": 9809093,
+        "path": "mods/mcjtylib-1.20-8.0.12.jar",
+        "size": 713851,
+        "sha512": "5b27a5486a060f30dec97b105fdab8b1addfd9d393e33512bedfe313dfccdcf47eef6f5067acc86a6ed1ad571cc7e0879d8a5549446e852d09b19d002c9a8f0f"
+      }
+    ]
+  },
+  "26.1.2-fabric": {
+    "mods": {
+      "rftoolsbase": "26.1.2-7.0.5-fabric",
+      "rftoolspower": "26.1.2-8.0.6-fabric",
+      "rftoolsstorage": "26.1.2-7.0.1-fabric",
+      "rftoolsbuilder": "26.1.2-8.0.4-fabric",
+      "rftoolsutility": "26.1.2-8.0.5-fabric",
+      "xnet": "26.1.2-8.0.4-fabric",
+      "mcjtylib": "26.1.2-10.0.6-fabric"
+    },
+    "files": [
+      {
+        "project": 326041,
+        "file": 10197116,
+        "path": "mods/rftoolsbase-fabric-26.1.2-7.0.5-fabric.jar",
+        "size": 518405,
+        "sha512": "64e3349f00e5845cf3896ef66cc31a87c1e22d77a899587a50d03939f134b553080866a2125e8b22f39779e2c0465789a32b9fa8588a539cb7679f9690a548cd"
+      },
+      {
+        "project": 290209,
+        "file": 10441697,
+        "path": "mods/rftoolspower-fabric-26.1.2-8.0.6-fabric.jar",
+        "size": 635285,
+        "sha512": "122774ae7a4ea66647622f1ab32ac8cc6c917d079d50e14421d05a7d21538feb9e959fe40553dbc572f799cf55f09d73a7962ce52202ebdb3eebeb071da3c3f5"
+      },
+      {
+        "project": 350006,
+        "file": 10197234,
+        "path": "mods/rftoolsstorage-fabric-26.1.2-7.0.1-fabric.jar",
+        "size": 422982,
+        "sha512": "6bd10d9b745808f3a3db60cbeddd2a036a7bb99587ad3631213494239c1269d8ae4e13f23aaafca9864d92c4bb6b7b7057045e50643b099a970616126444aafb"
+      },
+      {
+        "project": 347706,
+        "file": 10441856,
+        "path": "mods/rftoolsbuilder-fabric-26.1.2-8.0.4-fabric.jar",
+        "size": 1153619,
+        "sha512": "d03bb1ae3eaab50af3f6ea24755fe4009eb210d09046d24c1126135ba3154961fa0cac5a120db2240aa8d325fbff0baf9b9939123fec8a61e28c137e4b34e459"
+      },
+      {
+        "project": 342466,
+        "file": 10378743,
+        "path": "mods/rftoolsutility-fabric-26.1.2-8.0.5-fabric.jar",
+        "size": 1527563,
+        "sha512": "439e6e3c6db8007feec7864acd19559bd904037544e4bff553883a7c5734003b70c0adac5e653eb2959c7ec4800ef85587ecc9c62e62fdb487de5ef6346d15c9"
+      },
+      {
+        "project": 260912,
+        "file": 10108469,
+        "path": "mods/xnet-fabric-26.1.2-8.0.4-fabric.jar",
+        "size": 689460,
+        "sha512": "fe1bde019eb8c4c8a7c0784c3953e62cc51f81f81a175b484e4f91f64d7c66423505a2a7421fae5ef269a471badd196ae5ec4148770525bfb9429938ff174ea7"
+      },
+      {
+        "project": 233105,
+        "file": 10197007,
+        "path": "mods/mcjtylib-fabric-26.1.2-10.0.6-fabric.jar",
+        "size": 848895,
+        "sha512": "0ae98a1860a72968aaf45b57de03014dc905e805dc2401acaa11a33706d7e18de3178040d68795fbf2db921cf223ab90ca631148e2bc19bf57da56d37c69bf3a"
+      }
+    ]
+  },
+  "26.2": {
+    "mods": {
+      "rftoolsbase": "26.2-8.0.4",
+      "rftoolspower": "26.2-9.0.6",
+      "rftoolsstorage": "26.2-8.0.0",
+      "rftoolsbuilder": "26.2-9.0.4",
+      "rftoolsutility": "26.2-9.0.4",
+      "xnet": "26.2-9.0.4",
+      "mcjtylib": "26.2-10.0.5"
+    },
+    "files": [
+      {
+        "project": 326041,
+        "file": 10108440,
+        "path": "mods/rftoolsbase-26.2-8.0.4.jar",
+        "size": 487459,
+        "sha512": "e72d00d2170c2e2d95660a3059cb353650782524e9160f663cd6c4bb4e805c1cbbccc6e6decfe9bca363dc0d1bf50465a97b495edf222c97d9aac073d1b52a94"
+      },
+      {
+        "project": 290209,
+        "file": 10441720,
+        "path": "mods/rftoolspower-26.2-9.0.6.jar",
+        "size": 609984,
+        "sha512": "b44317e36ce5818e7201ec9d3b24361a271e57206b4035961291e9982d4113fb95382d01415365c29706397a2760fa356943ee4fbeeb38199fa346f080066642"
+      },
+      {
+        "project": 350006,
+        "file": 9753997,
+        "path": "mods/rftoolsstorage-26.2-8.0.0.jar",
+        "size": 396624,
+        "sha512": "17b75693a339c25000b57d84ad995323001ab7e0fb897d35845604ec2048f2e8c1b85b08c0c6c7b0109d994c485453fefe3c531da3eccec2d83624c51bfd710e"
+      },
+      {
+        "project": 347706,
+        "file": 10441891,
+        "path": "mods/rftoolsbuilder-26.2-9.0.4.jar",
+        "size": 1117962,
+        "sha512": "327d6279e7e9e48aa06ffbe2de765244133e8dd1b39e8002f805553fda47d15c5f851c16fc1e01020d7ed9c2be16383ab848e5d5b6b927008e361ee902ecf89d"
+      },
+      {
+        "project": 342466,
+        "file": 10378763,
+        "path": "mods/rftoolsutility-26.2-9.0.4.jar",
+        "size": 1483294,
+        "sha512": "3a0b9fcedab4141aba4b2470bf1ef949696354371bd434de6963906030840fefc1d46d4260347be65f1716b06fe9294d64e5ce3f07f12a08af4f52b8f993947d"
+      },
+      {
+        "project": 260912,
+        "file": 10108472,
+        "path": "mods/xnet-26.2-9.0.4.jar",
+        "size": 648665,
+        "sha512": "0625b4a19709f5d4fa3facdc14b36d3afcec5e1f7794d083527192cc3e02dea7476e1fc543e766b49ccefd0540297abcdd4075083fd0f92af8a84091890f7be4"
+      },
+      {
+        "project": 233105,
+        "file": 9752920,
+        "path": "mods/mcjtylib-26.2-10.0.5.jar",
+        "size": 725737,
+        "sha512": "8a61df01af7ca0e66320b8e5cf8b4efe52bfb8e756741bfb28f8c5e517f2def56529237fc62efefba304ab47b190e0d6218dfe74bb552617df9cf6dd08d299b2"
+      }
+    ]
+  },
+  "26.2-fabric": {
+    "mods": {
+      "rftoolsbase": "26.2-8.0.5-fabric",
+      "rftoolspower": "26.2-9.0.6-fabric",
+      "rftoolsstorage": "26.2-8.0.1-fabric",
+      "rftoolsbuilder": "26.2-9.0.4-fabric",
+      "rftoolsutility": "26.2-9.0.5-fabric",
+      "xnet": "26.2-9.0.4-fabric",
+      "mcjtylib": "26.2-10.0.6-fabric"
+    },
+    "files": [
+      {
+        "project": 326041,
+        "file": 10197126,
+        "path": "mods/rftoolsbase-fabric-26.2-8.0.5-fabric.jar",
+        "size": 518258,
+        "sha512": "ad941741dd5a9f70468391ed89d1998f201ae3ecae2a481095dc1d38bcb38f5d79c2a2bf4647d94c0bc78687bcfc1641063fdee9da1ac8c48aa86f1ffb7d7781"
+      },
+      {
+        "project": 290209,
+        "file": 10441737,
+        "path": "mods/rftoolspower-fabric-26.2-9.0.6-fabric.jar",
+        "size": 634958,
+        "sha512": "0a6c627d594e7d372f86791847fbabf3341cafa49a53a040841e3bfbf6314408e27926133d9adad5e3af1e363bc45c106ef27d5c57bab4c780096e364bb848f8"
+      },
+      {
+        "project": 350006,
+        "file": 10197263,
+        "path": "mods/rftoolsstorage-fabric-26.2-8.0.1-fabric.jar",
+        "size": 422900,
+        "sha512": "39f6d6a7cb6a6d0ad737f4962a3c71b9992478773451d7183d1770ad7b56764eb100f0c6a5aefa5778089e95c351679da48d97b54da5af8752d85147128336ee"
+      },
+      {
+        "project": 347706,
+        "file": 10441913,
+        "path": "mods/rftoolsbuilder-fabric-26.2-9.0.4-fabric.jar",
+        "size": 1154034,
+        "sha512": "0e89af1bda39c45e6a9d3115ba959f297f6d6927ded2c6700d4dccade1df8c78e6b98cb599f3f8e1677ca0ed682d7c00ae9a46a05de542ef7d44916b72a6cef0"
+      },
+      {
+        "project": 342466,
+        "file": 10378780,
+        "path": "mods/rftoolsutility-fabric-26.2-9.0.5-fabric.jar",
+        "size": 1526785,
+        "sha512": "871455d9e1c5949c2d60c7f6bcf2e3c54d0b6c818b4f542fa0184ca8b82d17dbfa51f6652925ca7be67f507b709005ac1a9b6e29c77d0abd7f61df13b6aab386"
+      },
+      {
+        "project": 260912,
+        "file": 10108476,
+        "path": "mods/xnet-fabric-26.2-9.0.4-fabric.jar",
+        "size": 689053,
+        "sha512": "afc83c3954f54509b9198c6405864ba866ae240b6c959cff48630a78654cbfbf57dd72baa4468ed62d3090eaf08015dd01ea6351cd8127cf780509a3c842383d"
+      },
+      {
+        "project": 233105,
+        "file": 10197013,
+        "path": "mods/mcjtylib-fabric-26.2-10.0.6-fabric.jar",
+        "size": 850966,
+        "sha512": "7218f199f37be231fc8d4eb9cd24d6ab8174834d787f0449c6226a2f06bc78f838f9cbb0453f5d79669762648762df0f83c31535aa7e842b7146a9776e010060"
+      }
+    ]
+  },
+  "26.3": {
+    "mods": {
+      "rftoolsbase": "26.3-9.0.4",
+      "rftoolspower": "26.3-10.0.6",
+      "rftoolsstorage": "26.3-9.0.0",
+      "rftoolsbuilder": "26.3-10.0.4",
+      "rftoolsutility": "26.3-10.0.4",
+      "xnet": "26.3-10.0.4",
+      "mcjtylib": "26.3-11.0.6"
+    },
+    "files": [
+      {
+        "project": 326041,
+        "file": 10108446,
+        "path": "mods/rftoolsbase-26.3-9.0.4.jar",
+        "size": 488312,
+        "sha512": "dda333e1554b7c70ebdecc619f401a0aeec9ae48be71cab5cc4a26af59ba4b7dbf41005f22b52dfd8bc8add6ddd37a6f47a913dba69b36a15fe0312f2c730b80"
+      },
+      {
+        "project": 290209,
+        "file": 10441757,
+        "path": "mods/rftoolspower-26.3-10.0.6.jar",
+        "size": 612005,
+        "sha512": "c6cc4626af3af8c1d27bf4b34f83172bbfdb16695e52ba72fb8fff81316bca8f70130d8c61d298ce33920352caba52c042169532f5f1190c262d1ec8fbe314c3"
+      },
+      {
+        "project": 350006,
+        "file": 9754058,
+        "path": "mods/rftoolsstorage-26.3-9.0.0.jar",
+        "size": 398283,
+        "sha512": "fed0b2efc710ec971f7fbe1a18b6aed86b37372024a071c2947552c76654a58e83b5f97c523a8bd32198349328a5e52941b6ace725652488fb6d22af15d1be27"
+      },
+      {
+        "project": 347706,
+        "file": 10441942,
+        "path": "mods/rftoolsbuilder-26.3-10.0.4.jar",
+        "size": 1119129,
+        "sha512": "bdd66ae7c2e19c00aa7bb9cd4057357bc40c5067fbfc229c59621bb90493b98d7adf2a7969f8b3e9ff5eddf927328abaf5d1c538a996ba2866aa7a15c959065d"
+      },
+      {
+        "project": 342466,
+        "file": 10378794,
+        "path": "mods/rftoolsutility-26.3-10.0.4.jar",
+        "size": 1483436,
+        "sha512": "e46a666360901c8c77fad53ef06191d6ffa51e638f32c8a14013d3467ac112cf904be26e5cd051c098f2bf070a455e84c95bd50278af16cf5bf72892cbf5c846"
+      },
+      {
+        "project": 260912,
+        "file": 10108479,
+        "path": "mods/xnet-26.3-10.0.4.jar",
+        "size": 649527,
+        "sha512": "1af6b3120e66ae8444e8d9ccb3a5660c7b84001f17b5cf0c69f2fc15af601cd05675b15a3f933a6720909677f77cb84e0b630a95eff7eb567fd59fbf2fa8b192"
+      },
+      {
+        "project": 233105,
+        "file": 9752941,
+        "path": "mods/mcjtylib-26.3-11.0.6.jar",
+        "size": 728199,
+        "sha512": "080c6b2437bc4ce6ae139ffcd0f7cabca18d56269dbd58a9cd92378a94380e2d3ce28905ea7e3d02d2d2f2a5f147d6145eb844476914da36ed532354b0e15383"
+      }
+    ]
+  },
+  "26.3-fabric": {
+    "mods": {
+      "rftoolsbase": "26.3-9.0.5-fabric",
+      "rftoolspower": "26.3-10.0.6-fabric",
+      "rftoolsstorage": "26.3-9.0.1-fabric",
+      "rftoolsbuilder": "26.3-10.0.4-fabric",
+      "rftoolsutility": "26.3-10.0.5-fabric",
+      "xnet": "26.3-10.0.4-fabric",
+      "mcjtylib": "26.3-11.0.7-fabric"
+    },
+    "files": [
+      {
+        "project": 326041,
+        "file": 10197137,
+        "path": "mods/rftoolsbase-fabric-26.3-9.0.5-fabric.jar",
+        "size": 518736,
+        "sha512": "1b9cb05e2a0167a28287c41aceefdb00850a805b65e149dbf9e634d1eb6314597a6c7606edc748716a5118bdb7189e24de2dec718d4b7e4ddec7c63973881f40"
+      },
+      {
+        "project": 290209,
+        "file": 10441770,
+        "path": "mods/rftoolspower-fabric-26.3-10.0.6-fabric.jar",
+        "size": 636174,
+        "sha512": "16bf291d7f7e8a3fd0ae914f6c33f9ec5f2f8bf19868eb5c859c97c0fadc114b1f6f580c89d0f5bb994f6d2a90d00b3699f7b776e8a46cd68653e3d2d9524486"
+      },
+      {
+        "project": 350006,
+        "file": 10197290,
+        "path": "mods/rftoolsstorage-fabric-26.3-9.0.1-fabric.jar",
+        "size": 423011,
+        "sha512": "00d04efafd78307b25a26ed23aba9d8ddd1402c1a0220fec54d1849edb8ed708da6cf1671b4d33208a1837f91c11cc8249ba1e3ce4ae03d06cd69f79eeb90e1d"
+      },
+      {
+        "project": 347706,
+        "file": 10441962,
+        "path": "mods/rftoolsbuilder-fabric-26.3-10.0.4-fabric.jar",
+        "size": 1154144,
+        "sha512": "27bb45241c43ab7c17f38570bc40ed6a23774e9252e82a82072d6528ec34171e022022385893ed01f25b2182ffb0602fefdb25d38fc3ad7afa6f4ff4d8092607"
+      },
+      {
+        "project": 342466,
+        "file": 10378805,
+        "path": "mods/rftoolsutility-fabric-26.3-10.0.5-fabric.jar",
+        "size": 1527283,
+        "sha512": "9f901c4c5c0abd7d4f1e2f60018b7602c4ba74e5189d8d1c25bf35a9ede98258a0d675923095b5ae499c8bed7abf2986ec740a8c7548ac7fee96cb554715f1d7"
+      },
+      {
+        "project": 260912,
+        "file": 10108481,
+        "path": "mods/xnet-fabric-26.3-10.0.4-fabric.jar",
+        "size": 691134,
+        "sha512": "a00ff2bf85955db8ace88b555f7364dc9169c9d1b640438432c946048ebb5e9b6bfe8e79be07e36aea8eea0cc71d416c7561774d875e2f1380dd078bfe5a4185"
+      },
+      {
+        "project": 233105,
+        "file": 10197027,
+        "path": "mods/mcjtylib-fabric-26.3-11.0.7-fabric.jar",
+        "size": 855256,
+        "sha512": "e64609276541f898e76dd094b870ead4913ba5be525f8b69cce783a262151a7be6bb1f0feb943e3c78bb0d8c63353f4c39a840484f745fc6e4db760c87d6becb"
+      }
+    ]
+  }
+}

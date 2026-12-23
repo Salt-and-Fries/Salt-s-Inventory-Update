@@ -1,0 +1,64 @@
+"""Paired publisher and desktop routes for placed McJty machines."""
+import json
+from pathlib import Path
+
+from . import pack
+
+PROJECTS = {
+    "rftoolsbase": 326041, "rftoolspower": 290209, "rftoolsstorage": 350006,
+    "rftoolsbuilder": 347706, "rftoolsutility": 342466, "xnet": 260912, "mcjtylib": 233105,
+}
+IN_PACK = {
+    "1.21.1": ("atm10", "1.21", ("6.0.14", "7.0.9", "6.0.6", "7.0.11", "7.0.16", "7.0.10", "9.0.23")),
+    "26.1.2": ("atm11", "26.1.2", ("7.0.4", "8.0.6", "7.0.0", "8.0.4", "8.0.4", "8.0.4", "10.0.4")),
+}
+EXTRA = {"1.20.1": "47.4.0", "26.2": "26.2.0.90", "26.3": "26.3.0.100"}
+PROFILES = (*IN_PACK, *EXTRA)
+
+# Multiple blocks can expose the same menu with a different number of controls.
+MACHINES = {
+    "rftoolsbase": "machine_infuser",
+    "rftoolspower": (
+        "coalgenerator blazing_generator blazing_agitator blazing_infuser dimensionalcell "
+        "dimensionalcell_simple dimensionalcell_advanced dimensionalcell_creative "
+        "ender_monitor endergenic pearl_injector power_monitor"),
+    "rftoolsstorage": "modular_storage storage_scanner crafting_manager",
+    "rftoolsbuilder": (
+        "builder composer scanner projector mover mover_controller vehicle_builder "
+        "shield_block1 shield_block2 shield_block3 shield_block4"),
+    "rftoolsutility": (
+        "crafter1 crafter2 crafter3 tank analog counter timer invchecker logic redstone_receiver "
+        "redstone_transmitter sensor sequencer environmental_controller matter_beamer spawner "
+        "matter_receiver matter_transmitter dialing_device screen_controller screen"),
+    "xnet": "controller router wireless_router connector advanced_connector",
+}
+SHARED = {**dict.fromkeys(("dimensionalcell_simple", "dimensionalcell_advanced", "dimensionalcell_creative"),
+                         "dimensionalcell"),
+          **dict.fromkeys(("shield_block1", "shield_block2", "shield_block3", "shield_block4"), "shield"),
+          **dict.fromkeys(("crafter1", "crafter2", "crafter3"), "crafter"),
+          "advanced_connector": "connector"}
+BLOCKS = {"rf-" + block: mod + ":" + block for mod, names in MACHINES.items() for block in names.split()}
+FRAMES = set(BLOCKS)
+CHECKS = {label + "-" + suffix for label in BLOCKS
+          for suffix in ("captured-session", "menu-type", "api-definition", "window-size-positive", "session-closed")}
+
+
+def menu(block):
+    owner, name = block.split(":")
+    return owner + ":" + SHARED.get(name, name)
+
+
+def stage(version, game):
+    if version in IN_PACK:
+        source, prefix, releases = IN_PACK[version]
+        lock = pack.read_lock(source)
+        pins = {entry["project"]: entry for entry in lock["files"]}
+        files = [pins[project] for project in PROJECTS.values()]
+        mods = {name: f"{prefix}-{release}" for name, release in zip(PROJECTS, releases, strict=True)}
+        runtime = lock["neoforge"]
+    else:
+        pins = json.loads(Path(__file__).with_suffix(".json").read_bytes())[version]
+        files, mods, runtime = pins["files"], pins["mods"], EXTRA[version]
+    for entry in files:
+        pack.download(entry, game)
+    return runtime, mods, {"files": files}
