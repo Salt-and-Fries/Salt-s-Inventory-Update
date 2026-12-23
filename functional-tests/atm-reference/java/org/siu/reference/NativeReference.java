@@ -256,6 +256,10 @@ final class NativeReference {
             }));
         steps.add(new Step("relics-large-point", () -> {}, () -> true, 6, () -> RelicsFixture.click(mc, 1)));
         steps.add(new Step("relics-large-open", () -> {}, RelicsFixture::ready, 14, () -> {
+            var point = RelicsFixture.emptySpace();
+            pointer(mc, containerScreen(), (int) point[0], (int) point[1]);
+        }));
+        steps.add(new Step("relics-large-move", () -> RelicsFixture.moveFull(mc, containerScreen()), RelicsFixture::ready, 12, () -> {
             var icon = RelicsFixture.icon();
             pointer(mc, containerScreen(), (int) icon[0], (int) icon[1]);
         }));

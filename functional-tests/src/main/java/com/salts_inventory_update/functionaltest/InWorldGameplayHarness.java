@@ -7085,7 +7085,9 @@ public final class InWorldGameplayHarness {
             add("relics-large-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                 () -> windowKind("INVENTORY") != null, () -> point(slot(RelicsFixture.BAG)), 8);
             add("relics-large-open", () -> click(slot(RelicsFixture.BAG), 1), RelicsFixture::ready,
-                () -> point(RelicsFixture.icon()), 14);
+                () -> point(RelicsFixture.emptySpace()), 14);
+            add("relics-large-move", () -> RelicsFixture.moveFull(mc, screen()), RelicsFixture::ready,
+                () -> point(RelicsFixture.icon()), 12);
             add("relics-large-hover", () -> {}, RelicsFixture::hovered, () -> capture("relics-unspread"), 8);
             add("relics-large-hold", () -> click(RelicsFixture.icon(), 0), RelicsFixture::held,
                 () -> point(slot(RelicsFixture.SOURCE)), 6);

@@ -187,6 +187,18 @@ public final class RelicsFixture {
             (float) field(view, "windowTop") + (float) field(view, "windowHeight") / 2 };
     }
 
+    /** Leave the lone central icon untouched when moving a full satchel out of the way. */
+    public static double[] emptySpace() {
+        var point = center();
+        point[0] += 40;
+        return point;
+    }
+
+    public static void moveFull(Minecraft mc, Screen screen) {
+        // Accounting for the offset of the grab keeps both the frame and its decorations on screen.
+        drag(mc, screen, emptySpace(), new double[] { mc.getWindow().getGuiScaledWidth() - 92, 100 });
+    }
+
     public static double[] icon() {
         try {
             var icon = ((List<?>) field(view(), "icons")).get(0);
