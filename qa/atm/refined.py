@@ -83,6 +83,7 @@ EXTRA_BLOCKS = {"rs-extra-" + key: "extrastorage:" + key for key in (
 DISKS = {"rs-disks-" + key: "extradisks:" + key for key in (
     "256k_item_storage_block", "16384b_fluid_storage_block",
 )}
+TAG_FRAMES = {"rs-tag-seed", "rs-tag-select", "rs-tag-confirm"}
 UNIVERSAL = {"rs-wireless_universal_grid": "universalgrid:creative_wireless_universal_grid"}
 EXTRA_PORT = {"project": 410168, "file": 9221294, "path": "mods/ExtraStorage-26.1.2-6.1.0.jar",
               "size": 435240, "sha512": "3790ff4b361f27929f74bf9c5653132ad000e8449a9debb25126f4687f5879ff"

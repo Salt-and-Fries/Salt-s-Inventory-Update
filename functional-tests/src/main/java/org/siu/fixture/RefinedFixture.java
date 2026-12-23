@@ -52,7 +52,8 @@ public final class RefinedFixture {
     public static void prepare(ServerPlayer player, ServerLevel level, BlockPos pos, String block,
                                Function<String, Block> lookup) {
         player.getInventory().clearContent();
-        if (block.equals("refinedstorage:grid") || block.equals("refinedstorage:detector"))
+        if (block.equals("refinedstorage:grid") || block.equals("refinedstorage:detector")
+                || block.equals("cabletiers:elite_importer"))
             player.getInventory().setItem(9, new ItemStack(Items.STONE, 32));
         player.inventoryMenu.broadcastChanges();
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
@@ -359,9 +360,44 @@ public final class RefinedFixture {
                 && menu.getSlot(menu.slots.size() - 1).isActive() == mode.equals("stonecutter");
     }
 
-    public static boolean filter(AbstractContainerMenu menu, boolean populated) {
+    public static int cableFilter(AbstractContainerMenu menu) {
+        return menu.slots.stream().filter(slot -> slot.getClass().getSimpleName().equals("AdvancedResourceSlot"))
+                .findFirst().orElseThrow(() -> new IllegalStateException("Missing Cable Tiers filter")).index;
+    }
+
+    public static AbstractWidget tagControl(Object dialog, boolean confirm) {
+        var screen = (AbstractContainerScreen<?>) dialog;
+        return screen.children().stream().filter(child -> child instanceof AbstractWidget widget && widget.visible
+                        && widget.active && (confirm ? widget.getHeight() == 20 && widget.getMessage().getString().equals("Done")
+                        : widget.getClass().getSimpleName().equals("CheckboxWidget")))
+                .map(AbstractWidget.class::cast).findFirst().orElseThrow(() ->
+                        new IllegalStateException("Missing tag " + (confirm ? "confirmation" : "checkbox")));
+    }
+
+    public static boolean tagSelected(Object dialog) {
         try {
-            var slot = menu.getSlot(0);
+            var checkbox = tagControl(dialog, false);
+            return Boolean.TRUE.equals(checkbox.getClass().getMethod("isSelected").invoke(checkbox));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cable Tiers checkbox state unavailable", failure);
+        }
+    }
+
+    public static boolean tagged(AbstractContainerMenu menu) {
+        try {
+            return menu.getClass().getMethod("getTagFilter", int.class).invoke(menu, cableFilter(menu)) != null;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cable Tiers tag not available", failure);
+        }
+    }
+
+    public static boolean filter(AbstractContainerMenu menu, boolean populated) {
+        return filter(menu, 0, populated);
+    }
+
+    public static boolean filter(AbstractContainerMenu menu, int index, boolean populated) {
+        try {
+            var slot = menu.getSlot(index);
             var key = slot.getClass().getMethod("getResource").invoke(slot);
             return populated ? key != null && key.getClass().getMethod("item").invoke(key) == Items.STONE : key == null;
         } catch (ReflectiveOperationException failure) {

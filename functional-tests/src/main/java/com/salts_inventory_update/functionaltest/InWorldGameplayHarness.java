@@ -3726,6 +3726,7 @@ public final class InWorldGameplayHarness {
                 () -> Boolean.TRUE.equals(field(field(field(activeWindow, "apiState"), "screen"), "initialSnapshotReceived")),
                 () -> capture(label), 5);
         if (label.equals("rs-detector")) addRefinedDetector();
+        if (label.equals("rs-cable-elite_importer")) addRefinedTag();
         if (label.equals("rs-1k_storage_block") || label.equals("rs-classic-1k_storage_block"))
             addRefinedPriority(label.startsWith("rs-classic-"));
         if (label.startsWith("magnet-")) magnetActions(label, false);
@@ -5952,6 +5953,51 @@ public final class InWorldGameplayHarness {
                 .findFirst().orElseThrow();
         if (!inventory.handle().request(DesktopWindowAction.FOCUS))
             throw new IllegalStateException("Inventory focus unavailable while using Refined Storage");
+    }
+
+    private static void addRefinedTag() {
+        add("rs-tag-inventory", () -> {
+            if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+        }, () -> windowKind("INVENTORY") != null && carried() == 0, () -> {}, 5);
+        add("rs-tag-pickup", InWorldGameplayHarness::clickTagSource,
+                () -> carried() == 32 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+        add("rs-tag-seed", InWorldGameplayHarness::clickTagFilter,
+                () -> carried() == 32 && !DesktopContainerClient.hasPendingSlotMutations()
+                        && RefinedFixture.filter(currentSession().menu(), RefinedFixture.cableFilter(currentSession().menu()), true),
+                () -> capture("rs-tag-seed"), 8);
+        add("rs-tag-return", InWorldGameplayHarness::clickTagSource,
+                () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+        add("rs-tag-open", InWorldGameplayHarness::clickTagFilter,
+                () -> nativeScreen() != null && nativeScreen().getClass().getSimpleName().equals("AdvancedFilterScreen"),
+                () -> check("rs-tag-owned", mc.player.containerMenu == activeSession.menu()), 8);
+        add("rs-tag-select", () -> clickTagControl(false), () -> RefinedFixture.tagSelected(nativeScreen()),
+                () -> capture("rs-tag-select"), 5);
+        add("rs-tag-confirm", () -> clickTagControl(true), () -> nativeScreen() == screen()
+                && sessions().size() == 1 && activeSession.menu() == sessions().get(0).menu()
+                && mc.player.containerMenu == mc.player.inventoryMenu && !DesktopContainerClient.hasPendingSlotMutations(),
+                () -> capture("rs-tag-confirm"), 8);
+        add("rs-tag-authority", () -> server(() -> RefinedFixture.tagged(serverMenu())
+                && player().getInventory().getItem(9).getCount() == 32 && player().inventoryMenu.getCarried().isEmpty()),
+                InWorldGameplayHarness::taskDone, () -> check("rs-tag-server", Boolean.TRUE.equals(task.join())), 4);
+    }
+
+    private static void clickTagSource() {
+        focusRefinedInventory();
+        var point = slotPoint(0, 9, windowKind("INVENTORY"));
+        clickAt(point[0], point[1]);
+    }
+
+    private static void clickTagFilter() {
+        var point = slotPoint(RefinedFixture.cableFilter(activeSession.menu()));
+        clickAt(point[0], point[1]);
+    }
+
+    private static void clickTagControl(boolean confirm) {
+        var dialog = nativeScreen();
+        var widget = RefinedFixture.tagControl(dialog, confirm);
+        int x = widget.getX() + 4, y = widget.getY() + 4;
+        mouseOn(dialog, "mouseClicked", x, y, left(), 0, 0);
+        mouseOn(dialog, "mouseReleased", x, y, left(), 0, 0);
     }
 
     private static void addRefinedDetector() {

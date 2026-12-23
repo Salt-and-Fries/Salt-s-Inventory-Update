@@ -1592,6 +1592,7 @@ final class NativeReference {
         if (name.equals("rs-grid") || name.equals("rs-classic-grid")) refinedGrid(id);
         if (name.equals("rs-pattern_grid")) refinedPatterns(id);
         if (name.equals("rs-detector")) refinedDetector(id);
+        if (name.equals("rs-cable-elite_importer")) refinedTag(id);
         if (name.equals("rs-1k_storage_block") || name.equals("rs-classic-1k_storage_block"))
             refinedPriority(id, name.startsWith("rs-classic-"));
         if (powah) for (var action : PowahFixture.actions(name)) powahInteraction(action, id);
@@ -1805,6 +1806,44 @@ final class NativeReference {
         steps.add(new Step("rs-priority-server", () -> server(p -> require(
                 RefinedFixture.priority(p.containerMenu, 1), "Storage priorities were not updated together")),
                 () -> true, 3, () -> {}));
+    }
+
+    private void refinedTag(String id) {
+        steps.add(new Step("rs-tag-pickup", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().getCount() == 32, 5, () -> {}));
+        steps.add(new Step("rs-tag-seed", this::clickTagFilter,
+                () -> RefinedFixture.filter(mc.player.containerMenu, RefinedFixture.cableFilter(mc.player.containerMenu), true)
+                        && mc.player.containerMenu.getCarried().getCount() == 32, 8, () -> capture("rs-tag-seed", id)));
+        steps.add(new Step("rs-tag-return", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().isEmpty(), 5, () -> {}));
+        steps.add(new Step("rs-tag-open", this::clickTagFilter,
+                () -> Client.screen(mc) != null && Client.screen(mc).getClass().getSimpleName().equals("AdvancedFilterScreen"),
+                6, () -> {}));
+        steps.add(new Step("rs-tag-select", () -> clickTagControl(false),
+                () -> RefinedFixture.tagSelected(Client.screen(mc)), 5, () -> {
+            var owner = mc.player.containerMenu;
+            frames.put("rs-tag-select", new Frame(id, Client.screen(mc).getClass().getName(),
+                    BuiltInRegistries.MENU.getKey(owner.getType()).toString(), owner.slots.size(),
+                    mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+            saveFrame("rs-tag-select");
+        }));
+        steps.add(new Step("rs-tag-confirm", () -> clickTagControl(true),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> screen
+                        && screen.getMenu() == mc.player.containerMenu, 8, () -> capture("rs-tag-confirm", id)));
+        steps.add(new Step("rs-tag-server", () -> server(p -> require(RefinedFixture.tagged(p.containerMenu)
+                && p.getInventory().getItem(9).getCount() == 32 && p.containerMenu.getCarried().isEmpty(),
+                "Cable Tiers tag was not committed")), () -> true, 3, () -> {}));
+    }
+
+    private void clickTagFilter() {
+        var menu = mc.player.containerMenu;
+        Client.click(containerScreen(), menu.getSlot(RefinedFixture.cableFilter(menu)));
+    }
+
+    private void clickTagControl(boolean confirm) {
+        var dialog = Client.screen(mc);
+        var widget = RefinedFixture.tagControl(dialog, confirm);
+        Client.clickAbsolute(dialog, widget.getX() + 4, widget.getY() + 4);
     }
 
     private void refinedDetector(String id) {

@@ -290,7 +290,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "rstiers":
         menus = set(refined.tier_blocks(loader)) | set(refined.UNIVERSAL)
         required.update(name + "-menu-type" for name in menus)
-        required.update({"rs-wireless_universal_grid-bound", "rs-wireless_universal_grid-retained"})
+        frames.update(refined.TAG_FRAMES)
+        required.update({"rs-wireless_universal_grid-bound", "rs-wireless_universal_grid-retained",
+                         "rs-tag-owned", "rs-tag-server"})
     elif scenario == "rsaddons":
         menus = set(refined.addon_blocks(loader)) | set(refined.ADDON_ITEMS)
         frames.update(refined.PATTERNS)

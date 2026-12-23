@@ -278,6 +278,9 @@ def verify(plan, expected, output):
         required["rs-monitor-preview"] = SCREEN_PACKAGES["refinedstorage"] + "autocrafting.preview.AutocraftingPreviewScreen"
         if "refinedsticks" in expected:
             required.update(dict.fromkeys(stick_links.REFINED, stick_links.SCREEN))
+    if plan["scenario"] == "rstiers":
+        required.update(dict.fromkeys(refined.TAG_FRAMES, SCREEN_PACKAGES["cabletiers"] + "importer.TieredImporterScreen"))
+        required["rs-tag-select"] = SCREEN_PACKAGES["cabletiers"] + "advancedfilter.AdvancedFilterScreen"
     if plan["scenario"] == "rsaddons":
         required.update(dict.fromkeys(refined.PATTERNS, SCREEN_PACKAGES["refinedstorage"]))
         for label, menu in refined.UPGRADE_MENUS.items():
@@ -533,6 +536,8 @@ def verify(plan, expected, output):
             raise RuntimeError(f"Wrong Mekanism page for {label}: {frame['menu']}")
         if label in mekanism.BLOCKS and frame["menu"] != mekanism.menu(label):
             raise RuntimeError(f"Wrong Mekanism menu for {label}: {frame['menu']}")
+        if label in refined.TAG_FRAMES and not frame["block"] == frame["menu"] == "cabletiers:elite_importer":
+            raise RuntimeError("Wrong Cable Tiers editor owner for " + label)
         if plan["scenario"] == "rstiers" and label in plan["blocks"]:
             block = plan["blocks"][label]
             if label in refined.TIERED_CABLES and label.endswith("_disk_interface"):
