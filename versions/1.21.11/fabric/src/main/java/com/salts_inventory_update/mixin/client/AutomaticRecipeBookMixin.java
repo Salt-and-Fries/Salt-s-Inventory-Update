@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class AutomaticRecipeBookMixin {
     private boolean salts_inventory_update$automaticBook() {
         var scope = AutomaticNativeScope.current();
-        return scope != null && scope.screen() instanceof com.salts_inventory_update.mixin.client.AutomaticRecipeScreenAccessor provider && provider.salts_inventory_update$recipeBook() == (Object)this;
+        return scope != null && scope.owner().recipeComponent == (Object)this;
     }
     @Inject(method = {"render", "renderTooltip"}, at = @At("HEAD"), cancellable = true)
     private void salts_inventory_update$oneRecipePresentation(CallbackInfo ci) {

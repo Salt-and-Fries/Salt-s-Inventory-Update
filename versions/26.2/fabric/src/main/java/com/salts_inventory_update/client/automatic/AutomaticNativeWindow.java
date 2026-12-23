@@ -28,6 +28,7 @@ public class AutomaticNativeWindow implements DesktopWindowDefinition<AbstractCo
         public List<net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent> tooltip;
         public net.minecraft.resources.Identifier tooltipTexture;
         public GuiEventListener recipeButton;
+        public net.minecraft.client.gui.screens.recipebook.RecipeBookComponent<?> recipeComponent;
         public boolean recipeManaged;
         int screenWidth, screenHeight;
         boolean nativePointer;
@@ -40,7 +41,8 @@ public class AutomaticNativeWindow implements DesktopWindowDefinition<AbstractCo
         }
         void refreshRecipeButton() {
             recipeButton = null;
-            if (screen instanceof net.minecraft.client.gui.screens.recipebook.RecipeUpdateListener) {
+            recipeComponent = AutomaticRecipeBooks.find(screen);
+            if (recipeComponent != null) {
                 for (var child : screen.children()) if (child instanceof net.minecraft.client.gui.components.ImageButton
                     && child instanceof com.salts_inventory_update.mixin.client.AutomaticRecipeButtonAccessor access
                     && access.salts_inventory_update$nativeButtonSprites().enabled().getPath().contains("recipe_book")) recipeButton = child;
@@ -210,10 +212,8 @@ public class AutomaticNativeWindow implements DesktopWindowDefinition<AbstractCo
         return true;
     }
     @Override public net.minecraft.client.gui.screens.recipebook.RecipeBookComponent createRecipeBook(DesktopWindowContext<AbstractContainerMenu, State> c) {
-        if (c.state().screen instanceof com.salts_inventory_update.mixin.client.AutomaticRecipeScreenAccessor provider) {
-            c.state().recipeManaged = true; return provider.salts_inventory_update$recipeBook();
-        }
-        return null;
+        c.state().recipeManaged = c.state().recipeComponent != null;
+        return c.state().recipeComponent;
     }
     @Override public DesktopSlotHit slotAt(DesktopSlotContext<AbstractContainerMenu, State> c, double x, double y) {
         var l = c.state().layout;
