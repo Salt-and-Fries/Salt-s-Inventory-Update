@@ -84,6 +84,8 @@ SCREEN_PACKAGES = {
     "integratedscripting": "org.cyclops.integratedscripting.client.gui.container.",
     client.dynamics.MOD: client.dynamics.PACKAGE,
     client.evil.MOD: client.evil.PACKAGE,
+    "advancedperipherals": client.automation.AP,
+    "sfm": client.automation.SFM,
     "modularrouters": client.modular.SCREENS + "ModularRouterScreen",
     "aether_ii": "com.aetherteam.aetherii.client.gui.screen.inventory.",
     "computercraft": "dan200.computercraft.client.gui.",
@@ -136,6 +138,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return energized.BLOCKS
     if scenario == "aether":
         return client.aether.BLOCKS
+    if scenario == "automation":
+        return client.automation.blocks(minecraft)
     if scenario == "idnet":
         return {label: route[0] for label, route in client.idnet.routes(minecraft).items()}
     if scenario == "dynamics":
@@ -475,6 +479,14 @@ def verify(plan, expected, output):
         required["mek-portable-frequency"] = "mekanism.client.gui.qio.GuiQIOItemFrequencySelect"
         required["mek-portable-return"] = "mekanism.client.gui.qio.GuiPortableQIODashboard"
         required[mekanism.CRAFTING] = required["mek-portable-return"]
+    if plan["scenario"] == "automation":
+        automation = client.automation
+        mc = plan["minecraft"]
+        item_screens.update(dict.fromkeys(automation.items(mc).values(), automation.AP + "client.screens.SmartGlassesScreen"))
+        for label, source in (automation.blocks(mc) | automation.items(mc)).items():
+            frame = report["frames"][label]
+            if (frame["block"], frame["menu"]) != (source, automation.menu(label)):
+                raise RuntimeError(f"Unexpected automation source or menu for {label}: {frame}")
     if plan["scenario"] == "idnet":
         item_screens.update({item: screen for item, (_, screen) in client.idnet.TOOLS.items()})
         for label, (menu, screen) in client.idnet.pages(plan["minecraft"]).items():
@@ -981,6 +993,8 @@ def verify(plan, expected, output):
             expected_item_menu = client.rftools.menu(item, label)
         if item in client.idnet.TOOLS:
             expected_item_menu = client.idnet.TOOLS[item][0]
+        if plan["scenario"] == "automation":
+            expected_item_menu = client.automation.menu(label)
         if plan["scenario"] == "evil" and label.startswith("evil-"):
             source = (client.evil.BLOCKS | client.evil.ITEMS | client.evil.PAGES | client.evil.CRAFTING)[label]
             if source in client.evil.ITEMS.values():
@@ -1480,6 +1494,7 @@ def capture_plan(scenario, mc, loader, cable_boundary=False):
                      client.PANELS[scenario].ITEMS if scenario in ("chisel", "magnets", "corelib") else
                      sticks.ITEMS if scenario == "sticks" else
                      client.aether.ITEMS if scenario == "aether" else
+                     client.automation.items(mc) if scenario == "automation" else
                      client.idnet.items(mc) if scenario == "idnet" else
                      client.evil.ITEMS if scenario == "evil" else
                      client.dynamics.ITEMS if scenario == "dynamics" else

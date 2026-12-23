@@ -1,0 +1,60 @@
+"""Factory Manager and Advanced Peripherals via the players' own machines and glasses."""
+from . import cc, fabric, forge, pack
+
+PROFILES = ("1.20.1", "1.21.1", "26.1.2")
+SFM = "ca.teamdman.sfm.client.screen.ManagerScreen"
+AP = "de.srendi.advancedperipherals."
+MANAGER = "sfm:manager"
+INVENTORY = "advancedperipherals:memory_card_container"
+GLASSES = "advancedperipherals:smart_glasses_container"
+
+FORGE = [
+    {"project": 306935, "file": 8370236, "path": "mods/Super Factory Manager (SFM)-MC1.20.1-4.34.0.jar",
+     "size": 1621085, "sha512": "24d9b158a348f590998fc02e067bb01559530b2b7ca7fe3efea5293d4f3c3d03"
+                               "6e7a9fe5c8e310f73eb3818bdd5142453d8cfc98c558f627a3c5f0f5bdf5780d"},
+    {"project": 431725, "file": 8228409, "path": "mods/AdvancedPeripherals-1.20.1-0.7.48r.jar",
+     "size": 885438, "sha512": "2e7f830c0b52411df40a5209adfcb321940b005d2caa85f4ef106af5cef571e1"
+                              "3cacbb14ee931f875c95264734c30d61731b6354e0bed7fd07b4e29ca4d942d9"},
+]
+COMPUTER = {"project_id": "gu7yAYhd", "version_id": "YFHKowXT", "filename": "cc-tweaked-1.20.1-forge-1.122.0.jar",
+            "sha512": "83912db6dc3041fde888757fdc6512942bef14c6afe7bcee1e5dba150552891d"
+                      "ece466421d771c7d4d80f8ccdb592c88ce27bd0ed23f00e22eee3cc167c72706"}
+
+
+def blocks(mc):
+    result = {"sfm-manager": MANAGER, "sfm-tunnel": "sfm:tunnelled_manager"}
+    if mc != "26.1.2":
+        result["ap-inventory"] = "advancedperipherals:inventory_manager"
+    return result
+
+
+def items(mc):
+    return {"ap-glasses": "advancedperipherals:smart_glasses"} if mc == "1.21.1" else {}
+
+
+def menu(label):
+    return GLASSES if label == "ap-glasses" else INVENTORY if label == "ap-inventory" else MANAGER
+
+
+def stage(mc, game):
+    expected = {"sfm": "4.34.0"}
+    if mc == "1.20.1":
+        for pin in FORGE:
+            pack.download(pin, game)
+        artifacts = forge.artifacts(game, FORGE)
+        path = game / "mods" / COMPUTER["filename"]
+        fabric.download(COMPUTER, path)
+        artifacts.append({"coordinate": f"maven.modrinth:{COMPUTER['project_id']}:{COMPUTER['version_id']}",
+                          "filename": path.name, "path": str(path), "sha512": COMPUTER["sha512"]})
+        expected.update(advancedperipherals="0.7.48r", computercraft="1.122.0")
+        return "47.4.0", expected, {"source": "forge", "artifacts": artifacts}
+    source = "atm10" if mc == "1.21.1" else "atm11"
+    lock = pack.read_lock(source)
+    files = [pin for pin in lock["files"] if pin["project"] in (306935, 431725)]
+    for pin in files:
+        pack.download(pin, game)
+    receipt = {"source": source, "files": files}
+    if source == "atm10":
+        _, modules, receipt["computercraft"] = cc.stage(game)
+        expected.update(modules, advancedperipherals="1.21.1-0.8.2a")
+    return lock["neoforge"], expected, receipt

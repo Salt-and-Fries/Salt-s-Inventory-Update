@@ -64,6 +64,7 @@ import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.MekanismStructures;
 import org.siu.fixture.MoreMachineFixture;
 import org.siu.fixture.AetherFixture;
+import org.siu.fixture.AutomationFixture;
 import org.siu.fixture.DynamicsFixture;
 import org.siu.fixture.CyclopsRecipe;
 import org.siu.fixture.EvilFixture;
@@ -3615,6 +3616,11 @@ public final class InWorldGameplayHarness {
                     ForbiddenProbe.place(blockId);
                     return null;
                 }
+                if (SCENARIO.equals("automation")) {
+                    AutomationFixture.place(p, level, pos, label, (net.minecraft.world.level.block.Block) block,
+                            id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                    return null;
+                }
                 if (label.startsWith("evil-")) {
                     EvilFixture.place(p, level, pos, blockId,
                             id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
@@ -3941,6 +3947,7 @@ public final class InWorldGameplayHarness {
             }
             if (label.startsWith("mek-") || label.startsWith("aether-") || label.startsWith("magnet-")
                     || label.startsWith("id-") || label.startsWith("idnet-") || label.startsWith("evil-")
+                    || SCENARIO.equals("automation")
                     || label.equals("carving-auto")) {
                 check(label + "-menu-type", currentSession().menu().getType()
                         == registryValue("MENU", Objects.requireNonNull(expectedMenu, label)));
@@ -6267,10 +6274,11 @@ public final class InWorldGameplayHarness {
             PortableStations.schedule();
             return;
         }
-        if (SCENARIO.equals("dynamics") || SCENARIO.equals("idnet") || SCENARIO.equals("evil")) {
+        if (SCENARIO.equals("dynamics") || SCENARIO.equals("idnet") || SCENARIO.equals("evil")
+                || SCENARIO.equals("automation")) {
             for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 String[] route = entry.split("=", 3);
-                if (route[0].startsWith("evil-item-") || route[0].startsWith("idnet-tool-") ||
+                if (route[1].equals(AutomationFixture.GLASSES) || route[0].startsWith("evil-item-") || route[0].startsWith("idnet-tool-") ||
                         List.of("id-labeller", "id-portable_logic_programmer", "id-on_the_dynamics_of_integration").contains(route[0]))
                     addItemIntegration(route[0], route[1], route[2]);
                 else addContainer(route[0], route[1], 0, route[2]);
@@ -17069,7 +17077,7 @@ public final class InWorldGameplayHarness {
         boolean protect = heldMenu != null || laser || dire || mining || energy || filter || device || magnet || chisel || carving || learner || book || pocket || module || infinity || hearts || artifice || ars || magica;
         boolean sneak = itemId.equals(DireFixture.TOOL) || mining || magnet || filter || itemId.equals(EnergizedFixture.TELEPORTER)
                 || itemId.equals(MekanismDevices.DICTIONARY) || IndustrialFixture.sneak(itemId) || HeartFixture.sneak(itemId)
-                || MagicaFixture.book(itemId);
+                || MagicaFixture.book(itemId) || itemId.equals(AutomationFixture.GLASSES);
         boolean aeTool = AE_ADDONS;
         boolean mounted = aeTool && (label.startsWith("ae2-part-") || itemId.equals(AeKeyFixture.SOULS));
         BooleanSupplier ready = () -> {

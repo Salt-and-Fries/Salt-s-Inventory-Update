@@ -75,6 +75,7 @@ import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.MekanismStructures;
 import org.siu.fixture.MoreMachineFixture;
 import org.siu.fixture.AetherFixture;
+import org.siu.fixture.AutomationFixture;
 import org.siu.fixture.DynamicsFixture;
 import org.siu.fixture.CyclopsRecipe;
 import org.siu.fixture.EvilFixture;
@@ -2068,7 +2069,7 @@ final class NativeReference {
                     () -> mc.player.containerMenu == mc.player.inventoryMenu, 10, () -> {}));
         boolean sneak = id.equals(DireFixture.TOOL) || id.equals(GadgetFixture.LASER) || id.equals(MagnetFixture.ITEM) || id.equals(EnergizedFixture.TELEPORTER) || plan.scenario.equals("endfilter")
                 || id.equals(MekanismDevices.DICTIONARY) || IndustrialFixture.sneak(id) || HeartFixture.sneak(id)
-                || MagicaFixture.book(id);
+                || MagicaFixture.book(id) || id.equals(AutomationFixture.GLASSES);
         if (sneak) steps.add(new Step("sneak-" + name,
                 () -> mc.options.keyShift.setDown(true), () -> mc.player.isShiftKeyDown(), 6, () -> {}));
         if (id.equals(GadgetFixture.LASER)) steps.add(new Step("settings-" + name,
@@ -3615,6 +3616,10 @@ final class NativeReference {
                 if (id.equals(ForbiddenFixture.WAND)) ForbiddenFixture.wand(Client.level(p), origin, p, Client::item);
                 if (id.equals(ForbiddenFixture.SMELTER) && !plan.minecraft.equals("1.20.1"))
                     ForbiddenFixture.insert(Client.level(p), origin, plan.minecraft, 2);
+                return;
+            }
+            if (plan.scenario.equals("automation")) {
+                AutomationFixture.place(p, Client.level(p), origin, name, Client.block(id), Client::item);
                 return;
             }
             if (name.startsWith("evil-")) {
