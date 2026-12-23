@@ -77,6 +77,7 @@ import org.siu.fixture.CatalogFixture;
 import org.siu.fixture.EasyVillagerFixture;
 import org.siu.fixture.MysticalFixture;
 import org.siu.fixture.GadgetFixture;
+import org.siu.fixture.LaserFixture;
 import org.siu.fixture.McJtyFixture;
 import org.siu.fixture.QuarryFixture;
 import org.siu.fixture.FarmingFixture;
@@ -1710,6 +1711,7 @@ final class NativeReference {
             }
             var held = name.equals(IndustrialFixture.DRILL) && plan.minecraft.equals("1.20.1")
                     ? IndustrialFixture.forgeDrill(Client.item(id)) : new ItemStack(Client.item(id));
+            if (LaserFixture.FILTER.equals(name)) p.getInventory().setItem(9, new ItemStack(Items.COAL, 3));
             if (id.equals(GadgetFixture.LASER)) held = GadgetFixture.filter(p, held, Client::item);
             if (name.startsWith("rf-item-tablet_"))
                 held = McJtyFixture.linkedTablet(name, p, Client.level(p), origin, Client::item);
@@ -1771,7 +1773,13 @@ final class NativeReference {
                     require(mc.player.getMainHandItem().is(Client.item(id)), "Held item changed at " + name);
                     capture(name, id);
                 }));
-        if (id.equals(GadgetFixture.LASER)) miningFilter(name, id);
+        if (LaserFixture.edited(name)) {
+            steps.add(new Step(name + "-control", () -> Client.hover(mc, containerScreen(), 13, 13),
+                    () -> screenField(containerScreen(), "hoveredSlot") == null, 5, () -> {}));
+            steps.add(new Step(name + "-toggle", () -> Client.click(containerScreen(), 13, 13),
+                    () -> LaserFixture.changed(name, containerScreen()), 6, () -> capture(name + "-toggle", id)));
+        }
+        if (id.equals(GadgetFixture.LASER) || LaserFixture.FILTER.equals(name)) ghostFilter(name, id);
         if (id.equals(AetherFixture.BOOK)) readLore();
         if (id.equals("integrateddynamics:portable_logic_programmer")) dynamicsActions("id-portable_logic_programmer", id);
         if (id.equals(RouterFixture.PULLER)) routerFilter(id);
@@ -1943,6 +1951,8 @@ final class NativeReference {
         if (id.equals(NeuralFixture.LEARNER)) neuralControls(name, id);
         if (id.equals(DankFixture.ITEM)) dankControls(id);
         close(name, false);
+        if (LaserFixture.edited(name)) steps.add(new Step(name + "-saved", () -> server(p ->
+                require(LaserFixture.saved(name, p), "Lost setting on " + name)), () -> true, 5, () -> {}));
         if (id.equals(NeuralFixture.LEARNER)) learnerHands(id);
         if (id.equals(NeuralFixture.LEARNER) && !plan.minecraft.equals("1.20.1")) wornLearner(name + "-worn", id);
         if (id.equals(DankFixture.ITEM)) dankDock();
@@ -1974,27 +1984,33 @@ final class NativeReference {
                 restored, 7, () -> {}));
     }
 
-    private void miningFilter(String name, String id) {
+    private void ghostFilter(String name, String id) {
+        boolean laser = LaserFixture.FILTER.equals(name);
+        int source = laser ? 15 : 9;
+        int sample = laser ? 0 : 36;
         for (boolean set : new boolean[]{true, false}) {
             String label = name + (set ? "-sample" : "-clear");
             // The original checks the previous frame's hoveredSlot before delegating player clicks.
             steps.add(new Step(label + "-inventory", () -> {
                 var screen = containerScreen();
-                var slot = mc.player.containerMenu.getSlot(9);
+                var slot = mc.player.containerMenu.getSlot(source);
                 pointer(mc, screen, (int) screenField(screen, "leftPos") + slot.x + 8,
                         (int) screenField(screen, "topPos") + slot.y + 8);
-            }, () -> screenField(containerScreen(), "hoveredSlot") == mc.player.containerMenu.getSlot(9), 6, () -> {}));
-            steps.add(new Step(label + "-cursor", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(9)),
+            }, () -> screenField(containerScreen(), "hoveredSlot") == mc.player.containerMenu.getSlot(source), 6, () -> {}));
+            steps.add(new Step(label + "-cursor", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(source)),
                     () -> mc.player.containerMenu.getCarried().getCount() == (set ? 3 : 0), 5, () -> {}));
             steps.add(new Step(label + "-aim", () -> {
                 var screen = containerScreen();
-                pointer(mc, screen, (int) screenField(screen, "leftPos") + 16, (int) screenField(screen, "topPos") + 26);
-            }, () -> screenField(containerScreen(), "hoveredSlot") == mc.player.containerMenu.getSlot(36), 6, () -> {}));
-            steps.add(new Step(label, () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(36)),
-                    () -> GadgetFixture.filterState(mc.player.containerMenu, set)
+                var slot = mc.player.containerMenu.getSlot(sample);
+                pointer(mc, screen, (int) screenField(screen, "leftPos") + slot.x + 8,
+                        (int) screenField(screen, "topPos") + slot.y + 8);
+            }, () -> screenField(containerScreen(), "hoveredSlot") == mc.player.containerMenu.getSlot(sample), 6, () -> {}));
+            steps.add(new Step(label, () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(sample)),
+                    () -> (laser ? LaserFixture.sample(mc.player.containerMenu, set) : GadgetFixture.filterState(mc.player.containerMenu, set))
                             && mc.player.containerMenu.getCarried().getCount() == (set ? 3 : 0),
                     7, () -> capture(label, id)));
-            steps.add(new Step(label + "-server", () -> server(p -> require(GadgetFixture.filterState(p.containerMenu, set)
+            steps.add(new Step(label + "-server", () -> server(p -> require((laser ? LaserFixture.sample(p.containerMenu, set)
+                    : GadgetFixture.filterState(p.containerMenu, set))
                     && p.containerMenu.getCarried().getCount() == (set ? 3 : 0), "Wrong sample or cursor")), () -> true, 4, () -> {}));
         }
     }

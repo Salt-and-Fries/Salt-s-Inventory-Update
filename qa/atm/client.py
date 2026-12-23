@@ -423,6 +423,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                         ("captured-session", "window-size-positive", "merchant", "session-closed"))
     elif scenario == "laserio":
         menus = set(laserio.BLOCKS) | set(laserio.items(mc))
+        frames.update(laserio.FRAMES)
+        required.update(("laser-card_item-saved", "laser-filter_basic-saved", "laser-filter_basic-sample-server",
+                         "laser-filter_basic-clear-server"))
         required.update(name + "-menu-type" for name in menus)
         required.update(name + "-" + suffix for name in laserio.items(mc)
                         for suffix in ("client-lock", "server-lock", "released"))

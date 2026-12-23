@@ -508,6 +508,8 @@ def verify(plan, expected, output):
     if plan["scenario"] == "laserio":
         for label, item in client.laserio.items(plan["minecraft"]).items():
             item_screens[item] = client.laserio.route(plan["minecraft"], label)[1]
+        for frame, owner in client.laserio.FRAMES.items():
+            required[frame] = client.laserio.route(plan["minecraft"], owner)[1]
     if plan["scenario"] == "gadgets":
         item_screens[client.gadgets.LASER] = client.gadgets.FILTER_SCREEN
         required.update(dict.fromkeys(client.gadgets.FILTER_FRAMES, client.gadgets.FILTER_SCREEN))
@@ -902,8 +904,10 @@ def verify(plan, expected, output):
             if frame["slots"] != (72 if label.startswith("expanded-") else 54):
                 raise RuntimeError("Wrong filter size")
         if label.startswith("laser-"):
-            expected_item_menu, _, count = client.laserio.route(plan["minecraft"], label)
-            expected_source = client.laserio.BLOCKS.get(label, item)
+            owner = client.laserio.FRAMES.get(label, label)
+            item = plan["items"].get(owner, item)
+            expected_item_menu, _, count = client.laserio.route(plan["minecraft"], owner)
+            expected_source = client.laserio.BLOCKS.get(owner, item)
             if (frame["block"], frame["menu"], frame["slots"]) != (expected_source, expected_item_menu, count):
                 raise RuntimeError(f"Incorrect LaserIO editor {label}: {frame}")
         if label == client.gadgets.FILTER or label in client.gadgets.FILTER_FRAMES:

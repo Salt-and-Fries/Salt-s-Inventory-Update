@@ -66,6 +66,7 @@ import org.siu.fixture.CatalogFixture;
 import org.siu.fixture.EasyVillagerFixture;
 import org.siu.fixture.MysticalFixture;
 import org.siu.fixture.GadgetFixture;
+import org.siu.fixture.LaserFixture;
 import org.siu.fixture.McJtyFixture;
 import org.siu.fixture.QuarryFixture;
 import org.siu.fixture.FarmingFixture;
@@ -3870,7 +3871,7 @@ public final class InWorldGameplayHarness {
                         com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(
                                 menu, slot, mc.player.getInventory()) == (slot.index >= 9)));
             }
-            if (label.startsWith("quarry-") || label.startsWith("gadget-")) {
+            if (label.startsWith("quarry-") || label.startsWith("gadget-") || label.equals("laser-node")) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
@@ -8553,7 +8554,8 @@ public final class InWorldGameplayHarness {
             InWorldGameplayHarness::taskDone, () -> check(action + "-authority", Boolean.TRUE.equals(task.join())), 3);
     }
 
-    private static void addMiningFilter(String name) {
+    private static void addGhostFilter(String name) {
+        boolean laser = LaserFixture.FILTER.equals(name);
         addTankInventory(name);
         for (boolean set : new boolean[]{true, false}) {
             String label = name + (set ? "-sample" : "-clear");
@@ -8561,10 +8563,12 @@ public final class InWorldGameplayHarness {
                 var point = slotPoint(0, 9, windowKind("INVENTORY"));
                 clickAt(point[0], point[1]);
             }, () -> carried() == (set ? 3 : 0), () -> {}, 5);
-            add(label, () -> clickSlot(36, left()),
-                    () -> GadgetFixture.filterState(currentSession().menu(), set) && carried() == (set ? 3 : 0),
+            add(label, () -> clickSlot(laser ? 0 : 36, left()),
+                    () -> (laser ? LaserFixture.sample(currentSession().menu(), set)
+                            : GadgetFixture.filterState(currentSession().menu(), set)) && carried() == (set ? 3 : 0),
                     () -> capture(label), 7);
-            add(label + "-authority", () -> server(() -> GadgetFixture.filterState(serverMenu(), set)),
+            add(label + "-authority", () -> server(() -> laser ? LaserFixture.sample(serverMenu(), set)
+                    : GadgetFixture.filterState(serverMenu(), set)),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 4);
         }
     }
@@ -15578,6 +15582,7 @@ public final class InWorldGameplayHarness {
                             (net.minecraft.world.level.block.Block) registryValue("BLOCK", "mekanism:seismic_vibrator"));
                 if (filter && EnderIoFixture.edit(itemId) != null)
                     p.getInventory().setItem(9, EnderIoFixture.edit(itemId).sample());
+                if (LaserFixture.FILTER.equals(label)) p.getInventory().setItem(9, new ItemStack(Items.COAL, 3));
                 if (mining) stack = GadgetFixture.filter(p, stack,
                         id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                 if (label.startsWith("rf-item-tablet_"))
@@ -15694,7 +15699,11 @@ public final class InWorldGameplayHarness {
         if (filter && EnderIoFixture.edit(itemId) != null)
             editEnderFilter(label, EnderIoFixture.edit(itemId));
         if (label.equals(IndustrialFixture.DRILL) || label.equals(IndustrialFixture.BAG)) infinityActions(label);
-        if (mining) addMiningFilter(label);
+        if (LaserFixture.edited(label)) add(label + "-toggle",
+                () -> clickProjected(new DesktopWindowBounds(13, 13, 1, 1), -1),
+                () -> LaserFixture.changed(label, field(field(activeWindow, "apiState"), "screen")),
+                () -> capture(label + "-toggle"), 6);
+        if (mining || LaserFixture.FILTER.equals(label)) addGhostFilter(label);
         if (label.startsWith("id-")) dynamicsActions(label);
         if (itemId.equals(RouterFixture.PULLER)) RouterProbe.held();
         if (itemId.equals(RouterFixture.MOD_FILTER)) RouterProbe.modFilter();
@@ -15827,6 +15836,8 @@ public final class InWorldGameplayHarness {
             if (protect) check(label + "-released", ready.getAsBoolean() && carried() == 0
                     && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
         },5);
+        if (LaserFixture.edited(label)) add(label + "-authority", () -> server(() -> LaserFixture.saved(label, player())),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-saved", Boolean.TRUE.equals(task.join())), 5);
         if (label.equals(IndustrialFixture.BAG) && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) addPlacedBackpack();
     }
     private static void addSophisticatedUpgrade(){

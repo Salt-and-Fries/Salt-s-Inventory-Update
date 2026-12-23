@@ -96,7 +96,7 @@ subprojects { target ->
     def laserio = ['1.20.1': [forge: 5074767], '1.21.1': [neoforge: 5730007],
                    '26.1.2': [neoforge: 8030110]][target.parent.name]?.get(target.name)
     if (laserio != null) target.afterEvaluate {
-        ['main', target.name].each { part ->
+        ['main', target.name, target.parent.name.startsWith('1.') ? 'legacy' : 'modern'].each { part ->
             target.sourceSets.main.java.srcDir(rootProject.file("compatibility/laserio/src/${part}/java"))
         }
         target.sourceSets.test.java.srcDir(rootProject.file('compatibility/laserio/src/test/java'))

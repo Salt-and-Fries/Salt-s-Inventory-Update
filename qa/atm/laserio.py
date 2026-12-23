@@ -4,6 +4,8 @@ from . import pack
 PROFILES = ("1.20.1", "1.21.1", "26.1.2")
 PACKAGE = "com.direwolf20.laserio.client.screens."
 BLOCKS = {"laser-node": "laserio:laser_node"}
+FRAMES = {"laser-card_item-toggle": "laser-card_item",
+          **{"laser-filter_basic-" + step: "laser-filter_basic" for step in ("toggle", "sample", "clear")}}
 FORGE = {"project": 626839, "file": 5074767, "path": "mods/laserio-1.6.8.jar", "size": 1246106,
          "sha512": "11097550ae309f94f5e429aa230b24b12c75ebbe3d87faa90fa379f17e83ab3a"
                    "d9a2769412199ac62d79dad01677d572491824b5a032e7701efa74d8f0caff86"}

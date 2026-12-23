@@ -2,6 +2,6 @@
   "required": true,
   "package": "com.salts_inventory_update.compat.dire.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["GadgetPreviewMixin"],
+  "client": ["GadgetPreviewMixin", "LaserInputMixin", "LaserEditorMixin"],
   "injectors": { "defaultRequire": 1 }
 }
