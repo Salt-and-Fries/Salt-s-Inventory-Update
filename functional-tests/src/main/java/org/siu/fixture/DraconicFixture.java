@@ -1,6 +1,13 @@
 package org.siu.fixture;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.function.Function;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -16,6 +23,65 @@ public final class DraconicFixture {
     private static final String STABILIZER = "draconicevolution:reactor_stabilizer";
 
     private DraconicFixture() {}
+
+    public enum Gear {
+        CONFIG("toolConfig", "ConfigurableItem", "configurable_item", "wyvern_pickaxe"),
+        MODULES("toolModules", "ModularItem", "modular_item", "wyvern_pickaxe"),
+        DISLOCATOR("dislocatorGui", "Dislocator", "", "advanced_dislocator");
+
+        public final String label;
+        public final String item;
+        private final String menu, binding, screen;
+        Gear(String key, String view, String menu, String stack) {
+            binding = key;
+            label = "de-" + key;
+            screen = "com.brandon3055.draconicevolution.client.gui." + view + "Gui$Screen";
+            this.menu = "draconicevolution:" + menu;
+            item = "draconicevolution:" + stack;
+        }
+
+        public void equip(ServerPlayer player, Item tool) {
+            player.getInventory().clearContent();
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(tool));
+            player.inventoryMenu.broadcastFullState();
+        }
+
+        public boolean returned(Player player, Item tool) {
+            return player.containerMenu == player.inventoryMenu && player.inventoryMenu.getCarried().isEmpty()
+                    && player.getMainHandItem().is(tool) && player.getInventory().countItem(tool) == 1;
+        }
+
+        public boolean shown(Object page, Player player) {
+            if (page == null || !screen.equals(page.getClass().getName())) return false;
+            if (this == DISLOCATOR) return player.containerMenu == player.inventoryMenu;
+            return page instanceof AbstractContainerScreen<?> view && player.containerMenu == view.getMenu()
+                    && menu.equals(BuiltInRegistries.MENU.getKey(view.getMenu().getType()).toString());
+        }
+
+        public void open() {
+            try {
+                var keys = Class.forName("com.brandon3055.draconicevolution.client.keybinding.KeyBindings");
+                var key = (KeyMapping) keys.getField(binding).get(null);
+                if (this == MODULES) {
+                    HostedInput.modified("SHIFT", () -> HostedInput.press(key));
+                } else if (this == CONFIG) {
+                    HostedInput.press(key);
+                } else {
+                    var previous = (InputConstants.Key) KeyMapping.class.getMethod("getKey").invoke(key);
+                    try {
+                        key.setKey(InputConstants.getKey("key.keyboard.j"));
+                        KeyMapping.resetMapping();
+                        HostedInput.press(key);
+                    } finally {
+                        key.setKey(previous);
+                        KeyMapping.resetMapping();
+                    }
+                }
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot press " + binding, failure);
+            }
+        }
+    }
 
     public static void place(ServerPlayer player, ServerLevel level, BlockPos origin, String id,
                              Function<String, Block> registry) {

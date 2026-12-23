@@ -3,7 +3,7 @@
 from . import pack
 
 MOD = "draconicevolution"
-SCREEN = "codechicken.lib.gui.modular.ModularGuiContainer"
+SCREEN = "com.brandon3055.draconicevolution.client.gui."
 PROFILES = {
     "1.20.1": ("47.4.0", "3.1.2.621", "3.2.1.302", "4.4.0.528"),
     "1.21.1": ("atm10", "3.1.4.633", "3.2.1.309", "4.6.1.529"),
@@ -22,7 +22,9 @@ MACHINES = {
     "disenchanter": ("disenchanter", 43),
     "crafting_core": ("fusion_crafting_core", 43),
     "energy_transfuser": ("energy_transfuser", 45),
-    "draconium_chest": ("draconium_chest", 312),
+    # Includes all ten positions exposed by the original crafting wrapper,
+    # a dedicated result slot, 260 storage slots, five inputs and a capacitor.
+    "draconium_chest": ("draconium_chest", 313),
     "celestial_manipulator": ("celestial_manipulator", 0),
     "energy_core": ("energy_core", 36),
     "flux_gate": ("flow_gate", 36),
@@ -32,13 +34,23 @@ MACHINES = {
     "reactor_stabilizer": ("reactor", 42),
 }
 BLOCKS = {"de-" + name: MOD + ":" + name for name in MACHINES}
-FRAMES = set(BLOCKS)
-CHECKS = {name + "-" + check for name in BLOCKS for check in ("owner", "return")}
+GEAR = {
+    "de-toolConfig": ("ConfigurableItem", MOD + ":wyvern_pickaxe", MOD + ":configurable_item", 41),
+    "de-toolModules": ("ModularItem", MOD + ":wyvern_pickaxe", MOD + ":modular_item", 41),
+    "de-dislocatorGui": ("Dislocator", MOD + ":advanced_dislocator", "", 0),
+}
+FRAMES = set(BLOCKS) | set(GEAR)
+CHECKS = {name + "-owner" for name in BLOCKS} | {name + "-return" for name in FRAMES}
 
 
 def menu(label):
     name, count = MACHINES[label.removeprefix("de-")]
     return MOD + ":" + name, count
+
+
+def screen(label):
+    name, _ = MACHINES[label.removeprefix("de-")]
+    return SCREEN + "".join(part.title() for part in name.split("_")) + "Gui$Screen"
 
 
 def stage(version, game):

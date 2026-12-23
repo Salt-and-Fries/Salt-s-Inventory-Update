@@ -190,6 +190,7 @@ final class NativeReference {
         if (plan.scenario.equals("reliq")) reliquary();
         if (plan.scenario.equals("amendments")) amendments();
         if (plan.scenario.equals("fts")) filters();
+        if (plan.scenario.equals("draconic")) draconicGear();
         if (plan.scenario.equals("magica")) magicaRift();
         if (plan.scenario.equals("ars")) for (var page : ArsFixture.Page.values()) arsPage(page);
         if (plan.scenario.equals("spirits")) {
@@ -916,6 +917,21 @@ final class NativeReference {
         steps.add(new Step(name + "-put-back", () -> Client.click(containerScreen(), playerSource(9)),
                 () -> mc.player.containerMenu.getCarried().isEmpty() && AstralFixture.three(mc.player.getInventory().getItem(9)),
                 6, () -> {}));
+    }
+
+    private void draconicGear() {
+        for (var gear : DraconicFixture.Gear.values()) {
+            var name = gear.label;
+            steps.add(new Step(name + "-equip", () -> server(p -> gear.equip(p, Client.item(gear.item))),
+                    () -> gear.returned(mc.player, Client.item(gear.item)), 7, () -> {}));
+            steps.add(new Step(name + "-open", gear::open, () -> gear.shown(Client.screen(mc), mc.player), 12, () -> {
+                if (gear == DraconicFixture.Gear.DISLOCATOR) captureStandalone(name, gear.item);
+                else capture(name, gear.item);
+            }));
+            steps.add(new Step(name + "-close", () -> Client.screen(mc).onClose(),
+                    () -> Client.screen(mc) == null && gear.returned(mc.player, Client.item(gear.item)), 7,
+                    () -> server(p -> require(gear.returned(p, Client.item(gear.item)), "Lost " + gear.item))));
+        }
     }
 
     private void filters() {

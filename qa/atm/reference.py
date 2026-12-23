@@ -555,8 +555,14 @@ def verify(plan, expected, output):
             if (frame["block"], frame["menu"], frame["slots"]) != ("minecraft:lectern", "amendments:lectern_edit", 1):
                 raise RuntimeError(f"Wrong writable-book route for {label}: {frame}")
     if plan["scenario"] == "draconic":
+        for label, (view, item, menu, count) in client.draconic.GEAR.items():
+            required[label] = client.draconic.SCREEN + view + "Gui$Screen"
+            frame = report["frames"][label]
+            if (frame["block"], frame["menu"], frame["slots"]) != (item, menu, count):
+                raise RuntimeError(f"Unexpected Draconic item for {label}: {frame}")
         for label, block in client.draconic.BLOCKS.items():
             frame = report["frames"][label]
+            required[label] = client.draconic.screen(label)
             if (frame["block"], frame["menu"], frame["slots"]) != (block, *client.draconic.menu(label)):
                 raise RuntimeError(f"Unexpected Draconic machine for {label}: {frame}")
     if plan["scenario"] in ("fa", "fapreview"):

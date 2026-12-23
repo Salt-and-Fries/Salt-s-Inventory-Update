@@ -11888,10 +11888,27 @@ public final class InWorldGameplayHarness {
 
     private static final class DraconicProbe {
         static void run() {
+            for (var gear : DraconicFixture.Gear.values()) gear(gear);
             for (String entry : System.getenv("SIU_QA_STATIONS").split(",")) {
                 var parts = entry.split("=");
                 machine(parts[0], parts[1], parts[2], Integer.parseInt(parts[3]));
             }
+        }
+
+        private static void gear(DraconicFixture.Gear gear) {
+            var name = gear.label;
+            java.util.function.Supplier<net.minecraft.world.item.Item> tool =
+                    () -> (net.minecraft.world.item.Item) registryValue("ITEM", gear.item);
+            add(name + "-equip", () -> server(() -> {
+                gear.equip(player(), tool.get());
+                return null;
+            }), () -> taskDone() && gear.returned(mc.player, tool.get()), () -> {}, 7);
+            add(name + "-open", gear::open, () -> gear.shown(nativeScreen(), mc.player) && sessions().isEmpty(),
+                    () -> capture(name), 12);
+            add(name + "-close", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
+                    () -> nativeScreen() == null && gear.returned(mc.player, tool.get()) && sessions().isEmpty(), () -> {}, 7);
+            add(name + "-closed", () -> server(() -> gear.returned(player(), tool.get())),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-return", Boolean.TRUE.equals(task.join())), 6);
         }
 
         private static void machine(String name, String block, String menu, int slots) {
@@ -11905,7 +11922,7 @@ public final class InWorldGameplayHarness {
                             new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(origin),
                                     net.minecraft.core.Direction.UP, origin, false)),
                     () -> nativeScreen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> view
-                            && view.getClass().getName().equals(DraconicFixture.SCREEN)
+                            && view.getClass().getSuperclass().getName().equals(DraconicFixture.SCREEN)
                             && view.getMenu() == mc.player.containerMenu && sessions().isEmpty(),
                     () -> capture(name), 12);
             add(name + "-state", () -> server(() -> {
