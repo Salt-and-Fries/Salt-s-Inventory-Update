@@ -592,7 +592,7 @@ def verify(plan, expected, output):
         for label, block in client.draconic.BLOCKS.items():
             frame = report["frames"][label]
             required[label] = client.draconic.screen(label)
-            if (frame["block"], frame["menu"], frame["slots"]) != (block, *client.draconic.menu(label)):
+            if (frame["block"], frame["menu"], frame["slots"]) != (block, *client.draconic.menu(label, plan["minecraft"])):
                 raise RuntimeError(f"Unexpected Draconic machine for {label}: {frame}")
     if plan["scenario"] in ("fa", "fapreview"):
         for label, block in plan["blocks"].items():

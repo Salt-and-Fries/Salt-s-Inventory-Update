@@ -22,8 +22,8 @@ MACHINES = {
     "disenchanter": ("disenchanter", 43),
     "crafting_core": ("fusion_crafting_core", 43),
     "energy_transfuser": ("energy_transfuser", 45),
-    # Includes all ten positions exposed by the original crafting wrapper,
-    # a dedicated result slot, 260 storage slots, five inputs and a capacitor.
+    # Neo exposes ten positions in the crafting wrapper, Forge exposes nine.
+    # Both include a dedicated result slot, 260 storage slots, five inputs and a capacitor.
     "draconium_chest": ("draconium_chest", 313),
     "celestial_manipulator": ("celestial_manipulator", 0),
     "energy_core": ("energy_core", 36),
@@ -43,8 +43,10 @@ FRAMES = set(BLOCKS) | set(GEAR)
 CHECKS = {name + "-owner" for name in BLOCKS} | {name + "-return" for name in FRAMES}
 
 
-def menu(label):
+def menu(label, version):
     name, count = MACHINES[label.removeprefix("de-")]
+    if name == "draconium_chest" and version == "1.20.1":
+        count = 312
     return MOD + ":" + name, count
 
 

@@ -28,7 +28,10 @@ PINS = {
                  "78b5950ded2c66e2f028a7c6bd5d4a7e05ad01872f5bf585ac0320932011f79d"),
                 (1334500, 7710960, "routers-1.21.11-1.3.0.jar", 242047,
                  "ae1792bdb8d194342aa67cc52de45276e80c6600fe3758748606b424279b55fe"
-                 "aa6a2b7ffb6191d78bb2213483e3196865c8abdfbf9ea4b52c770ca9f9ecf59f")],
+                 "aa6a2b7ffb6191d78bb2213483e3196865c8abdfbf9ea4b52c770ca9f9ecf59f"),
+                (1135181, 7541641, "bblcore-1.21.11-1.11.19.jar", 221356,
+                 "954fce5833f31db04a690d2a8bd55298ee58289510c1d867b92e3861c91b088e"
+                 "b57a0379289d5dc4b47ade083fcd8d58eb8da93504e5e1424906384eeda227d5")],
 }
 
 
@@ -49,11 +52,14 @@ def stage(mc, game):
     expected = {"mffs": mffs}
     if routers:
         expected["routers"] = routers
+    # Both ports inherit BBL Core filter slots but omit the dependency from neoforge.mods.toml.
+    if mc in ("1.21.11", "26.1.2"):
+        expected["bblcore"] = "1.11.19" if mc == "1.21.11" else "12.6.12"
     files = [dict(project=project, file=file, path="mods/" + filename, size=size, sha512=digest)
              for project, file, filename, size, digest in PINS.get(mc, ())]
     if target in pack.LOCKS:
         lock = pack.read_lock(target)
-        files.extend(pin for pin in lock["files"] if pin["project"] in (238546, 1334500))
+        files.extend(pin for pin in lock["files"] if pin["project"] in (238546, 1334500, 1135181))
         runtime = lock["neoforge"]
     else:
         runtime = target

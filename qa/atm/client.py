@@ -1114,7 +1114,7 @@ def launch(profile):
     if scenario == "draconic":
         os.environ["SIU_QA_STATIONS"] = ",".join(
             f"{label}={source}={menu}={slots}" for label, source in draconic.BLOCKS.items()
-            for menu, slots in [draconic.menu(label)])
+            for menu, slots in [draconic.menu(label, mc)])
     if scenario == "pnc":
         os.environ["SIU_QA_STATIONS"] = ",".join(
             f"{label}={block}={pnc.menu(block)}" for label, block in pnc.BLOCKS.items())
