@@ -716,6 +716,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(("mffs-enabled", "mffs-disabled"))
         frames.update(fieldnet.frames(mc))
         required.update(name + suffix for name in fieldnet.pages(mc) for suffix in ("-replaced", "-authority"))
+        if mc == "1.21.1":
+            required.update(name + "-fluid" for name in (*fieldnet.pages(mc), *menus)
+                            if name.endswith(("_block", "-page")))
         if mc in ("1.21.11", "26.1.2"):
             required.add("bbl-installed")
         if mc == "26.1.2":

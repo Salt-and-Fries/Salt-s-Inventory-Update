@@ -17,9 +17,13 @@ public final class BblWindows {
     private BblWindows() {}
 
     public static void initializeClient() {
+        initializeClient(Panel::new);
+    }
+
+    static void initializeClient(java.util.function.Function<String, Panel> panels) {
         for (String page : BblMenus.PAGES) {
             if (!page.equals("router_manager")) {
-                NativeWindowPolish.installTemplate("routers", BblMenus.id(page), () -> new Panel(page));
+                NativeWindowPolish.installTemplate("routers", BblMenus.id(page), () -> panels.apply(page));
             }
         }
     }
@@ -49,7 +53,7 @@ public final class BblWindows {
         return plan.build();
     }
 
-    private static final class Panel extends CompactNativeTemplate<Void> implements DesktopWindowPresentation {
+    static class Panel extends CompactNativeTemplate<Void> implements DesktopWindowPresentation {
         private final boolean filters;
 
         Panel(String page) {

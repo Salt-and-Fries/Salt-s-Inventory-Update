@@ -66,6 +66,39 @@ public final class FieldNetworkFixture {
         return menu.slots.stream().filter(slot -> slot.x == 8 && slot.y == 54).findFirst().orElseThrow();
     }
 
+    /** These 1.2.0 block entities declare methods with optional Mekanism types.
+     * Resolve just the requested descriptor on a client with Mekanism absent. */
+    private static Object read(Object owner, String name, Class<?> result) {
+        try {
+            return java.lang.invoke.MethodHandles.publicLookup()
+                    .findVirtual(owner.getClass(), name, java.lang.invoke.MethodType.methodType(result)).invoke(owner);
+        } catch (Throwable failure) {
+            throw new IllegalStateException("Cannot read router " + name, failure);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void seed(Object block, boolean input) throws ReflectiveOperationException {
+        var fluids = (List<Object>) read(block, "getFluidFilters", net.minecraft.core.NonNullList.class);
+        var stack = Class.forName("net.neoforged.neoforge.fluids.FluidStack")
+                .getConstructor(net.minecraft.world.level.material.Fluid.class, int.class);
+        fluids.set(0, stack.newInstance(input ? net.minecraft.world.level.material.Fluids.WATER
+                : net.minecraft.world.level.material.Fluids.LAVA, 1000));
+    }
+
+    public static boolean filterFluid(AbstractContainerMenu menu, String label) {
+        try {
+            var type = Class.forName("net.neoforged.neoforge.fluids.FluidStack");
+            var stack = read(menu.getSlot(0), "getGhostFluid", type);
+            var expected = label.startsWith("bbl-import") ? net.minecraft.world.level.material.Fluids.WATER
+                    : net.minecraft.world.level.material.Fluids.LAVA;
+            return stack != null && type.getMethod("getFluid").invoke(stack) == expected
+                    && Integer.valueOf(1000).equals(type.getMethod("getAmount").invoke(stack));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect ghost fluid", failure);
+        }
+    }
+
     public static boolean importing(AbstractContainerMenu menu) {
         try {
             var block = menu.getClass().getMethod("getBlockEntity").invoke(menu);
@@ -103,6 +136,16 @@ public final class FieldNetworkFixture {
         }
         level.setBlockAndUpdate(pos, state);
         block.setPlacedBy(level, pos, level.getBlockState(pos), player, new ItemStack(block.asItem()));
+        if (label.startsWith("bbl-") && label.endsWith("_block")) {
+            try {
+                var entity = level.getBlockEntity(pos);
+                seed(entity, !label.equals("bbl-exporter_block"));
+                if (label.equals("bbl-router_block"))
+                    seed(read(entity, "getExporter", Class.forName("com.benbenlaw.routers.block.entity.ExporterBlockEntity")), false);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot seed ghost fluid", failure);
+            }
+        }
         player.inventoryMenu.broadcastFullState();
     }
 }

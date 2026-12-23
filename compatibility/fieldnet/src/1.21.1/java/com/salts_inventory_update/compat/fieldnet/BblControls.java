@@ -34,6 +34,7 @@ final class BblControls {
     static void install(String page, MenuType<AbstractContainerMenu> type) {
         if (page.equals("config")) BblFilters.bind(type);
         if (!page.equals("importer") && !page.equals("exporter")) return;
+        com.salts_inventory_update.api.server.desktop.DesktopServerApi.registerWindow(type, new RouterContents());
         // Single-sided blocks and the two pages of a combined router share menu IDs.
         // The packaged handler queues another task, then calls doCloseContainer.
         // Keep the sender's menu attached until its replacement is opened.

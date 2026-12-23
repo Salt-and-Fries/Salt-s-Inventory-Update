@@ -1816,6 +1816,8 @@ final class NativeReference {
     }
 
     private void fieldPages(String label, String id) {
+        if (label.endsWith("_block")) steps.add(new Step(label + "-fluid", () -> {},
+                () -> FieldNetworkFixture.filterFluid(mc.player.containerMenu, label), 3, () -> {}));
         if (label.equals("bbl-exporter")) {
             steps.add(new Step("bbl-grab", () -> Client.click(containerScreen(), playerSource(9)),
                     () -> mc.player.containerMenu.getCarried().is(Client.item(FieldNetworkFixture.UPGRADE)), 5, () -> {}));
@@ -1829,6 +1831,8 @@ final class NativeReference {
                     () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                             && BuiltInRegistries.MENU.getKey(view.getMenu().getType()).toString().equals(page.target()),
                     9, () -> capture(page.label(), id)));
+            if (label.endsWith("_block")) steps.add(new Step(page.label() + "-fluid", () -> {},
+                    () -> FieldNetworkFixture.filterFluid(mc.player.containerMenu, page.label()), 3, () -> {}));
         }
         if (label.equals("bbl-importer_exporter")) {
             steps.add(new Step("bbl-switched", () -> Client.click(containerScreen(), 161, 13),

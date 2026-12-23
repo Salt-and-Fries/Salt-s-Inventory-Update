@@ -5000,6 +5000,7 @@ public final class InWorldGameplayHarness {
         }
 
         static void router(String label) {
+            if (label.endsWith("_block")) fluid(label);
             if (label.equals("bbl-exporter")) {
                 addTankInventory("bbl-inventory");
                 add("bbl-grab", () -> {
@@ -5017,6 +5018,7 @@ public final class InWorldGameplayHarness {
             for (var page : FieldNetworkFixture.pages(label)) {
                 machinePage(page.label(), () -> clickProjected(
                         new DesktopWindowBounds(page.x() - 1, page.y() - 1, 2, 2), -1), page.target());
+                if (label.endsWith("_block")) fluid(page.label());
             }
             if (label.equals("bbl-importer_exporter")) {
                 machinePage("bbl-switched", () -> machineClick(161, 13), "routers:importer_exporter_menu");
@@ -5028,6 +5030,11 @@ public final class InWorldGameplayHarness {
                         () -> { check("bbl-live-chart", FieldNetworkFixture.chart(field(field(activeWindow, "apiState"), "screen")));
                                 capture("bbl-chart"); }, 6);
             }
+        }
+
+        static void fluid(String label) {
+            add(label + "-fluid", () -> {}, () -> FieldNetworkFixture.filterFluid(currentSession().menu(), label),
+                    () -> {}, 3);
         }
 
         static void filter(String label) {
