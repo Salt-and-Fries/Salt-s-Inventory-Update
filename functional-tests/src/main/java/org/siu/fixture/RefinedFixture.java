@@ -29,6 +29,8 @@ public final class RefinedFixture {
         if (label.startsWith("rs-classic-extra-")) return "extrastorage:" + label.substring("rs-classic-extra-".length());
         if (label.startsWith("rs-classic-disks-")) return "extradisks:" + label.substring("rs-classic-disks-".length());
         if (label.equals("rs-classic-wireless_universal_grid")) return "refinedstorage:grid";
+        if (label.startsWith("rs-classic-") && label.endsWith("_upgrade"))
+            return "rsinsertexportupgrade:" + label.substring("rs-classic-".length());
         if (label.startsWith("rs-cable-")) return "cabletiers:" + label.substring("rs-cable-".length());
         if (label.startsWith("rs-extra-")) return "extrastorage:" + label.substring("rs-extra-".length());
         if (label.startsWith("rs-disks-")) return "refinedstorage:" + label.substring(label.indexOf('_') + 1);

@@ -302,10 +302,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition"))
         required.update(name + "-server" for name in refined.STEP_GRID)
     elif scenario == "rstiers":
-        menus = set(refined.tier_blocks(loader)) | set(refined.CLASSIC_UNIVERSAL if loader == "forge" else refined.UNIVERSAL)
+        menus = set(refined.tier_blocks(loader)) | set(refined.CLASSIC_TIER_ITEMS if loader == "forge" else refined.UNIVERSAL)
         required.update(name + "-menu-type" for name in menus)
         if loader == "forge":
-            required.update("rs-classic-wireless_universal_grid-" + key for key in ("bound", "retained", "locked"))
+            required.add("rs-classic-wireless_universal_grid-bound")
+            required.update(label + key for label in refined.CLASSIC_TIER_ITEMS for key in ("-retained", "-locked"))
         else:
             frames.update(refined.TAG_FRAMES)
             required.update({"rs-wireless_universal_grid-bound", "rs-wireless_universal_grid-retained",

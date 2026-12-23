@@ -245,7 +245,9 @@ def verify(plan, expected, output):
     if plan["scenario"] == "rstiers" and plan["minecraft"] == "1.20.1":
         required.update(dict.fromkeys(refined.CLASSIC_CABLES, "com.ultramega.cabletiers.screen."))
         required.update(dict.fromkeys(refined.CLASSIC_DISKS, "de.melanx.extradisks.blocks."))
-        item_screens.update(dict.fromkeys(refined.CLASSIC_UNIVERSAL.values(), "com.refinedmods.refinedstorage.screen.grid.GridScreen"))
+        for label, item in refined.CLASSIC_TIER_ITEMS.items():
+            item_screens[item] = ("com.ultramega.rsinsertexportupgrade.screen.UpgradeScreen" if label.endswith("_upgrade")
+                                  else "com.refinedmods.refinedstorage.screen.grid.GridScreen")
     if plan["scenario"] == "rsclassic":
         item_screens.update(dict.fromkeys(refined.CLASSIC_ITEMS.values(), "com.refinedmods.refinedstorage.screen."))
     required.update({name: ae2.ARMOR_SCREENS[name] if item == ae2.HELMET else item_screens[item]
@@ -483,7 +485,8 @@ def verify(plan, expected, output):
         elif plan["scenario"] == "rsaddons" and item:
             expected_item_menu = refined.WIRELESS_MENU
         if plan["scenario"] == "rstiers" and item:
-            expected_item_menu = "refinedstorage:grid" if plan["minecraft"] == "1.20.1" else "refinedstorage:wireless_grid"
+            expected_item_menu = ("refinedstorage:wireless_grid" if plan["minecraft"] != "1.20.1"
+                                  else item if label.endswith("_upgrade") else "refinedstorage:grid")
         if plan["scenario"] == "rsclassic" and item:
             expected_item_menu = refined.classic_menu(label.removeprefix("rs-classic-"))
         if plan["scenario"] == "rsroutes" and item:
@@ -643,7 +646,7 @@ def capture_plan(scenario, mc, loader, cable_boundary=False):
                      aekeys.items(mc) if scenario == "aekeys" else
                      aearcane.ITEMS if scenario == "aearcane" else
                      enderio.filters(mc) if scenario == "endfilter" else
-                     refined.CLASSIC_UNIVERSAL if scenario == "rstiers" and mc == "1.20.1" else
+                     refined.CLASSIC_TIER_ITEMS if scenario == "rstiers" and mc == "1.20.1" else
                      refined.UNIVERSAL if scenario == "rstiers" else
                      refined.ADDON_ITEMS if scenario == "rsaddons" else
                      refined.CLASSIC_ITEMS if scenario == "rsclassic" else

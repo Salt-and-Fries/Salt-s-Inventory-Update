@@ -5486,6 +5486,8 @@ public final class InWorldGameplayHarness {
                     "infinite_storage_block", "infinite_fluid_storage_block"))
                 addContainer("rs-classic-disks-" + block, "extradisks:" + block, 0);
             addRefinedItem("rs-classic-wireless_universal_grid", "universalgrid:creative_wireless_universal_grid");
+            addRefinedItem("rs-classic-insert_upgrade", "rsinsertexportupgrade:insert_upgrade");
+            addRefinedItem("rs-classic-export_upgrade", "rsinsertexportupgrade:export_upgrade");
             return;
         }
         if (SCENARIO.equals("rstiers")) {

@@ -101,7 +101,9 @@ CLASSIC_EXTRA = {"rs-classic-extra-" + key: "extrastorage:" + key for key in (
 CLASSIC_DISKS = {"rs-classic-disks-" + key: "extradisks:" + key for key in (
     "256k_storage_block", "16384k_fluid_storage_block", "infinite_storage_block", "infinite_fluid_storage_block",
 )}
-CLASSIC_UNIVERSAL = {"rs-classic-wireless_universal_grid": "universalgrid:creative_wireless_universal_grid"}
+CLASSIC_TIER_ITEMS = {"rs-classic-wireless_universal_grid": "universalgrid:creative_wireless_universal_grid",
+                      "rs-classic-insert_upgrade": "rsinsertexportupgrade:insert_upgrade",
+                      "rs-classic-export_upgrade": "rsinsertexportupgrade:export_upgrade"}
 CLASSIC_TIER_PINS = (
     (454382, 5104156, "cabletiers-1.20.1-1.2.2.jar", 298768,
      "a47d2cd4ae9663062a6b8767564f5c445c3461968d74ae53b9c73ededfd268f0"
