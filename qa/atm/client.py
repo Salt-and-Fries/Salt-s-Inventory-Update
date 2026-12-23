@@ -428,6 +428,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(label + "-off" for label in silent.controls(mc))
         frames.add(silent.BOOK + "-selected")
         required.add(silent.BOOK + "-selected-server")
+        if mc != "1.20.1":
+            required.add("silent-starlight_charger-structure")
         required.update(label + "-" + action + "-authority" for label in silent.controls(mc)
                         for action in ("off", "restore"))
         required.update(label + "-menu-type" for label in menus)

@@ -48,6 +48,7 @@
   ],
   "client": [
     "SilentBlueprintInput",
+    "SilentMachineTextMixin",
     "KitchenScreenMixin",
     "QuarryClientUpdateMixin",
     "QuarryResizeMixin",

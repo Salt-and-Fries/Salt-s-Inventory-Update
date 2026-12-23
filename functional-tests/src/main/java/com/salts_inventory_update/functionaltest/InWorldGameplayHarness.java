@@ -4174,6 +4174,8 @@ public final class InWorldGameplayHarness {
             if (label.startsWith("de-")) DraconicProbe.layout(label, expectedMenu);
             if (label.startsWith("fa-")) ForbiddenProbe.layout(label, expectedMenu);
             // Flow draws only a dark backdrop while waiting on its first snapshot.
+            if (label.equals("silent-starlight_charger") && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
+                silentStructureCheck(label);
             if (!label.equals("rs-flow_grid")) capture(label);
         }, label.equals("toms-inventory_cable_connector")?100:12);
         if (label.equals("crafting_table") || label.equals("aetherii-skyroot_crafting_table")) addCrafting();
@@ -8736,6 +8738,24 @@ public final class InWorldGameplayHarness {
         add("pnc-helmet-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null,
                 () -> check("pnc-helmet-released", PneumaticWork.wearing(mc.player, helmet)
                         && sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu), 7);
+    }
+
+    private static void silentStructureCheck(String label) {
+        var anchor = projectedPoint(new DesktopWindowBounds(8, 70, 1, 1), -1);
+        int width = mc.getWindow().getGuiScaledWidth();
+        CAPTURE_CHECKS.put(label, path -> {
+            try {
+                var image = javax.imageio.ImageIO.read(path.toFile());
+                double scale = image.getWidth() / (double) width;
+                int x0 = (int) anchor[0], y0 = (int) anchor[1], ink = 0;
+                for (int y = (int) (y0 * scale); y < (y0 + 9) * scale; y++)
+                    for (int x = (int) (x0 * scale); x < (x0 + 90) * scale; x++)
+                        if ((image.getRGB(x, y) & 0xffffff) == 0x404040) ink++;
+                record(label + "-structure", ink >= 40 * scale * scale ? "PASS" : "FAIL", ink + " label pixels");
+            } catch (java.io.IOException failure) {
+                throw new IllegalStateException("Cannot inspect structure caption", failure);
+            }
+        });
     }
 
     private static void silentControls(String label) {

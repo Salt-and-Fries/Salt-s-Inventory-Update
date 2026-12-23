@@ -73,6 +73,7 @@
   ],
   "client": [
     "SilentBlueprintInput",
+    "SilentMachineTextMixin",
     "ClassicPipeAmountMixin",
     "KitchenScreenMixin",
     "GadgetFilterScreenMixin",
