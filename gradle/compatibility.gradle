@@ -8,6 +8,24 @@ import org.gradle.api.tasks.Sync
 // binaries before that point, alongside their version-scoped sources.
 subprojects { target ->
     if (!target.path.startsWith(':compatibility:')) return
+    def xy = ['1.20.1': [forge: ['forge', 4788862]], '1.21.1': [neoforge: ['neo', 6872525]],
+              '26.1.2': [neoforge: ['volumetrics', 8201469]]][target.parent.name]?.get(target.name)
+    if (xy) target.afterEvaluate {
+        ['main', xy[0]].each { part ->
+            target.sourceSets.main.java.srcDir(rootProject.file("compatibility/xycraft/src/${part}/java"))
+        }
+        target.repositories.maven {
+            url = 'https://www.cursemaven.com'
+            content {
+                includeModule('curse.maven', 'xycraft-653786')
+                includeModule('curse.maven', 'volumetrics-1240222')
+            }
+        }
+        target.dependencies.add('compileOnly', "curse.maven:xycraft-653786:${xy[1]}") { transitive = false }
+        if (xy[0] == 'volumetrics') {
+            target.dependencies.add('compileOnly', 'curse.maven:volumetrics-1240222:8200785') { transitive = false }
+        }
+    }
     def pipez = ['1.20.1': 4916633, '1.21.1': 8351631, '1.21.11': 8351633,
                  '26.1.2': 8351634, '26.2': 8630085, '26.3': 9027386][target.parent.name]
     if (pipez && target.name in ['neoforge', 'forge']) target.afterEvaluate {

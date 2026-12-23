@@ -7,8 +7,10 @@ import com.salts_inventory_update.compat.nativewindows.ReviewedNativeWindows;
 public final class CompatibilityBootstrap {
     private CompatibilityBootstrap() { }
     public static void initializeCommon() {
-        if (DesktopEnvironment.isModLoaded("forge"))
+        if (DesktopEnvironment.isModLoaded("forge")) {
             initialize("pipez", "com.salts_inventory_update.compat.nativewindows.PipeSessions", "initializeCommon");
+            initialize("xycraft_machines", "com.salts_inventory_update.compat.nativewindows.XyMachines", "initializeCommon");
+        }
         if (DesktopEnvironment.isModLoaded("forge")) {
             initialize("apotheosis", "com.salts_inventory_update.compat.apotheosis.ApothMenus", "initializeCommon");
         }
@@ -65,8 +67,10 @@ public final class CompatibilityBootstrap {
         initialize("ae2", "com.salts_inventory_update.compat.ae2.AE2Bootstrap", "initializeCommon");
     }
     public static void initializeClient() {
-        if (DesktopEnvironment.isModLoaded("forge"))
+        if (DesktopEnvironment.isModLoaded("forge")) {
             initialize("pipez", "com.salts_inventory_update.compat.nativewindows.PipeWindow", "initializeClient");
+            initialize("xycraft_machines", "com.salts_inventory_update.compat.nativewindows.XyWindow", "initializeClient");
+        }
         if (DesktopEnvironment.isModLoaded("forge")) {
             initialize("apotheosis", "com.salts_inventory_update.compat.apotheosis.ApothWindows", "initializeClient");
         }

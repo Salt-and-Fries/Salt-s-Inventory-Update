@@ -7,8 +7,10 @@ import com.salts_inventory_update.compat.nativewindows.ReviewedNativeWindows;
 public final class CompatibilityBootstrap {
     private CompatibilityBootstrap() { }
     public static void initializeCommon() {
-        if (DesktopEnvironment.isModLoaded("neoforge"))
+        if (DesktopEnvironment.isModLoaded("neoforge")) {
             initialize("pipez", "com.salts_inventory_update.compat.nativewindows.PipeSessions", "initializeCommon");
+            initialize("xycraft_machines", "com.salts_inventory_update.compat.nativewindows.XyMachines", "initializeCommon");
+        }
         if (DesktopEnvironment.isModLoaded("neoforge")) {
             initialize("apotheosis", "com.salts_inventory_update.compat.apotheosis.ApothMenus", "initializeCommon");
             initialize("irons_jewelry", "com.salts_inventory_update.compat.jewelry.JewelryMenu", "initializeCommon");
@@ -39,8 +41,10 @@ public final class CompatibilityBootstrap {
         initialize("toms_storage", "com.salts_inventory_update.compat.toms_storage.server.TomsStorageServerCompat", "initialize");
     }
     public static void initializeClient() {
-        if (DesktopEnvironment.isModLoaded("neoforge"))
+        if (DesktopEnvironment.isModLoaded("neoforge")) {
             initialize("pipez", "com.salts_inventory_update.compat.nativewindows.PipeWindow", "initializeClient");
+            initialize("xycraft_machines", "com.salts_inventory_update.compat.nativewindows.XyWindow", "initializeClient");
+        }
         if (DesktopEnvironment.isModLoaded("neoforge")) {
             initialize("apotheosis", "com.salts_inventory_update.compat.apotheosis.ApothWindows", "initializeClient");
             initialize("irons_jewelry", "com.salts_inventory_update.compat.jewelry.JewelryWindow", "initializeClient");
