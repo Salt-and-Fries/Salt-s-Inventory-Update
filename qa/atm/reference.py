@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, villagers, mystical, quarry, farming, kitchen, pocket, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "pncwork-", "silent-", "productive-", "modbees-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "evil-", "fieldnet-", "fieldchem-", "colony-", "circuitry-", "automation-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "actual-", "disposal-", "amendments-", "fts-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "shell-", "epitaphs-", "crashui-", "arsenal-", "arsenalnext-", "flow-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "pncwork-", "silent-", "productive-", "modbees-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "evil-", "fieldnet-", "fieldchem-", "colony-", "circuitry-", "automation-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "actual-", "disposal-", "disenchant-", "amendments-", "fts-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "shell-", "epitaphs-", "crashui-", "arsenal-", "arsenalnext-", "flow-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -45,6 +45,7 @@ SCREEN_PACKAGES = {
     client.draconic.MOD: client.draconic.SCREEN,
     client.actual.MOD: client.actual.ROOT,
     "trashcans": client.disposal.SCREEN,
+    client.disenchant.MOD: "disenchanting_table",
     client.aura.MOD: client.aura.SCREEN,
     "ars_additions": "com.github.jarva.arsadditions.",
     "ars_nouveau": "com.hollingsworth.arsnouveau.", "ars_ocultas": "com.mystchonky.arsocultas.",
@@ -211,6 +212,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return client.fa.blocks(minecraft)
     if scenario == "fapreview":
         return client.fapreview.BLOCKS
+    if scenario == "disenchant":
+        return client.disenchant.blocks(minecraft)
     if scenario == "disposal":
         return client.disposal.BLOCKS
     if scenario == "actual":
@@ -668,6 +671,16 @@ def verify(plan, expected, output):
             required[label] = client.amendments.BOOK
             if (frame["block"], frame["menu"], frame["slots"]) != ("minecraft:lectern", "amendments:lectern_edit", 1):
                 raise RuntimeError(f"Wrong writable-book route for {label}: {frame}")
+    if plan["scenario"] == "disenchant":
+        table = client.disenchant
+        version = plan["minecraft"]
+        loader = "fabric" if "fabricloader" in expected else client.loader_for(version)
+        for name in table.blocks(version):
+            required[name] = table.screen(version, loader, name)
+            menu = table.MANUAL if version.startswith("1.") and name == "det-manual" else table.TABLE
+            frame = report["frames"][name]
+            if (frame["block"], frame["menu"], frame["slots"]) != (table.TABLE, menu, 39):
+                raise RuntimeError(f"Unexpected Dis-Enchanting Table for {name}: {frame}")
     if plan["scenario"] == "disposal":
         for label, block in client.disposal.BLOCKS.items():
             frame = report["frames"][label]

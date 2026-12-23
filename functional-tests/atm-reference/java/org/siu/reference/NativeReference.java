@@ -247,7 +247,9 @@ final class NativeReference {
         boolean mcjty = plan.scenario.equals("rftools");
         if (mcjty) breakProjectors(true);
         plan.blocks.forEach((name, id) -> {
+            if (name.equals("det-auto")) automaticTable(id, true);
             if (!name.equals(BOUNDARY)) container(name, id);
+            if (name.equals("det-auto")) automaticTable(id, false);
         });
         if (mcjty) breakProjectors(false);
         if (plan.scenario.equals("transmog")) transmogCharacter();
@@ -983,6 +985,12 @@ final class NativeReference {
         steps.add(new Step(name + "-put-back", () -> Client.click(containerScreen(), playerSource(9)),
                 () -> mc.player.containerMenu.getCarried().isEmpty() && AstralFixture.three(mc.player.getInventory().getItem(9)),
                 6, () -> {}));
+    }
+
+    private void automaticTable(String id, boolean enabled) {
+        steps.add(new Step("det-setting-" + enabled,
+                () -> server(p -> org.siu.fixture.DisenchantFixture.automatic(Client.block(id), enabled)),
+                () -> true, 3, () -> {}));
     }
 
     private void wirelessChargers() {

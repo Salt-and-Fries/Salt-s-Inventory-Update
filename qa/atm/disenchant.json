@@ -1,0 +1,42 @@
+{
+  "1.20.1": {
+    "fabric": [
+      {"project_id": "9BgYgXE4", "version_id": "DgDhbN2s", "filename": "disenchanting_table-merged-1.20.1-5.0.2.jar", "sha512": "ff002f71fa093723ffd0d3ea55f96b0d8a90386ec82b3eee52798b8e68a043cfb4c54635733b9d193df495640301ac062df92852aeae8bd3ca522a094fec46eb"},
+      {"project_id": "9leXt4A5", "version_id": "P4nbI5Ba", "filename": "monolib-fabric-1.20.1-4.1.2.jar", "sha512": "f268738ab0feb4633ea0debbce6175be3bf574b682061a1e64ce449eb896289afbdc8741a97e79b362c182e2b88fee27e09c45ef28aecd4fd15c1dfaed803724"}
+    ],
+    "forge": [
+      {"project_id": "9BgYgXE4", "version_id": "DgDhbN2s", "filename": "disenchanting_table-merged-1.20.1-5.0.2.jar", "sha512": "ff002f71fa093723ffd0d3ea55f96b0d8a90386ec82b3eee52798b8e68a043cfb4c54635733b9d193df495640301ac062df92852aeae8bd3ca522a094fec46eb"},
+      {"project_id": "9leXt4A5", "version_id": "njYIJ5XO", "filename": "monolib-forge-1.20.1-4.1.2.jar", "sha512": "135737876289114a43b5ffbd94d0159324fccaf752677e509d84052cb31126a3034542531b48a64cdd5f9c1521895a5c6e05e919b8c294c71bf81fb210c81e5f"}
+    ]
+  },
+  "1.21.1": {
+    "fabric": [
+      {"project_id": "9BgYgXE4", "version_id": "UzZnJKSR", "filename": "disenchanting_table-merged-1.21.1-5.0.2.jar", "sha512": "e572401caa0ac178aa1f55eec64510904aaf22924790039d9e8084e6f63bb545aa47904aa9da84e523ca44ea47a0f80440c68d94e369554261eefe58a0846dec"},
+      {"project_id": "9leXt4A5", "version_id": "NnoCFK33", "filename": "monolib-fabric-1.21.1-4.1.2.jar", "sha512": "5c3d3db2d8bfdbd862efdf4c1878240189007916c2dcf4eb3eaddce9e0bfe7f721ae018ced65d4f26ce46c772d368ed3e6d2efe1684bc55794c10bdb6a6594dd"}
+    ],
+    "neoforge": [
+      {"project_id": "9BgYgXE4", "version_id": "UzZnJKSR", "filename": "disenchanting_table-merged-1.21.1-5.0.2.jar", "sha512": "e572401caa0ac178aa1f55eec64510904aaf22924790039d9e8084e6f63bb545aa47904aa9da84e523ca44ea47a0f80440c68d94e369554261eefe58a0846dec"},
+      {"project_id": "9leXt4A5", "version_id": "YIL3k0PZ", "filename": "monolib-neoforge-1.21.1-4.1.2.jar", "sha512": "128340d10a61a52f28e994b023d26369943d04c510b02eb34b7a5cfce6fed86425aef6f50506a39ec9d6acd8dadec74befe5fa8d8f7b3bf1a1fd676e15af1909"}
+    ]
+  },
+  "26.1.2": {
+    "fabric": [
+      {"project_id": "9BgYgXE4", "version_id": "IeNxEiok", "filename": "disenchanting_table-fabric-26.1.2-6.0.2.jar", "sha512": "41c5a7bc259e14cc83885da65068c4c78a4d5322c024743fccceb132b9f4995ab87503e1e1d824bb02d1b8b710d51f0364b883d6a01dfd244a5a559ebe18175f"},
+      {"project_id": "9leXt4A5", "version_id": "Q9prlBe9", "filename": "monolib-fabric-26.1.2-4.1.2.jar", "sha512": "1622df1a1b534a97a44300841cc2dc5a2441b608944fc69420d7fc468cc002b591e81f14bb53de7ad7d059af0c8fe5bf4d5ede1db03d2159199cdd95097f4b76"}
+    ],
+    "neoforge": [
+      {"project_id": "9BgYgXE4", "version_id": "PHWzc288", "filename": "disenchanting_table-neoforge-26.1.2-6.0.2.jar", "sha512": "ea9d9b0f20d2a6268bfbaed1e1d62a0bd9f1506e4f1561aa945dcd4480b8bcaed9962ccb8a707406957ca7fe340b6bf22642d6e13368b8fdf82d5ab959171b00"},
+      {"project_id": "9leXt4A5", "version_id": "ebNCmuNN", "filename": "monolib-neoforge-26.1.2-4.1.2.jar", "sha512": "743404efd00b16eed0fa84ccf6af9c0caa81425cd2ea6fc01695fa8a5f12b0e3394cf03f2dd6ca05a19b2a76845aa7ba3800f1c752d1456dcb360009c52c068b"}
+    ]
+  },
+  "26.3": {
+    "fabric": [
+      {"project_id": "9BgYgXE4", "version_id": "tB3KmAtR", "filename": "disenchanting_table-fabric-26.3-6.0.2.jar", "sha512": "eedb00480f631743d1773118311eb4f45a478a8d7f289d61801e743db126c569d6239be446e1e6c9a317c96cbb8ac5351c13acb98cb764e872f71e6f7d70724f"},
+      {"project_id": "9leXt4A5", "version_id": "2eoAUQW8", "filename": "monolib-fabric-26.3-4.1.2.jar", "sha512": "f56ca73a627ea8cf35a4b6d3f5ce92cd6b7e5ec5affe9ee1063996413d20c5285d2900565e904dded3bcea6903485e63a431cc753ed087cf552ce801835d8e48"}
+    ],
+    "neoforge": [
+      {"project_id": "9BgYgXE4", "version_id": "lEN6o14I", "filename": "disenchanting_table-neoforge-26.3-6.0.2.jar", "sha512": "73f0917db2a78ef0b349382d0b3f55dc902ae734c36f69a2c9db0609482fbcb1f90c86b46a72e318d43cba9fe2cbc3672a4b12dd9033057a76c942182a72cca0"},
+      {"project_id": "9leXt4A5", "version_id": "74eWQhT5", "filename": "monolib-neoforge-26.3-4.1.2.jar", "sha512": "2998952c2d6db1b3893bba6a05f8b8f10d960961f58c042778c428647c738b2708d00348805a61146640cb310b98214d703a31b88f1fd229df6daf864e277970"}
+    ]
+  }
+}
