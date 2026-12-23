@@ -59,6 +59,7 @@ import org.siu.fixture.MekanismDevices;
 import org.siu.fixture.MagnetFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
+import org.siu.fixture.NeuralFixture;
 import org.siu.fixture.RefinedGear;
 import org.siu.fixture.StepCrafterFixture;
 import org.siu.fixture.DankFixture;
@@ -1276,10 +1277,16 @@ final class NativeReference {
                         () -> true, 3, () -> {}));
             }
         }
+        if (id.equals(NeuralFixture.LEARNER)) neuralControls(name, id);
         if (id.equals(DankFixture.ITEM)) dankControls(id);
         close(name, false);
         if (id.equals(DankFixture.ITEM)) dankDock();
         if (id.equals(AeRequesterFixture.WIRELESS)) removeRequester();
+    }
+
+    private void neuralControls(String name, String id) {
+        steps.add(new Step(name + "-populate", () -> server(p -> NeuralFixture.load(p.containerMenu, id, Client::item)),
+                () -> NeuralFixture.loaded(mc.player.containerMenu, id), 32, () -> capture(name + "-loaded", id)));
     }
 
     private void dankControls(String id) {
@@ -1722,6 +1729,7 @@ final class NativeReference {
                     "Wrong active Lootr inventory or physical opener count " + name));
             }));
         }
+        if (name.startsWith("neural-")) neuralControls(name, id);
         if (name.startsWith("station-")) stationControls(name, id);
         if (name.startsWith("appliance-")) appliance(ApplianceFixture.find(id));
         if (name.startsWith("occult-")) occultism(OccultismFixture.find(id));

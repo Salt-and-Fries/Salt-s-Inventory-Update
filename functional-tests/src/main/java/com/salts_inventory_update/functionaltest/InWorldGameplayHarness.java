@@ -48,6 +48,7 @@ import org.siu.fixture.MekanismDevices;
 import org.siu.fixture.MagnetFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
+import org.siu.fixture.NeuralFixture;
 import org.siu.fixture.RefinedGear;
 import org.siu.fixture.StepCrafterFixture;
 import org.siu.fixture.DankFixture;
@@ -3656,6 +3657,10 @@ public final class InWorldGameplayHarness {
                         && call(definition, "layout") instanceof com.salts_inventory_update.api.client.desktop.DesktopNativeLayout plan
                         && plan.regions().stream().anyMatch(region -> region.id().equals("machine")));
             }
+            if (label.startsWith("neural-")) {
+                check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", blockId));
+                check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
+            }
             if (label.startsWith("eio-")) check(label + "-menu-type",
                     currentSession().menu().getType() == registryValue("MENU", "enderio:" + label.substring(4)));
             if (label.startsWith("energy-")) check(label + "-menu-type",
@@ -3770,6 +3775,7 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("steps") && label.equals("rs-crafting_grid")) addStepPreview();
         if (label.equals("rs-step_crafting_monitor")) addStepCancel();
         if (label.equals("rs-cable-elite_importer")) addRefinedTag();
+        if (label.startsWith("neural-")) addNeuralControls(label, blockId);
         if (label.equals("rs-interdimensional")) addRefinedTransmitter();
         if (label.startsWith("rs-chemical-")) add(label + "-gauge", () -> {
             double x = number(activeWindow, "x") + number(activeWindow, "width") / 2.0;
@@ -5551,6 +5557,14 @@ public final class InWorldGameplayHarness {
             addContainer("rs-step_crafting_monitor", "stepcrafter:step_crafting_monitor", 0);
             return;
         }
+        if (SCENARIO.equals("neural")) {
+            addContainer("neural-sim_chamber", NeuralFixture.SIM, 0);
+            addContainer("neural-loot_fabricator", NeuralFixture.LOOT, 0);
+            if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
+                addContainer("neural-data_center", NeuralFixture.CENTER, 0);
+            addItemIntegration("neural-deep_learner", NeuralFixture.LEARNER);
+            return;
+        }
         if (SCENARIO.equals("rsgear")) {
             if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
                 for (var size : List.of("64b", "creative", "65536b", "infinite")) {
@@ -6188,6 +6202,17 @@ public final class InWorldGameplayHarness {
                     && refinedIngredients(serverMenu(), "crafting", true);
         }), InWorldGameplayHarness::taskDone,
                 () -> check("rs-jei-source-protected", Boolean.TRUE.equals(task.join()) && carried() == 0), 4);
+    }
+
+    private static void addNeuralControls(String label, String id) {
+        add(label + "-populate", () -> server(() -> {
+            NeuralFixture.load(serverMenu(), id, name -> (net.minecraft.world.item.Item) registryValue("ITEM", name));
+            return NeuralFixture.loaded(serverMenu(), id);
+        }), () -> taskDone() && Boolean.TRUE.equals(task.join()) && NeuralFixture.loaded(currentSession().menu(), id),
+                () -> {
+                    check(label + "-state", carried() == 0 && sessions().size() == 1);
+                    capture(label + "-loaded");
+                }, 32);
     }
 
     private static void addRefinedTransmitter() {
@@ -12325,7 +12350,8 @@ public final class InWorldGameplayHarness {
         boolean magnet = itemId.equals(MagnetFixture.ITEM);
         boolean chisel = itemId.equals("rechiseled:chisel");
         boolean carving = label.equals("carving-tool");
-        boolean protect = energy || filter || device || magnet || chisel || carving;
+        boolean learner = itemId.equals(NeuralFixture.LEARNER);
+        boolean protect = energy || filter || device || magnet || chisel || carving || learner;
         boolean sneak = magnet || filter || itemId.equals(EnergizedFixture.TELEPORTER) || itemId.equals(MekanismDevices.DICTIONARY);
         boolean aeTool = AE_ADDONS;
         boolean mounted = aeTool && (label.startsWith("ae2-part-") || itemId.equals(AeKeyFixture.SOULS));
@@ -12411,7 +12437,7 @@ public final class InWorldGameplayHarness {
                         : chisel ? "rechiseled:chisel_container"
                         : magnet ? "simplemagnets:container"
                         : device ? MekanismDevices.menu(itemId)
-                        : filter ? EnderIoFixture.filterMenu(itemId) : energy ? itemId : mounted ? AePartFixture.menu(itemId, VersionInfo.MINECRAFT_VERSION)
+                        : filter ? EnderIoFixture.filterMenu(itemId) : (energy || learner) ? itemId : mounted ? AePartFixture.menu(itemId, VersionInfo.MINECRAFT_VERSION)
                         : WirelessTerminalFixture.menu(itemId, VersionInfo.MINECRAFT_VERSION);
                 check(label + (protect ? "-menu-type" : "-item-menu"), currentSession().menu().getType() == registryValue("MENU", menu)
                         && ready.getAsBoolean());
@@ -12461,6 +12487,7 @@ public final class InWorldGameplayHarness {
             machinePage("mek-portable-frequency", () -> machineTab(-26, 6), "mekanism:qio_frequency_select_item");
             machinePage("mek-portable-return", () -> machineClick(13, 13), "mekanism:portable_qio_dashboard");
         }
+        if (learner) addNeuralControls(label, itemId);
         if (energy) insertAndReopen(label, itemId, ready);
         if (label.equals("ae2-pattern_modifier")) AdvancedAeProbe.patternPages(itemId);
         if (label.equals("ae2-void_cell")) AdvancedAeProbe.voidMode();

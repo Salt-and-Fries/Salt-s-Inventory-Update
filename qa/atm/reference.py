@@ -8,10 +8,10 @@ import struct
 
 from . import fabric
 
-from . import ae2, aearcane, aeflux, dank, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, overlays, refined, sections, categories, stick_links, sticks, tanks
+from . import ae2, aearcane, aeflux, dank, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "magnets-", "chisel-", "corelib-", "carving-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "magnets-", "chisel-", "corelib-", "carving-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -36,6 +36,7 @@ PACK_BLOCKS = {
     "powah-furnator": "powah:furnator_basic",
 }
 SCREEN_PACKAGES = {
+    "hostilenetworks": neural.PACKAGE,
     "eternal_starlight": "cn.leolezury.eternalstarlight.common.client.gui.screen.",
     "occultism": "com.klikli_dev.occultism.client.gui.",
     "refurbished_furniture": "com.mrcrayfish.furniture.refurbished.client.gui.screen.",
@@ -139,6 +140,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return {}
     if scenario == "mekanism":
         return mekanism.BLOCKS
+    if scenario == "neural":
+        return neural.blocks(minecraft)
     if scenario == "rsgear":
         return refined.CHEMICAL if minecraft == "1.21.1" else {}
     if scenario == "rstiers":
@@ -260,6 +263,11 @@ def verify(plan, expected, output):
         required["ae2-essentia-hover"] = aekeys.TERMINAL
         required.update(dict.fromkeys(("ae2-arcane-primal", "ae2-arcane-available"),
                                       SCREEN_PACKAGES["appliedthaumaturge"]))
+    if plan["scenario"] == "neural":
+        item_screens.update(dict.fromkeys(neural.ITEMS.values(), neural.PACKAGE + neural.SCREENS["deep_learner"]))
+        for label, key in (plan["blocks"] | plan["items"]).items():
+            screen = neural.PACKAGE + neural.SCREENS[key.split(":")[1]]
+            required[label] = required[label + "-loaded"] = screen
     if plan["scenario"] == "dank":
         item_screens.update(dict.fromkeys(dank.ITEMS.values(), "tfar.dankstorage.client.screens."
                                            + dank.SCREENS[plan["minecraft"]]))
@@ -589,6 +597,10 @@ def verify(plan, expected, output):
             raise RuntimeError("Wrong Giga Pattern Provider grids for " + label)
         if label in ae2.WORK_AREA and not frame["block"] == frame["menu"] == "extendedae:vacuum_interface":
             raise RuntimeError("Work area left its Vacuum Interface session")
+        if label.startswith("neural-"):
+            owner = (plan["blocks"] | plan["items"])[label.removesuffix("-loaded")]
+            if (frame["block"], frame["menu"]) != (owner, owner):
+                raise RuntimeError("Unexpected Hostile Networks owner for " + label)
         if label.startswith("station-") and (frame["menu"], frame["slots"]) != (client.PANELS["stations"].MENU, 100):
             raise RuntimeError(f"Wrong crafting station menu for {label}: {frame}")
         if label.startswith("loot-") and (frame["menu"], frame["slots"]) != ("minecraft:generic_9x3", 63):
@@ -738,6 +750,7 @@ def capture_plan(scenario, mc, loader, cable_boundary=False):
                      aearcane.ITEMS if scenario == "aearcane" else
                      dank.ITEMS if scenario == "dank" else
                      enderio.filters(mc) if scenario == "endfilter" else
+                     neural.ITEMS if scenario == "neural" else
                      refined.gear_items(mc) if scenario == "rsgear" else
                      refined.CLASSIC_TIER_ITEMS if scenario == "rstiers" and mc == "1.20.1" else
                      refined.UNIVERSAL if scenario == "rstiers" else
