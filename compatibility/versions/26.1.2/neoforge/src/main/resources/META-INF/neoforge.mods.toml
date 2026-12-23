@@ -164,6 +164,9 @@ config="salts_inventory_compat.modular.mixins.json"
 config="salts_inventory_compat.cyclops.mixins.json"
 [[mixins]]
 config="salts_inventory_compat.fieldnet.mixins.json"
+
+[[mixins]]
+config="salts_inventory_compat.circuitry.mixins.json"
 [[mixins]]
 config="salts_inventory_compat.neural.mixins.json"
 [[mixins]]

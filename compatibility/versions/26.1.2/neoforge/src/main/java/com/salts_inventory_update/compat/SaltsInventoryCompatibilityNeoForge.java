@@ -19,6 +19,9 @@ public final class SaltsInventoryCompatibilityNeoForge {
             if (com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("routers")) {
                 CompatibilityRegistrations.register("routers", com.salts_inventory_update.compat.fieldnet.BblMenus::bind);
             }
+            if (com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("little_big_redstone")) {
+                CompatibilityRegistrations.register("little_big_redstone", com.salts_inventory_update.compat.circuitry.LogicMenus::bind);
+            }
             if (com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("mffs")) {
                 CompatibilityRegistrations.register("mffs", () ->
                         com.salts_inventory_update.compat.fieldnet.FieldMenus.bind(ITEM_SLOTS));
