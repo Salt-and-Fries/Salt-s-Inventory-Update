@@ -45,6 +45,8 @@
   "client": [
     "DisguiseSelectionMixin",
     "DisguiseModuleScreenMixin",
+    "DimPanelMenuMixin",
+    "DimPanelScreenMixin",
     "SilentBlueprintInput",
     "SilentMachineTextMixin",
     "ClassicPipeAmountMixin",

@@ -66,8 +66,10 @@ public final class CompatibilityBootstrap {
         if (DesktopEnvironment.isModLoaded("neoforge"))
             initialize("pocketstorage", "com.salts_inventory_update.compat.pocket.PocketSessions", "initializeCommon");
         initialize("cookingforblockheads", "com.salts_inventory_update.compat.nativewindows.KitchenSessions", "initializeCommon");
-        if (DesktopEnvironment.isModLoaded("neoforge"))
+        if (DesktopEnvironment.isModLoaded("neoforge")) {
             initialize("securitycraft", "com.salts_inventory_update.compat.nativewindows.SecurityCraftMenus", "initializeCommon");
+            initialize("dimstorage", "com.salts_inventory_update.compat.nativewindows.DimMenus", "initializeCommon");
+        }
         initialize("quarryplus", "com.salts_inventory_update.compat.nativewindows.QuarryMenus", "initializeCommon");
         initialize("classicpipes", "com.salts_inventory_update.compat.nativewindows.ClassicPipeMenus", "initializeCommon");
         initialize("farmingforblockheads", "com.salts_inventory_update.compat.nativewindows.FarmMenus", "initializeCommon");
@@ -173,8 +175,10 @@ public final class CompatibilityBootstrap {
         if (DesktopEnvironment.isModLoaded("neoforge"))
             initialize("pocketstorage", "com.salts_inventory_update.compat.pocket.PocketWindow", "initializeClient");
         initialize("cookingforblockheads", "com.salts_inventory_update.compat.nativewindows.KitchenClient", "initializeClient");
-        if (DesktopEnvironment.isModLoaded("neoforge"))
+        if (DesktopEnvironment.isModLoaded("neoforge")) {
             initialize("securitycraft", "com.salts_inventory_update.compat.nativewindows.SecurityCraftWindows", "initializeClient");
+            initialize("dimstorage", "com.salts_inventory_update.compat.nativewindows.DimWindow", "initializeClient");
+        }
         initialize("quarryplus", "com.salts_inventory_update.compat.nativewindows.QuarryWindows", "initializeClient");
         initialize("classicpipes", "com.salts_inventory_update.compat.nativewindows.ClassicPipeWindows", "initializeClient");
         initialize("farmingforblockheads", "com.salts_inventory_update.compat.nativewindows.FarmWindows", "initializeClient");

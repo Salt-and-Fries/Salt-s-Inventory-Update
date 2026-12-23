@@ -4412,6 +4412,21 @@ final class NativeReference {
         steps.add(new Step("colony-return", () -> Client.screen(mc).onClose(),
                 () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 8,
                 () -> server(p -> require(p.containerMenu == p.inventoryMenu, "Shape tool stole the inventory"))));
+        steps.add(new Step("colony-builder", () -> server(p -> {
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Client.item(ColonyFixture.BUILDER)));
+            p.inventoryMenu.broadcastFullState();
+        }), () -> mc.player.getMainHandItem().is(Client.item(ColonyFixture.BUILDER)), 6,
+                () -> require(ColonyFixture.voices(mc), "Town Talk pack missing")));
+        steps.add(new Step("colony-picker", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                () -> ColonyFixture.picker(Client.screen(mc)), 10, () -> {}));
+        for (String style : ColonyFixture.STYLES) {
+            steps.add(new Step("colony-" + style, () -> ColonyFixture.searchStyle(Client.screen(mc), style),
+                    () -> ColonyFixture.styleShown(Client.screen(mc), style), 9,
+                    () -> captureBlockUi("colony-" + style, ColonyFixture.BUILDER)));
+        }
+        steps.add(new Step("colony-cancel", () -> ColonyFixture.click(Client.screen(mc), "cancel"),
+                () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 8,
+                () -> server(p -> require(p.containerMenu == p.inventoryMenu, "Build tool stole the inventory"))));
     }
 
     private void captureBlockUi(String name, String id) {

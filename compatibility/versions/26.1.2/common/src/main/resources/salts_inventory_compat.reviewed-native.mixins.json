@@ -82,6 +82,8 @@
   "client": [
     "DisguiseSelectionMixin",
     "DisguiseModuleScreenMixin",
+    "DimPanelMenuMixin",
+    "DimPanelScreenMixin",
     "MythDragonLabelsMixin",
     "StellarTabCloseMixin",
     "StellarEnergyUsageMixin",

@@ -861,6 +861,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(("colony-variant", "colony-result"))
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition", "-layout"))
         required.update(("colony-selected", "colony-piston-saved", "colony-return", "colony-shape-server"))
+        required.update(("colony-voices", "colony-cancel", "colony-picker-server"))
         required.update(("colony-tooltip", "colony-tooltip-released", "colony-samples"))
         for case in ("colony-jei-crafting", "colony-jei-smelting"):
             frames.update((case, case + "-preview"))

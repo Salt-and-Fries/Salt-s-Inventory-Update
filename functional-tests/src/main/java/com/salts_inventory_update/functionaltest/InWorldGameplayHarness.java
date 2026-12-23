@@ -5540,6 +5540,25 @@ public final class InWorldGameplayHarness {
                     () -> {}, 8);
             add("colony-own", () -> server(() -> player().containerMenu == player().inventoryMenu),
                     InWorldGameplayHarness::taskDone, () -> check("colony-shape-server", Boolean.TRUE.equals(task.join())), 4);
+            add("colony-builder", () -> server(() -> {
+                var p = player();
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, PeripheralProbe.stack(ColonyFixture.BUILDER));
+                p.inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getMainHandItem().getItem() == registryValue("ITEM", ColonyFixture.BUILDER),
+                    () -> check("colony-voices", ColonyFixture.voices(mc)), 6);
+            add("colony-picker", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                    () -> ColonyFixture.picker(view()) && sessions().isEmpty(), () -> {}, 10);
+            for (String style : ColonyFixture.STYLES) {
+                add("colony-" + style, () -> ColonyFixture.searchStyle(view(), style),
+                        () -> ColonyFixture.styleShown(view(), style) && sessions().isEmpty(),
+                        () -> capture("colony-" + style), 9);
+            }
+            add("colony-cancel", () -> ColonyFixture.click(view(), "cancel"),
+                    () -> view() == null && mc.player.containerMenu == mc.player.inventoryMenu && sessions().isEmpty(),
+                    () -> {}, 8);
+            add("colony-cancel-authority", () -> server(() -> player().containerMenu == player().inventoryMenu),
+                    InWorldGameplayHarness::taskDone, () -> check("colony-picker-server", Boolean.TRUE.equals(task.join())), 4);
         }
     }
 

@@ -79,6 +79,8 @@
     "MythLecternViewportMixin",
     "DisguiseSelectionMixin",
     "DisguiseModuleScreenMixin",
+    "DimPanelMenuMixin",
+    "DimPanelScreenMixin",
     "SecurityModuleBlendMixin",
     "CrashInventoryOwner",
     "CrashInventoryLabels",

@@ -12,6 +12,8 @@ import net.minecraft.world.level.Level;
 public final class ColonyFixture {
     public static final String PISTON = "multipiston:multipistonblock";
     public static final String TOOL = "structurize:shapetool";
+    public static final String BUILDER = "structurize:buildtoolplusplus";
+    public static final java.util.List<String> STYLES = java.util.List.of("nile", "hive");
     public static final int FIRST_ICON = 66, SECOND_ICON = 82, FAMILY_Y = 25, VARIANT_Y = 48;
 
     private ColonyFixture() {}
@@ -40,6 +42,52 @@ public final class ColonyFixture {
         var window = read(screen, "getWindow");
         return window.getClass().getName().equals(piston ? "com.ldtteam.multipiston.WindowMultiPiston"
                 : "com.ldtteam.structurize.client.gui.WindowShapeTool");
+    }
+
+    public static boolean picker(Screen screen) {
+        if (screen == null || !screen.getClass().getName().equals("com.ldtteam.blockui.BOScreen")) return false;
+        var window = read(screen, "getWindow");
+        return window.getClass().getName().equals("com.ldtteam.structurize.client.gui.WindowSwitchPack")
+                && Boolean.TRUE.equals(read(pane(window, "packs"), "isVisible"));
+    }
+
+    public static void searchStyle(Screen screen, String style) {
+        click(screen, "filter");
+        String previous = (String) read(pane(read(screen, "getWindow"), "filter"), "getText");
+        try {
+            CreativeInput.key(screen, 269, true); // End
+            for (int i = 0; i < previous.length(); i++) CreativeInput.key(screen, 259, true);
+            CreativeInput.type(screen, style, true);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot search the Build Tool styles", failure);
+        }
+    }
+
+    public static boolean styleShown(Screen screen, String style) {
+        if (!picker(screen)) return false;
+        var window = read(screen, "getWindow");
+        if (!style.equals(read(pane(window, "filter"), "getText"))) return false;
+        try {
+            // The scrolling list reuses panes. Inspect its filtered drawable
+            // rows, not the global registry of installed style packs.
+            var rows = window.getClass().getDeclaredField("drawableComponents");
+            rows.setAccessible(true);
+            for (var row : (java.util.List<?>) rows.get(window)) {
+                if (!row.getClass().getSimpleName().equals("PacksDrawableComponent")) continue;
+                var first = row.getClass().getDeclaredMethod("first");
+                first.setAccessible(true);
+                if (style.equalsIgnoreCase((String) read(first.invoke(row), "getName"))) return true;
+            }
+            return false;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect the Build Tool style rows", failure);
+        }
+    }
+
+    public static boolean voices(Minecraft mc) {
+        var packs = (java.util.Collection<?>) read(read(mc, "getResourcePackRepository"), "getAvailablePacks");
+        return packs.stream().anyMatch(pack -> "Town Talk".equals(
+                ((net.minecraft.network.chat.Component) read(pack, "getTitle")).getString()));
     }
 
     public static void editRange(Screen screen) {

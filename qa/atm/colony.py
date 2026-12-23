@@ -19,6 +19,16 @@ FORGE = (
     (298744, 10458658, "structurize-1.20.1-1.0.826.jar", 1130256,
      "92a7eb6dda889ce65eb185e5f594edd5688d2855b443035b74d99a2b7c60c75d"
      "2834982bd5e375df01a524f6cfb0320d8381ed0d76d078ec7b0c1829fbf86921"),
+    (827507, 9447135, "stylecolonies-1.20.1-1.15.91.jar", 31428271,
+     "7c3331f6fef67c6aa73de56915775ad36b62efa12067cf184a959cdc9e4b0766"
+     "1394bdd4bac48375814b0243bdbfd83ee992c2a6cd38a13885524da429d7e31c"),
+    (900364, 5355511, "towntalk-1.20.1-1.1.0.jar", 49194778,
+     "53fb6e0125958bf43735d3430dc25561d8bc12abe4a59f225caaa507578a5eb9"
+     "1ea6dda199010d0aff6277071c7a7ca3af15f55c4bc25cbaaa5c45814935d2d1"),
+    # This lowcodefml archive publishes both Forge and NeoForge manifests.
+    (974855, 9002815, "Byzantine-1.21.1-51.1.jar", 16072675,
+     "91fa43f97b319e9cc8f00d49c999686d1841d607a30f67c617ae463dfb279e53"
+     "ca0deefd0cccbc80d0033d15a7543aee73c62f66b3549d4a9cedf824f8f1de04"),
 )
 
 BLOCKS = {
@@ -42,6 +52,8 @@ BLOCK_UI = {
     "colony-piston": "multipiston:multipistonblock",
     "colony-range": "multipiston:multipistonblock",
     "colony-shape": "structurize:shapetool",
+    "colony-nile": "structurize:buildtoolplusplus",
+    "colony-hive": "structurize:buildtoolplusplus",
 }
 SCREENS = {
     "minecolonies": "com.minecolonies.core.client.gui.containers.",
@@ -55,7 +67,8 @@ def stage(mc, game):
                  for project, file, name, size, digest in FORGE]
         expected = {"blockui": "1.20.1-1.0.193", "domum_ornamentum": "1.20.1-1.0.296",
                     "minecolonies": "1.20.1-1.1.1332", "multipiston": "1.20-1.2.43-RELEASE",
-                    "structurize": "1.20.1-1.0.826"}
+                    "structurize": "1.20.1-1.0.826", "stylecolonies": "1.20.1-1.15.91",
+                    "towntalk": "1.1.0", "byzantine": "51.1"}
         source, loader = "forge", "47.4.0"
     else:
         source = "atm10"
@@ -65,7 +78,8 @@ def stage(mc, game):
         loader = lock["neoforge"]
         expected = {"blockui": "1.0.212-1.21.1-snapshot", "domum_ornamentum": "1.0.237-snapshot",
                     "minecolonies": "1.1.1446-1.21.1-snapshot", "multipiston": "1.2.58-1.21.1",
-                    "structurize": "1.0.840-1.21.1"}
+                    "structurize": "1.0.840-1.21.1", "stylecolonies": "1.15.68-1.21.1",
+                    "towntalk": "1.2.0", "byzantine": "51.1"}
     for pin in files:
         pack.download(pin, game)
     return loader, expected, {"source": source, "files": files}
