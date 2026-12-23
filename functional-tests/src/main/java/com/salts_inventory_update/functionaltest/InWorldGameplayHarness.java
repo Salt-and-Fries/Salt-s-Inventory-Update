@@ -13604,7 +13604,7 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check(name + "-return", Boolean.TRUE.equals(task.join())), 6);
             if (gear == DraconicFixture.Gear.MODULES) {
                 add("de-hud-reopen", gear::open, () -> gear.shown(nativeScreen(), mc.player) && sessions().isEmpty(), () -> {}, 9);
-                nativeButton("de-hud-editor", 10, 9, () -> nativeScreen() != null && nativeScreen().getClass().getName()
+                nativeButton("de-hud-editor", 22, 9, () -> nativeScreen() != null && nativeScreen().getClass().getName()
                         .equals("com.brandon3055.brandonscore.client.gui.HudConfigGui$Screen"));
                 add("de-hud-close", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
                         () -> nativeScreen() == null && gear.returned(mc.player, tool.get()) && sessions().isEmpty(), () -> {}, 7);

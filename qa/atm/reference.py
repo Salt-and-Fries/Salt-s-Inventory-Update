@@ -639,6 +639,7 @@ def verify(plan, expected, output):
             if (frame["block"], frame["menu"], frame["slots"]) != ("minecraft:lectern", "amendments:lectern_edit", 1):
                 raise RuntimeError(f"Wrong writable-book route for {label}: {frame}")
     if plan["scenario"] == "actual":
+        item_screens.update({source: client.actual.ROUTES[label][1] for label, source in client.actual.ITEMS.items()})
         for label, source in {**client.actual.BLOCKS, **client.actual.ITEMS}.items():
             menu, screen, slots = client.actual.ROUTES[label]
             frame = report["frames"][label]

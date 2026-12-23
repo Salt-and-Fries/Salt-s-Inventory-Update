@@ -3,6 +3,7 @@ package com.salts_inventory_update.server;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.integration.DesktopRegistrationScope;
 import com.salts_inventory_update.internal.desktop.DesktopSortSlots;
+import com.salts_inventory_update.network.DesktopPackets;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.SimpleContainer;
@@ -21,6 +22,22 @@ class NativeStorageRolesTest {
         @Override public boolean stillValid(Player p){return true;}
     }
     private static final class Rollback extends RuntimeException { }
+    @Test void onlyDefaultMovesUseOptedInMenusAndOrdinaryMovesRemainGeneric() {
+        var menu = new Menu();
+        assertFalse(DesktopContainerSessions.usesNativeQuickMove(DesktopPackets.QUICK_TARGET_DEFAULT, menu, 0));
+        assertThrows(Rollback.class, () -> DesktopRegistrationScope.run("test-native-move", () -> {
+            DesktopMenuBindings.register(MenuType.GENERIC_3x3, m -> m.slots.size(), false, null, null,
+                    new DesktopMenuBindings.GesturePolicy() {
+                        @Override public boolean useNativeQuickMove(AbstractContainerMenu m) { return true; }
+                    });
+            assertTrue(DesktopContainerSessions.usesNativeQuickMove(DesktopPackets.QUICK_TARGET_DEFAULT, menu, 0));
+            assertFalse(DesktopContainerSessions.usesNativeQuickMove(DesktopPackets.QUICK_TARGET_PLAYER_STORAGE, menu, 0));
+            assertFalse(DesktopContainerSessions.usesNativeQuickMove(DesktopPackets.QUICK_TARGET_SESSION, menu, 0));
+            throw new Rollback();
+        }));
+        assertFalse(DesktopContainerSessions.usesNativeQuickMove(DesktopPackets.QUICK_TARGET_DEFAULT, menu, 0));
+    }
+
     @Test void explicitNoStorageSuppressesSortEvenWhenAnAdapterExists() {
         assertThrows(Rollback.class,()->DesktopRegistrationScope.run("test-native-roles",()->{
             DesktopSortSlots.registerStorage(MenuType.GENERIC_3x3,(m,s)->false);

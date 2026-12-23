@@ -1753,9 +1753,12 @@ public final class DesktopContainerSessions {
             );
         }
 
-        if (usesNativeResultQuickMove(payload.targetKind(), source, payload.sourceSlotIndex())) {
+        if (usesNativeQuickMove(payload.targetKind(), source.menu, payload.sourceSlotIndex())) {
+            if (DesktopItemSourceLocks.isSlotLocked(player, source.slot)
+                    || !com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(source.slot)
+                    || !source.slot.hasItem() || !source.slot.mayPickup(player)) return;
             DesktopDebug.trace(
-                "server quick move vanilla result player={} sourceSession={} sourceSlot={} menu={}",
+                "server quick move native player={} sourceSession={} sourceSlot={} menu={}",
                 player.getName().getString(),
                 payload.sourceSessionId(),
                 payload.sourceSlotIndex(),
@@ -1943,9 +1946,13 @@ public final class DesktopContainerSessions {
         return false;
     }
 
-    private static boolean usesNativeResultQuickMove(int targetKind, SlotSource source, int slotIndex) {
+    // A native default move can consume ingredients or update another inventory
+    // during onTake. A generic slot rollback cannot reverse those side effects.
+    static boolean usesNativeQuickMove(int targetKind, AbstractContainerMenu menu, int slotIndex) {
+        if (targetKind == DesktopPackets.QUICK_TARGET_DEFAULT && DesktopMenuBindings.useNativeQuickMove(menu))
+            return true;
         return (targetKind == DesktopPackets.QUICK_TARGET_DEFAULT || targetKind == DesktopPackets.QUICK_TARGET_PLAYER_STORAGE)
-            && isVanillaResultSource(source, slotIndex);
+            && isVanillaResultSlot(menu, slotIndex);
     }
 
     private static void button(ServerPlayer player, DesktopButtonPayload payload) {
