@@ -635,6 +635,28 @@ Each original supplied 21 frames. Each SIU run recorded 168 assertions and
 These focused profiles do not establish automated Essentia movement,
 vis-consuming recipes or research synchronization between remote players.
 
+## Applied Construction Sticks
+
+| Version | Original | SIU |
+| --- | --- | --- |
+| 1.21.1, `0755b89a` | [51223886185](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51223886185) | [51223892267](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51223892267) |
+| 26.1.2, `092cdc11` | [51222470262](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51222470262) | [51222475582](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51222475582) |
+
+The Diamond Stick passes through the right-hand linking input and emerges
+below the original arrow. The powered Access Point stays at 16 m and 8 AE/t
+after the two boosters return to inventory. Both clients check one matching
+Shift hint before and after linking. Those checks inspect the real expanded
+tooltip text on the isolated hosted display. The screenshots record the
+ordinary unmodified pointer state.
+
+Open Stick Options keeps all six controls and color-coded modes in
+the author's standalone screen. Restriction advances from None to Left/Right
+and survives a server check and reopen without losing the grid link. The
+1.5.1 release polls a held key, whereas 3.2.2 consumes a click. The 1.21.1
+runs also load ATM10's Invasive Optimizations and compare the AE2 fuzzy key
+damage limit to the linked item. No placement, undo, preview or timing
+measurement is implied.
+
 ## Adding a case
 
 Add a case label and block ID to `qa/atm/reference.py` and its integrated counterpart

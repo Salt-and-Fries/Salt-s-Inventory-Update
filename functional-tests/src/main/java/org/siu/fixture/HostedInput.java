@@ -4,8 +4,8 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 
 /** Real modifier state on the hosted display and temporary bindings for unbound controls. */
-final class AeHostedInput {
-    private AeHostedInput() {}
+final class HostedInput {
+    private HostedInput() {}
 
     @FunctionalInterface
     interface Action {

@@ -6,10 +6,20 @@ import unittest
 from unittest.mock import patch
 import zipfile
 
-from qa.atm import ae2, aearcane, aeflux, aekeys, aenet, client, pack, reference
+from qa.atm import ae2, aearcane, aeflux, aekeys, aenet, client, pack, reference, refined
 
 
 class AeNetworkFixtures(unittest.TestCase):
+    def test_sticks_keep_one_network_provider_per_profile(self):
+        for mc, release in (("1.21.1", 8588010), ("26.1.2", 8642524)):
+            with self.subTest(mc=mc), patch.object(pack, "download"):
+                _, expected, receipt = refined.stage_routes(mc, Path("fixtures"))
+                self.assertEqual(set(expected), {"refinedstorage", "constructionstick", "refinedsticks"})
+                self.assertEqual([pin["file"] for pin in receipt["files"] if pin["project"] == 1460013], [release])
+                _, expected, _ = aenet.stage(mc, Path("fixtures"))
+                self.assertIn("appliedsticks", expected)
+                self.assertNotIn("refinedsticks", expected)
+
     def test_requester_powered_block_precedes_remote_rows(self):
         for mc, release in (("1.20.1", 8298547), ("1.21.1", 9714170), ("26.1.2", 9714194)):
             with self.subTest(mc=mc), patch.object(pack, "download"):

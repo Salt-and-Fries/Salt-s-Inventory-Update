@@ -1,5 +1,5 @@
 """Isolated radio upgrades and native diagnostic instruments without WTLib."""
-from . import ae2, pack
+from . import ae2, pack, stick_links
 
 
 RADIO = "ae2:wireless_access_point"
@@ -11,12 +11,6 @@ ANALYSER = "ae2netanalyser:network_analyser"
 PROFILER = "ae2netanalyser:tick_analyser"
 SCREENS = {ANALYSER: DIAGNOSTICS + "GuiAnalyser", PROFILER: DIAGNOSTICS + "GuiProfiler"}
 ANALYSER_VERSIONS = {"1.21.1": "1.21-2.1.6-neoforge", "26.1.2": "26.1-1.0.1-neoforge"}
-STICK = "constructionstick:diamond_stick"
-STICK_SCREEN = "mrbysco.constructionstick.client.StickScreen"
-STICK_OPTIONS = {"ae2-stick-options", "ae2-stick-horizontal", "ae2-stick-reopen"}
-STICK_PORT = {"project": 1452253, "file": 8587998, "path": "mods/appliedsticks-1.21.1-1.2.1.jar", "size": 19380,
-              "sha512": "52dbb8b5eac0058654bd3efc320497ead2463a3780c74ed8fb0b73ecf986fb4c"
-                        "49edb090f0299bd56542771e02ca0694b323e7f85fcca890b7e93576392ee3e5"}
 EXTRA = {
     "1.20.1": (
         (961856, 5107131, "AE2NetworkAnalyzer-1.20-1.0.6-forge.jar", 827642,
@@ -54,7 +48,7 @@ def actions(version):
         frames["ae2-color"] = DIAGNOSTICS + "sub.GuiColorConfig"
         frames["ae2-color-return"] = SCREENS[ANALYSER]
         frames["ae2-stick-linked"] = frames["ae2-radio-infinity_card-install"]
-        frames.update(dict.fromkeys(STICK_OPTIONS, STICK_SCREEN))
+        frames.update(dict.fromkeys(stick_links.APPLIED, stick_links.SCREEN))
     return frames
 
 
@@ -86,13 +80,12 @@ def stage(version, game):
         runtime = lock["neoforge"]
         files = {entry["project"]: entry for entry in lock["files"]}
         selection = [files[key] for key in (223794, 1173950, 957920, 559313, 961856)]
-        selection.append(files[1156098])
+        tools, mods = stick_links.select(version, "appliedsticks", files)
+        selection.extend(tools)
+        expected.update(mods)
         if version == "1.21.1":
-            selection.extend((STICK_PORT, files[1528432]))
-            expected.update(constructionstick="1.5.1", appliedsticks="1.2.1", invasiveopts="1.0.27")
-        else:
-            selection.append(files[1452253])
-            expected.update(constructionstick="3.2.2", appliedsticks="2.0.4")
+            selection.append(files[1528432])
+            expected["invasiveopts"] = "1.0.27"
     for item in selection:
         pack.download(item, game)
     return runtime, expected, {"source": source, "files": selection}

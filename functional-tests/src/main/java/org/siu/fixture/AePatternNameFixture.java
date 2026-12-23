@@ -25,7 +25,7 @@ public final class AePatternNameFixture {
             var slot = input(menu);
             if (!slot.hasItem() || !slot.isActive()) throw new IllegalStateException("No first processing input");
             var down = Class.forName("lu.kolja.expandedae.api.misc.KeybindUtil").getMethod("isCtrlDown");
-            AeHostedInput.modified("CONTROL", () -> {
+            HostedInput.modified("CONTROL", () -> {
                 if (!(boolean) down.invoke(null)) throw new IllegalStateException("GLFW did not receive Ctrl");
                 pick.accept(slot);
             });

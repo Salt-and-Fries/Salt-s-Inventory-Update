@@ -8,7 +8,7 @@ import struct
 
 from . import fabric
 
-from . import ae2, aearcane, aeflux, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, overlays, refined, sections, categories, sticks, tanks
+from . import ae2, aearcane, aeflux, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
 PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "sticks-")))
@@ -261,6 +261,8 @@ def verify(plan, expected, output):
             required[label] = root + ("grid.GridScreen" if block == "grid" else "PriorityScreen")
     if plan["scenario"] == "rsroutes":
         required["rs-monitor-preview"] = SCREEN_PACKAGES["refinedstorage"] + "autocrafting.preview.AutocraftingPreviewScreen"
+        if "refinedsticks" in expected:
+            required.update(dict.fromkeys(stick_links.REFINED, stick_links.SCREEN))
     if plan["scenario"] == "rsaddons":
         required.update(dict.fromkeys(refined.PATTERNS, SCREEN_PACKAGES["refinedstorage"]))
         for label, menu in refined.UPGRADE_MENUS.items():
@@ -393,7 +395,8 @@ def verify(plan, expected, output):
                 expected_item_menu = "mekanism:personal_storage_item"
         if item == aenet.ANALYSER and plan["minecraft"] == "1.20.1":
             expected_item_menu = "ae2:network_analyser"
-        if label in aenet.STICK_OPTIONS and (frame["block"], frame["menu"], frame["slots"]) != (aenet.STICK, "", 0):
+        if label in (stick_links.APPLIED | stick_links.REFINED) and (
+                frame["block"], frame["menu"], frame["slots"]) != (stick_links.ITEM, "", 0):
             raise RuntimeError("Expected standalone Construction Stick options for " + label)
         if label == "ae2-stick-linked" and not frame["block"] == frame["menu"] == aenet.RADIO:
             raise RuntimeError("Stick was linked outside the access point")
@@ -605,6 +608,8 @@ def launch(profile, cable_boundary=False):
                      sticks.ITEMS if scenario == "sticks" else
                      mekanism.DEVICES if scenario == "mekdevices" else
                      energized.ITEMS if scenario == "energized" else {}}
+    if scenario == "rsroutes" and loader == "neoforge":
+        plan["refinedStick"] = True
     client.write(output / "plan.json", plan)
     run = "reference-" + os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"]
     command = [

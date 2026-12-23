@@ -45,7 +45,7 @@ public final class AeArmorFixture {
             var mapping = (KeyMapping) key.getClass().getMethod("mapping").invoke(key);
             // Both commands are unbound by default. Bind F23 for this one
             // click and let the addon's handler issue the real server packet.
-            AeHostedInput.click(mapping, () -> key.getClass().getMethod("check").invoke(key));
+            HostedInput.click(mapping, () -> key.getClass().getMethod("check").invoke(key));
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot activate Advanced AE hotkey " + name, failure);
         }

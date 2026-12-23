@@ -1,6 +1,6 @@
 """Refined Storage's pack versions with a live, powered network."""
 
-from . import pack
+from . import pack, stick_links
 
 CLASSIC = {"rs-classic-" + block: "refinedstorage:" + block for block in (
     "grid", "crafting_grid", "pattern_grid", "fluid_grid", "portable_grid", "disk_drive", "disk_manipulator",
@@ -155,3 +155,14 @@ def stage(version, game):
     pin, = [f for f in lock["files"] if f["path"] == f"mods/refinedstorage-neoforge-{release}.jar"]
     pack.download(pin, game)
     return lock["neoforge"], {"refinedstorage": release}, {"source": source, "files": [pin]}
+
+
+def stage_routes(version, game):
+    runtime, expected, receipt = stage(version, game)
+    pins = {pin["project"]: pin for pin in pack.read_lock(receipt["source"])["files"]}
+    tools, mods = stick_links.select(version, "refinedsticks", pins)
+    for pin in tools:
+        pack.download(pin, game)
+    expected.update(mods)
+    receipt["files"].extend(tools)
+    return runtime, expected, receipt

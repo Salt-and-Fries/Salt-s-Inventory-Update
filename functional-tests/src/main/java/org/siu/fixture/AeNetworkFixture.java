@@ -27,8 +27,8 @@ public final class AeNetworkFixture {
         WirelessTerminalFixture.createGrid(server, access, lookup);
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         for (var card : CARDS) player.getInventory().setItem(card.index, new ItemStack(lookup.apply(card.id())));
-        if (AeStickFixture.available(version))
-            player.getInventory().setItem(AeStickFixture.SOURCE, new ItemStack(lookup.apply(AeStickFixture.ITEM)));
+        if (StickFixture.available(version))
+            player.getInventory().setItem(StickFixture.SOURCE, new ItemStack(lookup.apply(StickFixture.ITEM)));
         player.inventoryMenu.broadcastFullState();
     }
 

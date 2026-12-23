@@ -69,7 +69,7 @@ import org.siu.fixture.AePartFixture;
 import org.siu.fixture.AeNetworkFixture;
 import org.siu.fixture.AeRequesterFixture;
 import org.siu.fixture.AeRequesterFixture.RequestState;
-import org.siu.fixture.AeStickFixture;
+import org.siu.fixture.StickFixture;
 import org.siu.fixture.AeFluxFixture;
 import org.siu.fixture.AeKeyFixture;
 import org.siu.fixture.AeArcaneFixture;
@@ -82,7 +82,7 @@ final class NativeReference {
     private static final String CABLE = "powah-energy_cable";
     private static final String BOUNDARY = CABLE + "-synthetic-boundary";
     private record Plan(String scenario, String minecraft, LinkedHashMap<String, String> blocks,
-                        LinkedHashMap<String, String> items) {}
+                        LinkedHashMap<String, String> items, boolean refinedStick) {}
     private record Step(String name, Runnable start, BooleanSupplier ready, int ticks, Runnable finish) {}
     private record Frame(String block, String screen, String menu, int slots, double guiScale, long elapsedMs) {}
 
@@ -148,6 +148,7 @@ final class NativeReference {
         if (plan.scenario.equals("transmog")) transmogCharacter();
         if (plan.scenario.equals("energized")) for (var cart : EnergizedFixture.Cart.values()) batteryCart(cart);
         plan.items.forEach(this::heldItem);
+        if (plan.refinedStick) refinedStick();
         if (plan.scenario.equals("mekdevices")) {
             moduleTweaker();
             robit();
@@ -1517,7 +1518,11 @@ final class NativeReference {
             refinedPriority(id, name.startsWith("rs-classic-"));
         if (powah) for (var action : PowahFixture.actions(name)) powahInteraction(action, id);
         close(name, true);
-        if (name.equals("ae2-radio") && AeStickFixture.available(plan.minecraft)) stickOptions();
+        if (name.equals("ae2-radio") && StickFixture.available(plan.minecraft)) {
+            steps.add(new Step("ae2-stick-equip", () -> server(p -> StickFixture.equip(p, plan.minecraft.equals("1.21.1"))),
+                    () -> StickFixture.APPLIED.linked(mc.player.getMainHandItem(), origin), 6, () -> {}));
+            stickOptions(StickFixture.APPLIED);
+        }
         if (structure != null) steps.add(new Step(name + "-dismantle",
                 () -> server(p -> structure.restore(Client.level(p))), () -> true, 5, () -> {}));
         if (name.equals("rs-storage_monitor")) {
@@ -1592,26 +1597,38 @@ final class NativeReference {
 
     private void stickFrame(String label) {
         require(mc.player.containerMenu == mc.player.inventoryMenu, "Stick Options opened a container");
-        frames.put(label, new Frame(AeStickFixture.ITEM, Client.screen(mc).getClass().getName(), "", 0,
+        frames.put(label, new Frame(StickFixture.ITEM, Client.screen(mc).getClass().getName(), "", 0,
                 mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
         saveFrame(label);
     }
 
-    private void stickOptions() {
-        var shortcut = new AeStickFixture.Shortcut(plan.minecraft);
-        steps.add(new Step("ae2-stick-equip", () -> server(p -> AeStickFixture.equip(p, plan.minecraft.equals("1.21.1"))),
-                () -> AeStickFixture.linked(mc.player.getMainHandItem(), origin), 6, () -> {}));
-        steps.add(new Step("ae2-stick-options", shortcut::open, () -> shortcut.ready(Client.screen(mc)),
-                6, () -> stickFrame("ae2-stick-options")));
-        steps.add(new Step("ae2-stick-horizontal", () -> AeStickFixture.change(Client.screen(mc),
+    private void refinedStick() {
+        steps.add(new Step("rs-stick-equip", () -> server(p -> RefinedFixture.prepareHeld(p, Client.level(p), origin,
+                Client.item(StickFixture.ITEM), Client::block)), () -> mc.player.getMainHandItem().is(Client.item(StickFixture.ITEM)),
+                24, () -> {}));
+        steps.add(new Step("rs-stick-bind", () -> {
+            StickFixture.REFINED.inspect(mc, mc.player.getMainHandItem(), false);
+            StickFixture.bindController(mc, origin);
+        }, () -> StickFixture.REFINED.linked(mc.player.getMainHandItem(), origin), 6,
+                () -> StickFixture.REFINED.inspect(mc, mc.player.getMainHandItem(), true)));
+        steps.add(new Step("rs-stick-link", () -> server(p -> require(StickFixture.REFINED.linked(p.getMainHandItem(), origin),
+                "Controller did not retain the linked stick")), () -> true, 4, () -> {}));
+        stickOptions(StickFixture.REFINED);
+    }
+
+    private void stickOptions(StickFixture network) {
+        var shortcut = new StickFixture.Shortcut(plan.minecraft);
+        steps.add(new Step(network.label + "-options", shortcut::open, () -> shortcut.ready(Client.screen(mc)),
+                6, () -> stickFrame(network.label + "-options")));
+        steps.add(new Step(network.label + "-horizontal", () -> StickFixture.change(Client.screen(mc),
                 (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)),
-                () -> AeStickFixture.horizontal(mc.player.getMainHandItem()), 7, () -> stickFrame("ae2-stick-horizontal")));
-        steps.add(new Step("ae2-stick-close", () -> Client.screen(mc).onClose(), () -> Client.screen(mc) == null, 5, () -> {}));
-        steps.add(new Step("ae2-stick-server", () -> server(p -> require(AeStickFixture.linked(p.getMainHandItem(), origin)
-                && AeStickFixture.horizontal(p.getMainHandItem()), "Stick lost its link or option")), () -> true, 3, () -> {}));
-        steps.add(new Step("ae2-stick-reopen", shortcut::open, () -> shortcut.ready(Client.screen(mc))
-                && AeStickFixture.horizontal(mc.player.getMainHandItem()), 6, () -> stickFrame("ae2-stick-reopen")));
-        steps.add(new Step("ae2-stick-end", () -> Client.screen(mc).onClose(), () -> Client.screen(mc) == null, 5, () -> {}));
+                () -> StickFixture.horizontal(mc.player.getMainHandItem()), 7, () -> stickFrame(network.label + "-horizontal")));
+        steps.add(new Step(network.label + "-close", () -> Client.screen(mc).onClose(), () -> Client.screen(mc) == null, 5, () -> {}));
+        steps.add(new Step(network.label + "-server", () -> server(p -> require(network.linked(p.getMainHandItem(), origin)
+                && StickFixture.horizontal(p.getMainHandItem()), "Stick lost its link or option")), () -> true, 3, () -> {}));
+        steps.add(new Step(network.label + "-reopen", shortcut::open, () -> shortcut.ready(Client.screen(mc))
+                && StickFixture.horizontal(mc.player.getMainHandItem()), 6, () -> stickFrame(network.label + "-reopen")));
+        steps.add(new Step(network.label + "-end", () -> Client.screen(mc).onClose(), () -> Client.screen(mc) == null, 5, () -> {}));
     }
 
     private void radio(String source) {
@@ -1635,25 +1652,25 @@ final class NativeReference {
                 }), () -> true, 3, () -> {}));
             }
         }
-        if (!AeStickFixture.available(plan.minecraft)) return;
-        Runnable inventory = () -> Client.click(containerScreen(), playerSource(AeStickFixture.SOURCE));
+        if (!StickFixture.available(plan.minecraft)) return;
+        Runnable inventory = () -> Client.click(containerScreen(), playerSource(StickFixture.SOURCE));
         steps.add(new Step("ae2-stick-pick", () -> {
-            AeStickFixture.inspect(mc, playerSource(AeStickFixture.SOURCE).getItem(), false);
+            StickFixture.APPLIED.inspect(mc, playerSource(StickFixture.SOURCE).getItem(), false);
             inventory.run();
-        }, () -> mc.player.containerMenu.getCarried().is(Client.item(AeStickFixture.ITEM)), 5, () -> {}));
-        steps.add(new Step("ae2-stick-linked", () -> Client.click(containerScreen(), AeStickFixture.input(mc.player.containerMenu)),
-                () -> AeStickFixture.linked(AeStickFixture.output(mc.player.containerMenu).getItem(), origin), 7,
+        }, () -> mc.player.containerMenu.getCarried().is(Client.item(StickFixture.ITEM)), 5, () -> {}));
+        steps.add(new Step("ae2-stick-linked", () -> Client.click(containerScreen(), StickFixture.input(mc.player.containerMenu)),
+                () -> StickFixture.APPLIED.linked(StickFixture.output(mc.player.containerMenu).getItem(), origin), 7,
                 () -> capture("ae2-stick-linked", source)));
         steps.add(new Step("ae2-stick-take", () -> {
-            var slot = AeStickFixture.output(mc.player.containerMenu);
-            AeStickFixture.inspect(mc, slot.getItem(), true);
+            var slot = StickFixture.output(mc.player.containerMenu);
+            StickFixture.APPLIED.inspect(mc, slot.getItem(), true);
             Client.click(containerScreen(), slot);
-        }, () -> AeStickFixture.linked(mc.player.containerMenu.getCarried(), origin), 6, () -> {}));
-        steps.add(new Step("ae2-stick-store", inventory, () -> AeStickFixture.linked(playerSource(AeStickFixture.SOURCE).getItem(), origin)
+        }, () -> StickFixture.APPLIED.linked(mc.player.containerMenu.getCarried(), origin), 6, () -> {}));
+        steps.add(new Step("ae2-stick-store", inventory, () -> StickFixture.APPLIED.linked(playerSource(StickFixture.SOURCE).getItem(), origin)
                 && mc.player.containerMenu.getCarried().isEmpty(), 6, () -> {}));
         steps.add(new Step("ae2-stick-authority", () -> server(p -> require(
-                AeStickFixture.linked(p.getInventory().getItem(AeStickFixture.SOURCE), origin)
-                && !AeStickFixture.input(p.containerMenu).hasItem() && !AeStickFixture.output(p.containerMenu).hasItem(),
+                StickFixture.APPLIED.linked(p.getInventory().getItem(StickFixture.SOURCE), origin)
+                && !StickFixture.input(p.containerMenu).hasItem() && !StickFixture.output(p.containerMenu).hasItem(),
                 "Server did not return the linked stick")), () -> true, 3, () -> {}));
     }
 

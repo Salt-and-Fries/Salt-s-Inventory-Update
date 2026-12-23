@@ -10,7 +10,7 @@ import subprocess
 
 from . import fabric
 
-from . import advancements, ae2, aearcane, aeflux, aekeys, aenet, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, essentials, overlays, pack, patchouli, tooltips, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, refined, sections, categories, starlight, mahou, sticks, tanks, toolbelt, trashslot
+from . import advancements, ae2, aearcane, aeflux, aekeys, aenet, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, essentials, overlays, pack, patchouli, tooltips, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, refined, sections, categories, starlight, mahou, stick_links, sticks, tanks, toolbelt, trashslot
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -198,7 +198,8 @@ def prepare(profile, directory):
         write(EVIDENCE / "mekdevices-fixtures.json", receipt)
     elif scenario in ("mekanism", "refined", "rsroutes"):
         mc = version
-        runtime, expected, receipt = (mekanism if scenario == "mekanism" else refined).stage(version, game)
+        stage = {"mekanism": mekanism.stage, "refined": refined.stage, "rsroutes": refined.stage_routes}[scenario]
+        runtime, expected, receipt = stage(version, game)
         write(EVIDENCE / f"{scenario}-fixtures.json", receipt)
     elif scenario == "powah":
         mc = version
@@ -317,6 +318,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update({"rs-wireless_grid-bound", "rs-wireless_autocrafting_monitor-bound",
                          "rs-monitor-preview-native", "rs-monitor-preview-server", "rs-monitor-preview-close"})
         frames.add("rs-monitor-preview")
+        if loader == "neoforge":
+            frames.update(stick_links.REFINED)
+            required.update({"rs-stick-tooltip", "rs-stick-authority", "rs-stick-native", "rs-stick-persisted"})
     elif scenario == "refined":
         menus = set(refined.BLOCKS)
         frames.update(refined.FRAMES)
