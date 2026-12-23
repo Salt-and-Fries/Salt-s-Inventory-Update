@@ -12796,6 +12796,16 @@ public final class InWorldGameplayHarness {
             clickAt(point[0], point[1]);
         }
 
+        private static boolean panelReady(String region) {
+            // A new viewport can replace the window during an expansion.
+            // Always inspect the current owner of this session's hit targets.
+            var window = windowSession(currentSession().sessionId());
+            if (window == null || field(window, "apiDefinition") == null) return false;
+            activeWindow = window;
+            var layout = machineLayout();
+            return layout.regions().stream().anyMatch(r -> r.id().equals(region));
+        }
+
         private static void energy() {
             change("de-tier-up", "tier", 130, 82, false);
             change("de-guide", "buildGuide", 90, 67, false);
@@ -12804,13 +12814,11 @@ public final class InWorldGameplayHarness {
             change("de-legacy", "legacyRender", 165, 111, false);
             change("de-legacy-off", "legacyRender", 165, 111, false);
             change("de-colours", "customColour", 153, 111, false);
-            add("de-palette", () -> press(141, 111), () -> machineLayout().regions().stream()
-                    .anyMatch(r -> r.id().equals("palette")), () -> capture("de-palette"), 8);
+            add("de-palette", () -> press(141, 111), () -> panelReady("palette"), () -> capture("de-palette"), 8);
             change("de-frame", "frameColour", 108, 25, false);
             change("de-inner", "innerColour", 85, 97, false);
             change("de-effect", "effectColour", 74, 169, false);
-            add("de-palette-close", () -> press(90, 64), () -> machineLayout().regions().stream()
-                    .anyMatch(r -> r.id().equals("machine")), () -> check("de-palette-restored",
+            add("de-palette-close", () -> press(90, 64), () -> panelReady("machine"), () -> check("de-palette-restored",
                             carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()), 8);
         }
 
@@ -12826,7 +12834,7 @@ public final class InWorldGameplayHarness {
             }
             change(name + "-match", "match", grinder ? 206 : 245, 21, false);
             add(name + "-expand", () -> press(grinder ? 261 : 299, grinder ? 96 : 21),
-                    () -> machineLayout().regions().stream().anyMatch(r -> r.id().equals("collapse")), () -> {
+                    () -> panelReady("collapse"), () -> {
                 if (grinder) {
                     var capacitor = currentSession().menu().getSlot(36);
                     var point = projectedPoint(new DesktopWindowBounds(capacitor.x, capacitor.y, 16, 16), -1);
@@ -12835,7 +12843,7 @@ public final class InWorldGameplayHarness {
                 capture(name + "-expanded");
             }, 8);
             add(name + "-collapse", () -> press(grinder ? 135 : 154, grinder ? 208 : 268),
-                    () -> machineLayout().regions().stream().anyMatch(r -> r.id().equals("machine")),
+                    () -> panelReady("machine"),
                     () -> check(name + "-restored", carried() == 0
                             && !DesktopContainerClient.hasPendingSlotMutations()), 8);
             if (!grinder) return;

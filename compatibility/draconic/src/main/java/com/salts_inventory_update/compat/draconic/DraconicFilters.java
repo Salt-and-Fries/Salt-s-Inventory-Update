@@ -114,6 +114,14 @@ public final class DraconicFilters {
 
     private static boolean edit(MCDataOutput out, FilterBase node, int flags, String text,
                                 DesktopServerPayloadContext<AbstractContainerMenu> context) {
+        // The root has its own prefix before the normal FilterGroup data.
+        // BC reads allowed types only on clients. Existing restrictions and
+        // child data always come from the authoritative server tree.
+        if (node instanceof EntityFilter root) {
+            if (root.fixedAndLogic) return false;
+            out.writeBoolean(root.fixedAndLogic);
+            out.writeVarInt(0);
+        }
         out.writeVarInt(node.getNodeId());
         out.writeBoolean((flags & 1) != 0);
         if (node instanceof FilterGroup group) {
