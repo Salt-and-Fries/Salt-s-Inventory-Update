@@ -8,6 +8,7 @@ import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeWidgetInput;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import com.salts_inventory_update.compat.nativewindows.NativePointer;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
@@ -76,7 +77,8 @@ abstract class VitaeRoutingMixin extends AbstractContainerScreen<AbstractContain
             try {
                 double sx = leftPos + point.x(), sy = topPos + point.y();
                 if (button == -1) return NativePointer.scroll(this, sx, sy, dx, dy);
-                if (button == 0 || button == 1) NativePointer.click(this, sx, sy, button, false);
+                if (button == InputConstants.MOUSE_BUTTON_LEFT || button == InputConstants.MOUSE_BUTTON_RIGHT)
+                    NativePointer.click(this, sx, sy, button, false);
                 return true;
             } finally {
                 hoveredSlot = previous;
