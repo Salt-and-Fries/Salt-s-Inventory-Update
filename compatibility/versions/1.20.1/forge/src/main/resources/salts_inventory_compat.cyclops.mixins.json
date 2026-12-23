@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "refmap": "salts_inventory_compat.refmap.json",
+  "package": "com.salts_inventory_update.compat.cyclops.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "CyclopsSyncMixin", "DynamicsOwnerMixin", "EvilOwnerMixin", "ValueFields",
+    "PortableOwnerMixin", "TerminalTabMixin", "TerminalRecipeMixin", "TerminalSelection", "TerminalClick", "TerminalRequest",
+    "ScriptSelection", "ScriptFile", "ScriptSyncMixin"
+  ],
+  "client": ["TerminalReplyMixin", "CyclopsInputMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
