@@ -61,6 +61,8 @@ public final class CompatibilityBootstrap {
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("enderio", "com.salts_inventory_update.compat.enderio.EnderClient", "initializeClient");
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("mekanism", "com.salts_inventory_update.compat.mekanism.MekanismClient", "initializeClient");
         initialize("dankstorage", "com.salts_inventory_update.compat.dank.DankClient", "initializeClient");
+        if (DesktopEnvironment.isModLoaded("neoforge"))
+            initialize("hostilenetworks", "com.salts_inventory_update.compat.neural.NeuralClient", "initializeClient");
         initialize("refinedstorage", "com.salts_inventory_update.compat.refined.RefinedClient", "initializeClient");
         initialize("storagenetwork", "com.salts_inventory_update.compat.ssn.SsnClient", "initializeClient");
         initialize("aether", "com.salts_inventory_update.compat.aether.AetherWindows", "initializeClient");

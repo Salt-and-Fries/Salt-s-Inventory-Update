@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "com.salts_inventory_update.compat.neural.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "DataCenterScreenMixin",
+    "DataCenterDialogMixin",
+    "GhostEntityPictureMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}

@@ -113,6 +113,23 @@ gradle.projectsEvaluated {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/carving/src/modern/java'))
         def coreLibRenderer = extension.parent.name in ['1.20.1', '1.21.1'] ? 'legacy' : 'modern'
         extension.sourceSets.main.java.srcDir(root.file("compatibility/corelib/${coreLibRenderer}/src/main/java"))
+        def neural = extension.name == 'neoforge' ? ['1.21.1': [9712530, 9153039], '26.1.2': [9921384, 8502256]][extension.parent.name] : null
+        if (neural || (extension.parent.name == '1.20.1' && extension.name == 'forge')) {
+            extension.sourceSets.main.java.srcDir(root.file('compatibility/hostile-neural/src/main/java'))
+            extension.sourceSets.test.java.srcDir(root.file('compatibility/hostile-neural/src/test/java'))
+        }
+        if (neural) {
+            extension.sourceSets.main.java.srcDir(root.file('compatibility/hostile-neural/src/neoforge/java'))
+            extension.repositories.maven {
+                url = 'https://www.cursemaven.com'
+                content {
+                    includeModule('curse.maven', 'hostile-neural-networks-552574')
+                    includeModule('curse.maven', 'placebo-283644')
+                }
+            }
+            extension.dependencies.add('compileOnly', "curse.maven:hostile-neural-networks-552574:${neural[0]}") { transitive = false }
+            extension.dependencies.add('compileOnly', "curse.maven:placebo-283644:${neural[1]}") { transitive = false }
+        }
         def craftingStations = extension.parent.name in ['1.20.1', '1.21.1', '26.1.2', '26.3']
         if (craftingStations) {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/stations/src/main/java'))

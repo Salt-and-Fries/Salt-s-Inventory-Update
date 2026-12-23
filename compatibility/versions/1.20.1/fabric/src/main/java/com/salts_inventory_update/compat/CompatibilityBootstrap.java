@@ -58,6 +58,8 @@ public final class CompatibilityBootstrap {
         initialize("powah", "com.salts_inventory_update.compat.powah.PowahClient", "initializeClient");
         if (DesktopEnvironment.isModLoaded("forge")) initialize("enderio", "com.salts_inventory_update.compat.enderio.ForgeEnderClient", "initializeClient");
         initialize("dankstorage", "com.salts_inventory_update.compat.dank.DankClient", "initializeClient");
+        if (DesktopEnvironment.isModLoaded("forge"))
+            initialize("hostilenetworks", "com.salts_inventory_update.compat.neural.NeuralWindow", "initializeClient");
         if (DesktopEnvironment.isModLoaded("forge")) initialize("refinedstorage", "com.salts_inventory_update.compat.refined.ClassicClient", "initializeClient");
         initialize("storagenetwork", "com.salts_inventory_update.compat.ssn.SsnClient", "initializeClient");
         initialize("zenith", "com.salts_inventory_update.compat.zenith.ZenithClient", "initializeClient");
