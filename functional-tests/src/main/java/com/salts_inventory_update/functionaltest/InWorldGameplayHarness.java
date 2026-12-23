@@ -4434,6 +4434,7 @@ public final class InWorldGameplayHarness {
             }
             if (label.startsWith("de-")) DraconicProbe.layout(label, expectedMenu);
             if (extreme != null) ReactorProbe.layout(label, expectedMenu);
+            if (SCENARIO.equals("galore")) checkNativeCells(label, expectedMenu, "machine");
             if (SCENARIO.equals("stellaris")) StellarProbe.layout(label, expectedMenu);
             if (SCENARIO.equals("myths")) {
                 checkNativeCells(label, expectedMenu, "machine");
@@ -4476,6 +4477,7 @@ public final class InWorldGameplayHarness {
         if (label.startsWith("bin-")) DisposalProbe.controls(label);
         if (label.startsWith("det-")) DisenchantProbe.controls(label);
         if (extreme != null) ReactorProbe.controls(label);
+        if (label.equals("gg-iron")) addGeneratorFuel(label, "gg", menu -> (int) call(menu, "getLitProgress") > 0);
         if (SCENARIO.equals("stellaris")) StellarProbe.controls(label);
         if (SCENARIO.equals("myths")) MythProbe.controls(label);
         if (SCENARIO.equals("enviro")) EnviroProbe.controls(label);
@@ -7895,7 +7897,7 @@ public final class InWorldGameplayHarness {
             DisposalProbe.run();
             return;
         }
-        if (SCENARIO.equals("myths")) {
+        if (SCENARIO.equals("myths") || SCENARIO.equals("galore")) {
             for (String entry : System.getenv("SIU_QA_STATIONS").split(",")) {
                 var route = entry.split("=");
                 if (route[3].equals("0")) MythProbe.bestiary(route[1], route[2]);
@@ -15058,33 +15060,39 @@ public final class InWorldGameplayHarness {
                 tab("st-vaccine", 1, "laboratory_vaccine");
                 tab("st-research_return", 0, "laboratory_research");
             }
-            if (!label.equals("st-coal_generator")) return;
-            addTankInventory(label);
-            add("st-coal-supply", () -> server(() -> {
-                player().getInventory().setItem(9, new ItemStack(Items.COAL, 4));
-                player().inventoryMenu.broadcastFullState();
-                return null;
-            }), () -> taskDone() && mc.player.getInventory().getItem(9).getCount() == 4, () -> {}, 6);
-            add("st-coal-pick", () -> pickPlayer(9), () -> carried() == 4, () -> {}, 6);
-            add("st-burning", () -> clickSlot(fuelSlot(), left()), () -> carried() == 0
-                    && !DesktopContainerClient.hasPendingSlotMutations() && (boolean) call(currentSession().menu(), "isLit")
-                    && currentSession().menu().getSlot(fuelSlot()).getItem().getCount() == 3,
-                    () -> capture("st-burning"), 10);
-            add("st-coal-shift", () -> {
-                var p = slotPoint(fuelSlot());
-                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, p[0], p[1]);
-            }, () -> !DesktopContainerClient.hasPendingSlotMutations() && mc.player.getInventory().countItem(Items.COAL) == 3
-                    && !currentSession().menu().getSlot(fuelSlot()).hasItem(), () -> {}, 8);
-            add("st-coal-verify", () -> server(() -> player().getInventory().countItem(Items.COAL) == 3
-                            && (boolean) call(serverMenu(), "isLit") && player().inventoryMenu.getCarried().isEmpty()
-                            && serverMenu().slots.stream().noneMatch(s -> s.container != player().getInventory() && s.hasItem())),
-                    InWorldGameplayHarness::taskDone, () -> check("st-coal-server", Boolean.TRUE.equals(task.join())), 6);
+            if (label.equals("st-coal_generator")) addGeneratorFuel(label, "st", menu -> (boolean) call(menu, "isLit"));
         }
+    }
 
-        private static int fuelSlot() {
-            return currentSession().menu().slots.stream().filter(slot -> slot.container != mc.player.getInventory())
-                    .findFirst().orElseThrow().index;
-        }
+    private static void addGeneratorFuel(String label, String prefix, java.util.function.Predicate<AbstractContainerMenu> burning) {
+        addTankInventory(label);
+        add(prefix + "-coal-supply", () -> server(() -> {
+            player().getInventory().setItem(9, new ItemStack(Items.COAL, 4));
+            player().inventoryMenu.broadcastFullState();
+            return null;
+        }), () -> taskDone() && mc.player.getInventory().getItem(9).getCount() == 4, () -> {}, 6);
+        add(prefix + "-coal-pick", () -> pickPlayer(9), () -> carried() == 4, () -> {}, 6);
+        add(prefix + "-burning", () -> clickSlot(fuelSlot(), left()), () -> carried() == 0
+                && !DesktopContainerClient.hasPendingSlotMutations() && burning.test(currentSession().menu())
+                && currentSession().menu().getSlot(fuelSlot()).getItem().getCount() == 3,
+                () -> {
+                    check(prefix + "-coal-accepted", currentSession().menu().getSlot(fuelSlot()).getItem().is(Items.COAL));
+                    capture(prefix + "-burning");
+                }, 10);
+        add(prefix + "-coal-shift", () -> {
+            var p = slotPoint(fuelSlot());
+            HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, p[0], p[1]);
+        }, () -> !DesktopContainerClient.hasPendingSlotMutations() && mc.player.getInventory().countItem(Items.COAL) == 3
+                && !currentSession().menu().getSlot(fuelSlot()).hasItem(), () -> {}, 8);
+        add(prefix + "-coal-verify", () -> server(() -> player().getInventory().countItem(Items.COAL) == 3
+                        && burning.test(serverMenu()) && player().inventoryMenu.getCarried().isEmpty()
+                        && serverMenu().slots.stream().noneMatch(s -> s.container != player().getInventory() && s.hasItem())),
+                InWorldGameplayHarness::taskDone, () -> check(prefix + "-coal-server", Boolean.TRUE.equals(task.join())), 6);
+    }
+
+    private static int fuelSlot() {
+        return currentSession().menu().slots.stream().filter(slot -> slot.container != mc.player.getInventory())
+                .findFirst().orElseThrow().index;
     }
 
     private static final class FluxProbe {

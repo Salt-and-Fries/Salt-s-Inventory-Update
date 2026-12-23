@@ -31,6 +31,7 @@ public final class ReviewedNativeWindows {
     public static void initializeCommon() {
         FishingMenus.initialize();
         MythMenus.initialize(true);
+        GaloreMenus.initialize();
         ProductiveMenus.initialize();
         MobGrindingMenus.initialize(true);
         ForceCraftMenus.initialize(ForceCardMessages::bind);
@@ -170,6 +171,9 @@ public final class ReviewedNativeWindows {
     public static void initializeClient() {
         FishingWindows.install();
         MythWindow.install(true);
+        GaloreWindow.install(types -> DesktopClientApi.registerNativeMatcher(
+                ResourceIds.of("salts_inventory_compat", "generatorgalore/generators"),
+                0, types, lookup -> true, lookup -> new GaloreWindow()));
         ProductiveWindow.install();
         MobGrindingWindow.install(true);
         ForceCraftWindow.install(ForceCardMessages::bind);

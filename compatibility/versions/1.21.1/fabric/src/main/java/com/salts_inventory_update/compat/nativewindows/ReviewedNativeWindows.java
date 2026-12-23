@@ -30,6 +30,7 @@ public final class ReviewedNativeWindows {
     public static void initializeCommon() {
         FishingMenus.initialize();
         MythMenus.initialize(false);
+        GaloreMenus.initialize();
         TempadMenus.initialize();
         ProductiveMenus.initialize();
         MobGrindingMenus.initialize(false);
@@ -181,6 +182,9 @@ public final class ReviewedNativeWindows {
     public static void initializeClient() {
         FishingWindows.install();
         MythWindow.install(false);
+        GaloreWindow.install(types -> DesktopClientApi.registerNativeMatcher(
+                ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", "generatorgalore/generators"),
+                0, types, lookup -> true, lookup -> new GaloreWindow()));
         TempadWindows.install();
         ProductiveWindow.install();
         MobGrindingWindow.install(false);
