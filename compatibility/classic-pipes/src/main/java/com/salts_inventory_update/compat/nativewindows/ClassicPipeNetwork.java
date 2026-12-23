@@ -35,6 +35,8 @@ public final class ClassicPipeNetwork implements DesktopServerWindowHandler<Abst
         return requester.getNetwork();
     }
 
+    @Override public boolean usesNativeOpening() { return true; }
+
     @Override public State createState(DesktopServerSessionContext<AbstractContainerMenu, State> context) {
         var state = new State();
         var network = network(context);

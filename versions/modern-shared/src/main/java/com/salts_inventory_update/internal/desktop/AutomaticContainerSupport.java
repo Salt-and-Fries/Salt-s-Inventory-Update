@@ -67,7 +67,13 @@ public final class AutomaticContainerSupport {
     }
     public static boolean candidate(ServerPlayer player, AbstractContainerMenu menu, boolean described) {
         MenuType<?> type = menu.getType();
-        if (type == null || DesktopServerApi.hasWindowSupport(type)) return false;
+        if (type == null) return false;
+        if (DesktopServerApi.hasWindowSupport(type)) {
+            var handler = DesktopServerApi.findWindowHandler(type);
+            return described && handler != null && handler.usesNativeOpening()
+                && DesktopServerApi.supportsWindow(player, menu)
+                && com.salts_inventory_update.api.desktop.DesktopMenuBindings.allowsNativeGeometry(menu);
+        }
         var id = BuiltInRegistries.MENU.getKey(type);
         // Some upstream mods register their own menus in the default namespace. Only an
         // explicit native-template capability may opt those menus into automatic transport.

@@ -1094,6 +1094,12 @@ public final class DesktopContainerSessions {
         MenuType<?> type = menu.getType();
         ResourceLocation key = GameRegistries.MENU.getKey(type);
         PlayerSessions sessions = existingSessions(player);
+        var handler = DesktopServerApi.findWindowHandler(type);
+        if (handler != null && handler.usesNativeOpening()) {
+            // No generic fallback can reconstruct the opening bytes after a native decline.
+            return key != null && sessions != null && sessions.supportedMenuIds.contains(key)
+                && automaticNative(player, menu);
+        }
         if (key != null && sessions != null && sessions.forcedMenuIds.contains(key)) {
             DesktopDebug.log("server capture force-enabled menu={}", key);
             return true;
@@ -1101,7 +1107,7 @@ public final class DesktopContainerSessions {
 
         // An explicit per-instance rejection also applies to vanilla-shaped
         // menus. Virtual selectors may intentionally use a vanilla chest type.
-        if (DesktopServerApi.findWindowHandler(type) != null && !DesktopServerApi.supportsWindow(player, menu)) {
+        if (handler != null && !DesktopServerApi.supportsWindow(player, menu)) {
             return false;
         }
 

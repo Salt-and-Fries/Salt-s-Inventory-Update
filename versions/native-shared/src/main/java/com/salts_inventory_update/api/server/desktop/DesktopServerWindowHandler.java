@@ -8,6 +8,14 @@ public interface DesktopServerWindowHandler<T extends AbstractContainerMenu, S> 
     /** Pure per-instance eligibility check before capture; false leaves the normal screen in charge. */
     default boolean supports(net.minecraft.server.level.ServerPlayer player, T menu) { return true; }
 
+    /**
+     * Require the publisher's native opening transport while retaining this handler's
+     * lifecycle and actions. Opt in only for an original menu with a matching client
+     * native template. Clients lacking or declining that template keep the original
+     * screen. Leave false for custom menu factories or opening codecs.
+     */
+    default boolean usesNativeOpening() { return false; }
+
     /** Route player inventory quick-move through this menu (e.g. virtual storage). */
     default boolean usesNativePlayerInventoryQuickMove(T menu) { return false; }
 

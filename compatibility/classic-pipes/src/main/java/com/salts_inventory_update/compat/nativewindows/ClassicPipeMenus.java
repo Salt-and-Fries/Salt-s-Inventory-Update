@@ -25,6 +25,7 @@ public final class ClassicPipeMenus {
         @Override public boolean isVirtualSlot(AbstractContainerMenu menu, Slot slot) { return slot instanceof FilterSlot; }
     };
     private static final DesktopServerWindowHandler<AbstractContainerMenu, Void> FILTERS = new DesktopServerWindowHandler<>() {
+        @Override public boolean usesNativeOpening() { return true; }
         @Override public boolean usesNativePlayerInventoryQuickMove(AbstractContainerMenu menu) {
             return menu instanceof FilterMenu;
         }

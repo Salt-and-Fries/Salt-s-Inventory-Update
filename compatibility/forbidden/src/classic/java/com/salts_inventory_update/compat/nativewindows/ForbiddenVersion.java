@@ -27,6 +27,7 @@ final class ForbiddenVersion implements DesktopServerWindowHandler<AbstractConta
         return menu instanceof ClibanoMenu;
     }
 
+    @Override public boolean usesNativeOpening() { return true; }
     @Override public boolean usesNativePlayerInventoryQuickMove(AbstractContainerMenu menu) { return true; }
 
     @Override public ResiduesStorage createState(DesktopServerSessionContext<AbstractContainerMenu, ResiduesStorage> context) {

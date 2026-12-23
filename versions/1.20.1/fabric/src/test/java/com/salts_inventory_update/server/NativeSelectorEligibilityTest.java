@@ -2,6 +2,7 @@ package com.salts_inventory_update.server;
 
 import com.salts_inventory_update.functionaltest.HeadlessFixtures;
 import com.salts_inventory_update.api.server.desktop.*;
+import com.salts_inventory_update.internal.desktop.AutomaticContainerSupport;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.server.level.ServerPlayer;
@@ -35,6 +36,23 @@ class NativeSelectorEligibilityTest {
         try{if(handler!=null)DesktopServerApi.registerWindow((MenuType)MenuType.GENERIC_9x6,handler);test.execute();}
         finally{handlers.remove(MenuType.GENERIC_9x6);if(old!=null)handlers.put(MenuType.GENERIC_9x6,old);}
     }
+    @Test void nativeOpeningRequiresBothTemplateAndInstanceSupport() throws Throwable {
+        var menu = new Candidate(false);
+        withHandler(new DesktopServerWindowHandler<>() {}, () ->
+                assertFalse(AutomaticContainerSupport.candidate(null, menu, true)));
+        withHandler(new DesktopServerWindowHandler<>() {
+            @Override public boolean usesNativeOpening() { return true; }
+            @Override public boolean supports(ServerPlayer player, AbstractContainerMenu candidate) {
+                return candidate == menu;
+            }
+        }, () -> {
+            assertTrue(AutomaticContainerSupport.candidate(null, menu, true));
+            assertFalse(AutomaticContainerSupport.candidate(null, new Candidate(true), true));
+            assertFalse(AutomaticContainerSupport.candidate(null, menu, false));
+            assertFalse(eligible(menu), "A client without the template must keep the original screen");
+        });
+    }
+
     @Test void ordinaryVanillaTypeNeedsNoCustomHandler()throws Throwable{
         withHandler(null,()->assertTrue(eligible(new Candidate(false))));
     }

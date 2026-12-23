@@ -2048,6 +2048,7 @@ import org.jspecify.annotations.Nullable;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 public interface DesktopServerWindowHandler<T extends AbstractContainerMenu, S> {
     default boolean supports(net.minecraft.server.level.ServerPlayer player, T menu);
+    default boolean usesNativeOpening();
     default boolean usesNativePlayerInventoryQuickMove(T menu);
     default @Nullable S createState(DesktopServerSessionContext<T, S> context);
     default void opened(DesktopServerSessionContext<T, S> context);
