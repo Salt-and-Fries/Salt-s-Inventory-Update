@@ -858,3 +858,155 @@ Each run records its own tested revision. A passed case applies to that configur
   [SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51222475582) cases consume a click. See the ledger for the scope
   of the linked-stack, tooltip and persistence checks.
 
+
+## Held devices, automation and storage
+
+- On `862c85e1` the [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51225304140) and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51225309072)
+  Mekanism runs exercised the expanded 95-machine set, including formed
+  structures and reactor logic changes. The [device comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51225592722)
+  covers the earlier Robit and six handhelds without Generators. Robit's
+  taller navigation rail reserves room below some shorter pages.
+- The Module Tweaker hotkey opens a plain menu. The [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51224880041)
+  worked, the [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51225288073) initially bypassed the session and an
+  [extra-data factory](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51226761277) then required bytes the server never sends.
+  `7df886ed` separates plain and extended opens on both sides. The [first
+  run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51228085533) captured the UI but lacked the required close assertion.
+  [Full device checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51229505731) on `75791610` include the close assertion,
+  Options popup, item controls and Robit. The [19-frame comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51230652432)
+  shows the native equipment and hotbar on the Tweaker and separate player
+  inventories on storage windows. See the full frames for off-center panels.
+- A stale client hand reference also affected Mahou Tsukai. Compare the
+  [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51222917877) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51222928880) original Mystic Code screens
+  with the first [older](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51222923282) and [newer](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51222933696) ownership
+  failures. On `862c85e1` the [older](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51225293626) and [newer](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51225298728)
+  checks passed, 39 checks and four captures each. The server keeps strict
+  item identity when the client replaces its stack during synchronization.
+- Construction Sticks with Refined Storage use the release-specific bind
+  gesture. The [older original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51227656373) and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51227661342) use
+  crouch on a controller. The [later original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51226092072) and
+  [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51226097566) use the item directly. A [ledger failure](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51225840308)
+  exposed a renamed fixture path, corrected in the [rerun](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51226071315).
+  [26.3 Fabric controls](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51225834764) passed with the recipe child changes.
+
+### Refined Storage
+
+- The [classic Forge grid](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51224507983) on `eae463a1` passed 267 checks with
+  32 frames, including powered deposit and extraction. See the
+  [comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51225845396) against [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51223033258). Adding the
+  five handhelds gave [37 original frames](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51224874076) and
+  [331 desktop checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51225829664). The [next pass](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51227650597) on
+  `8e16341b` and its [comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51229065945) revealed a one-pixel
+  discontinuity. See [the layout notes](../refined-storage.md).
+- Four original Cable Tiers runs exposed the disk interface's use of the
+  destructor getter, on NeoForge [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51225570015) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51225576492)
+  and Fabric [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51225581243) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51225586921). The first desktop
+  correction missed an overloaded constructor. See the [first](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51227301590),
+  [second](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51227296135), [third](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51227671996) and [fourth](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51227666730)
+  failures. The replacement redirects only the incorrect getter in a matching
+  constructor with one allowed invocation. The tag dialog also needs a hover
+  before clicking the ghost filter. See [initial](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51228789533) and
+  [second](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51228795667) attempts. The corrected original runs on
+  [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51229931512) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51231054347) preserve upstream behavior.
+  Both NeoForge runs on `75791610` passed 376 checks each,
+  [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51229511172) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51229516322), including the checkbox
+  and return with the player's 32 stone intact. See the [first comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51231060358).
+  Both Fabric runs at `cd875672`, [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51231162969) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51231168853),
+  passed. ExtraStorage and Extra Disks are included only where available.
+- Classic Forge addons have separate menus and network messages. The
+  [initial baseline](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51231092914) reached the editors. The
+  [desktop run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51231772284) failed on the two handheld upgrade factories
+  after 330 passing checks. The original release distinguishes an absent
+  buffer from an empty one. `3ae48c15` restores the missing-buffer case for
+  those two factories. [RS layout and contract checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51231777580) on
+  `2b3d9045` alone did not catch the issue.
+- Step Crafter's first original openings on NeoForge [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51230627569)
+  and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51230622276) and Fabric [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51230832291) and
+  [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51230837805) passed. The [older](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51230826886) and
+  [newer](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51230821591) NeoForge desktop cases passed, but visual inspection
+  caught clipped upgrades and a missing monitor panel. `5588f780`
+  [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51232048395) and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51232043197) show the enlarged
+  monitor and all eight upgrades. That run also exercises the requester
+  editor from a ghost slot through confirmation on the server.
+  [Layout tests](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51232139086) passed at `1546dcc5`.
+
+### Full packs
+
+The packaged clients at `cd875672dac2a46ca7fb8d2b4b0ad32079ce7f98` ran the
+full pack smoke scenarios. [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51231099233) passed 138 checks with
+19 captures. [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51231104748) passed 85 with 15 captures. Counts exclude
+framebuffer records. Both include the AE2 shared cursor, Sky Stone Chest,
+Drive, resource reload and final save. These results predate newer adapters
+and only establish the scenarios exercised. They do not establish full pack
+interaction coverage, dedicated-server behavior or performance parity.
+
+
+### Simple Magnets and Rechiseled
+
+- The first [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51227911552) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51227917205) magnet runs
+  confirmed server toggles but exposed blank headers and storage controls
+  over ghost filters. The next pass restored each translated title and
+  excluded the nine samples from storage actions. New copy checks then
+  failed for the handheld on [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51229521938) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51229533673).
+  On a client inventory replacement, the dummy slots read the old item
+  even though the server had the correct stack. Renewing the client-side
+  reference fixed both [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51231042228) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51231048261) on
+  `3233a985`. Each run passed 81 checks and recorded 10 images. The
+  [older](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51232144931) and [newer](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51232053720) comparisons include all
+  three menus, changed controls, item filters and inventory after reload.
+  Both filters retained all 13 player items through set and clear.
+- [Rechiseled's original UI](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51232038159) has an oversized input cell,
+  an integrated preview, search, and shape and palette controls. The
+  [expanded original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51233345418) also exercises Chisel All. The first
+  [desktop run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51233350609) passed the generic harness but failed the
+  per-profile evidence requirement because the staged scenario list was
+  repeated in Java and lacked the new entry. Keep the hosted initializer
+  as the single owner of that decision.
+
+### Furniture and creative tooltips
+
+- Original observations failed plan checks because the received plan
+  included the Refined Sticks flag even when false. This affected
+  [appliances](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51226566516) on [both](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51226576788) versions, [magnets](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51227140406)
+  on [both](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51227145760), the tier scenarios on NeoForge [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51227162415)
+  and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51227167861), Fabric [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51227173934) and
+  [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51227179758), and [AE addons](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51227285184). The plan producer now
+  specifies the flag. The [plan suite](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51228251800) and [dialog tests](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51228257081)
+  passed. Five appliances on [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51228273469) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51228278915)
+  at `b1ed11b1` passed 109 checks each, including recipes and XP.
+  See [1.21.1 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51227922411) and [26.1.2 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51227928411).
+- The original workshop's computer resets manual power without a generator.
+  [First](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51229071229) and [second](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51229076743) timeouts led to
+  [generator](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51230641948) [fixture](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51230647392) corrections. A light
+  generator powered the [older](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51231650921) case. The [newer](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51231655976)
+  case needed to unwrap the publisher's Optional mailbox. Both
+  [initial](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51231881069) [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51231886599) runs failed to compile
+  because a helper was missing from that intermediate revision. The
+  [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51232723389) desktop and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51232718631) original passed
+  on `bf6a0562`. The [26.1.2 desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51232728173) exposed differences in
+  search control identification.
+- The Jade category line agreed with the original but the search line
+  needed further work despite green runs. Compare [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51232899374)
+  with [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51232908767) on 1.21.1 and [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51232904225) with
+  [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51232913652) on 26.1.2. Keep presentation acceptance open.
+
+
+### Combined fixtures and follow-up checks
+
+- `e9bc38f5` pairs the magnet and chisel port cases in one isolated
+  environment. The [Fabric staging checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51234336542) passed. Three
+  superseded desktop launches on [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51234347259), [Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51234359518)
+  and [NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51234370967) were cancelled after the missing Java
+  scenario gate was diagnosed. `cda2fb34` removes that duplicate list
+  and forwards the initializer decision to the harness. The independent
+  post-run checks still require each original screen, server action and
+  screenshot in the selected profile.
+- On Forge the [held upgrade reference](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51232333481) and [updated desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51233402803)
+  passed, including the direct item route. The [RS suite](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51233408998)
+  passed at `3ae48c15`. Additional amount-dialog comparison is pending.
+- Step manager search passed but rename did not reach the focused input on
+  [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51232918918). The [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51232967639) confirmed the expected
+  behavior. The hidden edit button retained keyboard focus even when
+  the text box was active. The updated [older case](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51234025231) at
+  `471334af` passed. The [newer workshop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51233946540) and [layout suite](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51233957040)
+  passed at `c9fa133c`.
+
