@@ -3677,6 +3677,7 @@ public final class InWorldGameplayHarness {
                         : label.startsWith("pipe-") ? PipeFixture.hit(pos)
                         : label.startsWith("drawer-") ? DrawerFixture.hit(mc, pos)
                         : TransportFixture.matches(label) ? TransportFixture.hit(mc, pos, label)
+                        : label.equals(KitchenFixture.FRUIT_BASKET.label) ? KitchenFixture.basketHit(mc, pos)
                         : label.startsWith("rs-") ? RefinedFixture.blockHit(label, pos)
                         : new net.minecraft.world.phys.BlockHitResult(
                                 new net.minecraft.world.phys.Vec3(pos.getX()+0.5, pos.getY()+0.5, pos.getZ()),

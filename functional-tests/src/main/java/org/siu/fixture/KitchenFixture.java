@@ -11,10 +11,13 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** Identical publisher block use, upgrade, slot contents and placement on both clients. */
@@ -68,6 +71,10 @@ public enum KitchenFixture {
         // Remove the previous fixture fully before placing an independent oven or fridge.
         level.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), 3);
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+        // Breaking a stocked appliance can drop its test items into the player's
+        // emptied hand after clearContent(). Keep the next block-use fixture isolated.
+        for (var drop : level.getEntities((net.minecraft.world.entity.Entity) null, new AABB(pos).inflate(1, 2, 1),
+                entity -> entity instanceof net.minecraft.world.entity.item.ItemEntity)) drop.discard();
         level.setBlock(pos, appliance.defaultBlockState(), 3);
         appliance.setPlacedBy(level, pos, level.getBlockState(pos), player, new ItemStack(appliance));
         if (this == DOUBLE_FRIDGE) {
@@ -144,6 +151,15 @@ public enum KitchenFixture {
             case DOUBLE_FRIDGE -> PREFIX + "preservation_chamber";
             default -> null;
         };
+    }
+
+    public static BlockHitResult basketHit(Minecraft client, BlockPos pos) {
+        // The basket occupies only the bottom 1.6 pixels of the block.
+        var hit = client.level.clip(new ClipContext(client.player.getEyePosition(), Vec3.atCenterOf(pos).add(0, -0.45, 0),
+                ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, client.player));
+        if (!client.player.getMainHandItem().isEmpty() || hit.getType() != HitResult.Type.BLOCK || !pos.equals(hit.getBlockPos()))
+            throw new IllegalStateException("Invalid fruit basket use " + hit + " with " + client.player.getMainHandItem());
+        return hit;
     }
 
     public void install(Minecraft client, BlockPos pos) {

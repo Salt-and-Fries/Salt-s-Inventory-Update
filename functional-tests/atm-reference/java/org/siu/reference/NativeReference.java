@@ -2305,6 +2305,7 @@ final class NativeReference {
                     : name.startsWith("pipe-") ? PipeFixture.hit(origin)
                     : name.startsWith("drawer-") ? DrawerFixture.hit(mc, origin)
                     : TransportFixture.matches(name) ? TransportFixture.hit(mc, origin, name)
+                    : name.equals(KitchenFixture.FRUIT_BASKET.label) ? KitchenFixture.basketHit(mc, origin)
                     : name.startsWith("rs-") ? RefinedFixture.blockHit(name, origin)
                     : new BlockHitResult(new Vec3(origin.getX() + 0.5, origin.getY() + 0.5, origin.getZ()),
                             Direction.NORTH, origin, false);
