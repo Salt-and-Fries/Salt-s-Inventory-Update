@@ -65,6 +65,7 @@
   ],
   "client": [
     "KitchenScreenMixin",
+    "MarketScreenMixin",
     "OccultMenuMixin",
     "OccultScreenMixin",
     "OccultFilterEditMixin",

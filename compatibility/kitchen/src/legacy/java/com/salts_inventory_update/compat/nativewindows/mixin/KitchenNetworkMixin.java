@@ -1,6 +1,7 @@
 package com.salts_inventory_update.compat.nativewindows.mixin;
 
 import com.salts_inventory_update.compat.nativewindows.KitchenSessions;
+import com.salts_inventory_update.compat.nativewindows.MarketSessions;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
@@ -18,5 +19,8 @@ abstract class KitchenNetworkMixin {
         if (recipient instanceof ServerPlayer server && packet.getClass().getName()
                 .startsWith("net.blay09.mods.cookingforblockheads.network.message.")
                 && KitchenSessions.route(server, packet)) ci.cancel();
+        if (recipient instanceof ServerPlayer server && packet.getClass().getName()
+                .equals("net.blay09.mods.farmingforblockheads.network.MarketListMessage")
+                && MarketSessions.route(server, packet)) ci.cancel();
     }
 }

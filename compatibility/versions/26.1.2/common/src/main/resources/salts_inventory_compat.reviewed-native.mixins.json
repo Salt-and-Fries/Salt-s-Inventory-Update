@@ -6,6 +6,9 @@
   "plugin": "com.salts_inventory_update.compat.nativewindows.mixin.NativeWindowsMixinPlugin",
   "mixins": [
     "KitchenBoardMixin",
+    "MarketOpenMixin",
+    "MarketResultMixin",
+    "MarketGhostMixin",
     "KitchenNetworkMixin",
     "KitchenBookMixin",
     "KitchenProviderMixin",
@@ -58,6 +61,8 @@
   ],
   "client": [
     "KitchenScreenMixin",
+    "MarketScreenMixin",
+    "MarketHintsMixin",
     "OccultMenuMixin",
     "OccultScreenMixin",
     "OccultAgeBarMixin",

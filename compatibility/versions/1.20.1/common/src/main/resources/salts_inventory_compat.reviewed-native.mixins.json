@@ -55,6 +55,7 @@
   "client": [
     "KitchenActionMixin",
     "KitchenScreenMixin",
+    "MarketScreenMixin",
     "DankFrequencyMixin",
     "DankScreenMixin",
     "OccultMenuMixin",

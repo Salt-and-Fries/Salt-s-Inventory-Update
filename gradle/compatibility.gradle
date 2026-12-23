@@ -51,6 +51,23 @@ subprojects { target ->
         }
         target.dependencies.add('compileOnly', "curse.maven:pocket-storage-367734:${pocket}") { transitive = false }
     }
+    def farming = ['1.20.1': [forge: 'xPw564r6', fabric: 'NXk5RySI'],
+                   '1.21.1': [neoforge: 'ljWZyuzV', fabric: 'Zgw3iAXG'],
+                   '1.21.11': [neoforge: 'Jr3wtpwS', fabric: 'SxzXKjMO'],
+                   '26.1.2': [neoforge: 'z2dkjAZx', fabric: '5GOBem5e'],
+                   '26.2': [neoforge: 'HC4HYheN', fabric: 'avquMruC'],
+                   '26.3': [neoforge: 'qiSkwHHx', fabric: '7kObLd0R']][target.parent.name]?.get(target.name)
+    if (farming != null) target.afterEvaluate {
+        def format = target.parent.name == '1.20.1' ? 'legacy' : target.parent.name == '1.21.1' ? 'classic' : 'modern'
+        ['main', format].each { part ->
+            target.sourceSets.main.java.srcDir(rootProject.file("compatibility/farming/src/${part}/java"))
+        }
+        target.sourceSets.test.java.srcDir(rootProject.file('compatibility/farming/src/test/java'))
+        def mapped = target.name == 'fabric' && target.parent.name.startsWith('1.')
+        target.dependencies.add(mapped ? 'modCompileOnly' : 'compileOnly', "maven.modrinth:4WJZr8JU:${farming}") {
+            transitive = false
+        }
+    }
     def kitchen = ['1.20.1': [forge: 'TnEc2M44', fabric: 'TYDAFm7r'],
                    '1.21.1': [neoforge: 'kwme0Brg', fabric: 'XhMuHJNc'],
                    '1.21.11': [neoforge: 'vmS7g5mF', fabric: '5Ykn1jsb'],
