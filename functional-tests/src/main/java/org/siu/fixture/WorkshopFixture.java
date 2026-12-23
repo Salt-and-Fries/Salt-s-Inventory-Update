@@ -122,7 +122,9 @@ public final class WorkshopFixture {
 
     public static boolean delivered(Level level, BlockPos origin) {
         var box = level.getBlockEntity(mailbox(origin));
-        int packages = ((Queue<?>) read(read(box, "getMailbox"), "queue")).size();
+        var mailbox = read(box, "getMailbox");
+        if (mailbox instanceof Optional<?> registered) mailbox = registered.orElseThrow();
+        int packages = ((Queue<?>) read(mailbox, "queue")).size();
         var contents = (Container) box;
         for (int i = 0; i < contents.getContainerSize(); i++) {
             if (!contents.getItem(i).isEmpty()) packages += contents.getItem(i).getCount();
