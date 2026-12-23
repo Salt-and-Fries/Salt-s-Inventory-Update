@@ -26,7 +26,7 @@ public final class RailFilterWire {
         }
     }
 
-    static void bind(MenuType<?> type) {
+    static void bind(MenuType<AbstractContainerMenu> type) {
         DesktopServerApi.registerNativePayload(type, FILTER,
                 (DesktopServerPayloadHandler.Ordered<AbstractContainerMenu>) context -> {
                     var data = new FriendlyByteBuf(Unpooled.wrappedBuffer(context.data()));

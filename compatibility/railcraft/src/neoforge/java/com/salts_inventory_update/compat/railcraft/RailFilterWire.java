@@ -10,7 +10,7 @@ import net.minecraft.world.inventory.MenuType;
 final class RailFilterWire {
     private RailFilterWire() {}
 
-    static void bind(MenuType<?> type) {
+    static void bind(MenuType<AbstractContainerMenu> type) {
         DesktopServerApi.registerNativePayload(type, SetFilterSlotMessage.TYPE.id(),
                 (DesktopServerPayloadHandler.Ordered<AbstractContainerMenu>) context -> {
                     var update = DesktopPayloadCodecs.decode(context.player().registryAccess(),
