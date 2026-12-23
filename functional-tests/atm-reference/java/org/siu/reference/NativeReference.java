@@ -2663,7 +2663,13 @@ final class NativeReference {
         // Changing shield tiers in one tick can leave the previous projector
         // on the client. Observe actual removal before placing the next tier.
         if (name.startsWith("rf-shield_block")) steps.add(new Step(name + "-clear",
-                () -> server(p -> Client.level(p).removeBlock(origin, false)),
+                () -> server(p -> {
+                    var level = Client.level(p);
+                    var previous = level.getBlockState(origin);
+                    level.destroyBlock(origin, false, p);
+                    require(level.isEmptyBlock(origin), "Cannot replace " + previous + " with " + id
+                            + ", server kept " + level.getBlockState(origin));
+                }),
                 () -> mc.level.isEmptyBlock(origin) && mc.level.getBlockEntity(origin) == null, 2, () -> {}));
         if (TransportFixture.matches(name)) steps.add(new Step(name + "-clear",
                 () -> server(p -> TransportFixture.clear(Client.level(p), origin)),

@@ -5,6 +5,9 @@ import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import com.salts_inventory_update.compat.RegistrationSet;
 import java.util.List;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
 import java.util.function.BiConsumer;
 import net.minecraft.world.inventory.MenuType;
 
@@ -46,7 +49,7 @@ public final class McJtyMenus {
         forInstalled((mod, name) -> CompatibilityRegistrations.register(mod, () -> {
             var type = NativeMenuSupport.type(mod + ":" + name);
             if (type == null || !BOUND.add(type)) return;
-            NativeMenuSupport.bindNative(type, true);
+            DesktopMenuBindings.register(type, Owners.INSTANCE, true, null, null, Owners.INSTANCE);
             // The native sort widgets know which displayed cells are real.
             // Never permute recipe templates, modules, filters or upgrades.
             DesktopMenuBindings.registerStorage(type, (menu, slot) -> false);
@@ -54,4 +57,35 @@ public final class McJtyMenus {
     }
 
     public static boolean hosted(MenuType<?> type) { return BOUND.contains(type); }
+
+    /** McJtyLib wraps the player's inventory in the same slot class used by machines. */
+    public interface PlayerSlots {
+        Inventory siu$inventory();
+        int siu$playerIndex(Slot slot);
+    }
+
+    private enum Owners implements DesktopMenuBindings.SlotAccess, DesktopMenuBindings.GesturePolicy {
+        INSTANCE;
+
+        @Override public int size(AbstractContainerMenu menu) { return menu.slots.size(); }
+
+        @Override public boolean isPlayerInventorySlot(AbstractContainerMenu menu, Slot slot, Inventory inventory) {
+            return slot.container == inventory || menu instanceof PlayerSlots owner
+                    && owner.siu$inventory() == inventory && owner.siu$playerIndex(slot) >= 0;
+        }
+
+        @Override public Object physicalOwner(AbstractContainerMenu menu, Slot slot) {
+            if (menu instanceof PlayerSlots owner && owner.siu$playerIndex(slot) >= 0)
+                return owner.siu$inventory();
+            return slot.container;
+        }
+
+        @Override public int physicalIndex(AbstractContainerMenu menu, Slot slot) {
+            int index = menu instanceof PlayerSlots owner ? owner.siu$playerIndex(slot) : -1;
+            return index < 0 ? slot.getContainerSlot() : index;
+        }
+
+        @Override public boolean useNativeQuickMove(AbstractContainerMenu menu) { return true; }
+        @Override public boolean allowsTargetedQuickMoveSource(AbstractContainerMenu menu, Slot slot) { return false; }
+    }
 }

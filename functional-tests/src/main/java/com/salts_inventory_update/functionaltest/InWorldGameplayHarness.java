@@ -3524,7 +3524,15 @@ public final class InWorldGameplayHarness {
         }), () -> taskDone() && mc.level.isEmptyBlock(position.get()) && mc.level.getBlockEntity(position.get()) == null,
                 () -> {}, 2);
         if (label.startsWith("rf-shield_block")) add(label + "-clear",
-                () -> server(() -> { serverLevel().removeBlock(position.get(), false); return null; }),
+                () -> server(() -> {
+                    var level = serverLevel();
+                    var pos = position.get();
+                    var previous = level.getBlockState(pos);
+                    level.destroyBlock(pos, false, player());
+                    if (!level.isEmptyBlock(pos)) throw new IllegalStateException(
+                            "Cannot replace " + previous + " with " + blockId + ", server kept " + level.getBlockState(pos));
+                    return null;
+                }),
                 () -> taskDone() && mc.level.isEmptyBlock(position.get()) && mc.level.getBlockEntity(position.get()) == null,
                 () -> {}, 2);
         if (TransportFixture.matches(label)) add(label + "-clear", () -> server(() -> {
@@ -3586,6 +3594,8 @@ public final class InWorldGameplayHarness {
                     if (label.startsWith("drawer-")) DrawerFixture.seed(level, pos, p, blockId,
                             (net.minecraft.world.item.Item) registryValue("ITEM", DrawerFixture.COPPER));
                     if (label.equals("ars-lectern")) ArsFixture.connect(p, level, pos);
+                    if (label.equals("ars-nexus")) ArsFixture.seedNexus(p, level,
+                            (net.minecraft.world.item.Item) registryValue("ITEM", ArsFixture.SCROLL));
                     if (label.equals(IndustrialFixture.CHAMBER)) IndustrialFixture.seed(p,
                             key -> (net.minecraft.world.item.Item) registryValue("ITEM", key), VersionInfo.MINECRAFT_VERSION);
                     return null;
@@ -3704,7 +3714,7 @@ public final class InWorldGameplayHarness {
                 () -> HostedInput.aim(mc, label.startsWith("pipe-") ? PipeFixture.hit(position.get()).getLocation()
                         : net.minecraft.world.phys.Vec3.atCenterOf(position.get())),
                 () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId), () -> {}, 7);
-        boolean crouch = label.equals("rf-screen") || label.equals("rs-storage_monitor") || label.equals("rs-classic-storage_monitor")
+        boolean crouch = label.equals("ars-nexus") || label.equals("rf-screen") || label.equals("rs-storage_monitor") || label.equals("rs-classic-storage_monitor")
                 || DrawerFixture.controller(label) || label.equals(IndustrialFixture.UNIT);
         if (crouch) add(label + "-sneak", () -> mc.options.keyShift.setDown(true),
                 () -> mc.player.isCrouching(), () -> {}, 6);
@@ -3822,6 +3832,22 @@ public final class InWorldGameplayHarness {
             if (label.startsWith("farm-") || label.startsWith("kitchen-") || label.startsWith("cookbook-") || label.startsWith("rf-") || label.startsWith("xy-") || label.equals("torch-lantern") || label.startsWith("pipe-")) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
+            }
+            if (label.startsWith("rf-")) {
+                var menu = currentSession().menu();
+                var plan = machineLayout();
+                int playerCells = 0;
+                for (var slot : menu.slots) {
+                    if (!com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(
+                            menu, slot, mc.player.getInventory())) continue;
+                    playerCells++;
+                    for (var region : plan.regions()) {
+                        if (region.contains(slot.x + 8, slot.y + 8))
+                            throw new IllegalStateException("Repeated player cell " + slot.index + " in " + region.id());
+                    }
+                }
+                check(label + "-separation", playerCells == (menu.slots.isEmpty() ? 0 : 36)
+                        && plan.regions().stream().anyMatch(r -> r.id().equals("help-style") && r.exterior()));
             }
             if (label.startsWith("neural-")) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", blockId));
@@ -4057,6 +4083,7 @@ public final class InWorldGameplayHarness {
         if (label.equals("jewelry-station")) jewelcrafting();
         if (label.startsWith("spells-")) spellcraft(label);
         if (label.equals("ars-lectern")) arsTerminal(position);
+        if (label.equals("ars-nexus")) arsNexus();
         if (label.startsWith("apoth-")) apothControls(label);
         if (label.startsWith("drawer-")) addDrawerActions(label, blockId);
         if (label.equals(IndustrialFixture.CHAMBER)) chamberActions(label);
@@ -4123,6 +4150,17 @@ public final class InWorldGameplayHarness {
         }
         if(!label.equals("chest") && !(label.startsWith("native-") && "true".equalsIgnoreCase(System.getenv("SIU_QA_NATIVE_VIEW")) )) add("close-"+label, InWorldGameplayHarness::closeWindows,
             () -> sessions().isEmpty(), () -> check(label+"-session-closed",sessions().isEmpty()), 5);
+        if (label.equals("ars-nexus")) {
+            add("ars-reopen", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                        HostedInput.hit(mc, position.get())),
+                () -> OccultGuide.displayed(mc, nativeScreen(), ArsFixture.DESTINATIONS), () -> {
+                    check("ars-destination-native", sessions().isEmpty() && !DesktopContainerClient.isDesktopVisible(mc));
+                    capture("ars-destination");
+                }, 8);
+            add("ars-return", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
+                () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu,
+                () -> check("ars-destination-return", sessions().isEmpty() && carried() == 0), 6);
+        }
         if (SpellbookFixture.BOOK.equals(label)) {
             add(label + "-release", () -> server(() -> SpellbookFixture.equipped(player(), false)),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-released", Boolean.TRUE.equals(task.join())), 5);
@@ -5837,6 +5875,7 @@ public final class InWorldGameplayHarness {
             return;
         }
         if (SCENARIO.equals("ars")) {
+            addContainer("ars-nexus", ArsFixture.NEXUS, 0, "minecraft:generic_3x3");
             addContainer("ars-repository", "ars_nouveau:repository", 0, "minecraft:generic_9x6");
             if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
                 addContainer("ars-altar", "ars_ocultas:altar", 2, "ars_ocultas:altar");
@@ -10436,6 +10475,22 @@ public final class InWorldGameplayHarness {
                 && other.is(held.getItem()) && !ItemStack.matches(other, held)
                 && com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(player)
                 && !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(player, 1);
+    }
+
+    private static void arsNexus() {
+        // Both stacks use the same item id. Only the one recorded at a real destination is allowed.
+        add("ars-unbound", () -> pickPlayer(10), () -> carried() == 1, () -> {}, 5);
+        add("ars-denied", () -> clickSlot(1, left()), () -> carried() == 1
+                && !DesktopContainerClient.hasPendingSlotMutations() && currentSession().menu().getSlot(1).getItem().isEmpty(),
+                () -> check("ars-nexus-rejected", mc.player.getInventory().getItem(10).isEmpty()), 7);
+        add("ars-put-back", () -> pickPlayer(10), () -> carried() == 0, () -> {}, 5);
+        add("ars-bound", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 5);
+        add("ars-install", () -> clickSlot(0, left()), () -> carried() == 0
+                && currentSession().menu().getSlot(0).getItem().getCount() == 1
+                && !DesktopContainerClient.hasPendingSlotMutations(), () -> capture("ars-installed"), 8);
+        add("ars-owner", () -> server(() -> ArsFixture.nexusLoaded(player(), serverMenu(),
+                        (net.minecraft.world.item.Item) registryValue("ITEM", ArsFixture.SCROLL))),
+                InWorldGameplayHarness::taskDone, () -> check("ars-nexus-server", Boolean.TRUE.equals(task.join())), 5);
     }
 
     private static void arsTerminal(java.util.function.Supplier<BlockPos> position) {

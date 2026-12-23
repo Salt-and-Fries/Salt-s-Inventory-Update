@@ -40,7 +40,7 @@ SHARED = {**dict.fromkeys(("dimensionalcell_simple", "dimensionalcell_advanced",
 BLOCKS = {"rf-" + block: mod + ":" + block for mod, names in MACHINES.items() for block in names.split()}
 FRAMES = set(BLOCKS)
 CHECKS = {label + "-" + suffix for label in BLOCKS
-          for suffix in ("captured-session", "menu-type", "api-definition", "window-size-positive", "session-closed")}
+          for suffix in ("captured-session", "menu-type", "api-definition", "window-size-positive", "separation", "session-closed")}
 
 
 def menu(block):
