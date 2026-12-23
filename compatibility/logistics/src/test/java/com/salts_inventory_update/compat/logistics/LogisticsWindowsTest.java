@@ -44,6 +44,8 @@ final class LogisticsWindowsTest {
 
     @Test void toolsAndFullWidthDetailPagesKeepTheirOwnCoordinates() {
         var setter = LogisticsWindows.layout("pattern_setter", 0, null);
+        visible(setter, 8, LogisticsWindows.PATTERN_FEEDBACK_Y, 160, 9);
+        assertTrue(LogisticsWindows.PATTERN_FEEDBACK_Y + 9 <= 27);
         visible(setter, 61, 27, 18, 42);
         visible(setter, 84, 38, 79, 30);
         assertTrue(setter.placements(new DesktopWindowBounds(8, 72, 160, 84)).isEmpty());

@@ -5,6 +5,6 @@
   "package": "com.salts_inventory_update.compat.draconic.mixin",
   "plugin": "com.salts_inventory_update.compat.nativewindows.mixin.NativeWindowsMixinPlugin",
   "mixins": ["DraconicViewerMixin"],
-  "client": ["DraconicPointerMixin", "DraconicControlMixin", "DraconicTileActionMixin"],
+  "client": ["DraconicPointerMixin", "DraconicHeadingMixin", "DraconicControlMixin", "DraconicTileActionMixin"],
   "injectors": { "defaultRequire": 1 }
 }

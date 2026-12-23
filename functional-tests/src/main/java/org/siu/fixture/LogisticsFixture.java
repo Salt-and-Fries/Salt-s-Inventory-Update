@@ -29,6 +29,9 @@ public final class LogisticsFixture {
         return PREFIX + (name.equals("clipboard") || name.equals("mass_placement") ? "wrench" : name);
     }
 
+    public static final String PATTERN = "ln-pattern_setter";
+    public static boolean feedback(Object screen) { return (Integer) field(screen, "feedbackTimer") > 0; }
+
     public static final String NODE = "ln-node";
     public static final String WRENCH = PREFIX + "wrench";
     private static final String NETWORK = "SIU barrel";

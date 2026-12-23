@@ -20,6 +20,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
 public final class LogisticsWindows {
+    public static final int PATTERN_FEEDBACK_Y = 17;
     public static final DesktopWindowBounds SETTINGS = new DesktopWindowBounds(46, 25, 164, 150);
 
     private LogisticsWindows() {}
@@ -37,7 +38,7 @@ public final class LogisticsWindows {
         // filter's header also contains the bound editor's only return control.
         var bounds = switch (name) {
             case "node", "clipboard" -> new DesktopWindowBounds(4, 2, 248, 197);
-            case "pattern_setter" -> new DesktopWindowBounds(4, 19, 168, 51);
+            case "pattern_setter" -> new DesktopWindowBounds(4, 15, 168, 55);
             case "recipe_card" -> new DesktopWindowBounds(4, 16, 180, 142);
             case "filter" -> new DesktopWindowBounds(4, 3, 168, filterPlayerY - 15);
             default -> throw new IllegalArgumentException("Unknown logistics editor " + name);

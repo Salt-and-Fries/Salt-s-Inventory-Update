@@ -10,7 +10,7 @@ NODE = "ln-node"
 BLOCKS[NODE] = "minecraft:barrel"
 EDITS = ("ln-medium_filter", "ln-recipe_card", "ln-clipboard")
 FRAMES = {name + "-configured": name for name in EDITS}
-FRAMES.update({"ln-node-network": NODE, "ln-node-assigned": NODE, "ln-node-settings": NODE,
+FRAMES.update({"ln-pattern_setter-feedback": "ln-pattern_setter", "ln-node-network": NODE, "ln-node-assigned": NODE, "ln-node-settings": NODE,
                "ln-clipboard-settings": "ln-clipboard"})
 FILTERS = ("small_filter", "medium_filter", "big_filter", "mod_filter", "name_filter")
 ITEMS = {"ln-" + name: PREFIX + name for name in (*FILTERS, "pattern_setter", "recipe_card")}

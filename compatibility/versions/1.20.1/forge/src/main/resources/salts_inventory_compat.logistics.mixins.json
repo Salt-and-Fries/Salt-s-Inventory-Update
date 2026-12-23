@@ -5,6 +5,6 @@
   "package": "com.salts_inventory_update.compat.logistics.mixin",
   "compatibilityLevel": "JAVA_17",
   "mixins": ["LogisticsSourceMixin", "LogisticsRevisionMixin", "LogisticsBroadcastMixin", "LogisticsReplyMixin", "LogisticsListMixin"],
-  "client": ["LogisticsSendMixin", "LogisticsFilterMixin", "LogisticsRecipeMixin", "LogisticsSettingsMixin"],
+  "client": ["LogisticsSendMixin", "LogisticsFilterMixin", "LogisticsRecipeMixin", "LogisticsSettingsMixin", "LogisticsPatternMixin"],
   "injectors": { "defaultRequire": 1 }
 }

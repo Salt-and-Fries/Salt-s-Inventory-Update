@@ -17415,6 +17415,9 @@ public final class InWorldGameplayHarness {
         if (mining || LaserFixture.FILTER.equals(label)) addGhostFilter(label);
         if (LaserFixture.FILTER.equals(label)) addCatalogSample();
         if (LogisticsFixture.edits(label)) logisticsControls(label);
+        if (LogisticsFixture.PATTERN.equals(label)) add(label + "-feedback",
+                () -> clickProjected(new DesktopWindowBounds(100, 44, 1, 1), -1),
+                () -> LogisticsFixture.feedback(logisticsScreen()), () -> capture(label + "-feedback"), 4);
         if (itemId.equals(DireFixture.TOOL)) direToolControls();
         if (label.startsWith("id-") || itemId.equals(EvilFixture.BOOK)) dynamicsActions(label);
         if (itemId.equals(EvilFixture.CRAFTER)) evilCrafting();

@@ -2097,6 +2097,9 @@ final class NativeReference {
                     () -> LaserFixture.changed(name, containerScreen()), 6, () -> capture(name + "-toggle", id)));
         }
         if (LogisticsFixture.edits(name)) logisticsControls(name, id);
+        if (LogisticsFixture.PATTERN.equals(name)) steps.add(new Step(name + "-feedback",
+                () -> Client.click(containerScreen(), 100, 44), () -> LogisticsFixture.feedback(containerScreen()),
+                4, () -> capture(name + "-feedback", id)));
         if (id.equals(DireFixture.TOOL)) direTool(id);
         if (id.equals(GadgetFixture.LASER) || LaserFixture.FILTER.equals(name)) ghostFilter(name, id);
         if (id.equals(AetherFixture.BOOK)) readLore();

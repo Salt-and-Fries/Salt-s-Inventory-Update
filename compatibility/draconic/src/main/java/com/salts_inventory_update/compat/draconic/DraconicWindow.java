@@ -3,8 +3,6 @@ package com.salts_inventory_update.compat.draconic;
 import codechicken.lib.data.MCDataByteBuf;
 import codechicken.lib.data.MCDataOutput;
 import codechicken.lib.gui.modular.ModularGuiContainer;
-import codechicken.lib.gui.modular.elements.GuiElement;
-import codechicken.lib.gui.modular.elements.GuiText;
 import codechicken.lib.gui.modular.lib.GuiRender;
 import codechicken.lib.gui.modular.lib.container.ContainerGuiProvider;
 import com.brandon3055.brandonscore.lib.datamanager.IManagedData;
@@ -18,7 +16,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 
@@ -48,17 +45,6 @@ public final class DraconicWindow<T extends DETileMenu<?>> extends ModularGuiCon
         topPos = (int) root.yMin();
         imageWidth = (int) root.xSize();
         imageHeight = (int) root.ySize();
-        hideInventoryLabel(root);
-    }
-
-    private static void hideInventoryLabel(GuiElement<?> owner) {
-        for (var child : owner.getChildren()) {
-            if (child instanceof GuiText text && text.getText() != null
-                    && text.getText().getContents() instanceof TranslatableContents key
-                    && key.getKey().equals("gui_tkt.brandonscore.your_inventory")) {
-                text.setEnabled(false);
-            } else hideInventoryLabel(child);
-        }
     }
 
     public double pointerX() { return pointerX; }
@@ -93,6 +79,9 @@ public final class DraconicWindow<T extends DETileMenu<?>> extends ModularGuiCon
     private boolean input(double x, double y, int button, boolean release) {
         pointerX = x;
         pointerY = y;
+        // CCL normally refreshes this on the next tick, which can still
+        // refer to the previous desktop window during a fast click.
+        getModularGui().getRoot().updateMouseOver(x, y, false);
         var previous = ACTIVE.get();
         ACTIVE.set(this);
         try {
