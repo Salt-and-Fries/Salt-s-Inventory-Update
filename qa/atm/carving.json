@@ -1,0 +1,410 @@
+{
+  "reborn": {
+    "1.20.1": {
+      "fabric": {
+        "architectury": {
+          "project": 419699,
+          "file": 5137936,
+          "path": "mods/architectury-9.2.14-fabric.jar",
+          "size": 585207,
+          "sha512": "4cb8f009fd522d68a795d2cf5a657bdbe248b32ba7c33cd968f5ab521e9d60e198f8a3f6c50e7d960a2b8f50375116be0db1fd44b5710ea758697d8ea70d15de",
+          "release": "9.2.14"
+        },
+        "chisel": {
+          "project": 551763,
+          "file": 6266129,
+          "path": "mods/chisel-fabric-2.0.0+mc1.20.1.jar",
+          "size": 8268711,
+          "sha512": "540c9e9e7a94cd3d99e49616b503820dada01e9d505df38c482c1a4b257fdf85676790df1cf1d22c9cd015f48f64a243e1a835cc0b3e89576354b3dbffa12a53",
+          "release": "2.0.0+mc1.20.1"
+        },
+        "cryonicconfig": {
+          "project": 1208896,
+          "file": 6247796,
+          "path": "mods/cryonicconfig-fabric-1.0.0+mc1.20.1.jar",
+          "size": 21404,
+          "sha512": "e4cddd6d303162defc640151c06088795149ff5f4890a19cc0eea35636a5273bcf8bdc1748b165445612683a295e4a0d42235ce91254047a93ddfc97b8720327",
+          "release": "1.0.0+mc1.20.1"
+        }
+      },
+      "forge": {
+        "architectury": {
+          "project": 419699,
+          "file": 5137938,
+          "path": "mods/architectury-9.2.14-forge.jar",
+          "size": 580602,
+          "sha512": "cf67f2050cafa00f0bee42e6d7bef77fdb808ac4f71742f7b4d6d5c1e6ffb49561a5a252f332d2b78a9767bdb5faa284611790dba303fbdc736ae36d794f61c7",
+          "release": "9.2.14"
+        },
+        "chisel": {
+          "project": 551763,
+          "file": 6266130,
+          "path": "mods/chisel-forge-2.0.0+mc1.20.1.jar",
+          "size": 8265809,
+          "sha512": "c46d4e0349fa54287a7b82c7d9bd95c385554917e2b16dfa1cd40ae7c0d92c68734cba412bd029ef2e3072d379330ac295a7476513c955fe9febb99bf1ab265c",
+          "release": "2.0.0+mc1.20.1"
+        },
+        "cryonicconfig": {
+          "project": 1208896,
+          "file": 6247797,
+          "path": "mods/cryonicconfig-forge-1.0.0+mc1.20.1.jar",
+          "size": 133781,
+          "sha512": "e7292eb8ef797e950f4479a0c51c30706436e994f405aa1eddbeb173383813fc8922f44eb42eb39de587de848042115b522482d43a43c45f9bed9944e497a524",
+          "release": "1.0.0+mc1.20.1"
+        }
+      }
+    },
+    "1.21.1": {
+      "fabric": {
+        "architectury": {
+          "project": 419699,
+          "file": 9608862,
+          "path": "mods/architectury-13.0.12-fabric.jar",
+          "size": 600949,
+          "sha512": "e436b24aa54f9401bd0c3bfff95fd8df1fe44ebb7ea6e41aca0b337e09413265fbf96761065b8d7ebf3fabe45bd0fad0dee43d302efbf43e7bb8853dc9c821af",
+          "release": "13.0.12"
+        },
+        "chisel": {
+          "project": 551763,
+          "file": 8288923,
+          "path": "mods/chisel-fabric-2.0.1+mc1.21.1.jar",
+          "size": 8266945,
+          "sha512": "b5defd030fb6b4192acde51346dffe3eae0619b457013b503cf43bceac95b5d69cbfd66f03c38e46df1cedafecb443966ae851e8d9a90a0f9aa9e56c1b1cfb3a",
+          "release": "2.0.1+mc1.21.1"
+        },
+        "cryonicconfig": {
+          "project": 1208896,
+          "file": 7344728,
+          "path": "mods/cryonicconfig-fabric-1.0.0+mc1.21.11.jar",
+          "size": 21696,
+          "sha512": "4fca90f95b6a642e40fb3c1822005d0b3bd9e53acb4f1b83e2e244732d62028ad2c1ede9e06c0c9488850f3504eeeb6a082c2b096b40dc6e1ed1db178a6d93b8",
+          "release": "1.0.0+mc1.21.11"
+        }
+      },
+      "neoforge": {
+        "architectury": {
+          "project": 419699,
+          "file": 9608861,
+          "path": "mods/architectury-13.0.12-neoforge.jar",
+          "size": 584731,
+          "sha512": "286127f99708d1e2723e1dcc9104ebcab258f04db92040fc2394e5b7faf36d731ef3b84e592d94ec0d0f7f899eca84f806b1e012223da4894d4d8af5030ffe0f",
+          "release": "13.0.12"
+        },
+        "chisel": {
+          "project": 551763,
+          "file": 8288925,
+          "path": "mods/chisel-neoforge-2.0.1+mc1.21.1.jar",
+          "size": 8268524,
+          "sha512": "ae24678e328e33c989d1dfafa235dc6f0a05ddecaed5acf55842ec20478fab7086f4fb2f634c327bcc402857f44057cea33ded879e582d95e3ebe465748817df",
+          "release": "2.0.1+mc1.21.1"
+        },
+        "cryonicconfig": {
+          "project": 1208896,
+          "file": 7344729,
+          "path": "mods/cryonicconfig-neoforge-1.0.0+mc1.21.11.jar",
+          "size": 133851,
+          "sha512": "f81f268fdc5e2bd3e9e4976bbfed7faa56512870dfefdff273c2d506f45773a6e2aa083cd7947af48fbefd54b25c701bcfb9b00d551398b7e1311f07d765ab12",
+          "release": "1.0.0+mc1.21.11"
+        }
+      }
+    },
+    "1.21.11": {
+      "fabric": {
+        "architectury": {
+          "project": 419699,
+          "file": 7339256,
+          "path": "mods/architectury-19.0.1-fabric.jar",
+          "size": 568474,
+          "sha512": "7ca532844a0ed3d35e8515e13d1e84f8eadfceaae93281b79ad6b4dac253f4634e3dfcc7592f9543871dec117e1a3092c196ba5eae33735162de223be19dc4ad",
+          "release": "19.0.1"
+        },
+        "chisel": {
+          "project": 551763,
+          "file": 7370306,
+          "path": "mods/chisel-fabric-2.2.0+mc1.21.11.jar",
+          "size": 8303982,
+          "sha512": "422f2405b7763a460ff586908c66f8cf59f41089a06c97e0d14c6b9c1bed38489fbc711827952a3e0e5fb204c34bb1314c881b0d64a3e9e8a3e325c407f3c282",
+          "release": "2.2.0+mc1.21.11"
+        },
+        "cryonicconfig": {
+          "project": 1208896,
+          "file": 7344728,
+          "path": "mods/cryonicconfig-fabric-1.0.0+mc1.21.11.jar",
+          "size": 21696,
+          "sha512": "4fca90f95b6a642e40fb3c1822005d0b3bd9e53acb4f1b83e2e244732d62028ad2c1ede9e06c0c9488850f3504eeeb6a082c2b096b40dc6e1ed1db178a6d93b8",
+          "release": "1.0.0+mc1.21.11"
+        }
+      },
+      "neoforge": {
+        "architectury": {
+          "project": 419699,
+          "file": 7339257,
+          "path": "mods/architectury-19.0.1-neoforge.jar",
+          "size": 562565,
+          "sha512": "9862cd53bdcdb01abcf18789dd9ceb11f492e2189577c5a15538f726db0dc5b38591ff3a8f5e59c616422c4e85e46cba9d94bb25bd3d697c5689155d5cd958e2",
+          "release": "19.0.1"
+        },
+        "chisel": {
+          "project": 551763,
+          "file": 7370307,
+          "path": "mods/chisel-neoforge-2.2.0+mc1.21.11.jar",
+          "size": 8306542,
+          "sha512": "92fb4336b89a5078946551521011a1fd18731b0ce245ffd691955cf3dd08aecd5cbd7415f5185041674be2e72173465e35381b613cb74ee1798c7e11d7b51572",
+          "release": "2.2.0+mc1.21.11"
+        },
+        "cryonicconfig": {
+          "project": 1208896,
+          "file": 7344729,
+          "path": "mods/cryonicconfig-neoforge-1.0.0+mc1.21.11.jar",
+          "size": 133851,
+          "sha512": "f81f268fdc5e2bd3e9e4976bbfed7faa56512870dfefdff273c2d506f45773a6e2aa083cd7947af48fbefd54b25c701bcfb9b00d551398b7e1311f07d765ab12",
+          "release": "1.0.0+mc1.21.11"
+        }
+      }
+    },
+    "26.1.2": {
+      "fabric": {
+        "architectury": {
+          "project": 419699,
+          "file": 10515986,
+          "path": "mods/architectury-fabric-20.2.20.jar",
+          "size": 652753,
+          "sha512": "f476087cf82e1aea7ec9bc0d76acf12f340d1c18d089803ad202d5ad1fe4916737c5762e1b84ffbef7e6c57712717aaa29bdaf140d0408640bbffe7771d7b354",
+          "release": "20.2.20"
+        },
+        "chisel": {
+          "project": 551763,
+          "file": 8281595,
+          "path": "mods/chisel-fabric-2.2.1+mc26.1.2.jar",
+          "size": 8183699,
+          "sha512": "11b101001c74e687252e7200d5c8a5591a758a7587033e52c5de0c124d890b9c8c8b520a9abe7b2941ca4926e060364795c1179e0a49b27632306947a3afc4e9",
+          "release": "2.2.1+mc26.1.2"
+        },
+        "cryonicconfig": {
+          "project": 1208896,
+          "file": 8177034,
+          "path": "mods/cryonicconfig-fabric-1.0.0+mc26.1.2.jar",
+          "size": 20135,
+          "sha512": "454831a47bf7c940c43ed14b062cab799df5eaa4fceb22334c7bb8bd1e631dcdb63295b67a15b6faeab6825043a2f447fad5cd9ccd0a10cd4aaa9a65ac8e84b5",
+          "release": "1.0.0+mc26.1.2"
+        }
+      },
+      "neoforge": {
+        "architectury": {
+          "project": 419699,
+          "file": 10515987,
+          "path": "mods/architectury-neoforge-20.2.20.jar",
+          "size": 648852,
+          "sha512": "16cd35ee42a1e1dd217d527fa56a2d23aa40801739dbbad1ed2d6c07f5cdc9b871817854d8c8fc8869ae31687342d2125259c49f1d0d8962b360f95acccd03af",
+          "release": "20.2.20"
+        },
+        "chisel": {
+          "project": 551763,
+          "file": 8281596,
+          "path": "mods/chisel-neoforge-2.2.1+mc26.1.2.jar",
+          "size": 8010684,
+          "sha512": "e40aca6f096132a5ade50c8b34e315cf002e7173b1ce8bb362e3ea043f533cabd6ae824e363edfb5cb45f622353b9933b05524b7e3a79f9e56d9b721cd472f76",
+          "release": "2.2.1+mc26.1.2"
+        },
+        "cryonicconfig": {
+          "project": 1208896,
+          "file": 8177038,
+          "path": "mods/cryonicconfig-neoforge-1.0.0+mc26.1.2.jar",
+          "size": 132060,
+          "sha512": "9e2926a87de81c97d49ef94d5d86ea8ae3a3f8b141c59a0dafc4f9d4552e64e327e4e8ef79abb305e3e26690432976b03a96ed99dcb01a5e49924f3082d914fe",
+          "release": "1.0.0+mc26.1.2"
+        }
+      }
+    },
+    "26.2": {
+      "fabric": {
+        "architectury": {
+          "project": 419699,
+          "file": 10516036,
+          "path": "mods/architectury-fabric-21.2.15.jar",
+          "size": 654035,
+          "sha512": "c2b33e468451a3c1546c29f6616def53abf54885f77d1fec5a0b7d1ae6cbb66cb502dbd9aff01b1b61b7363166e5f38833dcc223f7cbab7cc03db88b828ca999",
+          "release": "21.2.15"
+        },
+        "chisel": {
+          "project": 551763,
+          "file": 8728555,
+          "path": "mods/chisel-fabric-2.2.1+mc26.2.jar",
+          "size": 8183695,
+          "sha512": "359663171cc712dbd9213108791084465fa009689788591edb8b0cdaaafa95967efbd0073413aacb4cb55a137f3c5da76caa754e02825217d8168fb98bab968c",
+          "release": "2.2.1+mc26.2"
+        },
+        "cryonicconfig": {
+          "project": 1208896,
+          "file": 8288807,
+          "path": "mods/cryonicconfig-fabric-1.0.0+mc26.2.jar",
+          "size": 20130,
+          "sha512": "83f905b3f3dc65b9d4affa9990025e10b57c93da85721e955edb37cdc75b7d328a731756dbcc7b091b12f62d67bb741ba6c96b69710e2795f533f26919de84f4",
+          "release": "1.0.0+mc26.2"
+        }
+      },
+      "neoforge": {
+        "architectury": {
+          "project": 419699,
+          "file": 10516037,
+          "path": "mods/architectury-neoforge-21.2.15.jar",
+          "size": 652010,
+          "sha512": "bc2c0668c19576377ad3a424fc30798589b5c0bdda8e80742ef806c821ea1e0097ac182a1997756c5546036c0025d006a71bcbc9bebac239830d9c35fe5c3c4a",
+          "release": "21.2.15"
+        },
+        "chisel": {
+          "project": 551763,
+          "file": 8728556,
+          "path": "mods/chisel-neoforge-2.2.1+mc26.2.jar",
+          "size": 8010682,
+          "sha512": "372ebee132ebbb1ae607ec6cb764b5795ebcfc75379647df9ce933c131d709d84f5ce180c95bf4610f6c094c397ca90699537f5919b77566b084db479ef50bae",
+          "release": "2.2.1+mc26.2"
+        },
+        "cryonicconfig": {
+          "project": 1208896,
+          "file": 8288808,
+          "path": "mods/cryonicconfig-neoforge-1.0.0+mc26.2.jar",
+          "size": 132059,
+          "sha512": "715b6af2d26850411e51876ea8e20fc308d91e5023c9017d1947dcbe5911522a673fb3a33672366fd1dc7fc7c13c2fd5fe3441d2368e26cb1676917438703144",
+          "release": "1.0.0+mc26.2"
+        }
+      }
+    },
+    "26.3": {
+      "fabric": {
+        "architectury": {
+          "project": 419699,
+          "file": 10516098,
+          "path": "mods/architectury-fabric-22.1.8.jar",
+          "size": 652865,
+          "sha512": "246e653a84d69f6f2e97485b2bb102f685e4012b0f4fd43138f1a983397d68b2a82e01f9c8fb95108e1c502aa4e96acbf444c78c0509d20cc197d1fab5b21a3c",
+          "release": "22.1.8"
+        },
+        "chisel": {
+          "project": 551763,
+          "file": 8925889,
+          "path": "mods/chisel-fabric-2.2.1+mc26.3.jar",
+          "size": 8319293,
+          "sha512": "8f0ddc1c008132e8ed69cdd064689b0538c23ba2f85c1e29d56ec1fa77fd6a8bbc27e2b76a83a62c147b1e7d2bde381b3d9a7213b2d5bc3d86627157b5ee6618",
+          "release": "2.2.1+mc26.3"
+        },
+        "cryonicconfig": {
+          "project": 1208896,
+          "file": 8925868,
+          "path": "mods/cryonicconfig-fabric-1.0.0+mc26.3.jar",
+          "size": 20263,
+          "sha512": "113a5bfdf36c28b4989d96e5af543ff8fcab25df7874896920fb691ebf41d06767899831dd0d6ad2028f2f76d7d0d4be3c24b3c27f253be85b5f4a8ea129095e",
+          "release": "1.0.0+mc26.3"
+        }
+      },
+      "neoforge": {
+        "architectury": {
+          "project": 419699,
+          "file": 10516099,
+          "path": "mods/architectury-neoforge-22.1.8.jar",
+          "size": 653143,
+          "sha512": "ecc7975f65f0f929abe7f32b7743d523658970b9c4d036d7595aeae1b750b6ee892415d7ac6771ed0db8f072309cae72fef07840071f612d2de176e5738c2832",
+          "release": "22.1.8"
+        },
+        "chisel": {
+          "project": 551763,
+          "file": 8925890,
+          "path": "mods/chisel-neoforge-2.2.1+mc26.3.jar",
+          "size": 8010692,
+          "sha512": "e03934e5f36d6b07c95a5f6bf4089f570ed65f1d0c209596dd7b3ca4ccde870476d24f2186b035602a2c5883986050a44a0a561151a30204b906786515fbf7fd",
+          "release": "2.2.1+mc26.3"
+        },
+        "cryonicconfig": {
+          "project": 1208896,
+          "file": 8925869,
+          "path": "mods/cryonicconfig-neoforge-1.0.0+mc26.3.jar",
+          "size": 132059,
+          "sha512": "b09674fe1e8299afbb4843669b2fb93f8a15f554573d91712429b041f3b2baf9831233b3a2d6724f6e4c78097bb0cfed6b7d861b8a260f70748c53991e1e586f",
+          "release": "1.0.0+mc26.3"
+        }
+      }
+    }
+  },
+  "teamchisel": {
+    "1.21.1": {
+      "neoforge": {
+        "chisel": {
+          "project": 225236,
+          "file": 10398186,
+          "path": "mods/chisel-1.21.1.4.jar",
+          "size": 69079274,
+          "sha512": "8899732edca7d282a7aeb026bc7566982f3b75cc628509cfef6fcbe49a3058151fd1e5445f105a9306f69b5b920b5eb7c77614d1679f49a9185702b4ec89878b",
+          "release": "1.21.1.4"
+        },
+        "ctm": {
+          "project": 1568397,
+          "file": 9532513,
+          "path": "mods/ctm-1.21.1.2.jar",
+          "size": 370304,
+          "sha512": "eba84208c79b8da8154d9173aca8489ff98aec91ad34c8464d999857d4434eb5129e3d3b44a1f9634ecf1822aaf81c59b79072feb61532a35551aedbc54a08ef",
+          "release": "1.21.1.2"
+        }
+      }
+    },
+    "26.1.2": {
+      "neoforge": {
+        "chisel": {
+          "project": 225236,
+          "file": 10397641,
+          "path": "mods/chisel-26.1.2.22.jar",
+          "size": 67166785,
+          "sha512": "282199c41062a0242fc15be48d94d03747dfdc4431a0f10a1b99be0aef9258538498d9e679222edd5f96740cdaa6d3c9b423f38043ac54f299ff32aefbd0c169",
+          "release": "26.1.2.22"
+        },
+        "ctm": {
+          "project": 1568397,
+          "file": 9517231,
+          "path": "mods/ctm-26.1.2.14.jar",
+          "size": 352975,
+          "sha512": "60c41bb8cc05fd89400b431946e0929994d521d049f5441b9f4d98216d864378e0acc762a9a71363a6a3f33f1b25914cc6492e3ce818173fddd22f2fda672a96",
+          "release": "26.1.2.14"
+        }
+      }
+    },
+    "26.2": {
+      "neoforge": {
+        "chisel": {
+          "project": 225236,
+          "file": 10397790,
+          "path": "mods/chisel-26.2.0.3.jar",
+          "size": 66985636,
+          "sha512": "71fea847b0002a51b3f5f313c4150a293b537e5f76ba9f4951ac98bea2670b11fb5393837c9d1187327ab4bb868e74edc5ff04802268e53bd0c76dd4d94433b8",
+          "release": "26.2.0.3"
+        },
+        "ctm": {
+          "project": 1568397,
+          "file": 9536370,
+          "path": "mods/ctm-26.2.0.3.jar",
+          "size": 371651,
+          "sha512": "62fab61aed10973d670ea8d40089efdc5b7ceb0bbf2fbef29f34a6723eeccb555052bce29a191fc466f0906a599f00a9949365e090caba6de63b01d9521674d4",
+          "release": "26.2.0.3"
+        }
+      }
+    },
+    "26.3": {
+      "neoforge": {
+        "chisel": {
+          "project": 225236,
+          "file": 10398016,
+          "path": "mods/chisel-26.3.0.3.jar",
+          "size": 67035242,
+          "sha512": "3890fd7296f1f0c8b02802620dfbc36701471eb78b16ef5bb0e1a9f3b6544dc5fda5315feb818458b12596a03ffc3011d838b2b36850505b9fbdd5930febc253",
+          "release": "26.3.0.3"
+        },
+        "ctm": {
+          "project": 1568397,
+          "file": 9536371,
+          "path": "mods/ctm-26.3.0.2.jar",
+          "size": 372707,
+          "sha512": "0baaf401c84e1fce470a4295c614b58d70e9d72dac336b542b5f15b55263c34e7b175e7173df0f1923961534157be649b18df4fef070ab10a27524570e9e4cac",
+          "release": "26.3.0.2"
+        }
+      }
+    }
+  }
+}

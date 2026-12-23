@@ -1178,7 +1178,7 @@ final class NativeReference {
                     8, () -> capture("chisel-all", id)));
         }
         if (name.equals("carving-tool")) {
-            int input = plan.minecraft.equals("1.21.1") ? 0 : 54;
+            int input = id.equals("chisel:chisel") ? 0 : 54;
             steps.add(new Step("carving-pick", () -> Client.click(containerScreen(),
                     mc.player.containerMenu.slots.stream().filter(s -> s.getItem().is(Client.item("minecraft:stone")))
                             .findFirst().orElseThrow()), () -> mc.player.containerMenu.getCarried().getCount() == 13, 6, () -> {}));

@@ -122,8 +122,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         if minecraft == "1.21.11":
             return {}
         return {"sophisticated-netherite-tank": "sophisticatedstorage:netherite_tank"}
-    if scenario == "carving":
-        return client.PANELS["carving"].AUTO if minecraft == "26.1.2" else {}
+    if scenario in ("reborn", "teamchisel"):
+        return client.carving.AUTO if scenario == "teamchisel" else {}
     if scenario == "stations":
         return client.PANELS["stations"].BLOCKS
     if scenario in ("starlight", "appliances", "workshop", "occultism", "magnets", "corelib"):
@@ -236,10 +236,10 @@ def verify(plan, expected, output):
         required.update({name: ae2.FABRIC_PREFIX + "client.gui." for name, block in plan["blocks"].items()
                          if block.startswith("extendedae:")})
         required.update(dict.fromkeys(ae2.FORGE_PAGES, item_screens["extendedae:pattern_modifier"]))
-    if plan["scenario"] == "carving":
-        fixture = client.PANELS["carving"]
-        item_screens[fixture.ITEMS[plan["minecraft"]]] = fixture.SCREENS[plan["minecraft"]]
-        required.update(dict.fromkeys(fixture.FRAMES, fixture.SCREENS[plan["minecraft"]]))
+    if plan["scenario"] in ("reborn", "teamchisel"):
+        fixture = client.PANELS[plan["scenario"]]
+        item_screens[fixture.item] = fixture.screen
+        required.update(dict.fromkeys(fixture.FRAMES, fixture.screen))
     if plan["scenario"] in ("chisel", "corelib"):
         fixture = client.PANELS["chisel"]
         item_screens[fixture.ITEM] = SCREEN_PACKAGES["simplemagnets"]
@@ -490,10 +490,10 @@ def verify(plan, expected, output):
         if plan["scenario"] == "dank" and label.startswith("dank-"):
             item = "dankstorage:dock" if label == "dank-dock" else dank.ITEMS.get(label, dank.ITEMS["dank-1"])
             expected_item_menu = dank.ITEMS["dank-1"] if label == "dank-dock" else dank.menu(plan["minecraft"], item)
-        if plan["scenario"] == "carving" and label.startswith("carving-"):
-            fixture = client.PANELS["carving"]
-            item = fixture.AUTO.get(label, fixture.ITEMS[plan["minecraft"]])
-            expected_item_menu = fixture.AUTO.get(label, fixture.MENUS[plan["minecraft"]])
+        if plan["scenario"] in ("reborn", "teamchisel") and label.startswith("carving-"):
+            fixture = client.PANELS[plan["scenario"]]
+            item = client.carving.AUTO.get(label, fixture.item)
+            expected_item_menu = client.carving.AUTO.get(label, fixture.menu)
         if plan["scenario"] in ("chisel", "corelib") and label in client.PANELS["chisel"].FRAMES:
             fixture = client.PANELS["chisel"]
             item = fixture.ITEM
@@ -757,7 +757,7 @@ def capture_plan(scenario, mc, loader, cable_boundary=False):
                      refined.ADDON_ITEMS if scenario == "rsaddons" else
                      refined.CLASSIC_ITEMS if scenario == "rsclassic" else
                      refined.ITEMS if scenario == "rsroutes" else
-                     {"carving-tool": client.PANELS["carving"].ITEMS[mc]} if scenario == "carving" else
+                     {"carving-tool": client.PANELS[scenario].item} if scenario in ("reborn", "teamchisel") else
                      client.PANELS[scenario].ITEMS if scenario in ("chisel", "magnets", "corelib") else
                      sticks.ITEMS if scenario == "sticks" else
                      mekanism.DEVICES if scenario == "mekdevices" else

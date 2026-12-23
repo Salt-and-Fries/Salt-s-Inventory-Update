@@ -115,6 +115,9 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), required)
                     release = {"1.21.1": "PMoDGaFz", "26.1.2": "kRu67Bk2"}[mc]
                     self.assertEqual(data["artifacts"][0]["coordinate"], f"maven.modrinth:KDvYkUg3:{release}")
+                elif profile.startswith("reborn-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "chisel", "cryonicconfig", "architectury"})
+                    self.assertTrue(all(entry["coordinate"].startswith("curseforge:") for entry in data["artifacts"]))
                 elif profile.startswith("corelib-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "supermartijn642corelib",
                                                      "supermartijn642configlib", "fusion", "simplemagnets", "rechiseled"})

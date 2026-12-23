@@ -1,24 +1,43 @@
-"""The two packs use unrelated mods with the namespace chisel."""
-from . import pack
+"""Independent release sets for two unrelated mods that both register chisel."""
+import json
+from dataclasses import dataclass
+from pathlib import Path
 
-PROFILES = {"1.21.1": "atm10", "26.1.2": "atm11"}
-PINS = {"1.21.1": (551763, 419699, 1208896), "26.1.2": (225236, 1568397)}
-ITEMS = {"1.21.1": "chisel:chisel", "26.1.2": "chisel:chisel_iron"}
-MENUS = {"1.21.1": "chisel:chisel_screen_handler", "26.1.2": "chisel:chisel"}
-SCREENS = {"1.21.1": "com.periut.chisel.gui.ChiselScreen", "26.1.2": "io.github.chiselteam.chisel.client.gui.ChiselScreen"}
+from . import fabric, pack
+
+PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
 AUTO = {"carving-auto": "chisel:auto_chisel"}
 FRAMES = {"carving-tool", "carving-loaded", "carving-selected"}
 CHECKS = {"carving-tool-" + action for action in ("captured-session", "menu-type", "server-lock", "client-lock", "released")}
 CHECKS.add("carving-server")
 
 
-def stage(version, game):
-    lock = pack.read_lock(PROFILES[version])
-    pins = []
-    for project in PINS[version]:
-        pin, = [f for f in lock["files"] if f["project"] == project]
-        pack.download(pin, game)
-        pins.append(pin)
-    expected = ({"chisel": "2.0.1+mc1.21.1", "architectury": "13.0.12", "cryonicconfig": "1.0.0+mc1.21.11"}
-                if version == "1.21.1" else {"chisel": "26.1.2.22", "ctm": "26.1.2.14"})
-    return lock["neoforge"], expected, {"source": PROFILES[version], "files": pins}
+@dataclass(frozen=True)
+class Tool:
+    name: str
+    item: str
+    menu: str
+    screen: str
+    FRAMES = FRAMES
+    CHECKS = CHECKS
+
+    @property
+    def PROFILES(self):
+        return tuple(PINS[self.name])
+
+    def stage(self, version, game):
+        loader = "forge" if version == "1.20.1" else "neoforge"
+        runtime = "47.4.0"
+        if loader == "neoforge":
+            target, = [t for t in json.loads(fabric.LOCK.read_bytes())["targets"]
+                       if t["minecraft"] == version and t["loader"] == loader]
+            runtime = target["qa_runtime"]["neoforge"]
+        pins = PINS[self.name][version][loader]
+        for pin in pins.values():
+            pack.download(pin, game)
+        expected = {mod: pin["release"] for mod, pin in pins.items()}
+        return runtime, expected, {"files": list(pins.values())}
+
+
+REBORN = Tool("reborn", "chisel:chisel", "chisel:chisel_screen_handler", "com.periut.chisel.gui.ChiselScreen")
+TEAM = Tool("teamchisel", "chisel:chisel_iron", "chisel:chisel", "io.github.chiselteam.chisel.client.gui.ChiselScreen")

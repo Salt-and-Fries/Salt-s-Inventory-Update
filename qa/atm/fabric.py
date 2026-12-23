@@ -109,6 +109,7 @@ REFINED_TIERS = {
 PROFILES = tuple(f"{scenario}-{mc}-fabric" for scenario in FEATURES for mc in CONFIG_PORT)
 PROFILES += tuple(f"dank-{mc}-fabric" for mc in dank.FABRIC)
 PROFILES += tuple(f"{scenario}-{mc}-fabric" for scenario in ("refined", "rsroutes", "rsaddons", "rstiers", "steps") for mc in REFINED)
+PROFILES += ('reborn-1.20.1-fabric', 'reborn-1.21.1-fabric', 'reborn-1.21.11-fabric', 'reborn-26.1.2-fabric', 'reborn-26.2-fabric', 'reborn-26.3-fabric')
 PROFILES += tuple(f"corelib-{mc}-fabric" for mc in ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3"))
 PROFILES += ("aefabric-1.20.1-fabric", "aenet-1.20.1-fabric", "powah-1.20.1-fabric")
 
@@ -215,6 +216,10 @@ def selection(mc, scenario):
                           "filename": "ForgeConfigAPIPort-v26.1.5-mc26.1.x-Fabric.jar",
                           "sha512": "44951fd147de9282c7a483eec0863e0838e98f68579b4d5852e4aaf038b82f03"
                                     "558c9dfd05fa3a4e5aa60ce5ede15cbbac59d4527d379494619804740f9a184f"})
+    elif scenario == "reborn":
+        pins = json.loads(Path(__file__).with_name("carving.json").read_bytes())["reborn"][mc]["fabric"]
+        files = [{"project_id": str(p["project"]), "version_id": str(p["file"]), "filename": Path(p["path"]).name,
+                  "size": p["size"], "sha512": p["sha512"], "curseforge": True} for p in pins.values()]
     elif scenario == "corelib":
         files = json.loads(Path(__file__).with_name("corelib.json").read_bytes())[mc]["fabric"]
     elif scenario in ("aefabric", "aenet", "powah"):

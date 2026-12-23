@@ -5409,8 +5409,8 @@ public final class InWorldGameplayHarness {
             FuelProbe.schedule();
             return;
         }
-        if (SCENARIO.equals("carving")) {
-            boolean team = VersionInfo.MINECRAFT_VERSION.equals("26.1.2");
+        if (SCENARIO.equals("reborn") || SCENARIO.equals("teamchisel")) {
+            boolean team = SCENARIO.equals("teamchisel");
             addItemIntegration("carving-tool", team ? "chisel:chisel_iron" : "chisel:chisel");
             if (team) addContainer("carving-auto", "chisel:auto_chisel", 0, "chisel:auto_chisel");
             return;
