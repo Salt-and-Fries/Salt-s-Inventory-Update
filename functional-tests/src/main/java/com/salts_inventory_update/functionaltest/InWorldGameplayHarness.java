@@ -5691,6 +5691,10 @@ public final class InWorldGameplayHarness {
         addContainer("ae2-drive", "ae2:drive", 0);
         addContainer("sophisticated-barrel", "sophisticatedstorage:barrel", 0);
         addContainer("powah-furnator", "powah:furnator_basic", 0);
+        if (SCENARIO.equals("atm10")) {
+            addItemIntegration("pack-chipped", "rechiseled:chisel");
+            addItemIntegration("pack-create", "rechiseled:chisel");
+        }
         for (var furniture : FurnitureFixture.values()) {
             if (SCENARIO.equals("atm10") || furniture == FurnitureFixture.MACAW)
                 addContainer(furniture.label, furniture.block, 0);
@@ -12079,29 +12083,51 @@ public final class InWorldGameplayHarness {
         }), InWorldGameplayHarness::taskDone, () -> check("carving-server", Boolean.TRUE.equals(task.join())), 5);
     }
 
-    private static void chiselActions() {
-        add("chisel-inventory", () -> {
+    private static void chiselActions(String label) {
+        boolean chipped = label.equals("pack-chipped");
+        boolean create = label.equals("pack-create");
+        String query = chipped ? "stone mini tiles" : create ? "cut limestone bricks" : "";
+        String result = chipped ? "chipped:stone_mini_tiles" : create ? "create:cut_limestone_bricks"
+                : "minecraft:stone_bricks";
+        add(label + "-inventory", () -> {
             if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
         }, () -> windowKind("INVENTORY") != null, () -> {}, 5);
-        add("chisel-take", () -> {
+        add(label + "-take", () -> {
             var point = slotPoint(0, 9, windowKind("INVENTORY"));
             clickAt(point[0], point[1]);
         }, () -> carried() == 13, () -> {}, 6);
-        add("chisel-loaded", () -> machineClick(194, 121), () -> carried() == 0
-                && currentSession().menu().getSlot(0).getItem().getCount() == 13, () -> capture("chisel-loaded"), 10);
-        add("chisel-bricks", () -> machineClick(40, 46),
-                () -> currentSession().menu().getSlot(0).getItem().is(Items.STONE_BRICKS),
-                () -> capture("chisel-bricks"), 8);
-        add("chisel-all", () -> machineClick(167, 121),
-                () -> mc.player.getInventory().getItem(10).is(Items.STONE_BRICKS),
-                () -> capture("chisel-all"), 8);
-        add("chisel-verify", () -> server(() -> {
+        add(label + "-loaded", () -> machineClick(194, 121), () -> carried() == 0
+                && currentSession().menu().getSlot(0).getItem().getCount() == 13, () -> capture(label + "-loaded"), 10);
+        if (!query.isEmpty()) {
+            add(label + "-search", () -> {
+                machineClick(38, 25);
+                CreativeInput.type(screen(), query, true);
+            }, () -> query.equals(field(ClassFor("com.supermartijn642.rechiseled.screen.BaseChiselingContainerScreen"),
+                    "searchText")), () -> capture(label + "-search"), 8);
+        }
+        String selection = label + (query.isEmpty() ? "-bricks" : "-selected");
+        add(selection, () -> machineClick(query.isEmpty() ? 40 : 20, 46),
+                () -> currentSession().menu().getSlot(0).getItem().getItem() == registryValue("ITEM", result),
+                () -> capture(selection), 8);
+        add(label + "-all", () -> machineClick(167, 121),
+                () -> mc.player.getInventory().getItem(10).getItem() == registryValue("ITEM", result),
+                () -> capture(label + "-all"), 8);
+        add(label + "-verify", () -> server(() -> {
             var selected = serverMenu().getSlot(0).getItem();
             var converted = player().getInventory().getItem(10);
-            return selected.is(Items.STONE_BRICKS) && selected.getCount() == 13
-                    && converted.is(Items.STONE_BRICKS) && converted.getCount() == 5
+            var item = registryValue("ITEM", result);
+            return selected.getItem() == item && selected.getCount() == 13
+                    && converted.getItem() == item && converted.getCount() == 5
                     && serverMenu().getCarried().isEmpty();
-        }), InWorldGameplayHarness::taskDone, () -> check("chisel-server", Boolean.TRUE.equals(task.join())), 4);
+        }), InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 4);
+        if (!query.isEmpty()) {
+            add(label + "-clear", () -> {
+                machineClick(38, 25);
+                call(screen(), "keyPressed", 269, 0, 0);
+                for (int i = 0; i < query.length(); i++) call(screen(), "keyPressed", 259, 0, 0);
+            }, () -> "".equals(field(ClassFor("com.supermartijn642.rechiseled.screen.BaseChiselingContainerScreen"),
+                    "searchText")), () -> capture(label + "-clear"), 5);
+        }
     }
 
     private static void magnetActions(String label, boolean held) {
@@ -12287,8 +12313,10 @@ public final class InWorldGameplayHarness {
                 if (filter && EnderIoFixture.edit(itemId) != null)
                     p.getInventory().setItem(9, EnderIoFixture.edit(itemId).sample());
                 if (chisel || carving) {
-                    p.getInventory().setItem(9, new ItemStack(Items.STONE, 13));
-                    p.getInventory().setItem(10, new ItemStack(Items.STONE, 5));
+                    var block = label.equals("pack-create")
+                            ? (net.minecraft.world.item.Item) registryValue("ITEM", "create:limestone") : Items.STONE;
+                    p.getInventory().setItem(9, new ItemStack(block, 13));
+                    p.getInventory().setItem(10, new ItemStack(block, 5));
                 }
                 if (energy) p.getInventory().setItem(9, new ItemStack(
                         (net.minecraft.world.item.Item) registryValue("ITEM", EnergizedFixture.insert(itemId))));
@@ -12359,7 +12387,7 @@ public final class InWorldGameplayHarness {
         if (filter && EnderIoFixture.edit(itemId) != null)
             editEnderFilter(label, EnderIoFixture.edit(itemId));
         if (carving) carvingActions(itemId.equals("chisel:chisel_iron"));
-        if (chisel) chiselActions();
+        if (chisel) chiselActions(label);
         if (magnet) {
             magnetActions(label, true);
             magnetFilter(label);

@@ -174,6 +174,10 @@ scrollable task and detail panes, Cancel and Cancel all. The 1.21.1
 chemical blocks share the publisher's chemical menu, including Extra
 Disks' 65536B and Infinite variants. Their six buttons, nine filters
 and gauge remain intact. No populated chemical network was exercised.
+In the 1.21.1 [gauge follow-up](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51239082682) at
+`0614a539ae5f9ec2b1da53fd20eaac7803678e14`, 83 checks and 12 captures
+included hovering each meter. The 65536B tooltip reported 0B of 65,536B
+and 0%. Infinite reported 0B without an artificial capacity or percentage.
 
 ### JEI recipe transfers
 
@@ -200,6 +204,25 @@ or the modifier path.
 |---|---|---|---:|---:|
 | NeoForge | [51236842737](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51236842737) | [51236848839](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51236848839) | 132 | 25 |
 | Fabric | [51236854111](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51236854111) | [51236859441](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51236859441) | 123 | 24 |
+
+In the initial captures, returning from an upgrade editor and opening
+the browser again obscured the rightmost upgrade sockets. Automatic
+placement now considers both footprints, including tabs, and allows
+a left shift that only uncovers more of an already overlapping inventory.
+The placement tests [51238352553](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51238352553) and NeoForge reruns
+[51238357600](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51238357600) and [51238362927](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51238362927) passed at
+`7922d12a62c7fe98c4bbdd214978980f537dbbd3`. Each client passed 134
+checks with 25 captures. Both grid and browser had eight GUI units
+of clear space between their outermost edges, including after returning
+from all three editors. The inventory behind the terminal could still
+overlap, with its right side exposed to bring it forward.
+
+The crafting grid tries network storage first, then scans inventory
+directly. That second path bypassed menu slot locks. For the matrix of
+the active desktop grid only, skip each locked inventory slot while
+preserving the publisher's order. A free copy with identical components
+is still a valid ingredient. Ordinary crafting screens keep their
+original inventory path.
 
 ### Forge 1.20.1
 
