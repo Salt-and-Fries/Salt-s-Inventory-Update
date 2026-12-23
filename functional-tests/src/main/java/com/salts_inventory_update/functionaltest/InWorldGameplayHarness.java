@@ -5393,6 +5393,10 @@ public final class InWorldGameplayHarness {
                     "security_manager", "relay", "importer", "exporter", "external_storage", "constructor", "destructor",
                     "storage_monitor", "controller"))
                 addContainer("rs-classic-" + block, "refinedstorage:" + block, 0);
+            addRefinedItem("rs-classic-filter", "refinedstorage:filter");
+            addRefinedItem("rs-classic-portable_grid_item", "refinedstorage:creative_portable_grid");
+            for (String kind : List.of("wireless_grid", "wireless_fluid_grid", "wireless_crafting_monitor"))
+                addRefinedItem("rs-classic-" + kind, "refinedstorage:creative_" + kind);
             return;
         }
         if (SCENARIO.equals("rsroutes")) {
@@ -5605,6 +5609,9 @@ public final class InWorldGameplayHarness {
             check(label + "-window-size-positive", number(activeWindow, "width") > 0 && number(activeWindow, "height") > 0);
             capture(label);
         }, 12);
+        if (label.startsWith("rs-classic-")) add(label + "-lock", () -> server(() ->
+                com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-locked", Boolean.TRUE.equals(task.join())), 3);
         if (label.equals(RefinedFixture.CRAFTING))
             for (var upgrade : RefinedFixture.UPGRADES) addRefinedUpgrade(upgrade);
         add(label + "-session-closed", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 5);

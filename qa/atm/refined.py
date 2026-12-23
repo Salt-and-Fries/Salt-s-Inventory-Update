@@ -9,6 +9,11 @@ CLASSIC = {"rs-classic-" + block: "refinedstorage:" + block for block in (
     "security_manager", "relay", "importer", "exporter", "external_storage", "constructor", "destructor",
     "storage_monitor", "controller",
 )}
+CLASSIC_ITEMS = {"rs-classic-" + kind: "refinedstorage:" + item for kind, item in (
+    ("filter", "filter"), ("portable_grid_item", "creative_portable_grid"),
+    ("wireless_grid", "creative_wireless_grid"), ("wireless_fluid_grid", "creative_wireless_fluid_grid"),
+    ("wireless_crafting_monitor", "creative_wireless_crafting_monitor"),
+)}
 CLASSIC_ACTIONS = {"rs-grid-deposit": "grid", "rs-grid-extract": "grid", "rs-priority-edit": "1k_storage_block"}
 CLASSIC_PIN = {"project": 243076, "file": 4844585, "path": "mods/refinedstorage-1.12.4.jar",
                "size": 3300191, "sha512": "c5567666f7337c2c260bd8de96fafd8ebeddd33b0df61b76cb70f7b3940dafb5"
@@ -16,7 +21,7 @@ CLASSIC_PIN = {"project": 243076, "file": 4844585, "path": "mods/refinedstorage-
 
 
 def classic_menu(block):
-    if block.endswith("_grid"):
+    if block.endswith("_grid") or block == "portable_grid_item":
         return "refinedstorage:grid"
     return "refinedstorage:" + {"1k_storage_block": "storage_block",
                                 "64k_fluid_storage_block": "fluid_storage_block"}.get(block, block)

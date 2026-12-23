@@ -21,7 +21,9 @@ final class ClassicLayout {
         int titleEnd = view.widgets().stream().map(DesktopNativeView.Widget::bounds)
                 .filter(w -> w.x() > 6 && w.x() < width - 6 && w.y() <= 15 && w.y() + w.height() > 6)
                 .mapToInt(DesktopWindowBounds::x).min().orElse(width - 6);
-        if (titleEnd > 8) plan.hide(new DesktopWindowBounds(6, 5, titleEnd - 8, 12));
+        // Interface uses the title row to distinguish its import from its export cells.
+        if (titleEnd > 8 && !view.screenType().endsWith(".InterfaceScreen"))
+            plan.hide(new DesktopWindowBounds(6, 5, titleEnd - 8, 12));
         if (image.width() > width) {
             int rail = grid ? 197 : 180;
             int height = view.slots().stream().filter(s -> !s.player() && s.bounds().x() >= rail)

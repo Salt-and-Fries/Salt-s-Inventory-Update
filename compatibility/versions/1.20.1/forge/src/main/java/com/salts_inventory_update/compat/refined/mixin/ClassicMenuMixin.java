@@ -4,6 +4,7 @@ import com.refinedmods.refinedstorage.blockentity.data.BlockEntitySynchronizatio
 import com.refinedmods.refinedstorage.blockentity.data.BlockEntitySynchronizationWatcher;
 import com.refinedmods.refinedstorage.container.BaseContainerMenu;
 import com.refinedmods.refinedstorage.container.CraftingMonitorContainerMenu;
+import com.refinedmods.refinedstorage.container.FilterContainerMenu;
 import com.refinedmods.refinedstorage.container.GridContainerMenu;
 import com.salts_inventory_update.api.desktop.DesktopNativeItemSource;
 import com.salts_inventory_update.compat.refined.ClassicWatcher;
@@ -25,6 +26,7 @@ abstract class ClassicMenuMixin implements DesktopNativeItemSource {
     }
 
     @Override public ItemStack desktopSourceItem(ServerPlayer owner) {
+        if ((Object) this instanceof FilterContainerMenu filter) return filter.getFilterItem();
         int slot = (Object) this instanceof GridContainerMenu grid ? grid.getGrid().getSlotId()
                 : (Object) this instanceof CraftingMonitorContainerMenu monitor ? monitor.getCraftingMonitor().getSlotId() : -1;
         return slot >= 0 && slot < owner.getInventory().getContainerSize() ? owner.getInventory().getItem(slot) : ItemStack.EMPTY;

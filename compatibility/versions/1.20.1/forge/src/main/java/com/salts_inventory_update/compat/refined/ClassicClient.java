@@ -8,7 +8,10 @@ import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import com.salts_inventory_update.compat.ResourceIds;
 import io.netty.buffer.Unpooled;
 import java.util.function.Consumer;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraftforge.network.NetworkDirection;
@@ -49,6 +52,14 @@ public final class ClassicClient {
     private static final class View implements DesktopNativeTemplate<AbstractContainerMenu, ClassicChunks> {
         @Override public ClassicChunks createState(DesktopWindowSetupContext<AbstractContainerMenu> context) {
             return new ClassicChunks();
+        }
+
+        @Override public Component title(DesktopWindowContext<AbstractContainerMenu, ClassicChunks> context) {
+            var title = context.originalTitle();
+            if (title.getContents() instanceof TranslatableContents key
+                    && key.getKey().equals("gui.refinedstorage.interface") && !I18n.exists(key.getKey()))
+                return Component.translatable("block.refinedstorage.interface");
+            return title;
         }
 
         @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, ClassicChunks> context) {

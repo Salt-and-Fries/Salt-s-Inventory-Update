@@ -67,6 +67,16 @@ final class RefinedClassicTest {
         }
     }
 
+    @Test void interfaceKeepsOperationLabelsWhileOtherWindowsRemoveRepeatedTitles() {
+        var slots = List.of(slot(0, 7, 19, false), slot(1, 7, 133, true));
+        var input = layout("InterfaceScreen", 211, 215, slots, List.of());
+        var other = layout("FluidInterfaceScreen", 211, 215, slots, List.of());
+        assertTrue(input.sourceAt(6, 6).isPresent());
+        assertTrue(input.sourceAt(6, 40).isPresent());
+        assertTrue(other.sourceAt(6, 6).isEmpty());
+        assertTrue(other.sourceAt(6, 40).isPresent());
+    }
+
     @Test void shallowConstructorWrapsSideControlsWithoutCoveringUpgradeSockets() {
         var controls = List.of(button(6), button(26), button(46), button(66));
         var plan = layout("ConstructorScreen", 211, 137,

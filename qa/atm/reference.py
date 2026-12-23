@@ -208,6 +208,8 @@ def verify(plan, expected, output):
     if plan["scenario"] == "aekeys":
         item_screens.update(dict.fromkeys(plan["items"].values(), aekeys.TERMINAL))
         required.update({label + "-hover": aekeys.TERMINAL for label in plan["items"]})
+    if plan["scenario"] == "rsclassic":
+        item_screens.update(dict.fromkeys(refined.CLASSIC_ITEMS.values(), "com.refinedmods.refinedstorage.screen."))
     required.update({name: ae2.ARMOR_SCREENS[name] if item == ae2.HELMET else item_screens[item]
                      for name, item in plan["items"].items()})
     if plan["scenario"] == "aenet":
@@ -409,6 +411,8 @@ def verify(plan, expected, output):
             expected_item_menu = refined.UPGRADE_MENUS[label]
         elif plan["scenario"] == "rsaddons" and item:
             expected_item_menu = refined.WIRELESS_MENU
+        if plan["scenario"] == "rsclassic" and item:
+            expected_item_menu = refined.classic_menu(label.removeprefix("rs-classic-"))
         if plan["scenario"] == "rsroutes" and item:
             expected_item_menu = refined.menu(label.removeprefix("rs-"))
         if item == ae2.HELMET:
@@ -568,6 +572,7 @@ def launch(profile, cable_boundary=False):
                      aearcane.ITEMS if scenario == "aearcane" else
                      enderio.filters(mc) if scenario == "endfilter" else
                      refined.ADDON_ITEMS if scenario == "rsaddons" else
+                     refined.CLASSIC_ITEMS if scenario == "rsclassic" else
                      refined.ITEMS if scenario == "rsroutes" else
                      sticks.ITEMS if scenario == "sticks" else
                      mekanism.DEVICES if scenario == "mekdevices" else

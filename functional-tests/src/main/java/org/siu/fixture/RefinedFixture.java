@@ -29,7 +29,8 @@ public final class RefinedFixture {
             return "refinedstorage:" + switch (block) {
                 case "1k_storage_block" -> "storage_block";
                 case "64k_fluid_storage_block" -> "fluid_storage_block";
-                case "crafting_grid", "pattern_grid", "fluid_grid", "portable_grid" -> "grid";
+                case "crafting_grid", "pattern_grid", "fluid_grid", "portable_grid", "portable_grid_item",
+                        "wireless_grid", "wireless_fluid_grid" -> "grid";
                 default -> block;
             };
         }
@@ -220,7 +221,8 @@ public final class RefinedFixture {
     }
 
     public static boolean wireless(String label) {
-        return label.startsWith("rs-wireless_") && !label.equals("rs-wireless_transmitter");
+        return label.startsWith("rs-classic-wireless_")
+                || label.startsWith("rs-wireless_") && !label.equals("rs-wireless_transmitter");
     }
 
     public static void prepareHeld(ServerPlayer player, ServerLevel level, BlockPos pos, Item item,
@@ -241,6 +243,8 @@ public final class RefinedFixture {
 
     public static boolean bound(ItemStack item) {
         try {
+            if (item.getItem().getClass().getName().startsWith("com.refinedmods.refinedstorage.item."))
+                return (boolean) item.getItem().getClass().getMethod("isValid", ItemStack.class).invoke(null, item);
             return (boolean) item.getItem().getClass().getMethod("isBound", ItemStack.class).invoke(item.getItem(), item);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Expected a bindable wireless item", failure);
