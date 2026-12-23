@@ -564,6 +564,10 @@ def verify(plan, expected, output):
                 raise RuntimeError(f"Unexpected circuit menu for {label}: {frame}")
         item_screens.update(dict.fromkeys(plan["items"].values(), SCREEN_PACKAGES["little_big_redstone"]))
     if plan["scenario"] == "engineering":
+        for label, (item, _, screen) in client.engineering.HELD.items():
+            item_screens[client.engineering.MOD + ":" + item] = client.engineering.SCREEN + screen
+            if report["frames"][label]["menu"] != client.engineering.ITEM_MENUS[label]:
+                raise RuntimeError(f"Unexpected held Immersive Engineering menu for {label}")
         required.update(dict.fromkeys(client.engineering.CONTROLS, client.engineering.SCREEN + "ItemBatcherScreen"))
         required["ie-charge"] = client.engineering.SCREEN + "CircuitTableScreen"
         if plan["minecraft"] == "1.21.1":
@@ -1778,6 +1782,7 @@ def capture_plan(scenario, mc, loader, cable_boundary=False):
     plan = {"scenario": scenario, "minecraft": mc, "blocks": blocks(scenario, mc, cable_boundary, loader),
             "items": ae2.items(mc) if scenario == "aeaddons" else ae2.FABRIC_ITEMS if scenario == "aefabric" else
                      client.circuitry.items(loader) if scenario == "circuitry" else
+                     client.engineering.ITEMS if scenario == "engineering" else
                      client.fieldnet.items(mc) if scenario == "fieldnet" else
                      aenet.items(mc) if scenario == "aenet" else
                      aeflux.ITEMS if scenario == "aeflux" else

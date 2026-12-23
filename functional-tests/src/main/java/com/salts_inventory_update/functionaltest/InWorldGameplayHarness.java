@@ -7073,7 +7073,7 @@ public final class InWorldGameplayHarness {
                 || SCENARIO.equals("colony") || SCENARIO.equals("engineering")) {
             for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 String[] route = entry.split("=", 3);
-                if (route[0].startsWith("evil-item-") || route[0].startsWith("idnet-tool-") ||
+                if (route[0].startsWith("evil-item-") || route[0].startsWith("idnet-tool-") || route[0].startsWith("ie-item-") ||
                         List.of("id-labeller", "id-portable_logic_programmer", "id-on_the_dynamics_of_integration",
                                 "logic-array", "logic-sequencer", "bbl-tag", "bbl-mod").contains(route[0]))
                     addItemIntegration(route[0], route[1], route[2]);
@@ -19819,7 +19819,8 @@ public final class InWorldGameplayHarness {
         boolean magica = SCENARIO.equals("magica");
         boolean protect = heldMenu != null || laser || dire || mining || energy || filter || device || magnet || chisel || carving || learner || book || pocket || module || infinity || hearts || artifice || ars || magica;
         boolean sneak = PneumaticTools.sneaking(itemId) || itemId.equals(DireFixture.TOOL) || mining || magnet || filter || itemId.equals(EnergizedFixture.TELEPORTER)
-                || itemId.equals(MekanismDevices.DICTIONARY) || IndustrialFixture.sneak(itemId) || HeartFixture.sneak(itemId)
+                || itemId.equals(MekanismDevices.DICTIONARY) || itemId.equals("immersiveengineering:revolver")
+                || IndustrialFixture.sneak(itemId) || HeartFixture.sneak(itemId)
                 || MagicaFixture.book(itemId) || label.equals("aa-drill_blue") || label.equals("nv-sigil_holding");
         boolean aeTool = AE_ADDONS;
         boolean mounted = aeTool && (label.startsWith("ae2-part-") || itemId.equals(AeKeyFixture.SOULS));
@@ -19973,7 +19974,7 @@ public final class InWorldGameplayHarness {
             }
             check(label+"-api-definition",field(activeWindow,"apiDefinition")!=null);
             if (label.startsWith("rf-item-")) checkMcJtyLayout(label);
-            else if (label.startsWith("pnc-held-")) RouterProbe.layout(label, "machine");
+            else if (label.startsWith("pnc-held-") || label.startsWith("ie-item-")) RouterProbe.layout(label, "machine");
             else if (label.startsWith("aa-")) ActuallyProbe.layout(label, heldMenu);
             else if (label.equals("nv-sigil_holding")) {
                 RouterProbe.layout(label, "face");

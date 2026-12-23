@@ -734,7 +734,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                              "logic-close-notes"})
             required.update(name + suffix for name in circuitry.items(loader) for suffix in ("-client-lock", "-server-lock"))
     elif scenario == "engineering":
-        menus = set(engineering.MENUS)
+        menus = set(engineering.MENUS) | set(engineering.ITEMS)
+        required.update(name + suffix for name in engineering.ITEMS for suffix in ("-client-lock", "-server-lock"))
         frames.update(engineering.CONTROLS)
         frames.add("ie-charge")
         required.update(("ie-server-settings", "ie-addressed-only"))
@@ -1278,8 +1279,9 @@ def launch(profile):
         os.environ["SIU_QA_STATIONS"] = ",".join(f"{label}={source}={circuitry.menu(source)}"
             for label, source in (circuitry.blocks(mc, platform) | circuitry.items(platform)).items())
     if scenario == "engineering":
+        menus = engineering.MENUS | engineering.ITEM_MENUS
         os.environ["SIU_QA_STATIONS"] = ",".join(
-            f"{label}={source}={engineering.MENUS[label]}" for label, source in engineering.BLOCKS.items())
+            f"{label}={source}={menus[label]}" for label, source in (engineering.BLOCKS | engineering.ITEMS).items())
     if scenario == "colony":
         os.environ["SIU_QA_STATIONS"] = ",".join(
             f"{label}={source}={colony.MENUS[label]}" for label, source in colony.BLOCKS.items())

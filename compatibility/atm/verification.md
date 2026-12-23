@@ -2154,3 +2154,53 @@ This verifies one cycle and shell creation, not transfer into another body.
   checks exclusive job selection, the reserved profiles and expression
   size. The [Forge comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51341594177) ran through that dispatch.
 
+
+### Inventory ownership and matched visual checks
+
+* The 8.x and 9.x Crash Utilities operator screens inherited vanilla label
+  coordinates on a dual inventory. The generic title covered real cells.
+  The two small overrides use the publisher's other-player name and the
+  same grid offsets as 10.x. [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51343437876) and [NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51343431436)
+  captures on `133924e2` show both headings above the slots. The operator
+  still sees both sets of equipment in their original screen. The
+  [Forge comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51344644124) includes the inventory command.
+* Hephaestus Tools uses three routes on one block. Preserve the opening
+  position for the classic table and key drawer, and leave the animated
+  camera, HUD and GUI scale under the workbench's native lifecycle.
+  The initial contact sheet cropped the left and top edges. Full-frame
+  overviews in `6c2f8859` exposed a further issue in [Mastery](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51344177538).
+  Build uses an 80-pixel palette but the other tabs put a 96-pixel
+  stat panel there. The corrected layout keeps all 96 pixels and both
+  exterior hit regions. [Unit checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51344828378) and paired views cover
+  [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51345906388), [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51345899175) and the separate
+  [1.1.0 release](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51345913056). The server confirmed each selection.
+* See [Draconic](draconic.md) for the captured energy shader and first-frame
+  slot constraints, [Actually Additions](actually-additions.md) for the
+  filter, Drill and compact title tests, and [Productive](productive.md)
+  for the expanded hive, foundry and Modular Bees. [ME filters on 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51348315452)
+  and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51348550756) include the cursor sample and subsequent clear.
+  The item count stayed at three while the filter displayed one item.
+* [MineColonies and its dependencies](colony.md) cover native teaching
+  screens and both JEI lesson types on [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51348307684) and
+  [NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51348299229). A [rejected comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51346260329) correctly
+  detected that JEI was present only on the SIU side. Both originals now
+  perform the transfers with the same JEI pins. TownTalk is audio-only.
+* [Mob Grinding Utils on Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51348048749) and [NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51348055468)
+  now use an actual Sharpness upgrade. The harness checks controls on
+  the four machines with buttons. Compare [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51349174839) and
+  [NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51349181771) to the original interfaces.
+* [Disposal and charging](disposal.md) includes recovery and filter tests.
+  Additional JEI item and lava bucket drag checks passed on
+  [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51348035315) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51348041413).
+  [Dis-Enchanting Table](disenchant.md) covers full inventory refusal and
+  XP conservation. Its 26.3 Fabric build failed a [26.2 original-only
+  launch](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51343963682) in the upstream renderer.
+* Neo Vitae [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51345877829), [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51345883713) and
+  [26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51345890470) originals include twelve blocks and five held items.
+  A blank seal rejects every key. The in-world setup supplies the simple
+  key and a mini-dungeon room pool. A real generated dungeon, the
+  reader on an active ritual, and additional module interactions still
+  require separate verification. First SIU passes exposed an Athanor
+  border at y=13 above the item at y=14. Each SIU inventory probe now
+  requires the intended layout with no fallback.
+
