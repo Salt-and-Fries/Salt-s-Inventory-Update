@@ -21,7 +21,7 @@ FORGE = (
 
 
 def blocks(mc):
-    names = ("engineering_table", "fabricator", "soaryn_box", "collector")
+    names = ("fabricator", "soaryn_box", "collector", "engineering_table")
     if mc != "1.20.1":
         names += ("buffer", "charger", "proto")
     return {"xy-" + name: MOD + ":" + name for name in names}

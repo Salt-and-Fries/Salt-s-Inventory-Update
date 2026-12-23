@@ -2383,6 +2383,11 @@ final class NativeReference {
                 var level = Client.level(p);
                 level.setBlock(origin, block.defaultBlockState(), 3);
                 block.setPlacedBy(level, origin, level.getBlockState(origin), p, new ItemStack(block.asItem()));
+                if (name.startsWith("xy-")) {
+                    var state = level.getBlockState(origin);
+                    require(!state.isAir() && state.getBlock() == block && level.getBlockEntity(origin) != null,
+                            "Expected XyCraft machine " + id + " with a block entity at " + origin + ", got " + state);
+                }
                 if (name.startsWith("drawer-")) DrawerFixture.seed(level, origin, p, id, Client.item(DrawerFixture.COPPER));
                 if (name.equals(IndustrialFixture.CHAMBER))
                     IndustrialFixture.seed(p, Client::item, plan.minecraft);
@@ -2490,7 +2495,12 @@ final class NativeReference {
                     : new BlockHitResult(new Vec3(origin.getX() + 0.5, origin.getY() + 0.5, origin.getZ()),
                             Direction.NORTH, origin, false);
             require(hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(origin), "Missed " + name);
-            mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
+            var interaction = mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
+            if (name.startsWith("xy-")) {
+                System.out.println("XyCraft interaction " + mc.level.getBlockState(origin) + " at "
+                        + hit.getLocation() + " using " + mc.player.getMainHandItem() + " returned " + interaction);
+                require(interaction.consumesAction(), "XyCraft declined the click on " + id);
+            }
         }, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                 && mc.player.containerMenu != mc.player.inventoryMenu && view.getMenu() == mc.player.containerMenu,
                 12, () -> {

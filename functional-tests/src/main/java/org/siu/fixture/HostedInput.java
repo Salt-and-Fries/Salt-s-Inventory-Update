@@ -15,10 +15,14 @@ public final class HostedInput {
     private HostedInput() {}
 
     public static BlockHitResult hit(Minecraft mc, BlockPos pos) {
-        var hit = mc.level.clip(new ClipContext(mc.player.getEyePosition(), Vec3.atCenterOf(pos),
+        // The Forge engineering table is hollow at the center. Extend the
+        // player's sightline into the model so the ray can reach its base.
+        var eye = mc.player.getEyePosition();
+        var end = Vec3.atCenterOf(pos);
+        var hit = mc.level.clip(new ClipContext(eye, end.add(end.subtract(eye).scale(0.3)),
                 ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player));
         if (hit.getType() != HitResult.Type.BLOCK || !hit.getBlockPos().equals(pos))
-            throw new IllegalStateException("Missed block " + pos);
+            throw new IllegalStateException("Missed " + mc.level.getBlockState(pos) + " at " + pos + " from " + eye);
         return hit;
     }
 
