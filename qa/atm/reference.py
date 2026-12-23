@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aearcane, aeflux, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, overlays, refined, sections, categories, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "powah-", "tanks-", "aeaddons-", "aenet-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "powah-", "tanks-", "aeaddons-", "aenet-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -36,6 +36,7 @@ PACK_BLOCKS = {
     "powah-furnator": "powah:furnator_basic",
 }
 SCREEN_PACKAGES = {
+    "eternal_starlight": "cn.leolezury.eternalstarlight.common.client.gui.screen.",
     "minecraft": "net.minecraft.client.gui.screens.inventory.CraftingScreen",
     "lootr": "net.minecraft.client.gui.screens.inventory.ContainerScreen",
     "justenoughcraftingtables": "com.breakinblocks.justenoughcraftingtables.client.gui.StationScreen",
@@ -107,6 +108,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return {"sophisticated-netherite-tank": "sophisticatedstorage:netherite_tank"}
     if scenario == "stations":
         return client.PANELS["stations"].BLOCKS
+    if scenario == "starlight":
+        return client.PANELS["starlight"].BLOCKS
     if scenario == "fastbench":
         return {"fastbench-crafting": "minecraft:crafting_table", "fastbench-furnace": "minecraft:furnace"}
     if scenario == "lootr":
@@ -147,6 +150,10 @@ def verify(plan, expected, output):
         if mods.get(mod) != version:
             raise RuntimeError(f"Expected {mod} {version}, observed {mods.get(mod)}")
     required = {name: SCREEN_PACKAGES[block.split(":")[0]] for name, block in plan["blocks"].items()}
+    if plan["scenario"] == "starlight":
+        for label in required:
+            required[label] += {"starlight-crate": "CrateScreen", "starlight-catalyst": "CrystalbornCatalystScreen"}.get(
+                label, "AlloyFurnaceScreen")
     if plan["scenario"] == "mekanism":
         required.update({label: SCREEN_PACKAGES[menu_id.split(":")[0]] for label, menu_id in mekanism.PAGES.items()})
         required["mek-smelter-panel"] = SCREEN_PACKAGES["mekanism"]

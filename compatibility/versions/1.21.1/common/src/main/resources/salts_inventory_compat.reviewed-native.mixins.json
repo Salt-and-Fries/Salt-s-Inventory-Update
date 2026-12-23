@@ -15,6 +15,8 @@
     "RefinedPatternGridMixin",
     "ChargerTickMixin",
     "LootrOpenersMixin",
+    "StarlightCrateAccess",
+    "StarlightCrateOpeners",
     "PortableStationOpeningMixin",
     "NeoStationStorageMixin",
     "AdAstraMachinePacketMixin",

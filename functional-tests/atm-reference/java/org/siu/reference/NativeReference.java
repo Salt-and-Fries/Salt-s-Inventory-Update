@@ -37,6 +37,7 @@ import org.siu.fixture.MountedStorageFixture;
 import org.siu.fixture.DecorationFixture;
 import org.siu.fixture.CreativeSectionsFixture;
 import org.siu.fixture.CreativeCategoriesFixture;
+import org.siu.fixture.StarlightFixture;
 import org.siu.fixture.TransmogFixture;
 import org.siu.fixture.RelicsFixture;
 import org.siu.fixture.CreativeInput;
@@ -1207,6 +1208,19 @@ final class NativeReference {
             }));
         }
         if (name.startsWith("station-")) stationControls(name, id);
+        if (name.startsWith("starlight-")) {
+            var fixture = StarlightFixture.find(id);
+            for (boolean held : new boolean[]{true, false}) {
+                String action = name + (held ? "-pickup" : "-return");
+                steps.add(new Step(action, () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(fixture.cell)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == (held ? 7 : 0), 7, () -> {}));
+                steps.add(new Step(action + "-server", () -> server(p -> {
+                    fixture.check(p.containerMenu, p.containerMenu.getCarried(), held);
+                    if (fixture == StarlightFixture.CRATE)
+                        require(StarlightFixture.openers(Client.level(p), origin) == 1, "Crate closed while in use");
+                }), () -> true, 4, () -> {}));
+            }
+        }
         if (id.equals("transmog:transmogrification_table")) transmogTable(id);
         if (id.equals("ae2:sky_stone_chest")) chestInteraction(id);
         if (name.startsWith("furniture-")) {
@@ -2295,7 +2309,9 @@ final class NativeReference {
         var entity = level.getBlockEntity(origin);
         if (entity instanceof Container container) {
             container.clearContent();
-            if (id.equals("computercraft:printer")) {
+            if (id.startsWith("eternal_starlight:")) {
+                StarlightFixture.find(id).seed(container);
+            } else if (id.equals("computercraft:printer")) {
                 container.setItem(0, new ItemStack(Client.item("minecraft:black_dye")));
                 container.setItem(1, new ItemStack(Items.PAPER));
             } else if (id.equals("computercraft:disk_drive")) {

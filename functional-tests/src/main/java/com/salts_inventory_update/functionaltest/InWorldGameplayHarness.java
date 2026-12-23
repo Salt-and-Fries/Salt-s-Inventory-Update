@@ -26,6 +26,7 @@ import org.siu.fixture.MountedStorageFixture;
 import org.siu.fixture.DecorationFixture;
 import org.siu.fixture.CreativeSectionsFixture;
 import org.siu.fixture.CreativeCategoriesFixture;
+import org.siu.fixture.StarlightFixture;
 import org.siu.fixture.TransmogFixture;
 import org.siu.fixture.RelicsFixture;
 import org.siu.fixture.CreativeInput;
@@ -3523,7 +3524,9 @@ public final class InWorldGameplayHarness {
                 Object entity=level.getBlockEntity(pos);
                 if(entity instanceof Container container) {
                     container.clearContent();
-                    if (label.equals("cc-printer")) {
+                    if (label.startsWith("starlight-")) {
+                        StarlightFixture.find(blockId).seed(container);
+                    } else if (label.equals("cc-printer")) {
                         container.setItem(0, ComputerCraftProbe.stack("black_dye"));
                         container.setItem(1, ComputerCraftProbe.stack("paper"));
                     } else if (label.equals("cc-disk")) {
@@ -3722,6 +3725,7 @@ public final class InWorldGameplayHarness {
         if (powah) for (var action : PowahFixture.actions(label)) addPowahInteraction(action);
         if(label.startsWith("cc-")) ComputerCraftProbe.media(label);
         if(label.equals("ftb-machine")) FtbProbe.machineOnly();
+        if (label.startsWith("starlight-")) starlightChecks(StarlightFixture.find(blockId));
         if(label.equals("toms-storage_terminal") || TOMS_PICKUP_ONLY && label.equals("toms-crafting_terminal"))
             addTerminalInteractions(TOMS_PICKUP_ONLY ? label : "terminal");
         if(VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
@@ -3881,7 +3885,7 @@ public final class InWorldGameplayHarness {
             || SCENARIO.equals("mobile") || SCENARIO.equals("backpack") || SCENARIO.equals("wornpack") || SCENARIO.equals("stash") || SCENARIO.equals("decoration")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
             || SCENARIO.equals("energized") || SCENARIO.equals("enderio") || SCENARIO.equals("endfilter") || SCENARIO.equals("tweaks") || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii")
-            || SCENARIO.equals("refoxed") || SCENARIO.equals("fuel") || SCENARIO.equals("essentials") || SCENARIO.equals("transmog") || SCENARIO.equals("relics") || SCENARIO.equals("scans") || SCENARIO.equals("lights") || SCENARIO.equals("witchery") || SCENARIO.equals("lootr") || SCENARIO.equals("fastbench") || SCENARIO.equals("stations") || SCENARIO.equals("tooltips") || SCENARIO.equals("patchouli") || SCENARIO.equals("overlays") || SCENARIO.equals("sections") || SCENARIO.equals("categories")
+            || SCENARIO.equals("refoxed") || SCENARIO.equals("fuel") || SCENARIO.equals("essentials") || SCENARIO.equals("transmog") || SCENARIO.equals("relics") || SCENARIO.equals("scans") || SCENARIO.equals("lights") || SCENARIO.equals("witchery") || SCENARIO.equals("lootr") || SCENARIO.equals("fastbench") || SCENARIO.equals("stations") || SCENARIO.equals("tooltips") || SCENARIO.equals("patchouli") || SCENARIO.equals("overlays") || SCENARIO.equals("sections") || SCENARIO.equals("categories") || SCENARIO.equals("starlight")
             || SCENARIO.equals("toolbelt") || SCENARIO.equals("beltslot")
             || SCENARIO.equals("darkmode") || SCENARIO.equals("attributes") || SCENARIO.equals("trashslot");
     }
@@ -5168,6 +5172,16 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("fuel")) {
             FuelProbe.schedule();
+            return;
+        }
+        if (SCENARIO.equals("starlight")) {
+            for (var fixture : StarlightFixture.values()) {
+                addContainer(fixture.label, fixture.block, 0);
+                if (fixture == StarlightFixture.CRATE) {
+                    add("crate-closed", () -> server(() -> StarlightFixture.openers(serverLevel(), origin)),
+                        InWorldGameplayHarness::taskDone, () -> check("starlight-crate-released", task.join().equals(0)), 8);
+                }
+            }
             return;
         }
         if (SCENARIO.equals("categories")) {
@@ -8572,6 +8586,35 @@ public final class InWorldGameplayHarness {
                     && (count == 0 ? other.isEmpty() : other.is(fuel) && other.getCount() == count);
             }), InWorldGameplayHarness::taskDone,
                 () -> check(name + "-server", Boolean.TRUE.equals(task.join()) && carried() == 0), 5);
+        }
+    }
+
+    private static void starlightChecks(StarlightFixture fixture) {
+        var label = fixture.label;
+        add(label + "-cells", () -> {}, () -> currentSession().menu().getSlot(fixture.cell).hasItem(), () -> {
+            var session = currentSession();
+            check(label + "-route", session.menu().getType() == registryValue("MENU", fixture.menu)
+                && field(activeWindow, "apiDefinition") != null);
+            for (int i = 0; i < fixture.owned; i++) {
+                var point = slotPoint(i);
+                var hit = call(screen(), "slotAt", point[0], point[1]);
+                if (hit == null || (int) call(hit, "sessionId") != session.sessionId() || (int) call(hit, "slotId") != i)
+                    throw new IllegalStateException(label + " lost native slot " + i);
+            }
+            check(label + "-all-slots", session.menu().slots.size() == fixture.owned + 36);
+        }, 8);
+        if (fixture == StarlightFixture.CRATE) {
+            add("crate-open", () -> server(() -> StarlightFixture.openers(serverLevel(), origin)),
+                InWorldGameplayHarness::taskDone, () -> check("starlight-crate-recount", task.join().equals(1)), 6);
+        }
+        for (boolean held : new boolean[] {true, false}) {
+            String action = label + (held ? "-pickup" : "-return");
+            add(action, () -> clickSlot(fixture.cell, left()), () -> carried() == (held ? 7 : 0)
+                && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 7);
+            add(action + "-server", () -> server(() -> {
+                fixture.check(serverMenu(), player().inventoryMenu.getCarried(), held);
+                return true;
+            }), InWorldGameplayHarness::taskDone, () -> check(action + "-balance", Boolean.TRUE.equals(task.join())), 4);
         }
     }
 

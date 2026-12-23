@@ -3575,5 +3575,123 @@
     ],
     "recipeBook": false,
     "machineUtility": false
+  },
+  {
+    "id": "eternal-starlight-crate",
+    "mods": [
+      "eternal_starlight"
+    ],
+    "screen": "cn.leolezury.eternalstarlight.common.client.gui.screen.CrateScreen",
+    "menu": "eternal_starlight:crate",
+    "regions": [
+      {
+        "source": [
+          7,
+          17,
+          169,
+          89
+        ],
+        "at": [
+          0,
+          0
+        ],
+        "cutouts": []
+      }
+    ],
+    "canvas": [
+      162,
+      72
+    ],
+    "title": "Golem Steel Crate",
+    "color": [
+      198,
+      198,
+      198
+    ],
+    "darkFrame": false,
+    "clean": [],
+    "recipeBook": false,
+    "machineUtility": false
+  },
+  {
+    "id": "eternal-starlight-crystalborn-catalyst",
+    "mods": [
+      "eternal_starlight"
+    ],
+    "screen": "cn.leolezury.eternalstarlight.common.client.gui.screen.CrystalbornCatalystScreen",
+    "menu": "eternal_starlight:crystalborn_catalyst",
+    "regions": [
+      {
+        "source": [
+          7,
+          17,
+          169,
+          53
+        ],
+        "at": [
+          0,
+          0
+        ],
+        "cutouts": []
+      }
+    ],
+    "canvas": [
+      162,
+      36
+    ],
+    "title": "Crystalborn Catalyst",
+    "color": [
+      198,
+      198,
+      198
+    ],
+    "darkFrame": false,
+    "clean": [],
+    "recipeBook": false,
+    "machineUtility": false
+  },
+  {
+    "id": "eternal-starlight-alloy-furnace",
+    "mods": [
+      "eternal_starlight"
+    ],
+    "screen": "cn.leolezury.eternalstarlight.common.client.gui.screen.AlloyFurnaceScreen",
+    "menu": "eternal_starlight:alloy_furnace",
+    "regions": [
+      {
+        "source": [
+          9,
+          13,
+          150,
+          70
+        ],
+        "at": [
+          0,
+          0
+        ],
+        "cutouts": []
+      }
+    ],
+    "canvas": [
+      141,
+      57
+    ],
+    "title": "Alloy Furnace",
+    "color": [
+      198,
+      198,
+      198
+    ],
+    "darkFrame": false,
+    "clean": [
+      [
+        9,
+        13,
+        119,
+        16
+      ]
+    ],
+    "recipeBook": false,
+    "machineUtility": false
   }
 ]
