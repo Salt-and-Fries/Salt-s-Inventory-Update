@@ -80,6 +80,7 @@
     "MarketScreenMixin",
     "XyFabricatorInput",
     "XyFrameScissor",
+    "XyLayerBlend",
     "MysticalRecipeMixin",
     "OccultMenuMixin",
     "OccultScreenMixin",

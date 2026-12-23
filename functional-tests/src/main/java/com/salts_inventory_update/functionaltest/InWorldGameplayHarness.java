@@ -3576,6 +3576,7 @@ public final class InWorldGameplayHarness {
                     if (label.equals("xy-fabricator")) p.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 4));
                     p.inventoryMenu.broadcastFullState();
                     var tile = (net.minecraft.world.level.block.Block) block;
+                    if (label.startsWith("rf-")) level.removeBlock(pos, false);
                     level.setBlock(pos, tile.defaultBlockState(), 3);
                     tile.setPlacedBy(level, pos, level.getBlockState(pos), p, new ItemStack(tile.asItem()));
                     if (label.startsWith("drawer-")) DrawerFixture.seed(level, pos, p, blockId,
@@ -3696,7 +3697,7 @@ public final class InWorldGameplayHarness {
                 () -> HostedInput.aim(mc, label.startsWith("pipe-") ? PipeFixture.hit(position.get()).getLocation()
                         : net.minecraft.world.phys.Vec3.atCenterOf(position.get())),
                 () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId), () -> {}, 7);
-        boolean crouch = label.equals("rs-storage_monitor") || label.equals("rs-classic-storage_monitor")
+        boolean crouch = label.equals("rf-screen") || label.equals("rs-storage_monitor") || label.equals("rs-classic-storage_monitor")
                 || DrawerFixture.controller(label) || label.equals(IndustrialFixture.UNIT);
         if (crouch) add(label + "-sneak", () -> mc.options.keyShift.setDown(true),
                 () -> mc.player.isCrouching(), () -> {}, 6);

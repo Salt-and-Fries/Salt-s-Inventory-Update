@@ -2612,6 +2612,7 @@ final class NativeReference {
                 p.inventoryMenu.broadcastFullState();
                 var block = Client.block(id);
                 var level = Client.level(p);
+                if (name.startsWith("rf-")) level.removeBlock(origin, false);
                 level.setBlock(origin, block.defaultBlockState(), 3);
                 block.setPlacedBy(level, origin, level.getBlockState(origin), p, new ItemStack(block.asItem()));
                 if (name.startsWith("xy-")) {
@@ -2721,7 +2722,7 @@ final class NativeReference {
         if (name.startsWith("drawer-") || name.startsWith("xy-") || name.startsWith("pipe-")) steps.add(new Step(name + "-aim",
                 () -> HostedInput.aim(mc, name.startsWith("pipe-") ? PipeFixture.hit(origin).getLocation()
                         : Vec3.atCenterOf(origin)), () -> true, 7, () -> {}));
-        boolean crouch = name.equals("rs-storage_monitor") || name.equals("rs-classic-storage_monitor")
+        boolean crouch = name.equals("rf-screen") || name.equals("rs-storage_monitor") || name.equals("rs-classic-storage_monitor")
                 || DrawerFixture.controller(name) || name.equals(IndustrialFixture.UNIT);
         if (crouch) steps.add(new Step(name + "-sneak",
                 () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(), 6, () -> {}));
