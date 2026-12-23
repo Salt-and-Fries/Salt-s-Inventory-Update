@@ -24,6 +24,7 @@
     "ArsCasterBagMixin",
     "ArsOffhandMixin",
     "ArsLecternReplyMixin",
+    "ArsJarValidityMixin",
     "ClassicAmuletHandMixin",
     "OccultRemoteMixin",
     "OccultCheckMixin",
@@ -66,6 +67,7 @@
   "client": [
     "ArsLecternMenuMixin",
     "ArsLecternScreenMixin",
+    "ArsJarFilterMixin",
     "SpellBinderLabelsMixin",
     "KitchenActionMixin",
     "KitchenScreenMixin",

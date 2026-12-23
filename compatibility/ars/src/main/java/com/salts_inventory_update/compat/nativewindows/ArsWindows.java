@@ -14,7 +14,11 @@ final class ArsWindows {
         for (var type : ArsMenus.TYPES) {
             if (!DesktopEnvironment.isModLoaded(type.mod())) continue;
             DesktopClientApi.onClientStarted(client -> type.register());
-            NativeWindowPolish.install(type.mod(), type.id(), view -> layout(type, view));
+            if (type.path().equals("spirit_wrapper") || type.path().equals("spirit_transport_wrapper")) {
+                NativeWindowPolish.installTemplate(type.mod(), type.id(), OccultSpiritWindow::new);
+            } else {
+                NativeWindowPolish.install(type.mod(), type.id(), view -> layout(type, view));
+            }
         }
     }
 

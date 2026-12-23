@@ -2,6 +2,8 @@ package com.salts_inventory_update.compat.nativewindows.mixin;
 
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeTextInput;
+import com.salts_inventory_update.api.client.desktop.DesktopNativePayload;
+import com.salts_inventory_update.compat.nativewindows.ArsJar;
 import com.salts_inventory_update.compat.nativewindows.LegacySpiritFilters;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -47,7 +49,10 @@ abstract class OccultFilterEditMixin implements DesktopNativeTextInput {
             if (text.equals(tagFilter) || DesktopClientApi.findHostedMenu(menu.containerId, menu.getType()) != menu)
                 return;
             tagFilter = text;
-            DesktopClientApi.routeNativePayload(screen, LegacySpiritFilters.textChannel(), LegacySpiritFilters.textEdit(menu, text));
+            var result = DesktopClientApi.routeNativePayload(screen, LegacySpiritFilters.textChannel(),
+                    LegacySpiritFilters.textEdit(menu, text));
+            // A contained spirit has no level entity to receive synced entity data.
+            if (result == DesktopNativePayload.QUEUED) ArsJar.mirrorText(menu, text);
         });
     }
 }

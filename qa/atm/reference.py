@@ -273,7 +273,16 @@ def verify(plan, expected, output):
     if plan["scenario"] == "ars":
         for label, block in client.ars.blocks(plan["minecraft"]).items():
             frame = report["frames"][label]
-            screen, menu = client.ars.SCREENS[label]
+            if label in client.ars.JARS:
+                pattern, menu, slots = client.ars.JARS[label]
+                package = "common.mob_jar" if plan["minecraft"] == "1.20.1" else "content.spirit_jar"
+                screen = pattern.format(package)
+                loaded = report["frames"][label + "-loaded"]
+                if frame["slots"] != slots or (loaded["menu"], loaded["block"], loaded["slots"]) != (menu, block, slots):
+                    raise RuntimeError("Incorrect contained spirit " + label)
+                required[label + "-loaded"] = screen
+            else:
+                screen, menu = client.ars.SCREENS[label]
             if (frame["block"], frame["menu"], frame["screen"]) != (block, menu, screen) or frame["slots"] < 36:
                 raise RuntimeError(f"Incorrect Ars menu {label}: {frame}")
             required[label] = screen

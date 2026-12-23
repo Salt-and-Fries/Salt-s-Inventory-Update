@@ -6,6 +6,9 @@ from . import ae2, fabric, forge, occultism, pack, relics
 PROFILES = {"1.20.1": "47.4.0", "1.21.1": "atm10"}
 LECTERN = "ars_nouveau:storage_lectern"
 NEXUS = "ars_additions:warp_nexus"
+JAR = "ars_nouveau:mob_jar"
+JARS = {"ars-jar": ("com.klikli_dev.occultism.client.gui.spirit.SpiritGui", "ars_ocultas:spirit_wrapper", 37),
+        "ars-carrier": ("com.mystchonky.arsocultas.{}.SpiritScreenWrapper$1", "ars_ocultas:spirit_transport_wrapper", 51)}
 DESTINATIONS = "com.github.jarva.arsadditions.client.gui.WarpNexusScreen"
 REPOSITORY = "ars_nouveau:repository"
 ALTAR = "ars_ocultas:altar"
@@ -20,7 +23,7 @@ SCREENS.update({"ars-curio": (HOLDER, "ars_elemental:curio_holder"),
                 "ars-caster": (HOLDER, "ars_elemental:caster_holder"),
                 "ars-binder": ("alexthw.not_enough_glyphs.common.spellbinder.SpellBinderScreen",
                                "not_enough_glyphs:spell_holder")})
-FRAMES = {"ars-lectern", "ars-repository", "ars-nexus"}
+FRAMES = {"ars-lectern", "ars-repository", "ars-nexus", *JARS}
 CHECKS = {name + "-" + phase for name in FRAMES for phase in
           ("captured-session", "menu-type", "window-size-positive", "session-closed")}
 NETWORK = {"ars-listed", "ars-filter", "ars-withdrawn", "ars-expanded"}
@@ -28,6 +31,11 @@ OFFHAND = {"ars-curio-offhand", "ars-caster-offhand"}
 FRAMES.update(OFFHAND)
 CHECKS.update(label + "-" + phase for label in OFFHAND for phase in ("server", "client", "released"))
 FRAMES.update(NETWORK)
+FRAMES.update(name + "-loaded" for name in JARS)
+FRAMES.add("spirits-filtered")
+CHECKS.update(name + "-" + phase for name in JARS for phase in ("server", "invalidated"))
+CHECKS.update({"spirits-filter-rule", "spirits-filter-server", "spirits-filter-return",
+               "spirits-tag-focus", "spirits-tag-edited"})
 FRAMES.update({"ars-installed", "ars-destination"})
 CHECKS.update({"ars-nexus-rejected", "ars-nexus-server", "ars-destination-native", "ars-destination-return"})
 CHECKS.add("ars-filtered")
@@ -40,7 +48,7 @@ CHECKS.update(name + "-" + phase for name in ITEMS for phase in (
 
 
 def blocks(version):
-    return {"ars-nexus": NEXUS, "ars-lectern": LECTERN, "ars-repository": REPOSITORY,
+    return {**dict.fromkeys(JARS, JAR), "ars-nexus": NEXUS, "ars-lectern": LECTERN, "ars-repository": REPOSITORY,
             **({"ars-altar": ALTAR} if version == "1.21.1" else {})}
 
 

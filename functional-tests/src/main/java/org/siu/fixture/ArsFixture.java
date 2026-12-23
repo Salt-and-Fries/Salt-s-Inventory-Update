@@ -20,6 +20,7 @@ import net.minecraft.world.item.ItemStack;
 
 /** Item use casts the selected spell. Open the binder through its actual Ars book-key callback. */
 public final class ArsFixture {
+    public static final String JAR = "ars_nouveau:mob_jar";
     public static final String NEXUS = "ars_additions:warp_nexus";
     public static final String DESTINATIONS = "com.github.jarva.arsadditions.client.gui.WarpNexusScreen";
     public static final String SCROLL = "ars_nouveau:warp_scroll";
@@ -44,6 +45,14 @@ public final class ArsFixture {
             case CASTER -> "ars_nouveau:enchanters_shield";
             case CURIO -> "ars_nouveau:dominion_wand";
             default -> throw new IllegalArgumentException(item);
+        };
+    }
+
+    public static SpiritFixture jar(String name) {
+        return switch (name) {
+            case "ars-jar" -> SpiritFixture.FOLIOT;
+            case "ars-carrier" -> SpiritFixture.TRANSPORTER;
+            default -> throw new IllegalArgumentException(name);
         };
     }
 

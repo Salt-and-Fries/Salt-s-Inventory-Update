@@ -48,6 +48,25 @@ public enum SpiritFixture {
     }
 
     public int spawn(ServerPlayer player, ServerLevel level, BlockPos origin) {
+        var spirit = create(player, level, origin);
+        if (!level.addFreshEntity(spirit)) throw new IllegalStateException("Could not spawn " + label);
+        return spirit.getId();
+    }
+
+    public void contain(ServerPlayer player, ServerLevel level, BlockPos origin) {
+        var spirit = create(player, level, origin);
+        var jar = level.getBlockEntity(origin);
+        try {
+            boolean stored = (boolean) jar.getClass().getMethod("setEntityData", net.minecraft.world.entity.Entity.class)
+                    .invoke(jar, spirit);
+            if (!stored) throw new IllegalStateException("Storage jar rejected " + label);
+            jar.setChanged();
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing spirit jar", failure);
+        }
+    }
+
+    private TamableAnimal create(ServerPlayer player, ServerLevel level, BlockPos origin) {
         player.getInventory().clearContent();
         player.getInventory().setItem(9, new ItemStack(Items.DIAMOND, 3));
         player.getInventory().setItem(10, new ItemStack(Items.EMERALD, 7));
@@ -66,8 +85,7 @@ public enum SpiritFixture {
                 var base = Class.forName(ROOT + "common.entity.job.SpiritJob");
                 cls.getMethod("setJob", base).invoke(spirit, job);
             }
-            if (!level.addFreshEntity(spirit)) throw new IllegalStateException("Could not spawn " + label);
-            return spirit.getId();
+            return spirit;
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Missing Occultism entity or job", failure);
         }

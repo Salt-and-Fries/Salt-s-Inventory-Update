@@ -2815,6 +2815,7 @@ final class NativeReference {
                     "Server failed to place " + id + ", got " + Client.level(p).getBlockState(origin));
             if (name.startsWith("spells-")) SpellbookFixture.seed(p, name, Client::item);
             if (name.equals("ars-lectern")) ArsFixture.connect(p, Client.level(p), origin);
+            if (id.equals(ArsFixture.JAR)) ArsFixture.jar(name).contain(p, Client.level(p), origin);
             if (name.equals("ars-nexus")) ArsFixture.seedNexus(p, Client.level(p), Client.item(ArsFixture.SCROLL));
             if (id.equals(AeFluxFixture.PROVIDER)) AeFluxFixture.prepare(p, Client::item);
             if (id.equals(AeFluxFixture.ACCESSOR)) {
@@ -2867,7 +2868,7 @@ final class NativeReference {
         if (name.startsWith("drawer-") || name.startsWith("xy-") || name.startsWith("pipe-")) steps.add(new Step(name + "-aim",
                 () -> HostedInput.aim(mc, name.startsWith("pipe-") ? PipeFixture.hit(origin).getLocation()
                         : Vec3.atCenterOf(origin)), () -> true, 7, () -> {}));
-        boolean crouch = name.equals("ars-nexus") || name.equals("rf-screen") || name.equals("rs-storage_monitor") || name.equals("rs-classic-storage_monitor")
+        boolean crouch = id.equals(ArsFixture.JAR) || name.equals("ars-nexus") || name.equals("rf-screen") || name.equals("rs-storage_monitor") || name.equals("rs-classic-storage_monitor")
                 || DrawerFixture.controller(name) || name.equals(IndustrialFixture.UNIT);
         if (crouch) steps.add(new Step(name + "-sneak",
                 () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(), 6, () -> {}));
@@ -2932,6 +2933,16 @@ final class NativeReference {
         if (name.equals("jewelry-station")) jewelcrafting(id);
         if (name.startsWith("spells-")) spellcraft(name, id);
         if (name.equals("ars-lectern")) arsTerminal(id);
+        if (id.equals(ArsFixture.JAR)) {
+            var fixture = ArsFixture.jar(name);
+            steps.add(new Step(name + "-take", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == 3, 5, () -> {}));
+            steps.add(new Step(name + "-insert", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(36)),
+                    () -> fixture.stocked(mc.player.containerMenu), 8, () -> capture(name + "-loaded", id)));
+            steps.add(new Step(name + "-owner", () -> server(p -> require(fixture.stocked(p.containerMenu)
+                    && p.getInventory().getItem(9).isEmpty(), "Missing contained spirit inventory")),
+                    () -> true, 5, () -> {}));
+        }
         if (name.equals("ars-nexus")) {
             steps.add(new Step("ars-bound", () -> Client.click(containerScreen(), playerSource(9)),
                     () -> mc.player.containerMenu.getCarried().is(Client.item(ArsFixture.SCROLL)), 5, () -> {}));

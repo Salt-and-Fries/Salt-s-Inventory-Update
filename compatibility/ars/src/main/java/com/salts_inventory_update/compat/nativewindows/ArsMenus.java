@@ -15,6 +15,8 @@ record ArsMenus(String mod, String path) {
         new ArsMenus(ELEMENTAL, "curio_holder"),
         new ArsMenus(ELEMENTAL, "caster_holder"),
         new ArsMenus(GLYPHS, "spell_holder"),
+        new ArsMenus(OCULTAS, "spirit_wrapper"),
+        new ArsMenus(OCULTAS, "spirit_transport_wrapper"),
         new ArsMenus(OCULTAS, "altar"));
     private static final RegistrationSet<MenuType<?>> BOUND = RegistrationSet.identity();
 
@@ -30,9 +32,14 @@ record ArsMenus(String mod, String path) {
         DesktopEnvironment.registerIntegration(mod, () -> {
             var type = NativeMenuSupport.type(id());
             if (type == null || !BOUND.add(type)) return;
+            if (path.equals("spirit_transport_wrapper")) {
+                LegacySpiritFilters.bind(type);
+                return;
+            }
             NativeMenuSupport.bindNative(type, true);
             if (!mod.equals(GLYPHS)) DesktopMenuBindings.registerStorage(type,
-                (owner, slot) -> slot.index >= 0 && slot.index < owner.slots.size() - 36);
+                (owner, slot) -> path.equals("spirit_wrapper") ? slot.index == 36
+                        : slot.index >= 0 && slot.index < owner.slots.size() - 36);
         });
     }
 }

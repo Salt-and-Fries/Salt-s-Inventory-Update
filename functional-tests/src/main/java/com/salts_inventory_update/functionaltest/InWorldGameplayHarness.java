@@ -3595,6 +3595,7 @@ public final class InWorldGameplayHarness {
                     if (label.startsWith("drawer-")) DrawerFixture.seed(level, pos, p, blockId,
                             (net.minecraft.world.item.Item) registryValue("ITEM", DrawerFixture.COPPER));
                     if (label.equals("ars-lectern")) ArsFixture.connect(p, level, pos);
+                    if (blockId.equals(ArsFixture.JAR)) ArsFixture.jar(label).contain(p, level, pos);
                     if (label.equals("ars-nexus")) ArsFixture.seedNexus(p, level,
                             (net.minecraft.world.item.Item) registryValue("ITEM", ArsFixture.SCROLL));
                     if (label.equals(IndustrialFixture.CHAMBER)) IndustrialFixture.seed(p,
@@ -3720,7 +3721,7 @@ public final class InWorldGameplayHarness {
                 () -> HostedInput.aim(mc, label.startsWith("pipe-") ? PipeFixture.hit(position.get()).getLocation()
                         : net.minecraft.world.phys.Vec3.atCenterOf(position.get())),
                 () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId), () -> {}, 7);
-        boolean crouch = label.equals("ars-nexus") || label.equals("rf-screen") || label.equals("rs-storage_monitor") || label.equals("rs-classic-storage_monitor")
+        boolean crouch = blockId.equals(ArsFixture.JAR) || label.equals("ars-nexus") || label.equals("rf-screen") || label.equals("rs-storage_monitor") || label.equals("rs-classic-storage_monitor")
                 || DrawerFixture.controller(label) || label.equals(IndustrialFixture.UNIT);
         if (crouch) add(label + "-sneak", () -> mc.options.keyShift.setDown(true),
                 () -> mc.player.isCrouching(), () -> {}, 6);
@@ -4091,6 +4092,7 @@ public final class InWorldGameplayHarness {
         if (label.startsWith("spells-")) spellcraft(label);
         if (label.equals("ars-lectern")) arsTerminal(position);
         if (label.equals("ars-nexus")) arsNexus();
+        if (blockId.equals(ArsFixture.JAR)) arsJar(label, position);
         if (label.startsWith("apoth-")) apothControls(label);
         if (label.startsWith("drawer-")) addDrawerActions(label, blockId);
         if (label.equals(IndustrialFixture.CHAMBER)) chamberActions(label);
@@ -5892,6 +5894,8 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("ars")) {
             addContainer("ars-nexus", ArsFixture.NEXUS, 0, "minecraft:generic_3x3");
             addContainer("ars-repository", "ars_nouveau:repository", 0, "minecraft:generic_9x6");
+            addContainer("ars-jar", ArsFixture.JAR, 0, "ars_ocultas:spirit_wrapper");
+            addContainer("ars-carrier", ArsFixture.JAR, 1, "ars_ocultas:spirit_transport_wrapper");
             if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
                 addContainer("ars-altar", "ars_ocultas:altar", 2, "ars_ocultas:altar");
             addItemIntegration("ars-curio", "ars_elemental:curio_bag");
@@ -10170,7 +10174,8 @@ public final class InWorldGameplayHarness {
                 check(label + "-stock", mc.player.getInventory().getItem(9).isEmpty());
                 capture(label);
             }, 7);
-        if (fixture == SpiritFixture.TRANSPORTER) spiritFilters(entity);
+        if (fixture == SpiritFixture.TRANSPORTER) spiritFilters(
+                () -> mc.level.getEntity(entity.get()), () -> serverLevel(player()).getEntity(entity.get()));
         add(label + "-server", () -> server(() -> fixture.stocked(serverMenu())
             && player().getInventory().getItem(9).isEmpty() && player().inventoryMenu.getCarried().isEmpty()),
             InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 6);
@@ -10182,8 +10187,8 @@ public final class InWorldGameplayHarness {
         add(label + "-finish", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 8);
     }
 
-    private static void spiritFilters(java.util.concurrent.atomic.AtomicInteger entity) {
-        boolean classic = VersionInfo.MINECRAFT_VERSION.equals("1.21.1");
+    private static void spiritFilters(java.util.function.Supplier<Object> clientSource, java.util.function.Supplier<Object> serverSource) {
+        boolean classic = VersionInfo.MINECRAFT_VERSION.equals("1.21.1") || VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
         add("spirits-emerald", () -> accessoryPlayerClick(10, left()), () -> carried() == 7, () -> {}, 6);
         add("spirits-filter", () -> clickSlot(37, left()),
             () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {
@@ -10196,9 +10201,9 @@ public final class InWorldGameplayHarness {
         if (classic) {
             var initial = new boolean[1];
             add("spirits-mode", () -> {
-                initial[0] = (boolean) call(mc.level.getEntity(entity.get()), "isFilterBlacklist");
+                initial[0] = (boolean) call(clientSource.get(), "isFilterBlacklist");
                 clickProjected(new DesktopWindowBounds(159, 91, 1, 1), -1);
-            }, () -> initial[0] != (boolean) call(mc.level.getEntity(entity.get()), "isFilterBlacklist"), () -> {}, 7);
+            }, () -> initial[0] != (boolean) call(clientSource.get(), "isFilterBlacklist"), () -> {}, 7);
             add("spirits-tag", () -> {
                 clickProjected(new DesktopWindowBounds(19, 126, 1, 1), -1);
                 var gui = field(field(activeWindow, "apiState"), "screen");
@@ -10207,10 +10212,10 @@ public final class InWorldGameplayHarness {
                 CreativeInput.type(screen(), "c:oresx", true);
                 call(screen(), "keyPressed", 259, 0, 0);
                 check("spirits-tag-edited", text.getValue().equals("c:ores"));
-            }, () -> "c:ores".equals(call(mc.level.getEntity(entity.get()), "getTagFilter")),
+            }, () -> "c:ores".equals(call(clientSource.get(), "getTagFilter")),
                 () -> capture("spirits-filtered"), 8);
             add("spirits-settings", () -> server(() -> {
-                var owner = serverLevel(player()).getEntity(entity.get());
+                var owner = serverSource.get();
                 return (boolean) call(owner, "isFilterBlacklist") != initial[0]
                     && "c:ores".equals(call(owner, "getTagFilter"))
                     && serverMenu().getSlot(37).getItem().is(Items.EMERALD)
@@ -10531,6 +10536,26 @@ public final class InWorldGameplayHarness {
                 && other.is(held.getItem()) && !ItemStack.matches(other, held)
                 && com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(player)
                 && !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(player, 1);
+    }
+
+    private static void arsJar(String label, java.util.function.Supplier<BlockPos> position) {
+        var fixture = ArsFixture.jar(label);
+        add(label + "-inventory", () -> {
+            if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+        }, () -> windowKind("INVENTORY") != null, () -> {}, 6);
+        add(label + "-take", () -> accessoryPlayerClick(9, left()), () -> carried() == 3, () -> {}, 7);
+        add(label + "-store", () -> clickSlot(36, left()), () -> carried() == 0 && fixture.stocked(currentSession().menu()),
+                () -> capture(label + "-loaded"), 7);
+        if (fixture == SpiritFixture.TRANSPORTER) spiritFilters(
+                () -> field(currentSession().menu(), "spirit"),
+                () -> call(serverLevel().getBlockEntity(position.get()), "getEntity"));
+        add(label + "-server", () -> server(() -> fixture.stocked(serverMenu())
+                && field(serverMenu(), "spirit") == call(serverLevel().getBlockEntity(position.get()), "getEntity")
+                && player().getInventory().getItem(9).isEmpty() && player().inventoryMenu.getCarried().isEmpty()),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 6);
+        add(label + "-remove", () -> server(() -> serverLevel().removeBlock(position.get(), false)),
+                () -> taskDone() && sessions().isEmpty() && mc.level.isEmptyBlock(position.get()),
+                () -> check(label + "-invalidated", Boolean.TRUE.equals(task.join()) && carried() == 0), 8);
     }
 
     private static void arsNexus() {
