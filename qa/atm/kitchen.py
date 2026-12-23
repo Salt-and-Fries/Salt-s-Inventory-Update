@@ -21,6 +21,7 @@ BOARD_ID = MOD + ":cutting_board"
 BOOKS = {"cookbook-" + key: MOD + ":" + key for key in ("recipe_book", "crafting_book", "no_filter_edition")}
 CRAFTING = {"cookbook-table", "cookbook-crafting_book"}
 ENERGY = "kitchen-electric_oven-energy"
+OVEN_FRAMES = {"kitchen-oven-active", "kitchen-oven-done"}
 
 
 def blocks(version):

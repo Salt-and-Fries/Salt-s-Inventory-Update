@@ -1495,6 +1495,16 @@ final class NativeReference {
         steps.add(new Step(label + "-pickup", click, () -> mc.player.containerMenu.getCarried().getCount() == 3, 6, () -> {}));
         steps.add(new Step(label + "-return", click, () -> fixture.loaded(mc.player.containerMenu), 6,
                 () -> server(p -> require(fixture.loaded(p.containerMenu), "Server slot not restored for " + label))));
+        if (fixture == KitchenFixture.OVEN) {
+            steps.add(new Step(label + "-bake", () -> server(p -> KitchenFixture.bake(p.containerMenu, p)),
+                    () -> KitchenFixture.cooking(mc.player.containerMenu, plan.minecraft), 9,
+                    () -> capture(label + "-active", id)));
+            steps.add(new Step(label + "-output", () -> {}, () -> KitchenFixture.baked(mc.player.containerMenu), 6,
+                    () -> capture(label + "-done", id)));
+            steps.add(new Step(label + "-server", () -> server(p ->
+                    require(KitchenFixture.baked(p.containerMenu), "Oven output did not match the server")),
+                    () -> true, 3, () -> {}));
+        }
     }
 
     private void fabricationDirective() {

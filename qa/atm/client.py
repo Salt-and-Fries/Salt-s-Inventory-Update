@@ -373,6 +373,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set(kitchen.blocks(mc))
         frames.update(name + "-loaded" for name in menus)
         frames.add(kitchen.ENERGY)
+        frames.update(kitchen.OVEN_FRAMES)
+        required.add("kitchen-oven-server-output")
         required.update(name + "-" + suffix for name in menus for suffix in ("menu-type", "server-transfer"))
     elif scenario == "neural":
         menus = set(neural.blocks(mc)) | set(neural.ITEMS)

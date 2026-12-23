@@ -183,6 +183,48 @@ public enum KitchenFixture {
         owner.broadcastChanges();
     }
 
+    /** Move the tested coal back after the desktop's quick transfer. The
+     * original observer leaves the same three coal in the fuel well. */
+    public static void bake(AbstractContainerMenu menu, ServerPlayer player) {
+        var fuel = menu.getSlot(3);
+        if (!fuel.hasItem()) {
+            for (int index = 0; index < 36; index++) {
+                var stack = player.getInventory().getItem(index);
+                if (stack.getItem() == Items.COAL) {
+                    fuel.set(player.getInventory().removeItem(index, 3));
+                    break;
+                }
+            }
+        }
+        if (!fuel.getItem().is(Items.COAL) || fuel.getItem().getCount() != 3 || menu.getSlot(0).hasItem())
+            throw new IllegalStateException("Oven stock changed before baking");
+        menu.getSlot(0).set(new ItemStack(Items.POTATO));
+    }
+
+    public static boolean cooking(AbstractContainerMenu menu, String version) {
+        var input = menu.getSlot(7).getItem();
+        if (input.getItem() != Items.POTATO || menu.getSlot(3).getItem().getCount() != 2) return false;
+        try {
+            var oven = menu.getClass().getMethod("getOven").invoke(menu);
+            float progress = ((Number) oven.getClass().getMethod("getCookProgress", int.class).invoke(oven, 0)).floatValue();
+            // Newer previews are supplied by a per-menu publisher reply. The
+            // 1.20.1 client instead resolves the displayed icon from its oven.
+            var preview = version.equals("1.20.1")
+                    ? oven.getClass().getMethod("getSmeltingResult", ItemStack.class).invoke(oven, input)
+                    : ((java.util.List<?>) menu.getClass().getMethod("getResultItems").invoke(menu)).get(0);
+            return progress > 0.15f && preview instanceof ItemStack stack && stack.getItem() == Items.BAKED_POTATO;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Cannot read the publisher's oven preview", e);
+        }
+    }
+
+    public static boolean baked(AbstractContainerMenu menu) {
+        var output = menu.getSlot(4).getItem();
+        return output.getItem() == Items.BAKED_POTATO && output.getCount() == 1
+                && menu.getSlot(3).getItem().is(Items.COAL) && menu.getSlot(3).getItem().getCount() == 2
+                && !menu.getSlot(7).hasItem() && !menu.getSlot(0).hasItem();
+    }
+
     public boolean loaded(AbstractContainerMenu owner) {
         var stack = owner.getSlot(slot).getItem();
         return stack.getCount() == 3 && stack.is(sample()) && owner.getCarried().isEmpty();

@@ -6612,6 +6612,17 @@ public final class InWorldGameplayHarness {
         }, () -> carried() == 0 && !currentSession().menu().getSlot(fixture.slot).hasItem(), () -> {}, 6);
         add(label + "-verify", () -> server(() -> fixture.transferred(serverMenu(), player())),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server-transfer", Boolean.TRUE.equals(task.join())), 4);
+        if (fixture == KitchenFixture.OVEN) {
+            add(label + "-bake", () -> server(() -> {
+                KitchenFixture.bake(serverMenu(), player());
+                return true;
+            }), () -> taskDone() && KitchenFixture.cooking(currentSession().menu(), VersionInfo.MINECRAFT_VERSION),
+                    () -> capture(label + "-active"), 9);
+            add(label + "-output", () -> {}, () -> KitchenFixture.baked(currentSession().menu()),
+                    () -> capture(label + "-done"), 6);
+            add(label + "-authority", () -> server(() -> KitchenFixture.baked(serverMenu())), InWorldGameplayHarness::taskDone,
+                    () -> check(label + "-server-output", Boolean.TRUE.equals(task.join())), 4);
+        }
     }
 
     private static void addFabricationDirective() {
