@@ -1,0 +1,81 @@
+"""Industrial Foregoing machines and Souls extension on the same Titanium host."""
+from . import drawers, pack
+
+
+MOD = "industrialforegoing"
+SOULS = "industrialforegoingsouls"
+# Lead with distinct panel geometries, including machines without an ordinary
+# inventory. Keep the IF Souls tile in the same run as its parent.
+MACHINES = (
+    "dissolution_chamber", "fluid_extractor", "latex_processing_unit", "pitiful_generator",
+    "plant_sower", "ore_laser_base", "fluid_laser_base", "material_stonework_factory",
+    "enchantment_applicator", "potion_brewer", "dye_mixer", "hydroponic_bed", "infinity_charger",
+    "bioreactor", "biofuel_generator", "mycelial_furnace", "mycelial_disenchantment",
+    "mycelial_reactor", "animal_baby_separator", "animal_feeder", "animal_rancher",
+    "block_breaker", "block_placer", "enchantment_extractor", "enchantment_factory",
+    "enchantment_sorter", "fermentation_station", "fluid_collector", "fluid_placer",
+    "fluid_sieving_machine", "laser_drill", "marine_fisher", "mechanical_dirt",
+    "mob_crusher", "mob_detector", "mob_duplicator", "mob_slaughter_factory", "plant_fertilizer",
+    "plant_gatherer", "resourceful_furnace", "sewage_composter", "sewer", "simulated_hydroponic_bed",
+    "sludge_refiner", "spores_recreator", "stasis_chamber", "washing_factory", "water_condensator",
+    "wither_builder",
+)
+# The other generators use MycelialGeneratorTile with different resource slots.
+MYCELIAL = ("crimed", "culinary", "death", "ender", "explosive", "frosty", "halitosis", "magma",
+            "meatallurgic", "netherstar", "pink", "potion", "rocket", "slimey")
+
+
+def blocks(version):
+    result = {"industrial-soul_laser_base": SOULS + ":soul_laser_base"}
+    names = (*MACHINES, *("mycelial_" + kind for kind in MYCELIAL))
+    if version == "1.20.1":
+        names += ("black_hole_controller", "simple_black_hole_unit", "simple_black_hole_tank")
+    result.update({"industrial-" + name: MOD + ":" + name for name in names})
+    return result
+
+
+def stage(version, game):
+    if version == "1.20.1":
+        runtime = "47.4.0"
+        mods = {MOD: "3.5.22", SOULS: "1.20.1-1.0.7", "titanium": "3.8.37"}
+        files = [
+            drawers.FORGE_TITANIUM,
+            {"project": 266515, "file": 7949862, "path": "mods/industrial-foregoing-1.20.1-3.5.22.jar",
+             "size": 4621983,
+             "sha512": "e6942565c776f55e93f5d466886a66ef5744e3ddc4c0810c7daf396c6143f219"
+                       "66679e06c947a9536af08886f4d44d00a8b36b1e58742241f732821595495447"},
+            {"project": 904394, "file": 5240383, "path": "mods/industrial-foregoing-souls-1.20.1-1.0.7.jar",
+             "size": 129510,
+             "sha512": "29acdf567429b3aa4af19fe4f31547d31cef8b84592e60ecfe658130037e6f7a"
+                       "4e7134a6be227a9a759e25393a655994b71011a13336f3132140ab64d31a746f"},
+        ]
+    elif version == "1.21.1":
+        lock = pack.read_lock("atm10")
+        runtime = lock["neoforge"]
+        mods = {MOD: "1.21-3.6.40", SOULS: "1.10.7", "titanium": "4.0.57"}
+        files = [entry for entry in lock["files"] if entry["project"] in (266515, 904394, 287342)]
+    elif version == "26.1.2":
+        # ATM11 supplies Titanium. Both optional beta releases are separate
+        # upstream ports and are deliberately absent from the full pack test.
+        lock = pack.read_lock("atm11")
+        runtime = lock["neoforge"]
+        mods = {MOD: "26.1.2-3.7.5", SOULS: "1.10.7", "titanium": "4.0.19"}
+        titanium, = [entry for entry in lock["files"] if entry["project"] == 287342]
+        files = [
+            titanium,
+            {"project": 266515, "file": 10412926, "path": "mods/industrialforegoing-26.1.2-3.7.5.jar",
+             "size": 4833429,
+             "sha512": "ef411cab150c42ef2aa83d10fc7b92515a50eb84b82bd74aa2a1db996727aede"
+                       "b3648809b31da83248cd7593eb6534869e6395379251b353130edc9f6f047568"},
+            {"project": 904394, "file": 10285472, "path": "mods/industrial-foregoing-souls-26.1.2-1.10.7.jar",
+             "size": 136286,
+             "sha512": "30f0b659538c98397e9f7ba0b703630bfed4e4bb8af070a73d70e1cf3c8ea77f"
+                       "46ce7b04f10aaa1decb7964ca119d99b8423c396d80e3b4460457a12b3c1c686"},
+        ]
+    else:
+        raise ValueError("Unknown Industrial Foregoing target " + version)
+    if len(files) != 3:
+        raise RuntimeError("Expected Industrial Foregoing, Souls and Titanium")
+    for pin in files:
+        pack.download(pin, game)
+    return runtime, mods, {"files": files}

@@ -3526,7 +3526,8 @@ public final class InWorldGameplayHarness {
                                 registryValue("BLOCK", "stepcrafter:step_crafter"));
                     return null;
                 }
-                if (label.startsWith("occult-") || label.startsWith("drawer-") || label.startsWith("pylon-")) {
+                if (label.startsWith("occult-") || label.startsWith("drawer-") || label.startsWith("industrial-")
+                        || label.startsWith("pylon-")) {
                     p.getInventory().clearContent();
                     p.inventoryMenu.broadcastFullState();
                     var tile = (net.minecraft.world.level.block.Block) block;
@@ -3682,7 +3683,7 @@ public final class InWorldGameplayHarness {
                         && call(definition, "layout") instanceof com.salts_inventory_update.api.client.desktop.DesktopNativeLayout plan
                         && plan.regions().stream().anyMatch(region -> region.id().equals("machine")));
             }
-            if (label.startsWith("drawer-")) {
+            if (label.startsWith("drawer-") || label.startsWith("industrial-")) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
@@ -5281,10 +5282,12 @@ public final class InWorldGameplayHarness {
             addContainer("table-workbench", "minecraft:crafting_table", 0);
             return;
         }
-        if (SCENARIO.equals("mekanism") || SCENARIO.equals("mekdevices") || SCENARIO.equals("energized") || SCENARIO.equals("enderio") || SCENARIO.equals("endfilter")) {
+        if (SCENARIO.equals("mekanism") || SCENARIO.equals("mekdevices") || SCENARIO.equals("energized")
+                || SCENARIO.equals("enderio") || SCENARIO.equals("endfilter") || SCENARIO.equals("industrial")) {
             for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 var pair = entry.split("=", 3);
                 if (SCENARIO.equals("mekanism")) addContainer(pair[0], pair[1], 0, pair[2]);
+                else if (SCENARIO.equals("industrial")) addContainer(pair[0], pair[1], 0, DrawerFixture.ADDON);
                 else if (SCENARIO.equals("endfilter") || SCENARIO.equals("mekdevices")) addItemIntegration(pair[0], pair[1]);
                 else addContainer(pair[0], pair[1], 0);
             }

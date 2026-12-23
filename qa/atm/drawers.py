@@ -6,6 +6,9 @@ ADDON = "com.hrznstudio.titanium.client.screen.container.BasicAddonScreen"
 ARMORY = "com.buuz135.functionalstorage.client.gui.ArmoryCabinetScreen"
 TITANIUM = "titanium:addon_container"
 CABINET = "functionalstorage:armory_cabinet"
+FORGE_TITANIUM = {"project": 287342, "file": 9441193, "path": "mods/titanium-1.20.1-3.8.37.jar", "size": 622121,
+                  "sha512": "57e575c0ec506f3715bee91d134004813a3a18349b1628ff9644079d4917ff40"
+                            "d39a3f92e19ccf5e6ee1b1f92a6368536375ba773d86f0e562d409308c53401f"}
 
 
 def frames(version):
@@ -35,9 +38,7 @@ def stage(version, game):
             {"project": 556861, "file": 5169765, "path": "mods/functionalstorage-1.20.1-1.2.10.jar", "size": 653393,
              "sha512": "d4805dc6b26a371a1d19364f4454d497ba4b6125a7636625087177ebb2808a0d"
                        "25262ca8a6a384432b9659abd49a43b6aadee9140fe0a77ff08c1a1a098812df"},
-            {"project": 287342, "file": 9441193, "path": "mods/titanium-1.20.1-3.8.37.jar", "size": 622121,
-             "sha512": "57e575c0ec506f3715bee91d134004813a3a18349b1628ff9644079d4917ff40"
-                       "d39a3f92e19ccf5e6ee1b1f92a6368536375ba773d86f0e562d409308c53401f"},
+            FORGE_TITANIUM,
         ]
     else:
         name, storage, titanium = {"1.21.1": ("atm10", "1.5.8", "4.0.57"),

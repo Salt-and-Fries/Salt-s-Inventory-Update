@@ -8,10 +8,10 @@ import struct
 
 from . import fabric
 
-from . import ae2, aearcane, aeflux, dank, drawers, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, kitchen, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
+from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, kitchen, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "magnets-", "chisel-", "corelib-", "pylons-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "magnets-", "chisel-", "corelib-", "pylons-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -37,6 +37,8 @@ PACK_BLOCKS = {
 }
 SCREEN_PACKAGES = {
     "functionalstorage": drawers.ADDON,
+    industrial.MOD: drawers.ADDON,
+    industrial.SOULS: drawers.ADDON,
     kitchen.MOD: kitchen.PACKAGE,
     "hostilenetworks": neural.PACKAGE,
     "eternal_starlight": "cn.leolezury.eternalstarlight.common.client.gui.screen.",
@@ -108,6 +110,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return aearcane.BLOCKS
     if scenario == "drawers":
         return drawers.blocks(minecraft)
+    if scenario == "industrial":
+        return industrial.blocks(minecraft)
     if scenario in ("aekeys", "dank"):
         return {}
     if scenario == "steps":
@@ -529,6 +533,8 @@ def verify(plan, expected, output):
                 raise RuntimeError("Unexpected native appliance menu for " + label)
         if label in plan["blocks"] and frame["block"] != plan["blocks"][label]:
             raise RuntimeError("Wrong fixture block for " + label)
+        if label.startswith("industrial-") and frame["menu"] != drawers.TITANIUM:
+            raise RuntimeError("Wrong Industrial Foregoing menu for " + label)
         if label.startswith("drawer-"):
             owner = drawers.frames(plan["minecraft"]).get(label, label)
             menu = drawers.CABINET if owner == "drawer-armory_cabinet" else drawers.TITANIUM

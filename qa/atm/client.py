@@ -10,7 +10,7 @@ import subprocess
 
 from . import fabric
 
-from . import advancements, ae2, aearcane, aeflux, dank, drawers, aekeys, aenet, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, essentials, overlays, pack, patchouli, tooltips, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, kitchen, neural, refined, sections, categories, starlight, mahou, magnets, chisel, corelib, carving, pylons, tabfocus, appliances, workshop, occultism, satchels, occnet, spirits, boats, stick_links, sticks, tanks, toolbelt, trashslot
+from . import advancements, ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, essentials, overlays, pack, patchouli, tooltips, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, kitchen, neural, refined, sections, categories, starlight, mahou, magnets, chisel, corelib, carving, pylons, tabfocus, appliances, workshop, occultism, satchels, occnet, spirits, boats, stick_links, sticks, tanks, toolbelt, trashslot
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -24,6 +24,7 @@ PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.21.1",
             "aeaddons-26.2", "aeaddons-26.3", "aenet-1.20.1", "aenet-1.21.1", "aenet-26.1.2", "aenet-26.2", "aenet-26.3",
             "steps-1.21.1", "steps-26.1.2", "dank-1.20.1", "dank-1.21.1", "dank-26.1.2",
             "drawers-1.20.1", "drawers-1.21.1", "drawers-26.1.2",
+            "industrial-1.20.1", "industrial-1.21.1", "industrial-26.1.2",
             "aeflux-1.20.1", "aeflux-1.21.1", "aeflux-26.1.2", "aekeys-1.20.1", "aekeys-1.21.1", "aekeys-26.1.2",
             "aearcane-1.21.1", "aearcane-26.1.2",
             "waystones-1.21.1", "waystones-26.1.2", "tanks-1.20.1", "tanks-1.21.1", "tanks-26.1.2", "mounted-1.21.1",
@@ -183,10 +184,10 @@ def prepare(profile, directory):
             (game / "mods").mkdir(parents=True)
             artifacts = forge.artifacts(destination, receipt["files"])
         write(EVIDENCE / "tank-fixtures.json", receipt)
-    elif scenario in ("dank", "drawers"):
+    elif scenario in ("dank", "drawers", "industrial"):
         mc = version
         destination = directory / "forge-inputs" if loader == "forge" else game
-        fixture = dank if scenario == "dank" else drawers
+        fixture = {"dank": dank, "drawers": drawers, "industrial": industrial}[scenario]
         runtime, expected, receipt = fixture.stage(version, destination)
         if loader == "forge":
             (game / "mods").mkdir(parents=True)
@@ -314,6 +315,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                          "mek-separator-dumpLeft-text", "mek-separator-dumpRight-text"})
         required.update({"mek-smelter-pickup-balance", "mek-smelter-return-balance", "mek-smelter-redstone-server"})
         required.update(name + check for name in menus for check in ("-menu-type", "-layout"))
+    elif scenario == "industrial":
+        menus = set(industrial.blocks(mc))
+        required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition"))
     elif scenario == "drawers":
         menus = set(drawers.blocks(mc))
         required.update(name + "-menu-type" for name in menus)
@@ -750,8 +754,9 @@ def launch(profile):
     receipt = {"sha": os.environ["GITHUB_SHA"], "profile": profile, "status": "started"}
     write(EVIDENCE / "run.json", receipt)
     mc, fixture, expected = prepare(profile, directory)
-    if scenario in ("energized", "enderio", "endfilter", "mekanism", "mekdevices"):
+    if scenario in ("energized", "enderio", "endfilter", "mekanism", "mekdevices", "industrial"):
         stations = (mekanism.DEVICES if scenario == "mekdevices" else
+                    industrial.blocks(mc) if scenario == "industrial" else
                     mekanism.BLOCKS if scenario == "mekanism" else
                     enderio.filters(mc) if scenario == "endfilter" else
                     enderio.blocks(mc) if scenario == "enderio" else energized.BLOCKS)
