@@ -50,6 +50,7 @@ import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
 import org.siu.fixture.RefinedGear;
 import org.siu.fixture.StepCrafterFixture;
+import org.siu.fixture.DankFixture;
 import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.EnderIoFixture;
 import org.siu.fixture.FurnitureFixture;
@@ -5857,6 +5858,7 @@ public final class InWorldGameplayHarness {
         add(label + "-fixture", () -> server(() -> {
             var p = player();
             p.getInventory().clearContent();
+            if (id.equals(DankFixture.ITEM)) DankFixture.seed(p);
             p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
                     new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", id)));
             p.inventoryMenu.broadcastFullState();
@@ -5876,11 +5878,75 @@ public final class InWorldGameplayHarness {
         add(label + "-lock", () -> server(() ->
                 com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-locked", Boolean.TRUE.equals(task.join())), 4);
+        if (id.equals(DankFixture.ITEM)) addDankControls();
         add(label + "-session-closed", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 5);
         add(label + "-release", () -> server(() -> player().getMainHandItem().is((net.minecraft.world.item.Item) registryValue("ITEM", id))
                 && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
                 && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
                 () -> check(label + "-released", Boolean.TRUE.equals(task.join())), 4);
+        if (id.equals(DankFixture.ITEM)) addDankDock();
+    }
+
+    private static void addDankControls() {
+        for (int source : List.of(9, 10)) {
+            add("dank-transfer-" + source, () -> {
+                var point = slotPoint(0, source, windowKind("INVENTORY"));
+                DankFixture.shift(() -> clickAt(point[0], point[1]));
+            }, () -> DankFixture.contains(activeSession.menu(), source == 9 ? 64 : 97) && carried() == 0,
+                    () -> {}, 7);
+        }
+        var slot = new DesktopWindowBounds(7, 17, 18, 18);
+        add("dank-point", () -> {
+            var p = projectedPoint(slot, 0);
+            hudPointerAt(p[0], p[1]);
+        }, () -> true, () -> capture("dank-count"), 7);
+        add("dank-ghost", () -> DankFixture.lock(screen(), VersionInfo.MINECRAFT_VERSION),
+                () -> DankFixture.locked(activeSession.menu()), () -> capture("dank-ghost"), 8);
+        var config = new DesktopWindowBounds(157, 4, 12, 12);
+        var sort = new DesktopWindowBounds(-89, 24, 90, 16);
+        var auto = new DesktopWindowBounds(-89, 44, 90, 16);
+        Object[] before = new Object[2];
+        add("dank-config", () -> {
+            before[0] = DankFixture.sorting(activeSession.menu());
+            before[1] = DankFixture.auto(activeSession.menu());
+            clickProjected(config, -1);
+        }, () -> !((DesktopNativeLayout) call(field(activeWindow, "apiDefinition"), "layout")).placements(auto).isEmpty(),
+                () -> capture("dank-config"), 6);
+        add("dank-sort", () -> clickProjected(sort, -1),
+                () -> !before[0].equals(DankFixture.sorting(activeSession.menu())), () -> {}, 7);
+        add("dank-auto", () -> clickProjected(auto, -1),
+                () -> !before[1].equals(DankFixture.auto(activeSession.menu())), () -> capture("dank-auto"), 7);
+        add("dank-hide", () -> clickProjected(config, -1),
+                () -> ((DesktopNativeLayout) call(field(activeWindow, "apiDefinition"), "layout")).placements(sort).isEmpty(),
+                () -> {}, 5);
+        add("dank-authority", () -> server(() -> DankFixture.persisted(player(), serverMenu())
+                        && !before[0].equals(DankFixture.sorting(serverMenu())) && !before[1].equals(DankFixture.auto(serverMenu()))),
+                InWorldGameplayHarness::taskDone, () -> check("dank-server", Boolean.TRUE.equals(task.join())), 5);
+    }
+
+    private static void addDankDock() {
+        add("dank-place", () -> server(() -> {
+            var dock = (net.minecraft.world.level.block.Block) registryValue("BLOCK", DankFixture.DOCK);
+            serverLevel(player()).setBlockAndUpdate(origin, dock.defaultBlockState());
+            return null;
+        }), () -> taskDone() && mc.level.getBlockState(origin).getBlock() == registryValue("BLOCK", DankFixture.DOCK),
+                () -> {}, 7);
+        add("dank-insert", () -> DankFixture.useDock(mc, origin),
+                () -> mc.player.getMainHandItem().isEmpty() && sessions().isEmpty(), () -> {}, 8);
+        add("dank-reopen", () -> DankFixture.useDock(mc, origin),
+                () -> sessions().size() == 1 && windowSession(sessions().get(0).sessionId()) != null
+                        && DankFixture.contains(sessions().get(0).menu(), 97) && DankFixture.locked(sessions().get(0).menu()),
+                () -> {
+                    activeSession = sessions().get(0);
+                    activeWindow = windowSession(activeSession.sessionId());
+                    check("dank-dock-type", activeSession.menu().getType() == registryValue("MENU", DankFixture.ITEM));
+                    capture("dank-dock");
+                }, 13);
+        add("dank-dock-authority", () -> server(() -> DankFixture.persisted(player(), serverMenu())
+                        && player().getMainHandItem().isEmpty()
+                        && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
+                InWorldGameplayHarness::taskDone, () -> check("dank-dock-server", Boolean.TRUE.equals(task.join())), 5);
+        add("dank-dock-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 5);
     }
 
     private static void addRefinedItem(String label, String id) {

@@ -263,6 +263,7 @@ def verify(plan, expected, output):
     if plan["scenario"] == "dank":
         item_screens.update(dict.fromkeys(dank.ITEMS.values(), "tfar.dankstorage.client.screens."
                                            + dank.SCREENS[plan["minecraft"]]))
+        required.update(dict.fromkeys(dank.FRAMES, item_screens[dank.ITEMS["dank-1"]]))
     if plan["scenario"] == "aekeys":
         item_screens.update(dict.fromkeys(plan["items"].values(), aekeys.TERMINAL))
         required.update({label + "-hover": aekeys.TERMINAL for label in plan["items"]})
@@ -478,6 +479,9 @@ def verify(plan, expected, output):
         if label == "ae2-requester":
             item = ae2.REQUESTER
         expected_item_menu = ae2.ITEM_MENUS.get(item, sticks.MENUS.get(item, item))
+        if plan["scenario"] == "dank" and label in dank.FRAMES:
+            item = "dankstorage:dock" if label == "dank-dock" else dank.ITEMS["dank-1"]
+            expected_item_menu = dank.ITEMS["dank-1"]
         if plan["scenario"] == "carving" and label.startswith("carving-"):
             fixture = client.PANELS["carving"]
             item = fixture.AUTO.get(label, fixture.ITEMS[plan["minecraft"]])

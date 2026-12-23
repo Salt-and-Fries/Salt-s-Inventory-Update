@@ -3,6 +3,7 @@ from . import pack
 
 
 ITEMS = {"dank-" + str(tier): "dankstorage:dank_" + str(tier) for tier in range(1, 8)}
+FRAMES = {"dank-count", "dank-ghost", "dank-config", "dank-auto", "dank-dock"}
 SCREENS = {"1.21.1": "DankStorageScreen", "26.1.2": "DankScreen"}
 
 

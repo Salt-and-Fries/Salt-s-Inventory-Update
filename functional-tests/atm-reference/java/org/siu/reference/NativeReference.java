@@ -61,6 +61,7 @@ import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
 import org.siu.fixture.RefinedGear;
 import org.siu.fixture.StepCrafterFixture;
+import org.siu.fixture.DankFixture;
 import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.EnderIoFixture;
 import org.siu.fixture.FurnitureFixture;
@@ -1133,6 +1134,7 @@ final class NativeReference {
                 return;
             }
             var held = new ItemStack(Client.item(id));
+            if (id.equals(DankFixture.ITEM)) DankFixture.seed(p);
             if (name.equals("carving-tool")) p.getInventory().setItem(9, new ItemStack(Client.item("minecraft:stone"), 13));
             if (id.equals("rechiseled:chisel")) {
                 p.getInventory().setItem(9, new ItemStack(Client.item("minecraft:stone"), 13));
@@ -1274,8 +1276,51 @@ final class NativeReference {
                         () -> true, 3, () -> {}));
             }
         }
+        if (id.equals(DankFixture.ITEM)) dankControls(id);
         close(name, false);
+        if (id.equals(DankFixture.ITEM)) dankDock();
         if (id.equals(AeRequesterFixture.WIRELESS)) removeRequester();
+    }
+
+    private void dankControls(String id) {
+        for (int source : List.of(9, 10)) {
+            steps.add(new Step("dank-transfer-" + source, () -> DankFixture.shift(() ->
+                    Client.click(containerScreen(), playerSource(source))),
+                    () -> DankFixture.contains(mc.player.containerMenu, source == 9 ? 64 : 97), 7, () -> {}));
+        }
+        steps.add(new Step("dank-point", () -> Client.hover(mc, containerScreen(), 16, 26),
+                () -> true, 7, () -> capture("dank-count", id)));
+        steps.add(new Step("dank-ghost", () -> DankFixture.lock(containerScreen(), plan.minecraft),
+                () -> DankFixture.locked(mc.player.containerMenu), 8, () -> capture("dank-ghost", id)));
+        Object[] before = new Object[2];
+        steps.add(new Step("dank-config", () -> {
+            before[0] = DankFixture.sorting(mc.player.containerMenu);
+            before[1] = DankFixture.auto(mc.player.containerMenu);
+            Client.click(containerScreen(), 163, 10);
+        }, () -> true, 6, () -> capture("dank-config", id)));
+        steps.add(new Step("dank-sort", () -> Client.click(containerScreen(), -44, 32),
+                () -> !before[0].equals(DankFixture.sorting(mc.player.containerMenu)), 7, () -> {}));
+        steps.add(new Step("dank-auto", () -> Client.click(containerScreen(), -44, 52),
+                () -> !before[1].equals(DankFixture.auto(mc.player.containerMenu)), 7, () -> capture("dank-auto", id)));
+        steps.add(new Step("dank-hide", () -> Client.click(containerScreen(), 163, 10), () -> true, 5, () -> {}));
+        steps.add(new Step("dank-authority", () -> server(p -> require(DankFixture.persisted(p, p.containerMenu)
+                && !before[0].equals(DankFixture.sorting(p.containerMenu)) && !before[1].equals(DankFixture.auto(p.containerMenu)),
+                "Dank count, lock or configuration did not reach the server")), () -> true, 5, () -> {}));
+    }
+
+    private void dankDock() {
+        steps.add(new Step("dank-place", () -> server(p -> Client.level(p).setBlockAndUpdate(origin,
+                Client.block(DankFixture.DOCK).defaultBlockState())),
+                () -> mc.level.getBlockState(origin).getBlock() == Client.block(DankFixture.DOCK), 7, () -> {}));
+        steps.add(new Step("dank-insert", () -> DankFixture.useDock(mc, origin),
+                () -> mc.player.getMainHandItem().isEmpty() && Client.screen(mc) == null, 8, () -> {}));
+        steps.add(new Step("dank-reopen", () -> DankFixture.useDock(mc, origin),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && view.getMenu() == mc.player.containerMenu
+                        && DankFixture.contains(view.getMenu(), 97) && DankFixture.locked(view.getMenu()),
+                13, () -> capture("dank-dock", DankFixture.DOCK)));
+        steps.add(new Step("dank-dock-authority", () -> server(p -> require(DankFixture.persisted(p, p.containerMenu)
+                && p.getMainHandItem().isEmpty(), "Dock lost the stored contents or filter")), () -> true, 5, () -> {}));
+        close("dank-dock", false);
     }
 
     private void craftingTree(String id) {
