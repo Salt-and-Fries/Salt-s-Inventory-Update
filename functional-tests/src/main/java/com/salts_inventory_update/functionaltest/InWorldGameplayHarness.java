@@ -7201,13 +7201,50 @@ public final class InWorldGameplayHarness {
             var widget = StationFixture.button(nativeScreen, side);
             var nativeBounds = new DesktopWindowBounds(widget.getX() - (int) field(nativeScreen, "leftPos"),
                 widget.getY() - (int) field(nativeScreen, "topPos"), widget.getWidth(), widget.getHeight());
+            click(nativeBounds, -1);
+        }
+
+        private static void cell(int index) {
+            // The first neighbor column can be over 110 pixels outside the window.
+            // Resolve its real projection, including clipping and player-facing hit tests.
+            var cell = currentSession().menu().getSlot(index);
+            click(new DesktopWindowBounds(cell.x - 1, cell.y - 1, 18, 18), index);
+        }
+
+        private static void click(DesktopWindowBounds nativeBounds, int slot) {
+            var definition = field(activeWindow, "apiDefinition");
             var plan = (DesktopNativeLayout) call(definition, "layout");
             var hit = plan.placements(nativeBounds).stream().filter(DesktopNativeLayout.Placement::interactive)
-                .findFirst().orElseThrow(() -> new IllegalStateException("Missing interactive station button " + nativeBounds));
+                .findFirst().orElseThrow(() -> new IllegalStateException("Missing interactive station region " + nativeBounds));
             var ctx = (DesktopWindowContext<?, ?>) call(screen(), "apiContext", activeWindow, null, 0, 0);
             int left = hit.exterior() ? ctx.windowX() : ctx.contentX() - (int) field(definition, "scrollX");
             int top = hit.exterior() ? ctx.windowY() : ctx.contentY() - (int) field(definition, "scrollY");
-            clickAt(left + hit.bounds().x() + widget.getWidth() / 2, top + hit.bounds().y() + widget.getHeight() / 2);
+            double x = left + hit.bounds().x() + nativeBounds.width() / 2.0;
+            double y = top + hit.bounds().y() + nativeBounds.height() / 2.0;
+            if (slot >= 0) {
+                var target = call(screen(), "slotAt", x, y);
+                if (target == null || (int) call(target, "sessionId") != currentSession().sessionId()
+                        || (int) call(target, "slotId") != slot)
+                    throw new IllegalStateException("Station slot " + slot + " not hittable at " + x + "," + y);
+            }
+            clickAt(x, y);
+        }
+
+        private static String state(AbstractContainerMenu menu) {
+            return "id=" + menu.containerId + " state=" + menu.getStateId() + " side=" + call(menu, "selectedSide")
+                + " revision=" + call(menu, "sidesVersion") + " storage=" + menu.getSlot(10).getItem().getCount()
+                + " input=" + menu.getSlot(1).getItem().getCount() + " output=" + menu.getSlot(0).getItem().getCount();
+        }
+
+        private static void checkpoint(String stage) {
+            add(stage + "-state", () -> server(() -> state(serverMenu())), InWorldGameplayHarness::taskDone, () -> {
+                var menu = currentSession().menu();
+                boolean hosted = com.salts_inventory_update.api.client.desktop.DesktopClientApi.findHostedMenu(
+                    menu.containerId, menu.getType()) == menu;
+                SaltsInventoryUpdate.LOGGER.info("SIU_STATION {} client=[{}] hosted={} pending={} server=[{}]",
+                    stage, state(menu), hosted, DesktopContainerClient.hasPendingSlotMutations(), task.join());
+                check(stage + "-identity", hosted);
+            }, 5);
         }
 
         static void schedule(boolean slab) {
@@ -7221,8 +7258,9 @@ public final class InWorldGameplayHarness {
                     && Boolean.FALSE.equals(field(definition, "failed")));
             }, 6);
             if (slab) {
-                add("station-take", () -> clickSlot(0, left()), () -> carried() == 4 && StationFixture.cleared(currentSession().menu()),
+                add("station-take", () -> cell(0), () -> carried() == 4 && StationFixture.cleared(currentSession().menu()),
                     () -> check("station-result-taken", ((ItemStack) field(screen(), "sharedCarried")).is(Items.BIRCH_PLANKS)), 8);
+                checkpoint("station-output");
                 add("station-store", InWorldGameplayHarness::storeInPlayer, () -> carried() == 0, () -> {}, 6);
             } else {
                 var west = net.minecraft.core.Direction.WEST;
@@ -7233,10 +7271,11 @@ public final class InWorldGameplayHarness {
                     check("station-east-confirmed", currentSession().menu().getSlot(10).isActive());
                     capture("station-east");
                 }, 8);
-                add("station-get-iron", () -> clickSlot(10, left()), () -> carried() == 5
+                checkpoint("station-changed");
+                add("station-get-iron", () -> cell(10), () -> carried() == 5
                     && !currentSession().menu().getSlot(10).hasItem(),
                     () -> check("station-neighbor-pickup", ((ItemStack) field(screen(), "sharedCarried")).is(Items.IRON_INGOT)), 8);
-                add("station-put-iron", () -> clickSlot(10, left()),
+                add("station-put-iron", () -> cell(10),
                     () -> carried() == 0 && StationFixture.side(currentSession().menu(), east),
                     () -> check("station-neighbor-return", !DesktopContainerClient.hasPendingSlotMutations()), 8);
                 add("station-clear", () -> button(null), () -> StationFixture.cleared(currentSession().menu()), () -> {
@@ -7244,6 +7283,7 @@ public final class InWorldGameplayHarness {
                     capture("station-cleared");
                 }, 9);
             }
+            checkpoint(label);
             add(label + "-authority", () -> server(() -> StationFixture.balanced(
                 player(), serverMenu(), player().inventoryMenu.getCarried(), slab)),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);

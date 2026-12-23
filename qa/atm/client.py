@@ -555,6 +555,7 @@ def launch(profile):
         f"-PqaScenario={scenario}", f"-PqaRunId={run}", "-PqaIntegrationOnly=true",
         "-PincludeFunctionalTests=false", "-PsaltsSmokeRun=true", f"-PsaltsSmokeProfile={run}",
         "-PsaltsDesktopRunDiagnostics=false", "-PsaltsDesktopRunTrace=false",
+        *(["-PqaTrace=true"] if scenario == "stations" else []),
         f":{mc}:{loader}:runFullGameplayQa",
     ]
     try:

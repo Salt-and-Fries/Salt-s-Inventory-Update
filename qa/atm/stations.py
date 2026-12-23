@@ -14,7 +14,8 @@ FRAMES = {*BLOCKS, "station-east", "station-cleared", "station-north", "station-
 CHECKS = {key + "-" + suffix for key in BLOCKS for suffix in ("captured-session", "menu", "hosted", "server", "closed")}
 CHECKS.update(("station-west", "station-east-confirmed", "station-neighbor-pickup", "station-neighbor-return",
                "station-grid-cleared", "station-result-taken", "station-north-available",
-               "station-north-selected", "station-reselected", "station-rediscovered-server"))
+               "station-north-selected", "station-reselected", "station-rediscovered-server",
+               "station-output-identity", "station-changed-identity", "station-full-identity", "station-slab-identity"))
 
 
 def stage(version, game):
