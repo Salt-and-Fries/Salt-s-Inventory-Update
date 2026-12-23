@@ -3851,6 +3851,10 @@ public final class InWorldGameplayHarness {
                 if (powah && PowahFixture.prepare(label, level, pos, p, (net.minecraft.world.level.block.Block) block,
                         id -> (net.minecraft.world.item.Item) registryValue("ITEM", id),
                         id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id))) return null;
+                if (SCENARIO.equals("productive"))
+                    ProductiveFixture.prepare(p, level, pos, blockId,
+                            id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id),
+                            id -> (net.minecraft.world.item.Item) registryValue("ITEM", id), VersionInfo.MINECRAFT_VERSION);
                 var initial = (net.minecraft.world.level.block.state.BlockState) call(block, "defaultBlockState");
                 if (label.equals("shell-forge")) initial = initial.setValue(
                             net.minecraft.world.level.block.state.properties.BlockStateProperties.DOUBLE_BLOCK_HALF,
@@ -3858,8 +3862,11 @@ public final class InWorldGameplayHarness {
                 level.setBlock(pos, initial, 3);
                 // Preserve native placement initialization (including third-party ownership checks).
                 call(block,"setPlacedBy",level,pos,level.getBlockState(pos),p,new ItemStack((net.minecraft.world.item.Item)call(block,"asItem")));
-                if (SCENARIO.equals("productive")) ProductiveFixture.structure(level, pos, blockId,
-                        id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
+                if (SCENARIO.equals("productive")) {
+                    ProductiveFixture.structure(level, pos, blockId,
+                            id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
+                    return null;
+                }
                 if (label.startsWith("shell-")) {
                     boolean forge = label.equals("shell-forge");
                     ShellFixture.supply(p, level.getBlockEntity(pos),
@@ -4322,6 +4329,8 @@ public final class InWorldGameplayHarness {
         if (label.equals(ClassicPipeFixture.PROVIDER)) classicProvider();
         if (label.startsWith("tl-") && TransferLabelFixture.edits(label)) transferLabelControls(label);
         if (label.equals(PneumaticWork.PUZZLE)) pneumaticBoard();
+        if (label.equals(ProductiveFixture.EXPANSION)) productiveExpansion();
+        if (label.equals(ProductiveFixture.FOUNDRY)) productiveTanks();
         if (SilentFixture.MACHINES.contains(label)) silentControls(label);
         if (label.equals(PneumaticFixture.STATION)) pneumaticControls(label);
         if (label.equals(PneumaticFixture.CHEST)) pneumaticChest(label);
@@ -8901,6 +8910,31 @@ public final class InWorldGameplayHarness {
         add("pnc-helmet-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null,
                 () -> check("pnc-helmet-released", PneumaticWork.wearing(mc.player, helmet)
                         && sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu), 7);
+    }
+
+    private static void productiveExpansion() {
+        var simulator = (net.minecraft.world.item.Item) registryValue("ITEM", ProductiveFixture.simulator(VersionInfo.MINECRAFT_VERSION));
+        add("pb-inventory", () -> {
+            if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+        }, () -> windowKind("INVENTORY") != null && mc.player.getInventory().getItem(9).is(simulator), () -> {}, 6);
+        add("pb-pick", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 5);
+        add("pb-install", () -> clickSlot(ProductiveFixture.upgrade(currentSession().menu()).index, left()),
+                () -> carried() == 0 && ProductiveFixture.installed(currentSession().menu(), simulator),
+                () -> capture("pb-simulated"), 8);
+        add("pb-check", () -> server(() -> ProductiveFixture.installed(serverMenu(), simulator)
+                        && player().getInventory().getItem(9).isEmpty() && player().inventoryMenu.getCarried().isEmpty()),
+                InWorldGameplayHarness::taskDone, () -> check("pb-simulation-server", Boolean.TRUE.equals(task.join())), 5);
+    }
+
+    private static void productiveTanks() {
+        add("pm-fill", () -> server(() -> {
+            ProductiveFixture.fill(serverLevel(), origin, VersionInfo.MINECRAFT_VERSION);
+            return null;
+        }), () -> taskDone() && ProductiveFixture.fluids(mc.level, origin, false), () -> capture("pm-tanks"), 8);
+        add("pm-priority", () -> clickProjected(new DesktopWindowBounds(28, 29, 2, 2), -1),
+                () -> ProductiveFixture.fluids(mc.level, origin, true), () -> capture("pm-priority"), 8);
+        add("pm-check", () -> server(() -> ProductiveFixture.fluids(serverLevel(), origin, true)),
+                InWorldGameplayHarness::taskDone, () -> check("pm-priority-server", Boolean.TRUE.equals(task.join())), 5);
     }
 
     private static void silentStructureCheck(String label) {

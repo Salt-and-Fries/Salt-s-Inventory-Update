@@ -4407,6 +4407,26 @@ final class NativeReference {
                         "Shell sample was not conserved, displayed yield " + shown));
             }, () -> true, 5, () -> {}));
         }
+        if (name.equals(ProductiveFixture.EXPANSION)) {
+            var simulator = Client.item(ProductiveFixture.simulator(plan.minecraft));
+            steps.add(new Step("pb-pick", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> mc.player.containerMenu.getCarried().is(simulator), 5, () -> {}));
+            steps.add(new Step("pb-install", () -> Client.click(containerScreen(),
+                            ProductiveFixture.upgrade(mc.player.containerMenu)),
+                    () -> ProductiveFixture.installed(mc.player.containerMenu, simulator)
+                            && mc.player.containerMenu.getCarried().isEmpty(), 8, () -> capture("pb-simulated", id)));
+            steps.add(new Step("pb-check", () -> server(p -> require(
+                    ProductiveFixture.installed(p.containerMenu, simulator) && p.getInventory().getItem(9).isEmpty()
+                            && p.containerMenu.getCarried().isEmpty(), "Simulator upgrade diverged")), () -> true, 5, () -> {}));
+        }
+        if (name.equals(ProductiveFixture.FOUNDRY)) {
+            steps.add(new Step("pm-fill", () -> server(p -> ProductiveFixture.fill(Client.level(p), origin, plan.minecraft)),
+                    () -> ProductiveFixture.fluids(mc.level, origin, false), 8, () -> capture("pm-tanks", id)));
+            steps.add(new Step("pm-priority", () -> Client.click(containerScreen(), 29, 30),
+                    () -> ProductiveFixture.fluids(mc.level, origin, true), 8, () -> capture("pm-priority", id)));
+            steps.add(new Step("pm-check", () -> server(p -> require(
+                    ProductiveFixture.fluids(Client.level(p), origin, true), "Foundry fluids diverged")), () -> true, 5, () -> {}));
+        }
         if (SilentFixture.MACHINES.contains(name)) {
             for (boolean enabled : new boolean[]{false, true}) {
                 String action = name + (enabled ? "-restore" : "-off");
@@ -6127,6 +6147,8 @@ final class NativeReference {
         var block = Client.block(id);
         require(block != null && block != Blocks.AIR, "Missing block " + id);
         var level = Client.level(player);
+        if (plan.scenario.equals("productive"))
+            ProductiveFixture.prepare(player, level, origin, id, Client::block, Client::item, plan.minecraft);
         if (id.startsWith("classicpipes:")) {
             ClassicPipeFixture.place(player, level, origin, id, Client::block);
             return;
@@ -6137,7 +6159,10 @@ final class NativeReference {
                     net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER);
         level.setBlock(origin, initial, 3);
         block.setPlacedBy(level, origin, level.getBlockState(origin), player, new ItemStack(block.asItem()));
-        if (plan.scenario.equals("productive")) ProductiveFixture.structure(level, origin, id, Client::block);
+        if (plan.scenario.equals("productive")) {
+            ProductiveFixture.structure(level, origin, id, Client::block);
+            return;
+        }
         var entity = level.getBlockEntity(origin);
         if (id.startsWith("playershells:")) {
             boolean forge = id.equals("playershells:shell_forge");

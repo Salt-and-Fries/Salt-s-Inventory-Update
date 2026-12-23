@@ -33,6 +33,7 @@ def blocks(version):
     if version == "26.1.2":
         bees.append("bee_squisher")
     cases = {"pb-" + name: BEES + ":" + name for name in bees}
+    cases["pb-expansion_box_oak"] = BEES + ":expansion_box_oak"
     cases.update({"pt-" + name: TREES + ":" + name for name in ("sawmill", "stripper", "wood_worker", "pollen_sifter")})
     if version != "1.20.1":
         cases["pm-foundry"] = METALS + ":black_foundry_controller"
@@ -44,8 +45,16 @@ def inactive(version):
     return {"pt-wood_worker"} if version == "1.20.1" else {"pt-wood_worker", "pb-cryo_stasis"}
 
 
+def states(version):
+    extra = {"pb-simulated": "pb-expansion_box_oak"}
+    if version != "1.20.1":
+        extra.update({"pm-tanks": "pm-foundry", "pm-priority": "pm-foundry"})
+    return extra
+
+
 def menu(block):
     return {BEES + ":advanced_oak_beehive": BEES + ":advanced_beehive",
+            BEES + ":expansion_box_oak": BEES + ":advanced_beehive",
             METALS + ":black_foundry_controller": METALS + ":foundry_controller"}.get(block, block)
 
 

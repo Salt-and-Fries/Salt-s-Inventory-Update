@@ -763,6 +763,7 @@ def verify(plan, expected, output):
             required.update(dict.fromkeys(villagers.frames(label), villagers.screen(label)))
     if plan["scenario"] == "productive":
         required.update({label: client.productive.screen(block) for label, block in plan["blocks"].items()})
+        required.update({label: required[base] for label, base in client.productive.states(plan["minecraft"]).items()})
         gated = client.productive.inactive(plan["minecraft"])
         for label in gated:
             required.pop(label)
@@ -1235,8 +1236,9 @@ def verify(plan, expected, output):
             expected_item_menu = quarry.FILTER_MENU
             if frame["slots"] != (72 if label.startswith("expanded-") else 54):
                 raise RuntimeError("Wrong filter size")
-        if plan["scenario"] == "productive" and label in plan["blocks"]:
-            block = plan["blocks"][label]
+        if plan["scenario"] == "productive" and label != "inventory-after-resource-reload":
+            source = client.productive.states(plan["minecraft"]).get(label, label)
+            block = plan["blocks"][source]
             if (frame["block"], frame["menu"], frame["screen"]) != (
                     block, client.productive.menu(block), client.productive.screen(block)):
                 raise RuntimeError(f"Wrong Productive machine {label}: {frame}")
