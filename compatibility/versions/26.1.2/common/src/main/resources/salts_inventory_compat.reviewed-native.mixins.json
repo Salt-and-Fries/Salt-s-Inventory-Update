@@ -75,6 +75,7 @@
   "client": [
     "VitaeRoutingMixin",
     "SilentBlueprintInput",
+    "ForceInfuserGuideMixin",
     "SilentMachineTextMixin",
     "ClassicPipeAmountMixin",
     "KitchenScreenMixin",

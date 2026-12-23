@@ -31,6 +31,7 @@ public final class ReviewedNativeWindows {
     public static void initializeCommon() {
         ProductiveMenus.initialize();
         MobGrindingMenus.initialize(true);
+        ForceCraftMenus.initialize(ForceCardMessages::bind);
         SilentGearMenus.initialize(SilentGearMenus.WorkChannel.FORGE);
         ReliquaryMenus.initialize(true);
         McJtyMenus.initializeCommon();
@@ -165,6 +166,7 @@ public final class ReviewedNativeWindows {
     public static void initializeClient() {
         ProductiveWindow.install();
         MobGrindingWindow.install(true);
+        ForceCraftWindow.install(ForceCardMessages::bind);
         SilentGearWindow.install();
         if (DesktopEnvironment.isModLoaded(UncraftingControls.MOD)) {
             DesktopClientApi.onClientStarted(client -> bindUncrafting());

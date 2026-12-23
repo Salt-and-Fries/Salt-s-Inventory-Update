@@ -31,6 +31,7 @@ public final class ReviewedNativeWindows {
         ProductiveMenus.initialize();
         MobGrindingMenus.initialize(false);
         ModularBeeMenus.initialize();
+        ForceCraftMenus.initialize(ForceCardMessages::bind);
         SilentGearMenus.initialize(SilentGearMenus.WorkChannel.WORK_MODE);
         TheurgyMenus.initialize(TheurgyMenus.LEGACY);
         ArsenalMenus.initialize();
@@ -173,6 +174,7 @@ public final class ReviewedNativeWindows {
         ProductiveWindow.install();
         MobGrindingWindow.install(false);
         ModularBeeWindow.install();
+        ForceCraftWindow.install(ForceCardMessages::bind);
         SilentGearWindow.install();
         TheurgyWindow.install(TheurgyMenus.LEGACY);
         ArsenalWindows.install();

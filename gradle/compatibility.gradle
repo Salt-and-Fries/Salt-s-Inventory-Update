@@ -414,6 +414,11 @@ gradle.projectsEvaluated {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/mob-grinding-utils/src/main/java'))
         if (extension.parent.name in ['1.21.1', '26.1.2', '26.2', '26.3'])
             extension.sourceSets.main.java.srcDir(root.file('compatibility/theurgy/src/main/java'))
+        if (extension.parent.name in ['1.20.1', '1.21.1', '26.1.2', '26.3']) {
+            extension.sourceSets.main.java.srcDir(root.file('compatibility/forcecraft/src/main/java'))
+            def forceApi = extension.parent.name.startsWith('26.') ? 'modern' : 'legacy'
+            extension.sourceSets.main.java.srcDir(root.file("compatibility/forcecraft/src/${forceApi}/java"))
+        }
         def neural = extension.name == 'neoforge' ? ['1.21.1': [9712530, 9153039], '26.1.2': [9921384, 8502256]][extension.parent.name] : null
         if ((extension.name == 'neoforge' && extension.parent.name in ['1.21.1', '26.1.2'])
                 || (extension.name == 'forge' && extension.parent.name == '1.20.1')) {

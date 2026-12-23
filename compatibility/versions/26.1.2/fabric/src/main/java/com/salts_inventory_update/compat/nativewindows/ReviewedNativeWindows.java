@@ -30,6 +30,7 @@ public final class ReviewedNativeWindows {
     public static void initializeCommon() {
         ProductiveMenus.initialize();
         ModularBeeMenus.initialize();
+        ForceCraftMenus.initialize(null);
         SilentGearMenus.initialize(SilentGearMenus.WorkChannel.WORK_MODE);
         TheurgyMenus.initialize(TheurgyMenus.MODERN);
         ArsenalMenus.initialize();
@@ -159,6 +160,7 @@ public final class ReviewedNativeWindows {
     public static void initializeClient() {
         ProductiveWindow.install();
         ModularBeeWindow.install();
+        ForceCraftWindow.install(null);
         SilentGearWindow.install();
         TheurgyWindow.install(TheurgyMenus.MODERN);
         ArsenalWindows.install();

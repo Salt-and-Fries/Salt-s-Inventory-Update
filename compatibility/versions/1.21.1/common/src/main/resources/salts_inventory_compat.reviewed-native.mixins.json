@@ -6,6 +6,7 @@
   "plugin": "com.salts_inventory_update.compat.nativewindows.mixin.NativeWindowsMixinPlugin",
   "mixins": [
     "SilentBookSourceMixin",
+    "ForceCardSourceMixin",
     "TheurgyPayloadMixin",
     "AmendmentsPickupMixin",
     "ActuallySourceMixin",
@@ -94,6 +95,7 @@
     "CrashInventoryLabels",
     "ActuallySackScreenMixin",
     "SilentBlueprintInput",
+    "ForceCardMenuMixin",
     "ClassicPipeAmountMixin",
     "ControlBoxEditorMixin",
     "ControlBoxPollingMixin",

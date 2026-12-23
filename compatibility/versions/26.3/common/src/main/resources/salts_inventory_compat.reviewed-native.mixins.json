@@ -50,6 +50,7 @@
   "client": [
     "VitaeRoutingMixin",
     "SilentBlueprintInput",
+    "ForceInfuserGuideMixin",
     "SilentMachineTextMixin",
     "KitchenScreenMixin",
     "QuarryClientUpdateMixin",
