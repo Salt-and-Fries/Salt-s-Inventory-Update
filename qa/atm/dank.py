@@ -3,11 +3,39 @@ from . import pack
 
 
 ITEMS = {"dank-" + str(tier): "dankstorage:dank_" + str(tier) for tier in range(1, 8)}
-FRAMES = {"dank-count", "dank-ghost", "dank-config", "dank-auto", "dank-dock"}
-SCREENS = {"1.21.1": "DankStorageScreen", "26.1.2": "DankScreen"}
+SCREENS = {"1.20.1": "CDankStorageScreen", "1.21.1": "DankStorageScreen", "26.1.2": "DankScreen"}
+FABRIC = {
+    "1.20.1": (7300644, "16", 234447,
+               "6b421666e352e1569e6b387c7aa4d27f7e4ceac9454369665a06b7106c671842"
+               "c8310d88a219a4647a70767ae9a0d4b9b90cd6ce9997171ddc1f5b6346e77601"),
+    "1.21.1": (7539722, "20", 237099,
+               "a9f86ed94ed2abad330868916f05b3e64f11b0a336739c7f43e5dc7a3d62ac89"
+               "7d4ead08cbe7252445f3695680274bbb56a9ef0cf2ef329125064fef7759f419"),
+    "26.1.2": (9262860, "2", 259284,
+               "f5a83e87073817fb55e60ae6d8b0c1158bf2abdaed813179234835bb9b0ccac1"
+               "9ff2ebf41ed7cf8a6ae7708e89f873b639987dee794d4443ff3819218b5ef827"),
+}
+
+
+def frames(version):
+    return {"dank-count", "dank-ghost", "dank-dock"} | (
+        set() if version == "1.20.1" else {"dank-config", "dank-auto"})
+
+
+def menu(version, item):
+    if version == "1.20.1":
+        return item.replace("dankstorage:dank_", "dankstorage:portable_dank_")
+    return item
 
 
 def stage(version, game):
+    if version == "1.20.1":
+        pin = {"project": 335673, "file": 7300650, "path": "mods/dankstorage-forge-1.20.1-16.jar",
+               "size": 245313,
+               "sha512": "8250be51b53e9b73c82d8a686f7c6b7b240554d3abd58ea6b9e2c5e199036458"
+                         "ab1808fcf80fb02e8bdd2694f44313d9014a1607c204e6b45ac25f93b0cccc75"}
+        pack.download(pin, game)
+        return "47.4.0", {"dankstorage": "16"}, {"files": [pin]}
     if version == "26.1.2":
         source, mod_version = "atm11", "2"
         pin, = [p for p in pack.read_lock(source)["files"] if p["project"] == 335673]

@@ -22,7 +22,7 @@ PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.21.1",
             "rsclassic-1.20.1", "rsroutes-1.21.1", "rsroutes-26.1.2", "rsaddons-1.21.1", "rsaddons-26.1.2",
             "powah-1.20.1", "powah-1.21.1", "powah-26.1.2", "powah-26.2", "powah-26.3",
             "aeaddons-26.2", "aeaddons-26.3", "aenet-1.20.1", "aenet-1.21.1", "aenet-26.1.2", "aenet-26.2", "aenet-26.3",
-            "steps-1.21.1", "steps-26.1.2", "dank-1.21.1", "dank-26.1.2",
+            "steps-1.21.1", "steps-26.1.2", "dank-1.20.1", "dank-1.21.1", "dank-26.1.2",
             "aeflux-1.20.1", "aeflux-1.21.1", "aeflux-26.1.2", "aekeys-1.20.1", "aekeys-1.21.1", "aekeys-26.1.2",
             "aearcane-1.21.1", "aearcane-26.1.2",
             "waystones-1.21.1", "waystones-26.1.2", "tanks-1.20.1", "tanks-1.21.1", "tanks-26.1.2", "mounted-1.21.1",
@@ -184,7 +184,11 @@ def prepare(profile, directory):
         write(EVIDENCE / "tank-fixtures.json", receipt)
     elif scenario == "dank":
         mc = version
-        runtime, expected, receipt = dank.stage(version, game)
+        destination = directory / "forge-inputs" if loader == "forge" else game
+        runtime, expected, receipt = dank.stage(version, destination)
+        if loader == "forge":
+            (game / "mods").mkdir(parents=True)
+            artifacts = forge.artifacts(destination, receipt["files"])
         write(EVIDENCE / "dank-fixtures.json", receipt)
     elif scenario == "steps":
         mc = version
@@ -310,8 +314,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + check for name in menus for check in ("-menu-type", "-layout"))
     elif scenario == "dank":
         menus = set(dank.ITEMS)
-        frames.update(dank.FRAMES)
-        required.update({"dank-server", "dank-dock-type", "dank-dock-server", "dank-hide", "dank-dock-close"})
+        frames.update(dank.frames(mc))
+        required.update({"dank-server", "dank-dock-type", "dank-dock-server", "dank-dock-close"})
+        if mc != "1.20.1":
+            required.add("dank-hide")
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-locked", "-released"))
     elif scenario == "steps":
         menus = set(refined.STEP_BLOCKS)

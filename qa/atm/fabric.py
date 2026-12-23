@@ -5,7 +5,7 @@ from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
 from urllib.request import Request, urlopen
 from zipfile import ZipFile
-from . import pack
+from . import dank, pack
 
 
 LOCK = Path(__file__).resolve().parents[2] / "compatibility/coverage-targets.json"
@@ -107,6 +107,7 @@ REFINED_TIERS = {
     ),
 }
 PROFILES = tuple(f"{scenario}-{mc}-fabric" for scenario in FEATURES for mc in CONFIG_PORT)
+PROFILES += tuple(f"dank-{mc}-fabric" for mc in dank.FABRIC)
 PROFILES += tuple(f"{scenario}-{mc}-fabric" for scenario in ("refined", "rsroutes", "rsaddons", "rstiers", "steps") for mc in REFINED)
 PROFILES += tuple(f"corelib-{mc}-fabric" for mc in ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3"))
 PROFILES += ("aefabric-1.20.1-fabric", "aenet-1.20.1-fabric", "powah-1.20.1-fabric")
@@ -197,6 +198,18 @@ def selection(mc, scenario):
                 addons = tuple(pin for pin in addons if pin[0] in ("9s6osm5g", "gnwGOmBf")) + REFINED_TIERS[mc]
             files.extend({"project_id": project, "version_id": release, "filename": filename, "sha512": digest}
                          for project, release, filename, digest in addons)
+    elif scenario == "dank":
+        release, version, size, digest = dank.FABRIC[mc]
+        files = [{"project_id": "335673", "version_id": str(release), "filename": f"dankstorage-fabric-{mc}-{version}.jar",
+                  "size": size, "sha512": digest, "curseforge": True}]
+        if mc == "1.21.1":
+            project, config, filename, digest = next(pin for pin in REFINED_ADDONS[mc] if pin[0] == "9s6osm5g")
+            files.append({"project_id": project, "version_id": config, "filename": filename, "sha512": digest})
+        elif mc == "26.1.2":
+            files.append({"project_id": "ohNO6lps", "version_id": "jUe0ucoE",
+                          "filename": "ForgeConfigAPIPort-v26.1.5-mc26.1.x-Fabric.jar",
+                          "sha512": "44951fd147de9282c7a483eec0863e0838e98f68579b4d5852e4aaf038b82f03"
+                                    "558c9dfd05fa3a4e5aa60ce5ede15cbbac59d4527d379494619804740f9a184f"})
     elif scenario == "corelib":
         files = json.loads(Path(__file__).with_name("corelib.json").read_bytes())[mc]["fabric"]
     elif scenario in ("aefabric", "aenet", "powah"):

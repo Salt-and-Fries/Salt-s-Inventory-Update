@@ -88,6 +88,14 @@ class FabricFixtureTests(unittest.TestCase):
                 self.assertEqual(data["runtime"]["fabric_api"], expected["fabric-api"])
                 if profile.startswith("aefabric-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", *ae.values()})
+                elif profile.startswith("dank-"):
+                    required = {"fabric-api", "fabricloader", "dankstorage"}
+                    if mc == "1.21.1":
+                        required.add("cloth-config")
+                    if mc == "26.1.2":
+                        required.add("forgeconfigapiport")
+                    self.assertEqual(set(expected), required)
+                    self.assertTrue(data["artifacts"][0]["coordinate"].startswith("curseforge:335673:"))
                 elif profile.startswith("aenet-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "ae2", "glodium", "cloth-config",
                                                      "aeinfinitybooster", "ae2netanalyser"})

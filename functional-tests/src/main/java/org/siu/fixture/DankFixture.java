@@ -62,9 +62,10 @@ public final class DankFixture {
 
     private static Object read(AbstractContainerMenu menu, String getter, int... slot) {
         try {
-            var inventory = menu.getClass().getField("dankInventory").get(menu);
-            return slot.length == 0 ? inventory.getClass().getMethod(getter).invoke(inventory)
-                    : inventory.getClass().getMethod(getter, int.class).invoke(inventory, slot[0]);
+            var field = menu.getClass().getField("dankInventory");
+            var inventory = field.get(menu);
+            return slot.length == 0 ? field.getType().getMethod(getter).invoke(inventory)
+                    : field.getType().getMethod(getter, int.class).invoke(inventory, slot[0]);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Unable to inspect Dank Storage property " + getter, failure);
         }

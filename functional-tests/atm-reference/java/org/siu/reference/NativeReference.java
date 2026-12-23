@@ -1292,6 +1292,13 @@ final class NativeReference {
                 () -> true, 7, () -> capture("dank-count", id)));
         steps.add(new Step("dank-ghost", () -> DankFixture.lock(containerScreen(), plan.minecraft),
                 () -> DankFixture.locked(mc.player.containerMenu), 8, () -> capture("dank-ghost", id)));
+        if (plan.minecraft.equals("1.20.1")) {
+            // Before the wrench drawer was added, only the inline Sort button existed.
+            steps.add(new Step("dank-sort", () -> Client.click(containerScreen(), 156, 10), () -> true, 7, () -> {}));
+            steps.add(new Step("dank-authority", () -> server(p -> require(DankFixture.persisted(p, p.containerMenu),
+                    "Dank count or lock did not reach the server")), () -> true, 5, () -> {}));
+            return;
+        }
         Object[] before = new Object[2];
         steps.add(new Step("dank-config", () -> {
             before[0] = DankFixture.sorting(mc.player.containerMenu);

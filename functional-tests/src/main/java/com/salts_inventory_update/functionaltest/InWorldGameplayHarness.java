@@ -5874,7 +5874,9 @@ public final class InWorldGameplayHarness {
             activeSession = sessions().get(0);
             activeWindow = windowSession(activeSession.sessionId());
             check(label + "-captured-session", activeSession.menu() != null && carried() == 0);
-            check(label + "-menu-type", activeSession.menu().getType() == registryValue("MENU", id));
+            String menuId = VersionInfo.MINECRAFT_VERSION.equals("1.20.1")
+                    ? id.replace("dankstorage:dank_", "dankstorage:portable_dank_") : id;
+            check(label + "-menu-type", activeSession.menu().getType() == registryValue("MENU", menuId));
             check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             check(label + "-window-size-positive", number(activeWindow, "width") > 0 && number(activeWindow, "height") > 0);
             capture(label);
@@ -5906,6 +5908,12 @@ public final class InWorldGameplayHarness {
         }, () -> true, () -> capture("dank-count"), 7);
         add("dank-ghost", () -> DankFixture.lock(screen(), VersionInfo.MINECRAFT_VERSION),
                 () -> DankFixture.locked(activeSession.menu()), () -> capture("dank-ghost"), 8);
+        if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
+            add("dank-sort", () -> clickProjected(new DesktopWindowBounds(143, 4, 26, 12), -1), () -> true, () -> {}, 7);
+            add("dank-authority", () -> server(() -> DankFixture.persisted(player(), serverMenu())),
+                    InWorldGameplayHarness::taskDone, () -> check("dank-server", Boolean.TRUE.equals(task.join())), 5);
+            return;
+        }
         var config = new DesktopWindowBounds(157, 4, 12, 12);
         var sort = new DesktopWindowBounds(-89, 24, 90, 16);
         var auto = new DesktopWindowBounds(-89, 44, 90, 16);
