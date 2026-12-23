@@ -25,11 +25,9 @@ public final class HeartFixture {
             try {
                 player.getMethod("swing", InteractionHand.class).invoke(mc.player, InteractionHand.MAIN_HAND);
             } catch (NoSuchMethodException newAnimation) {
-                // Minecraft 26.3 uses the held stack's animation for a normal local attack.
-                var stack = mc.player.getMainHandItem();
-                var attack = stack.getClass().getMethod("getAttackAnimation");
-                player.getMethod("swing", InteractionHand.class, attack.getReturnType(), boolean.class)
-                    .invoke(mc.player, InteractionHand.MAIN_HAND, attack.invoke(stack), true);
+                // Since 26.3 LivingEntity.swing only animates. Let Minecraft handle the attack key
+                // so a punch actually reaches the server and BHC's server-side swing callback.
+                HostedInput.click(mc.options.keyAttack, () -> {});
             }
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Vigor Bow swing unavailable", failure);

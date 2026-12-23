@@ -2,6 +2,7 @@ package com.salts_inventory_update.compat.nativewindows;
 
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.compat.CompatibilityRegistrations;
+import java.util.List;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
 public final class FarmWindows {
@@ -27,11 +28,19 @@ public final class FarmWindows {
         return DesktopNativeLayout.builder().keep("fishing", new DesktopWindowBounds(36, 25, 97, 36), 0, 0).build();
     }
 
+    static DesktopNativeLayout market(DesktopNativeView view) {
+        // The Cooking and Farming catalogs share a raised search tab and category rail.
+        // The stall repeats its static title in the inset. Use the adjacent strip
+        // of original inset material there and keep the live price below the wells.
+        return KitchenWindows.recipes(view).toBuilder()
+                .hide(new DesktopWindowBounds(8, 8, 84, 13))
+                .region(new DesktopNativeRegion("stall", new DesktopWindowBounds(8, 22, 84, 13), 1, 15, false, List.of()))
+                .build();
+    }
+
     abstract static class Market implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
         @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
-            // The Market and Cooking for Blockheads catalog screens use the raised search tab, 162x79 inset
-            // panel and independent category buttons extending beyond the right edge.
-            return KitchenWindows.recipes(context.nativeView());
+            return market(context.nativeView());
         }
     }
 }

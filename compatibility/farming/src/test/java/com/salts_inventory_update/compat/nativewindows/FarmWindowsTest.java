@@ -25,7 +25,10 @@ final class FarmWindowsTest {
         var filters = new ArrayList<DesktopNativeView.Widget>();
         for (int i = 0; i < 10; i++) filters.add(new DesktopNativeView.Widget("filter" + i, "MarketFilterButton",
                 null, new DesktopWindowBounds(175 + i / 8 * 20, 7 + i % 8 * 20, 20, 20), true, true));
-        var layout = KitchenWindows.recipes(new DesktopNativeView("MarketScreen", image, image, List.of(), filters));
+        var layout = FarmWindows.market(new DesktopNativeView("MarketScreen", image, image, List.of(), filters));
+        assertTrue(layout.placements(new DesktopWindowBounds(10, 10, 70, 10)).isEmpty());
+        assertTrue(layout.sourceAt(15, 19).isEmpty());
+        assertEquals(1, layout.placements(new DesktopWindowBounds(12, 63, 76, 13)).size());
         for (int i = -1; i <= 50; i++) assertEquals(i >= 2 && i <= 13, FarmMenus.listing(i));
         cell(layout, 23, 39);
         cell(layout, 61, 39);
