@@ -3,7 +3,6 @@ package com.salts_inventory_update.compat.nativewindows;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeTemplate;
-import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 import com.stal111.forbidden_arcanus.client.gui.screen.ClibanoScreen;
@@ -13,15 +12,13 @@ import com.stal111.forbidden_arcanus.common.inventory.ClibanoMenu;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
-/** Keep the original material browser in the same transform as the
- * smelter, including native hover, scrollbar, drag and recipe selection. */
+/** Keep native hover, scrollbar, drag and recipe selection on the material browser. */
 final class ClibanoWindow implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
     private boolean refresh;
 
     @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
-        return DesktopNativeLayout.builder().padding(4).scrollable(true)
-                .keep("materials", new DesktopWindowBounds(-135, 0, 133, 186), 0, 0)
-                .keep("furnace", new DesktopWindowBounds(0, 14, 176, 113), 135, 37).build();
+        var viewport = context.environment();
+        return ForbiddenLayouts.clibano(viewport.viewportWidth(), viewport.viewportHeight(), context.surface().insets());
     }
 
     @Override public void customPayload(DesktopWindowContext<AbstractContainerMenu, Void> context,

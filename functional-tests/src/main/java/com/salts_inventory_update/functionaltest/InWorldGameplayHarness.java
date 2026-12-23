@@ -12081,7 +12081,7 @@ public final class InWorldGameplayHarness {
         private static void wand() {
             for (String tab : List.of("edit_spells", "edit_wand")) {
                 String label = "fa-" + tab;
-                add(label, () -> clickProjected(new DesktopWindowBounds(175, tab.equals("edit_wand") ? 20 : 48, 30, 26), -1),
+                add(label, () -> clickProjected(new DesktopWindowBounds(176, tab.equals("edit_wand") ? 22 : 50, 28, 24), -1),
                         () -> tab.equals(tab(currentSession().menu())), () -> capture(label), 9);
                 add(label + "-authority", () -> server(() -> tab.equals(tab(serverMenu()))),
                         InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);

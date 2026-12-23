@@ -2443,7 +2443,8 @@ final class NativeReference {
     }
 
     private void transferLabelControls(String name, String id) {
-        var item = Client.item(TransferLabelFixture.item(name));
+        // The plan is scheduled before mod item registration completes.
+        java.util.function.Supplier<net.minecraft.world.item.Item> item = () -> Client.item(TransferLabelFixture.item(name));
         int count = TransferLabelFixture.count(name);
         steps.add(new Step(name + "-rule", () -> Client.click(containerScreen(), 22, 73),
                 () -> TransferLabelFixture.whitelist(mc.player.containerMenu), 8, () -> {}));
@@ -2474,7 +2475,8 @@ final class NativeReference {
                 == mc.player.containerMenu.getSlot(TransferLabelFixture.upgrade(name)), 6, () -> {
             var menu = mc.player.containerMenu;
             var slot = menu.getSlot(TransferLabelFixture.upgrade(name));
-            require(menu.getCarried().is(item) && slot.mayPlace(menu.getCarried()),
+            require(menu.getCarried().is(item.get()), "Unexpected spare label " + menu.getCarried());
+            require(slot.mayPlace(menu.getCarried()),
                     "Label refused by upgrade slot " + slot.index + " at " + slot.x + "," + slot.y
                             + ", carried " + menu.getCarried());
         }));
@@ -2483,9 +2485,9 @@ final class NativeReference {
             var slot = menu.getSlot(TransferLabelFixture.upgrade(name));
             Client.click(containerScreen(), slot);
         }, () -> mc.player.containerMenu.getCarried().isEmpty()
-                        && TransferLabelFixture.upgraded(mc.player.containerMenu, name, item), 9, () -> {
+                        && TransferLabelFixture.upgraded(mc.player.containerMenu, name, item.get()), 9, () -> {
             capture(name + "-configured", id);
-            server(p -> require(TransferLabelFixture.configured(p, p.containerMenu, name, item),
+            server(p -> require(TransferLabelFixture.configured(p, p.containerMenu, name, item.get()),
                     "Failed to save label settings or return the sample"));
         }));
     }

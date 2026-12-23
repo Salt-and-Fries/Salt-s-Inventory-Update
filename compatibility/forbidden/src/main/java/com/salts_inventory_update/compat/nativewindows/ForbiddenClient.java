@@ -7,7 +7,7 @@ import com.salts_inventory_update.api.client.desktop.DesktopNativeTemplate;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
-/** Research uses the full screen with no player slots. Leave it native. */
+/** Workstations only. The research journal remains gated by the publisher. */
 public final class ForbiddenClient {
     private ForbiddenClient() {}
 
@@ -18,7 +18,14 @@ public final class ForbiddenClient {
         NativeWindowPolish.installTemplate(ForbiddenMachines.MOD, ForbiddenMachines.CLIBANO, ClibanoWindow::new);
         if (ForbiddenVersion.WAND_DESK)
             NativeWindowPolish.installTemplate(ForbiddenMachines.MOD, ForbiddenMachines.WAND,
-                    () -> new Panel(new DesktopWindowBounds(0, 15, 210, 119)));
+                    WandPanel::new);
+    }
+
+    private static final class WandPanel implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
+        @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
+            return ForbiddenLayouts.wand(context.environment().viewportWidth(),
+                    context.fontWidth(context.originalTitle()), context.surface().insets());
+        }
     }
 
     static class Panel implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
