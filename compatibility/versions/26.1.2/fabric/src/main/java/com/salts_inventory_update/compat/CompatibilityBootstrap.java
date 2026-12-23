@@ -9,6 +9,7 @@ public final class CompatibilityBootstrap {
     public static void initializeCommon() {
         if (DesktopEnvironment.isModLoaded("neoforge")) {
             initialize("pipez", "com.salts_inventory_update.compat.nativewindows.PipeSessions", "initializeCommon");
+            initialize("moderndynamics", "com.salts_inventory_update.compat.nativewindows.FlowMenus", "initializeCommon");
             initialize("xycraft_machines", "com.salts_inventory_update.compat.nativewindows.XyMachines", "initializeCommon");
         }
         if (DesktopEnvironment.isModLoaded("neoforge")) {
@@ -55,6 +56,7 @@ public final class CompatibilityBootstrap {
     public static void initializeClient() {
         if (DesktopEnvironment.isModLoaded("neoforge")) {
             initialize("pipez", "com.salts_inventory_update.compat.nativewindows.PipeWindow", "initializeClient");
+            initialize("moderndynamics", "com.salts_inventory_update.compat.nativewindows.FlowWindow", "initializeClient");
             initialize("xycraft_machines", "com.salts_inventory_update.compat.nativewindows.XyWindow", "initializeClient");
         }
         if (DesktopEnvironment.isModLoaded("neoforge")) {

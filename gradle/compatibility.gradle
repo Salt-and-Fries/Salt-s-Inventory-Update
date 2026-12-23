@@ -282,6 +282,18 @@ gradle.projectsEvaluated {
 
     extensionTargets.each { extension ->
         extension.sourceSets.main.java.srcDir(root.file('compatibility/shared/src/main/java'))
+        def flowFile = ['1.21.1':6787236, '26.1.2':9567236, '26.2':9565960, '26.3':9567172][extension.parent.name]
+        if (extension.name == 'neoforge' && flowFile != null) {
+            def flowFormat = extension.parent.name == '1.21.1' ? 'variants' : 'resources'
+            extension.sourceSets.main.java.srcDir(root.file('compatibility/modern-dynamics/src/main/java'))
+            extension.sourceSets.main.java.srcDir(root.file("compatibility/modern-dynamics/src/${flowFormat}/java"))
+            extension.sourceSets.main.resources.srcDir(root.file('compatibility/modern-dynamics/src/main/resources'))
+            extension.repositories.maven {
+                url = 'https://www.cursemaven.com'
+                content { includeModule('curse.maven', 'modern-dynamics-552758') }
+            }
+            extension.dependencies.add('compileOnly', "curse.maven:modern-dynamics-552758:${flowFile}") { transitive = false }
+        }
         extension.sourceSets.test.java.srcDir(root.file('compatibility/shared/src/test/java'))
         if (extension.parent.name in ['1.21.1', '26.1.2', '26.2', '26.3'])
             extension.sourceSets.main.java.srcDir(root.file('compatibility/carving/src/main/java'))
