@@ -465,7 +465,7 @@ def verify(plan, expected, output):
         required[mekanism.CRAFTING] = required["mek-portable-return"]
     if plan["scenario"] == "idnet":
         item_screens.update({item: screen for item, (_, screen) in client.idnet.TOOLS.items()})
-        for label, (menu, screen) in client.idnet.PAGES.items():
+        for label, (menu, screen) in client.idnet.pages(plan["minecraft"]).items():
             frame = report["frames"][label]
             if (frame["block"], frame["menu"], frame["screen"]) != (client.idnet.CABLE, menu, screen):
                 raise RuntimeError(f"Wrong mounted child page for {label}: {frame}")
@@ -1425,7 +1425,7 @@ def capture_plan(scenario, mc, loader, cable_boundary=False):
                      client.PANELS[scenario].ITEMS if scenario in ("chisel", "magnets", "corelib") else
                      sticks.ITEMS if scenario == "sticks" else
                      client.aether.ITEMS if scenario == "aether" else
-                     client.idnet.ITEMS if scenario == "idnet" else
+                     client.idnet.items(mc) if scenario == "idnet" else
                      client.evil.ITEMS if scenario == "evil" else
                      client.dynamics.ITEMS if scenario == "dynamics" else
                      client.rftools.ITEMS if scenario == "rftools" else

@@ -1,7 +1,7 @@
 """Real cable-mounted Integrated Dynamics family screens and their owning menu types."""
-from . import dynamics, pack
+from . import cyclops, dynamics
 
-PROFILES = dynamics.PROFILES
+PROFILES = cyclops.PROFILES
 CABLE = dynamics.MOD + ":cable"
 MOD = dynamics.MOD + ":"
 TERM = "integratedterminals:"
@@ -9,14 +9,16 @@ SCRIPT = "integratedscripting:"
 CRAFT = "integratedcrafting:"
 SETTINGS = "org.cyclops.integrateddynamics.core.client.gui.container.ContainerScreen"
 TERMINAL = "org.cyclops.integratedterminals.client.gui.container.ContainerScreenTerminalStorage"
-ITEMS = {"idnet-tool-wrench": MOD + "wrench", "idnet-tool-portable": TERM + "terminal_storage_portable"}
+EARLY = ("1.20.1", "1.21.11")
 TOOLS = {
     MOD + "wrench": (MOD + "wrench_config", dynamics.PACKAGE + "WrenchConfig"),
     TERM + "terminal_storage_portable": (TERM + "part_terminal_storage_item", TERMINAL),
 }
-PAGES = {
+PLANNER = {
     "idnet-amount": (TERM + "part_terminal_storage_crafting_option_amount_part", TERMINAL + "CraftingOptionAmount"),
     "idnet-plan": (TERM + "part_terminal_storage_crafting_plan_part", TERMINAL + "CraftingPlan"),
+}
+PAGES = {
     "idnet-settings": (MOD + "part_settings", SETTINGS + "PartSettings"),
     "idnet-back-reader": (MOD + "part_reader", dynamics.PACKAGE + "PartReader"),
     "idnet-offsets": (MOD + "part_offset", SETTINGS + "PartOffset"),
@@ -25,9 +27,24 @@ PAGES = {
     "idnet-back-importer": (MOD + "part_writer", dynamics.PACKAGE + "PartWriter"),
     "idnet-interface": (CRAFT + "part_interface_crafting_settings",
                         "org.cyclops.integratedcrafting.client.gui.ContainerScreenPartInterfaceCraftingSettings"),
-    "idnet-attuned-offsets": (CRAFT + "part_interface_crafting_attuned_offsets",
-                               "org.cyclops.integratedcrafting.client.gui.ContainerScreenPartInterfaceCraftingAttunedOffsets"),
 }
+
+
+def items(mc):
+    result = {"idnet-tool-portable": TERM + "terminal_storage_portable"}
+    if mc not in EARLY:
+        result["idnet-tool-wrench"] = MOD + "wrench"
+    return result
+
+
+def pages(mc):
+    result = dict(PAGES)
+    if mc != "1.20.1":  # Only the later releases ship a recipe-card factory.
+        result.update(PLANNER)
+    if mc not in EARLY:
+        result["idnet-attuned-offsets"] = (CRAFT + "part_interface_crafting_attuned_offsets",
+            "org.cyclops.integratedcrafting.client.gui.ContainerScreenPartInterfaceCraftingAttunedOffsets")
+    return result
 
 
 def routes(mc):
@@ -39,14 +56,14 @@ def routes(mc):
         "integratedtunnels:part_importer_item": (MOD + "part_writer", "PartWriter"),
         CRAFT + "part_crafting_writer": (MOD + "part_writer", "PartWriter"),
         CRAFT + "part_interface_crafting": (CRAFT + "part_interface_crafting", "PartInterfaceCrafting"),
-        CRAFT + "part_interface_crafting_attuned": (CRAFT + "part_interface_crafting_attuned_recipes",
-                                                    "PartInterfaceCraftingAttunedRecipes"),
         TERM + "part_terminal_storage": (TERM + "part_terminal_storage_part", "TerminalStorage"),
         TERM + "part_terminal_crafting_job": (TERM + "part_terminal_crafting_jobs", "TerminalCraftingJobs"),
+        SCRIPT + "part_terminal_scripting": (SCRIPT + "part_terminal_scripting", "TerminalScripting"),
+        SCRIPT + "scripting_drive": (SCRIPT + "scripting_drive", "ScriptingDrive"),
     }
-    if mc == "1.21.1":
-        pairs[SCRIPT + "part_terminal_scripting"] = (SCRIPT + "part_terminal_scripting", "TerminalScripting")
-        pairs[SCRIPT + "scripting_drive"] = (SCRIPT + "scripting_drive", "ScriptingDrive")
+    if mc not in EARLY:
+        pairs[CRAFT + "part_interface_crafting_attuned"] = (CRAFT + "part_interface_crafting_attuned_recipes",
+                                                           "PartInterfaceCraftingAttunedRecipes")
     result = {}
     for item, (menu, kind) in pairs.items():
         owner = menu.split(":")[0]
@@ -58,9 +75,9 @@ def routes(mc):
     # Retain the disconnected layouts. Both the terminal tabs and the script
     # editor depend on actual resources on the attached cable network.
     result["idnet-stocked"] = result["idnet-integratedterminals-part_terminal_storage"]
-    result["idnet-request"] = result["idnet-stocked"]
-    if mc == "1.21.1":
-        result["idnet-disk"] = result["idnet-integratedscripting-part_terminal_scripting"]
+    if mc != "1.20.1":
+        result["idnet-request"] = result["idnet-stocked"]
+    result["idnet-disk"] = result["idnet-integratedscripting-part_terminal_scripting"]
     return result
 
 
@@ -68,23 +85,12 @@ def interactions(mc):
     result = dict.fromkeys(("idnet-selected", "idnet-extracted", "idnet-crafting",
                             "idnet-scaley", "idnet-scalex", "idnet-compact",
                             "idnet-recipe", "idnet-result"), "idnet-stocked")
-    result["idnet-options"] = "idnet-request"
-    if mc == "1.21.1":
-        result["idnet-created"] = "idnet-disk"
+    if mc != "1.20.1":
+        result["idnet-options"] = "idnet-request"
+    result["idnet-created"] = "idnet-disk"
     return result
 
 
 def stage(mc, game):
-    runtime, expected, record = dynamics.stage(mc, game)
-    lock = pack.read_lock(record["source"])
-    projects = [251389, 287357, 295910]
-    versions = ("1.13.2", "1.8.3", "1.11.4") if mc == "1.21.1" else ("1.13.4", "1.8.4", "1.11.4")
-    expected.update(zip(("integratedtunnels", "integratedcrafting", "integratedterminals"), versions, strict=True))
-    if mc == "1.21.1":
-        projects.append(889785)
-        expected["integratedscripting"] = "1.1.1"
-    for project in projects:
-        entry, = [f for f in lock["files"] if f["project"] == project]
-        pack.download(entry, game)
-        record["files"].append(entry)
-    return runtime, expected, record
+    return cyclops.stage(mc, game, "commoncapabilities", dynamics.MOD, "integratedtunnels",
+                         "integratedcrafting", "integratedterminals", "integratedscripting")

@@ -646,17 +646,16 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(menus)
         required.update(name + "-menu-type" for name in menus)
     elif scenario == "idnet":
-        menus = set(idnet.routes(mc)) | set(idnet.ITEMS)
-        required.update(name + suffix for name in idnet.ITEMS for suffix in ("-server-lock", "-client-lock"))
+        menus = set(idnet.routes(mc)) | set(idnet.items(mc))
+        required.update(name + suffix for name in idnet.items(mc) for suffix in ("-server-lock", "-client-lock"))
         required.add("idnet-tool-linked")
-        frames.update(idnet.PAGES)
+        frames.update(idnet.pages(mc))
         frames.update(idnet.interactions(mc))
         required.update({"idnet-extracted-server", "idnet-crafting-server", "idnet-result-server",
                          "idnet-selected-slots", "idnet-crafting-slots", "idnet-scaley-slots",
                          "idnet-scalex-slots", "idnet-compact-slots", "idnet-clear"})
-        if mc == "1.21.1":
-            required.add("idnet-created-server")
-        required.update(name + suffix for name in idnet.PAGES for suffix in ("-replaced", "-authority"))
+        required.add("idnet-created-server")
+        required.update(name + suffix for name in idnet.pages(mc) for suffix in ("-replaced", "-authority"))
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition", "-layout"))
     elif scenario == "evil":
         menus = set(evil.BLOCKS) | set(evil.ITEMS)
@@ -1069,7 +1068,7 @@ def launch(profile):
     mc, fixture, expected = prepare(profile, directory)
     if scenario == "idnet":
         stations = [f"{label}={block}={menu}" for label, (block, menu, _) in idnet.routes(mc).items()]
-        stations.extend(f"{label}={item}={idnet.TOOLS[item][0]}" for label, item in idnet.ITEMS.items())
+        stations.extend(f"{label}={item}={idnet.TOOLS[item][0]}" for label, item in idnet.items(mc).items())
         os.environ["SIU_QA_STATIONS"] = ",".join(stations)
     if scenario in ("dynamics", "evil"):
         entries = PANELS[scenario]

@@ -1,7 +1,7 @@
 """EvilCraft with its own Cyclops dependency, without Integrated Dynamics."""
-from . import pack
+from . import cyclops
 
-PROFILES = ("1.21.1", "26.1.2")
+PROFILES = cyclops.PROFILES
 MOD = "evilcraft"
 PACKAGE = "org.cyclops.evilcraft.client.gui.container.ContainerScreen"
 BLOCKS = {"evil-" + name: MOD + ":" + name for name in (
@@ -19,13 +19,4 @@ def menu(source):
 
 
 def stage(mc, game):
-    source = {"1.21.1": "atm10", "26.1.2": "atm11"}[mc]
-    lock = pack.read_lock(source)
-    expected = ({"cyclopscore": "1.30.4", MOD: "1.2.103"} if mc == "1.21.1" else
-                {"cyclopscore": "1.31.8", MOD: "1.2.114"})
-    files = []
-    for project in (232758, 74610):
-        entry, = [f for f in lock["files"] if f["project"] == project]
-        pack.download(entry, game)
-        files.append(entry)
-    return lock["neoforge"], expected, {"source": source, "files": files}
+    return cyclops.stage(mc, game, MOD)
