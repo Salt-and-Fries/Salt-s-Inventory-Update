@@ -507,9 +507,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(fixture.FRAMES)
         if scenario == "apotheosis":
             for name in apotheosis.routes(mc):
-                frames.add(name)
+                frames.update((name, name + "-loaded"))
                 required.update(name + "-" + suffix for suffix in ("menu-type", "api-definition", "captured-session",
-                                                                    "session-closed"))
+                                                                    "session-closed", "native-layout", "restored"))
         if scenario == "meter":
             for name in meter.blocks(mc):
                 frames.add(name)

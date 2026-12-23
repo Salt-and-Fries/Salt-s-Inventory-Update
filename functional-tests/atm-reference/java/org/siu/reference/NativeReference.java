@@ -42,6 +42,7 @@ import org.siu.fixture.MahouFixture;
 import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.OccultismFixture;
+import org.siu.fixture.ApothFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.OccultGuide;
@@ -706,6 +707,19 @@ final class NativeReference {
             fixture.balanced(p.containerMenu, p, Client.item(fixture.content())), "Native bag lost item " + label)),
             () -> true, 5, () -> {}));
         close(label, false);
+    }
+
+    private void apotheosis(String label, String block) {
+        int cell = ApothFixture.cell(label);
+        steps.add(new Step(label + "-seed", () -> server(p -> ApothFixture.seed(label, p, p.containerMenu, plan.minecraft)),
+            () -> ApothFixture.ready(label, mc.player.containerMenu), 12, () -> capture(label + "-loaded", block)));
+        steps.add(new Step(label + "-pickup", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(cell)),
+            () -> mc.player.containerMenu.getCarried().getCount() == 1 && !mc.player.containerMenu.getSlot(cell).hasItem(),
+            8, () -> {}));
+        steps.add(new Step(label + "-return", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(cell)),
+            () -> mc.player.containerMenu.getCarried().isEmpty() && ApothFixture.ready(label, mc.player.containerMenu), 8,
+            () -> server(p -> require(ApothFixture.ready(label, p.containerMenu) && p.containerMenu.getCarried().isEmpty(),
+                "Missing " + label + " input after return"))));
     }
 
     private void occultism(OccultismFixture fixture) {
@@ -2170,6 +2184,7 @@ final class NativeReference {
         if (name.startsWith("station-")) stationControls(name, id);
         if (name.startsWith("appliance-")) appliance(ApplianceFixture.find(id));
         if (name.startsWith("occult-")) occultism(OccultismFixture.find(id));
+        if (name.startsWith("apoth-")) apotheosis(name, id);
         if (name.startsWith("drawer-")) drawerActions(name, id);
         if (name.equals("pipe-universal")) {
             pipePage(id, "pipe-filter", "addFilterButton", "FilterScreen");

@@ -31,6 +31,7 @@ import org.siu.fixture.MahouFixture;
 import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.OccultismFixture;
+import org.siu.fixture.ApothFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.OccultGuide;
@@ -3877,6 +3878,7 @@ public final class InWorldGameplayHarness {
         if(label.startsWith("cc-")) ComputerCraftProbe.media(label);
         if(label.equals("ftb-machine")) FtbProbe.machineOnly();
         if (label.startsWith("occult-")) occultism(OccultismFixture.find(blockId));
+        if (label.startsWith("apoth-")) apothControls(label);
         if (label.startsWith("drawer-")) addDrawerActions(label, blockId);
         if (label.equals(IndustrialFixture.CHAMBER)) chamberActions(label);
         if (label.startsWith("workshop-")) WorkshopProbe.controls(label, blockId.equals(WorkshopFixture.TABLE));
@@ -9396,6 +9398,37 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check(label + "-released",
                     Boolean.TRUE.equals(task.join()) && released(mc.player)), 6);
         }
+    }
+
+    private static void apothControls(String label) {
+        int cell = ApothFixture.cell(label);
+        add(label + "-seed", () -> server(() -> {
+            ApothFixture.seed(label, player(), serverMenu(), VersionInfo.MINECRAFT_VERSION);
+            return null;
+        }), () -> taskDone() && ApothFixture.ready(label, currentSession().menu()), () -> {
+            var menu = currentSession().menu();
+            var view = field(activeWindow, "apiDefinition");
+            check(label + "-native-layout", "".equals(field(view, "layoutError"))
+                && Boolean.FALSE.equals(field(view, "failed")));
+            for (int index = 0; index < menu.slots.size() - 36; index++) {
+                if (!menu.getSlot(index).isActive()) continue;
+                var point = slotPoint(index);
+                var hit = call(screen(), "slotAt", point[0], point[1]);
+                if (hit == null || (int) call(hit, "sessionId") != currentSession().sessionId()
+                        || (int) call(hit, "slotId") != index)
+                    throw new IllegalStateException("Mismatched " + label + " hit at cell " + index);
+            }
+            capture(label + "-loaded");
+        }, 12);
+        add(label + "-pickup", () -> clickSlot(cell, left()), () -> carried() == 1
+            && !currentSession().menu().getSlot(cell).hasItem() && !DesktopContainerClient.hasPendingSlotMutations(),
+            () -> {}, 7);
+        add(label + "-restore", () -> clickSlot(cell, left()), () -> carried() == 0
+            && ApothFixture.ready(label, currentSession().menu()) && !DesktopContainerClient.hasPendingSlotMutations(),
+            () -> {}, 7);
+        add(label + "-server", () -> server(() -> ApothFixture.ready(label, serverMenu())
+                && serverMenu().getCarried().isEmpty() && player().inventoryMenu.getCarried().isEmpty()),
+            InWorldGameplayHarness::taskDone, () -> check(label + "-restored", Boolean.TRUE.equals(task.join())), 6);
     }
 
     private static void apotheosis() {

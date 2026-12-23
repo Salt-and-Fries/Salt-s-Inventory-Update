@@ -215,10 +215,11 @@ def verify(plan, expected, output):
             required[label] = required[industrial.CHAMBER]
     if plan["scenario"] == "apotheosis":
         for label, target in client.apotheosis.routes(plan["minecraft"]).items():
-            frame = report["frames"][label]
-            if (frame["block"], frame["menu"], frame["slots"], frame["screen"]) != target:
-                raise RuntimeError(f"Incorrect Apotheosis original {label}: {frame}")
-            required[label] = target[3]
+            for name in (label, label + "-loaded"):
+                frame = report["frames"][name]
+                if (frame["block"], frame["menu"], frame["slots"], frame["screen"]) != target:
+                    raise RuntimeError(f"Incorrect Apotheosis original {name}: {frame}")
+                required[name] = target[3]
     if plan["scenario"] == "occultism":
         for key, screen in client.PANELS["occultism"].SCREENS.items():
             required[key] = required[key + "-loaded"] = screen
