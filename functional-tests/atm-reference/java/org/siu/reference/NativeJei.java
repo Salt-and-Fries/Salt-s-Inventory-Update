@@ -6,10 +6,10 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.item.ItemStack;
 
 /** Use JEI's own output focus and press the first visible recipe's real transfer control. */
-final class ColonyJei {
+final class NativeJei {
     static final String SCREEN = "mezz.jei.gui.recipes.RecipesGui";
 
-    private ColonyJei() {}
+    private NativeJei() {}
 
     static void show(ItemStack result) {
         try {
@@ -51,7 +51,7 @@ final class ColonyJei {
     }
 
     static void click(Minecraft mc) {
-        if (!open(Client.screen(mc))) throw new IllegalStateException("No JEI lesson visible");
+        if (!open(Client.screen(mc))) throw new IllegalStateException("No JEI recipe visible");
         try {
             var handle = mc.getWindow().getClass().getMethod("getWindow").invoke(mc.getWindow());
             // JEI 19 consumes the NeoForge input callback ahead of Screen.mouseClicked.

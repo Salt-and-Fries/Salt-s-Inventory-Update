@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, villagers, mystical, quarry, farming, kitchen, pocket, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "pncwork-", "silent-", "productive-", "modbees-", "mgu-", "theurgy-", "forcecraft-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "evil-", "fieldnet-", "fieldchem-", "colony-", "engineering-", "iefactory-", "circuitry-", "automation-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "actual-", "enviro-", "disposal-", "disenchant-", "amendments-", "fts-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "shell-", "epitaphs-", "crashui-", "arsenal-", "arsenalnext-", "vitae-", "fishing-", "flow-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "pncwork-", "silent-", "productive-", "modbees-", "mgu-", "theurgy-", "forcecraft-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "evil-", "fieldnet-", "fieldchem-", "colony-", "engineering-", "iefactory-", "iejobs-", "circuitry-", "automation-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "actual-", "enviro-", "reactors-", "disposal-", "disenchant-", "amendments-", "fts-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "shell-", "epitaphs-", "crashui-", "arsenal-", "arsenalnext-", "vitae-", "fishing-", "flow-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -168,8 +168,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return client.colony.BLOCKS
     if scenario == "engineering":
         return client.engineering.BLOCKS
-    if scenario == "iefactory":
-        return {name: block for name, (block, _) in client.engineering.machines(minecraft).items()}
+    if scenario in ("iefactory", "iejobs"):
+        return {name: block for name, (block, _) in client.engineering.machines(minecraft, scenario).items()}
     if scenario in ("fieldnet", "fieldchem"):
         return client.PANELS[scenario].blocks(minecraft)
     if scenario == "automation":
@@ -229,7 +229,7 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return client.disenchant.blocks(minecraft)
     if scenario == "disposal":
         return client.disposal.BLOCKS
-    if scenario in ("actual", "enviro", "fishing"):
+    if scenario in ("actual", "enviro", "reactors", "fishing"):
         return client.PANELS[scenario].BLOCKS
     if scenario == "draconic":
         return client.draconic.BLOCKS
@@ -570,15 +570,21 @@ def verify(plan, expected, output):
             if frame["menu"] != client.circuitry.menu(source):
                 raise RuntimeError(f"Unexpected circuit menu for {label}: {frame}")
         item_screens.update(dict.fromkeys(plan["items"].values(), SCREEN_PACKAGES["little_big_redstone"]))
-    if plan["scenario"] == "iefactory":
-        for label, target in client.engineering.machines(plan["minecraft"]).items():
+    if plan["scenario"] in ("iefactory", "iejobs"):
+        for label, target in client.engineering.machines(plan["minecraft"], plan["scenario"]).items():
             frame = report["frames"][label]
             if (frame["block"], frame["menu"]) != target:
                 raise RuntimeError(f"Unexpected Immersive Engineering multiblock for {label}: {frame}")
-        for label, block in client.engineering.toggles(plan["minecraft"]).items():
+        for label, block in client.engineering.toggles(plan["minecraft"], plan["scenario"]).items():
             required[label] = client.engineering.SCREEN + block.title() + "Screen"
             if report["frames"][label]["menu"] != "immersiveengineering:" + block:
                 raise RuntimeError(f"Wrong multiblock for {label}")
+        if plan["scenario"] == "iejobs":
+            required["ie-jei"] = "mezz.jei.gui.recipes.RecipesGui"
+            required["ie-jei-preview"] = client.engineering.SCREEN + "AssemblerScreen"
+            for name in ("ie-jei", "ie-jei-preview"):
+                if report["frames"][name]["menu"] != "immersiveengineering:assembler":
+                    raise RuntimeError(f"Wrong JEI target for {name}")
     if plan["scenario"] == "engineering":
         for label, (item, _, screen) in client.engineering.HELD.items():
             item_screens[client.engineering.MOD + ":" + item] = client.engineering.SCREEN + screen
@@ -761,7 +767,7 @@ def verify(plan, expected, output):
             required[label] = screen
             if (frame["block"], frame["menu"], frame["screen"]) != (source, menu, screen):
                 raise RuntimeError(f"Unexpected Neo Vitae route for {label}: {frame}")
-    if plan["scenario"] in ("actual", "enviro", "fishing"):
+    if plan["scenario"] in ("actual", "enviro", "reactors", "fishing"):
         routes = client.PANELS[plan["scenario"]]
         item_screens.update({source: routes.ROUTES[label][1] for label, source in routes.ITEMS.items()})
         for label, source in {**routes.BLOCKS, **routes.ITEMS}.items():

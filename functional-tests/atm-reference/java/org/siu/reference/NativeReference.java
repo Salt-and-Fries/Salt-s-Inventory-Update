@@ -79,6 +79,7 @@ import org.siu.fixture.AutomationFixture;
 import org.siu.fixture.ColonyFixture;
 import org.siu.fixture.EngineeringFixture;
 import org.siu.fixture.EngineeringStructure;
+import org.siu.fixture.ReactorFixture;
 import org.siu.fixture.ColonistFixture;
 import org.siu.fixture.FieldNetworkFixture;
 import org.siu.fixture.CircuitFixture;
@@ -4110,11 +4111,11 @@ final class NativeReference {
 
     private void colonyTransfer(String kind, String menu, net.minecraft.world.item.Item output) {
         String name = "colony-jei-" + kind;
-        steps.add(new Step(name + "-open", () -> ColonyJei.show(new ItemStack(output)),
-                () -> ColonyJei.open(Client.screen(mc)), 12, () -> {}));
-        steps.add(new Step(name, () -> ColonyJei.hover(mc), () -> ColonyJei.open(Client.screen(mc)),
+        steps.add(new Step(name + "-open", () -> NativeJei.show(new ItemStack(output)),
+                () -> NativeJei.open(Client.screen(mc)), 12, () -> {}));
+        steps.add(new Step(name, () -> NativeJei.hover(mc), () -> NativeJei.open(Client.screen(mc)),
                 8, () -> captureMenuDialog(name, menu)));
-        steps.add(new Step(name + "-preview", () -> ColonyJei.click(mc),
+        steps.add(new Step(name + "-preview", () -> NativeJei.click(mc),
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> screen
                         && screen.getMenu() == mc.player.containerMenu && ColonistFixture.taught(screen.getMenu(), output),
                 12, () -> capture(name + "-preview", menu)));
@@ -4163,6 +4164,7 @@ final class NativeReference {
         if (name.startsWith("ht-")) steps.add(new Step(name + "-style",
                 () -> ArsenalFixture.chooseStyle(ArsenalFixture.MODERN.equals(name)), () -> true, 8, () -> {}));
         var structure = MekanismStructures.matches(name) ? new MekanismStructures() : null;
+        var extreme = name.startsWith("er-") ? new ReactorFixture(name) : null;
         var factory = name.startsWith("ie-formed-") ? new EngineeringStructure() : null;
         boolean placeConnector = plan.minecraft.equals("26.1.2") && name.startsWith("transporter-");
         boolean powah = plan.scenario.equals("powah") && !name.equals(BOUNDARY);
@@ -4201,6 +4203,10 @@ final class NativeReference {
             }
             if (name.startsWith("idnet-")) {
                 DynamicsFixture.place(p, Client.level(p), origin, name, Client.block(id), Client::item);
+                return;
+            }
+            if (extreme != null) {
+                extreme.build(p, Client.level(p), origin, id, Client::block);
                 return;
             }
             if (factory != null) {
@@ -4386,6 +4392,9 @@ final class NativeReference {
             steps.add(new Step(name + "-mounted", () -> TransferLabelFixture.attach(mc, origin, name),
                     () -> mc.player.getMainHandItem().getCount() == 1 && Client.screen(mc) == null, 9, () -> {}));
         }
+        if (extreme != null) steps.add(new Step(name + "-formed", () -> HostedInput.aim(mc, Vec3.atCenterOf(origin)),
+                () -> mc.level.getBlockState(origin).getBlock() == Client.block(id) && ReactorFixture.formed(mc.level, origin),
+                12, () -> server(p -> require(ReactorFixture.formed(Client.level(p), origin), "Unformed " + name))));
         if (factory != null) steps.add(new Step(name + "-formed", () -> HostedInput.aim(mc, Vec3.atCenterOf(origin)),
                 () -> EngineeringStructure.formed(mc.level, origin, Client.block(id)), 9, () -> {}));
         if (structure != null) steps.add(new Step(name + "-formed", () -> {},
@@ -4492,7 +4501,8 @@ final class NativeReference {
                 return;
             }
             var station = name.startsWith("tl-") ? TransferLabelFixture.position(origin, name) : McJtyFixture.position(origin, name);
-            var hit = name.equals(CABLE) ? mc.level.clip(new ClipContext(mc.player.getEyePosition(),
+            var hit = extreme != null ? extreme.hit(origin)
+                    : name.equals(CABLE) ? mc.level.clip(new ClipContext(mc.player.getEyePosition(),
                     Vec3.atCenterOf(origin).add(0, 0, 0.25), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player))
                     : name.startsWith("tl-") ? TransferLabelFixture.hit(origin, name)
                     : name.startsWith("pipe-") ? PipeFixture.hit(origin)
@@ -5047,6 +5057,18 @@ final class NativeReference {
                     require(ieToggle.read(p.containerMenu) != before.get(), "Unchanged " + ieToggle.field())),
                     () -> true, 5, () -> {}));
         }
+        if (plan.scenario.equals("iejobs") && name.equals("ie-formed-assembler")) {
+            steps.add(new Step("ie-jei-open", () -> NativeJei.show(new ItemStack(Items.IRON_BLOCK)),
+                    () -> NativeJei.open(Client.screen(mc)), 12, () -> {}));
+            steps.add(new Step("ie-jei", () -> NativeJei.hover(mc), () -> NativeJei.open(Client.screen(mc)), 8,
+                    () -> captureMenuDialog("ie-jei", id)));
+            steps.add(new Step("ie-jei-preview", () -> NativeJei.click(mc),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && view.getMenu() == mc.player.containerMenu
+                            && EngineeringStructure.pattern(view.getMenu()), 12, () -> capture("ie-jei-preview", id)));
+            steps.add(new Step("ie-jei-server", () -> server(p -> require(EngineeringStructure.pattern(p.containerMenu)
+                    && p.getInventory().countItem(Items.IRON_INGOT) == 0, "Invalid assembler recipe")),
+                    () -> true, 5, () -> {}));
+        }
         if (name.equals("ie-crate") && plan.minecraft.equals("1.21.1")) {
             steps.add(new Step("ie-editor", () -> Client.click(containerScreen(), 24, 10),
                     () -> true, 4, () -> {}));
@@ -5151,6 +5173,8 @@ final class NativeReference {
                     () -> StickFixture.APPLIED.linked(mc.player.getMainHandItem(), origin), 6, () -> {}));
             stickOptions(StickFixture.APPLIED);
         }
+        if (extreme != null) steps.add(new Step(name + "-dismantle",
+                () -> server(p -> extreme.restore(Client.level(p))), () -> mc.level.isEmptyBlock(origin), 6, () -> {}));
         if (factory != null) steps.add(new Step(name + "-dismantle",
                 () -> server(p -> factory.restore(Client.level(p), origin)), () -> mc.level.isEmptyBlock(origin), 5, () -> {}));
         if (structure != null) steps.add(new Step(name + "-dismantle",

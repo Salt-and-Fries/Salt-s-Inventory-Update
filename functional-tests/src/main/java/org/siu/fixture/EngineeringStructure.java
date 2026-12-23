@@ -42,6 +42,14 @@ public final class EngineeringStructure {
         };
     }
 
+    public static boolean pattern(AbstractContainerMenu menu) {
+        for (int i = 0; i < 9; i++) {
+            var sample = menu.getSlot(i).getItem();
+            if (!sample.is(net.minecraft.world.item.Items.IRON_INGOT) || sample.getCount() != 1) return false;
+        }
+        return menu.getCarried().isEmpty();
+    }
+
     public void form(ServerPlayer player, Level level, BlockPos origin, String id, Block expected) {
         String key = id.substring(id.indexOf(':') + 1).toUpperCase(Locale.ROOT);
         try {

@@ -4135,7 +4135,7 @@ public final class InWorldGameplayHarness {
             if (label.startsWith("mek-") || label.startsWith("aether-") || label.startsWith("magnet-")
                     || label.startsWith("id-") || label.startsWith("idnet-") || label.startsWith("evil-")
                     || SCENARIO.equals("automation") || SCENARIO.equals("fieldnet") || SCENARIO.equals("fieldchem")
-                    || SCENARIO.equals("circuitry") || SCENARIO.equals("colony") || SCENARIO.equals("engineering") || SCENARIO.equals("iefactory")
+                    || SCENARIO.equals("circuitry") || SCENARIO.equals("colony") || SCENARIO.equals("engineering") || SCENARIO.equals("iefactory") || SCENARIO.equals("iejobs")
                     || label.equals("carving-auto")) {
                 check(label + "-menu-type", currentSession().menu().getType()
                         == registryValue("MENU", Objects.requireNonNull(expectedMenu, label)));
@@ -4619,6 +4619,8 @@ public final class InWorldGameplayHarness {
         if (label.startsWith("bbl-")) FieldProbe.router(label);
         if (label.equals("colony-cutter")) ColonyProbe.cutter();
         if (label.equals(EngineeringFixture.BATCHER)) itemBatcher();
+        var assembler = SCENARIO.equals("iejobs") && label.equals("ie-formed-assembler")
+                ? new com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[1] : null;
         var ieToggle = EngineeringStructure.toggle(label);
         if (ieToggle != null) {
             var before = new java.util.concurrent.atomic.AtomicBoolean();
@@ -4630,6 +4632,19 @@ public final class InWorldGameplayHarness {
                     () -> capture(ieToggle.frame()), 9);
             add(ieToggle.frame() + "-read", () -> server(() -> ieToggle.read(serverMenu()) != before.get()),
                     InWorldGameplayHarness::taskDone, () -> check(ieToggle.frame() + "-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+        if (assembler != null) {
+            addTankInventory("ie-jei");
+            var point = nativeCraftingButton("ie-jei", Items.IRON_BLOCK, true, assembler);
+            add("ie-jei-fill", () -> clickAt(point[0], point[1]),
+                    () -> EngineeringStructure.pattern(currentSession().menu()) && !DesktopContainerClient.hasPendingSlotMutations(),
+                    () -> capture("ie-jei-preview"), 12);
+            add("ie-jei-read", () -> server(() -> EngineeringStructure.pattern(serverMenu())
+                            && player().getInventory().countItem(Items.IRON_INGOT) == 0), InWorldGameplayHarness::taskDone,
+                    () -> check("ie-jei-server", Boolean.TRUE.equals(task.join())), 5);
+            add("ie-jei-close", () -> InventoryDesktopScreen.openOrToggleJei(mc),
+                    () -> windowKind("JEI") == null, () -> {}, 6);
+            addCatalogSample("ie-ghost", Items.CRAFTING_TABLE, "crafting table", 10);
         }
         if (label.equals("ie-crate") && VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
             add("ie-editor", () -> machineClick(24, 10), () -> true, () -> {}, 4);
@@ -4759,6 +4774,12 @@ public final class InWorldGameplayHarness {
                 }), () -> taskDone() && TransportFixture.partsChanged(mc.level, position.get(), replace), () -> {}, 8);
             }
         }
+        if (assembler != null) add("ie-jei-expired", () -> {
+            assembler[0].transfer().accept(false);
+            assembler[0] = null;
+            server(() -> player().containerMenu == player().inventoryMenu && player().inventoryMenu.getCarried().isEmpty());
+        }, InWorldGameplayHarness::taskDone, () -> check("ie-jei-stale", Boolean.TRUE.equals(task.join())
+                && sessions().isEmpty() && !DesktopContainerClient.hasPendingSlotMutations() && carried() == 0), 6);
         if (factory != null) add(label + "-dismantle", () -> server(() -> {
             factory.restore(serverLevel(), position.get());
             return null;
@@ -7130,7 +7151,7 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("dynamics") || SCENARIO.equals("idnet") || SCENARIO.equals("evil")
                 || SCENARIO.equals("fieldnet") || SCENARIO.equals("fieldchem") || SCENARIO.equals("circuitry")
-                || SCENARIO.equals("colony") || SCENARIO.equals("engineering") || SCENARIO.equals("iefactory")) {
+                || SCENARIO.equals("colony") || SCENARIO.equals("engineering") || SCENARIO.equals("iefactory") || SCENARIO.equals("iejobs")) {
             for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 String[] route = entry.split("=", 3);
                 if (route[0].startsWith("evil-item-") || route[0].startsWith("idnet-tool-") || route[0].startsWith("ie-item-") ||

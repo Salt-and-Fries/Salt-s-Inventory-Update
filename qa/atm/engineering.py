@@ -53,15 +53,19 @@ MACHINES = {
 NEO_MACHINES = {"shelf": "shelf", "radio_tower": "radiotower", "chunk_loader": "chunkloader"}
 
 
-def toggles(mc):
+def toggles(mc, scenario):
+    if scenario == "iejobs":
+        return {"ie-recursive": "assembler"}
     actions = {"ie-recursive": "assembler", "ie-output": "mixer"}
     if mc == "1.21.1":
         actions["ie-side"] = "shelf"
     return actions
 
 
-def machines(mc):
+def machines(mc, scenario):
     routes = MACHINES if mc == "1.20.1" else MACHINES | NEO_MACHINES
+    if scenario == "iejobs":
+        routes = {"assembler": MACHINES["assembler"]}
     return {"ie-formed-" + block: (MOD + ":" + block, MOD + ":" + menu)
             for block, menu in routes.items()}
 
