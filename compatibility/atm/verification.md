@@ -2089,3 +2089,28 @@ checks the observed stack against the exact server yield and owner,
 then supplies the configured DNA quantity separately and exercises Create.
 This verifies one cycle and shell creation, not transfer into another body.
 
+
+### Operator tools, assembly titles and comparisons
+
+* The [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51336635593) and [NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51336628365) Crash Utilities
+  dashboard and packet-owned player viewer preserve two inventories and
+  equipment. The 82-cell viewer has no registered menu type. Its original
+  lifecycle must close it before a chest session can start. See
+  [Forge comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51337759149) and [1.21.1 viewer](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51337622837).
+  [1.21.1 command tests](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51337616484) and [26.1.2 command tests](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51337513336)
+  at `d1eb7a2e` also exercised the ordinary chest and ender chest through
+  the mod's operator commands. Compare [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51338771741) and
+  [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51338777877). These are self-targets. A second online player,
+  offline inventory, permissions and Curios are separate coverage.
+* The paired Shell Forge sheets on [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51337242261) and
+  [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51337248491) retain the gauge, result well, progress and Create
+  controls. The newer release uses the space above progress to rename
+  a shell. Epitaphs [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51336819268) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51336811699)
+  retain the recovered stack through resource reload.
+* [Silent Gear](silent-gear.md) passed the alternate channel and label
+  check on [1.21.11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51336205140) with [comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51337521166).
+  [Forge titles](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51337235799) now use translated block names
+  ([new comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51338766186)). See [circuitry](circuitry.md) and
+  [field networks](fieldnet.md) for the Redstone Pen and BBL routes,
+  [without Mekanism](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51337533518) and [with Mekanism](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51337527574).
+
