@@ -5203,6 +5203,7 @@ public final class InWorldGameplayHarness {
                     "storage_monitor")) {
                 addContainer("rs-" + block, "refinedstorage:" + block, 0);
             }
+            addRefinedPreview();
             for (String item : List.of("security_card", "fallback_security_card", "regulator_upgrade"))
                 addRefinedItem("rs-" + item, "refinedstorage:" + item);
             addRefinedItem("rs-portable_grid_item", "refinedstorage:creative_portable_grid");
@@ -5426,6 +5427,30 @@ public final class InWorldGameplayHarness {
     private static void adoptRefinedMenu() {
         activeSession = sessions().get(0);
         activeWindow = windowSession(activeSession.sessionId());
+    }
+
+    private static void addRefinedPreview() {
+        String label = RefinedFixture.PREVIEW;
+        add(label + "-pattern", () -> server(() -> {
+            RefinedFixture.preparePreview(player(), serverLevel(player()), origin,
+                    id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
+            return null;
+        }), InWorldGameplayHarness::taskDone, () -> {}, 24);
+        add(label + "-request", () -> server(() -> {
+            RefinedFixture.requestPreview(player(), serverLevel(player()), origin);
+            return null;
+        }), () -> taskDone() && nativeScreen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> owner
+                && owner.getMenu() == mc.player.containerMenu && RefinedFixture.previewReady(owner.getMenu()), () -> {
+            check(label + "-native", sessions().isEmpty()
+                    && mc.player.containerMenu.getType() == registryValue("MENU", RefinedFixture.PREVIEW_MENU)
+                    && nativeScreen().getClass().getSimpleName().equals("AutocraftingPreviewScreen"));
+            capture(label);
+        }, 12);
+        add(label + "-close", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
+                () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu, () -> {}, 5);
+        add(label + "-authority", () -> server(() -> player().containerMenu == player().inventoryMenu
+                        && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
+                () -> check(label + "-server", sessions().isEmpty() && Boolean.TRUE.equals(task.join())), 3);
     }
 
     private static void addRefinedUpgrade(RefinedFixture.Upgrade upgrade) {

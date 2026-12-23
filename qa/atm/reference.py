@@ -205,6 +205,8 @@ def verify(plan, expected, output):
     if plan["scenario"] == "energized":
         required.update({name: SCREEN_PACKAGES["energizedpower"] for name in energized.CONTROLS | energized.CARTS})
         required.update({name + "-loaded": item_screens[item] for name, item in energized.ITEMS.items()})
+    if plan["scenario"] == "rsroutes":
+        required["rs-monitor-preview"] = SCREEN_PACKAGES["refinedstorage"] + "autocrafting.preview.AutocraftingPreviewScreen"
     if plan["scenario"] == "rsaddons":
         required.update(dict.fromkeys(refined.PATTERNS, SCREEN_PACKAGES["refinedstorage"]))
         for label, menu in refined.UPGRADE_MENUS.items():
@@ -409,6 +411,9 @@ def verify(plan, expected, output):
             raise RuntimeError(f"Wrong Mekanism menu for {label}: {frame['menu']}")
         if plan["scenario"] == "rsaddons" and label in refined.ADDON_BLOCKS and frame["menu"] != refined.ADDON_BLOCKS[label]:
             raise RuntimeError("Wrong Refined Storage addon menu for " + label)
+        if label == "rs-monitor-preview" and (frame["block"], frame["menu"]) != (
+                "refinedstorage:storage_monitor", "refinedstorage:autocrafting_storage_monitor"):
+            raise RuntimeError("Unexpected Refined Storage monitor preview")
         if plan["scenario"] == "rsroutes" and label in refined.MOUNTED and frame["menu"] != refined.MOUNTED[label]:
             raise RuntimeError("Wrong Refined Storage mounting route for " + label)
         if (plan["scenario"] == "refined" and label.startswith("rs-")) or label in refined.PATTERNS:

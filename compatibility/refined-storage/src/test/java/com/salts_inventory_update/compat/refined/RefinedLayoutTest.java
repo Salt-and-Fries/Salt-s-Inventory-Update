@@ -69,6 +69,31 @@ final class RefinedLayoutTest {
         }
     }
 
+    @Test void segmentedNativeBordersEndAtTheLastControl() {
+        var card = layout("SecurityManagerScreen", 197, 154, List.of(slot(0, 7, 71, true)), List.of());
+        assertEquals(1, card.placements(new DesktopWindowBounds(173, 19, 18, 18)).size());
+        assertTrue(card.sourceAt(170, 36).isEmpty());
+        for (int extra : List.of(0, 18, 180)) {
+            var crafting = layout("CraftingGridScreen", 193, 229 + extra,
+                    List.of(slot(0, 7, 145 + extra, true)), List.of());
+            assertEquals(1, crafting.placements(new DesktopWindowBounds(173, 19, 14, 54 + extra)).size());
+            assertTrue(crafting.sourceAt(170, 88 + extra).isEmpty());
+            var pattern = layout("PatternGridScreen", 193, 249 + extra,
+                    List.of(slot(0, 7, 166 + extra, true)), List.of());
+            assertEquals(1, pattern.placements(new DesktopWindowBounds(172, 133 + extra, 16, 16)).size());
+            assertTrue(pattern.sourceAt(170, 148 + extra).isEmpty());
+        }
+    }
+
+    @Test void autocraftingTasksAreInsideTheFrameWithoutClippingScrollOrCancel() {
+        var view = layout("AutocraftingMonitorScreen", 254, 231, List.of(), List.of());
+        assertEquals(1, view.placements(new DesktopWindowBounds(-79, 8, 64, 168)).size());
+        assertEquals(1, view.placements(new DesktopWindowBounds(-13, 8, 12, 168)).size());
+        assertEquals(1, view.placements(new DesktopWindowBounds(7, 204, 48, 20)).size());
+        assertEquals(new DesktopNativeLayout.Point("tasks", -13, 8), view.sourceAt(70, 4).orElseThrow());
+        assertTrue(view.placements(new DesktopWindowBounds(-87, 0, 1, 1)).isEmpty());
+    }
+
     @Test void portableDiskIsAboveTheSideButtonsAndTheInventoryIsSeparate() {
         var disk = slot(36, -20, 7, false);
         var view = layout("PortableGridScreen", 193, 176, List.of(slot(0, 7, 93, true), disk),
@@ -141,7 +166,7 @@ final class RefinedLayoutTest {
     @Test void taskManagerKeepsSelectionAndCancelTargetsWithoutAnyPlayerSlots() {
         var view = layout("AutocraftingMonitorScreen", 254, 231, List.of(), List.of(widget(256, 6, 18, 18)));
         assertEquals("tasks", view.sourceAt(14, 44).orElseThrow().regionId());
-        assertTrue(view.sourceAt(87 + 180, 4).isEmpty(), "long wireless monitor title fully trimmed");
+        assertTrue(view.sourceAt(83 + 180, 4).isEmpty(), "long wireless monitor title fully trimmed");
         assertEquals(1, view.placements(new DesktopWindowBounds(120, 204, 100, 20)).size());
         assertEquals("action-0", view.exteriorSourceAt(view.width() + 20, 27).orElseThrow().regionId());
     }

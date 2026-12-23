@@ -51,6 +51,78 @@ public final class RefinedFixture {
         place(player, level, pos, lookup.apply(block));
     }
 
+    public static final String PREVIEW = "rs-monitor-preview";
+    public static final String PREVIEW_MENU = "refinedstorage:autocrafting_storage_monitor";
+
+    /** The actual monitor opens its amount dialog only when its filter has a
+     * craftable output and there is none in storage. Teach the attached
+     * autocrafter the real oak-log recipe and deliberately omit ingredients. */
+    public static void preparePreview(ServerPlayer player, ServerLevel level, BlockPos pos, Function<String, Block> lookup) {
+        place(player, level, pos.south().east(), lookup.apply("refinedstorage:autocrafter"));
+        try {
+            String prefix = "com.refinedmods.refinedstorage.";
+            String craft = prefix + "common.autocrafting.";
+            var type = Class.forName(craft + "patterngrid.PatternType");
+            var grid = Class.forName(craft + "patterngrid.PatternGridBlockEntity");
+            var pattern = (ItemStack) grid.getMethod("createPatternStack", type)
+                    .invoke(null, type.getField("CRAFTING").get(null));
+            var input = Class.forName("net.minecraft.world.item.crafting.CraftingInput");
+            var positioned = Class.forName(input.getName() + "$Positioned");
+            var log = input.getMethod("of", int.class, int.class, List.class)
+                    .invoke(null, 1, 1, List.of(new ItemStack(Items.OAK_LOG)));
+            var state = Class.forName(craft + "CraftingPatternState").getConstructor(boolean.class, positioned)
+                    .newInstance(false, positioned.getConstructor(input, int.class, int.class).newInstance(log, 0, 0));
+            var types = Class.forName(prefix + "common.content.DataComponents");
+            var component = types.getMethod("getCraftingPatternState").invoke(types.getField("INSTANCE").get(null));
+            ItemStack.class.getMethod("set", Class.forName("net.minecraft.core.component.DataComponentType"), Object.class)
+                    .invoke(pattern, component, state);
+            var crafter = level.getBlockEntity(pos.south().east());
+            var patterns = crafter.getClass().getDeclaredMethod("getPatternContainer");
+            patterns.setAccessible(true);
+            ((net.minecraft.world.Container) patterns.invoke(crafter)).setItem(0, pattern);
+
+            var monitor = level.getBlockEntity(pos);
+            var filter = monitor.getClass().getDeclaredField("filter");
+            filter.setAccessible(true);
+            var owner = filter.get(monitor);
+            var contents = owner.getClass().getMethod("getFilterContainer").invoke(owner);
+            var planks = Class.forName(prefix + "common.support.resource.ItemResource").getConstructor(Item.class)
+                    .newInstance(Items.OAK_PLANKS);
+            var amount = Class.forName(prefix + "api.resource.ResourceAmount");
+            var key = Class.forName(prefix + "api.resource.ResourceKey");
+            contents.getClass().getMethod("set", int.class, amount)
+                    .invoke(contents, 0, amount.getConstructor(key, long.class).newInstance(planks, 1L));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Unable to configure the storage monitor pattern", failure);
+        }
+    }
+
+    public static void requestPreview(ServerPlayer player, ServerLevel level, BlockPos pos) {
+        try {
+            var monitor = level.getBlockEntity(pos);
+            monitor.getClass().getMethod("extract", ServerPlayer.class).invoke(monitor, player);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Expected a storage monitor", failure);
+        }
+    }
+
+    public static boolean previewReady(AbstractContainerMenu menu) {
+        if (!menu.getClass().getSimpleName().equals("AutocraftingStorageMonitorContainerMenu")) return false;
+        try {
+            var current = menu.getClass().getSuperclass().getDeclaredMethod("getCurrentRequest");
+            current.setAccessible(true);
+            var request = current.invoke(menu);
+            for (String getter : List.of("getPreview", "getTreePreview")) {
+                var result = request.getClass().getDeclaredMethod(getter);
+                result.setAccessible(true);
+                if (result.invoke(request) != null) return true;
+            }
+            return false;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Expected an autocrafting preview", failure);
+        }
+    }
+
     public static final String CRAFTING = "rs-wireless_crafting_grid";
     public static final List<Upgrade> UPGRADES =
             List.of(new Upgrade("insert", 0), new Upgrade("export", 1), new Upgrade("magnet", 2));

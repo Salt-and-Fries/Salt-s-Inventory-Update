@@ -260,7 +260,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set(refined.MOUNTED) | set(refined.ITEMS)
         required.update(name + "-menu-type" for name in menus)
         required.update(name + "-retained" for name in refined.ITEMS)
-        required.update({"rs-wireless_grid-bound", "rs-wireless_autocrafting_monitor-bound"})
+        required.update({"rs-wireless_grid-bound", "rs-wireless_autocrafting_monitor-bound",
+                         "rs-monitor-preview-native", "rs-monitor-preview-server", "rs-monitor-preview-close"})
+        frames.add("rs-monitor-preview")
     elif scenario == "refined":
         menus = set(refined.BLOCKS)
         frames.update(refined.FRAMES)

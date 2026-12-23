@@ -19,7 +19,7 @@ final class RefinedLayout {
         int width = upgradePanel ? 176 : image.width();
         int height = view.slots().stream().filter(DesktopNativeView.Slot::player)
                 .mapToInt(slot -> slot.bounds().y() - 13).min().orElse(image.height() - 4);
-        int left = monitor ? 87 : 0;
+        int left = monitor ? 83 : 0;
         int top = 4;
         // Keep the native search icon and box, controller status, chain state,
         // progress labels and tabs. The desktop supplies the draggable title.
@@ -31,7 +31,16 @@ final class RefinedLayout {
                     .mapToInt(DesktopWindowBounds::x).min().orElse(width - 6);
             if (right > 7) plan.hide(new DesktopWindowBounds(6, 5, right - 6, 12));
         }
-        if (monitor) plan.keep("tasks", new DesktopWindowBounds(-87, 0, 91, 183), 0, 0);
+        // The native frame steps inward below the scrollbar or fallback
+        // card. Stop copying its right lip at that seam, not at the generic
+        // bottom of the work area. Keep the full 18px cells and mode buttons.
+        if (view.screenType().endsWith(".CraftingGridScreen"))
+            plan.hide(new DesktopWindowBounds(171, image.height() - 155, 18, 60));
+        if (view.screenType().endsWith(".PatternGridScreen"))
+            plan.hide(new DesktopWindowBounds(171, image.height() - 97, 18, 3));
+        if (view.screenType().endsWith(".SecurityManagerScreen"))
+            plan.hide(new DesktopWindowBounds(171, 38, 22, 22));
+        if (monitor) plan.keep("tasks", new DesktopWindowBounds(-83, 4, 83, 175), 0, 0);
         if (portable)
             plan.exterior("disk", new DesktopWindowBounds(-27, 3, 30, 26), -29, DesktopInsets.SALT.top());
         int rightEdge = left + body.width() + DesktopInsets.SALT.horizontal();

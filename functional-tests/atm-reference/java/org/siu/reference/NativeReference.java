@@ -1277,6 +1277,17 @@ final class NativeReference {
         if (name.equals("rs-1k_storage_block")) refinedPriority(id);
         if (powah) for (var action : PowahFixture.actions(name)) powahInteraction(action, id);
         close(name, true);
+        if (name.equals("rs-storage_monitor")) {
+            String label = RefinedFixture.PREVIEW;
+            steps.add(new Step(label + "-pattern", () -> server(p ->
+                    RefinedFixture.preparePreview(p, Client.level(p), origin, Client::block)), () -> true, 24, () -> {}));
+            steps.add(new Step(label + "-request", () -> server(p ->
+                    RefinedFixture.requestPreview(p, Client.level(p), origin)),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                            && view.getMenu() == mc.player.containerMenu && RefinedFixture.previewReady(view.getMenu()),
+                    12, () -> capture(label, id)));
+            close(label, false);
+        }
     }
 
     private void machinePage(String name, String source, int x, int y, String menu) {
