@@ -1,0 +1,45 @@
+package com.salts_inventory_update.compat.refined;
+
+import com.salts_inventory_update.api.client.desktop.DesktopInsets;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+
+/** Use the publisher's resized slots, including side rails drawn inside the
+ * declared image. The monitor has no player inventory and keeps its full list. */
+final class ClassicLayout {
+    private ClassicLayout() {}
+
+    static DesktopNativeLayout compose(DesktopNativeView view) {
+        var image = view.imageBounds();
+        boolean grid = view.screenType().endsWith(".GridScreen");
+        int width = grid ? 193 : image.width() == 211 ? 176 : image.width();
+        int bottom = view.slots().stream().filter(DesktopNativeView.Slot::player)
+                .mapToInt(cell -> cell.bounds().y() - 13).min().orElse(image.height() - 4);
+        var body = new DesktopWindowBounds(4, 4, width - 8, bottom - 4);
+        var plan = DesktopNativeLayout.builder().keep("work", body, 0, 0);
+        int titleEnd = view.widgets().stream().map(DesktopNativeView.Widget::bounds)
+                .filter(w -> w.x() > 6 && w.x() < width - 6 && w.y() <= 15 && w.y() + w.height() > 6)
+                .mapToInt(DesktopWindowBounds::x).min().orElse(width - 6);
+        if (titleEnd > 8) plan.hide(new DesktopWindowBounds(6, 5, titleEnd - 8, 12));
+        if (image.width() > width) {
+            int rail = grid ? 197 : 180;
+            int height = view.slots().stream().filter(s -> !s.player() && s.bounds().x() >= rail)
+                    .mapToInt(s -> s.bounds().y() + s.bounds().height() + 5).max().orElse(82);
+            plan.exterior("rail", new DesktopWindowBounds(rail, 0, image.width() - rail, height),
+                    body.width() + DesktopInsets.SALT.horizontal(), DesktopInsets.SALT.top() - 4);
+        }
+        int rows = Math.max(1, (body.height() + DesktopInsets.SALT.bottom()) / 20);
+        int index = 0;
+        for (var widget : view.widgets()) {
+            var w = widget.bounds();
+            if (widget.visible() && w.x() < 0 && w.width() == 18 && w.height() == 18) {
+                plan.exterior("control-" + index, w, -18 - 20 * (index / rows),
+                        DesktopInsets.SALT.top() + 20 * (index % rows));
+                ++index;
+            }
+        }
+        view.widgetBounds("rs-tabs").ifPresent(w -> plan.exterior("tabs", w, 0, -w.height()));
+        return plan.build();
+    }
+}
