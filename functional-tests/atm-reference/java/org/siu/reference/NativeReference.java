@@ -2177,12 +2177,16 @@ final class NativeReference {
     }
 
     private void transportFilter(String name, String id) {
+        boolean stale = name.equals("transporter-item") && plan.minecraft.equals("26.1.2");
         steps.add(new Step(name + "-pickup", () -> Client.click(containerScreen(), playerSource(9)),
                 () -> IndustrialFixture.sample(mc.player.containerMenu.getCarried()), 6, () -> {}));
         steps.add(new Step(name + "-copy", () -> Client.click(containerScreen(), 29, 29),
                 () -> IndustrialFixture.sample(mc.player.containerMenu.getCarried())
-                        && TransportFixture.filtered(mc.level, origin, mc.player.containerMenu, name, plan.minecraft, true),
-                9, () -> {}));
+                        && TransportFixture.filtered(mc.level, origin, mc.player.containerMenu, name, plan.minecraft, !stale),
+                9, () -> server(p -> require(IndustrialFixture.sample(p.containerMenu.getCarried())
+                        && p.getInventory().getItem(9).isEmpty()
+                        && TransportFixture.filtered(Client.level(p), origin, p.containerMenu, name, plan.minecraft, true),
+                        "Server did not retain the source stack and copy the ghost"))));
         steps.add(new Step(name + "-return", () -> Client.click(containerScreen(), playerSource(9)),
                 () -> mc.player.containerMenu.getCarried().isEmpty() && IndustrialFixture.sample(playerSource(9).getItem()),
                 7, () -> {}));
@@ -2191,12 +2195,44 @@ final class NativeReference {
             steps.add(new Step(action, () -> {
                 if (set) Client.hover(mc, containerScreen(), 29, 29);
                 else Client.click(containerScreen(), 29, 29);
-            }, () -> TransportFixture.filtered(mc.level, origin, mc.player.containerMenu, name, plan.minecraft, set),
-                    8, () -> capture(action, id)));
+            }, () -> TransportFixture.filtered(mc.level, origin, mc.player.containerMenu, name, plan.minecraft, set != stale),
+                    8, () -> capture(stale ? action + "-stale" : action, id)));
             steps.add(new Step(action + "-server", () -> server(p -> require(
                     TransportFixture.balanced(p, Client.level(p), origin, p.containerMenu, name, plan.minecraft, set),
                     "Ghost or inventory changed after " + action)), () -> true, 4, () -> {}));
+            if (stale) reloadTransporter(name, id, action, set);
         }
+    }
+
+    // Original IF 3.7.5 omits the connector map from live updates. Require the
+    // actual disagreement, then observe the original artwork after re-tracking
+    // the chunk. The desktop probe requires immediate agreement without travel.
+    private void reloadTransporter(String name, String id, String action, boolean set) {
+        close(action, false);
+        steps.add(new Step(action + "-leave", () -> server(p -> {
+            var away = origin.offset(512, 0, 0);
+            Client.level(p).setBlockAndUpdate(away.below(), Blocks.STONE.defaultBlockState());
+            travel(away);
+        }), () -> mc.level.getBlockEntity(origin) == null && mc.player.blockPosition().getX() > origin.getX() + 500, 5, () -> {}));
+        steps.add(new Step(action + "-return", () -> server(p -> travel(origin.offset(-2, 0, 0))),
+                () -> mc.level.getBlockEntity(origin) != null && TransportFixture.ready(mc.level, origin, name),
+                8, () -> HostedInput.aim(mc, TransportFixture.hit(mc, origin, name).getLocation())));
+        steps.add(new Step(action + "-reopen", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                TransportFixture.hit(mc, origin, name)), () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                && view.getMenu() == mc.player.containerMenu && TransportFixture.selected(mc.level, origin, view.getMenu(), name)
+                && TransportFixture.filtered(mc.level, origin, view.getMenu(), name, plan.minecraft, set), 8,
+                () -> Client.hover(mc, containerScreen(), 29, 29)));
+        steps.add(new Step(action + "-reloaded", () -> server(p -> require(
+                TransportFixture.balanced(p, Client.level(p), origin, p.containerMenu, name, plan.minecraft, set),
+                "Ghost or inventory changed after reloading " + action)),
+                () -> IndustrialFixture.sample(playerSource(9).getItem()) && mc.player.containerMenu.getCarried().isEmpty(),
+                5, () -> capture(action + "-reloaded", id)));
+    }
+
+    private void travel(BlockPos destination) {
+        var server = mc.getSingleplayerServer();
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),
+                "tp @a " + (destination.getX() + 0.5) + " " + destination.getY() + " " + (destination.getZ() + 0.5));
     }
 
     private void placedBackpack() {

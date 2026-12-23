@@ -26,6 +26,16 @@ DISPLAY_CONTROLS = {label + "-" + state: label
                     for state in ("hide", "show")}
 
 
+def reference_transport(version):
+    frames = TRANSPORT | TRANSPORT_CONTROLS
+    if version == "26.1.2":
+        # IF 3.7.5 shows the old filter until the chunk is re-tracked.
+        for label in ("transporter-item-ghost", "transporter-item-cleared"):
+            block = frames.pop(label)
+            frames[label + "-stale"] = frames[label + "-reloaded"] = block
+    return frames
+
+
 def transport_screen(block):
     family = block.split(":")[1]
     return "com.buuz135.industrial.gui." + family + ".Gui" + family.title()

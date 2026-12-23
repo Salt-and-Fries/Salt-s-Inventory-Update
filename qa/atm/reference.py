@@ -401,7 +401,7 @@ def verify(plan, expected, output):
         required.update(dict.fromkeys(industrial.PORTABLE_FRAMES, drawers.ADDON))
         if plan["minecraft"] != "1.20.1":
             required.update(dict.fromkeys(industrial.PLACED, drawers.ADDON))
-        for name, block in (industrial.TRANSPORT | industrial.TRANSPORT_CONTROLS).items():
+        for name, block in industrial.reference_transport(plan["minecraft"]).items():
             required[name] = industrial.transport_screen(block)
     if plan["scenario"] == "dank":
         item_screens.update(dict.fromkeys(dank.ITEMS.values(), "tfar.dankstorage.client.screens."
@@ -651,7 +651,7 @@ def verify(plan, expected, output):
         if label == "ae2-requester":
             item = ae2.REQUESTER
         expected_item_menu = ae2.ITEM_MENUS.get(item, sticks.MENUS.get(item, item))
-        transport = industrial.TRANSPORT.get(label) or industrial.TRANSPORT_CONTROLS.get(label)
+        transport = industrial.reference_transport(plan["minecraft"]).get(label)
         if transport and (frame["block"], frame["menu"]) != (transport, transport):
             raise RuntimeError("Wrong Industrial Foregoing upgrade menu for " + label)
         if label in industrial.PLACED and (frame["block"], frame["menu"]) != (industrial.PLACED[label], drawers.TITANIUM):
