@@ -3518,6 +3518,8 @@ public final class InWorldGameplayHarness {
                 () -> {}, label.equals("toms-inventory_cable_connector")?100:8);
         if (label.startsWith("rs-")) add(label + "-network", () -> {},
                 () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId), () -> {}, 24);
+        if (label.equals("rs-storage_monitor")) add(label + "-sneak", () -> mc.options.keyShift.setDown(true),
+                () -> mc.player.isCrouching(), () -> {}, 6);
         if (reactor) {
             add("powah-reactor-assembled", () -> PowahFixture.placeReactor(mc, origin),
                     () -> PowahFixture.built(mc.level, origin, mc.player), () -> {}, 8);
@@ -3644,6 +3646,8 @@ public final class InWorldGameplayHarness {
             add(control.label + "-authority", () -> server(() -> control.matches(serverMenu())),
                     InWorldGameplayHarness::taskDone, () -> check(control.label + "-server", Boolean.TRUE.equals(task.join())), 3);
         }
+        if (label.equals("rs-storage_monitor")) add(label + "-release", () -> mc.options.keyShift.setDown(false),
+                () -> !mc.player.isShiftKeyDown(), () -> {}, 5);
         if (label.equals("rs-grid")) addRefinedGrid();
         if (label.equals("rs-detector")) addRefinedDetector();
         if (label.equals("rs-1k_storage_block")) addRefinedPriority();
@@ -3805,7 +3809,7 @@ public final class InWorldGameplayHarness {
         add("furnace-store-result",InWorldGameplayHarness::storeInPlayer,()->carried()==0,()->{},5);
     }
     private static boolean isStagedClient() {
-        return SCENARIO.equals("atm10") || SCENARIO.equals("atm11") || SCENARIO.equals("powah") || SCENARIO.equals("refined") || SCENARIO.equals("mekanism")
+        return SCENARIO.equals("atm10") || SCENARIO.equals("atm11") || SCENARIO.equals("powah") || SCENARIO.equals("refined") || SCENARIO.equals("rsroutes") || SCENARIO.equals("mekanism")
             || AE_ADDONS || SCENARIO.equals("waystones") || SCENARIO.equals("tanks") || SCENARIO.startsWith("mounted")
             || SCENARIO.equals("mobile") || SCENARIO.equals("backpack") || SCENARIO.equals("wornpack") || SCENARIO.equals("stash") || SCENARIO.equals("decoration")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
@@ -4941,6 +4945,18 @@ public final class InWorldGameplayHarness {
             new WaystonesProbe().schedule();
             return;
         }
+        if (SCENARIO.equals("rsroutes")) {
+            for (String block : List.of("importer", "exporter", "external_storage", "constructor", "destructor",
+                    "storage_monitor")) {
+                addContainer("rs-" + block, "refinedstorage:" + block, 0);
+            }
+            for (String item : List.of("security_card", "fallback_security_card", "regulator_upgrade"))
+                addRefinedItem("rs-" + item, "refinedstorage:" + item);
+            addRefinedItem("rs-portable_grid_item", "refinedstorage:creative_portable_grid");
+            addRefinedItem("rs-wireless_grid", "refinedstorage:creative_wireless_grid");
+            addRefinedItem("rs-wireless_autocrafting_monitor", "refinedstorage:creative_wireless_autocrafting_monitor");
+            return;
+        }
         if (SCENARIO.equals("refined")) {
             for (String block : List.of("grid", "crafting_grid", "pattern_grid", "portable_grid", "disk_drive",
                     "disk_interface", "1k_storage_block", "64b_fluid_storage_block", "interface", "detector",
@@ -5105,6 +5121,40 @@ public final class InWorldGameplayHarness {
         }
         add(prefix + "-water-return", InWorldGameplayHarness::storeInPlayer, () -> !DesktopContainerClient.hasPendingSlotMutations()
                 && carried() == 0 && tankCursor(mc.player.inventoryMenu.getSlot(9).getItem(), false), () -> {}, 6);
+    }
+
+    private static void addRefinedItem(String label, String id) {
+        add(label + "-fixture", () -> server(() -> {
+            RefinedFixture.prepareHeld(player(), serverLevel(player()), origin,
+                    (net.minecraft.world.item.Item) registryValue("ITEM", id),
+                    name -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", name));
+            return null;
+        }), () -> taskDone() && mc.player.getMainHandItem().is((net.minecraft.world.item.Item) registryValue("ITEM", id)),
+                () -> {}, 24);
+        if (RefinedFixture.wireless(label)) {
+            add(label + "-sneak", () -> mc.options.keyShift.setDown(true),
+                    () -> mc.player.isShiftKeyDown(), () -> {}, 5);
+            add(label + "-bound", () -> RefinedFixture.bind(mc, origin),
+                    () -> RefinedFixture.bound(mc.player.getMainHandItem()), () -> mc.options.keyShift.setDown(false), 6);
+            add(label + "-release", () -> {}, () -> !mc.player.isShiftKeyDown(), () -> {}, 5);
+        }
+        add("open-" + label, () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                () -> sessions().size() == 1 && windowSession(sessions().get(0).sessionId()) != null, () -> {
+            activeSession = sessions().get(0);
+            activeWindow = windowSession(activeSession.sessionId());
+            check(label + "-captured-session", activeSession.menu() != null && carried() == 0);
+            check(label + "-menu-type", activeSession.menu().getType() == registryValue("MENU", RefinedFixture.menu(label)));
+            check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
+            check(label + "-window-size-positive", number(activeWindow, "width") > 0 && number(activeWindow, "height") > 0);
+            capture(label);
+        }, 12);
+        add(label + "-session-closed", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 5);
+        add(label + "-retention", () -> server(() -> {
+            var hand = player().getMainHandItem();
+            return hand.is((net.minecraft.world.item.Item) registryValue("ITEM", id))
+                    && (!RefinedFixture.wireless(label) || RefinedFixture.bound(hand))
+                    && player().containerMenu == player().inventoryMenu && player().inventoryMenu.getCarried().isEmpty();
+        }), InWorldGameplayHarness::taskDone, () -> check(label + "-retained", Boolean.TRUE.equals(task.join())), 3);
     }
 
     private static void clickPriorityDialog(int x, int y) {

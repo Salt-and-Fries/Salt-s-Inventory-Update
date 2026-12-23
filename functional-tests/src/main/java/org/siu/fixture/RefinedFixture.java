@@ -2,7 +2,13 @@ package org.siu.fixture;
 
 import java.util.List;
 import java.util.function.Function;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -38,6 +44,34 @@ public final class RefinedFixture {
             level.setBlock(pos.south(), Blocks.AIR.defaultBlockState(), 3);
         }
         place(player, level, pos, lookup.apply(block));
+    }
+
+    public static boolean wireless(String label) {
+        return label.startsWith("rs-wireless_") && !label.equals("rs-wireless_transmitter");
+    }
+
+    public static void prepareHeld(ServerPlayer player, ServerLevel level, BlockPos pos, Item item,
+                                   Function<String, Block> lookup) {
+        player.getInventory().clearContent();
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+        place(player, level, pos.south(), lookup.apply("refinedstorage:creative_controller"));
+        place(player, level, pos.south(2), lookup.apply("refinedstorage:1k_storage_block"));
+        place(player, level, pos, lookup.apply("refinedstorage:wireless_transmitter"));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    public static void bind(Minecraft mc, BlockPos pos) {
+        mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(pos).add(0, 0, -0.5), Direction.NORTH, pos, false));
+    }
+
+    public static boolean bound(ItemStack item) {
+        try {
+            return (boolean) item.getItem().getClass().getMethod("isBound", ItemStack.class).invoke(item.getItem(), item);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Expected a bindable wireless item", failure);
+        }
     }
 
     private static void place(ServerPlayer player, ServerLevel level, BlockPos pos, Block block) {

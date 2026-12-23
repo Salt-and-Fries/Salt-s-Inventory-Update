@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, overlays, refined, sections, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "refined-", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "tooltips-", "patchouli-", "sections-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "refined-", "rsroutes-", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "tooltips-", "patchouli-", "sections-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -97,6 +97,8 @@ def blocks(scenario, minecraft, cable_boundary=False):
         return {}
     if scenario == "mekanism":
         return mekanism.BLOCKS
+    if scenario == "rsroutes":
+        return refined.MOUNTED
     if scenario == "refined":
         return refined.BLOCKS
     if scenario == "powah":
@@ -123,6 +125,7 @@ def verify(plan, expected, output):
     required = {name: SCREEN_PACKAGES[block.split(":")[0]] for name, block in plan["blocks"].items()}
     item_screens = {
         **sticks.SCREENS,
+        **dict.fromkeys(refined.ITEMS.values(), SCREEN_PACKAGES["refinedstorage"]),
         **dict.fromkeys(enderio.filters(plan["minecraft"]).values(), "com.enderio."),
         "energizedpower:inventory_charger": "me.jddev0.ep.screen.InventoryChargerScreen",
         "energizedpower:inventory_teleporter": "me.jddev0.ep.screen.InventoryTeleporterScreen",
@@ -277,6 +280,8 @@ def verify(plan, expected, output):
                                            "wireless_ex_pat": "u_wireless_ex_pattern_access_terminal"}.get(key, key)
         if plan["scenario"] == "endfilter" and item:
             expected_item_menu = enderio.filter_menu(item)
+        if plan["scenario"] == "rsroutes" and item:
+            expected_item_menu = refined.menu(label.removeprefix("rs-"))
         if item == ae2.HELMET:
             expected_item_menu = "advanced_ae:" + label.removeprefix("ae2-")
         if item and (frame["block"] != item or frame["menu"] != expected_item_menu):
@@ -340,6 +345,8 @@ def verify(plan, expected, output):
                 raise RuntimeError("Wrong Expanded AE menu or screen for " + label)
         if label in mekanism.BLOCKS and frame["menu"] != mekanism.menu(label):
             raise RuntimeError(f"Wrong Mekanism menu for {label}: {frame['menu']}")
+        if plan["scenario"] == "rsroutes" and label in refined.MOUNTED and frame["menu"] != refined.MOUNTED[label]:
+            raise RuntimeError("Wrong Refined Storage mounting route for " + label)
         if plan["scenario"] == "refined" and label.startswith("rs-"):
             block = refined.FRAMES.get(label, label[3:])
             if frame["block"] != "refinedstorage:" + block or frame["menu"] != refined.menu(block):
@@ -411,6 +418,7 @@ def launch(profile, cable_boundary=False):
     plan = {"scenario": scenario, "minecraft": mc, "blocks": blocks(scenario, mc, cable_boundary),
             "items": ae2.items(mc) if scenario == "aeaddons" else ae2.FABRIC_ITEMS if scenario == "aefabric" else
                      enderio.filters(mc) if scenario == "endfilter" else
+                     refined.ITEMS if scenario == "rsroutes" else
                      sticks.ITEMS if scenario == "sticks" else
                      energized.ITEMS if scenario == "energized" else {}}
     client.write(output / "plan.json", plan)

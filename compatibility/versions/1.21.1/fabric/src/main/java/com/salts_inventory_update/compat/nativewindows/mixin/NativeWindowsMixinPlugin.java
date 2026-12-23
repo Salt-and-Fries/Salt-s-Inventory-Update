@@ -6,8 +6,6 @@ import org.spongepowered.asm.mixin.extensibility.*;
 import org.spongepowered.asm.service.MixinService;
 public final class NativeWindowsMixinPlugin implements IMixinConfigPlugin {
     @Override public boolean shouldApplyMixin(String target,String mixin){
-        // Grid task subscriptions were introduced after RS 2.
-        if (mixin.endsWith(".RefinedTaskWatcherMixin") && target.endsWith(".AbstractGridContainerMenu")) return false;
         if (mixin.contains(".LibzPage")) {
             for (String owner : List.of("net.libz.LibzClient", "net.nutritionz.screen.NutritionScreen")) {
                 try { MixinService.getService().getBytecodeProvider().getClassNode(owner); return true; }

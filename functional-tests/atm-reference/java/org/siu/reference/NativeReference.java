@@ -565,7 +565,37 @@ final class NativeReference {
                 () -> server(p -> require(p.containerMenu == p.inventoryMenu, "Stale cart menu " + cart.label))));
     }
 
+    private void refinedItem(String name, String id) {
+        steps.add(new Step("seed-" + name, () -> server(p ->
+                RefinedFixture.prepareHeld(p, Client.level(p), origin, Client.item(id), Client::block)),
+                () -> mc.player.getMainHandItem().is(Client.item(id)), 24, () -> {}));
+        if (RefinedFixture.wireless(name)) {
+            steps.add(new Step("sneak-" + name, () -> mc.options.keyShift.setDown(true),
+                    () -> mc.player.isShiftKeyDown(), 5, () -> {}));
+            steps.add(new Step("bind-" + name, () -> RefinedFixture.bind(mc, origin),
+                    () -> RefinedFixture.bound(mc.player.getMainHandItem()), 6,
+                    () -> mc.options.keyShift.setDown(false)));
+            steps.add(new Step("release-" + name, () -> {}, () -> !mc.player.isShiftKeyDown(), 5, () -> {}));
+        }
+        steps.add(new Step("open-" + name, () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                        && mc.player.containerMenu != mc.player.inventoryMenu && view.getMenu() == mc.player.containerMenu,
+                12, () -> {
+                    require(mc.player.getMainHandItem().is(Client.item(id)), "Held item changed at " + name);
+                    capture(name, id);
+                }));
+        close(name, false);
+        steps.add(new Step("retained-" + name, () -> server(p -> require(
+                p.getMainHandItem().is(Client.item(id)) && p.containerMenu == p.inventoryMenu
+                        && (!RefinedFixture.wireless(name) || RefinedFixture.bound(p.getMainHandItem())),
+                "Refined Storage item was not retained after " + name)), () -> true, 3, () -> {}));
+    }
+
     private void heldItem(String name, String id) {
+        if (plan.scenario.equals("rsroutes")) {
+            refinedItem(name, id);
+            return;
+        }
         if (id.equals(AeArmorFixture.HELMET)) {
             if (name.equals("ae2-" + AeArmorFixture.CONFIG)) {
                 steps.add(new Step("equip-" + name, () -> server(p -> AeArmorFixture.equip(p, Client.item(id))),
@@ -945,6 +975,8 @@ final class NativeReference {
                 () -> reactor ? mc.player.getMainHandItem().getCount() == 36 && mc.level.isEmptyBlock(origin)
                         : mc.level.getBlockState(origin).getBlock() == Client.block(id), 8, () -> {}));
         if (name.startsWith("rs-")) steps.add(new Step(name + "-network", () -> {}, () -> true, 24, () -> {}));
+        if (name.equals("rs-storage_monitor")) steps.add(new Step(name + "-sneak",
+                () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(), 6, () -> {}));
         if (reactor) steps.add(new Step("powah-reactor-assembled", () -> PowahFixture.placeReactor(mc, origin),
                 () -> PowahFixture.built(mc.level, origin, mc.player), 8, () -> server(p ->
                         require(PowahFixture.built(Client.level(p), origin, p), "Incomplete server reactor"))));
@@ -962,6 +994,7 @@ final class NativeReference {
         }, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                 && mc.player.containerMenu != mc.player.inventoryMenu && view.getMenu() == mc.player.containerMenu,
                 12, () -> {
+                    if (name.equals("rs-storage_monitor")) mc.options.keyShift.setDown(false);
                     if (name.startsWith("fastbench-")) FastBenchFixture.assertNativeButton(containerScreen(), false);
                     capture(name, id);
                 }));

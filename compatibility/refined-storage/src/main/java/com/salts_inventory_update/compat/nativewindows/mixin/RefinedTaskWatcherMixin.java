@@ -9,10 +9,9 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 
-/** A shared network notifies each monitor separately. RS 3 also notifies subscribed grids. */
+/** A shared network notifies each monitor separately. */
 @Pseudo
-@Mixin(targets = {"com.refinedmods.refinedstorage.common.autocrafting.monitor.AbstractAutocraftingMonitorContainerMenu",
-        "com.refinedmods.refinedstorage.common.grid.AbstractGridContainerMenu"}, remap = false)
+@Mixin(targets = "com.refinedmods.refinedstorage.common.autocrafting.monitor.AbstractAutocraftingMonitorContainerMenu", remap = false)
 abstract class RefinedTaskWatcherMixin {
     @WrapMethod(method = "taskStatusChanged", remap = false)
     private void siu$status(TaskStatus status, Operation<Void> original) {

@@ -9,6 +9,15 @@ BLOCKS = {"rs-" + block: "refinedstorage:" + block for block in (
     "network_transmitter", "autocrafter", "autocrafter_manager", "autocrafting_monitor",
     "security_manager", "relay", "controller",
 )}
+MOUNTED = {"rs-" + block: "refinedstorage:" + block for block in (
+    "importer", "exporter", "external_storage", "constructor", "destructor", "storage_monitor",
+)}
+ITEMS = {"rs-" + menu: "refinedstorage:" + item for menu, item in (
+    ("security_card", "security_card"), ("fallback_security_card", "fallback_security_card"),
+    ("regulator_upgrade", "regulator_upgrade"), ("portable_grid_item", "creative_portable_grid"),
+    ("wireless_grid", "creative_wireless_grid"),
+    ("wireless_autocrafting_monitor", "creative_wireless_autocrafting_monitor"),
+)}
 FRAMES = {"rs-grid-deposit": "grid", "rs-grid-extract": "grid",
           "rs-detector-filter": "detector", "rs-detector-clear": "detector",
           "rs-priority-edit": "1k_storage_block"}
