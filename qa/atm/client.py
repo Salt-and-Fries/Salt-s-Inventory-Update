@@ -355,11 +355,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set(neural.blocks(mc)) | set(neural.ITEMS)
         frames.update(name + "-loaded" for name in menus)
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-state"))
-        required.update("neural-deep_learner-" + suffix for suffix in ("client-lock", "server-lock", "released"))
+        required.update("neural-deep_learner-" + suffix for suffix in ("client-lock", "server-lock", "released", "preview", "offhand-preview"))
         if mc != "1.20.1":
             frames.update(("neural-deep_learner-worn", "learner-worn-hud", "directive-tooltip"))
             required.update(("directive-copy-item", "directive-paste-server"))
-            required.update("neural-deep_learner-worn-" + suffix for suffix in ("preserved", "locked", "released"))
+            required.update("neural-deep_learner-worn-" + suffix for suffix in ("preserved", "locked", "released", "preview"))
         frames.update(("neural-sim_chamber-energy", "neural-deep_learner-offhand", "learner-held-hud", "learner-offhand-hud"))
         required.update("learner-offhand-" + check for check in ("client", "server", "released"))
         for key, _, server in neural.actions(mc):

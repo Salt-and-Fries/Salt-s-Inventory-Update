@@ -5,6 +5,6 @@
   "refmap": "salts_inventory_compat.refmap.json",
   "package": "com.salts_inventory_update.compat.neural.mixin",
   "plugin": "com.salts_inventory_update.compat.nativewindows.mixin.NativeWindowsMixinPlugin",
-  "client": ["DeepLearnerEntityMixin", "LootFabPageMixin"],
+  "client": ["DeepLearnerEntityMixin", "DeepLearnerNotifier", "LootFabPageMixin"],
   "injectors": { "defaultRequire": 1 }
 }

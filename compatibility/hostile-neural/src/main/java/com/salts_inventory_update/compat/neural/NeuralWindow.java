@@ -9,6 +9,7 @@ import com.salts_inventory_update.api.client.desktop.DesktopRenderContext;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
 import com.salts_inventory_update.compat.nativewindows.NativeWindowPolish;
+import com.salts_inventory_update.compat.neural.mixin.DeepLearnerNotifier;
 import java.util.function.Function;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -37,6 +38,17 @@ public final class NeuralWindow implements DesktopNativeTemplate<AbstractContain
         for (var path : new String[]{"sim_chamber", "loot_fabricator", "deep_learner", "data_center"}) {
             if (!modern && path.equals("data_center")) continue;
             NativeWindowPolish.installTemplate(MOD, MOD + ":" + path, () -> new NeuralWindow(path, modern, mode));
+        }
+    }
+
+    @Override public void opened(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+        // A detached menu may already contain the learner's models when its
+        // screen registers for future slot changes. Replay the occupied cells
+        // once so that screen can select a model without mutating the items.
+        if (context.model() instanceof DeepLearnerNotifier learner) {
+            var listener = learner.siu$modelListener();
+            for (int i = 0; i < 4; i++)
+                if (context.model().getSlot(i).hasItem()) listener.accept(i);
         }
     }
 

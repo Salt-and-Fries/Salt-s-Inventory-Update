@@ -13,6 +13,8 @@ import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Constant;
+import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
 /** NeoForge's push/pop GUI layer stack is separate from the desktop.
@@ -31,6 +33,13 @@ abstract class DataCenterDialogMixin implements DesktopNativeDialog {
         int last = NeuralWindow.lastDrop(drops.size());
         currentPage = Math.min(currentPage, last / 9);
         return last;
+    }
+
+    // A native layer has the dark parent behind its cycling model name. A desktop
+    // dialog can be over bright sky, so request the built-in text shadow there.
+    @ModifyConstant(method = "renderLabels", constant = @Constant(intValue = 0), require = 1, allow = 1)
+    private int siu$modelNameShadow(int shadow) {
+        return siu$owner == null ? shadow : 1;
     }
 
     @Override public @Nullable Screen desktopNativeParent(@Nullable Screen inputOwner) {

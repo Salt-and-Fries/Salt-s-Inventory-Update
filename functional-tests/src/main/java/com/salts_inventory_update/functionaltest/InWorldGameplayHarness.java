@@ -6506,6 +6506,7 @@ public final class InWorldGameplayHarness {
             check("learner-offhand-client", activeSession.menu().getType() == registryValue("MENU", id)
                     && com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(mc.player)
                     && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
+            learnerPreview("neural-deep_learner-offhand");
             capture("neural-deep_learner-offhand");
         }, 22);
         add("learner-offhand-owner", () -> server(() -> NeuralFixture.loaded(serverMenu(), id)
@@ -6520,6 +6521,12 @@ public final class InWorldGameplayHarness {
         }), () -> taskDone() && mc.player.getItemInHand(off).isEmpty() && NeuralFixture.copied(mc.player.getMainHandItem(), item),
                 () -> check("learner-offhand-released", Boolean.TRUE.equals(task.join())
                         && !com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(mc.player)), 8);
+    }
+
+    private static void learnerPreview(String label) {
+        var source = field(field(activeWindow, "apiState"), "screen");
+        check(label + "-preview", number(source, "numModels") == 2 && number(source, "selectedModel") == 0
+                && Boolean.FALSE.equals(field(source, "emptyText")));
     }
 
     private static void addWornLearner() {
@@ -6541,6 +6548,7 @@ public final class InWorldGameplayHarness {
             activeWindow = windowSession(activeSession.sessionId());
             check(label + "-preserved", activeSession.menu().getType() == registryValue("MENU", id)
                     && field(activeWindow, "apiDefinition") != null && carried() == 0);
+            learnerPreview(label);
             capture(label);
         }, 22);
         add(label + "-lock", () -> server(() -> neuralLocked(player()) && NeuralFixture.loaded(serverMenu(), id)),
@@ -6568,6 +6576,7 @@ public final class InWorldGameplayHarness {
         }), () -> taskDone() && Boolean.TRUE.equals(task.join()) && NeuralFixture.loaded(currentSession().menu(), id),
                 () -> {
                     check(label + "-state", carried() == 0 && sessions().size() == 1);
+                    if (id.equals(NeuralFixture.LEARNER)) learnerPreview(label);
                     capture(label + "-loaded");
                 }, 32);
         if (id.equals(NeuralFixture.SIM)) add(label + "-energy", () -> {
