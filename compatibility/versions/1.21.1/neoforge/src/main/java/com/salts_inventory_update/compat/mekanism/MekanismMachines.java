@@ -126,8 +126,6 @@ public final class MekanismMachines {
         // provider and extra opening bytes, and replace only its source session.
         PacketTileButtonPress.ClickedTileButton next = switch (path) {
             case "digital_miner" -> PacketTileButtonPress.ClickedTileButton.DIGITAL_MINER_CONFIG;
-            case "induction_matrix", "thermoelectric_boiler" -> PacketTileButtonPress.ClickedTileButton.TAB_STATS;
-            case "matrix_stats", "boiler_stats" -> PacketTileButtonPress.ClickedTileButton.TAB_MAIN;
             case "qio_drive_array", "qio_dashboard", "qio_importer", "qio_exporter", "qio_redstone_adapter" ->
                     PacketTileButtonPress.ClickedTileButton.QIO_FREQUENCY_SELECT;
             case "digital_miner_config", "qio_frequency_select_tile" -> PacketTileButtonPress.ClickedTileButton.BACK_BUTTON;
