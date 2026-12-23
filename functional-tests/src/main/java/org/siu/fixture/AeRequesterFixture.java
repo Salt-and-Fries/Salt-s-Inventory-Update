@@ -94,22 +94,6 @@ public final class AeRequesterFixture {
         }
     }
 
-    private static void key(Screen screen, int key, boolean classic) throws ReflectiveOperationException {
-        if (classic) screen.getClass().getMethod("keyPressed", int.class, int.class, int.class).invoke(screen, key, 0, 0);
-        else {
-            var type = Class.forName("net.minecraft.client.input.KeyEvent");
-            var event = type.getConstructor(int.class, int.class, int.class).newInstance(key, 0, 0);
-            screen.getClass().getMethod("keyPressed", type).invoke(screen, event);
-        }
-    }
-
-    private static void replace(Screen screen, EditBox field, String number, boolean classic) throws ReflectiveOperationException {
-        int length = field.getValue().length();
-        key(screen, 269, classic); // End
-        for (int i = 0; i < length; ++i) key(screen, 259, classic); // Backspace
-        CreativeInput.type(screen, number, classic);
-        if (!field.getValue().equals(number)) throw new IllegalStateException("Requester retained " + field.getValue());
-    }
 
     /** Focus real fields through their live hit targets. Only the outer screen receives keyboard input. */
     public static void edit(Object content, Screen screen, BiConsumer<Integer, Integer> click, String version, boolean terminal) {
@@ -118,10 +102,10 @@ public final class AeRequesterFixture {
             if (row == null) throw new IllegalStateException("No visible requester controls");
             boolean classic = version.startsWith("1.");
             var amount = (EditBox) row.press("amountField", click);
-            replace(screen, amount, terminal ? "41" : "37", classic);
-            if (terminal) key(screen, 257, classic); // Enter
+            CreativeInput.replace(screen, amount, terminal ? "41" : "37", classic);
+            if (terminal) CreativeInput.key(screen, 257, classic); // Enter
             else {
-                replace(screen, (EditBox) row.press("batchField", click), "8", classic);
+                CreativeInput.replace(screen, (EditBox) row.press("batchField", click), "8", classic);
                 row.press("submitButton", click);
             }
         } catch (ReflectiveOperationException failure) {

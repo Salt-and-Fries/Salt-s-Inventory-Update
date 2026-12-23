@@ -56,6 +56,7 @@ import org.siu.fixture.MekanismDevices;
 import org.siu.fixture.MagnetFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
+import org.siu.fixture.StepCrafterFixture;
 import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.EnderIoFixture;
 import org.siu.fixture.FurnitureFixture;
@@ -1706,6 +1707,7 @@ final class NativeReference {
         if (name.equals("rs-grid") || name.equals("rs-classic-grid")) refinedGrid(id);
         if (name.equals("rs-pattern_grid")) refinedPatterns(id);
         if (name.equals("rs-detector")) refinedDetector(id);
+        if (name.equals("rs-step_requester")) stepRequester(id);
         if (name.equals("rs-cable-elite_importer")) refinedTag(id);
         if (name.equals("rs-1k_storage_block") || name.equals("rs-classic-1k_storage_block"))
             refinedPriority(id, name.startsWith("rs-classic-"));
@@ -1967,6 +1969,40 @@ final class NativeReference {
         var dialog = Client.screen(mc);
         var widget = RefinedFixture.tagControl(dialog, confirm);
         Client.clickAbsolute(dialog, widget.getX() + 4, widget.getY() + 4);
+    }
+
+    private void stepRequester(String id) {
+        Runnable source = () -> Client.click(containerScreen(), playerSource(9));
+        Runnable hover = () -> {
+            var menu = mc.player.containerMenu;
+            var filter = menu.getSlot(StepCrafterFixture.index(menu));
+            Client.hover(mc, containerScreen(), filter.x + 8, filter.y + 8);
+        };
+        Runnable filter = () -> {
+            var menu = mc.player.containerMenu;
+            Client.click(containerScreen(), menu.getSlot(StepCrafterFixture.index(menu)));
+        };
+        steps.add(new Step("rs-step-pick", source, () -> mc.player.containerMenu.getCarried().getCount() == 32, 5, () -> {}));
+        steps.add(new Step("rs-step-hover", hover, () -> true, 5, () -> {}));
+        steps.add(new Step("rs-step-filter", filter, () -> StepCrafterFixture.template(mc.player.containerMenu)
+                && mc.player.containerMenu.getCarried().getCount() == 32, 6, () -> capture("rs-step-filter", id)));
+        steps.add(new Step("rs-step-return", source, () -> mc.player.containerMenu.getCarried().isEmpty(), 5, () -> {}));
+        steps.add(new Step("rs-step-focus", hover, () -> true, 5, () -> {}));
+        steps.add(new Step("rs-step-open", filter, () -> StepCrafterFixture.editor(Client.screen(mc)), 6, () -> {}));
+        steps.add(new Step("rs-step-editor", () -> StepCrafterFixture.edit(Client.screen(mc), plan.minecraft,
+                (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)), () -> StepCrafterFixture.editor(Client.screen(mc)), 5, () -> {
+            var owner = mc.player.containerMenu;
+            frames.put("rs-step-editor", new Frame(id, Client.screen(mc).getClass().getName(),
+                    BuiltInRegistries.MENU.getKey(owner.getType()).toString(), owner.slots.size(),
+                    mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+            saveFrame("rs-step-editor");
+        }));
+        steps.add(new Step("rs-step-confirm", () -> StepCrafterFixture.confirm(Client.screen(mc),
+                (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)), () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                && view.getMenu() == mc.player.containerMenu && StepCrafterFixture.configured(view.getMenu()),
+                8, () -> capture("rs-step-confirm", id)));
+        steps.add(new Step("rs-step-server", () -> server(p -> require(StepCrafterFixture.stored(p, p.containerMenu),
+                "Step requester changed the carried stock or thresholds")), () -> true, 4, () -> {}));
     }
 
     private void refinedDetector(String id) {

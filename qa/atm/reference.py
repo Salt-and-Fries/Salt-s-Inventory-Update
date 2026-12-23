@@ -260,6 +260,8 @@ def verify(plan, expected, output):
         required.update(aenet.actions(plan["minecraft"]))
     if plan["scenario"] == "steps":
         required.update(dict.fromkeys(refined.STEP_GRID, SCREEN_PACKAGES["refinedstorage"]))
+        required.update(dict.fromkeys(refined.STEP_FILTER, SCREEN_PACKAGES["stepcrafter"] + "steprequester.StepRequesterScreen"))
+        required["rs-step-editor"] = SCREEN_PACKAGES["stepcrafter"] + "resourceconfiguration.ResourceConfigurationScreen"
     if plan["scenario"] == "aeflux":
         required.update(aeflux.actions(plan["minecraft"]))
     wireless = ae2.wireless_actions(plan["minecraft"]) if plan["scenario"] == "aeaddons" else {}
@@ -474,7 +476,12 @@ def verify(plan, expected, output):
         if item == aeflux.PORTABLE:
             expected_item_menu = "ae2:portable_fe_cell" if plan["minecraft"] == "1.20.1" else "appflux:portable_fe_cell"
         if plan["scenario"] == "steps" and label.startswith("rs-"):
-            owner = "refinedstorage:grid" if label in refined.STEP_GRID else refined.STEP_BLOCKS[label]
+            if label in refined.STEP_GRID:
+                owner = "refinedstorage:grid"
+            elif label in refined.STEP_FILTER:
+                owner = "stepcrafter:step_requester"
+            else:
+                owner = refined.STEP_BLOCKS[label]
             if frame["block"] != owner or frame["menu"] != owner:
                 raise RuntimeError("Incorrect Step Crafter owner for " + label)
         if plan["scenario"] == "aeflux" and label.startswith("ender-"):

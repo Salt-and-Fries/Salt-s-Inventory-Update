@@ -196,11 +196,32 @@ final class RefinedLayoutTest {
         assertTrue(view.placements(new DesktopWindowBounds(22, 19, 162, 36)).getFirst().interactive());
     }
 
+    @Test void stepNamesAndAllEightUpgradesSurviveSeparationFromInventory() {
+        var slots = new ArrayList<DesktopNativeView.Slot>();
+        slots.add(slot(0, 7, 54, true));
+        slots.add(slot(36, 151, 19, false));
+        for (int i = 0; i < 8; i++) slots.add(slot(37 + i, 186 + i % 2 * 18, 5 + i / 2 * 18, false));
+        var edit = widget(87, 4, 26, 14);
+        for (String type : List.of("StepCrafterScreen", "StepRequesterScreen")) {
+            var view = layout(type, 228, 166, slots, List.of(edit));
+            assertTrue(view.sourceAt(6, 6).isPresent(), "editable native name was clipped");
+            assertEquals(1, view.placements(edit.bounds()).size());
+            assertTrue(view.placements(slots.getFirst().bounds()).isEmpty());
+            for (var slot : slots.subList(1, slots.size())) {
+                var targets = view.placements(slot.bounds());
+                assertEquals(1, targets.size());
+                assertEquals(slot.menuSlotId() >= 37, targets.getFirst().exterior());
+            }
+        }
+    }
+
     @Test void taskManagerKeepsSelectionAndCancelTargetsWithoutAnyPlayerSlots() {
-        var view = layout("AutocraftingMonitorScreen", 254, 231, List.of(), List.of(widget(256, 6, 18, 18)));
-        assertEquals("tasks", view.sourceAt(14, 44).orElseThrow().regionId());
-        assertTrue(view.sourceAt(83 + 180, 4).isEmpty(), "long wireless monitor title fully trimmed");
-        assertEquals(1, view.placements(new DesktopWindowBounds(120, 204, 100, 20)).size());
-        assertEquals("action-0", view.exteriorSourceAt(view.width() + 20, 27).orElseThrow().regionId());
+        for (String type : List.of("AutocraftingMonitorScreen", "StepCraftingMonitorScreen")) {
+            var view = layout(type, 254, 231, List.of(), List.of(widget(256, 6, 18, 18)));
+            assertEquals("tasks", view.sourceAt(14, 44).orElseThrow().regionId());
+            assertTrue(view.sourceAt(83 + 180, 4).isEmpty(), "long wireless monitor title fully trimmed");
+            assertEquals(1, view.placements(new DesktopWindowBounds(120, 204, 100, 20)).size());
+            assertEquals("action-0", view.exteriorSourceAt(view.width() + 20, 27).orElseThrow().regionId());
+        }
     }
 }

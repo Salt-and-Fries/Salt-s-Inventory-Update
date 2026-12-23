@@ -147,6 +147,7 @@ STEP_BLOCKS = {"rs-" + block: "stepcrafter:" + block for block in (
 )}
 STEP_BLOCKS["rs-grid"] = "refinedstorage:grid"
 STEP_GRID = {"rs-grid-deposit", "rs-grid-extract"}
+STEP_FILTER = {"rs-step-filter", "rs-step-editor", "rs-step-confirm"}
 
 
 def stage_steps(version, game):

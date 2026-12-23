@@ -59,7 +59,7 @@ public final class RefinedFixture {
     public static void prepare(ServerPlayer player, ServerLevel level, BlockPos pos, String block,
                                Function<String, Block> lookup) {
         player.getInventory().clearContent();
-        if (block.equals("refinedstorage:grid") || block.equals("refinedstorage:detector")
+        if (block.equals("refinedstorage:grid") || block.equals("refinedstorage:detector") || block.equals("stepcrafter:step_requester")
                 || block.equals("cabletiers:elite_importer"))
             player.getInventory().setItem(9, new ItemStack(Items.STONE, 32));
         player.inventoryMenu.broadcastChanges();
@@ -232,6 +232,29 @@ public final class RefinedFixture {
         return owner.children().stream().filter(child -> child instanceof AbstractWidget widget && widget.visible
                         && widget.getClass().getSimpleName().equals("MagnetOptionSideButtonWidget"))
                 .map(AbstractWidget.class::cast).findFirst().orElseThrow();
+    }
+
+    public static boolean classicUpgrade(String label) {
+        return label.equals("rs-classic-insert_upgrade") || label.equals("rs-classic-export_upgrade");
+    }
+
+    public static net.minecraft.world.inventory.Slot classicSelector(AbstractContainerMenu menu) {
+        for (var slot : menu.slots)
+            if (slot.getClass().getName().equals("com.ultramega.rsinsertexportupgrade.container.UpgradePlayerSlot"))
+                return slot;
+        throw new IllegalStateException("Missing Forge inventory selector");
+    }
+
+    public static boolean classicSelected(ItemStack stack) {
+        try {
+            var type = stack.getItem().getClass();
+            var slots = (int[]) type.getMethod("getSelectedInventorySlots", ItemStack.class).invoke(null, stack);
+            if (slots.length != 36 || slots[0] != 1) return false;
+            for (int i = 1; i < slots.length; ++i) if (slots[i] != 0) return false;
+            return true;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing Forge upgrade selector state", failure);
+        }
     }
 
     public static boolean wireless(String label) {

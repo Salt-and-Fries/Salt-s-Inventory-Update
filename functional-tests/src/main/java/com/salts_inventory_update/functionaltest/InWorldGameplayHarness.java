@@ -45,6 +45,7 @@ import org.siu.fixture.MekanismDevices;
 import org.siu.fixture.MagnetFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
+import org.siu.fixture.StepCrafterFixture;
 import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.EnderIoFixture;
 import org.siu.fixture.FurnitureFixture;
@@ -3732,6 +3733,7 @@ public final class InWorldGameplayHarness {
                 () -> Boolean.TRUE.equals(field(field(field(activeWindow, "apiState"), "screen"), "initialSnapshotReceived")),
                 () -> capture(label), 5);
         if (label.equals("rs-detector")) addRefinedDetector();
+        if (label.equals("rs-step_requester")) addStepRequester();
         if (label.equals("rs-cable-elite_importer")) addRefinedTag();
         if (label.equals("rs-1k_storage_block") || label.equals("rs-classic-1k_storage_block"))
             addRefinedPriority(label.startsWith("rs-classic-"));
@@ -6039,6 +6041,37 @@ public final class InWorldGameplayHarness {
         mouseOn(dialog, "mouseReleased", x, y, left(), 0, 0);
     }
 
+    private static void addStepRequester() {
+        Runnable filter = () -> {
+            var point = slotPoint(StepCrafterFixture.index(activeSession.menu()));
+            clickAt(point[0], point[1]);
+        };
+        java.util.function.BiConsumer<Integer, Integer> press = (x, y) -> {
+            var dialog = nativeScreen();
+            mouseOn(dialog, "mouseClicked", x, y, left(), 0, 0);
+            mouseOn(dialog, "mouseReleased", x, y, left(), 0, 0);
+        };
+        add("rs-step-inventory", () -> {
+            if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+        }, () -> windowKind("INVENTORY") != null && carried() == 0, () -> {}, 5);
+        add("rs-step-pick", InWorldGameplayHarness::clickTagSource, () -> carried() == 32
+                && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+        add("rs-step-filter", filter, () -> carried() == 32 && StepCrafterFixture.template(activeSession.menu())
+                && !DesktopContainerClient.hasPendingSlotMutations(), () -> capture("rs-step-filter"), 7);
+        add("rs-step-return", InWorldGameplayHarness::clickTagSource, () -> carried() == 0
+                && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+        add("rs-step-open", filter, () -> StepCrafterFixture.editor(nativeScreen()),
+                () -> check("rs-step-owned", mc.player.containerMenu == activeSession.menu()), 6);
+        add("rs-step-editor", () -> StepCrafterFixture.edit(nativeScreen(), VersionInfo.MINECRAFT_VERSION, press),
+                () -> StepCrafterFixture.editor(nativeScreen()), () -> capture("rs-step-editor"), 5);
+        add("rs-step-confirm", () -> StepCrafterFixture.confirm(nativeScreen(), press),
+                () -> nativeScreen() == screen() && sessions().size() == 1 && activeSession.menu() == sessions().get(0).menu()
+                        && mc.player.containerMenu == mc.player.inventoryMenu && StepCrafterFixture.configured(activeSession.menu())
+                        && !DesktopContainerClient.hasPendingSlotMutations(), () -> capture("rs-step-confirm"), 8);
+        add("rs-step-authority", () -> server(() -> StepCrafterFixture.stored(player(), serverMenu())),
+                InWorldGameplayHarness::taskDone, () -> check("rs-step-server", Boolean.TRUE.equals(task.join())), 4);
+    }
+
     private static void addRefinedDetector() {
         add("rs-detector-inventory", () -> {
             if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
@@ -7725,6 +7758,11 @@ public final class InWorldGameplayHarness {
     }
 
     private static void clickProjected(DesktopWindowBounds nativeBounds, int slot) {
+        var point = projectedPoint(nativeBounds, slot);
+        clickAt(point[0], point[1]);
+    }
+
+    private static double[] projectedPoint(DesktopWindowBounds nativeBounds, int slot) {
         var definition = field(activeWindow, "apiDefinition");
         var plan = (DesktopNativeLayout) call(definition, "layout");
         var hit = plan.placements(nativeBounds).stream().filter(DesktopNativeLayout.Placement::interactive)
