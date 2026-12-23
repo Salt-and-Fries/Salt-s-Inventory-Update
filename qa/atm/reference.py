@@ -670,6 +670,10 @@ def verify(plan, expected, output):
         if (page["block"], page["menu"], page["slots"]) != (client.actual.BOOK, "", 0):
             raise RuntimeError(f"Unexpected booklet source: {page}")
     if plan["scenario"] == "draconic":
+        required["de-hud-editor"] = "com.brandon3055.brandonscore.client.gui.HudConfigGui$Screen"
+        hud = report["frames"]["de-hud-editor"]
+        if (hud["block"], hud["menu"], hud["slots"]) != client.draconic.GEAR["de-toolModules"][1:]:
+            raise RuntimeError(f"Unexpected original HUD handoff: {hud}")
         for label, (view, item, menu, count) in client.draconic.GEAR.items():
             required[label] = client.draconic.SCREEN + view + "Gui$Screen"
             frame = report["frames"][label]

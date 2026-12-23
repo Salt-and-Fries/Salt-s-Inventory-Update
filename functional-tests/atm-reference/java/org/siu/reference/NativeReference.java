@@ -1004,7 +1004,47 @@ final class NativeReference {
             steps.add(new Step(name + "-close", () -> Client.screen(mc).onClose(),
                     () -> Client.screen(mc) == null && gear.returned(mc.player, Client.item(gear.item)), 7,
                     () -> server(p -> require(gear.returned(p, Client.item(gear.item)), "Lost " + gear.item))));
+            if (gear == DraconicFixture.Gear.MODULES) draconicHud(gear);
         }
+    }
+
+    private void draconicHud(DraconicFixture.Gear gear) {
+        String name = "de-hud-editor";
+        var point = new int[2];
+        steps.add(new Step("de-hud-reopen", gear::open, () -> gear.shown(Client.screen(mc), mc.player), 10, () -> {
+            var view = containerScreen();
+            try {
+                var gui = view.getClass().getMethod("getModularGui").invoke(view);
+                var root = gui.getClass().getMethod("getRoot").invoke(gui);
+                point[0] = ((Number) root.getClass().getMethod("xMin").invoke(root)).intValue() + 22;
+                point[1] = ((Number) root.getClass().getMethod("yMin").invoke(root)).intValue() + 9;
+                pointer(mc, view, point[0], point[1]);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot find Draconic module panel", failure);
+            }
+        }));
+        steps.add(new Step(name, () -> Client.clickAbsolute(containerScreen(), point[0], point[1]),
+                () -> Client.screen(mc) != null && Client.screen(mc).getClass().getName()
+                        .equals("com.brandon3055.brandonscore.client.gui.HudConfigGui$Screen"), 9, () -> {
+            // The publisher goes directly from a live module menu to a non-menu
+            // screen. Record the real backing menu here, even after the switch.
+            var menu = mc.player.containerMenu;
+            require(menu != mc.player.inventoryMenu, "Draconic now closes the original module menu");
+            frames.put(name, new Frame(gear.item, Client.screen(mc).getClass().getName(),
+                    BuiltInRegistries.MENU.getKey(menu.getType()).toString(), menu.slots.size(),
+                    mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+            saveFrame(name);
+        }));
+        steps.add(new Step("de-hud-close", () -> Client.screen(mc).onClose(),
+                () -> Client.screen(mc) == null, 8, () -> server(p -> {
+            require(p.containerMenu != p.inventoryMenu && "draconicevolution:modular_item".equals(
+                    String.valueOf(BuiltInRegistries.MENU.getKey(p.containerMenu.getType()))),
+                    "Unexpected original HUD close");
+            // Release that orphan before the next independent case.
+            p.closeContainer();
+        })));
+        steps.add(new Step("de-hud-release", () -> {}, () -> gear.returned(mc.player, Client.item(gear.item)), 7,
+                () -> server(p -> require(gear.returned(p, Client.item(gear.item)), "Lost HUD source"))));
     }
 
     private void filters() {
