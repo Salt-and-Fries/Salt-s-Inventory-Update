@@ -3231,7 +3231,7 @@ final class NativeReference {
         if (name.startsWith("drawer-") || name.startsWith("idnet-") || name.startsWith("xy-") || name.startsWith("pipe-")) steps.add(new Step(name + "-aim",
                 () -> HostedInput.aim(mc, name.startsWith("pipe-") ? PipeFixture.hit(origin).getLocation()
                         : Vec3.atCenterOf(origin)), () -> true, 7, () -> {}));
-        boolean crouch = id.equals(ArsFixture.JAR) || name.equals("ars-nexus") || name.equals("rf-screen") || name.equals("rs-storage_monitor") || name.equals("rs-classic-storage_monitor")
+        boolean crouch = id.equals(ArsFixture.JAR) || name.equals("ars-nexus") || McJtyFixture.screen(name) || name.equals("rs-storage_monitor") || name.equals("rs-classic-storage_monitor")
                 || DrawerFixture.controller(name) || name.equals(IndustrialFixture.UNIT);
         if (crouch) steps.add(new Step(name + "-sneak",
                 () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(), 6, () -> {}));

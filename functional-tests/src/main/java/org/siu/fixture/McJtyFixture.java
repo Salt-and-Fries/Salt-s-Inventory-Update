@@ -24,6 +24,10 @@ public final class McJtyFixture {
             "rf-shield_block1", "rf-shield_block2", "rf-shield_block3", "rf-shield_block4"
     };
 
+    public static boolean screen(String label) {
+        return label.equals("rf-screen") || label.equals("rf-creative_screen");
+    }
+
     // Keep each tier present at a distinct position until all menus have closed.
     // The standard station is two blocks east of the player in both drivers.
     public static BlockPos position(BlockPos station, String name) {
