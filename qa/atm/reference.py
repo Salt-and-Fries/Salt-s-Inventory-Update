@@ -775,7 +775,7 @@ def verify(plan, expected, output):
                 raise RuntimeError(f"Wrong Robit page for {label}")
             if label in mekanism.DEVICE_PAGES or label == mekanism.CRAFTING:
                 item = "mekanism:portable_qio_dashboard"
-                expected_item_menu = mekanism.DEVICE_PAGES[label]
+                expected_item_menu = mekanism.DEVICE_PAGES.get(label, item)
             elif item in ("mekanism:personal_chest", "mekanism:personal_barrel"):
                 expected_item_menu = "mekanism:personal_storage_item"
         if item == aenet.ANALYSER and plan["minecraft"] == "1.20.1":
