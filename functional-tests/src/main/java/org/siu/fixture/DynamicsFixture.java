@@ -49,18 +49,22 @@ public record DynamicsFixture(String label, int x, int y, boolean programmer) {
 
     /** The native manual uses the same parchment, mirrored on the right side.
      * The first 1.21.1 port lost that entire page under a translated clip. */
-    public static void checkPages(java.nio.file.Path path, int viewport, double left, double top) {
+    public static void checkPages(java.nio.file.Path path, int viewport, double left, double top, boolean contents) {
         try {
             var image = javax.imageio.ImageIO.read(path.toFile());
             double scale = image.getWidth() / (double) viewport;
             for (int page : new int[]{0, 141}) {
-                int parchment = 0;
+                int parchment = 0, links = 0;
                 for (int x = 16; x < 127; x += 3) for (int y = 16; y < 161; y += 3) {
                     int pixel = image.getRGB((int) ((left + page + x) * scale), (int) ((top + y) * scale));
                     int red = (pixel >> 16) & 255, green = (pixel >> 8) & 255, blue = pixel & 255;
                     if (red > 185 && green > 160 && red > blue + 15) parchment++;
+                    if (blue > 110 && blue > red + 70 && blue > green + 70) links++;
                 }
                 if (parchment < 750) throw new IllegalStateException("Missing hosted book page at " + page);
+                // Both stock tables of contents have blue chapter links on
+                // both pages. The model can move back before the frame does.
+                if (contents && links < 15) throw new IllegalStateException("Contents did not repaint at " + page);
             }
         } catch (java.io.IOException failure) {
             throw new IllegalStateException("Cannot inspect book frame", failure);

@@ -1763,3 +1763,33 @@ interaction coverage, dedicated-server behavior or performance parity.
   present together from `d0987103`. Discard the affected early
   Forge and NeoForge launches as gameplay evidence.
 
+
+### Live terminal grids, ghost samples and manuals
+
+* The original Integrated Dynamics screens [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51298939687)
+  and [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51298947609) and the corresponding SIU clients
+  [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51298926114) and [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51298932947) at `ecf3208c`
+  produced the [first](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51300220176) and [second](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51300226683) comparisons.
+  A successful extraction still left a one-column terminal in the first
+  attempt. The later full grid and crafting tab runs at `d9998843`
+  compare [ATM10 native](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51302513098) with [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51302501373) and
+  [ATM11 native](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51302519930) with [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51302506483).
+  Scripting was only loaded in the first pack fixture.
+* The EvilCraft [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51303513465) and [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51303520171) desktops
+  at `a69e093f` exercised four upgrade sockets and the Exalted Crafter.
+  Compare [ATM10 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51302932132) and [ATM11 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51302939794).
+  A model transition alone did not settle whether the previous page was
+  painted. Keep the extra rendered-page assertion open.
+* At `7a504310` the native-action boundary passed [legacy](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51300539190),
+  [1.21](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51300547062) and [26 series](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51300553069) contract checks.
+  JEI sample press, cancellation, drop, server readback and next click
+  ran on [LaserIO](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51300934903) and [Just Dire Things](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51300941247) at
+  `b339e5ab`. [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51302526757) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51302533305) cover
+  LaserIO at `d9998843`. See the [device notes](direwolf20.md).
+* See [Nature's Aura](aura.md) for cache label clearance and
+  [Reliquary](reliquary.md) for belt and Tome results.
+* CI preparation at `3311494f` retains the first log and retries one
+  Fabric Maven read timeout during configuration only. [Hosted checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51305629154)
+  cover the pre-task boundary. Dependency failures such as
+  [this run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51303946952) carry no gameplay evidence.
+

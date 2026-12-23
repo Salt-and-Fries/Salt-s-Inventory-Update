@@ -5597,6 +5597,17 @@ public final class InWorldGameplayHarness {
                 () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
     }
 
+    private static void captureManualPage(String prefix, boolean contents) {
+        var point = projectedPoint(new DesktopWindowBounds(0, 0, 2, 2), -1);
+        int width = mc.getWindow().getGuiScaledWidth();
+        String label = prefix + (contents ? "previous" : "next");
+        CAPTURE_CHECKS.put(label, path -> {
+            DynamicsFixture.checkPages(path, width, point[0] - 1, point[1] - 1, contents);
+            check(prefix + (contents ? "contents" : "parchment"), true);
+        });
+        capture(label);
+    }
+
     private static void dynamicsActions(String label) {
         if (label.equals("id-on_the_dynamics_of_integration") || label.equals("evil-item-origins_of_darkness")) {
             var nav = label.startsWith("evil-") ? DynamicsFixture.DARKNESS : DynamicsFixture.DYNAMICS;
@@ -5607,17 +5618,9 @@ public final class InWorldGameplayHarness {
             add(prefix + "next", () -> {
                 initial[0] = page.get();
                 clickProjected(new DesktopWindowBounds(nav.next() - 1, nav.y() - 1, 2, 2), -1);
-            }, () -> !page.get().equals(initial[0]), () -> {
-                var point = projectedPoint(new DesktopWindowBounds(0, 0, 2, 2), -1);
-                int width = mc.getWindow().getGuiScaledWidth();
-                CAPTURE_CHECKS.put(prefix + "next", path -> {
-                    DynamicsFixture.checkPages(path, width, point[0] - 1, point[1] - 1);
-                    check(prefix + "parchment", true);
-                });
-                capture(prefix + "next");
-            }, 9);
+            }, () -> !page.get().equals(initial[0]), () -> captureManualPage(prefix, false), 12);
             add(prefix + "previous", () -> clickProjected(new DesktopWindowBounds(nav.previous() - 1, nav.y() - 1, 2, 2), -1),
-                    () -> page.get().equals(initial[0]), () -> capture(prefix + "previous"), 9);
+                    () -> page.get().equals(initial[0]), () -> captureManualPage(prefix, true), 12);
         }
         for (var action : DynamicsFixture.actions(label)) {
             add(action.label(), () -> clickProjected(new DesktopWindowBounds(
