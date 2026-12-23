@@ -5908,6 +5908,9 @@ public final class InWorldGameplayHarness {
     }
 
     private static void addDankControls() {
+        add("dank-inventory", () -> {
+            if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+        }, () -> windowKind("INVENTORY") != null && carried() == 0, () -> {}, 5);
         for (int source : List.of(9, 10)) {
             add("dank-transfer-" + source, () -> {
                 var point = slotPoint(0, source, windowKind("INVENTORY"));

@@ -9,10 +9,11 @@ final class DankLayout {
 
     static DesktopNativeLayout bag(int rows, DesktopNativeView view) {
         int height = 18 * rows;
+        int width = view.screenType().endsWith(".CDankStorageScreen") ? 68 : 84;
         // The ID, editor and Save button share the inventory label's row.
         // Retain those controls as a single strip without the label or player slots.
         var plan = DesktopNativeLayout.builder()
-                .keep("toolbar", new DesktopWindowBounds(85, 4, 84, 12), 39, 0)
+                .keep("toolbar", new DesktopWindowBounds(169 - width, 4, width, 12), (162 - width) / 2, 0)
                 .keep("bag", new DesktopWindowBounds(7, 17, 162, height), 0, 14)
                 .keep("frequency", new DesktopWindowBounds(59, 17 + height, 110, 14), 26, 14 + height);
         // The wrench reveals two left-hand buttons. A closed drawer must not

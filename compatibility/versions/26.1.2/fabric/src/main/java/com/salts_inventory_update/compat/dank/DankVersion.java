@@ -11,8 +11,6 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import tfar.dankstorage.client.DankKeybinds;
 import tfar.dankstorage.client.StackSizeRenderer;
-import tfar.dankstorage.menu.DankMenu;
-import tfar.dankstorage.network.client.S2CSendGhostSlotPacket;
 import tfar.dankstorage.utils.CommonUtils;
 
 public final class DankVersion {
@@ -31,11 +29,11 @@ public final class DankVersion {
     static final class View extends DankClient.Template {
         @Override public void customPayload(DesktopWindowContext<AbstractContainerMenu, Void> context,
                                             Identifier channel, byte[] data) {
-            if (S2CSendGhostSlotPacket.TYPE.id().equals(channel)) receiveGhost(context, data);
+            if (DankWindows.GHOST_CHANNEL.equals(channel.toString())) receiveGhost(context, data);
         }
 
         @Override public boolean keyPressed(DesktopInputContext<AbstractContainerMenu, Void> context, KeyEvent event) {
-            if (!(context.model() instanceof DankMenu) || !(context instanceof DesktopNativeContext<?, ?> owner)
+            if (!(context.model() instanceof DankContents) || !(context instanceof DesktopNativeContext<?, ?> owner)
                     || !DankKeybinds.LOCK_SLOT.matches(event)) return false;
             var handled = new boolean[1];
             owner.runNativeAction(screen -> {

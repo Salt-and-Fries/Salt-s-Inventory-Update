@@ -12,19 +12,34 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.ItemStack;
 import tfar.dankstorage.menu.ChangeFrequencyMenu;
 import tfar.dankstorage.menu.DankMenu;
+import tfar.dankstorage.network.client.S2CSendGhostSlotPacket;
 import tfar.dankstorage.network.server.C2SLockSlotPacket;
 import tfar.dankstorage.network.server.C2SModPacket;
 import tfar.dankstorage.network.server.C2SSetFrequencyPacket;
 
 /** Portable and docked bags share the tier menus and the publisher's server operations. */
 public final class DankWindows {
+    static final String GHOST_CHANNEL = S2CSendGhostSlotPacket.TYPE.id().toString();
     private static final RegistrationSet<MenuType<?>> INSTALLED = RegistrationSet.identity();
 
     private DankWindows() {}
+
+    static boolean sendGhost(ServerPlayer player, int owner, int slot, ItemStack stack) {
+        var data = DesktopPayloadCodecs.encode(player.registryAccess(), S2CSendGhostSlotPacket.STREAM_CODEC,
+                new S2CSendGhostSlotPacket(owner, slot, stack));
+        return DesktopSessions.sendSessionPayload(player, owner, S2CSendGhostSlotPacket.TYPE.id(), data);
+    }
+
+    static S2CSendGhostSlotPacket decodeGhost(Player player, byte[] data) {
+        return DesktopPayloadCodecs.decode(player.registryAccess(), S2CSendGhostSlotPacket.STREAM_CODEC, data);
+    }
 
     public static void initializeCommon() {
         DesktopEnvironment.onServerStarting(server ->
@@ -39,7 +54,9 @@ public final class DankWindows {
             if (type == null) continue;
             available.add(type);
             if (!INSTALLED.add(type)) continue;
-            NativeMenuSupport.support(type, (repair ? ChangeFrequencyMenu.class : DankMenu.class).getName(), false);
+            // Retain automatic ownership inference. Registering a server window
+            // here would bypass both the held item lock and dock validity checks.
+            NativeMenuSupport.bindNative(type, false);
             // The edit box sends a validation request for each change; saving can then
             // replace the menu. Keep both actions in order against the original session.
             DesktopServerApi.registerNativePayload(type, C2SSetFrequencyPacket.TYPE.id(),

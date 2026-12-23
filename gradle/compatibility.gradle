@@ -8,16 +8,21 @@ import org.gradle.api.tasks.Sync
 // binaries before that point, alongside their version-scoped sources.
 subprojects { target ->
     if (!target.path.startsWith(':compatibility:')) return
-    def dank = ['1.21.1': [neoforge: '7539725', fabric: '7539722'],
+    def dank = ['1.20.1': [forge: '7300650', fabric: '7300644'],
+                '1.21.1': [neoforge: '7539725', fabric: '7539722'],
                 '26.1.2': [neoforge: '9262867', fabric: '9262860']][target.parent.name]?.get(target.name)
     if (dank != null) target.afterEvaluate {
         target.sourceSets.main.java.srcDir(rootProject.file('compatibility/dank-storage/src/main/java'))
+        if (target.parent.name != '1.20.1')
+            target.sourceSets.main.java.srcDir(rootProject.file('compatibility/dank-storage/src/modern/java'))
+        if (target.parent.name.startsWith('1.'))
+            target.sourceSets.main.java.srcDir(rootProject.file('compatibility/dank-storage/src/classic/java'))
         target.sourceSets.test.java.srcDir(rootProject.file('compatibility/dank-storage/src/test/java'))
         target.repositories.maven {
             url = 'https://www.cursemaven.com'
             content { includeModule('curse.maven', 'dank-storage-335673') }
         }
-        def mapped = target.name == 'fabric' && target.parent.name == '1.21.1'
+        def mapped = target.name == 'fabric' && target.parent.name.startsWith('1.')
         target.dependencies.add(mapped ? 'modCompileOnly' : 'compileOnly', "curse.maven:dank-storage-335673:${dank}") {
             transitive = false
         }
