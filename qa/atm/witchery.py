@@ -11,7 +11,7 @@ INVENTORY = {"witchery-locked", "witchery-unlocked"}
 CREATIVE = {"witchery-category", "witchery-search"}
 FRAMES = INVENTORY | CREATIVE | {"witchery-scrolled"}
 CHECKS = {"witchery-registered", "witchery-refused", "witchery-moved", "witchery-server", "witchery-icons",
-          "witchery-tab", "witchery-wheeled", "creative-tab-search-matches-hit", "witchery-result", "witchery-clean"}
+          "witchery-tab", "witchery-wheeled", "creative-tab-search-matches-hit", "witchery-result", "witchery-labels", "witchery-clean"}
 
 
 def stage(version, game):

@@ -15,6 +15,8 @@ import net.minecraft.world.item.Item;
 
 /** Creative catalog labels added after the upstream ItemTooltipEvent has run. */
 final class CreativeTooltipLines {
+    record Banner(Component label, CreativeModeTab source) {}
+
     private CreativeTooltipLines() {}
 
     static java.util.function.BooleanSupplier hideTabs() {
@@ -29,7 +31,7 @@ final class CreativeTooltipLines {
 
     static List<Component> decorate(CreativeItem hit, List<Component> nativeLines,
                                     Predicate<CreativeModeTab> searchable, boolean hideTabs,
-                                    Component banner, Stream<TagKey<Item>> itemTags) {
+                                    Banner banner, Stream<TagKey<Item>> itemTags) {
         if (nativeLines.isEmpty() || hit.tab().getType() == CreativeModeTab.Type.CATEGORY) return nativeLines;
         var lines = new ArrayList<>(nativeLines);
         var search = hit.query().strip().toLowerCase(Locale.ROOT);
@@ -45,11 +47,11 @@ final class CreativeTooltipLines {
             });
         }
         // Witchery inserts its group label before vanilla inserts matching tabs.
-        if (banner != null) lines.add(1, banner.copy().withStyle(ChatFormatting.DARK_PURPLE));
+        if (banner != null) lines.add(1, banner.label().copy().withStyle(ChatFormatting.DARK_PURPLE));
         if (!hideTabs) {
             int position = 1;
             for (var tab : CreativeModeTabs.tabs()) {
-                if (!searchable.test(tab) && tab.contains(hit.stack()))
+                if (!searchable.test(tab) && (tab.contains(hit.stack()) || (banner != null && tab == banner.source())))
                     lines.add(position++, tab.getDisplayName().copy().withStyle(ChatFormatting.BLUE));
             }
         }

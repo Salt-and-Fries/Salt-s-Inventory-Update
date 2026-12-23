@@ -6975,7 +6975,17 @@ public final class InWorldGameplayHarness {
                 check("witchery-result", hit != null && WitcheryFixture.result(hit.stack()));
                 hudPointerAt(x, y);
             }, 9);
-            add("witchery-search", () -> {}, () -> true, () -> capture("witchery-search"), 9);
+            add("witchery-search", () -> {}, () -> true, () -> {
+                CAPTURE_CHECKS.put("witchery-search", path -> {
+                    try {
+                        int blue = TooltipsProbe.color(path, 0x5555ff);
+                        int purple = TooltipsProbe.color(path, 0xaa00aa);
+                        record("witchery-labels", blue > 100 && purple > 100 ? "PASS" : "FAIL",
+                            "Creative tab pixels " + blue + ", banner pixels " + purple);
+                    } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
+                });
+                capture("witchery-search");
+            }, 9);
             add("witchery-reset", () -> {
                 closeWindows();
                 server(() -> { command("gamemode survival @a"); return null; });
@@ -7457,11 +7467,11 @@ public final class InWorldGameplayHarness {
         private static int color(Path path, int color) throws java.io.IOException {
             // The 1.21.1 font shader shades full-bright glyphs by 252/255. Count only
             // these exact two renderings in the text rows, never gray slot bevels elsewhere.
-            int shaded = color == 0x5555ff ? 0x5454fc : 0x545454;
+            int shaded = color == 0x5555ff ? 0x5454fc : color == 0xaa00aa ? 0xa800a8 : 0x545454;
             var image = javax.imageio.ImageIO.read(path.toFile());
             var window = windowKind("CREATIVE");
             int x0 = (int) call(screen(), "creativePanelX", window) + 24;
-            int y0 = (int) call(screen(), "creativePanelY", window) + 12 + (color == 0x5555ff ? 0 : 20);
+            int y0 = (int) call(screen(), "creativePanelY", window) + 12 + (color == 0x5555ff ? 0 : color == 0xaa00aa ? 10 : 20);
             double scale = image.getWidth() / (double) mc.getWindow().getGuiScaledWidth();
             int total = 0;
             for (int y = (int) (y0 * scale); y < (y0 + (color == 0x5555ff ? 19 : 9)) * scale; y++)

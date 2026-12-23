@@ -6,7 +6,7 @@ import com.salts_inventory_update.api.client.desktop.DesktopRenderContext;
 import com.salts_inventory_update.api.client.desktop.DesktopWorkspaceWindow;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowContext.CreativeItem;
 import java.util.function.BooleanSupplier;
-import net.minecraft.network.chat.Component;
+import com.salts_inventory_update.compat.nativewindows.CreativeTooltipLines.Banner;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.CreativeModeTab;
@@ -32,7 +32,7 @@ public final class AdvancedTooltips implements DesktopBuiltinAttachment {
     }
 
     static boolean show(DesktopRenderContext<AbstractContainerMenu, Void> c, int x, int y, CreativeItem hit,
-                        boolean hideTabs, Component banner) {
+                        boolean hideTabs, Banner banner) {
         var mc = c.minecraft();
         if (hit == null || mc.player == null || mc.level == null) return false;
         var stack = hit.stack();

@@ -13,6 +13,7 @@ import java.util.function.BooleanSupplier;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.ItemStack;
 
 /** The upstream attachment and banner builder remain the authorities for positions and labels. */
 final class WitcheryInventory implements DesktopBuiltinAttachment {
@@ -72,6 +73,14 @@ final class WitcheryInventory implements DesktopBuiltinAttachment {
         var hit = c.creativeItemAt(x, y);
         if (hit == null || hit.tab().getType() == CreativeModeTab.Type.CATEGORY) return false;
         var banner = WitcheryCreativeTab.INSTANCE.tooltipBannerFor(hit.stack().getItem());
-        return banner != null && AdvancedTooltips.show(c, x, y, hit, hideTabs.getAsBoolean(), banner.label());
+        if (banner == null) return false;
+        boolean suppressTabs = hideTabs.getAsBoolean();
+        // Witchery replaces the usual component-aware set with a LinkedHashSet. An API
+        // snapshot is a copy, so use value equality here without exposing the live entry.
+        var tab = WitcheryCreativeTab.INSTANCE.getCreativeTab();
+        boolean member = !suppressTabs && tab.getSearchTabDisplayItems().stream()
+            .anyMatch(stack -> ItemStack.isSameItemSameComponents(stack, hit.stack()));
+        return AdvancedTooltips.show(c, x, y, hit, suppressTabs,
+            new CreativeTooltipLines.Banner(banner.label(), member ? tab : null));
     }
 }
