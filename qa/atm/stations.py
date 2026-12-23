@@ -18,7 +18,7 @@ CHECKS.update(("station-west", "station-east-confirmed", "station-neighbor-picku
                "station-north-selected", "station-reselected", "station-rediscovered-server",
                "station-output-identity", "station-changed-identity", "station-full-identity", "station-slab-identity",
                "station-jei-missing-target", "station-jei-ready-target", "station-jei-missing-inert",
-               "station-jei-server", "station-jei-closed"))
+               "station-jei-server", "station-jei-result", "station-jei-conservation", "station-jei-closed"))
 
 
 def stage(version, game):

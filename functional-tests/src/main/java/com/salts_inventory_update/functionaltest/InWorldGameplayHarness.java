@@ -7315,7 +7315,7 @@ public final class InWorldGameplayHarness {
                     menu.containerId, menu.getType()) == menu;
                 SaltsInventoryUpdate.LOGGER.info("SIU_STATION {} client=[{}] hosted={} pending={} server=[{}]",
                     stage, state(menu), hosted, DesktopContainerClient.hasPendingSlotMutations(), task.join());
-                check(stage + "-identity", hosted);
+                check(stage + "-identity", hosted && state(menu).equals(task.join()));
             }, 5);
         }
 
@@ -7448,6 +7448,24 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check("station-jei-server", Boolean.TRUE.equals(task.join())), 5);
                 add("station-jei-close", () -> InventoryDesktopScreen.openOrToggleJei(mc),
                     () -> windowKind("JEI") == null, () -> {}, 4);
+                // The station retains its grid when closed. Finish the craft before the
+                // fixture replaces this block, so breaking it cannot drop the four inputs.
+                add("station-trapdoor-take", () -> cell(0), () -> carried() == 1 && StationFixture.cleared(currentSession().menu()),
+                    () -> check("station-jei-result", ((ItemStack) field(screen(), "sharedCarried")).is(Items.IRON_TRAPDOOR)), 8);
+                add("station-trapdoor-put", InWorldGameplayHarness::storeInPlayer, () -> carried() == 0, () -> {}, 6);
+                add("station-trapdoor-authority", () -> server(() -> {
+                    var menu = serverMenu();
+                    for (int i = 0; i <= 9; i++) if (menu.getSlot(i).hasItem()) return false;
+                    int trapdoors = 0;
+                    for (int i = 0; i < 36; i++) {
+                        var stack = player().getInventory().getItem(i);
+                        if (stack.is(Items.IRON_INGOT) || stack.is(Items.COBBLESTONE)) return false;
+                        if (stack.is(Items.IRON_TRAPDOOR)) trapdoors += stack.getCount();
+                    }
+                    var eastStack = ((Container) serverLevel().getBlockEntity(origin.east())).getItem(0);
+                    return trapdoors == 1 && eastStack.is(Items.IRON_INGOT) && eastStack.getCount() == 1
+                        && player().inventoryMenu.getCarried().isEmpty();
+                }), InWorldGameplayHarness::taskDone, () -> check("station-jei-conservation", Boolean.TRUE.equals(task.join())), 5);
             }
             add(label + "-finish", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(),
                 () -> check(label + "-closed", nativeScreen() == null && carried() == 0), 6);
