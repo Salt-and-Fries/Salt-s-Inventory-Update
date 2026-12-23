@@ -3,6 +3,8 @@ package com.salts_inventory_update.api.client.desktop;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.Set;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.client.input.MouseButtonEvent;
 
@@ -21,7 +23,7 @@ public interface DesktopBuiltinAttachment {
      * selection changes, or null to leave the list alone. Active sets intersect. The first native
      * entry for each accepted type is retained in tab order. Never affects search or the global tab.
      */
-    default @Nullable java.util.Set<net.minecraft.world.item.Item> creativeCategoryFilter(
+    default @Nullable Set<Item> creativeCategoryFilter(
             net.minecraft.world.item.CreativeModeTab tab) { return null; }
     /**
      * Enter any item-rendering state specific to creative category and search cells.

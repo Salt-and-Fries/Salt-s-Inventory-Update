@@ -20179,7 +20179,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         private @Nullable CreativeModeTab creativeSelectedTab;
         private int creativeTabPage;
         private int creativeScrollRow;
-        private @Nullable CreativeCatalog.Selection creativeSelection;
+        private CreativeCatalog.@Nullable Selection creativeSelection;
         private String creativeSearch = "";
         private final DesktopTextBoxState creativeSearchBox = new DesktopTextBoxState();
         private String jeiSelectedTabUid = "";
