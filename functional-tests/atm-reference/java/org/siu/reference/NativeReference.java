@@ -1369,6 +1369,8 @@ final class NativeReference {
                     Client.click(containerScreen(), action.x, action.y, action.opens() ? 1 : 0);
                 else Client.clickAbsolute(view, (view.width - 176) / 2 + action.x, (view.height - 100) / 2 + action.y);
             }, () -> action.ready(id, mc.player.containerMenu, Client.screen(mc), Client.screen(mc)), 8, () -> {
+                if (action == NeuralFixture.Action.BEZOAR)
+                    require(NeuralFixture.forwardArrow(Client.screen(mc)), "Recheck upstream page count for " + key);
                 if (Client.screen(mc) instanceof AbstractContainerScreen<?>) capture(key, id);
                 else captureStepDialog(key, id);
             }));

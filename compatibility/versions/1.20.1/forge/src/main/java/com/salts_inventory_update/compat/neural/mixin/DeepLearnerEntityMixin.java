@@ -1,4 +1,4 @@
-package com.salts_inventory_update.compat.nativewindows.mixin;
+package com.salts_inventory_update.compat.neural.mixin;
 
 import com.salts_inventory_update.api.client.desktop.DesktopNativeRenderTarget;
 import org.spongepowered.asm.mixin.Mixin;

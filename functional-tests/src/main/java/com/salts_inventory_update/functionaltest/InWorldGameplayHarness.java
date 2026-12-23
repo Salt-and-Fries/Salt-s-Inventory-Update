@@ -6344,6 +6344,10 @@ public final class InWorldGameplayHarness {
                         field(field(activeWindow, "apiState"), "screen"), nativeScreen())
                         && (!action.returns() || nativeScreen() instanceof InventoryDesktopScreen),
                     () -> {
+                        if (action == NeuralFixture.Action.BEZOAR) {
+                            var owner = id.equals(NeuralFixture.CENTER) ? nativeScreen() : field(field(activeWindow, "apiState"), "screen");
+                            check(key + "-last-page", !NeuralFixture.forwardArrow(owner));
+                        }
                         check(key + "-owner", carried() == 0 && sessions().size() == 1);
                         capture(key);
                     }, 8);

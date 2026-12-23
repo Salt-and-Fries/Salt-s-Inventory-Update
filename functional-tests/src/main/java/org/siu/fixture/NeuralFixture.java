@@ -80,7 +80,7 @@ public final class NeuralFixture {
 
     public static void load(AbstractContainerMenu menu, String id, Function<String, Item> items) {
         var model = items.apply("hostilenetworks:data_model");
-        // Sheep has 18 drops on all releases, including a full second page.
+        // A sheep has 17 base drops. Potions Master in both packs supplies drop 18.
         insert(menu, 0, model(new ItemStack(id.equals(LOOT) ? items.apply("hostilenetworks:prediction") : model), "sheep"));
         if (id.equals(SIM)) insert(menu, 1, new ItemStack(items.apply("hostilenetworks:prediction_matrix"), 4));
         if (id.equals(CENTER) || id.equals(LEARNER)) insert(menu, 3, model(new ItemStack(model), "witch"));
@@ -92,7 +92,7 @@ public final class NeuralFixture {
     public enum Action {
         NEXT(11, 117), PREVIOUS(-15, 117),
         POWER(-13, 9), REDSTONE(237, 9), TRAINING(237, 29),
-        EDIT(17, 29), SECOND(60, 74), FIXED(26, 18), RESET(87, 13), FIRST(27, 74),
+        EDIT(17, 29), SECOND(60, 74), BEZOAR(62, 54), FIXED(26, 18), RESET(87, 13), FIRST(27, 74),
         PICK(44, 18), QUEUE(189, 9), APPEND(62, 18), REMOVE(189, 39), WIPE(209, 9), RESELECT(44, 18), REPEAT(44, 18),
         BACK(-13, 9), REOPEN(17, 29), ESC(0, 0);
 
@@ -104,7 +104,7 @@ public final class NeuralFixture {
         public boolean returns() { return this == BACK || this == ESC; }
         public boolean changesMenu() {
             return switch (this) {
-                case POWER, REDSTONE, TRAINING, FIXED, RESET, PICK, QUEUE, APPEND, REMOVE, WIPE, RESELECT, REPEAT -> true;
+                case POWER, REDSTONE, TRAINING, BEZOAR, FIXED, RESET, PICK, QUEUE, APPEND, REMOVE, WIPE, RESELECT, REPEAT -> true;
                 default -> false;
             };
         }
@@ -149,15 +149,16 @@ public final class NeuralFixture {
                     var model = Class.forName(ROOT + "data.DataModel");
                     var holder = item.getMethod("getStoredModel", ItemStack.class).invoke(null, owner.getSlot(0).getItem());
                     var sheep = holder.getClass().getMethod("get").invoke(holder);
-                    if (this == FIXED || this == RESET || this == PICK) {
+                    if (this == BEZOAR || this == FIXED || this == RESET || this == PICK) {
                         int selected = (int) type.getMethod("getSelectedDrop", model).invoke(owner, sheep);
-                        return selected == (this == FIXED ? 9 : this == PICK ? 1 : -1);
+                        return selected == (this == BEZOAR ? 17 : this == FIXED ? 9 : this == PICK ? 1 : -1);
                     }
                     selection = type.getMethod("getSelection", model).invoke(owner, sheep);
                 }
                 String mode = ((Enum<?>) selection.getClass().getMethod("mode").invoke(selection)).name();
                 var choices = selection.getClass().getMethod("entries").invoke(selection);
                 var expected = switch (this) {
+                    case BEZOAR -> List.of(17);
                     case FIXED -> List.of(9);
                     case PICK, QUEUE, RESELECT -> List.of(1);
                     case REPEAT -> List.of(1, 1);
@@ -166,11 +167,21 @@ public final class NeuralFixture {
                     case WIPE, RESET -> List.of();
                     default -> throw new IllegalStateException("No machine response for " + this);
                 };
-                boolean fixed = this == FIXED || this == RESET || this == PICK;
+                boolean fixed = this == BEZOAR || this == FIXED || this == RESET || this == PICK;
                 return mode.equals(fixed ? "FIXED" : "QUEUE") && choices.equals(expected);
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("Missing machine state for " + this, failure);
             }
+        }
+    }
+
+    public static boolean forwardArrow(Object screen) {
+        try {
+            var arrow = screen.getClass().getDeclaredField("btnRight");
+            arrow.setAccessible(true);
+            return ((net.minecraft.client.gui.components.AbstractWidget) arrow.get(screen)).visible;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing fabrication palette arrow", failure);
         }
     }
 
@@ -179,10 +190,10 @@ public final class NeuralFixture {
             case LEARNER -> List.of(Action.NEXT, Action.PREVIOUS);
             case SIM -> legacy ? List.of() : List.of(Action.REDSTONE, Action.TRAINING);
             case LOOT -> legacy ? List.of(Action.SECOND, Action.FIXED, Action.RESET, Action.FIRST, Action.PICK)
-                    : List.of(Action.POWER, Action.SECOND, Action.FIXED, Action.RESET, Action.FIRST,
+                    : List.of(Action.POWER, Action.SECOND, Action.BEZOAR, Action.FIXED, Action.RESET, Action.FIRST,
                               Action.PICK, Action.QUEUE, Action.APPEND, Action.REMOVE, Action.WIPE,
                               Action.RESELECT, Action.REPEAT);
-            case CENTER -> List.of(Action.POWER, Action.EDIT, Action.SECOND, Action.FIXED, Action.RESET, Action.FIRST,
+            case CENTER -> List.of(Action.POWER, Action.EDIT, Action.SECOND, Action.BEZOAR, Action.FIXED, Action.RESET, Action.FIRST,
                               Action.PICK, Action.QUEUE, Action.APPEND, Action.REMOVE, Action.WIPE,
                               Action.BACK, Action.REOPEN, Action.ESC);
             default -> throw new IllegalArgumentException("Unexpected neural machine " + id);

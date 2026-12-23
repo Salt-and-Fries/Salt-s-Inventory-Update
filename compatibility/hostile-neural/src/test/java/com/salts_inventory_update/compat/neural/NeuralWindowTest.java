@@ -53,6 +53,15 @@ final class NeuralWindowTest {
         }
     }
 
+    @Test void nineDropPagesHaveNoEmptyTailEvenWithTheOptionalBezoar() {
+        assertEquals(0, NeuralWindow.lastDrop(0) / 9);
+        assertEquals(0, NeuralWindow.lastDrop(9) / 9);
+        assertEquals(1, NeuralWindow.lastDrop(10) / 9);
+        assertEquals(1, NeuralWindow.lastDrop(17) / 9);
+        assertEquals(1, NeuralWindow.lastDrop(18) / 9);
+        assertEquals(2, NeuralWindow.lastDrop(19) / 9);
+    }
+
     @Test void learnerArrowAreaExistsOnlyWithMultipleModels() {
         for (int models = 0; models <= 4; models++) {
             var plan = NeuralWindow.compose("deep_learner", true, Mode.EMPTY, models, 0);

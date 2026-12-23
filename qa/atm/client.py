@@ -345,6 +345,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.update("neural-deep_learner-worn-" + suffix for suffix in ("preserved", "locked", "released"))
         for key, _, server in neural.actions(mc):
             frames.add(key)
+            if key.endswith("-bezoar"):
+                required.add(key + "-last-page")
             required.add(key + "-owner")
             if server:
                 required.add(key + "-server")

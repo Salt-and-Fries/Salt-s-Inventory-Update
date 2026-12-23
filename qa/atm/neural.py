@@ -25,7 +25,7 @@ def blocks(version):
 
 def actions(version):
     legacy = version == "1.20.1"
-    drops = ("second", "fixed", "reset", "first", "pick")
+    drops = ("second",) + (() if legacy else ("bezoar",)) + ("fixed", "reset", "first", "pick")
     queue = ("queue", "append", "remove", "wipe")
     panels = {"deep_learner": ("next", "previous"),
               "loot_fabricator": drops if legacy else ("power",) + drops + queue}
@@ -36,7 +36,7 @@ def actions(version):
     for path, names in panels.items():
         for name in names:
             editor = path == "data_center" and name not in ("power", "back", "esc")
-            server = name in ("redstone", "training", "power", "fixed", "reset", "pick", "reselect", "repeat") + queue
+            server = name in ("redstone", "training", "power", "bezoar", "fixed", "reset", "pick", "reselect", "repeat") + queue
             yield "neural-" + path + "-" + name, PACKAGE + ("DataCenterFabConfigScreen" if editor else SCREENS[path]), server
 
 
@@ -45,7 +45,7 @@ def stage(version, game):
     if source:
         lock = pack.read_lock(source)
         pins = {entry["project"]: entry for entry in lock["files"]}
-        files = [pins[283644], pins[552574], pins[309927]]
+        files = [pins[283644], pins[552574], pins[309927], pins[356801]]
         runtime = lock["neoforge"]
     else:
         files = FORGE
@@ -54,5 +54,6 @@ def stage(version, game):
         pack.download(pin, game)
     expected = {"hostilenetworks": release, "placebo": placebo}
     if source:
+        expected["potionsmaster"] = "1.0.1" if version == "1.21.1" else "2.0.3"
         expected["curios"] = "9.6.1+1.21.1" if version == "1.21.1" else "15.0.1+26.1.2"
     return runtime, expected, {"source": source, "files": files}

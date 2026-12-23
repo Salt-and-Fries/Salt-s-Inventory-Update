@@ -63,6 +63,10 @@ public final class NeuralWindow implements DesktopNativeTemplate<AbstractContain
                     context.contentY() + context.contentHeight(), 0xFF111111);
     }
 
+    public static int lastDrop(int size) {
+        return Math.max(0, size - 1);
+    }
+
     static DesktopNativeLayout compose(String path, boolean modern, Mode state, int models, int titleWidth) {
         var plan = DesktopNativeLayout.builder();
         switch (path) {
