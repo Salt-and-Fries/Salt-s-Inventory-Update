@@ -184,12 +184,16 @@ final class NativeReference {
                     8, () -> {}));
         }
         if (plan.scenario.equals("stash")) new MobileReference().stash();
+        // Follow the desktop sequence so detached transport components from
+        // the teardown cannot refill the selected slot as the bag is placed.
+        boolean infinity = plan.scenario.equals("infinity");
+        if (infinity) plan.items.forEach(this::heldItem);
         plan.blocks.forEach((name, id) -> {
             if (!name.equals(BOUNDARY)) container(name, id);
         });
         if (plan.scenario.equals("transmog")) transmogCharacter();
         if (plan.scenario.equals("energized")) for (var cart : EnergizedFixture.Cart.values()) batteryCart(cart);
-        plan.items.forEach(this::heldItem);
+        if (!infinity) plan.items.forEach(this::heldItem);
         if (plan.refinedStick) refinedStick();
         if (plan.scenario.equals("mekdevices")) {
             moduleTweaker();
@@ -2198,9 +2202,12 @@ final class NativeReference {
         String name = IndustrialFixture.PLACED;
         String id = IndustrialFixture.PLACED_BLOCK;
         steps.add(new Step(name + "-floor", () -> server(p -> IndustrialFixture.prepareFloor(Client.level(p), origin)),
-                () -> mc.level.isEmptyBlock(origin), 4, () -> {}));
+                () -> mc.level.isEmptyBlock(origin) && mc.level.getBlockState(origin.below()).is(Blocks.STONE)
+                        && mc.player.getMainHandItem().is(Client.item("industrialforegoing:infinity_backpack")), 4, () -> {}));
         steps.add(new Step(name + "-crouch", () -> mc.options.keyShift.setDown(true),
-                () -> mc.player.isShiftKeyDown(), 6, () -> {}));
+                () -> mc.player.isShiftKeyDown(), 6, () -> server(p -> require(p.isShiftKeyDown()
+                        && p.getMainHandItem().is(Client.item("industrialforegoing:infinity_backpack")),
+                        "Server not ready to place Infinity Backpack"))));
         steps.add(new Step(name + "-put", () -> IndustrialFixture.useBag(mc, origin, true),
                 () -> mc.player.getMainHandItem().isEmpty() && mc.level.getBlockState(origin).getBlock() == Client.block(id),
                 9, () -> mc.options.keyShift.setDown(false)));
@@ -2327,6 +2334,7 @@ final class NativeReference {
 
     private void container(String name, String id) {
         var structure = MekanismStructures.matches(name) ? new MekanismStructures() : null;
+        boolean placeConnector = plan.minecraft.equals("26.1.2") && name.startsWith("transporter-");
         boolean powah = plan.scenario.equals("powah") && !name.equals(BOUNDARY);
         boolean reactor = name.equals(PowahFixture.REACTOR);
         if (TransportFixture.matches(name)) steps.add(new Step(name + "-clear",
@@ -2355,6 +2363,11 @@ final class NativeReference {
                 p.getInventory().clearContent();
                 p.inventoryMenu.broadcastFullState();
                 PipeFixture.place(Client.level(p), origin, Client.block(id), Client.item("pipez:ultimate_upgrade"));
+                return;
+            }
+            if (placeConnector) {
+                TransportFixture.prepareConnector(p, Client.level(p), origin, name, Client.block("industrialforegoing:dissolution_chamber"),
+                        Client.item(TransportFixture.connector(name)));
                 return;
             }
             if (TransportFixture.matches(name)) {
@@ -2419,6 +2432,8 @@ final class NativeReference {
             }
         }),
                 () -> id.equals(WorkshopFixture.TABLE) ? WorkshopFixture.powered(mc.level, origin, Client.block(id))
+                        : placeConnector ? mc.player.getMainHandItem().is(Client.item(TransportFixture.connector(name)))
+                                && mc.level.isEmptyBlock(origin) && !mc.level.isEmptyBlock(origin.east())
                         : reactor ? mc.player.getMainHandItem().getCount() == 36 && mc.level.isEmptyBlock(origin)
                         : mc.level.getBlockState(origin).getBlock() == Client.block(id), 8, () -> {}));
         if (structure != null) steps.add(new Step(name + "-formed", () -> {},
@@ -2435,6 +2450,16 @@ final class NativeReference {
         if (name.equals("meter-monitor")) steps.add(new Step(name + "-formed",
                 () -> MeterFixture.form(mc, origin), () -> MeterFixture.formed(mc, origin), 8, () -> {}));
         if (name.startsWith("rs-")) steps.add(new Step(name + "-network", () -> {}, () -> true, 24, () -> {}));
+        if (placeConnector) {
+            steps.add(new Step(name + "-crouch", () -> mc.options.keyShift.setDown(true),
+                    () -> mc.player.isShiftKeyDown(), 6, () -> {}));
+            steps.add(new Step(name + "-attach", () -> TransportFixture.attach(mc, origin),
+                    () -> mc.player.getMainHandItem().isEmpty() && mc.level.getBlockState(origin).getBlock() == Client.block(id),
+                    9, () -> mc.options.keyShift.setDown(false)));
+            steps.add(new Step(name + "-stand", () -> {}, () -> !mc.player.isShiftKeyDown(), 6,
+                    () -> server(p -> require(TransportFixture.ready(Client.level(p), origin, name)
+                            && p.getMainHandItem().isEmpty(), "Unconfirmed connector " + name))));
+        }
         if (TransportFixture.matches(name)) {
             steps.add(new Step(name + "-installed", () -> {}, () -> TransportFixture.ready(mc.level, origin, name), 5, () -> {}));
             steps.add(new Step(name + "-aim", () -> HostedInput.aim(mc, TransportFixture.hit(mc, origin, name).getLocation()),

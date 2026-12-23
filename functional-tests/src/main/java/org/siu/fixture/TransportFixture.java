@@ -7,6 +7,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -39,6 +40,30 @@ public final class TransportFixture {
     // Finish the removal on both sides before preparing the next attachment.
     public static void clear(Level level, BlockPos pos) {
         level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+    }
+
+    public static String connector(String name) {
+        return "industrialforegoing:" + name.substring("transporter-".length()) + "_transporter_type";
+    }
+
+    // IF 3.7.5 omits the unannotated Transporters map in live server updates.
+    // The original client must first place the part through ItemTransporterType.
+    public static void prepareConnector(ServerPlayer player, Level level, BlockPos pos, String name,
+                                        Block chamber, net.minecraft.world.item.Item item) {
+        player.getInventory().clearContent();
+        if (filter(name)) IndustrialFixture.seedSample(player);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
+        player.inventoryMenu.broadcastFullState();
+        var support = name.equals("transporter-fluid") ? chamber : Blocks.CHEST;
+        level.setBlockAndUpdate(pos.east(), support.defaultBlockState());
+    }
+
+    public static void attach(Minecraft mc, BlockPos pos) {
+        var hit = HostedInput.hit(mc, pos.east());
+        if (hit.getDirection() != Direction.WEST)
+            throw new IllegalStateException("Missed west face of connector support");
+        var result = mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
+        if (!result.consumesAction()) throw new IllegalStateException("Connector placement rejected " + result);
     }
 
     public static void place(ServerPlayer player, Level level, BlockPos pos, String name, Block base, Block attached) {

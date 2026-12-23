@@ -75,7 +75,10 @@ public final class IndustrialFixture {
                 ClipContext.Fluid.NONE, mc.player));
         if (hit.getType() != HitResult.Type.BLOCK || !target.equals(hit.getBlockPos()))
             throw new IllegalStateException("Missed Infinity Backpack " + (placing ? "placement" : "opening"));
-        mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
+        var result = mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
+        if (placing && !result.consumesAction())
+            throw new IllegalStateException("Infinity placement rejected with " + mc.player.getMainHandItem()
+                    + " at " + hit.getBlockPos() + " face " + hit.getDirection() + " result " + result);
     }
 
     public static boolean placed(AbstractContainerMenu menu, Level level, BlockPos pos, boolean charging) {
