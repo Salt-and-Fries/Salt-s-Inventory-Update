@@ -17,10 +17,11 @@ CHECKS.update(label + "-" + suffix for label in SELECTORS for suffix in ("native
 CHECKS.update("nv-" + kind + "_routing_node-authority" for kind in ("input", "output", "omni"))
 CHECKS.update("nv-sigil_holding-" + suffix for suffix in ("cells", "menu-type", "captured-session", "client-lock",
                                                          "server-lock", "released", "session-closed"))
-PINS = [
-    {"project": 388172, "file": 8945638, "path": "mods/geckolib-neoforge-26.3-5.5.7.jar",
+GECKOLIB_263 = {"project": 388172, "file": 8945638, "path": "mods/geckolib-neoforge-26.3-5.5.7.jar",
      "size": 1159026, "sha512": "24a607529f57841a12d90d653a7823acf9a13284cb4631c9ee4c017bcba062e8"
-                            "1cb8a7db8933112d9349dd05765333d54c90c9dde8feae3d2590f417201a3220"},
+                            "1cb8a7db8933112d9349dd05765333d54c90c9dde8feae3d2590f417201a3220"}
+PINS = [
+    GECKOLIB_263,
     {"project": 538392, "file": 10120974, "path": "mods/modonomicon-26.3-neoforge-2.26.0.jar",
      "size": 3546696, "sha512": "d42a71ec67562e4708b71e2493efe343c51b6eeeca990fdbbb2281a656ccd9f2"
                             "c2fdb47a9f4f113ceb27f00adfaf07e0e8e794084d73ff50e1f74b13a993db80"},

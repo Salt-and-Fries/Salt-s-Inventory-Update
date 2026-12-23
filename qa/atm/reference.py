@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, villagers, mystical, quarry, farming, kitchen, pocket, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "pncwork-", "silent-", "productive-", "modbees-", "mgu-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "evil-", "fieldnet-", "fieldchem-", "colony-", "engineering-", "circuitry-", "automation-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "actual-", "disposal-", "disenchant-", "amendments-", "fts-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "shell-", "epitaphs-", "crashui-", "arsenal-", "arsenalnext-", "vitae-", "flow-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "pncwork-", "silent-", "productive-", "modbees-", "mgu-", "theurgy-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "evil-", "fieldnet-", "fieldchem-", "colony-", "engineering-", "circuitry-", "automation-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "actual-", "disposal-", "disenchant-", "amendments-", "fts-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "shell-", "epitaphs-", "crashui-", "arsenal-", "arsenalnext-", "vitae-", "flow-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -62,6 +62,7 @@ SCREEN_PACKAGES = {
     **client.productive.SCREEN_PACKAGES,
     client.modbees.MOD: client.modbees.ROOT,
     client.mgu.MOD: client.mgu.ROOT,
+    "theurgy": client.theurgy.ROOT, "codedefinedgui": client.theurgy.MODERN,
     "laserio": client.laserio.PACKAGE + "LaserNodeScreen",
     quarry.MOD: quarry.PACKAGE,
     villagers.MOD: villagers.PACKAGE,
@@ -299,6 +300,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return client.logistics.BLOCKS
     if scenario == "pnc":
         return client.pnc.BLOCKS
+    if scenario == "theurgy":
+        return {}
     if scenario == "mgu":
         return client.mgu.blocks(minecraft)
     if scenario == "modbees":
@@ -828,6 +831,8 @@ def verify(plan, expected, output):
         for label in plan["blocks"]:
             required[label] = villagers.screen(label)
             required.update(dict.fromkeys(villagers.frames(label), villagers.screen(label)))
+    if plan["scenario"] == "theurgy":
+        item_screens.update({item: client.theurgy.screen(item, plan["minecraft"]) for item in plan["items"].values()})
     if plan["scenario"] == "mgu":
         required.update({label + suffix: client.mgu.screen(block) for label, block in plan["blocks"].items()
                          for suffix in ("", "-active")})
@@ -1500,6 +1505,8 @@ def verify(plan, expected, output):
             expected_item_menu = "ae2:" + {"ex_pattern_access": "ex_pattern_access_terminal",
                                            "wireless_universal_terminal": "wireless_crafting_terminal",
                                            "wireless_ex_pat": "u_wireless_ex_pattern_access_terminal"}.get(key, key)
+        if plan["scenario"] == "theurgy" and item:
+            expected_item_menu = client.theurgy.menu(item, plan["minecraft"])
         if plan["scenario"] == "vitae" and item:
             expected_item_menu = client.vitae.route(label)[0]
         if plan["scenario"] == "actual" and item:
@@ -1776,6 +1783,7 @@ def capture_plan(scenario, mc, loader, cable_boundary=False):
                      client.ars.ITEMS if scenario == "ars" else
                      client.bhearts.items(mc) if scenario == "bhearts" else
                      client.silent.items(mc) if scenario == "silent" else
+                     client.theurgy.ITEMS if scenario == "theurgy" else
                      client.pncwork.ITEMS if scenario == "pncwork" else
                      client.pnctools.ITEMS if scenario == "pnctools" else
                      client.logistics.ITEMS if scenario == "logistics" else

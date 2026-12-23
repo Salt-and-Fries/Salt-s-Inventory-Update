@@ -7676,10 +7676,11 @@ public final class InWorldGameplayHarness {
             return;
         }
         if (SCENARIO.equals("pnc") || SCENARIO.equals("pnctools") || SCENARIO.equals("silent")
-                || SCENARIO.equals("productive") || SCENARIO.equals("modbees") || SCENARIO.equals("mgu")) {
+                || SCENARIO.equals("theurgy") || SCENARIO.equals("productive") || SCENARIO.equals("modbees") || SCENARIO.equals("mgu")) {
             for (var route : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 var entry = route.split("=", 3);
-                if (entry[0].startsWith("pnc-held-") || entry[0].startsWith("silent-held-"))
+                if (entry[0].startsWith("pnc-held-") || entry[0].startsWith("silent-held-")
+                        || entry[0].startsWith("theurgy-"))
                     addItemIntegration(entry[0], entry[1], entry[2]);
                 else addContainer(entry[0], entry[1], 0, entry[2]);
             }
