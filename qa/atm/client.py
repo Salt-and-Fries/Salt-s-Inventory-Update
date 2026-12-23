@@ -264,6 +264,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set(mekanism.BLOCKS)
         frames.update(mekanism.PAGES)
         required.update(name + "-formed" for name in mekanism.STRUCTURES)
+        for name in mekanism.STRUCTURES:
+            if name.startswith("mek-formed-logic-"):
+                required.add(name + "-authority")
+                frames.add(name + "-selected")
         frames.update({"mek-qio-snapshot", "mek-qio-take", "mek-qio-return", "mek-qio-search",
                        "mek-qio-expand", "mek-qio-shrink"})
         required.update({"mek-qio-expand-preserved", "mek-qio-shrink-preserved"})

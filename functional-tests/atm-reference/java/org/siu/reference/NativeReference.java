@@ -1484,6 +1484,16 @@ final class NativeReference {
         }
         if (id.equals(AeFluxFixture.PROVIDER)) fluxUpgrade(id);
         if (id.equals(AeFluxFixture.ACCESSOR)) fluxSettings(id);
+        if (name.startsWith("mek-formed-logic-")) {
+            boolean fusion = name.endsWith("fusion");
+            steps.add(new Step(name + "-select", () -> {
+                Client.click(containerScreen(), 60, 65);
+                if (fusion) Client.click(containerScreen(), 31, 24);
+            }, () -> MekanismStructures.logicSelected(mc.level, origin, fusion), 8, () -> {
+                capture(name + "-selected", id);
+                server(p -> require(MekanismStructures.logicSelected(Client.level(p), origin, fusion), name));
+            }));
+        }
         for (var page : MekanismStructures.pages(name)) {
             machinePage(page.label(), id, page.x(), page.y(), page.menu());
         }

@@ -159,6 +159,9 @@ def verify(plan, expected, output):
                 label, "AlloyFurnaceScreen")
     if plan["scenario"] == "mekanism":
         required.update({label: SCREEN_PACKAGES[menu_id.split(":")[0]] for label, menu_id in mekanism.PAGES.items()})
+        for name in mekanism.STRUCTURES:
+            if name.startswith("mek-formed-logic-"):
+                required[name + "-selected"] = SCREEN_PACKAGES["mekanismgenerators"]
         required["mek-smelter-panel"] = SCREEN_PACKAGES["mekanism"]
         # More Machine registers both of these menus with Mekanism's stock screen.
         for label in ("mek-mm-cnc_lathe", "mek-mm-cnc_rolling_mill"):
@@ -486,6 +489,10 @@ def verify(plan, expected, output):
                 menu = menu.replace("expandedae:", "ae2:")
             if frame["menu"] != menu or frame["screen"] != prefix:
                 raise RuntimeError("Wrong Expanded AE menu or screen for " + label)
+        if label.startswith("mek-formed-logic-") and label.endswith("-selected"):
+            source = label.removesuffix("-selected")
+            if (frame["block"], frame["menu"]) != (mekanism.BLOCKS[source], mekanism.menu(source)):
+                raise RuntimeError(f"Wrong logic adapter for {label}")
         if label in mekanism.PAGES and frame["menu"] != mekanism.PAGES[label]:
             raise RuntimeError(f"Wrong Mekanism page for {label}: {frame['menu']}")
         if label in mekanism.BLOCKS and frame["menu"] != mekanism.menu(label):

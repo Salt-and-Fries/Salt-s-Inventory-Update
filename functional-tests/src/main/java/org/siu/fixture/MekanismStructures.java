@@ -14,6 +14,17 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class MekanismStructures {
     private final Map<BlockPos, BlockState> previous = new LinkedHashMap<>();
 
+    public static boolean logicSelected(Level level, BlockPos pos, boolean fusion) {
+        var adapter = level.getBlockEntity(pos);
+        if (adapter == null) return false;
+        try {
+            return ((Enum<?>) adapter.getClass().getMethod("getMode").invoke(adapter)).ordinal() == 1
+                    && (!fusion || (boolean) adapter.getClass().getMethod("isActiveCooled").invoke(adapter));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("No reactor logic adapter at " + pos, failure);
+        }
+    }
+
     public static boolean matches(String name) {
         return name.startsWith("mek-formed-");
     }
@@ -59,7 +70,11 @@ public final class MekanismStructures {
         boolean turbine = name.endsWith("turbine");
         int width = fusion || turbine ? 5 : 3;
         int height = fusion || turbine ? 5 : 4;
-        BlockPos base = fusion ? origin.offset(-2, -4, -2) : origin;
+        boolean logic = name.startsWith("mek-formed-logic-");
+        // Logic adapters must be on a face. Keep the interaction block at the
+        // test origin while retaining the mandatory fusion controller on top.
+        BlockPos base = logic ? origin.offset(fusion ? -2 : -1, fusion ? -2 : -1, 0)
+                : fusion ? origin.offset(-2, -4, -2) : origin;
         var shell = block.apply("mekanismgenerators:" + (fusion ? "fusion_reactor_frame" :
                 turbine ? "turbine_casing" : "fission_reactor_casing")).defaultBlockState();
         for (int y = 0; y < height; y++) {
@@ -73,7 +88,7 @@ public final class MekanismStructures {
                     if (fusion) {
                         // A partial 5x5x5 frame with a controller in the middle of the roof.
                         if (Math.abs(x - 2) + Math.abs(y - 2) + Math.abs(z - 2) > 4) continue;
-                        if (pos.equals(origin)) state = block.apply("mekanismgenerators:fusion_reactor_controller").defaultBlockState();
+                        if (center && y == 4) state = block.apply("mekanismgenerators:fusion_reactor_controller").defaultBlockState();
                     } else if (turbine) {
                         if (y == 2 && !wall && !center) state = block.apply("mekanism:pressure_disperser").defaultBlockState();
                         if (center && y > 0) {
@@ -90,6 +105,8 @@ public final class MekanismStructures {
                                 "control_rod_assembly")).defaultBlockState();
                     }
                     previous.put(pos, level.getBlockState(pos));
+                    if (logic && pos.equals(origin)) state = block.apply("mekanismgenerators:" +
+                            (fusion ? "fusion" : "fission") + "_reactor_logic_adapter").defaultBlockState();
                     level.setBlock(pos, state, 3);
                     if (turbine && center && y == 1) {
                         var rotor = level.getBlockEntity(pos);

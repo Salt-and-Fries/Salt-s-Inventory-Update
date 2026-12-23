@@ -3726,6 +3726,16 @@ public final class InWorldGameplayHarness {
         if (label.equals("mek-electrolytic_separator")) mekanismSeparator();
         if (label.equals("mek-qio_dashboard")) mekanismSort();
         if (label.equals("mek-qio-linked")) qioTransfers();
+        if (label.startsWith("mek-formed-logic-")) {
+            boolean fusion = label.endsWith("fusion");
+            add(label + "-select", () -> {
+                machineClick(60, 65);
+                if (fusion) machineClick(31, 24);
+            }, () -> MekanismStructures.logicSelected(mc.level, position.get(), fusion),
+                    () -> capture(label + "-selected"), 8);
+            add(label + "-server", () -> server(() -> MekanismStructures.logicSelected(serverLevel(), position.get(), fusion)),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 4);
+        }
         for (var page : MekanismStructures.pages(label)) {
             machinePage(page.label(), () -> {
                 if (page.x() < 0) machineTab(-26, page.y() - 13);

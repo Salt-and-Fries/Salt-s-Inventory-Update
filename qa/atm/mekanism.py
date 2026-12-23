@@ -44,6 +44,8 @@ STRUCTURES = {
     "mek-formed-sps": ("sps_casing", "sps_casing"),
 }
 GENERATOR_STRUCTURES = {
+    "mek-formed-logic-fission": ("fission_reactor_logic_adapter", "fission_reactor_logic_adapter"),
+    "mek-formed-logic-fusion": ("fusion_reactor_logic_adapter", "fusion_reactor_logic_adapter"),
     "mek-formed-turbine": ("turbine_casing", "industrial_turbine"),
     "mek-formed-fusion": ("fusion_reactor_controller", "fusion_reactor_controller"),
     "mek-formed-fission": ("fission_reactor_casing", "fission_reactor"),
