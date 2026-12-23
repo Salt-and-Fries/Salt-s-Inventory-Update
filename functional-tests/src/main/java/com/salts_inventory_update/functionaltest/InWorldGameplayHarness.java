@@ -5693,6 +5693,10 @@ public final class InWorldGameplayHarness {
             addContainer("rs-step_crafting_monitor", "stepcrafter:step_crafting_monitor", 0);
             return;
         }
+        if (SCENARIO.equals("pocket")) {
+            for (int tier = 1; tier <= 4; tier++) addItemIntegration("pocket-" + tier, "pocketstorage:psu_" + tier);
+            return;
+        }
         if (SCENARIO.equals("cookbook")) {
             if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
                 addContainer(KitchenFixture.BOARD, KitchenFixture.BOARD_ID, 0,
@@ -13588,10 +13592,11 @@ public final class InWorldGameplayHarness {
         boolean magnet = itemId.equals(MagnetFixture.ITEM);
         boolean chisel = itemId.equals("rechiseled:chisel");
         boolean carving = label.equals("carving-tool");
+        boolean pocket = label.startsWith("pocket-");
         boolean book = label.startsWith("cookbook-");
         boolean learner = itemId.equals(NeuralFixture.LEARNER);
         boolean infinity = SCENARIO.equals("infinity");
-        boolean protect = energy || filter || device || magnet || chisel || carving || learner || book || infinity;
+        boolean protect = energy || filter || device || magnet || chisel || carving || learner || book || pocket || infinity;
         boolean sneak = magnet || filter || itemId.equals(EnergizedFixture.TELEPORTER)
                 || itemId.equals(MekanismDevices.DICTIONARY) || IndustrialFixture.sneak(itemId);
         boolean aeTool = AE_ADDONS;
@@ -13678,6 +13683,7 @@ public final class InWorldGameplayHarness {
                         : SCENARIO.equals("aearcane") ? AeKeyFixture.arcaneMenu(itemId)
                         : carving ? (itemId.equals("chisel:chisel") ? "chisel:chisel_screen_handler" : "chisel:chisel")
                         : chisel ? "rechiseled:chisel_container"
+                        : pocket ? "pocketstorage:psu_container"
                         : book ? itemId.replace("no_filter_edition", "no_filter_book")
                         : magnet ? "simplemagnets:container"
                         : device ? MekanismDevices.menu(itemId)

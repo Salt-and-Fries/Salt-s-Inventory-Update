@@ -8,10 +8,10 @@ import struct
 
 from . import fabric
 
-from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, kitchen, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
+from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, kitchen, pocket, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -163,6 +163,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return {}
     if scenario == "mekanism":
         return mekanism.BLOCKS
+    if scenario == "pocket":
+        return {}
     if scenario == "cookbook":
         return kitchen.TABLE if minecraft == "1.20.1" else kitchen.TABLE | {kitchen.BOARD: kitchen.BOARD_ID}
     if scenario == "kitchen":
@@ -319,6 +321,8 @@ def verify(plan, expected, output):
         required["ae2-essentia-hover"] = aekeys.TERMINAL
         required.update(dict.fromkeys(("ae2-arcane-primal", "ae2-arcane-available"),
                                       SCREEN_PACKAGES["appliedthaumaturge"]))
+    if plan["scenario"] == "pocket":
+        item_screens.update(dict.fromkeys(pocket.ITEMS.values(), pocket.screen(plan["minecraft"])))
     if plan["scenario"] == "cookbook":
         screen = kitchen.PACKAGE + ("RecipeBookScreen" if plan["minecraft"] == "1.20.1" else "KitchenScreen")
         if kitchen.BOARD in plan["blocks"]:
@@ -600,6 +604,10 @@ def verify(plan, expected, output):
         expected_item_menu = ae2.ITEM_MENUS.get(item, sticks.MENUS.get(item, item))
         if label in industrial.INFINITY:
             expected_item_menu = drawers.TITANIUM
+        if label in pocket.ITEMS:
+            expected_item_menu = pocket.MENU
+            if frame["slots"] != 36:
+                raise RuntimeError("Unexpected physical Pocket Storage slots for " + label)
         if label.startswith(kitchen.BOARD):
             board = "minecraft:crafting" if plan["minecraft"] == "1.21.1" else kitchen.BOARD_ID
             if (frame["block"], frame["menu"], frame["slots"]) != (kitchen.BOARD_ID, board, 46):
@@ -900,6 +908,7 @@ def capture_plan(scenario, mc, loader, cable_boundary=False):
                      dank.ITEMS if scenario == "dank" else
                      industrial.INFINITY if scenario == "infinity" else
                      enderio.filters(mc) if scenario == "endfilter" else
+                     pocket.ITEMS if scenario == "pocket" else
                      kitchen.BOOKS if scenario == "cookbook" else
                      neural.ITEMS if scenario == "neural" else
                      refined.gear_items(mc) if scenario == "rsgear" else
