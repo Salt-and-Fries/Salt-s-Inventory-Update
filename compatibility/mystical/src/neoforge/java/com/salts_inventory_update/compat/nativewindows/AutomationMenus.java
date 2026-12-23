@@ -9,6 +9,7 @@ import com.blakebr0.mysticalautomation.tileentity.EnchanternatorTileEntity;
 import com.blakebr0.mysticalautomation.tileentity.InfuserTileEntity;
 import com.blakebr0.mysticalautomation.util.IFakeRecipeContainer;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
+import com.salts_inventory_update.api.desktop.DesktopNativeBlockSource;
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
@@ -51,13 +52,14 @@ public final class AutomationMenus {
         }
     }
 
-    private static boolean available(DesktopServerPayloadContext<AbstractContainerMenu> ctx) {
-        return ctx.visible() && !ctx.player().isSpectator() && ctx.state() instanceof BlockEntity source
-                && !source.isRemoved() && ctx.player().level().getBlockEntity(source.getBlockPos()) == source;
+    private static BlockEntity machine(DesktopServerPayloadContext<AbstractContainerMenu> ctx) {
+        if (!ctx.visible() || ctx.player().isSpectator() || !(ctx.menu() instanceof DesktopNativeBlockSource source)) return null;
+        var position = source.desktopSourcePosition();
+        return position == null ? null : ctx.player().level().getBlockEntity(position);
     }
 
     private static void index(DesktopServerPayloadContext<AbstractContainerMenu> ctx) {
-        if (!available(ctx) || !(ctx.state() instanceof InfuserTileEntity machine)) return;
+        if (!(machine(ctx) instanceof InfuserTileEntity machine)) return;
         var packet = DesktopPayloadCodecs.decode(ctx.player().registryAccess(), InfuserSelectIndexPayload.STREAM_CODEC, ctx.data());
         if (!packet.pos().equals(machine.getBlockPos()) || !MysticalMenus.selectable(packet.index())) return;
         machine.setSelectedIndex(machine.getSelectedIndex() == packet.index() ? 0 : packet.index());
@@ -65,7 +67,7 @@ public final class AutomationMenus {
     }
 
     private static void level(DesktopServerPayloadContext<AbstractContainerMenu> ctx) {
-        if (!available(ctx) || !(ctx.state() instanceof EnchanternatorTileEntity machine)) return;
+        if (!(machine(ctx) instanceof EnchanternatorTileEntity machine)) return;
         var packet = DesktopPayloadCodecs.decode(ctx.player().registryAccess(), EnchanternatorSelectLevelPayload.STREAM_CODEC, ctx.data());
         if (!packet.pos().equals(machine.getBlockPos()) || !MysticalMenus.selectable(packet.level())) return;
         machine.setSelectedLevel(machine.getSelectedLevel() == packet.level() ? 0 : packet.level());
@@ -73,7 +75,7 @@ public final class AutomationMenus {
     }
 
     private static void recipe(DesktopServerPayloadContext<AbstractContainerMenu> ctx) {
-        if (!available(ctx) || !(ctx.menu() instanceof IFakeRecipeContainer recipe)) return;
+        if (machine(ctx) == null || !(ctx.menu() instanceof IFakeRecipeContainer recipe)) return;
         var packet = DesktopPayloadCodecs.decode(ctx.player().registryAccess(), SetFakeRecipeSlotPayload.STREAM_CODEC, ctx.data());
         if (packet.slot() < 0 || packet.slot() >= ctx.menu().slots.size()
                 || !(ctx.menu().getSlot(packet.slot()) instanceof FakeSlot slot)) return;

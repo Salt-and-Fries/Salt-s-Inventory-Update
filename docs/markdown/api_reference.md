@@ -1907,6 +1907,18 @@ public interface DesktopMerchantAccess {
 }
 ```
 
+## DesktopNativeBlockSource
+
+`com.salts_inventory_update.api.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/desktop/DesktopNativeBlockSource.java).
+
+```java
+import net.minecraft.core.BlockPos;
+import org.jspecify.annotations.Nullable;
+public interface DesktopNativeBlockSource {
+    @Nullable BlockPos desktopSourcePosition();
+}
+```
+
 ## DesktopNativeItemSource
 
 `com.salts_inventory_update.api.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/desktop/DesktopNativeItemSource.java).

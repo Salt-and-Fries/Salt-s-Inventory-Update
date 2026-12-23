@@ -1,5 +1,6 @@
 package com.salts_inventory_update.internal.desktop;
 
+import com.salts_inventory_update.api.desktop.DesktopNativeBlockSource;
 import com.salts_inventory_update.api.desktop.DesktopNativeItemSource;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
@@ -82,6 +83,16 @@ public final class AutomaticContainerSources {
             SOURCES.put(menu, new Source(owner, null, slotIndex, PhysicalPlayerInventory.get(owner).getItem(slotIndex)));
             return "automatic-item:" + owner.getUUID() + ":" + slotIndex;
         }
+        if (menu instanceof DesktopNativeBlockSource source) {
+            var position = source.desktopSourcePosition();
+            if (position != null) {
+                var level = owner.level();
+                // A declared source that has already disappeared must remain invalid.
+                var block = level.isLoaded(position) ? level.getBlockEntity(position) : null;
+                SOURCES.put(menu, new Source(owner, block, -1, ItemStack.EMPTY));
+                return null;
+            }
+        }
         BlockEntity block = provider instanceof BlockEntity be ? be : null;
         if (block == null) for (var slot : menu.slots) if (slot.container instanceof BlockEntity be) { block = be; break; }
         // Some native providers (for example a conductor's mounted toolbox)
@@ -126,7 +137,7 @@ public final class AutomaticContainerSources {
             && source.block().getLevel() == source.owner().level()
             && source.block().getLevel().isLoaded(source.block().getBlockPos())
             && Container.stillValidBlockEntity(source.block(), source.owner());
-        return !liveItem(source).isEmpty();
+        return source.inventorySlot() >= 0 && !liveItem(source).isEmpty();
     }
 
     private static ItemStack liveItem(Source source) {
