@@ -41,6 +41,11 @@ public final class EngineeringMenus implements DesktopServerWindowHandler<Abstra
 
     private EngineeringMenus() {}
 
+    static boolean detached(ServerPlayer player, AbstractContainerMenu menu) {
+        return menu != player.containerMenu && menu instanceof IEContainerMenu
+                && BOUND.contains(menu.getType()) && DesktopSessions.shouldCapture(player);
+    }
+
     public static void initializeCommon() {
         DesktopEnvironment.onServerStarting(server -> bind());
     }

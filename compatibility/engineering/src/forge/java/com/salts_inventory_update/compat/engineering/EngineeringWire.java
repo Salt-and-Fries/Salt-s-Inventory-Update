@@ -10,9 +10,15 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraftforge.event.entity.player.PlayerContainerEvent;
 
 public final class EngineeringWire {
     private EngineeringWire() {}
+
+    public static boolean detachedOpen(Object raw) {
+        var event = (PlayerContainerEvent.Open) raw;
+        return event.getEntity() instanceof ServerPlayer player && EngineeringMenus.detached(player, event.getContainer());
+    }
 
     static byte[] encode(MessageContainerData data, ServerPlayer player) {
         return write(data::toBytes);

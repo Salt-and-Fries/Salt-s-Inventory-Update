@@ -54,6 +54,30 @@ public final class ArsenalFixture {
             new Choice("ht-mastery", 250, 33, 2, -1),
             new Choice("ht-build", 132, 33, 0, -1));
 
+    public static final String[] PARTS = {"pick_head", "hammer_head", "small_axe_head", "broad_axe_head",
+            "small_blade", "large_blade", "tool_handle", "tough_handle", "tool_binding"};
+
+    public static void supply(net.minecraft.server.level.ServerPlayer player,
+                              java.util.function.Function<String, net.minecraft.world.item.Item> item) {
+        for (int i = 0; i < PARTS.length; i++)
+            player.getInventory().setItem(9 + i, new net.minecraft.world.item.ItemStack(item.apply("hephaestus_tools:" + PARTS[i])));
+    }
+
+    public static boolean stored(AbstractContainerMenu menu, int count, int first) {
+        for (int i = 0; i < 54; i++) {
+            var slot = menu.getSlot(i);
+            if (slot.isActive() != (i <= count)) return false;
+            if (i >= count) {
+                if (slot.hasItem()) return false;
+            } else {
+                var stack = slot.getItem();
+                if (stack.getCount() != 1 || !net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem())
+                        .toString().equals("hephaestus_tools:" + PARTS[i + first])) return false;
+            }
+        }
+        return menu.getCarried().isEmpty();
+    }
+
     public static boolean unlocked(Minecraft mc, BlockPos pos) {
         return mc.level.getBlockState(pos).getValue(BlockStateProperties.OPEN);
     }

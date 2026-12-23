@@ -10,8 +10,32 @@ import net.minecraft.world.item.Items;
 /** Observe both publishers' live getters. Neither button writes the client field directly. */
 public final class EngineeringFixture {
     public static final String BATCHER = "ie-item_batcher";
+    public static final String CIRCUIT = "ie-circuit_table";
     public static final int MODE = 101, COLOR = 81, X = 16, COUNT = 11;
     private int mode, color;
+
+    /** Set half a tank on the server only. An ordinary listener cannot address a detached menu. */
+    public static boolean charge(ServerPlayer player, AbstractContainerMenu menu, boolean hosted) {
+        try {
+            var field = menu.getClass().getSuperclass().getDeclaredField("usingPlayers");
+            field.setAccessible(true);
+            var players = (List<?>) field.get(menu);
+            var storage = menu.getClass().getField("energyStorage").get(menu);
+            storage.getClass().getMethod("setStoredEnergy", int.class).invoke(storage, 16000);
+            return hosted ? players.isEmpty() : players.equals(List.of(player));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect circuit table synchronization", failure);
+        }
+    }
+
+    public static boolean charged(AbstractContainerMenu menu) {
+        try {
+            var storage = menu.getClass().getField("energyStorage").get(menu);
+            return Integer.valueOf(16000).equals(storage.getClass().getMethod("getEnergyStored").invoke(storage));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect circuit table energy", failure);
+        }
+    }
 
     public static void supply(ServerPlayer player) {
         player.getInventory().setItem(9, new ItemStack(Items.COPPER_INGOT, COUNT));

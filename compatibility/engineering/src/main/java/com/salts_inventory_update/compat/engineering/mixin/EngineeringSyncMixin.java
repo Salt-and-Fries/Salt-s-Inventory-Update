@@ -6,6 +6,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.datafixers.util.Pair;
 import com.salts_inventory_update.compat.engineering.EngineeringMenus;
+import com.salts_inventory_update.compat.engineering.EngineeringWire;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -16,14 +17,24 @@ import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Coerce;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** The publisher's ordinary listener list is populated by vanilla container-open
- * events. Hosted menus need an addressed observer, separate from that list. */
+/** IE's ordinary data packet has no menu ID. A detached window must exclusively
+ * use the addressed observer, including for the initial snapshot. */
 @Pseudo
 @Mixin(targets = "blusunrize.immersiveengineering.common.gui.IEContainerMenu", remap = false)
 abstract class EngineeringSyncMixin implements EngineeringMenus.Observed {
     @Shadow @Final private List<GenericContainerData<?>> genericData;
     @Unique private @Nullable Consumer<List<Pair<Integer, DataPair<?>>>> siu$listener;
+
+    // The synthetic loader event can precede the first broadcast, when IE's
+    // cached dataPair values are still null. Only skip IE's own listener here.
+    @Inject(method = "onContainerOpened", at = @At("HEAD"), cancellable = true)
+    private static void siu$detachedOpen(@Coerce Object event, CallbackInfo ci) {
+        if (EngineeringWire.detachedOpen(event)) ci.cancel();
+    }
 
     @Override public void siu$listen(@Nullable Consumer<List<Pair<Integer, DataPair<?>>>> listener) {
         siu$listener = listener;

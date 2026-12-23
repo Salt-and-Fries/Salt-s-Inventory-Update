@@ -563,6 +563,7 @@ def verify(plan, expected, output):
         item_screens.update(dict.fromkeys(plan["items"].values(), SCREEN_PACKAGES["little_big_redstone"]))
     if plan["scenario"] == "engineering":
         required.update(dict.fromkeys(client.engineering.CONTROLS, client.engineering.SCREEN + "ItemBatcherScreen"))
+        required["ie-charge"] = client.engineering.SCREEN + "CircuitTableScreen"
         for label in client.engineering.CONTROLS:
             frame = report["frames"][label]
             if frame["menu"] != client.engineering.MENUS["ie-item_batcher"] or frame["slots"] != 54:
@@ -1148,6 +1149,7 @@ def verify(plan, expected, output):
         required["ae2-sky-chest-pickup"] = required["ae2-sky_stone_chest"]
     if plan["scenario"] in ("arsenal", "arsenalnext"):
         required.update(dict.fromkeys(client.arsenal.CHOICES, client.arsenal.PACKAGE + "ArsenalTableScreen"))
+        required.update(dict.fromkeys(client.arsenal.DRAWER, client.arsenal.PACKAGE + "ForgeStorageScreen"))
     if plan["scenario"] == "shell":
         required.update({name: required[owner] for name, owner in client.shell.STATES.items()})
     if plan["scenario"] == "crashui":

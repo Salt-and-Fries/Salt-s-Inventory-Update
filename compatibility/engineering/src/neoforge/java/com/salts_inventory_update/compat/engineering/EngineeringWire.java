@@ -9,9 +9,15 @@ import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadContext
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 
-final class EngineeringWire {
+public final class EngineeringWire {
     private EngineeringWire() {}
+
+    public static boolean detachedOpen(Object raw) {
+        var event = (PlayerContainerEvent.Open) raw;
+        return event.getEntity() instanceof ServerPlayer player && EngineeringMenus.detached(player, event.getContainer());
+    }
 
     static byte[] encode(MessageContainerData data, ServerPlayer player) {
         return DesktopPayloadCodecs.encode(player.registryAccess(), MessageContainerData.CODEC, data);

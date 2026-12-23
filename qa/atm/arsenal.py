@@ -10,8 +10,10 @@ ROUTES = {"ht-classic": ("arsenal_table", "ArsenalTableScreen"),
           "ht-modern": ("arsenal_workbench", "WorkbenchScreen")}
 BLOCKS = dict.fromkeys(ROUTES, PREFIX + "arsenal_table")
 CHOICES = {"ht-tool", "ht-modify", "ht-mastery", "ht-build"}
-FRAMES = set(BLOCKS) | CHOICES
+DRAWER = {"ht-expanded", "ht-compact"}
+FRAMES = set(BLOCKS) | CHOICES | DRAWER
 CHECKS = {"ht-modern", "ht-camera", "ht-restored"} | {name + "-authority" for name in CHOICES}
+CHECKS.update(state + "-" + suffix for state in DRAWER for suffix in ("count", "authority"))
 CHECKS.update(label + "-" + suffix for label in ("ht-classic", "ht-storage")
               for suffix in ("menu-type", "slot-count", "api-definition", "captured-session", "session-closed", "inventory"))
 EXTRA = {

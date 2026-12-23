@@ -4371,6 +4371,7 @@ final class NativeReference {
                     6, () -> {}));
             steps.add(new Step("ht-unlock", () -> ArsenalFixture.unlock(mc, origin), () -> ArsenalFixture.unlocked(mc, origin),
                     6, () -> server(p -> {
+                        ArsenalFixture.supply(p, Client::item);
                         p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
                         p.inventoryMenu.broadcastFullState();
                     })));
@@ -4472,6 +4473,25 @@ final class NativeReference {
         if (name.equals(ClassicPipeFixture.PROVIDER)) classicProvider(id);
         if (name.startsWith("tl-") && TransferLabelFixture.edits(name)) transferLabelControls(name, id);
         if (plan.scenario.equals("pncwork")) pneumaticPages(name, id);
+        if (name.equals(ArsenalFixture.STORAGE)) {
+            for (int i = 0; i <= ArsenalFixture.PARTS.length; i++) {
+                int index = i;
+                int first = index == ArsenalFixture.PARTS.length ? 1 : 0;
+                int count = first == 1 ? 8 : index + 1;
+                steps.add(new Step("ht-store-" + index, () -> {
+                    var owner = containerScreen();
+                    var slot = first == 1 ? mc.player.containerMenu.getSlot(0) : playerSource(9 + index);
+                    HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + slot.x + 8,
+                            (int) screenField(owner, "topPos") + slot.y + 8);
+                }, () -> ArsenalFixture.stored(mc.player.containerMenu, count, first), 8, () -> {}));
+                if (index >= 8) {
+                    String state = first == 1 ? "ht-compact" : "ht-expanded";
+                    steps.add(new Step(state, () -> server(p -> require(ArsenalFixture.stored(p.containerMenu, count, first)
+                            && p.getInventory().countItem(Client.item("hephaestus_tools:pick_head")) == first,
+                            "Wrong native part count")), () -> true, 9, () -> capture(state, id)));
+                }
+            }
+        }
         if (name.equals("ht-classic")) {
             for (var choice : ArsenalFixture.CHOICES) {
                 steps.add(new Step(choice.name(), () -> Client.click(containerScreen(), choice.x(), choice.y()),
@@ -4951,6 +4971,9 @@ final class NativeReference {
         }
         if (name.startsWith("bbl-")) fieldPages(name, id);
         if (name.equals(EngineeringFixture.BATCHER)) itemBatcher(id);
+        if (name.equals(EngineeringFixture.CIRCUIT)) steps.add(new Step("ie-charge", () -> server(p ->
+                require(EngineeringFixture.charge(p, p.containerMenu, false), "Missing native IE listener")),
+                () -> EngineeringFixture.charged(mc.player.containerMenu), 7, () -> capture("ie-charge", id)));
         if (name.equals("colony-cutter")) {
             steps.add(new Step("colony-family", () -> Client.click(containerScreen(),
                     ColonyFixture.FIRST_ICON, ColonyFixture.FAMILY_Y),

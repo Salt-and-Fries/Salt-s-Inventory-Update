@@ -4006,6 +4006,7 @@ public final class InWorldGameplayHarness {
             add("ht-unlock", () -> ArsenalFixture.unlock(mc, position.get()),
                     () -> ArsenalFixture.unlocked(mc, position.get()), () -> {}, 6);
             add("ht-stow-key", () -> server(() -> {
+                ArsenalFixture.supply(player(), key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
                 player().setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
                 player().inventoryMenu.broadcastFullState();
                 return null;
@@ -4515,6 +4516,7 @@ public final class InWorldGameplayHarness {
                             Boolean.TRUE.equals(task.join()) && carried() == 0), 5);
         }
         if (expectedMenu != null && expectedMenu.equals("neovitae:routing_node")) VitaeProbe.controls(label);
+        if (label.equals(ArsenalFixture.STORAGE)) arsenalDrawer();
         if (label.equals("ht-classic")) {
             for (var choice : ArsenalFixture.CHOICES) {
                 add(choice.name(), () -> clickProjected(new DesktopWindowBounds(choice.x(), choice.y(), 1, 1), -1),
@@ -4596,6 +4598,13 @@ public final class InWorldGameplayHarness {
         if (label.startsWith("bbl-")) FieldProbe.router(label);
         if (label.equals("colony-cutter")) ColonyProbe.cutter();
         if (label.equals(EngineeringFixture.BATCHER)) itemBatcher();
+        if (label.equals(EngineeringFixture.CIRCUIT)) add("ie-charge",
+                () -> server(() -> EngineeringFixture.charge(player(), serverMenu(), true)),
+                () -> taskDone() && EngineeringFixture.charged(currentSession().menu()),
+                () -> {
+                    check("ie-addressed-only", Boolean.TRUE.equals(task.join()));
+                    capture("ie-charge");
+                }, 7);
         if (label.equals("pen-box")) FieldProbe.controlBox();
         if (label.equals("logic-table")) FieldProbe.board();
         if(label.equals("ap-inventory")) PeripheralProbe.card();
@@ -13466,6 +13475,36 @@ public final class InWorldGameplayHarness {
                             .name().equals(expected)), InWorldGameplayHarness::taskDone,
                     () -> check(action + "-server", Boolean.TRUE.equals(task.join())), 6);
         }
+    }
+
+    private static void arsenalDrawer() {
+        addTankInventory("ht-storage");
+        addTransferFocus("ht-storage");
+        for (int i = 0; i < ArsenalFixture.PARTS.length; i++) {
+            int index = i;
+            add("ht-store-" + i, () -> {
+                var p = slotPoint(0, 9 + index, windowKind("INVENTORY"));
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, p[0], p[1]);
+            }, () -> ArsenalFixture.stored(currentSession().menu(), index + 1, 0), () -> {}, 6);
+        }
+        drawerCheck("ht-expanded", 9, 0);
+        add("ht-return-part", () -> {
+            var p = slotPoint(0);
+            HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, p[0], p[1]);
+        }, () -> ArsenalFixture.stored(currentSession().menu(), 8, 1), () -> {}, 8);
+        drawerCheck("ht-compact", 8, 1);
+    }
+
+    private static void drawerCheck(String label, int count, int first) {
+        add(label, () -> server(() -> ArsenalFixture.stored(serverMenu(), count, first)
+                        && player().getInventory().countItem((net.minecraft.world.item.Item)
+                                registryValue("ITEM", "hephaestus_tools:pick_head")) == first),
+                InWorldGameplayHarness::taskDone, () -> {
+                    check(label + "-authority", Boolean.TRUE.equals(task.join()) && carried() == 0);
+                    var title = (net.minecraft.network.chat.Component) call(screen(), "apiTitle", activeWindow);
+                    check(label + "-count", title.getString().endsWith(count + " / 54"));
+                    capture(label);
+                }, 9);
     }
 
     private static final class VitaeProbe {
