@@ -310,6 +310,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + check for name in menus for check in ("-menu-type", "-layout"))
     elif scenario == "dank":
         menus = set(dank.ITEMS)
+        frames.update(dank.FRAMES)
+        required.update({"dank-server", "dank-dock-type", "dank-dock-server", "dank-hide", "dank-dock-close"})
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-locked", "-released"))
     elif scenario == "steps":
         menus = set(refined.STEP_BLOCKS)
@@ -359,7 +361,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                         for suffix in ("-owned", "-install", "-editor-hit", "-editor-lock", "-select", "-return", "-server"))
         required.update({"rs-magnet-toggle-hit", "rs-jei-source-protected"})
         frames.update(refined.UPGRADE_MENUS)
-        for action in ("rs-jei-pattern", "rs-jei-crafting"):
+        for action in ("rs-jei-pattern", "rs-jei-crafting", "rs-jei-processing", "rs-jei-stonecutter", "rs-jei-smithing"):
             required.update((action + "-target", action + "-server", action + "-clearance"))
             frames.update((action + "-hover", action))
     elif scenario == "rsclassic":

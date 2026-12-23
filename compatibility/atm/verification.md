@@ -1010,3 +1010,70 @@ interaction coverage, dedicated-server behavior or performance parity.
   `471334af` passed. The [newer workshop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51233946540) and [layout suite](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51233957040)
   passed at `c9fa133c`.
 
+
+### Core Lib, two other chisels and inventory controls
+
+- In the [1.21.1 comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51235991772) and [Fabric comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51235996914)
+  widget clicks succeeded even though the stone choices were invisible. Core Lib
+  had computed GL scissors from the height of the entire display. The adapter now
+  uses the active capture dimensions. The preview in [26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51234834490)
+  instead needed the local coordinates of the submitted picture transformed
+  before intersection with the host clip. The original model callback remains
+  with the original renderer. The input cell is centered inside the larger well.
+- The corrected [NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51237377948) and [Fabric 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51237383344)
+  runs at `b248f388` passed. After the 26.3 desktop visibility check switched
+  to the cross-version implementation, the [picture tests](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51238091956) and
+  [NeoForge 26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51238096447) passed at `9ed96b68`. The hosted
+  [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51238435926), [Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51238441373) and [26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51239555388)
+  comparisons now count visible stone choices on loaded, selected and bulk
+  frames. The 1.21.1 pair has 25 choices on each side in each state. Counts
+  alone cannot verify model animation, hit targets or scrolling.
+- On Forge 1.20.1, [both widgets lost actions](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51234824274). The leading
+  SimpleChannel byte selects the Core Lib envelope, then a four-byte index
+  identifies the actual action. [Magnets recovered](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51237368107) but the
+  held chisel showed empty cells. Its NBT-backed input can be replaced without
+  notifying the recipe listener. The client now refreshes when the input item
+  changes. This target requires a separate replay.
+- The two unrelated publishers with mod ID `chisel` in these packs have
+  different menus. Compare [Reborn](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51235583386) and [Chisel 3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51235588404).
+  Reborn has 60 actual output slots and a separate compact layout. Chisel 3
+  uses 54 selectable variants, native recipe packets and a machine picker.
+  The probes now select a variant after loading the 13-stone input.
+- The [Jade and catalog pilot on 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51235065821) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51235071264)
+  passed at `e45d4e35`, as did the [ledger](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51235059411).
+  The [1.21.1 Workshop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51233951858) complements the earlier 26.1.2 run.
+
+### Refined Storage, Step Crafter and Occultism
+
+- Refined Storage equipped controls rely on the loader's input event. Simulating
+  the binding alone timed out on [the original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51234845954) and [SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51234866677).
+  After exercising the real handler, [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51236438326) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51236433474)
+  passed at `fc9aa3d7`. See the [1.21.1 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51237388745) and
+  [26.1.2 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51236428290). The [gauge pilot](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51239082682) passed separately.
+- Native widget actions are scoped to a visible, open, authenticated session
+  on the client thread. The [scope tests](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51236532534), [RS suite](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51236691069)
+  and [prior AE2 recipe paths](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51236695984) passed. Recipe transfers into
+  pattern and wireless grids reached the server on [1.21.1 NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51236842737),
+  [1.21.1 Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51236854111), [26.1.2 NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51236848839) and
+  [26.1.2 Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51236859441) at `00ff8957`. The browser obscured some
+  upgrade sockets on its second invocation. Limit placement vetoes to new
+  encroachment on neighboring windows. The [geometry cases](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51238352553)
+  and [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51238357600) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51238362927) gameplay clearance
+  checks passed at `7922d12a`.
+- An occupied Step pattern must paint the encoded output, not just the generic
+  item. The desktop now gives the original renderer a clipped, occupied cell
+  while retaining drag previews and input. Directly populating machine storage
+  missed the network listener in both [native](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51235085054) and [SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51235079694).
+  Installing through the pattern slot allowed the [26.1.2 native](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51236832383)
+  and [1.21.1 native](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51237804238) order cycles. The [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51236837602)
+  also needed a fresh output request once the session existed. The resulting
+  previews reached submission but did not dismiss on [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51238451774)
+  and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51238446658). Closure and cancellation need distinct checks.
+- A missing recipe viewer in the reduced Occultism launch caused a
+  [world transition failure](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51234856746). The older desktop lacked shift
+  input in the [transfer fixture](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51234871569). Corrected machine pilots
+  passed on [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51237529959) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51237535562) after the
+  [initial comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51237524823) showed duplicate labels and lost cell
+  artwork. [Controller, remote and wormhole originals on 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51239041234)
+  and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51239046053) establish additional work, not acceptance.
+
