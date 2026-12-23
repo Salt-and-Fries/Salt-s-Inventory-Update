@@ -2,7 +2,7 @@ package com.salts_inventory_update.compat.neural;
 
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
-import com.salts_inventory_update.compat.neural.NeuralWindow.Fabricator;
+import com.salts_inventory_update.compat.neural.NeuralWindow.Mode;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -20,7 +20,7 @@ final class NeuralWindowTest {
 
     @Test void simChamberSeparatesModelSlotAndOnlyOffersAvailableControls() {
         for (boolean modern : new boolean[]{false, true}) {
-            var plan = NeuralWindow.compose("sim_chamber", modern, Fabricator.EMPTY, 0, 0);
+            var plan = NeuralWindow.compose("sim_chamber", modern, Mode.EMPTY, 0, 0);
             assertEquals(216, plan.width());
             assertEquals(141, plan.height());
             mapped(plan, "model", -14, 0);
@@ -35,13 +35,13 @@ final class NeuralWindowTest {
     }
 
     @Test void fabricationControlsTrackPredictionsAndTheLocalizedQueueCaption() {
-        var empty = NeuralWindow.compose("loot_fabricator", true, Fabricator.EMPTY, 0, 0);
+        var empty = NeuralWindow.compose("loot_fabricator", true, Mode.EMPTY, 0, 0);
         mapped(empty, "redstone", -22, 0);
         assertTrue(empty.placements(new DesktopWindowBounds(180, 0, 18, 18)).isEmpty());
-        var fixed = NeuralWindow.compose("loot_fabricator", true, Fabricator.FIXED, 0, 0);
+        var fixed = NeuralWindow.compose("loot_fabricator", true, Mode.FIXED, 0, 0);
         mapped(fixed, "mode", 180, 0);
         assertEquals(176, fixed.width());
-        var queue = NeuralWindow.compose("loot_fabricator", true, Fabricator.QUEUE, 0, 107);
+        var queue = NeuralWindow.compose("loot_fabricator", true, Mode.QUEUE, 0, 107);
         assertEquals(288, queue.width());
         mapped(queue, "mode", 180, 0);
         mapped(queue, "clear", 200, 0);
@@ -55,7 +55,7 @@ final class NeuralWindowTest {
 
     @Test void learnerArrowAreaExistsOnlyWithMultipleModels() {
         for (int models = 0; models <= 4; models++) {
-            var plan = NeuralWindow.compose("deep_learner", true, Fabricator.EMPTY, models, 0);
+            var plan = NeuralWindow.compose("deep_learner", true, Mode.EMPTY, models, 0);
             mapped(plan, "models", 255, 98);
             mapped(plan, "models", 273, 116);
             assertEquals(models > 0, !plan.placements(new DesktopWindowBounds(-41, 0, 75, 101)).isEmpty());
@@ -67,7 +67,7 @@ final class NeuralWindowTest {
     }
 
     @Test void dataCenterRetainsMachineGridWithoutRepeatingTitleOrPlayerSlots() {
-        var plan = NeuralWindow.compose("data_center", true, Fabricator.EMPTY, 0, 0);
+        var plan = NeuralWindow.compose("data_center", true, Mode.EMPTY, 0, 0);
         assertTrue(plan.sourceAt(10, 8).isEmpty());
         mapped(plan, "redstone", -22, 0);
         for (int x = 0; x < 5; x++)
@@ -75,5 +75,10 @@ final class NeuralWindowTest {
         mapped(plan, "center", 131, 19);
         mapped(plan, "center", 185, 101);
         assertTrue(plan.sourceAt(35, 146).isEmpty());
+        var warning = NeuralWindow.compose("data_center", true, Mode.INVALID_SHELL, 0, 0);
+        assertEquals(172, warning.height());
+        assertEquals(128, plan.height());
+        assertTrue(warning.sourceAt(35, 146).isEmpty());
+        assertTrue(warning.placements(new DesktopWindowBounds(35, 146, 18, 18)).isEmpty());
     }
 }

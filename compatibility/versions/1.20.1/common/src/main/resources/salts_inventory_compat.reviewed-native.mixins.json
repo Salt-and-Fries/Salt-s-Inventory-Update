@@ -48,6 +48,7 @@
     "GallerySourceMixin"
   ],
   "client": [
+    "DeepLearnerEntityMixin",
     "DankLockMixin",
     "DankFrequencyMixin",
     "DankScreenMixin",

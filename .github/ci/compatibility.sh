@@ -15,7 +15,7 @@ if [[ $profile == neural ]]; then
   ./gradlew --no-daemon --max-workers=2 --continue \
     :compatibility:1.20.1:forge:test --tests '*NeuralWindowTest' \
     :compatibility:1.21.1:neoforge:test --tests '*NeuralWindowTest' \
-    :compatibility:26.1.2:neoforge:test --tests '*NeuralWindowTest'
+    :compatibility:26.1.2:neoforge:test --tests '*NeuralWindowTest' --tests '*NeuralTextTest'
   python .github/ci/junit-summary.py
   exit 0
 fi

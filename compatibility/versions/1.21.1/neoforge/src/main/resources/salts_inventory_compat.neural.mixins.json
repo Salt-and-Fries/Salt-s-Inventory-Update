@@ -5,6 +5,7 @@
   "mixins": ["DeepLearnerSourceAccessor"],
   "client": [
     "DataCenterScreenMixin",
+    "DataCenterWarningMixin",
     "DataCenterDialogMixin"
   ],
   "injectors": { "defaultRequire": 1 }
