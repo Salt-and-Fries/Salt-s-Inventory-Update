@@ -12,6 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
@@ -71,6 +72,15 @@ public final class ForbiddenFixture {
      * forbidden_arcanus:preview, absent from ordinary pack worlds. */
     public static boolean gated(String label, boolean preview) {
         return !preview && (label.equals("fa-research") || label.equals("fa-wand"));
+    }
+
+    /** Equivalent to the publisher's feature-only preview pack. This applies to
+     * the disposable fapreview world exclusively, never the ordinary fixtures. */
+    public static WorldDataConfiguration preview(Block desk) {
+        var baseline = WorldDataConfiguration.DEFAULT;
+        if (desk == Blocks.AIR || desk.isEnabled(baseline.enabledFeatures()))
+            throw new IllegalStateException("Missing or unexpectedly enabled Wand Desk");
+        return new WorldDataConfiguration(baseline.dataPacks(), baseline.enabledFeatures().join(desk.requiredFeatures()));
     }
 
     public static boolean denied(ServerPlayer player, ServerLevel level, BlockPos origin, Block block) {

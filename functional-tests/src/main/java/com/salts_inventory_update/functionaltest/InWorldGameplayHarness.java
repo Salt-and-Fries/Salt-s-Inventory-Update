@@ -6486,6 +6486,10 @@ public final class InWorldGameplayHarness {
             AmendmentsProbe.run();
             return;
         }
+        if (SCENARIO.equals("fapreview")) {
+            addContainer("fa-wand", ForbiddenFixture.WAND, 0, ForbiddenFixture.WAND);
+            return;
+        }
         if (SCENARIO.equals("fa")) {
             ForbiddenProbe.run();
             return;
@@ -17817,7 +17821,9 @@ public final class InWorldGameplayHarness {
             config.hasSeenInstructionsWindow=true;
         });
         String name="siu-qa-"+System.currentTimeMillis();
-        Object config=field(ClassFor("net.minecraft.world.level.WorldDataConfiguration"),"DEFAULT");
+        Object config = SCENARIO.equals("fapreview")
+                ? ForbiddenFixture.preview((net.minecraft.world.level.block.Block) registryValue("BLOCK", ForbiddenFixture.WAND))
+                : field(ClassFor("net.minecraft.world.level.WorldDataConfiguration"), "DEFAULT");
         Object settings;
         try{
             Object difficulty=construct(ClassFor("net.minecraft.world.level.LevelSettings$DifficultySettings"),enumValue("net.minecraft.world.Difficulty","PEACEFUL"),false,false);
