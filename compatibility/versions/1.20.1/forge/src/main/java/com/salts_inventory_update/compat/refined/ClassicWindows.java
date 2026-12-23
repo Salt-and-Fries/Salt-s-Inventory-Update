@@ -30,7 +30,7 @@ public final class ClassicWindows {
             "relay", "disk_drive", "storage_block", "fluid_storage_block", "security_manager", "interface",
             "fluid_interface", "wireless_transmitter", "storage_monitor", "constructor", "destructor",
             "disk_manipulator", "crafter", "crafter_manager", "crafting_monitor", "wireless_crafting_monitor");
-    private static final ThreadLocal<BaseContainerMenu> OBSERVER = new ThreadLocal<>();
+    private static final ClassicScope<BaseContainerMenu> OBSERVER = new ClassicScope<>();
 
     private ClassicWindows() {}
 
@@ -82,20 +82,13 @@ public final class ClassicWindows {
     /** A shared storage cache can call two listeners during one action.
      * The observer's menu takes precedence over the initiating session. */
     public static void observing(BaseContainerMenu menu, Runnable operation) {
-        var previous = OBSERVER.get();
-        OBSERVER.set(menu);
-        try {
-            operation.run();
-        } finally {
-            if (previous == null) OBSERVER.remove();
-            else OBSERVER.set(previous);
-        }
+        OBSERVER.with(menu, operation);
     }
 
     public static boolean send(ServerPlayer player, Object message) {
         int id = ClassicPackets.find(ClassicPackets.UPDATES, message);
         if (id < 0) return false;
-        var observed = OBSERVER.get();
+        var observed = OBSERVER.current();
         var menu = observed != null ? observed : DesktopSessions.activeNetworkMenu(player).orElse(null);
         var packet = ClassicPackets.UPDATES.get(id);
         if (!packet.owner().isInstance(menu) || !DesktopSessions.hasOpenSessionMatching(player, open -> open == menu))

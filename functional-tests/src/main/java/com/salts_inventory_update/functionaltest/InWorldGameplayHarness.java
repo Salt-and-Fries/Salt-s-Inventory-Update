@@ -5753,11 +5753,30 @@ public final class InWorldGameplayHarness {
         add("rs-priority-confirm", () -> clickPriorityDialog(classic ? 130 : 126, classic ? 40 : 51),
                 () -> nativeScreen() == screen() && sessions().size() == 1
                         && sessions().get(0).menu() == activeSession.menu()
-                        && RefinedFixture.priority(activeSession.menu(), 1)
+                        && (classic ? storedPriority(activeSession.menu(), 1) : RefinedFixture.priority(activeSession.menu(), 1))
                         && mc.player.containerMenu == mc.player.inventoryMenu, () -> {}, 8);
         add("rs-priority-authority", () -> server(() -> RefinedFixture.priority(serverMenu(), 1)
                 && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
                 () -> check("rs-priority-edit-server", Boolean.TRUE.equals(task.join())), 3);
+        if (!classic) return;
+        // The attached 1k store is the same menu type but has the default priority.
+        add("rs-priority-second", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(origin.south(2)),
+                        net.minecraft.core.Direction.WEST, origin.south(2), false)),
+                () -> sessions().size() == 2 && sessions().stream().anyMatch(other -> other.menu() != activeSession.menu()
+                        && other.menu().getType() == activeSession.menu().getType() && storedPriority(other.menu(), 0)),
+                () -> {
+                    check("rs-priority-isolated", storedPriority(activeSession.menu(), 1)
+                            && RefinedFixture.priority(activeSession.menu(), 0)
+                            && call(ClassFor("com.salts_inventory_update.api.client.desktop.DesktopClientApi"),
+                                    "currentNativeMenu") == null);
+                    capture("rs-priority-isolated");
+                }, 8);
+    }
+
+    private static boolean storedPriority(AbstractContainerMenu menu, int expected) {
+        Object key = field(ClassFor("com.refinedmods.refinedstorage.blockentity.StorageBlockEntity"), "PRIORITY");
+        return Integer.valueOf(expected).equals(call(menu, "siu$classicParameter", key));
     }
 
     private static void focusRefinedInventory() {

@@ -34,6 +34,20 @@ public final class DesktopClientApi {
 
 
     /**
+     * Menu supplying state to the current native callback or authenticated child dialog.
+     * Returns null outside a hosted callback, including on the server thread. Only read
+     * it during this callback. Send actions through the validated payload entry point.
+     */
+    public static @Nullable AbstractContainerMenu currentNativeMenu() {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc == null || !mc.isSameThread()) return null;
+        var frame = com.salts_inventory_update.client.automatic.AutomaticNativeScope.current();
+        if (frame != null) return frame.screen().getMenu();
+        var target = com.salts_inventory_update.client.NativeContainerView.input();
+        return target == null ? null : target.screen().getMenu();
+    }
+
+    /**
      * Claim a legacy message from the hosted native input or its authenticated local dialog.
      * Return false outside input or when the menu does not match, so ordinary screens
      * keep their original transport. Once claimed, never replay on the native channel,

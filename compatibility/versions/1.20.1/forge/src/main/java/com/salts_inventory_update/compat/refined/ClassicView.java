@@ -6,4 +6,6 @@ import com.refinedmods.refinedstorage.screen.BaseScreen;
 public interface ClassicView {
     BaseScreen<?> siu$classicScreen();
     void siu$classicScreen(BaseScreen<?> screen);
+    Object siu$classicParameter(Object key);
+    void siu$classicParameter(Object key, Object value);
 }

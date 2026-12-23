@@ -10,6 +10,28 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 final class RefinedClassicTest {
+    @Test void sameTypeObserversRestoreAfterNestedUpdateAndFailure() {
+        var scope = new ClassicScope<Object>();
+        var first = new Object();
+        var second = new Object();
+        assertNull(scope.current());
+        scope.with(first, () -> {
+            assertSame(first, scope.current());
+            scope.with(second, () -> assertSame(second, scope.current()));
+            assertSame(first, scope.current());
+            assertThrows(IllegalArgumentException.class, () -> scope.with(second, () -> {
+                assertSame(second, scope.current());
+                throw new IllegalArgumentException("Malformed update");
+            }));
+            assertSame(first, scope.current());
+        });
+        assertNull(scope.current());
+        assertThrows(IllegalStateException.class, () -> scope.with(first, () -> {
+            throw new IllegalStateException("Closed");
+        }));
+        assertNull(scope.current());
+    }
+
     private static DesktopNativeView.Slot slot(int index, int x, int y, boolean player) {
         return new DesktopNativeView.Slot(index, new DesktopWindowBounds(x, y, 18, 18), player, true);
     }
