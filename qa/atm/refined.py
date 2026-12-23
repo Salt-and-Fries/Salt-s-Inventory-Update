@@ -71,6 +71,50 @@ def addon_blocks(loader):
             if loader != "fabric" or not block.startswith("refinedtypes:")}
 
 
+# The four tiers use different row counts or upgrade layouts and distinct menu ids.
+TIERED_CABLES = {"rs-cable-" + tier + "_" + part: "cabletiers:" + tier + "_" + part
+                 for tier in ("elite", "ultra", "mega", "creative")
+                 for part in ("importer", "exporter", "constructor", "destructor", "interface",
+                              "disk_interface", "autocrafter")}
+EXTRA_BLOCKS = {"rs-extra-" + key: "extrastorage:" + key for key in (
+    "advanced_importer", "advanced_exporter", "block_256k", "block_16384b_fluid",
+    "iron_crafter", "gold_crafter", "diamond_crafter", "netherite_crafter",
+)}
+DISKS = {"rs-disks-" + key: "extradisks:" + key for key in (
+    "256k_item_storage_block", "16384b_fluid_storage_block",
+)}
+UNIVERSAL = {"rs-wireless_universal_grid": "universalgrid:creative_wireless_universal_grid"}
+EXTRA_PORT = {"project": 410168, "file": 9221294, "path": "mods/ExtraStorage-26.1.2-6.1.0.jar",
+              "size": 435240, "sha512": "3790ff4b361f27929f74bf9c5653132ad000e8449a9debb25126f4687f5879ff"
+              "1debe4a9a41c193eb0fbdb24b7962cd7f37381d2639d4984e7233e5f86192871"}
+
+
+def tier_blocks(loader):
+    return TIERED_CABLES if loader == "fabric" else TIERED_CABLES | EXTRA_BLOCKS | DISKS
+
+
+def tier_menu(label, block):
+    if label in DISKS:
+        return "refinedstorage:" + block.split("_", 1)[1]
+    return block
+
+
+def stage_tiers(version, game):
+    runtime, expected, receipt = stage(version, game)
+    pins = {pin["project"]: pin for pin in pack.read_lock(receipt["source"])["files"]}
+    if version == "1.21.1":
+        expected.update(cabletiers="1.21.1-0.7.1", extradisks="1.21.1-4.0.15", extrastorage="5.1.0",
+                        edivadlib="3.0.0", universalgrid="1.21.1-0.3.3", refinedstorage_quartz_arsenal="1.0.8")
+    else:
+        pins[410168] = EXTRA_PORT
+        expected.update(cabletiers="26.1.2-1.0.3", extradisks="26.1.1", extrastorage="6.1.0",
+                        edivadlib="4.0.1", universalgrid="26.1.2-1.0.3", refinedstorage_quartz_arsenal="2.0.6")
+    for project in (454382, 351491, 410168, 638508, 536160, 1230483):
+        pack.download(pins[project], game)
+        receipt["files"].append(pins[project])
+    return runtime, expected, receipt
+
+
 def stage_addons(version, game):
     runtime, expected, receipt = stage(version, game)
     lock = pack.read_lock(receipt["source"])

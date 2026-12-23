@@ -82,8 +82,26 @@ REFINED_ADDONS = {
          "c63e5002d818626b3247c332f4bd9c866d0fc22590e2cfd7c0dd9ad6eff4a548"),
     ),
 }
+REFINED_TIERS = {
+    "1.21.1": (
+        ("UsLNxQgK", "PZfHpGx3", "cabletiers-fabric-1.21.1-0.7.1.jar",
+         "35067a5b5a2390660907c10f146c47c769f7e0861b15bd773761075475aa0f4d"
+         "e2fcc3eaab695c19bd59b70f2dac74c6d1951fdd6212c8fb29c4ea0082e25f0a"),
+        ("kpMfA312", "YgfipwlD", "universalgrid-fabric-1.21.1-0.3.3.jar",
+         "9449432ee7adecfb9bf4261ce5ee2672a677aa1e1e589ddecbf5af0e4ae0296"
+         "5cbcd6639ca2d8582ed404d010e566cde703013904cfc4873aee0f5fa2bc84967"),
+    ),
+    "26.1.2": (
+        ("UsLNxQgK", "gq5IsVuD", "cabletiers-fabric-26.1.2-1.0.3.jar",
+         "d1d2b3d4eb9ea9f4acb1e6f5643be2aee7f07f8aa9f4ad8bf68d6802452b2d8"
+         "9fa3a388b8c1c62608dc3d51b88d3ffea1eb2fb866f83c13f22323e883c52ef45"),
+        ("kpMfA312", "TqTL3I8O", "universalgrid-fabric-26.1.2-1.0.3.jar",
+         "169624309907fc04deb0bb4fa90d5b2d3548c9807d41ce7d65e8f24326a9d9c"
+         "b37247bbe3103dea7a8bc5337aa8a2936a52535f15fb0f7babf478de9667d6db9"),
+    ),
+}
 PROFILES = tuple(f"{scenario}-{mc}-fabric" for scenario in FEATURES for mc in CONFIG_PORT)
-PROFILES += tuple(f"{scenario}-{mc}-fabric" for scenario in ("refined", "rsroutes", "rsaddons") for mc in REFINED)
+PROFILES += tuple(f"{scenario}-{mc}-fabric" for scenario in ("refined", "rsroutes", "rsaddons", "rstiers") for mc in REFINED)
 PROFILES += ("aefabric-1.20.1-fabric", "aenet-1.20.1-fabric", "powah-1.20.1-fabric")
 
 CLOTH_CONFIG = ("9s6osm5g", "2xQdCMyG", "cloth-config-11.1.136-fabric.jar",
@@ -144,14 +162,18 @@ ANALYSER = {
 def selection(mc, scenario):
     target, = [t for t in json.loads(LOCK.read_bytes())["targets"]
                if t["minecraft"] == mc and t["loader"] == "fabric"]
-    if scenario in ("refined", "rsroutes", "rsaddons"):
+    if scenario in ("refined", "rsroutes", "rsaddons", "rstiers"):
         if mc not in REFINED:
             raise ValueError("No matching Refined Storage Fabric release")
         release, filename, digest = REFINED[mc]
         files = [{"project_id": "KDvYkUg3", "version_id": release, "filename": filename, "sha512": digest}]
-        if scenario == "rsaddons":
+        if scenario in ("rsaddons", "rstiers"):
+            addons = REFINED_ADDONS[mc]
+            if scenario == "rstiers":
+                # Share only Cloth Config and Quartz Arsenal with the wireless fixture.
+                addons = tuple(pin for pin in addons if pin[0] in ("9s6osm5g", "gnwGOmBf")) + REFINED_TIERS[mc]
             files.extend({"project_id": project, "version_id": release, "filename": filename, "sha512": digest}
-                         for project, release, filename, digest in REFINED_ADDONS[mc])
+                         for project, release, filename, digest in addons)
     elif scenario in ("aefabric", "aenet", "powah"):
         if mc != "1.20.1":
             if scenario == "powah":

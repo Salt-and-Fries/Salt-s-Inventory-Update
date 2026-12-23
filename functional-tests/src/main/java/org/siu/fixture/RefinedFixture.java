@@ -24,6 +24,10 @@ public final class RefinedFixture {
     private RefinedFixture() {}
 
     public static String menu(String label) {
+        if (label.startsWith("rs-cable-")) return "cabletiers:" + label.substring("rs-cable-".length());
+        if (label.startsWith("rs-extra-")) return "extrastorage:" + label.substring("rs-extra-".length());
+        if (label.startsWith("rs-disks-")) return "refinedstorage:" + label.substring(label.indexOf('_') + 1);
+        if (label.equals("rs-wireless_universal_grid")) return "refinedstorage:wireless_grid";
         if (label.startsWith("rs-classic-")) {
             String block = label.substring("rs-classic-".length());
             return "refinedstorage:" + switch (block) {

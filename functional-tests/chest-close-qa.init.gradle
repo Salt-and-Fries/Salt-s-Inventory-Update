@@ -18,7 +18,7 @@ gradle.projectsEvaluated {
     def upstreamOnly = root.providers.gradleProperty('qaUpstreamOnly').map { it.toBoolean() }.getOrElse(false)
     if (upstreamOnly && !dedicatedServer) throw new GradleException('Upstream baseline requires a dedicated server')
     def fullScenario = root.providers.gradleProperty('qaScenario').getOrElse('core')
-    def stagedClient = fullGameplay && fullScenario in ['atm10','atm11','tweaks','mekanism','mekdevices','refined','rsclassic','rsroutes','rsaddons','powah','waystones','tanks','mounted','mountedpack','mobile','backpack','wornpack','stash','decoration','ftb','esm','aeaddons','aenet','aeflux','aekeys','aearcane','aefabric','cc','cosmetic','aetherii','enderio','endfilter','energized','advancements','attributes','darkmode','refoxed','fuel','transmog','tooltips','patchouli','relics','scans','lights','witchery','lootr','fastbench','stations','essentials','overlays','sections','categories','starlight','mahou','toolbelt','beltslot','sticks','trashslot']
+    def stagedClient = fullGameplay && fullScenario in ['atm10','atm11','tweaks','mekanism','mekdevices','refined','rsclassic','rsroutes','rsaddons','rstiers','powah','waystones','tanks','mounted','mountedpack','mobile','backpack','wornpack','stash','decoration','ftb','esm','aeaddons','aenet','aeflux','aekeys','aearcane','aefabric','cc','cosmetic','aetherii','enderio','endfilter','energized','advancements','attributes','darkmode','refoxed','fuel','transmog','tooltips','patchouli','relics','scans','lights','witchery','lootr','fastbench','stations','essentials','overlays','sections','categories','starlight','mahou','toolbelt','beltslot','sticks','trashslot']
     if (fullGameplay && !stagedClient && !(fullScenario in ['core','extension-empty','toms','sophisticated','ae2','ae2-atlas','browser-jei','browser-rei','browser-emi']))
         throw new GradleException('Unsupported full gameplay scenario')
     def tomsPickup = root.providers.gradleProperty('qaTomsPickupOnly').map { it.toBoolean() }.getOrElse(false)
@@ -65,6 +65,7 @@ gradle.projectsEvaluated {
         def stagedFabric = loader == 'fabric' && (fullScenario + '-' + mc + '-fabric') in [
                 'powah-1.20.1-fabric', 'aefabric-1.20.1-fabric', 'aenet-1.20.1-fabric', 'backpack-1.20.1-fabric', 'backpack-1.21.1-fabric',
                 'decoration-1.20.1-fabric', 'decoration-1.21.1-fabric', 'refined-1.21.1-fabric', 'refined-26.1.2-fabric',
+                'rstiers-1.21.1-fabric', 'rstiers-26.1.2-fabric',
                 'rsroutes-1.21.1-fabric', 'rsroutes-26.1.2-fabric', 'rsaddons-1.21.1-fabric', 'rsaddons-26.1.2-fabric']
         if ((!stagedForge && !stagedFabric && loader != 'neoforge') || dedicatedServer || System.getenv('RUNNER_ENVIRONMENT') != 'github-hosted')
             throw new GradleException('Unsupported hosted client target')

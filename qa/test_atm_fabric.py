@@ -27,7 +27,7 @@ class FabricFixtureTests(unittest.TestCase):
                          "aeinfinitybooster-fabric-2.1.2%2Bmc1.20.1.jar")
 
     def test_refined_fabric_targets_have_pack_equivalent_releases(self):
-        for scenario in ("refined", "rsroutes", "rsaddons"):
+        for scenario in ("refined", "rsroutes", "rsaddons", "rstiers"):
             self.assertEqual({p for p in fabric.PROFILES if p.startswith(scenario + "-")},
                              {f"{scenario}-{v}-fabric" for v in ("1.21.1", "26.1.2")})
             with self.assertRaises(ValueError):
@@ -37,6 +37,10 @@ class FabricFixtureTests(unittest.TestCase):
             ports = reference.blocks("rsaddons", mc, loader="fabric")
             self.assertEqual(set(neo) - set(ports), {"rs-network_energizer"})
             self.assertEqual(len(ports), 4)
+            tiers = reference.blocks("rstiers", mc, loader="fabric")
+            self.assertEqual(len(tiers), 28)
+            self.assertEqual(len(reference.blocks("rstiers", mc, loader="neoforge")), 38)
+            self.assertTrue(all(block.startswith("cabletiers:") for block in tiers.values()))
 
     def test_only_required_port_and_its_dependencies_are_staged(self):
         for profile in fabric.PROFILES:
@@ -72,8 +76,10 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "ae2", "glodium", "cloth-config",
                                                      "aeinfinitybooster", "ae2netanalyser"})
                     self.assertEqual(data["artifacts"][-1]["coordinate"], "curseforge:961856:5266839")
-                elif profile.startswith(("refined-", "rsroutes-", "rsaddons-")):
+                elif profile.startswith(("refined-", "rsroutes-", "rsaddons-", "rstiers-")):
                     required = {"fabric-api", "fabricloader", "refinedstorage"}
+                    if profile.startswith("rstiers-"):
+                        required.update({"refinedstorage_quartz_arsenal", "cloth-config", "cabletiers", "universalgrid"})
                     if profile.startswith("rsaddons-"):
                         required.update({"refinedstorage_quartz_arsenal", "refinedflowanalytics", "cloth-config",
                                          "refinedfluidsubstitution", "rsinsertexportupgrade", "jei", "mezz_config",

@@ -3901,7 +3901,7 @@ public final class InWorldGameplayHarness {
         add("furnace-store-result",InWorldGameplayHarness::storeInPlayer,()->carried()==0,()->{},5);
     }
     private static boolean isStagedClient() {
-        return SCENARIO.equals("atm10") || SCENARIO.equals("atm11") || SCENARIO.equals("powah") || SCENARIO.equals("refined") || SCENARIO.equals("rsclassic") || SCENARIO.equals("rsroutes") || SCENARIO.equals("rsaddons") || SCENARIO.equals("mekanism") || SCENARIO.equals("mekdevices")
+        return SCENARIO.equals("atm10") || SCENARIO.equals("atm11") || SCENARIO.equals("powah") || SCENARIO.equals("refined") || SCENARIO.equals("rsclassic") || SCENARIO.equals("rsroutes") || SCENARIO.equals("rsaddons") || SCENARIO.equals("rstiers") || SCENARIO.equals("mekanism") || SCENARIO.equals("mekdevices")
             || AE_ADDONS || SCENARIO.equals("aenet") || SCENARIO.equals("waystones") || SCENARIO.equals("tanks") || SCENARIO.startsWith("mounted")
             || SCENARIO.equals("mobile") || SCENARIO.equals("backpack") || SCENARIO.equals("wornpack") || SCENARIO.equals("stash") || SCENARIO.equals("decoration")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
@@ -5439,6 +5439,24 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("waystones")) {
             new WaystonesProbe().schedule();
+            return;
+        }
+        if (SCENARIO.equals("rstiers")) {
+            for (var tier : List.of("elite", "ultra", "mega", "creative")) {
+                for (var part : List.of("importer", "exporter", "constructor", "destructor", "interface",
+                        "disk_interface", "autocrafter")) {
+                    var name = tier + "_" + part;
+                    addContainer("rs-cable-" + name, "cabletiers:" + name, 0);
+                }
+            }
+            if (!"fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"))) {
+                for (var block : List.of("advanced_importer", "advanced_exporter", "block_256k", "block_16384b_fluid",
+                        "iron_crafter", "gold_crafter", "diamond_crafter", "netherite_crafter"))
+                    addContainer("rs-extra-" + block, "extrastorage:" + block, 0);
+                for (var block : List.of("256k_item_storage_block", "16384b_fluid_storage_block"))
+                    addContainer("rs-disks-" + block, "extradisks:" + block, 0);
+            }
+            addRefinedItem("rs-wireless_universal_grid", "universalgrid:creative_wireless_universal_grid");
             return;
         }
         if (SCENARIO.equals("rsaddons")) {

@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aearcane, aeflux, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, overlays, refined, sections, categories, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "powah-", "tanks-", "aeaddons-", "aenet-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -63,6 +63,9 @@ SCREEN_PACKAGES = {
     "mekanismgenerators": "mekanism.generators.client.gui.",
     "mekmm": "com.jerry.mek",
     "refinedstorage": "com.refinedmods.refinedstorage.common.",
+    "extradisks": "com.refinedmods.refinedstorage.common.",
+    "extrastorage": "edivad.extrastorage.",
+    "cabletiers": "com.ultramega.cabletiers.common.",
     "refinedflowanalytics": "com.ultramega.refinedflowanalytics.screen.",
     "refinedtypes": "com.ultramega.refinedtypes.networkenergizer.",
     "transmog": "com.hidoni.transmog.gui.TransmogScreen",
@@ -123,6 +126,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return {}
     if scenario == "mekanism":
         return mekanism.BLOCKS
+    if scenario == "rstiers":
+        return refined.tier_blocks(loader)
     if scenario == "rsaddons":
         return refined.addon_blocks(loader)
     if scenario == "rsclassic":
@@ -173,6 +178,7 @@ def verify(plan, expected, output):
         aeflux.PORTABLE: "appeng.client.gui.me.common.MEStorageScreen",
         **dict.fromkeys(refined.ITEMS.values(), SCREEN_PACKAGES["refinedstorage"]),
         **dict.fromkeys(refined.ADDON_ITEMS.values(), SCREEN_PACKAGES["refinedstorage"]),
+        **dict.fromkeys(refined.UNIVERSAL.values(), SCREEN_PACKAGES["refinedstorage"]),
         **dict.fromkeys(enderio.filters(plan["minecraft"]).values(), "com.enderio."),
         "energizedpower:inventory_charger": "me.jddev0.ep.screen.InventoryChargerScreen",
         "energizedpower:inventory_teleporter": "me.jddev0.ep.screen.InventoryTeleporterScreen",
@@ -422,6 +428,8 @@ def verify(plan, expected, output):
             expected_item_menu = refined.UPGRADE_MENUS[label]
         elif plan["scenario"] == "rsaddons" and item:
             expected_item_menu = refined.WIRELESS_MENU
+        if plan["scenario"] == "rstiers" and item:
+            expected_item_menu = "refinedstorage:wireless_grid"
         if plan["scenario"] == "rsclassic" and item:
             expected_item_menu = refined.classic_menu(label.removeprefix("rs-classic-"))
         if plan["scenario"] == "rsroutes" and item:
@@ -497,6 +505,10 @@ def verify(plan, expected, output):
             raise RuntimeError(f"Wrong Mekanism page for {label}: {frame['menu']}")
         if label in mekanism.BLOCKS and frame["menu"] != mekanism.menu(label):
             raise RuntimeError(f"Wrong Mekanism menu for {label}: {frame['menu']}")
+        if plan["scenario"] == "rstiers" and label in plan["blocks"]:
+            block = plan["blocks"][label]
+            if (frame["block"], frame["menu"]) != (block, refined.tier_menu(label, block)):
+                raise RuntimeError(f"Wrong tiered storage menu for {label}: {frame['menu']}")
         if plan["scenario"] == "rsaddons" and label in refined.ADDON_BLOCKS and frame["menu"] != refined.ADDON_BLOCKS[label]:
             raise RuntimeError("Wrong Refined Storage addon menu for " + label)
         if label == "rs-monitor-preview" and (frame["block"], frame["menu"]) != (
@@ -586,6 +598,7 @@ def launch(profile, cable_boundary=False):
                      aekeys.items(mc) if scenario == "aekeys" else
                      aearcane.ITEMS if scenario == "aearcane" else
                      enderio.filters(mc) if scenario == "endfilter" else
+                     refined.UNIVERSAL if scenario == "rstiers" else
                      refined.ADDON_ITEMS if scenario == "rsaddons" else
                      refined.CLASSIC_ITEMS if scenario == "rsclassic" else
                      refined.ITEMS if scenario == "rsroutes" else

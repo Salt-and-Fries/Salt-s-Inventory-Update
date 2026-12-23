@@ -774,7 +774,8 @@ final class NativeReference {
             keyCatalog(name, id);
             return;
         }
-        if (plan.scenario.equals("rsroutes") || plan.scenario.equals("rsaddons") || plan.scenario.equals("rsclassic")) {
+        if (plan.scenario.equals("rsroutes") || plan.scenario.equals("rsaddons") || plan.scenario.equals("rsclassic")
+                || plan.scenario.equals("rstiers")) {
             refinedItem(name, id);
             return;
         }
