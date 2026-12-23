@@ -642,6 +642,23 @@ public final class DesktopContainerSessions {
         }
     }
 
+    static byte[] encodeOpeningData(Consumer<FriendlyByteBuf> writer, boolean required) {
+        FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            writer.accept(buffer);
+            int length = buffer.readableBytes();
+            // Forge's two-argument NetworkHooks.openScreen delegates to a no-op
+            // writer. An ordinary menu can still use the two-argument factory.
+            if (length < 0 || (required && length == 0) || length > DesktopProtocol.MAX_CUSTOM_DATA_BYTES)
+                throw new IllegalArgumentException("Opening data length out of bounds: " + length);
+            byte[] bytes = new byte[length];
+            buffer.getBytes(buffer.readerIndex(), bytes);
+            return bytes;
+        } finally {
+            buffer.release();
+        }
+    }
+
     public static boolean hasActiveSessionTransition(ServerPlayer player) {
         SessionTransition transition = ACTIVE_TRANSITION.get();
         return transition != null && transition.player() == player;
@@ -767,6 +784,7 @@ public final class DesktopContainerSessions {
         }
         byte[] openingData;
         DesktopServerApi.OpeningDataWriter<AbstractContainerMenu> apiWriter = DesktopServerApi.findOpeningDataWriter(menu.getType());
+        boolean dataRequired = DesktopMenuBindings.requiresOpeningData(menu) || apiWriter != null;
         Consumer<FriendlyByteBuf> explicitWriter = OPENING_DATA_WRITER.get();
         Consumer<FriendlyByteBuf> openingDataWriter = explicitWriter != null ? explicitWriter
             : apiWriter == null ? null : buffer -> apiWriter.write(player, menu, buffer);
@@ -777,20 +795,8 @@ public final class DesktopContainerSessions {
             if (openingDataWriter == null) {
                 openingData = new byte[0];
             } else {
-                FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
-                try {
-                    Consumer<FriendlyByteBuf> nativeOpeningWriter=openingDataWriter;
-                    NativePacketContext.run(player,()->nativeOpeningWriter.accept(buffer));
-                    int length = buffer.readableBytes();
-                    if (length < 0 || (length == 0 && !automaticNative(player, menu))
-                        || length > DesktopProtocol.MAX_CUSTOM_DATA_BYTES) {
-                        throw new IllegalArgumentException("Opening data length out of bounds: " + length);
-                    }
-                    openingData = new byte[length];
-                    buffer.getBytes(buffer.readerIndex(), openingData);
-                } finally {
-                    buffer.release();
-                }
+                Consumer<FriendlyByteBuf> writer = openingDataWriter;
+                openingData = encodeOpeningData(buffer -> NativePacketContext.run(player, () -> writer.accept(buffer)), dataRequired);
             }
         } catch (RuntimeException failure) {
             com.salts_inventory_update.api.integration.DesktopDiagnostics.report(
@@ -800,7 +806,7 @@ public final class DesktopContainerSessions {
             menu.removed(player);
             return null;
         }
-        if ((DesktopMenuBindings.requiresOpeningData(menu) || DesktopServerApi.findOpeningDataWriter(menu.getType()) != null)
+        if (dataRequired
             && (openingData.length == 0 || !ServerPlayNetworking.canSend(player, DesktopMenuOpenDataPayload.TYPE))) {
             com.salts_inventory_update.internal.desktop.AutomaticContainerSources.release(menu);
             menu.removed(player);
