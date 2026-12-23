@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, villagers, mystical, quarry, farming, kitchen, pocket, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "pncwork-", "silent-", "productive-", "modbees-", "mgu-", "theurgy-", "forcecraft-", "security-", "sushi-", "agritech-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "dyson-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "evil-", "fieldnet-", "fieldchem-", "colony-", "engineering-", "iefactory-", "iejobs-", "railcraft-", "railfleet-", "railworks-", "steves-", "oritech-", "circuitry-", "automation-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "actual-", "enviro-", "reactors-", "fluxgrid-", "stellaris-", "stellarcraft-", "disposal-", "disenchant-", "amendments-", "fts-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "shell-", "epitaphs-", "crashui-", "arsenal-", "arsenalnext-", "vitae-", "fishing-", "tempad-", "flow-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "pncwork-", "silent-", "productive-", "modbees-", "mgu-", "theurgy-", "forcecraft-", "security-", "sushi-", "agritech-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "dyson-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "evil-", "fieldnet-", "fieldchem-", "colony-", "engineering-", "iefactory-", "iejobs-", "railcraft-", "railfleet-", "railworks-", "steves-", "oritech-", "circuitry-", "automation-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "actual-", "enviro-", "reactors-", "fluxgrid-", "stellaris-", "stellarcraft-", "disposal-", "disenchant-", "amendments-", "fts-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "shell-", "epitaphs-", "crashui-", "arsenal-", "arsenalnext-", "vitae-", "fishing-", "tempad-", "tombstone-", "flow-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -301,6 +301,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return client.PANELS[scenario].BLOCKS
     if scenario == "tempad":
         return {} if minecraft == "1.20.1" else {"tp-metronome": client.tempad.METRONOME}
+    if scenario in ("tombstone",):
+        return client.PANELS[scenario].BLOCKS
     if scenario == "flow":
         return client.flow.BLOCKS
     if scenario == "pipez":
@@ -837,6 +839,12 @@ def verify(plan, expected, output):
             required[label] = screen
             if (frame["block"], frame["menu"], frame["screen"]) != (source, menu, screen):
                 raise RuntimeError(f"Unexpected Neo Vitae route for {label}: {frame}")
+    if plan["scenario"] == "tombstone":
+        for label, screen in client.tombstone.PAGES.items():
+            required[label] = screen
+            frame = report["frames"][label]
+            if (frame["block"], frame["menu"], frame["slots"]) != (label, "", 0):
+                raise RuntimeError("Expected a standalone Corail page " + label)
     if plan["scenario"] == "tempad":
         tp = client.tempad
         routes = {"tp-map": (tp.MAP, "", tp.LEGACY, 0)} if plan["minecraft"] == "1.20.1" else tp.ROUTES

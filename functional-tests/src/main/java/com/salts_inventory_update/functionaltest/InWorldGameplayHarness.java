@@ -111,6 +111,7 @@ import org.siu.fixture.ForceEditor;
 import org.siu.fixture.VitaeFixture;
 import org.siu.fixture.SellingFixture;
 import org.siu.fixture.TempadFixture;
+import org.siu.fixture.TombstoneFixture;
 import org.siu.fixture.SilentFixture;
 import org.siu.fixture.DireFixture;
 import org.siu.fixture.McJtyFixture;
@@ -7554,6 +7555,22 @@ public final class InWorldGameplayHarness {
             add("ep-restored", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                     () -> windowKind("INVENTORY") != null && EpitaphFixture.restored(mc.player),
                     () -> capture("ep-restored"), 8);
+            return;
+        }
+        if (SCENARIO.equals("tombstone")) {
+            for (var page : TombstoneFixture.values()) {
+                double[] scale = new double[1];
+                add(page.label + "-open", () -> {
+                    scale[0] = mc.getWindow().getGuiScale();
+                    page.open(VersionInfo.MINECRAFT_VERSION);
+                }, () -> page.visible(nativeScreen()), () -> {
+                    check(page.label + "-native", sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu);
+                    capture(page.label);
+                }, 10);
+                add(page.label + "-close", () -> call(nativeScreen(), "onClose"),
+                        () -> nativeScreen() == null && page.restored(mc, scale[0]),
+                        () -> check(page.label + "-return", sessions().isEmpty()), 8);
+            }
             return;
         }
         if (SCENARIO.equals("tempad")) {

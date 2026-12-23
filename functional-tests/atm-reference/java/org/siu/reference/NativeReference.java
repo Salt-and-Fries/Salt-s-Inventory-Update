@@ -122,6 +122,7 @@ import org.siu.fixture.ForceEditor;
 import org.siu.fixture.VitaeFixture;
 import org.siu.fixture.SellingFixture;
 import org.siu.fixture.TempadFixture;
+import org.siu.fixture.TombstoneFixture;
 import org.siu.fixture.SilentFixture;
 import org.siu.fixture.DireFixture;
 import org.siu.fixture.McJtyFixture;
@@ -225,6 +226,17 @@ final class NativeReference {
         if (plan.scenario.equals("fts")) filters();
         if (plan.scenario.equals("draconic")) draconicGear();
         if (plan.scenario.equals("actual")) additionsBooklet();
+        if (plan.scenario.equals("tombstone")) {
+            for (var page : TombstoneFixture.values()) {
+                double[] scale = new double[1];
+                steps.add(new Step(page.label + "-open", () -> {
+                    scale[0] = mc.getWindow().getGuiScale();
+                    page.open(plan.minecraft);
+                }, () -> page.visible(Client.screen(mc)), 10, () -> captureStandalone(page.label, page.label)));
+                steps.add(new Step(page.label + "-close", () -> Client.screen(mc).onClose(),
+                        () -> Client.screen(mc) == null && page.restored(mc, scale[0]), 8, () -> {}));
+            }
+        }
         if (plan.scenario.equals("tempad") && plan.minecraft.equals("1.20.1"))
             standaloneItem("tp-map", "tempad:tempad", "ConsolidatedScreen");
         if (plan.scenario.equals("enviro")) steps.add(new Step("enviro-registry",

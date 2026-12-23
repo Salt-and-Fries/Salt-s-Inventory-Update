@@ -3,6 +3,7 @@ package com.salts_inventory_update.compat.steves;
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
+import com.salts_inventory_update.api.client.desktop.DesktopRenderContext;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
 import com.salts_inventory_update.compat.nativewindows.CompactNativeTemplate;
@@ -46,16 +47,35 @@ public final class SteveWindows extends CompactNativeTemplate<Void> {
             body = switch (menu.getUpgrade().getBlockState().getBlock().getDescriptionId()) {
                 case "block.stevescarts.upgrade_module_input" -> panel(62, 23, 130, 58);
                 case "block.stevescarts.upgrade_thermal_engine" -> panel(5, 16, 68, 58);
+                case "block.stevescarts.upgrade_generic_engine" -> {
+                    var effects = menu.getUpgrade().getUpgrade().getEffects();
+                    int width = 0;
+                    for (var effect : effects) width = Math.max(width, context.fontWidth(effect.getName()));
+                    yield panel(5, 16, 160, 6 + effects.size() * 12).toBuilder().canvas(width + 8, 0).build();
+                }
                 default -> body;
             };
         }
         return NativeBatchLayouts.center(body, context.fontWidth(title(context)) + 72);
     }
 
+    @Override public void render(DesktopRenderContext<AbstractContainerMenu, Void> context) {
+        if (!(context.model() instanceof ContainerUpgrade menu) || !menu.getUpgrade().getBlockState()
+                .getBlock().getDescriptionId().equals("block.stevescarts.upgrade_generic_engine")) return;
+        // The passive engine only draws a player inventory in the original.
+        // After detaching it, show the publisher's two localized effect lines.
+        int y = context.contentY() + 4;
+        for (var effect : menu.getUpgrade().getUpgrade().getEffects()) {
+            context.text(effect.getName(), context.contentX() + 4, y, 0xff404040, false);
+            y += 12;
+        }
+    }
+
     private static DesktopNativeLayout layout(String name) {
         return switch (name) {
-            case "cargo_manager" -> panel(5, 14, 295, 112);
-            case "cargo_liquid" -> panel(4, 10, 222, 120);
+            // Grouped modes add a continuous frame outside each slot bank.
+            case "cargo_manager" -> panel(4, 8, 297, 122);
+            case "cargo_liquid" -> panel(4, 8, 222, 122);
             case "upgrade" -> panel(5, 16, 246, 86);
             // Assembly has controls on both sides of the detachable tray.
             // Preserve the preview, dropdowns and the two lower progress bars.
