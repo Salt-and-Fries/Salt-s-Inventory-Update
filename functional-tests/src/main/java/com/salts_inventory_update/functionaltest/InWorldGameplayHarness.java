@@ -5379,6 +5379,10 @@ public final class InWorldGameplayHarness {
             FuelProbe.schedule();
             return;
         }
+        if (SCENARIO.equals("chisel")) {
+            addItemIntegration("chisel", "rechiseled:chisel");
+            return;
+        }
         if (SCENARIO.equals("magnets")) {
             addContainer("magnet-basic", "simplemagnets:basic_demagnetization_coil", 0, "simplemagnets:demagnetization_coil_container");
             addContainer("magnet-advanced", "simplemagnets:advanced_demagnetization_coil", 0, "simplemagnets:filtered_demagnetization_coil_container");
@@ -11462,6 +11466,31 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check("mek-upgrade-untracked", Boolean.TRUE.equals(task.join())), 4);
     }
 
+    private static void chiselActions() {
+        add("chisel-inventory", () -> {
+            if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+        }, () -> windowKind("INVENTORY") != null, () -> {}, 5);
+        add("chisel-take", () -> {
+            var point = slotPoint(0, 9, windowKind("INVENTORY"));
+            clickAt(point[0], point[1]);
+        }, () -> carried() == 13, () -> {}, 6);
+        add("chisel-loaded", () -> machineClick(194, 121), () -> carried() == 0
+                && currentSession().menu().getSlot(0).getItem().getCount() == 13, () -> capture("chisel-loaded"), 10);
+        add("chisel-bricks", () -> machineClick(40, 46),
+                () -> currentSession().menu().getSlot(0).getItem().is(Items.STONE_BRICKS),
+                () -> capture("chisel-bricks"), 8);
+        add("chisel-all", () -> machineClick(167, 121),
+                () -> mc.player.getInventory().getItem(10).is(Items.STONE_BRICKS),
+                () -> capture("chisel-all"), 8);
+        add("chisel-verify", () -> server(() -> {
+            var selected = serverMenu().getSlot(0).getItem();
+            var converted = player().getInventory().getItem(10);
+            return selected.is(Items.STONE_BRICKS) && selected.getCount() == 13
+                    && converted.is(Items.STONE_BRICKS) && converted.getCount() == 5
+                    && serverMenu().getCarried().isEmpty();
+        }), InWorldGameplayHarness::taskDone, () -> check("chisel-server", Boolean.TRUE.equals(task.join())), 4);
+    }
+
     private static void magnetActions(String label, boolean held) {
         int[] before = new int[1];
         for (boolean restore : new boolean[]{false, true}) {
@@ -11608,7 +11637,8 @@ public final class InWorldGameplayHarness {
         boolean filter = SCENARIO.equals("endfilter");
         boolean device = SCENARIO.equals("mekdevices");
         boolean magnet = itemId.equals(MagnetFixture.ITEM);
-        boolean protect = energy || filter || device || magnet;
+        boolean chisel = itemId.equals("rechiseled:chisel");
+        boolean protect = energy || filter || device || magnet || chisel;
         boolean sneak = magnet || filter || itemId.equals(EnergizedFixture.TELEPORTER) || itemId.equals(MekanismDevices.DICTIONARY);
         boolean aeTool = AE_ADDONS;
         boolean mounted = aeTool && (label.startsWith("ae2-part-") || itemId.equals(AeKeyFixture.SOULS));
@@ -11642,6 +11672,10 @@ public final class InWorldGameplayHarness {
                             (net.minecraft.world.level.block.Block) registryValue("BLOCK", "mekanism:seismic_vibrator"));
                 if (filter && EnderIoFixture.edit(itemId) != null)
                     p.getInventory().setItem(9, EnderIoFixture.edit(itemId).sample());
+                if (chisel) {
+                    p.getInventory().setItem(9, new ItemStack(Items.STONE, 13));
+                    p.getInventory().setItem(10, new ItemStack(Items.STONE, 5));
+                }
                 if (energy) p.getInventory().setItem(9, new ItemStack(
                         (net.minecraft.world.item.Item) registryValue("ITEM", EnergizedFixture.insert(itemId))));
                 if(label.equals("sophisticated-backpack")){
@@ -11684,6 +11718,7 @@ public final class InWorldGameplayHarness {
                 check(label + "-captured-session", activeWindow != null && currentSession().menu() != null);
                 String menu = SCENARIO.equals("aekeys") ? AeKeyFixture.menu(itemId)
                         : SCENARIO.equals("aearcane") ? AeKeyFixture.arcaneMenu(itemId)
+                        : chisel ? "rechiseled:chisel_container"
                         : magnet ? "simplemagnets:container"
                         : device ? MekanismDevices.menu(itemId)
                         : filter ? EnderIoFixture.filterMenu(itemId) : energy ? itemId : mounted ? AePartFixture.menu(itemId, VersionInfo.MINECRAFT_VERSION)
@@ -11708,6 +11743,7 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server-lock", Boolean.TRUE.equals(task.join())), 4);
         if (filter && EnderIoFixture.edit(itemId) != null)
             editEnderFilter(label, EnderIoFixture.edit(itemId));
+        if (chisel) chiselActions();
         if (magnet) {
             magnetActions(label, true);
             magnetFilter(label);

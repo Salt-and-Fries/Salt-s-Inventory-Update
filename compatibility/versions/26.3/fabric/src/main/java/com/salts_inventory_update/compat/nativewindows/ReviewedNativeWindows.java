@@ -36,6 +36,8 @@ public final class ReviewedNativeWindows {
         CompatibilityRegistrations.register("toolbelt", ToolBeltSources::initialize);
         if (DesktopEnvironment.isModLoaded(MagnetControls.MOD))
             DesktopEnvironment.onServerStarting(server -> bindMagnets());
+        if (DesktopEnvironment.isModLoaded(ChiselControls.MOD))
+            DesktopEnvironment.onServerStarting(server -> bindChisels());
         CompatibilityRegistrations.register("energizedpower", EnergizedPowerActions::initialize);
         if (DesktopEnvironment.isModLoaded("inventoryessentials")) CompatibilityRegistrations.register("inventoryessentials", () -> {
             var rules = EssentialsActions.bind(net.minecraft.world.item.ItemStack::isSameItemSameComponents);
@@ -73,6 +75,11 @@ public final class ReviewedNativeWindows {
             }
         });
     }
+    private static void bindChisels() {
+        CompatibilityRegistrations.register(ChiselControls.MOD, () -> ChiselControls.bind((type, action) ->
+            DesktopServerApi.registerNativePayload(type, Identifier.fromNamespaceAndPath(ChiselControls.MOD, "main"), action)));
+    }
+
     private static void bindMagnets() {
         CompatibilityRegistrations.register(MagnetControls.MOD, () -> MagnetControls.bind((type, action) ->
             DesktopServerApi.registerNativePayload(type, Identifier.fromNamespaceAndPath(MagnetControls.MOD, "main"), action)));
@@ -106,6 +113,10 @@ public final class ReviewedNativeWindows {
             CraftingControls.install(Identifier.fromNamespaceAndPath("salts_inventory_compat", "craftingtweaks/table"),
                 Identifier.fromNamespaceAndPath("craftingtweaks", "gui.png"), net.minecraft.client.input.KeyEvent::keycode));
         CompatibilityRegistrations.register("toolbelt", ToolBeltWindows::install);
+        if (DesktopEnvironment.isModLoaded(ChiselControls.MOD)) {
+            DesktopClientApi.onClientStarted(client -> bindChisels());
+            NativeWindowPolish.installTemplate(ChiselControls.MOD, ChiselControls.MENU, ChiselWindow::new);
+        }
         if (DesktopEnvironment.isModLoaded(MagnetControls.MOD)) {
             DesktopClientApi.onClientStarted(client -> bindMagnets());
             MagnetWindow.install();

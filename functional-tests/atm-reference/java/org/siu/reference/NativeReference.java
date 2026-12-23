@@ -1065,8 +1065,10 @@ final class NativeReference {
                 return;
             }
             var held = new ItemStack(Client.item(id));
-            if (id.equals("rechiseled:chisel"))
+            if (id.equals("rechiseled:chisel")) {
                 p.getInventory().setItem(9, new ItemStack(Client.item("minecraft:stone"), 13));
+                p.getInventory().setItem(10, new ItemStack(Client.item("minecraft:stone"), 5));
+            }
             if (id.equals(MekanismDevices.READER))
                 MekanismDevices.powerReader(Client.level(p), p, held, Client.block("mekanism:seismic_vibrator"));
             p.setItemInHand(InteractionHand.MAIN_HAND, held);
@@ -1096,6 +1098,12 @@ final class NativeReference {
             steps.add(new Step("chisel-loaded", () -> Client.click(containerScreen(), 194, 121),
                     () -> mc.player.containerMenu.getSlot(0).getItem().getCount() == 13
                             && mc.player.containerMenu.getCarried().isEmpty(), 10, () -> capture("chisel-loaded", id)));
+            steps.add(new Step("chisel-bricks", () -> Client.click(containerScreen(), 40, 46),
+                    () -> mc.player.containerMenu.getSlot(0).getItem().is(Client.item("minecraft:stone_bricks")),
+                    8, () -> capture("chisel-bricks", id)));
+            steps.add(new Step("chisel-all", () -> Client.click(containerScreen(), 167, 121),
+                    () -> mc.player.getInventory().getItem(10).is(Client.item("minecraft:stone_bricks")),
+                    8, () -> capture("chisel-all", id)));
         }
         if (id.equals(MagnetFixture.ITEM)) {
             magnet(name, id, true);

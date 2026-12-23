@@ -34,6 +34,8 @@ public final class ReviewedNativeWindows {
         CompatibilityRegistrations.register("toolbelt", ToolBeltSources::initialize);
         if (DesktopEnvironment.isModLoaded(MagnetControls.MOD))
             DesktopEnvironment.onServerStarting(server -> bindMagnets());
+        if (DesktopEnvironment.isModLoaded(ChiselControls.MOD))
+            DesktopEnvironment.onServerStarting(server -> bindChisels());
         if (DesktopEnvironment.isModLoaded(FurnitureAppliance.MOD))
             DesktopEnvironment.onServerStarting(server -> bindAppliances());
         CompatibilityRegistrations.register("energizedpower", EnergizedPowerActions::initialize);
@@ -82,6 +84,11 @@ public final class ReviewedNativeWindows {
                 (player, session, data) -> com.salts_inventory_update.api.server.desktop.DesktopSessions
                     .sendSessionPayload(player, session, channel, data));
         });
+    }
+
+    private static void bindChisels() {
+        CompatibilityRegistrations.register(ChiselControls.MOD, () -> ChiselControls.bind((type, action) ->
+            DesktopServerApi.registerNativePayload(type, Identifier.fromNamespaceAndPath(ChiselControls.MOD, "main"), action)));
     }
 
     private static void bindMagnets() {
@@ -134,6 +141,10 @@ public final class ReviewedNativeWindows {
             CraftingControls.install(Identifier.fromNamespaceAndPath("salts_inventory_compat", "craftingtweaks/table"),
                 Identifier.fromNamespaceAndPath("craftingtweaks", "gui.png"), net.minecraft.client.input.KeyEvent::scancode));
         CompatibilityRegistrations.register("toolbelt", ToolBeltWindows::install);
+        if (DesktopEnvironment.isModLoaded(ChiselControls.MOD)) {
+            DesktopClientApi.onClientStarted(client -> bindChisels());
+            NativeWindowPolish.installTemplate(ChiselControls.MOD, ChiselControls.MENU, ChiselWindow::new);
+        }
         if (DesktopEnvironment.isModLoaded(MagnetControls.MOD)) {
             DesktopClientApi.onClientStarted(client -> bindMagnets());
             MagnetWindow.install();

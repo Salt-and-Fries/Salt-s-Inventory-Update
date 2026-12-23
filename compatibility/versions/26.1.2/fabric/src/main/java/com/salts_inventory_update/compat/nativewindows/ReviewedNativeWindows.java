@@ -39,6 +39,8 @@ public final class ReviewedNativeWindows {
             DesktopEnvironment.onServerStarting(server -> bindAppliances());
         if (DesktopEnvironment.isModLoaded(MagnetControls.MOD))
             DesktopEnvironment.onServerStarting(server -> bindMagnets());
+        if (DesktopEnvironment.isModLoaded(ChiselControls.MOD))
+            DesktopEnvironment.onServerStarting(server -> bindChisels());
         CompatibilityRegistrations.register(MysticCodeSources.MOD, MysticCodeSources::initialize);
         CompatibilityRegistrations.register("energizedpower", EnergizedPowerActions::initialize);
         if (DesktopEnvironment.isModLoaded("invtweaks")) CompatibilityRegistrations.register("invtweaks", () -> {
@@ -92,6 +94,11 @@ public final class ReviewedNativeWindows {
                 (player, session, data) -> com.salts_inventory_update.api.server.desktop.DesktopSessions
                     .sendSessionPayload(player, session, channel, data));
         });
+    }
+
+    private static void bindChisels() {
+        CompatibilityRegistrations.register(ChiselControls.MOD, () -> ChiselControls.bind((type, action) ->
+            DesktopServerApi.registerNativePayload(type, Identifier.fromNamespaceAndPath(ChiselControls.MOD, "main"), action)));
     }
 
     private static void bindMagnets() {
@@ -172,6 +179,10 @@ public final class ReviewedNativeWindows {
                 }));
         }
         CompatibilityRegistrations.register("toolbelt", ToolBeltWindows::install);
+        if (DesktopEnvironment.isModLoaded(ChiselControls.MOD)) {
+            DesktopClientApi.onClientStarted(client -> bindChisels());
+            NativeWindowPolish.installTemplate(ChiselControls.MOD, ChiselControls.MENU, ChiselWindow::new);
+        }
         if (DesktopEnvironment.isModLoaded(MagnetControls.MOD)) {
             DesktopClientApi.onClientStarted(client -> bindMagnets());
             MagnetWindow.install();

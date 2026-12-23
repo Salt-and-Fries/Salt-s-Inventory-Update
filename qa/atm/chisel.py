@@ -5,9 +5,9 @@ PROFILES = {"1.21.1": "atm10"}
 ITEM = "rechiseled:chisel"
 ITEMS = {"chisel": ITEM}
 MENU = "rechiseled:chisel_container"
-FRAMES = {"chisel", "chisel-loaded"}
+FRAMES = {"chisel", "chisel-loaded", "chisel-bricks", "chisel-all"}
 CHECKS = {"chisel-captured-session", "chisel-client-lock", "chisel-server-lock",
-          "chisel-menu-type", "chisel-loaded", "chisel-released"}
+          "chisel-menu-type", "chisel-loaded", "chisel-released", "chisel-server"}
 
 
 def stage(version, game):
