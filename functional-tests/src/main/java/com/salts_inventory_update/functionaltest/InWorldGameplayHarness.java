@@ -5932,8 +5932,19 @@ public final class InWorldGameplayHarness {
         add("dank-inventory", () -> {
             if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
         }, () -> windowKind("INVENTORY") != null && carried() == 0, () -> {}, 5);
+        // Opening the player inventory focuses it. Select the bag as the transfer
+        // destination before shift-clicking, or SIU correctly targets the hotbar.
+        add("dank-focus", () -> {
+            var bag = screen().workspaceAccess().windows().stream().map(DesktopWorkspaceWindow::handle)
+                    .filter(handle -> handle.state().instanceId().equals(field(activeWindow, "apiInstanceId")))
+                    .findFirst().orElseThrow();
+            if (!bag.request(DesktopWindowAction.FOCUS))
+                throw new IllegalStateException("Cannot focus the Dank Storage window");
+        }, () -> call(screen(), "focusedWindow") == activeWindow, () -> {}, 3);
         for (int source : List.of(9, 10)) {
             add("dank-transfer-" + source, () -> {
+                if (call(screen(), "focusedWindow") != activeWindow)
+                    throw new IllegalStateException("Wrong Dank transfer target");
                 var point = slotPoint(0, source, windowKind("INVENTORY"));
                 DankFixture.shift(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
             }, () -> DankFixture.contains(activeSession.menu(), source == 9 ? 64 : 97) && carried() == 0,
@@ -5984,14 +5995,15 @@ public final class InWorldGameplayHarness {
         add("dank-insert", () -> DankFixture.useDock(mc, origin),
                 () -> mc.player.getMainHandItem().isEmpty() && sessions().isEmpty(), () -> {}, 8);
         add("dank-reopen", () -> DankFixture.useDock(mc, origin),
-                () -> sessions().size() == 1 && windowSession(sessions().get(0).sessionId()) != null
-                        && DankFixture.contains(sessions().get(0).menu(), 97) && DankFixture.locked(sessions().get(0).menu()),
+                () -> sessions().size() == 1 && windowSession(sessions().get(0).sessionId()) != null,
                 () -> {
                     activeSession = sessions().get(0);
                     activeWindow = windowSession(activeSession.sessionId());
                     check("dank-dock-type", activeSession.menu().getType() == registryValue("MENU", DankFixture.ITEM));
-                    capture("dank-dock");
                 }, 13);
+        add("dank-dock-contents", () -> {},
+                () -> DankFixture.contains(activeSession.menu(), 97) && DankFixture.locked(activeSession.menu()),
+                () -> capture("dank-dock"), 4);
         add("dank-dock-authority", () -> server(() -> DankFixture.persisted(player(), serverMenu())
                         && player().getMainHandItem().isEmpty()
                         && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
