@@ -812,6 +812,13 @@ final class NativeReference {
                         () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                                 && view.getMenu() == mc.player.containerMenu && action.ready(view),
                         12, () -> capture(action.label, id)));
+                boolean legacy = plan.minecraft.equals("1.20.1");
+                for (var edit : AeCardFixture.edits(action, legacy)) {
+                    steps.add(new Step(edit.label, () -> Client.click(containerScreen(), edit.x(legacy), edit.y(legacy), edit.button),
+                            () -> edit.visible(containerScreen()), 6, () -> capture(edit.label, id)));
+                    steps.add(new Step(edit.label + "-server", () -> server(p -> require(
+                            edit.stored(p.containerMenu), "Server did not retain " + edit.label)), () -> true, 3, () -> {}));
+                }
             }
             return;
         }

@@ -5,6 +5,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
@@ -69,5 +70,85 @@ public final class AeCardFixture {
     public static List<Step> steps(String label) {
         return label.equals(PICKER) ? List.of(Step.PICK_AMOUNT, Step.PICKER_BACK)
                 : List.of(Step.IMPORT, Step.IMPORT_BACK, Step.EXPORT, Step.EXPORT_BACK);
+    }
+
+    /** Original screen coordinates. Compare the projected map to the same native
+     * target IDs and verify persistence through UpgradeHost on the server. */
+    public enum Edit {
+        SLOT("import-slot", 49, 87, 0),
+        MAIN("import-bulk", 186, 79, 0),
+        CLEAR("import-clear", 186, 79, 1),
+        HELMET("import-helmet", 10, 78, 0),
+        HOTBAR("export-hotbar", 186, 137, 0),
+        SECOND("export-second", 49, 145, 0),
+        RESET("export-reset", 49, 145, 1),
+        ADD("picker-add", 87, 28, 0),
+        SUBTRACT("picker-subtract", 33, 86, 0);
+
+        public final String label;
+        private final int x, y;
+        public final int button;
+
+        Edit(String label, int x, int y, int button) {
+            this.label = "ae2-card-" + label;
+            this.x = x;
+            this.y = y;
+            this.button = button;
+        }
+
+        public int x(boolean legacy) { return legacy ? x - 15 : x; }
+        public int y(boolean legacy) { return legacy && x < 180 ? y + 2 : y; }
+
+        public boolean visible(Screen view) {
+            try {
+                boolean picker = this == ADD || this == SUBTRACT;
+                var field = view.getClass().getDeclaredField(picker ? "amount" : "selectedInventorySlots");
+                field.setAccessible(true);
+                return picker ? field.getInt(view) == amount() : expected((int[]) field.get(view));
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Missing card controls on " + view, failure);
+            }
+        }
+
+        public boolean stored(AbstractContainerMenu menu) {
+            try {
+                if (this == ADD || this == SUBTRACT)
+                    return (int) menu.getClass().getMethod("ae2ImportExportCard$getBlockPickerAmount").invoke(menu) == amount();
+                var host = menu.getClass().getMethod("getUpgradeHost").invoke(menu);
+                return expected((int[]) host.getClass().getMethod("getSelectedInventorySlots").invoke(host));
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Missing card state on " + menu, failure);
+            }
+        }
+
+        private int amount() { return this == ADD ? 17 : 16; }
+
+        private boolean expected(int[] selection) {
+            if (selection.length != 36 && selection.length != 40 || this == HELMET && selection.length != 40) return false;
+            for (int i = 0; i < selection.length; i++) {
+                int value = switch (this) {
+                    case SLOT -> i == 10 ? 1 : 0;
+                    case MAIN -> i >= 9 && i < 36 && i != 10 ? 1 : 0;
+                    case CLEAR -> 0;
+                    case HELMET -> i == 39 ? 1 : 0;
+                    case HOTBAR -> i < 9 ? 1 : 0;
+                    case SECOND -> i == 1 ? 2 : i < 9 ? 1 : 0;
+                    case RESET -> i < 9 && i != 1 ? 1 : 0;
+                    default -> throw new IllegalStateException("Not a selector");
+                };
+                if (selection[i] != value) return false;
+            }
+            return true;
+        }
+    }
+
+    public static List<Edit> edits(Step step, boolean legacy) {
+        return switch (step) {
+            case IMPORT -> legacy ? List.of(Edit.SLOT, Edit.MAIN, Edit.CLEAR)
+                    : List.of(Edit.SLOT, Edit.MAIN, Edit.CLEAR, Edit.HELMET);
+            case EXPORT -> List.of(Edit.HOTBAR, Edit.SECOND, Edit.RESET);
+            case PICK_AMOUNT -> List.of(Edit.ADD, Edit.SUBTRACT);
+            default -> List.of();
+        };
     }
 }

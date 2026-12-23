@@ -3929,6 +3929,22 @@ public final class InWorldGameplayHarness {
                         check(action.label + "-single-session", sessions().size() == 1);
                         capture(action.label);
                     }, 12);
+                    boolean legacy = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
+                    for (var edit : AeCardFixture.edits(action, legacy)) {
+                        add(edit.label, () -> {
+                            double x = (int) call(content(), "getGuiLeft") + edit.x(legacy);
+                            double y = (int) call(content(), "getGuiTop") + edit.y(legacy);
+                            check(edit.label + "-hit", call(screen(), "windowAt", x, y) == activeWindow);
+                            mouse("mouseClicked", x, y, edit.button, 0, 0);
+                            mouse("mouseReleased", x, y, edit.button, 0, 0);
+                        }, () -> edit.visible(content()), () -> {
+                            check(edit.label + "-single-session", sessions().size() == 1 && carried() == 0);
+                            capture(edit.label);
+                        }, 8);
+                        add(edit.label + "-server", () -> server(() -> edit.stored(serverMenu())),
+                                InWorldGameplayHarness::taskDone,
+                                () -> check(edit.label + "-authority", Boolean.TRUE.equals(task.join())), 3);
+                    }
                 }
                 return;
             }

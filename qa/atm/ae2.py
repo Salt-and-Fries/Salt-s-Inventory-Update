@@ -167,6 +167,14 @@ REACTION = {"ae2-reaction-filled", "ae2-reaction-drained"}
 JEI_TRANSFERS = {"ae2-jei-craft", "ae2-jei-pattern"}
 
 
+def card_edits(version):
+    return {
+        "import": ("slot", "bulk", "clear") if version == "1.20.1" else ("slot", "bulk", "clear", "helmet"),
+        "export": ("hotbar", "second", "reset"),
+        "picker": () if version == "1.20.1" else ("add", "subtract"),
+    }
+
+
 def card_actions(version):
     legacy = version == "1.20.1"
     owner = "ae2insertexportcard" if legacy else "ae2importexportcard"
@@ -179,6 +187,8 @@ def card_actions(version):
             menu = BASIC_MENU
         view = "BlockPickerAmountScreen" if action == "picker" else "UpgradeScreen"
         result["ae2-card-" + action] = (BASIC, menu, package + view)
+        for edit in card_edits(version)[action]:
+            result[f"ae2-card-{action}-{edit}"] = (BASIC, menu, package + view)
         result["ae2-card-" + action + "-back"] = (BASIC, BASIC_MENU, WIRELESS[BASIC])
     return result
 
@@ -206,6 +216,8 @@ def checks(version):
     if version in PORTABLE_RUNTIME:
         return OMNI_CHECKS | WUT_CHECKS | WUT_LAYOUT | {"ae2-survival", "ae2-wt-withdraw-authority", "ae2-wt-deposit-authority"}
     card_checks = {name + "-single-session" for name in card_actions(version)}
+    card_checks.update(f"ae2-card-{action}-{edit}-{check}" for action, edits in card_edits(version).items()
+                       for edit in edits for check in ("hit", "authority"))
     if version == "1.20.1":
         return FORGE_CHECKS | card_checks
     if version == "1.21.1":
