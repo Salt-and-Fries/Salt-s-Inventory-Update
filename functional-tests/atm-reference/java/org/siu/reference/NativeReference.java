@@ -2785,6 +2785,11 @@ final class NativeReference {
         steps.add(new Step(name + "-pick", () -> Client.click(containerScreen(), playerSource(9)),
                 () -> mc.player.containerMenu.getCarried().is(transfer.item())
                         && mc.player.containerMenu.getCarried().getCount() == transfer.count(), 6, () -> {}));
+        if (name.equals("ate-silo")) {
+            steps.add(new Step(name + "-output", () -> Client.click(containerScreen(),
+                    mc.player.containerMenu.getSlot(98)), () -> !mc.player.containerMenu.getSlot(98).hasItem()
+                    && mc.player.containerMenu.getCarried().is(transfer.item()), 5, () -> {}));
+        }
         steps.add(new Step(name + "-aim-machine", () -> {
             var slot = mc.player.containerMenu.getSlot(transfer.slot());
             Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);

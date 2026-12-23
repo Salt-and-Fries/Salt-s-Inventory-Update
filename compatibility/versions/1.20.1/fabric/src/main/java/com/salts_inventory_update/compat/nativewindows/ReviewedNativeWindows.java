@@ -30,6 +30,7 @@ public final class ReviewedNativeWindows {
 
     public static void initializeCommon() {
         FishingMenus.initialize();
+        MythMenus.initialize(true);
         ProductiveMenus.initialize();
         MobGrindingMenus.initialize(true);
         ForceCraftMenus.initialize(ForceCardMessages::bind);
@@ -167,6 +168,7 @@ public final class ReviewedNativeWindows {
 
     public static void initializeClient() {
         FishingWindows.install();
+        MythWindow.install(true);
         ProductiveWindow.install();
         MobGrindingWindow.install(true);
         ForceCraftWindow.install(ForceCardMessages::bind);

@@ -36,7 +36,7 @@ public record MachineTransfer(int slot, Supplier<Item> source, int count, Effect
                  "agritechevolved:composter" -> new MachineTransfer(36, () -> Items.WHEAT_SEEDS);
             case "agritechevolved:biomass_burner" -> new MachineTransfer(36,
                     () -> items.apply("agritechevolved:compacted_biomass"), 1, Effect.GENERATE_ENERGY);
-            case "agritechevolved:silo" -> new MachineTransfer(98, () -> Items.WHEAT, 12, Effect.INSERT);
+            case "agritechevolved:silo" -> new MachineTransfer(99, () -> items.apply("agritechevolved:rm_mk1"));
             case "agritechevolved:fertilizer_spreader" -> new MachineTransfer(36, () -> Items.BONE_MEAL);
             default -> null;
         };
@@ -71,6 +71,9 @@ public record MachineTransfer(int slot, Supplier<Item> source, int count, Effect
                                      Block block, Function<String, Item> items) {
         player.getInventory().clearContent();
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+        // Reusing the station must not add the previous machine's contents to the next input.
+        level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                new net.minecraft.world.phys.AABB(pos).inflate(1)).forEach(net.minecraft.world.entity.Entity::discard);
         level.setBlock(pos.below(), Blocks.STONE.defaultBlockState(), 3);
         level.setBlock(pos, block.defaultBlockState(), 3);
         var transfer = forDevice(id, items);

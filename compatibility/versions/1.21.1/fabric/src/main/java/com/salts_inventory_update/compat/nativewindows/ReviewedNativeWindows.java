@@ -29,6 +29,7 @@ public final class ReviewedNativeWindows {
 
     public static void initializeCommon() {
         FishingMenus.initialize();
+        MythMenus.initialize(false);
         TempadMenus.initialize();
         ProductiveMenus.initialize();
         MobGrindingMenus.initialize(false);
@@ -178,6 +179,7 @@ public final class ReviewedNativeWindows {
 
     public static void initializeClient() {
         FishingWindows.install();
+        MythWindow.install(false);
         TempadWindows.install();
         ProductiveWindow.install();
         MobGrindingWindow.install(false);

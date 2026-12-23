@@ -4418,6 +4418,7 @@ public final class InWorldGameplayHarness {
             if (label.startsWith("de-")) DraconicProbe.layout(label, expectedMenu);
             if (extreme != null) ReactorProbe.layout(label, expectedMenu);
             if (SCENARIO.equals("stellaris")) StellarProbe.layout(label, expectedMenu);
+            if (SCENARIO.equals("myths")) checkNativeCells(label, expectedMenu, "machine");
             if (SCENARIO.equals("enviro")) EnviroProbe.layout(label, expectedMenu);
             if (label.startsWith("aa-")) ActuallyProbe.layout(label, expectedMenu);
             if (label.startsWith("bin-")) DisposalProbe.layout(label, expectedMenu);
@@ -4451,6 +4452,7 @@ public final class InWorldGameplayHarness {
         if (label.startsWith("det-")) DisenchantProbe.controls(label);
         if (extreme != null) ReactorProbe.controls(label);
         if (SCENARIO.equals("stellaris")) StellarProbe.controls(label);
+        if (SCENARIO.equals("myths")) MythProbe.controls(label);
         if (SCENARIO.equals("enviro")) EnviroProbe.controls(label);
         if (label.startsWith("aa-")) ActuallyProbe.controls(label);
         if (label.startsWith("fa-")) ForbiddenProbe.controls(label);
@@ -7811,6 +7813,14 @@ public final class InWorldGameplayHarness {
             DisposalProbe.run();
             return;
         }
+        if (SCENARIO.equals("myths")) {
+            for (String entry : System.getenv("SIU_QA_STATIONS").split(",")) {
+                var route = entry.split("=");
+                if (route[3].equals("0")) MythProbe.bestiary(route[1], route[2]);
+                else addContainer(route[0], route[1], 0, route[2], Integer.parseInt(route[3]));
+            }
+            return;
+        }
         if (SCENARIO.equals("stellaris")) {
             for (String entry : System.getenv("SIU_QA_STATIONS").split(",")) {
                 var route = entry.split("=");
@@ -11164,6 +11174,11 @@ public final class InWorldGameplayHarness {
         if (transfer == null) return;
         addTankInventory(name);
         add(name + "-pick", () -> pickPlayer(9), () -> carried() == transfer.count(), () -> {}, 6);
+        if (name.equals("ate-silo")) {
+            add(name + "-output", () -> clickSlot(98, left()),
+                    () -> carried() == 1 && !DesktopContainerClient.hasPendingSlotMutations(),
+                    () -> check(name + "-output-protected", !currentSession().menu().getSlot(98).hasItem()), 5);
+        }
         add(name + "-insert", () -> clickSlot(transfer.slot(), left()),
                 () -> transfer.delivered(currentSession().menu()), () -> {}, 8);
         if (transfer.sample()) {
@@ -14549,6 +14564,100 @@ public final class InWorldGameplayHarness {
         mouseOn(view, "mouseReleased", px, py, left(), 0, 0);
     }
 
+    private static void checkNativeCells(String label, String expectedMenu, String region) {
+        var menu = currentSession().menu();
+        var plan = machineLayout();
+        int inventory = 0;
+        for (var slot : menu.slots) {
+            var cell = new DesktopWindowBounds(slot.x - 1, slot.y - 1, 18, 18);
+            var positions = plan.placements(cell);
+            if (slot.container == mc.player.getInventory()) {
+                inventory++;
+                if (!positions.isEmpty()) throw new IllegalStateException("Player cell visible on the machine " + slot.index);
+            } else if (positions.size() != 1 || !positions.get(0).interactive()) {
+                throw new IllegalStateException("Machine cell has no unique hit target " + slot.index + " " + cell);
+            }
+        }
+        var definition = field(activeWindow, "apiDefinition");
+        check(label + "-route", inventory == 36 && menu.getType() == registryValue("MENU", expectedMenu)
+                && Boolean.FALSE.equals(field(definition, "failed")) && "".equals(field(definition, "layoutError"))
+                && plan.regions().stream().anyMatch(r -> r.id().equals(region)));
+    }
+
+    private static final class MythProbe {
+        static void bestiary(String id, String menu) {
+            add("iaf-bestiary-prepare", () -> server(() -> {
+                player().setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
+                        new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", id)));
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getMainHandItem().getItem() == registryValue("ITEM", id), () -> {}, 7);
+            add("iaf-bestiary-open", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                    () -> nativeScreen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> view
+                            && view.getMenu() == mc.player.containerMenu, () -> {
+                check("iaf-bestiary-route", mc.player.containerMenu.getType() == registryValue("MENU", menu)
+                        && mc.player.containerMenu.slots.isEmpty() && sessions().isEmpty()
+                        && nativeScreen().getClass().getName().endsWith(".bestiary.BestiaryScreen"));
+                capture("iaf-bestiary");
+            }, 12);
+            add("iaf-bestiary-close", () -> call(nativeScreen(), "onClose"),
+                    () -> mc.player.containerMenu == mc.player.inventoryMenu && nativeScreen() == null,
+                    () -> check("iaf-bestiary-return", sessions().isEmpty() && mc.player.inventoryMenu.getCarried().isEmpty()
+                            && mc.player.getMainHandItem().getItem() == registryValue("ITEM", id)), 7);
+        }
+
+        static void controls(String label) {
+            if (label.equals("iaf-lectern")) {
+                var book = new java.util.concurrent.atomic.AtomicReference<ItemStack>();
+                add("iaf-learn", () -> {
+                    var menu = currentSession().menu();
+                    book.set(menu.getSlot(0).getItem().copy());
+                    check("iaf-funded", book.get().getItem() == registryValue("ITEM", "iceandfire:bestiary")
+                            && menu.getSlot(1).getItem().getCount() == 6);
+                    // Some releases reserve page zero for the introduction.
+                    call(menu, "getPossiblePages");
+                    int[] pages = (int[]) field(menu, "possiblePagesInt");
+                    int row = java.util.stream.IntStream.range(0, 3).filter(i -> pages[i] > 0).findFirst().orElseThrow();
+                    var p = projectedPoint(new DesktopWindowBounds(81, 22 + row * 19, 2, 2), -1);
+                    clickAt(p[0], p[1]);
+                }, () -> learned(currentSession().menu(), book.get()) && carried() == 0,
+                        () -> capture("iaf-learned"), 10);
+                add("iaf-lectern-verify", () -> server(() -> learned(serverMenu(), book.get())
+                                && player().inventoryMenu.getCarried().isEmpty()),
+                        InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 6);
+                return;
+            }
+            boolean podium = label.equals("iaf-podium");
+            int count = podium ? 1 : 3;
+            var before = new java.util.concurrent.atomic.AtomicInteger();
+            addTankInventory(label);
+            add(label + "-shift", () -> {
+                var item = item(podium);
+                var stack = currentSession().menu().getSlot(0).getItem();
+                check(label + "-loaded", stack.is(item) && stack.getCount() == count);
+                before.set(mc.player.getInventory().countItem(item));
+                var p = slotPoint(0);
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, p[0], p[1]);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations() && !currentSession().menu().getSlot(0).hasItem()
+                    && mc.player.getInventory().countItem(item(podium)) == before.get() + count && carried() == 0, () -> {}, 7);
+            add(label + "-verify", () -> server(() -> !serverMenu().getSlot(0).hasItem()
+                            && player().getInventory().countItem(item(podium)) == before.get() + count
+                            && player().inventoryMenu.getCarried().isEmpty() && serverMenu().getCarried().isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 6);
+        }
+
+        static boolean learned(AbstractContainerMenu menu, ItemStack original) {
+            var book = menu.getSlot(0).getItem();
+            var manuscripts = menu.getSlot(1).getItem();
+            return book.is(original.getItem()) && book.getCount() == 1 && !ItemStack.matches(book, original)
+                    && manuscripts.getItem() == registryValue("ITEM", "iceandfire:manuscript") && manuscripts.getCount() == 3;
+        }
+
+        static net.minecraft.world.item.Item item(boolean podium) {
+            return podium ? (net.minecraft.world.item.Item) registryValue("ITEM", "iceandfire:dragonegg_red") : Items.IRON_INGOT;
+        }
+    }
+
     private static final class StellarProbe {
         static void vehicle(StellarVehicle vehicle) {
             var id = new java.util.concurrent.atomic.AtomicInteger(-1);
@@ -14678,20 +14787,6 @@ public final class InWorldGameplayHarness {
         }
 
         static void layout(String label, String expectedMenu) {
-            var menu = currentSession().menu();
-            var plan = machineLayout();
-            int inventory = 0;
-            for (var slot : menu.slots) {
-                var cell = new DesktopWindowBounds(slot.x - 1, slot.y - 1, 18, 18);
-                var positions = plan.placements(cell);
-                if (slot.container == mc.player.getInventory()) {
-                    inventory++;
-                    if (!positions.isEmpty()) throw new IllegalStateException("Player cell visible on the machine " + slot.index);
-                } else if (positions.size() != 1 || !positions.get(0).interactive()) {
-                    throw new IllegalStateException("Machine cell has no unique hit target " + slot.index + " " + cell);
-                }
-            }
-            var definition = field(activeWindow, "apiDefinition");
             String region = switch (label) {
                 case "st-selected" -> "recipes";
                 case "st-antenna" -> VersionInfo.MINECRAFT_VERSION.equals("1.21.1") ? "actions" : "whitelist";
@@ -14699,9 +14794,7 @@ public final class InWorldGameplayHarness {
                         "st-rocket_return", "st-vaccine", "st-research_return" -> "tabs";
                 default -> "machine";
             };
-            check(label + "-route", inventory == 36 && menu.getType() == registryValue("MENU", expectedMenu)
-                    && Boolean.FALSE.equals(field(definition, "failed")) && "".equals(field(definition, "layoutError"))
-                    && plan.regions().stream().anyMatch(r -> r.id().equals(region)));
+            checkNativeCells(label, expectedMenu, region);
         }
 
         static void tab(String label, int index, String page) {

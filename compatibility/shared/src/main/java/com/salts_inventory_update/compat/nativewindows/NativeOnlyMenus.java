@@ -42,6 +42,8 @@ final class NativeOnlyMenus {
         "stellaris:tablet_menu", "stellaris:tablet", "stellaris:wiki", "stellaris:sd_card_reader",
         "stellaris:planet_selection_menu", "stellaris:galaxy_menu", "stellaris:wait_menu",
         "stellaris:gravity_manipulator", "stellaris:electric_light",
+        // The page-turning reader has no slots. Its lectern is a separate menu.
+        "iceandfire:bestiary",
         // Extreme Reactors uses ZeroCore's own menu listener and control
         // tree for the slotless machine dashboards and port editors.
         "bigreactors:reactorcontroller", "bigreactors:reactoraccessportfluid", "bigreactors:reactorcontrolrod",

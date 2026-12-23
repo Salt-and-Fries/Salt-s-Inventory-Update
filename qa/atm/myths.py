@@ -20,8 +20,9 @@ ROUTES = {
     "iaf-podium": ("iceandfire:podium", PREFIX + "PodiumScreen", 37),
     "iaf-bestiary": ("iceandfire:bestiary", PREFIX + "bestiary.BestiaryScreen", 0),
 }
-FRAMES = set(ROUTES)
-CHECKS = {label + "-route" for label in ROUTES}
+FRAMES = set(ROUTES) | {"iaf-learned"}
+CHECKS = ({label + "-route" for label in ROUTES} | {label + "-server" for label in BLOCKS}
+          | {label + "-loaded" for label in (*CORES, "iaf-podium")} | {"iaf-funded", "iaf-bestiary-return"})
 
 
 def pins(key):
