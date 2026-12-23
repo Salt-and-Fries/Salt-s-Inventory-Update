@@ -274,6 +274,8 @@ def verify(plan, expected, output):
             screen = neural.PACKAGE + neural.SCREENS[key.split(":")[1]]
             required[label] = required[label + "-loaded"] = screen
         required.update({key: screen for key, screen, _ in neural.actions(plan["minecraft"])})
+        if plan["minecraft"] != "1.20.1":
+            required["neural-deep_learner-worn"] = neural.PACKAGE + neural.SCREENS["deep_learner"]
     if plan["scenario"] == "dank":
         item_screens.update(dict.fromkeys(dank.ITEMS.values(), "tfar.dankstorage.client.screens."
                                            + dank.SCREENS[plan["minecraft"]]))

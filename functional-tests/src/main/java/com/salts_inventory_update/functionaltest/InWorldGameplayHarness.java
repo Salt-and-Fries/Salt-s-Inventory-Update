@@ -5584,6 +5584,7 @@ public final class InWorldGameplayHarness {
             if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
                 addContainer("neural-data_center", NeuralFixture.CENTER, 0);
             addItemIntegration("neural-deep_learner", NeuralFixture.LEARNER);
+            if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) addWornLearner();
             return;
         }
         if (SCENARIO.equals("rsgear")) {
@@ -6238,6 +6239,43 @@ public final class InWorldGameplayHarness {
                     && refinedIngredients(serverMenu(), "crafting", true);
         }), InWorldGameplayHarness::taskDone,
                 () -> check("rs-jei-source-protected", Boolean.TRUE.equals(task.join()) && carried() == 0), 4);
+    }
+
+    private static void addWornLearner() {
+        var gear = NeuralFixture.GEAR;
+        var id = NeuralFixture.LEARNER;
+        var item = (net.minecraft.world.item.Item) registryValue("ITEM", id);
+        String label = "neural-deep_learner-worn";
+        add(label + "-equip", () -> server(() -> {
+            gear.exchange(player());
+            return null;
+        }), () -> taskDone() && nativeScreen() == null && mc.player.getMainHandItem().isEmpty()
+                && gear.equipped(mc.player).is(item), () -> {}, 8);
+        add(label + "-open", NeuralFixture::openWorn,
+                () -> sessions().size() == 1 && windowSession(sessions().get(0).sessionId()) != null
+                        && NeuralFixture.loaded(sessions().get(0).menu(), id), () -> {
+            activeSession = sessions().get(0);
+            activeWindow = windowSession(activeSession.sessionId());
+            check(label + "-preserved", activeSession.menu().getType() == registryValue("MENU", id)
+                    && field(activeWindow, "apiDefinition") != null && carried() == 0);
+            capture(label);
+        }, 22);
+        add(label + "-lock", () -> server(() -> neuralLocked(player()) && NeuralFixture.loaded(serverMenu(), id)),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-locked",
+                        Boolean.TRUE.equals(task.join()) && neuralLocked(mc.player)), 4);
+        add(label + "-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 5);
+        add(label + "-return", () -> server(() -> {
+            if (neuralLocked(player())) return false;
+            gear.exchange(player());
+            return true;
+        }), () -> taskDone() && mc.player.getMainHandItem().is(item) && gear.equipped(mc.player).isEmpty(),
+                () -> check(label + "-released", Boolean.TRUE.equals(task.join()) && !neuralLocked(mc.player)), 8);
+    }
+
+    private static boolean neuralLocked(net.minecraft.world.entity.player.Player player) {
+        var gear = NeuralFixture.GEAR;
+        return (boolean) call(ClassFor("com.salts_inventory_update.compat.curios.CurioItemSources"),
+                "locked", player, gear.group(), gear.index());
     }
 
     private static void addNeuralControls(String label, String id) {

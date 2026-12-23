@@ -48,6 +48,7 @@ public final class CuriosIntegration {
     }
     public static void initializeCommon() {
         OccultismEquipment.register();
+        NeuralEquipment.register();
         var type = MENU.get();
         DesktopMenuBindings.register(type, menu -> menu.slots.size(), true,
             (player, menu, data) -> "curios:" + player.getUUID(), null, new DesktopMenuBindings.GesturePolicy() {

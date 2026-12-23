@@ -14,7 +14,19 @@ public final class NeuralFixture {
     public static final String CENTER = "hostilenetworks:data_center";
     private static final String ROOT = "dev.shadowsoffire.hostilenetworks.";
 
+    public static final CurioGear GEAR = new CurioGear("deep_learner", 0);
+
     private NeuralFixture() {}
+
+    public static void openWorn() {
+        try {
+            var key = Class.forName(ROOT + "HostileClient").getField("KEY_OPEN_DEEP_LEARNER").get(null);
+            // HNN consumes its own mapping in ClientTickEvent.Post.
+            HostedInput.click((net.minecraft.client.KeyMapping) key, () -> {});
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing equipped learner shortcut", failure);
+        }
+    }
 
     public static void load(AbstractContainerMenu menu, String id, Function<String, Item> items) {
         var model = items.apply("hostilenetworks:data_model");

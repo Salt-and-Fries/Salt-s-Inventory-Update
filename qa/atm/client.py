@@ -339,6 +339,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(name + "-loaded" for name in menus)
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-state"))
         required.update("neural-deep_learner-" + suffix for suffix in ("client-lock", "server-lock", "released"))
+        if mc != "1.20.1":
+            frames.add("neural-deep_learner-worn")
+            required.update("neural-deep_learner-worn-" + suffix for suffix in ("preserved", "locked", "released"))
         for key, _, server in neural.actions(mc):
             frames.add(key)
             required.add(key + "-owner")

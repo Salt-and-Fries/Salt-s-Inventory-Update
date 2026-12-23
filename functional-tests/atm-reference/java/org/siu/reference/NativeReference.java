@@ -1305,8 +1305,22 @@ final class NativeReference {
         if (id.equals(NeuralFixture.LEARNER)) neuralControls(name, id);
         if (id.equals(DankFixture.ITEM)) dankControls(id);
         close(name, false);
+        if (id.equals(NeuralFixture.LEARNER) && !plan.minecraft.equals("1.20.1")) wornLearner(name + "-worn", id);
         if (id.equals(DankFixture.ITEM)) dankDock();
         if (id.equals(AeRequesterFixture.WIRELESS)) removeRequester();
+    }
+
+    private void wornLearner(String name, String id) {
+        var gear = NeuralFixture.GEAR;
+        steps.add(new Step(name + "-equip", () -> server(gear::exchange),
+                () -> Client.screen(mc) == null && mc.player.getMainHandItem().isEmpty()
+                        && gear.equipped(mc.player).is(Client.item(id)), 8, () -> {}));
+        steps.add(new Step(name + "-open", NeuralFixture::openWorn, () ->
+                Client.screen(mc) instanceof AbstractContainerScreen<?> && NeuralFixture.loaded(mc.player.containerMenu, id),
+                22, () -> capture(name, id)));
+        close(name, false);
+        steps.add(new Step(name + "-unequip", () -> server(gear::exchange),
+                () -> gear.equipped(mc.player).isEmpty() && mc.player.getMainHandItem().is(Client.item(id)), 8, () -> {}));
     }
 
     private void neuralControls(String name, String id) {

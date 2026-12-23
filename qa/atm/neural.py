@@ -44,11 +44,14 @@ def stage(version, game):
     if source:
         lock = pack.read_lock(source)
         pins = {entry["project"]: entry for entry in lock["files"]}
-        files = [pins[283644], pins[552574]]
+        files = [pins[283644], pins[552574], pins[309927]]
         runtime = lock["neoforge"]
     else:
         files = FORGE
         runtime = "47.4.0"
     for pin in files:
         pack.download(pin, game)
-    return runtime, {"hostilenetworks": release, "placebo": placebo}, {"source": source, "files": files}
+    expected = {"hostilenetworks": release, "placebo": placebo}
+    if source:
+        expected["curios"] = "9.6.1+1.21.1" if version == "1.21.1" else "15.0.1+26.1.2"
+    return runtime, expected, {"source": source, "files": files}
