@@ -253,7 +253,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             "-menu-type", "-client-lock", "-server-lock", "-released"))
         required.update(name + suffix for name in mekanism.DEVICE_PAGES for suffix in (
             "-replaced", "-authority", "-retained"))
-        menus.add("mek-robit")
+        menus.update({"mek-robit", "mek-module"})
+        frames.add("mek-options")
+        required.update({"mek-module-menu", "mek-module-select-only"})
         frames.update(mekanism.ROBIT)
         frames.add("mek-robit-drop")
         required.update({"mek-robit-menu", "mek-robit-drop-server"})

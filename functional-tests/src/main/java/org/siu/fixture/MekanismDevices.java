@@ -33,6 +33,39 @@ public final class MekanismDevices {
         return item.startsWith("mekanism:") && !DICTIONARY.equals(item) && !READER.equals(item);
     }
 
+    public static void equip(ServerPlayer p, Item tool, Item helmet) {
+        p.getInventory().setItem(0, new ItemStack(tool));
+        p.getInventory().setItem(1, new ItemStack(helmet));
+        p.inventoryMenu.broadcastFullState();
+    }
+
+    public static boolean equipped(Player player, Item tool, Item helmet) {
+        return player.getInventory().getItem(0).is(tool) && player.getInventory().getItem(1).is(helmet);
+    }
+
+    public static void moduleKey() {
+        try {
+            var binding = (net.minecraft.client.KeyMapping) Class.forName("mekanism.client.key.MekanismKeyHandler")
+                    .getField("moduleTweakerKey").get(null);
+            try {
+                binding.setDown(true);
+            } finally {
+                binding.setDown(false);
+            }
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("No module tweaker binding", failure);
+        }
+    }
+
+    public static boolean helmetOptions(Object screen) {
+        try {
+            var windows = (java.util.Collection<?>) screen.getClass().getMethod("getWindows").invoke(screen);
+            return windows.stream().anyMatch(w -> w.getClass().getSimpleName().equals("GuiMekaSuitHelmetOptions"));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing equipment windows", failure);
+        }
+    }
+
     public static final String ROBIT = "mekanism:robit";
 
     public static int deploy(Level level, ServerPlayer player, BlockPos pos, Block pad, Item item) {

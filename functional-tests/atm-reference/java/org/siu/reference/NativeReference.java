@@ -146,7 +146,10 @@ final class NativeReference {
         if (plan.scenario.equals("transmog")) transmogCharacter();
         if (plan.scenario.equals("energized")) for (var cart : EnergizedFixture.Cart.values()) batteryCart(cart);
         plan.items.forEach(this::heldItem);
-        if (plan.scenario.equals("mekdevices")) robit();
+        if (plan.scenario.equals("mekdevices")) {
+            moduleTweaker();
+            robit();
+        }
         if (plan.scenario.equals("aeflux")) for (var disk : AeFluxFixture.disks()) enderDisk(disk);
         if (plan.scenario.equals("endfilter")) enderCoordinates();
         if (plan.scenario.equals("enderio") && !plan.minecraft.equals("1.20.1")) enderBundle();
@@ -631,6 +634,20 @@ final class NativeReference {
         close("pack-creative", false);
         steps.add(new Step("pack-mode-survival", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
             () -> !mc.player.isCreative(), 8, () -> {}));
+    }
+
+    private void moduleTweaker() {
+        steps.add(new Step("mek-equip", () -> server(p -> MekanismDevices.equip(p, Client.item("mekanism:meka_tool"),
+                Client.item("mekanism:mekasuit_helmet"))), () -> Client.screen(mc) == null &&
+                MekanismDevices.equipped(mc.player, Client.item("mekanism:meka_tool"), Client.item("mekanism:mekasuit_helmet")),
+                6, () -> {}));
+        steps.add(new Step("mek-module", MekanismDevices::moduleKey,
+                () -> mc.player.containerMenu != mc.player.inventoryMenu, 10, () -> capture("mek-module", "")));
+        steps.add(new Step("mek-options", () -> {
+            Client.click(containerScreen(), 84, 169);
+            Client.click(containerScreen(), 90, 145);
+        }, () -> MekanismDevices.helmetOptions(containerScreen()), 8, () -> capture("mek-options", "")));
+        close("mek-module", false);
     }
 
     private void robit() {

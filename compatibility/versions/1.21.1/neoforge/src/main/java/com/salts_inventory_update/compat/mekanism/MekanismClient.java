@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import mekanism.common.inventory.container.MekanismContainer;
+import mekanism.common.inventory.container.ModuleTweakerContainer;
 import mekanism.common.inventory.container.slot.VirtualInventoryContainerSlot;
 import mekanism.common.inventory.container.QIOItemViewerContainer;
 import mekanism.common.network.to_client.container.PacketUpdateContainer;
@@ -59,7 +60,8 @@ public final class MekanismClient {
 
         @Override public boolean retainPlayerSlot(DesktopNativeContext<AbstractContainerMenu, Void> context, int id) {
             // Armor and offhand are working cells on tanks, cubes and the modification station.
-            return context.model().getSlot(id).getContainerSlot() >= 36;
+            // The module tweaker's read-only selectors are its only way to choose a tool.
+            return context.model() instanceof ModuleTweakerContainer || context.model().getSlot(id).getContainerSlot() >= 36;
         }
 
         @Override public void customPayload(DesktopWindowContext<AbstractContainerMenu, Void> context,
@@ -91,7 +93,7 @@ public final class MekanismClient {
             var b = cell.bounds();
             if (cell.player() && slot.getContainerSlot() >= 36 && (b.x() < 0 || b.x() >= width)) {
                 equipment.add(b);
-            } else if (cell.player() && slot.getContainerSlot() < 36) {
+            } else if (cell.player() && slot.getContainerSlot() < 36 && !(menu instanceof ModuleTweakerContainer)) {
                 firstRow = Math.min(firstRow, b.y());
             } else if (!(slot instanceof VirtualInventoryContainerSlot) && b.x() >= 0 && b.x() < width) {
                 top = Math.min(top, b.y());

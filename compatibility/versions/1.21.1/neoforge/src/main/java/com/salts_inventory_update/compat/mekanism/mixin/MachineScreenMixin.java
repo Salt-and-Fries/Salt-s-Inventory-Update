@@ -17,6 +17,7 @@ import mekanism.client.gui.element.tab.GuiHeatTab;
 import mekanism.client.gui.element.tab.GuiWarningTab;
 import mekanism.client.gui.element.window.GuiWindow;
 import mekanism.common.inventory.container.IGUIWindow;
+import mekanism.common.inventory.container.ModuleTweakerContainer;
 import mekanism.common.inventory.container.slot.IVirtualSlot;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.Slot;
@@ -106,6 +107,8 @@ abstract class MachineScreenMixin implements DesktopNativeSlotGeometry {
 
     @Override public int desktopSlotAt(double x, double y) {
         var screen = (GuiMekanism<?>) (Object) this;
+        // These cells select a module editor. The native GuiSlot owns presses over the item.
+        if (screen.getMenu() instanceof ModuleTweakerContainer) return -1;
         var slot = findSlot(x + screen.getGuiLeft(), y + screen.getGuiTop());
         return slot == null ? -1 : slot.index;
     }

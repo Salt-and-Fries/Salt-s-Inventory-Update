@@ -5117,7 +5117,10 @@ public final class InWorldGameplayHarness {
                 else if (SCENARIO.equals("endfilter") || SCENARIO.equals("mekdevices")) addItemIntegration(pair[0], pair[1]);
                 else addContainer(pair[0], pair[1], 0);
             }
-            if (SCENARIO.equals("mekdevices")) addRobit();
+            if (SCENARIO.equals("mekdevices")) {
+                addModuleTweaker();
+                addRobit();
+            }
             if (SCENARIO.equals("mekanism")) addContainer("mek-qio-linked", "mekanism:qio_dashboard", 1, "mekanism:qio_dashboard");
             if (SCENARIO.equals("endfilter")) enderCoordinates();
             if (SCENARIO.equals("enderio") && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) enderBundle();
@@ -10898,6 +10901,33 @@ public final class InWorldGameplayHarness {
         add("mek-panel-closed", () -> server(() -> call(serverMenu(), "getSelectedWindow", player().getUUID()) == null
                         && !((java.util.Map<?, ?>) field(serverMenu(), "specificTrackedData")).containsKey(2)),
                 InWorldGameplayHarness::taskDone, () -> check("mek-upgrade-untracked", Boolean.TRUE.equals(task.join())), 4);
+    }
+
+    private static void addModuleTweaker() {
+        var tool = (net.minecraft.world.item.Item) registryValue("ITEM", "mekanism:meka_tool");
+        var helmet = (net.minecraft.world.item.Item) registryValue("ITEM", "mekanism:mekasuit_helmet");
+        add("mek-equip", () -> server(() -> {
+            MekanismDevices.equip(player(), tool, helmet);
+            return null;
+        }), () -> taskDone() && nativeScreen() == null && MekanismDevices.equipped(mc.player, tool, helmet), () -> {}, 6);
+        add("mek-module", MekanismDevices::moduleKey, () -> sessions().size() == 1, () -> {
+            activeSession = sessions().get(0);
+            activeWindow = windowSession(activeSession.sessionId());
+            check("mek-module-captured-session", activeWindow != null && mc.player.containerMenu == mc.player.inventoryMenu);
+            check("mek-module-window-size-positive", number(activeWindow, "width") > 0 && number(activeWindow, "height") > 0);
+            check("mek-module-api-definition", field(activeWindow, "apiDefinition") != null);
+            check("mek-module-menu", activeSession.menu().getType() == registryValue("MENU", "mekanism:module_tweaker"));
+            capture("mek-module");
+        }, 10);
+        add("mek-options", () -> {
+            machineClick(84, 169);
+            machineClick(90, 145);
+        }, () -> machineLayout().regions().stream().anyMatch(r -> r.id().equals("mek-window-0")),
+                () -> capture("mek-options"), 8);
+        add("mek-module-check", () -> server(() -> MekanismDevices.equipped(player(), tool, helmet)),
+                InWorldGameplayHarness::taskDone, () -> check("mek-module-select-only", Boolean.TRUE.equals(task.join())
+                        && MekanismDevices.equipped(mc.player, tool, helmet) && carried() == 0), 3);
+        add("mek-module-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 6);
     }
 
     private static void addRobit() {

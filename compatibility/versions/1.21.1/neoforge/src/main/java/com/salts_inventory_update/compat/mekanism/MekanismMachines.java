@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.mekanism;
 
+import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
@@ -17,12 +18,14 @@ import java.util.Set;
 import mekanism.common.content.miner.ThreadMinerSearch;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.ISecurityContainer;
+import mekanism.common.inventory.container.ModuleTweakerContainer;
 import mekanism.common.inventory.container.slot.VirtualInventoryContainerSlot;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
 import mekanism.common.inventory.container.tile.QIODashboardContainer;
 import mekanism.common.network.to_client.container.PacketUpdateContainer;
 import mekanism.common.network.to_server.PacketGuiInteract;
 import mekanism.common.network.to_server.PacketWindowSelect;
+import mekanism.common.network.to_server.PacketUpdateModuleSettings;
 import mekanism.common.network.to_server.button.PacketTileButtonPress;
 import mekanism.common.tile.machine.TileEntityDigitalMiner;
 import mekanism.common.tile.qio.TileEntityQIOComponent;
@@ -32,6 +35,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
+import net.neoforged.neoforge.network.handling.ServerPayloadContext;
 
 /** Bind each actual menu type once. Tiered machines share the upstream factory. */
 public final class MekanismMachines {
@@ -98,6 +102,7 @@ public final class MekanismMachines {
         bind("mekanism", TILES, types);
         bind("mekanism", HeldDevices.MENUS, types);
         bind("mekanism", RobitMenus.MENUS, types);
+        bind("mekanism", List.of("module_tweaker"), types);
         bind("mekanismgenerators", GENERATORS, types);
         bind("mekmm", MORE_MACHINES, types);
         return types;
@@ -117,6 +122,10 @@ public final class MekanismMachines {
                 RobitMenus.bind(type, path);
                 continue;
             }
+            if (path.equals("module_tweaker")) {
+                bindModuleTweaker(type);
+                continue;
+            }
             bindWindowSelection(type);
             if (namespace.equals("mekanism") && HeldDevices.MENUS.contains(path)) {
                 HeldDevices.bind(type, path);
@@ -133,6 +142,31 @@ public final class MekanismMachines {
             bindNavigation(type, path);
             if (namespace.equals("mekanismgenerators")) GeneratorControls.bind(type, path);
         }
+    }
+
+    private static void bindModuleTweaker(MenuType<AbstractContainerMenu> type) {
+        DesktopServerApi.registerWindow(type, new DesktopServerWindowHandler<AbstractContainerMenu, Void>() {
+            @Override public boolean supports(ServerPlayer player, AbstractContainerMenu menu) {
+                return menu instanceof ModuleTweakerContainer && ModuleTweakerContainer.hasTweakableItem(player);
+            }
+        });
+        DesktopServerApi.registerNativePayload(type, PacketUpdateModuleSettings.TYPE.id(),
+                (DesktopServerPayloadHandler.Ordered<AbstractContainerMenu>) context -> {
+            var player = context.player();
+            if (!context.visible() || player.isSpectator() || !(context.menu() instanceof ModuleTweakerContainer menu)) return;
+            var packet = DesktopPayloadCodecs.decode(player.registryAccess(), PacketUpdateModuleSettings.STREAM_CODEC,
+                    context.data());
+            // This packet carries the inventory index, not a menu slot ID. Only the equipped,
+            // offhand and hotbar selectors shown by this window can change settings.
+            boolean selectable = menu.slots.stream().anyMatch(slot -> slot.getContainerSlot() == packet.slotId()
+                    && slot.container == player.getInventory() && ModuleTweakerContainer.isTweakableItem(slot.getItem()));
+            if (!selectable || DesktopItemSources.isInventorySlotLocked(player, packet.slotId())) {
+                context.reject("The module item is no longer available");
+                return;
+            }
+            packet.handle(new ServerPayloadContext(player.connection, packet.type().id()));
+            context.broadcastChanges();
+        });
     }
 
     private static void bindNavigation(MenuType<AbstractContainerMenu> type, String path) {
