@@ -434,6 +434,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(villagers.TRADER + "-" + suffix for suffix in
                         ("captured-session", "window-size-positive", "merchant", "session-closed"))
     elif scenario == "sushi":
+        frames.update(sushi.FOOD_FRAMES)
+        required.update(frame + "-server" for frame in sushi.FOOD_FRAMES)
         required.update(label + "-" + suffix for label in sushi.BLOCKS
                         for suffix in ("menu-type", "api-definition", "session-closed"))
     elif scenario == "security":
@@ -775,6 +777,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "steves":
         menus = (set(steves.ROUTES) - steves.DASHBOARDS) | {steves.CART}
         frames.update(steves.DASHBOARDS)
+        frames.add("sc-grouped")
+        required.add("sc-grouped-server")
         required.update(name + suffix for name in steves.DASHBOARDS for suffix in ("-native", "-closed"))
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition", "-layout"))
     elif scenario == "railfleet":
@@ -934,7 +938,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                              "tp-wallet-client-lock", "tp-wallet-server-lock", "tp-wallet-released"})
         if scenario == "stellaris":
             frames.update(stellaris.routes(mc))
-            required.update(label + "-route" for label in stellaris.routes(mc))
+            frames.update(stellaris.tabs(mc))
+            required.update(label + "-route" for label in stellaris.routes(mc) | stellaris.tabs(mc))
+            required.update(label + "-server" for label in stellaris.tabs(mc))
         if scenario == "disposal" and loader == "neoforge" and mc in ("1.21.1", "26.1.2"):
             for label in ("bin-jei-item", "bin-jei-lava"):
                 required.update(label + "-" + phase for phase in ("cancelled", "server", "click", "clear"))

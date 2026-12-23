@@ -5,6 +5,7 @@ PROJECT = 452500
 MOD = "sushigocrafting"
 PROFILES = ("1.20.1", "1.21.1", "26.1.2")
 BLOCKS = {"sushi-" + name: MOD + ":" + name for name in ("cooler_box", "fermentation_barrel", "rice_cooker", "roller")}
+FOOD_FRAMES = {f"sushi-roller-food-{index}": "sushi-roller" for index in range(6)}
 FORGE = {"project": PROJECT, "file": 5638169, "path": "mods/sushigocrafting-1.20.1-0.5.3.jar", "size": 707425,
          "sha512": "74e84e64630d3005240ac8c4914970b6088e13833014a6a5d003ee2e4e4e212f"
                    "7b73378981ab1a44dd069c74e56709d5e25200f783969804d93a9899cee056de"}

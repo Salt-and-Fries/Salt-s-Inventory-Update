@@ -1,4 +1,4 @@
-package com.salts_inventory_update.compat.nativewindows.mixin;
+package com.salts_inventory_update.compat.neovitae.mixin;
 
 import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeModal;

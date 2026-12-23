@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.salts_inventory_update.compat.neovitae.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "plugin": "com.salts_inventory_update.compat.nativewindows.mixin.NativeWindowsMixinPlugin",
+  "client": ["VitaeRoutingMixin"],
+  "injectors": {"defaultRequire": 1}
+}

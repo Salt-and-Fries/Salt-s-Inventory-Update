@@ -50,6 +50,22 @@ def routes(version):
     return routes
 
 
+def tabs(version):
+    if version != "26.1.2":
+        return {}
+    engineering = MOD + ":engineering_station"
+    lab = MOD + ":laboratory"
+    group = PREFIX[version] + "engineering_station."
+    research = PREFIX[version] + "laboratory."
+    return {
+        "st-engine_upgrade": (engineering, MOD + ":engine_upgrade", group + "EngineUpgraderScreen", 39),
+        "st-station_plan": (engineering, MOD + ":space_station_planner", group + "SpaceStationPlannerScreen", 46),
+        "st-rocket_return": (engineering, MOD + ":rocket_station", group + "RocketStationScreen", 51),
+        "st-vaccine": (lab, MOD + ":laboratory_vaccine", research + "VaccineScreen", 41),
+        "st-research_return": (lab, MOD + ":laboratory_research", research + "ResearchScreen", 38),
+    }
+
+
 def blocks(version):
     return {label: route[0] for label, route in routes(version).items() if label not in ITEMS}
 

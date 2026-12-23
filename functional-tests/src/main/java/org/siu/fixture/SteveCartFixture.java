@@ -23,6 +23,14 @@ public final class SteveCartFixture {
     public static final String CART = "sc-minecart";
     public static final String MENU = "stevescarts:minecart";
 
+    public static boolean grouped(Object cargoMenu) {
+        try {
+            return (int) cargoMenu.getClass().getMethod("getLayoutType").invoke(cargoMenu) == 1;
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot inspect cargo manager layout", error);
+        }
+    }
+
     public static void place(ServerPlayer player, Level level, BlockPos pos, Block block) {
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         player.inventoryMenu.broadcastFullState();

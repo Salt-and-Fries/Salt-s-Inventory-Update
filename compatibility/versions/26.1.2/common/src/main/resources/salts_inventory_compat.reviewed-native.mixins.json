@@ -80,7 +80,6 @@
     "UniversalGravesMenuMixin"
   ],
   "client": [
-    "VitaeRoutingMixin",
     "StellarTabCloseMixin",
     "StellarEnergyUsageMixin",
     "SilentBlueprintInput",

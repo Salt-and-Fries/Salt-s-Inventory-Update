@@ -104,6 +104,7 @@ import org.siu.fixture.GrindingFixture;
 import org.siu.fixture.TheurgyFixture;
 import org.siu.fixture.ForceCraftFixture;
 import org.siu.fixture.OwnedDeviceFixture;
+import org.siu.fixture.RollerFixture;
 import org.siu.fixture.ForceEditor;
 import org.siu.fixture.VitaeFixture;
 import org.siu.fixture.SellingFixture;
@@ -4528,6 +4529,16 @@ public final class InWorldGameplayHarness {
         if (label.equals(ClassicPipeFixture.PROVIDER)) classicProvider();
         if (label.startsWith("tl-") && TransferLabelFixture.edits(label)) transferLabelControls(label);
         if (label.equals(PneumaticWork.PUZZLE)) pneumaticBoard();
+        if (label.equals("sushi-roller")) {
+            for (int choice = 1; choice <= 6; choice++) {
+                int index = choice % 6;
+                String frame = label + "-food-" + index;
+                add(frame, () -> clickProjected(new DesktopWindowBounds(-11, 19 + 20 * index, 1, 1), -1),
+                        () -> RollerFixture.selected(currentSession().menu(), index), () -> capture(frame), 7);
+                add(frame + "-verify", () -> server(() -> RollerFixture.selected(serverMenu(), index)),
+                        InWorldGameplayHarness::taskDone, () -> check(frame + "-server", Boolean.TRUE.equals(task.join())), 5);
+            }
+        }
         if (SCENARIO.equals("security")) securityControls(label, blockId);
         if (SCENARIO.equals("forcecraft")) forceMachine(label, blockId);
         if (label.equals("fc-infuser") && VersionInfo.MINECRAFT_VERSION.startsWith("26.")) forceGuide();
@@ -4742,6 +4753,12 @@ public final class InWorldGameplayHarness {
                         check("rail-water-server", Boolean.TRUE.equals(task.join()));
                         capture("rail-water");
                     }, 8);
+        if (label.equals("sc-cargo")) {
+            add("sc-grouped", () -> machineClick(153, 71), () -> SteveCartFixture.grouped(currentSession().menu()),
+                    () -> capture("sc-grouped"), 8);
+            add("sc-grouped-server", () -> server(() -> SteveCartFixture.grouped(serverMenu())), InWorldGameplayHarness::taskDone,
+                    () -> check("sc-grouped-server", Boolean.TRUE.equals(task.join())), 5);
+        }
         if (label.equals("rail-item_detector")) {
             add("rail-filter", () -> machineClick(156, 26), () -> RailFixture.filtered(currentSession().menu()),
                     () -> capture("rail-filter"), 8);
@@ -14429,7 +14446,8 @@ public final class InWorldGameplayHarness {
             var definition = field(activeWindow, "apiDefinition");
             String region = switch (label) {
                 case "st-antenna" -> VersionInfo.MINECRAFT_VERSION.equals("1.21.1") ? "actions" : "whitelist";
-                case "st-engineering_station", "st-laboratory" -> "tabs";
+                case "st-engineering_station", "st-laboratory", "st-engine_upgrade", "st-station_plan",
+                        "st-rocket_return", "st-vaccine", "st-research_return" -> "tabs";
                 default -> "machine";
             };
             check(label + "-route", inventory == 36 && menu.getType() == registryValue("MENU", expectedMenu)
@@ -14437,7 +14455,35 @@ public final class InWorldGameplayHarness {
                     && plan.regions().stream().anyMatch(r -> r.id().equals(region)));
         }
 
+        static void tab(String label, int index, String page) {
+            String menu = "stellaris:" + page;
+            add(label, () -> {
+                var at = projectedPoint(new DesktopWindowBounds(187, 47 + 16 * index, 2, 2), -1);
+                clickAt(at[0], at[1]);
+            }, () -> sessions().stream().anyMatch(s -> s.sessionId() == activeSession.sessionId()
+                    && s.menu().getType() == registryValue("MENU", menu)) && windowSession(activeSession.sessionId()) != null,
+                    () -> {
+                        activeSession = currentSession();
+                        activeWindow = windowSession(activeSession.sessionId());
+                        layout(label, menu);
+                        capture(label);
+                    }, 12);
+            add(label + "-verify", () -> server(() -> serverMenu().getType() == registryValue("MENU", menu)
+                            && serverMenu().stillValid(player()) && serverMenu().getCarried().isEmpty()
+                            && player().containerMenu == player().inventoryMenu),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+
         static void controls(String label) {
+            if (label.equals("st-engineering_station")) {
+                tab("st-engine_upgrade", 1, "engine_upgrade");
+                tab("st-station_plan", 2, "space_station_planner");
+                tab("st-rocket_return", 0, "rocket_station");
+            }
+            if (label.equals("st-laboratory")) {
+                tab("st-vaccine", 1, "laboratory_vaccine");
+                tab("st-research_return", 0, "laboratory_research");
+            }
             if (!label.equals("st-coal_generator")) return;
             addTankInventory(label);
             add("st-coal-supply", () -> server(() -> {

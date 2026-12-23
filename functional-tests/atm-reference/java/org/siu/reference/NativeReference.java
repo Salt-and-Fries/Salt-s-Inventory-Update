@@ -115,6 +115,7 @@ import org.siu.fixture.GrindingFixture;
 import org.siu.fixture.TheurgyFixture;
 import org.siu.fixture.ForceCraftFixture;
 import org.siu.fixture.OwnedDeviceFixture;
+import org.siu.fixture.RollerFixture;
 import org.siu.fixture.ForceEditor;
 import org.siu.fixture.VitaeFixture;
 import org.siu.fixture.SellingFixture;
@@ -4303,6 +4304,14 @@ final class NativeReference {
         saveFrame(name);
     }
 
+    private void stellarTab(String label, String source, int index, String menu) {
+        steps.add(new Step(label, () -> Client.click(containerScreen(), 188, 48 + 16 * index),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> screen && screen.getMenu() == mc.player.containerMenu
+                        && mc.player.containerMenu != mc.player.inventoryMenu
+                        && ("stellaris:" + menu).equals(String.valueOf(BuiltInRegistries.MENU.getKey(screen.getMenu().getType()))),
+                12, () -> capture(label, source)));
+    }
+
     private void container(String name, String id) {
         if (name.startsWith("ht-")) steps.add(new Step(name + "-style",
                 () -> ArsenalFixture.chooseStyle(ArsenalFixture.MODERN.equals(name)), () -> true, 8, () -> {}));
@@ -4700,6 +4709,15 @@ final class NativeReference {
                             "Request pipe did not discover all 24 ingots");
                     capture(name, id);
                 }));
+        if (name.equals("st-engineering_station")) {
+            stellarTab("st-engine_upgrade", id, 1, "engine_upgrade");
+            stellarTab("st-station_plan", id, 2, "space_station_planner");
+            stellarTab("st-rocket_return", id, 0, "rocket_station");
+        }
+        if (name.equals("st-laboratory")) {
+            stellarTab("st-vaccine", id, 1, "laboratory_vaccine");
+            stellarTab("st-research_return", id, 0, "laboratory_research");
+        }
         if (name.equals("de-generator")) {
             steps.add(new Step("de-generator-charge",
                     () -> server(p -> require(DraconicFixture.halfCharge(Client.level(p), origin), "Generator rejected energy")),
@@ -4794,6 +4812,17 @@ final class NativeReference {
                 server(p -> require(ShellFixture.conserved(p.containerMenu, p, forge, shown),
                         "Shell sample was not conserved, displayed yield " + shown));
             }, () -> true, 5, () -> {}));
+        }
+        if (name.equals("sushi-roller")) {
+            for (int choice = 1; choice <= 6; choice++) {
+                int index = choice % 6;
+                String frame = name + "-food-" + index;
+                steps.add(new Step(frame, () -> Client.click(containerScreen(), -11, 19 + 20 * index),
+                        () -> RollerFixture.selected(mc.player.containerMenu, index), 7, () -> capture(frame, id)));
+                steps.add(new Step(frame + "-server", () -> server(p -> require(
+                        RollerFixture.selected(p.containerMenu, index), "Roller did not select " + index)),
+                        () -> true, 5, () -> {}));
+            }
         }
         if (plan.scenario.equals("security")) securityControls(name, id);
         if (plan.scenario.equals("forcecraft")) forceMachine(name, id);
@@ -5249,6 +5278,12 @@ final class NativeReference {
         if (name.equals("rail-fluid_loader"))
             steps.add(new Step("rail-water", () -> server(p -> require(RailFixture.fill(p.containerMenu), "Empty server tank")),
                     () -> RailFixture.filled(mc.player.containerMenu), 8, () -> capture("rail-water", id)));
+        if (name.equals("sc-cargo")) {
+            steps.add(new Step("sc-grouped", () -> Client.click(containerScreen(), 153, 71),
+                    () -> SteveCartFixture.grouped(mc.player.containerMenu), 8, () -> capture("sc-grouped", id)));
+            steps.add(new Step("sc-grouped-server", () -> server(p -> require(
+                    SteveCartFixture.grouped(p.containerMenu), "Unchanged cargo grouping")), () -> true, 5, () -> {}));
+        }
         if (name.equals("rail-item_detector")) {
             steps.add(new Step("rail-filter", () -> Client.click(containerScreen(), 156, 26),
                     () -> RailFixture.filtered(mc.player.containerMenu), 8, () -> capture("rail-filter", id)));

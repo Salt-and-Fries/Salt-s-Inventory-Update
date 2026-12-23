@@ -606,7 +606,8 @@ def verify(plan, expected, output):
     if plan["scenario"] == "steves":
         required[client.steves.CART] = client.steves.SCREEN + "GuiMinecart"
         vehicles = {client.steves.CART: ("stevescarts:minecart",) * 2}
-        for label, target in (client.steves.ROUTES | vehicles).items():
+        required["sc-grouped"] = client.steves.SCREEN + "GuiCargo"
+        for label, target in (client.steves.ROUTES | vehicles | {"sc-grouped": client.steves.ROUTES["sc-cargo"]}).items():
             frame = report["frames"][label]
             if (frame["block"], frame["menu"]) != target:
                 raise RuntimeError(f"Unexpected Steve's Carts menu for {label}: {frame}")
@@ -835,7 +836,8 @@ def verify(plan, expected, output):
             if label in plan["items"]:
                 item_screens[source] = screen
     if plan["scenario"] == "stellaris":
-        for label, (source, menu, screen, slots) in client.stellaris.routes(plan["minecraft"]).items():
+        routes = client.stellaris.routes(plan["minecraft"]) | client.stellaris.tabs(plan["minecraft"])
+        for label, (source, menu, screen, slots) in routes.items():
             required[label] = screen
             if label in client.stellaris.ITEMS:
                 item_screens[source] = screen
@@ -948,6 +950,8 @@ def verify(plan, expected, output):
     if plan["scenario"] == "theurgy":
         item_screens.update({item: client.theurgy.screen(item, plan["minecraft"]) for item in plan["items"].values()})
         required.update({label + "-loaded": item_screens[item] for label, item in plan["items"].items()})
+    if plan["scenario"] == "sushi":
+        required.update(dict.fromkeys(client.sushi.FOOD_FRAMES, drawers.ADDON))
     if plan["scenario"] == "security":
         item_screens.update({item: client.security.screen(item) for item in plan["items"].values()})
         required.update({label: client.security.screen(block) for label, block in plan["blocks"].items()})
@@ -1341,7 +1345,7 @@ def verify(plan, expected, output):
                 raise RuntimeError("Wrong Industrial Foregoing menu for " + label)
         if label.startswith("sushi-"):
             if (frame["block"], frame["screen"], frame["menu"]) != (
-                    plan["blocks"][label], drawers.ADDON, drawers.TITANIUM):
+                    plan["blocks"][client.sushi.FOOD_FRAMES.get(label, label)], drawers.ADDON, drawers.TITANIUM):
                 raise RuntimeError(f"Wrong Sushi Go Crafting screen {label}: {frame}")
         if label.startswith("drawer-"):
             owner = drawers.frames(plan["minecraft"]).get(label, label)
