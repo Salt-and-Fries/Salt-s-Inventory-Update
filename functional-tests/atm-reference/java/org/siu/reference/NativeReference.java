@@ -4368,7 +4368,7 @@ final class NativeReference {
                         Client.block("industrialforegoing:dissolution_chamber"));
                 return;
             }
-            if (name.equals("jewelry-station") || name.startsWith("apoth-") || name.startsWith("occult-") || name.startsWith("drawer-") || name.startsWith("industrial-")
+            if (name.equals("jewelry-station") || name.startsWith("apoth-") || name.startsWith("occult-") || name.startsWith("drawer-") || name.startsWith("dyson-") || name.startsWith("industrial-")
                     || name.startsWith("rf-") || name.startsWith("xy-") || name.equals("torch-lantern") || name.startsWith("meter-") || name.startsWith("pylon-")) {
                 p.getInventory().clearContent();
                 if (name.equals("xy-fabricator")) p.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 4));

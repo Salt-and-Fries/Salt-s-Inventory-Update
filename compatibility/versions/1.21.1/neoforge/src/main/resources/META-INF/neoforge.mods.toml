@@ -212,6 +212,8 @@ config="salts_inventory_compat.cyclops.mixins.json"
 config="salts_inventory_compat.fieldnet.mixins.json"
 [[mixins]]
 config="salts_inventory_compat.engineering.mixins.json"
+[[mixins]]
+config="salts_inventory_compat.railcraft.mixins.json"
 
 [[mixins]]
 config="salts_inventory_compat.circuitry.mixins.json"

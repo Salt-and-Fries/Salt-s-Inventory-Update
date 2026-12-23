@@ -540,6 +540,17 @@ gradle.projectsEvaluated {
             }
             extension.dependencies.add('compileOnly', "curse.maven:immersive-engineering-231951:${engineering}") { transitive = false }
         }
+        def railcraft = ['1.20.1:forge': 8044082, '1.21.1:neoforge': 10306477, '26.1.2:neoforge': 10306839][extension.parent.name + ':' + extension.name]
+        if (railcraft != null) {
+            ['main', extension.name].each { part ->
+                extension.sourceSets.main.java.srcDir(root.file("compatibility/railcraft/src/${part}/java"))
+            }
+            extension.repositories.maven {
+                url = 'https://cursemaven.com'
+                content { includeModule('curse.maven', 'railcraft-reborn-901491') }
+            }
+            extension.dependencies.add('compileOnly', "curse.maven:railcraft-reborn-901491:${railcraft}") { transitive = false }
+        }
         def mffs = [
             '1.20.1:forge': 8649940, '1.21.1:neoforge': 8512536,
             '1.21.11:neoforge': 7682348, '26.1.2:neoforge': 8886302

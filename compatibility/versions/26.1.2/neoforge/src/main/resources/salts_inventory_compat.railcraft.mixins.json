@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.salts_inventory_update.compat.railcraft.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["RailWidgetMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

@@ -26,7 +26,7 @@ PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.20.1",
             "aeaddons-26.2", "aeaddons-26.3", "aenet-1.20.1", "aenet-1.21.1", "aenet-26.1.2", "aenet-26.2", "aenet-26.3",
             "steps-1.21.1", "steps-26.1.2", "dank-1.20.1", "dank-1.21.1", "dank-26.1.2",
             "drawers-1.20.1", "drawers-1.21.1", "drawers-26.1.2",
-            "industrial-1.20.1", "industrial-1.21.1", "industrial-26.1.2",
+            "industrial-1.20.1", "industrial-1.21.1", "industrial-26.1.2", "dyson-1.21.1",
             "infinity-1.20.1", "infinity-1.21.1", "infinity-26.1.2",
             "aeflux-1.20.1", "aeflux-1.21.1", "aeflux-26.1.2", "aekeys-1.20.1", "aekeys-1.21.1", "aekeys-26.1.2",
             "aearcane-1.21.1", "aearcane-26.1.2",
@@ -187,6 +187,10 @@ def prepare(profile, directory, *, reference=False):
             (game / "mods").mkdir(parents=True)
             artifacts = forge.artifacts(destination, receipt["files"])
         write(EVIDENCE / "tank-fixtures.json", receipt)
+    elif scenario == "dyson":
+        mc = version
+        runtime, expected, receipt = industrial.stage_dyson(game)
+        write(EVIDENCE / "dyson-fixtures.json", receipt)
     elif scenario in ("dank", "drawers", "industrial", "infinity"):
         mc = version
         destination = directory / "forge-inputs" if loader == "forge" else game
@@ -349,6 +353,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(industrial.TRANSPORT_CONTROLS)
         frames.update(industrial.transport_help(mc))
         required.update(name + "-server" for name in industrial.TRANSPORT_CONTROLS)
+    elif scenario == "dyson":
+        menus = set(industrial.DYSON)
+        required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition"))
     elif scenario == "industrial":
         menus = set(industrial.blocks(mc))
         required.add("industrial-mycelial_furnace-tint")
@@ -1384,9 +1391,10 @@ def launch(profile):
         routes = modular.items(mc)
         os.environ["SIU_QA_STATIONS"] = ",".join(
             f"{name}={item}={routes[item][0]}" for name, item in modular.held(mc).items())
-    if scenario in ("energized", "enderio", "endfilter", "mekanism", "mekdevices", "industrial", "infinity", "rftools"):
+    if scenario in ("energized", "enderio", "endfilter", "mekanism", "mekdevices", "industrial", "dyson", "infinity", "rftools"):
         stations = (rftools.BLOCKS | rftools.ITEMS if scenario == "rftools" else
                     mekanism.DEVICES if scenario == "mekdevices" else
+                    industrial.DYSON if scenario == "dyson" else
                     industrial.blocks(mc) if scenario == "industrial" else
                     industrial.INFINITY | industrial.TRANSPORT if scenario == "infinity" else
                     mekanism.blocks(mc) if scenario == "mekanism" else

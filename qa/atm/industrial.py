@@ -88,6 +88,22 @@ def blocks(version):
     return result
 
 
+DYSON = {"dyson-ejector": "dysoncubeproject:em_railejector_controller",
+         "dyson-receiver": "dysoncubeproject:ray_receiver_controller"}
+
+
+def stage_dyson(game):
+    # Both controllers use Titanium directly. Keep other Titanium consumers
+    # out of this fixture so their initialization cannot mask a dependency.
+    lock = pack.read_lock("atm10")
+    files = [row for row in lock["files"] if row["project"] in (1345066, 287342)]
+    if len(files) != 2:
+        raise RuntimeError("Expected Dyson Cube Project and Titanium")
+    for pin in files:
+        pack.download(pin, game)
+    return lock["neoforge"], {"dysoncubeproject": "1.0.5", "titanium": "4.0.57"}, {"files": files}
+
+
 def stage_machines(version, game):
     runtime, mods, receipt = stage(version, game)
     if version == "1.20.1":

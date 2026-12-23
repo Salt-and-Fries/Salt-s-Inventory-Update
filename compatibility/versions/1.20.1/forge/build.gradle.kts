@@ -22,7 +22,7 @@ afterEvaluate {
         val config = mixin.javaClass.getMethod("config", String::class.java)
         listOf(
             "ssn", "ssn-transport", "refined-classic", "titanium", "mekanism",
-            "cyclops", "fieldnet", "engineering", "modular", "neural", "logistics", "pneumatic",
+            "cyclops", "fieldnet", "engineering", "railcraft", "modular", "neural", "logistics", "pneumatic",
             "dire", "pocket", "reactors", "enviro", "draconic", "apotheosis", "reviewed-native",
             "simplyswords", "feeding-trough", "chipped"
         ).forEach { name -> config.invoke(mixin, "salts_inventory_compat.$name.mixins.json") }
