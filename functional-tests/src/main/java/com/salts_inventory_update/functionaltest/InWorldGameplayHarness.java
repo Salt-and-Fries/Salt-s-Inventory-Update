@@ -10243,6 +10243,36 @@ public final class InWorldGameplayHarness {
                         && serverMenu().getCarried().isEmpty();
             }), InWorldGameplayHarness::taskDone, () -> check(step + "-balance", Boolean.TRUE.equals(task.join())), 4);
         }
+        add("mek-qio-search", () -> {
+            machineClick(70, 35);
+            for (char ch : "1000".toCharArray()) call(screen(), "charTyped", ch, 0);
+        }, () -> qioResults() == 1, () -> capture("mek-qio-search"), 7);
+        int[] id = new int[1], height = new int[1];
+        for (boolean expand : new boolean[]{true, false}) {
+            String step = expand ? "mek-qio-expand" : "mek-qio-shrink";
+            add(step, () -> {
+                if (expand) {
+                    id[0] = currentSession().sessionId();
+                    height[0] = qioHeight();
+                }
+                var control = machineLayout().regions().stream().filter(r -> r.exterior() && r.source().height() == 40)
+                        .findFirst().orElseThrow();
+                clickAt(number(activeWindow, "x") + control.x() + 13,
+                        number(activeWindow, "y") + control.y() + (expand ? 9 : 30));
+            }, () -> screen() != null && !sessions().isEmpty() && qioHeight() == height[0] + (expand ? 18 : 0), () -> {
+                check(step + "-preserved", currentSession().sessionId() == id[0] && qioCount() == total && qioResults() == 1);
+                capture(step);
+            }, 7);
+        }
+    }
+
+    private static int qioHeight() {
+        return ((com.salts_inventory_update.api.client.desktop.DesktopNativeView)
+                field(field(activeWindow, "apiDefinition"), "view")).imageBounds().height();
+    }
+
+    private static int qioResults() {
+        return ((List<?>) call(currentSession().menu(), "getQIOItemList")).size();
     }
 
     private static void mekanismSort() {

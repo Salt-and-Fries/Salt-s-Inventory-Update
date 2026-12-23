@@ -10,7 +10,7 @@
     "QioMenuMixin",
     "QioUpdateAccess"
   ],
-  "client": ["MachineScreenMixin", "MachineTextMixin"],
+  "client": ["MachineScreenMixin", "MachineTextMixin", "QioScreenMixin"],
   "injectors": {
     "defaultRequire": 1
   }

@@ -99,6 +99,9 @@ public final class MekanismClient {
                 bottom = Math.max(bottom, b.y() + b.height());
             }
         }
+        // The QIO viewer changes its grid height in-place. Its detached player
+        // slots retain their original coordinates and do not define the new crop.
+        if (menu instanceof QIODashboardContainer) firstRow = view.imageBounds().height() - 82;
         // Keep the entire row above the inventory. Gas-mode buttons, owner
         // names, the current conversion mode and QIO's sort selector live here.
         for (var widget : view.widgets()) {

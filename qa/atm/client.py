@@ -235,7 +235,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     if scenario == "mekanism":
         menus = set(mekanism.BLOCKS)
         frames.update(mekanism.PAGES)
-        frames.update({"mek-qio-snapshot", "mek-qio-take", "mek-qio-return"})
+        frames.update({"mek-qio-snapshot", "mek-qio-take", "mek-qio-return", "mek-qio-search",
+                       "mek-qio-expand", "mek-qio-shrink"})
+        required.update({"mek-qio-expand-preserved", "mek-qio-shrink-preserved"})
         required.update({"mek-qio-all-types", "mek-qio-take-balance", "mek-qio-return-balance"})
         required.update(name + check for name in mekanism.PAGES for check in ("-replaced", "-authority"))
         frames.update({"mek-smelter-redstone", "mek-smelter-panel", "mek-smelter-installed"})
