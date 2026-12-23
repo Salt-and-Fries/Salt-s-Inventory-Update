@@ -13955,6 +13955,8 @@ public final class InWorldGameplayHarness {
                 var point = slotPoint(0, 9, windowKind("INVENTORY"));
                 HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
             }, () -> currentSession().menu().getSlot(0).getItem().getCount() == 2, () -> capture("fish-stock"), 8);
+            add("fish-credit", () -> clickProjected(new DesktopWindowBounds(100, 12, 1, 1), -1),
+                    () -> SellingFixture.halfPaid(currentSession().menu()), () -> capture("fish-credit"), 10);
             add("fish-sale", () -> clickProjected(new DesktopWindowBounds(100, 12, 1, 1), -1),
                     () -> SellingFixture.sold(currentSession().menu()), () -> capture("fish-sale"), 10);
             add("fish-payout", () -> server(() -> SellingFixture.sold(serverMenu())

@@ -22,6 +22,11 @@ public final class SellingFixture {
         return (boolean) value(menu, "sound");
     }
 
+    public static boolean halfPaid(AbstractContainerMenu menu) {
+        return menu.getSlot(0).getItem().getCount() == 1 && !menu.getSlot(1).hasItem()
+                && (int) value(menu, "storedValue") == 50;
+    }
+
     public static boolean sold(AbstractContainerMenu menu) {
         var payout = menu.getSlot(1).getItem();
         return !menu.getSlot(0).hasItem() && payout.is(Items.EMERALD) && payout.getCount() == 1

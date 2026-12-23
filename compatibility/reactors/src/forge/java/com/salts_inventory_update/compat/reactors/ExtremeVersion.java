@@ -14,6 +14,8 @@ final class ExtremeVersion {
     }
 
     static void dispatch(ModTileContainer<?> menu, String command, CompoundTag options) {
-        menu.getTileEntity().handleCommand(LogicalSide.SERVER, command, options);
+        // Forge ZeroCore's AbstractModTileMessage passes getOriginationSide().
+        // The server dispatcher runs these handlers only for a client sender.
+        menu.getTileEntity().handleCommand(LogicalSide.CLIENT, command, options);
     }
 }

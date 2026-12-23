@@ -11,7 +11,7 @@ BOX = ("starcatcher:tackle_box.png", "com.wdiscute.starcatcher.blocks.tacklebox.
 ROUTES = {"fish-box": BOX, "fish-held": BOX,
           "fish-bin": ("selling_bin:selling_bin_menu", "com.wdiscute.sellingbin.bin.SellingBinScreen", 38),
           "fish-stand": ("starcatcher:stand_menu", "com.wdiscute.starcatcher.tournament.StandScreen", 0)}
-FRAMES = set(ROUTES) | {"fish-equipped", "fish-sound", "fish-stock", "fish-sale"}
+FRAMES = set(ROUTES) | {"fish-equipped", "fish-sound", "fish-stock", "fish-credit", "fish-sale"}
 CHECKS = {label + "-" + suffix for label in ("fish-box", "fish-bin", "fish-held")
           for suffix in ("menu-type", "session-closed", "layout")}
 CHECKS.update({"fish-stand-native", "fish-stand-closed", "fish-held-client-lock",
