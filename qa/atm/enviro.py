@@ -25,8 +25,19 @@ ROUTES = {"ecore-" + name: ("envirocore:" + name, "com.valoryk.envirocore.m_mach
 ROUTES["etech-miner"] = ("envirotech:void_miner", "com.valoryk.envirotech.m_voidminer.ui.VoidMinerGUI", 37)
 ROUTES["ecore-rgb"] = (ITEMS["ecore-rgb"], "com.valoryk.envirocore.m_tools.m_rgb_controller.ui.client.RGBControllerGUI", 0)
 ROUTES["vlib-tablet"] = (ITEMS["vlib-tablet"], "com.valoryk.vlib.core.infotablet.client.InfoTabletGui", 0)
-FRAMES = set(ROUTES)
+FRAMES = set(ROUTES) | {"etech-auto", "etech-drops"}
 CHECKS = {label + "-" + phase for label in BLOCKS for phase in ("layout", "captured-session", "session-closed")}
+CHECKS.update(label + "-" + phase for label in ITEMS for phase in ("standalone", "return"))
+CHECKS.update({"etech-auto-owner", "etech-drops-owner"})
+for machine in MACHINES:
+    label = "ecore-" + machine
+    FRAMES.add(label + "-sides")
+    CHECKS.update({label + "-direction-server", label + "-slots-restored"})
+    if machine != "assembler":
+        FRAMES.add(label + "-category")
+    for control in (["size"] if machine == "assembler" else ["mode", "recipe"]):
+        FRAMES.add(label + "-" + control)
+        CHECKS.add(label + "-" + control + "-server")
 
 
 def stage(version, game):

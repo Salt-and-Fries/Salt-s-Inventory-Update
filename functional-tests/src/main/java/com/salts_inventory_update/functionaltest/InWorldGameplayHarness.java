@@ -4289,6 +4289,7 @@ public final class InWorldGameplayHarness {
                 if(label.equals("toms-level_emitter"))registerEmitterPixelChecks(context,label);
             }
             if (label.startsWith("de-")) DraconicProbe.layout(label, expectedMenu);
+            if (SCENARIO.equals("enviro")) EnviroProbe.layout(label, expectedMenu);
             if (label.startsWith("aa-")) ActuallyProbe.layout(label, expectedMenu);
             if (label.startsWith("bin-")) DisposalProbe.layout(label, expectedMenu);
             if (label.startsWith("det-")) DisenchantProbe.layout(label, expectedMenu);
@@ -4319,6 +4320,7 @@ public final class InWorldGameplayHarness {
         if (label.startsWith("de-")) DraconicProbe.controls(label);
         if (label.startsWith("bin-")) DisposalProbe.controls(label);
         if (label.startsWith("det-")) DisenchantProbe.controls(label);
+        if (SCENARIO.equals("enviro")) EnviroProbe.controls(label);
         if (label.startsWith("aa-")) ActuallyProbe.controls(label);
         if (label.startsWith("fa-")) ForbiddenProbe.controls(label);
         if (label.equals("aetherii-arkenium_forge")) AetherIIProbe.rename();
@@ -7491,6 +7493,10 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("disposal")) {
             DisposalProbe.run();
+            return;
+        }
+        if (SCENARIO.equals("enviro")) {
+            EnviroProbe.run();
             return;
         }
         if (SCENARIO.equals("actual")) {
@@ -13896,6 +13902,126 @@ public final class InWorldGameplayHarness {
                     && !serverMenu().getSlot(history).hasItem() && player().inventoryMenu.getCarried().isEmpty()),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-conserved", Boolean.TRUE.equals(task.join())
                             && carried() == 0 && mc.player.getInventory().countItem(Items.EMERALD) == 7), 7);
+        }
+    }
+
+    private static final class EnviroProbe {
+        static void run() {
+            add("enviro-registry", org.siu.fixture.EnviroFixture::checkRegistry, () -> true, () -> {}, 3);
+            for (String entry : System.getenv("SIU_QA_STATIONS").split(",")) {
+                var parts = entry.split("=");
+                int slots = Integer.parseInt(parts[3]);
+                if (slots == 0) tool(parts[0], parts[1], parts[2]);
+                else addContainer(parts[0], parts[1], 0, parts[2], slots);
+            }
+        }
+
+        static void layout(String label, String expected) {
+            var menu = currentSession().menu();
+            int player = 0;
+            var plan = machineLayout();
+            for (var slot : menu.slots) {
+                var cell = new DesktopWindowBounds(slot.x, slot.y, 16, 16);
+                if (slot.container == mc.player.getInventory()) {
+                    if (!plan.placements(cell).isEmpty()) throw new IllegalStateException("Duplicated inventory cell");
+                    player++;
+                } else projectedPoint(cell, slot.index);
+            }
+            var definition = field(activeWindow, "apiDefinition");
+            check(label + "-layout", player == 36 && menu.getType() == registryValue("MENU", expected)
+                    && "".equals(field(definition, "layoutError")) && Boolean.FALSE.equals(field(definition, "failed"))
+                    && plan.regions().stream().anyMatch(r -> r.id().equals("machine"))
+                    && plan.regions().stream().filter(r -> r.exterior()).count() == (label.equals("etech-miner") ? 2 : 1));
+        }
+
+        private static void click(int x, int y) {
+            var p = projectedPoint(new DesktopWindowBounds(x - 1, y - 1, 2, 2), -1);
+            var view = screen();
+            mouseOn(view, "mouseClicked", p[0], p[1], left(), 0, 0);
+            mouseOn(view, "mouseReleased", p[0], p[1], left(), 0, 0);
+        }
+
+        static void controls(String label) {
+            if (label.equals("etech-miner")) {
+                dialog("etech-auto", "ControllerAutoGui", 10);
+                dialog("etech-drops", "VoidMinerDropGUI", 24);
+                return;
+            }
+            if (label.equals("ecore-assembler")) toggle(label + "-size", "getStackSize", 16, 76);
+            else {
+                toggle(label + "-mode", "getMode", 14, 76);
+                add(label + "-category", () -> click(67, 29), () -> true, () -> capture(label + "-category"), 6);
+                toggle(label + "-recipe", "recipeName", 67, 29);
+                add(label + "-back", () -> click(14, 24), () -> true, () -> {}, 6);
+            }
+            add(label + "-sides", () -> click(-6, 10), EnviroProbe::editing, () -> capture(label + "-sides"), 6);
+            var before = new String[1];
+            add(label + "-direction-before", () -> server(EnviroProbe::sides), InWorldGameplayHarness::taskDone,
+                    () -> before[0] = (String) task.join(), 3);
+            add(label + "-direction", () -> {
+                var slot = currentSession().menu().getSlot(0);
+                click(slot.x + 2, slot.y + 2);
+            }, () -> editing() && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 8);
+            add(label + "-direction-verify", () -> server(EnviroProbe::sides), InWorldGameplayHarness::taskDone,
+                    () -> check(label + "-direction-server", !before[0].equals(task.join())), 5);
+            add(label + "-sides-back", () -> click(-6, 10), () -> !editing(), () -> layoutAfterEdit(label), 6);
+        }
+
+        private static boolean editing() {
+            return !((List<?>) field(currentSession().menu(), "blockedInteraction")).isEmpty();
+        }
+
+        private static String sides() {
+            var config = field(call(serverMenu(), "getTile"), "inventoryConfig");
+            return call(config, "serializeNBT").toString();
+        }
+
+        private static void layoutAfterEdit(String label) {
+            var slot = currentSession().menu().getSlot(0);
+            projectedPoint(new DesktopWindowBounds(slot.x, slot.y, 16, 16), 0);
+            check(label + "-slots-restored", slot.isActive() && !editing());
+        }
+
+        private static void toggle(String name, String value, int x, int y) {
+            var before = new String[1];
+            Supplier<String> read = () -> {
+                var tile = call(serverMenu(), "getTile");
+                return String.valueOf(value.startsWith("get") ? call(tile, value) : field(tile, value));
+            };
+            add(name + "-before", () -> server(read), InWorldGameplayHarness::taskDone,
+                    () -> before[0] = (String) task.join(), 3);
+            add(name, () -> click(x, y), () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> capture(name), 10);
+            add(name + "-verify", () -> server(read), InWorldGameplayHarness::taskDone,
+                    () -> check(name + "-server", !before[0].equals(task.join())), 5);
+        }
+
+        private static void dialog(String name, String type, int tabY) {
+            add(name, () -> click(-6, tabY), () -> nativeScreen() != null
+                    && nativeScreen().getClass().getSimpleName().equals(type), () -> capture(name), 8);
+            add(name + "-back", () -> {
+                var dialog = nativeScreen();
+                var back = field(dialog, "back");
+                double x = (int) call(back, "getActualX") + 6;
+                double y = (int) call(back, "getActualY") + 6;
+                mouseOn(dialog, "mouseClicked", x, y, left(), 0, 0);
+                mouseOn(dialog, "mouseReleased", x, y, left(), 0, 0);
+            }, () -> nativeScreen() instanceof InventoryDesktopScreen && currentSession().menu() == activeSession.menu(),
+                    () -> check(name + "-owner", sessions().size() == 1 && currentSession().menu() == activeSession.menu()), 7);
+        }
+
+        private static void tool(String label, String id, String menu) {
+            ActuallyProbe.equip(label, id);
+            String type = label.equals("ecore-rgb") ? "RGBControllerGUI" : "InfoTabletGui";
+            add(label + "-open", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                    () -> nativeScreen() != null && nativeScreen().getClass().getSimpleName().equals(type), () -> {
+                        check(label + "-standalone", mc.player.containerMenu.getType() == registryValue("MENU", menu)
+                                && mc.player.containerMenu.slots.isEmpty() && sessions().isEmpty());
+                        capture(label);
+                    }, 8);
+            add(label + "-close", () -> call(nativeScreen(), "onClose"),
+                    () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu,
+                    () -> check(label + "-return", sessions().isEmpty()
+                            && mc.player.getMainHandItem().getItem() == registryValue("ITEM", id)), 6);
         }
     }
 

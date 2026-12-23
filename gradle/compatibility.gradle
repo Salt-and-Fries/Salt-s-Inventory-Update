@@ -716,6 +716,22 @@ gradle.projectsEvaluated {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/magica/src/main/java'))
         if (extension.parent.name == '1.20.1' && extension.name == 'fabric')
             extension.sourceSets.main.java.srcDir(root.file('compatibility/fts/src/fabric/java'))
+        def environmental = [
+            '1.20.1:forge': [9514267, 9514272, 9514273],
+            '1.21.1:neoforge': [9638772, 9638788, 9638798]
+        ][extension.parent.name + ':' + extension.name]
+        if (environmental) {
+            extension.sourceSets.main.java.srcDir(root.file('compatibility/enviro/src/main/java'))
+            def modules = ['valkyrielib-245480': environmental[0], 'environmental-core-345795': environmental[1],
+                           'environmental-tech-245453': environmental[2]]
+            extension.repositories.maven {
+                url = 'https://www.cursemaven.com'
+                content { modules.keySet().each { module -> includeModule('curse.maven', module) } }
+            }
+            modules.each { module, fileId ->
+                extension.dependencies.add('compileOnly', "curse.maven:${module}:${fileId}") { transitive = false }
+            }
+        }
         def draconicFiles = [
             '1.20.1:forge': [6793843, 5422013, 8491810],
             '1.21.1:neoforge': [8797042, 7130990, 8491811]

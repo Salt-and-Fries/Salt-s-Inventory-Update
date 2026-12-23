@@ -1,0 +1,10 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "compatibilityLevel": "JAVA_21",
+  "package": "com.salts_inventory_update.compat.enviro.mixin",
+  "plugin": "com.salts_inventory_update.compat.nativewindows.mixin.NativeWindowsMixinPlugin",
+  "mixins": ["TilePacketAccess"],
+  "client": ["AutoDialogMixin", "DropDialogMixin", "SideChoiceMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

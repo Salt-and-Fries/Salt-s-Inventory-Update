@@ -23,7 +23,7 @@ afterEvaluate {
         listOf(
             "ssn", "ssn-transport", "refined-classic", "titanium", "mekanism",
             "cyclops", "fieldnet", "engineering", "modular", "neural", "logistics", "pneumatic",
-            "dire", "pocket", "draconic", "apotheosis", "reviewed-native",
+            "dire", "pocket", "enviro", "draconic", "apotheosis", "reviewed-native",
             "simplyswords", "feeding-trough", "chipped"
         ).forEach { name -> config.invoke(mixin, "salts_inventory_compat.$name.mixins.json") }
     }

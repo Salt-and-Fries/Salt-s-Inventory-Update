@@ -228,6 +228,9 @@ config="salts_inventory_compat.pocket.mixins.json"
 [[mixins]]
 config="salts_inventory_compat.apotheosis.mixins.json"
 [[mixins]]
+config="salts_inventory_compat.enviro.mixins.json"
+
+[[mixins]]
 config="salts_inventory_compat.draconic.mixins.json"
 [[mixins]]
 config="salts_inventory_compat.jewelry.mixins.json"
