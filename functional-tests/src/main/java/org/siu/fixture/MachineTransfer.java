@@ -1,0 +1,80 @@
+package org.siu.fixture;
+
+import java.util.function.Function;
+import java.util.function.Supplier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+
+/** What a real click in a device's menu must do on each side of the connection. */
+public record MachineTransfer(int slot, Supplier<Item> source, int count, Effect effect) {
+    public enum Effect { INSERT, SAMPLE_ONE, SAMPLE_STACK, GENERATE_ENERGY }
+
+    // NativeReference schedules its steps in the mod constructor, before
+    // optional items are registered. Only resolve them during play.
+    private MachineTransfer(int slot, Supplier<Item> item) {
+        this(slot, item, 1, Effect.INSERT);
+    }
+
+    public static MachineTransfer forDevice(String id, Function<String, Item> items) {
+        return switch (id) {
+            case "securitycraft:alarm", OwnedDeviceFixture.BOAT ->
+                    new MachineTransfer(36, () -> items.apply("securitycraft:smart_module"));
+            case "securitycraft:inventory_scanner" -> new MachineTransfer(0, () -> Items.DIAMOND, 3, Effect.SAMPLE_ONE);
+            case "securitycraft:secure_trading_station" -> new MachineTransfer(0, () -> Items.EMERALD, 3, Effect.SAMPLE_STACK);
+            case "securitycraft:projector" -> new MachineTransfer(0, () -> Items.OAK_STAIRS);
+            case "securitycraft:security_camera" -> new MachineTransfer(0, () -> items.apply("securitycraft:lens"));
+            case "securitycraft:keycard_reader" -> new MachineTransfer(36, () -> items.apply("securitycraft:keycard_lv1"));
+            case "agritechevolved:basic_planter", "agritechevolved:advanced_planter",
+                 "agritechevolved:composter" -> new MachineTransfer(36, () -> Items.WHEAT_SEEDS);
+            case "agritechevolved:biomass_burner" -> new MachineTransfer(36,
+                    () -> items.apply("agritechevolved:compacted_biomass"), 1, Effect.GENERATE_ENERGY);
+            case "agritechevolved:silo" -> new MachineTransfer(98, () -> Items.WHEAT, 12, Effect.INSERT);
+            case "agritechevolved:fertilizer_spreader" -> new MachineTransfer(36, () -> Items.BONE_MEAL);
+            default -> null;
+        };
+    }
+
+    public Item item() { return source.get(); }
+    public boolean sample() { return effect == Effect.SAMPLE_ONE || effect == Effect.SAMPLE_STACK; }
+
+    public boolean delivered(AbstractContainerMenu menu) {
+        if (effect == Effect.GENERATE_ENERGY) {
+            try {
+                return (int) menu.getClass().getMethod("getEnergyStored").invoke(menu) > 0;
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot read the burner's energy", failure);
+            }
+        }
+        var result = menu.getSlot(slot).getItem();
+        return result.is(item()) && result.getCount() == (effect == Effect.SAMPLE_ONE ? 1 : count);
+    }
+
+    public boolean linked(AbstractContainerMenu menu) {
+        return delivered(menu) && !ItemStack.matches(menu.getSlot(slot).getItem(), new ItemStack(item()));
+    }
+
+    public boolean complete(AbstractContainerMenu menu, Player player) {
+        var stack = player.getInventory().getItem(9);
+        return delivered(menu) && menu.getCarried().isEmpty()
+                && (sample() ? stack.is(item()) && stack.getCount() == count : stack.isEmpty());
+    }
+
+    public static void placeAgritech(ServerPlayer player, Level level, BlockPos pos, String id,
+                                     Block block, Function<String, Item> items) {
+        player.getInventory().clearContent();
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(pos.below(), Blocks.STONE.defaultBlockState(), 3);
+        level.setBlock(pos, block.defaultBlockState(), 3);
+        var transfer = forDevice(id, items);
+        if (transfer != null) player.getInventory().setItem(9, new ItemStack(transfer.item(), transfer.count()));
+        player.inventoryMenu.broadcastFullState();
+    }
+}

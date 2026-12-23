@@ -441,6 +441,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                         for suffix in ("menu-type", "api-definition", "session-closed"))
     elif scenario == "agritech":
         menus = set(agritech.BLOCKS)
+        frames.update(agritech.ACTIVE)
+        required.update(label + "-" + side for label in agritech.ACTIVE.values() for side in ("server", "client"))
         required.update(label + "-" + suffix for label in menus
                         for suffix in ("menu-type", "api-definition", "session-closed"))
     elif scenario == "security":

@@ -1,7 +1,6 @@
 package org.siu.fixture;
 
 import java.util.function.Function;
-import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
@@ -9,7 +8,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -20,40 +18,6 @@ import net.minecraft.world.level.block.state.properties.Property;
 /** Make the clicking player the owner via each block's normal placement path. */
 public final class OwnedDeviceFixture {
     private OwnedDeviceFixture() {}
-
-    // NativeReference schedules its steps in the mod constructor, before
-    // Security Craft has registered its items. Resolve them only during play.
-    public record Transfer(int slot, Supplier<Item> resolve, int count, int displayed) {
-        private Transfer(int slot, Supplier<Item> resolve, int count) { this(slot, resolve, count, count); }
-        public Item item() { return resolve.get(); }
-
-        public boolean delivered(AbstractContainerMenu menu) {
-            var result = menu.getSlot(slot).getItem();
-            return result.is(item()) && result.getCount() == displayed;
-        }
-
-        public boolean linked(AbstractContainerMenu menu) {
-            return delivered(menu) && !ItemStack.matches(menu.getSlot(slot).getItem(), new ItemStack(item()));
-        }
-
-        public boolean complete(AbstractContainerMenu menu, Player player) {
-            var source = player.getInventory().getItem(9);
-            return delivered(menu) && menu.getCarried().isEmpty()
-                    && (count == 1 ? source.isEmpty() : source.is(item()) && source.getCount() == count);
-        }
-    }
-
-    public static Transfer transfer(String id, Function<String, Item> items) {
-        return switch (id) {
-            case "securitycraft:alarm", BOAT -> new Transfer(36, () -> items.apply("securitycraft:smart_module"), 1);
-            case "securitycraft:inventory_scanner" -> new Transfer(0, () -> Items.DIAMOND, 3, 1);
-            case "securitycraft:secure_trading_station" -> new Transfer(0, () -> Items.EMERALD, 3);
-            case "securitycraft:projector" -> new Transfer(0, () -> Items.OAK_STAIRS, 1);
-            case "securitycraft:security_camera" -> new Transfer(0, () -> items.apply("securitycraft:lens"), 1);
-            case "securitycraft:keycard_reader" -> new Transfer(36, () -> items.apply("securitycraft:keycard_lv1"), 1);
-            default -> null;
-        };
-    }
 
     public static final String BOAT = "securitycraft:oak_security_sea_boat";
     public static final String TOOL = "securitycraft:universal_block_modifier";
@@ -164,7 +128,7 @@ public final class OwnedDeviceFixture {
             player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
                     new ItemStack(items.apply(TOOL)));
         }
-        var transfer = transfer(id, items);
+        var transfer = MachineTransfer.forDevice(id, items);
         if (transfer != null) {
             var stack = new ItemStack(transfer.item(), transfer.count());
             if (id.equals("securitycraft:security_camera")) dyeLens(stack, version);

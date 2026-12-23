@@ -32,6 +32,7 @@ MACHINES = {
     "fertilizer_spreader": "fertilizer_spreader",
 }
 BLOCKS = {"ate-" + name: MOD + ":" + name for name in MACHINES}
+ACTIVE = {label + "-active": label for label in BLOCKS if not label.startswith("ate-capacitor_")}
 
 
 def menu(block):

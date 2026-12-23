@@ -117,6 +117,7 @@ import org.siu.fixture.ModularBeeFixture;
 import org.siu.fixture.GrindingFixture;
 import org.siu.fixture.TheurgyFixture;
 import org.siu.fixture.ForceCraftFixture;
+import org.siu.fixture.MachineTransfer;
 import org.siu.fixture.OwnedDeviceFixture;
 import org.siu.fixture.RollerFixture;
 import org.siu.fixture.ForceEditor;
@@ -2748,13 +2749,13 @@ final class NativeReference {
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
                         && OwnedDeviceFixture.editingBoat(mc.player.containerMenu, mc.level.getEntity(id.get())),
                 8, () -> capture("security-boat", OwnedDeviceFixture.BOAT)));
-        securityControls("security-boat", OwnedDeviceFixture.BOAT);
+        machineControls("security-boat", OwnedDeviceFixture.BOAT);
         close("security-boat", false);
         steps.add(new Step("security-boat-remove", () -> server(player -> Client.level(player).getEntity(id.get()).discard()),
                 () -> mc.level.getEntity(id.get()) == null, 5, () -> {}));
     }
 
-    private void securityControls(String name, String id) {
+    private void machineControls(String name, String id) {
         if (name.equals("sc-laser_block")) {
             steps.add(new Step(name + "-down", () -> Client.click(containerScreen(), 50, 35),
                     () -> OwnedDeviceFixture.downDisabled(mc.player.containerMenu, false), 8,
@@ -2764,7 +2765,7 @@ final class NativeReference {
                     () -> true, 5, () -> {}));
             return;
         }
-        var transfer = OwnedDeviceFixture.transfer(id, Client::item);
+        var transfer = MachineTransfer.forDevice(id, Client::item);
         if (transfer == null) return;
         steps.add(new Step(name + "-aim-player", () -> {
             var slot = playerSource(9);
@@ -2780,10 +2781,8 @@ final class NativeReference {
         steps.add(new Step(name + "-insert", () -> {
             var slot = mc.player.containerMenu.getSlot(transfer.slot());
             Client.click(containerScreen(), slot);
-            System.out.println("ATM_REFERENCE_SLOT " + name + " slot=" + slot.index + " item=" + slot.getItem()
-                    + " cursor=" + mc.player.containerMenu.getCarried());
         }, () -> transfer.delivered(mc.player.containerMenu), 8, () -> {}));
-        if (transfer.count() > 1) {
+        if (transfer.sample()) {
             steps.add(new Step(name + "-return", () -> Client.click(containerScreen(), playerSource(9)),
                     () -> transfer.complete(mc.player.containerMenu, mc.player), 7, () -> {}));
         }
@@ -4922,7 +4921,7 @@ final class NativeReference {
                         () -> true, 5, () -> {}));
             }
         }
-        if (plan.scenario.equals("security")) securityControls(name, id);
+        if (plan.scenario.equals("security") || plan.scenario.equals("agritech")) machineControls(name, id);
         if (plan.scenario.equals("forcecraft")) forceMachine(name, id);
         if (name.equals("fc-infuser") && plan.minecraft.startsWith("26.")) forceGuide(id);
         if (name.startsWith("mgu-")) {
@@ -6768,6 +6767,10 @@ final class NativeReference {
         if (id.equals("immersiveengineering:item_batcher")) EngineeringFixture.supply(player);
         if (plan.scenario.equals("productive"))
             ProductiveFixture.prepare(player, level, origin, id, Client::block, Client::item, plan.minecraft);
+        if (id.startsWith("agritechevolved:")) {
+            MachineTransfer.placeAgritech(player, level, origin, id, block, Client::item);
+            return;
+        }
         if (id.startsWith("securitycraft:")) {
             OwnedDeviceFixture.place(player, level, origin, id, block, plan.minecraft, Client::item);
             return;

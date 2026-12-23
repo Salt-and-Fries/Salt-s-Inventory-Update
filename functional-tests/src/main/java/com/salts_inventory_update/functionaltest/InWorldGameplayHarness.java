@@ -106,6 +106,7 @@ import org.siu.fixture.ModularBeeFixture;
 import org.siu.fixture.GrindingFixture;
 import org.siu.fixture.TheurgyFixture;
 import org.siu.fixture.ForceCraftFixture;
+import org.siu.fixture.MachineTransfer;
 import org.siu.fixture.OwnedDeviceFixture;
 import org.siu.fixture.RollerFixture;
 import org.siu.fixture.ForceEditor;
@@ -3876,6 +3877,11 @@ public final class InWorldGameplayHarness {
                             (net.minecraft.world.item.Item) registryValue("ITEM", TransferLabelFixture.item(label)));
                     return null;
                 }
+                if (blockId.startsWith("agritechevolved:")) {
+                    MachineTransfer.placeAgritech(p, level, pos, blockId, (net.minecraft.world.level.block.Block) block,
+                            key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
+                    return null;
+                }
                 if (blockId.startsWith("securitycraft:")) {
                     OwnedDeviceFixture.place(p, level, pos, blockId, (net.minecraft.world.level.block.Block) block,
                             VersionInfo.MINECRAFT_VERSION, key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
@@ -4550,7 +4556,7 @@ public final class InWorldGameplayHarness {
                         InWorldGameplayHarness::taskDone, () -> check(frame + "-server", Boolean.TRUE.equals(task.join())), 5);
             }
         }
-        if (SCENARIO.equals("security")) securityControls(label, blockId);
+        if (SCENARIO.equals("security") || SCENARIO.equals("agritech")) machineControls(label, blockId);
         if (SCENARIO.equals("forcecraft")) forceMachine(label, blockId);
         if (label.equals("fc-infuser") && VersionInfo.MINECRAFT_VERSION.startsWith("26.")) forceGuide();
         if (label.startsWith("mgu-")) grindingControls(label);
@@ -11105,7 +11111,7 @@ public final class InWorldGameplayHarness {
                     && field(activeWindow, "apiDefinition") != null);
             capture("security-boat");
         }, 8);
-        securityControls("security-boat", OwnedDeviceFixture.BOAT);
+        machineControls("security-boat", OwnedDeviceFixture.BOAT);
         add("security-boat-close", InWorldGameplayHarness::closeWindows,
                 () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 7);
         add("security-boat-remove", () -> server(() -> {
@@ -11114,7 +11120,7 @@ public final class InWorldGameplayHarness {
         }), () -> taskDone() && mc.level.getEntity(id.get()) == null, () -> {}, 5);
     }
 
-    private static void securityControls(String name, String id) {
+    private static void machineControls(String name, String id) {
         if (name.equals("sc-laser_block")) {
             add(name + "-down", () -> clickProjected(new DesktopWindowBounds(50, 35, 1, 1), -1),
                     () -> OwnedDeviceFixture.downDisabled(currentSession().menu(), false),
@@ -11123,13 +11129,13 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 5);
             return;
         }
-        var transfer = OwnedDeviceFixture.transfer(id, key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
+        var transfer = MachineTransfer.forDevice(id, key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
         if (transfer == null) return;
         addTankInventory(name);
         add(name + "-pick", () -> pickPlayer(9), () -> carried() == transfer.count(), () -> {}, 6);
         add(name + "-insert", () -> clickSlot(transfer.slot(), left()),
                 () -> transfer.delivered(currentSession().menu()), () -> {}, 8);
-        if (transfer.count() > 1) {
+        if (transfer.sample()) {
             add(name + "-return", () -> pickPlayer(9), () -> carried() == 0
                     && transfer.complete(currentSession().menu(), mc.player), () -> {}, 7);
         }

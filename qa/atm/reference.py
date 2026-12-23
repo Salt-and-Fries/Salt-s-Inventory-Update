@@ -977,6 +977,8 @@ def verify(plan, expected, output):
         required.update({label + "-loaded": item_screens[item] for label, item in plan["items"].items()})
     if plan["scenario"] == "agritech":
         required.update({label: client.agritech.screen(block) for label, block in plan["blocks"].items()})
+        required.update({frame: client.agritech.screen(plan["blocks"][label])
+                         for frame, label in client.agritech.ACTIVE.items()})
     if plan["scenario"] == "sushi":
         required.update(dict.fromkeys(client.sushi.FOOD_FRAMES, drawers.ADDON))
     if plan["scenario"] == "security":
@@ -1333,7 +1335,10 @@ def verify(plan, expected, output):
         frame = report["frames"][label]
         # Relics 0.8 WindowMixin uses calculateScale(0) for its description only.
         # At 1280×900 that is 3. Relics 0.12 rounds an odd auto-scale down to 2.
-        auto_scaled = plan["scenario"] == "relics" and label == "relics-research" and plan["minecraft"] == "1.20.1"
+        # TBScreen asks for scale 16, clamped to 3 here, and restores 2 on close.
+        # Only the three native pages should use this scale, never the return frame.
+        auto_scaled = ((plan["scenario"] == "relics" and label == "relics-research" and plan["minecraft"] == "1.20.1")
+                       or (plan["scenario"] == "tombstone" and label in client.tombstone.PAGES))
         if not frame["screen"].startswith(prefix) or frame["guiScale"] != (3 if auto_scaled else 2):
             raise RuntimeError(f"Unexpected native screen or scale for {label}: {frame}")
         if prefix == client.crashui.SCREENS["cu-player"] and (frame["menu"] or frame["slots"] != 82):
@@ -1377,8 +1382,10 @@ def verify(plan, expected, output):
             owner = industrial.frames(plan["minecraft"]).get(label, label)
             if frame["menu"] != drawers.TITANIUM or frame["block"] != plan["blocks"][owner]:
                 raise RuntimeError("Wrong Industrial Foregoing menu for " + label)
-        if label in client.agritech.BLOCKS and frame["menu"] != client.agritech.menu(plan["blocks"][label]):
-            raise RuntimeError("Unexpected AgriTech menu for " + label)
+        if label.startswith("ate-"):
+            source = plan["blocks"][client.agritech.ACTIVE.get(label, label)]
+            if (frame["block"], frame["menu"]) != (source, client.agritech.menu(source)):
+                raise RuntimeError("Unexpected AgriTech menu for " + label)
         if label.startswith("sushi-"):
             if (frame["block"], frame["screen"], frame["menu"]) != (
                     plan["blocks"][client.sushi.FOOD_FRAMES.get(label, label)], drawers.ADDON, drawers.TITANIUM):
