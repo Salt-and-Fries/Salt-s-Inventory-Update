@@ -61,11 +61,13 @@ public final class SteveWindows extends CompactNativeTemplate<Void> {
             // Preserve the preview, dropdowns and the two lower progress bars.
             case "cart_assembler" -> DesktopNativeLayout.builder()
                     .keep("machine", new DesktopWindowBounds(8, 13, 496, 229), 0, 0)
+                    .hide(new DesktopWindowBounds(8, 13, 131, 5))
                     .hide(new DesktopWindowBounds(175, 173, 162, 76)).build();
             // Module coordinates and the draggable scrollbar are computed
             // against the full cart body, independent of installed modules.
             case "minecart" -> DesktopNativeLayout.builder()
                     .keep("machine", new DesktopWindowBounds(5, 5, 468, 246), 0, 0)
+                    .hide(new DesktopWindowBounds(5, 169, 153, 12))
                     .hide(new DesktopWindowBounds(158, 173, 162, 76)).build();
             default -> throw new IllegalArgumentException(name);
         };

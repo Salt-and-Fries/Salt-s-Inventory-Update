@@ -4,6 +4,6 @@
   "refmap": "salts_inventory_compat.refmap.json",
   "package": "com.salts_inventory_update.compat.steves.mixin",
   "compatibilityLevel": "JAVA_17",
-  "client": ["CartDataMixin"],
+  "client": ["CartDataMixin", "CartRenderingMixin", "LiquidCaptionMixin"],
   "injectors": { "defaultRequire": 1 }
 }
