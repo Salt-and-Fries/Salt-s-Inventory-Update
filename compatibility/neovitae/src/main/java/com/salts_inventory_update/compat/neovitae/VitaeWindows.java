@@ -19,7 +19,8 @@ public final class VitaeWindows {
     // controls, gauges and labels for side priority, rates and structure state.
     static DesktopNativeLayout layout(String menu) {
         var body = switch (menu) {
-            case "arc_menu" -> new DesktopWindowBounds(6, 14, 164, 96);
+            // The athanor input grid starts at item y=14, with its well at y=13.
+            case "arc_menu" -> new DesktopWindowBounds(6, 13, 164, 97);
             case "hellfire_forge" -> new DesktopWindowBounds(6, 14, 156, 92);
             case "tabula_vitae" -> new DesktopWindowBounds(6, 14, 164, 92);
             case "teleposer" -> new DesktopWindowBounds(79, 14, 18, 18);

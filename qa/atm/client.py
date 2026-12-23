@@ -135,7 +135,7 @@ def prepare(profile, directory, *, reference=False):
         destination = directory / "forge-inputs" if loader == "forge" else game
         runtime, expected, receipt = fixture.stage(version, destination)
         disposal_catalog = scenario == "disposal" and version in ("1.21.1", "26.1.2")
-        if scenario == "colony" or (not reference and (scenario in ("laserio", "dire") or disposal_catalog)):
+        if scenario == "colony" or disposal_catalog or (not reference and scenario in ("laserio", "dire")):
             catalog.stage(version, destination, expected, receipt)
         if loader == "forge":
             (game / "mods").mkdir(parents=True)

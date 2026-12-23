@@ -4222,6 +4222,7 @@ public final class InWorldGameplayHarness {
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
             if (expectedSlots >= 0) check(label + "-slot-count", currentSession().menu().slots.size() == expectedSlots);
+            if (label.startsWith("nv-")) RouterProbe.layout(label, "face");
             if (label.startsWith("ec-") || label.startsWith("shell-") || label.startsWith("ht-") || label.startsWith("nv-")) {
                 var menu = currentSession().menu();
                 check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu));
@@ -19967,7 +19968,10 @@ public final class InWorldGameplayHarness {
             if (label.startsWith("rf-item-")) checkMcJtyLayout(label);
             else if (label.startsWith("pnc-held-")) RouterProbe.layout(label, "machine");
             else if (label.startsWith("aa-")) ActuallyProbe.layout(label, heldMenu);
-            else if (label.equals("nv-sigil_holding")) check(label + "-cells", currentSession().menu().slots.size() == 41);
+            else if (label.equals("nv-sigil_holding")) {
+                RouterProbe.layout(label, "face");
+                check(label + "-cells", currentSession().menu().slots.size() == 41);
+            }
             else if (heldMenu != null) RouterProbe.layout(label, "editor");
             if(label.equals("toms-tag_item_filter")) {
                 Object context=call(screen(),"apiContext",activeWindow,null,0,0);
