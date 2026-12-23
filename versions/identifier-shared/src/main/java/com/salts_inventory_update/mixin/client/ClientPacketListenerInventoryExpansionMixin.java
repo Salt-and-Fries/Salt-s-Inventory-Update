@@ -11,6 +11,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket;
 import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
 
+import com.salts_inventory_update.internal.desktop.DesktopResultSnapshots;
 import com.salts_inventory_update.inventory.InventoryExpansion;
 
 @Mixin(ClientPacketListener.class)
@@ -25,6 +26,22 @@ public abstract class ClientPacketListenerInventoryExpansionMixin {
         if (player != null && packet.containerId() == 0) {
             InventoryExpansion.ensurePlayerMenuCanReadSlotCount(player, packet.items().size());
         }
+    }
+
+    // The player menu still receives vanilla updates while desktop containers are open.
+    // Some result slots ignore set(), relying on a separate screen-specific packet.
+    @Inject(method = "handleContainerContent", at = @At("RETURN"))
+    private void salts_inventory_update$restorePlayerResults(ClientboundContainerSetContentPacket packet, CallbackInfo ci) {
+        if (packet.containerId() != 0) return;
+        var menu = DesktopResultSnapshots.desktopPlayerMenu(this);
+        if (menu != null) DesktopResultSnapshots.full(menu, packet.items());
+    }
+
+    @Inject(method = "handleContainerSetSlot", at = @At("RETURN"))
+    private void salts_inventory_update$restorePlayerResult(ClientboundContainerSetSlotPacket packet, CallbackInfo ci) {
+        if (packet.getContainerId() != 0 || packet.getSlot() < 0) return;
+        var menu = DesktopResultSnapshots.desktopPlayerMenu(this);
+        if (menu != null) DesktopResultSnapshots.delta(menu, packet.getSlot(), packet.getItem());
     }
 
     @Inject(method = "handleContainerSetSlot", at = @At("HEAD"))
