@@ -27,8 +27,7 @@ public enum DesktopNativePayload {
 
     static DesktopNativePayload dispatch(Object menu, int sessionId, Object live, DesktopInputContext<?, ?> input,
                                           Predicate<DesktopInputContext<?, ?>> send) {
-        if (input == null || sessionId <= 0 || live != menu || input.model() != menu || input.sessionId() != sessionId
-                || !input.visible() || !input.inventoryAvailable() || !input.windowHandle().isOpen()) return REFUSED;
+        if (!DesktopNativeOwner.active(menu, sessionId, live, input)) return REFUSED;
         return send.test(input) ? QUEUED : REFUSED;
     }
 }

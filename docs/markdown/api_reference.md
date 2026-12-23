@@ -1266,9 +1266,15 @@ public record DesktopNativeView(String screenType, DesktopWindowBounds imageBoun
 `com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativeWidgetInput.java).
 
 ```java
+import java.util.List;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import org.jspecify.annotations.Nullable;
 public interface DesktopNativeWidgetInput {
     boolean desktopWidgetPressed(DesktopNativeContext<?, ?> context, double x, double y, int button);
     default boolean desktopWidgetScrolled(DesktopNativeContext<?, ?> context, double x, double y, double horizontal, double vertical);
+    default List<? extends GuiEventListener> desktopWidgets();
+    static @Nullable AbstractContainerScreen<?> hostedScreenFor(GuiEventListener widget);
 }
 ```
 

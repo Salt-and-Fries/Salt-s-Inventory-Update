@@ -1,13 +1,41 @@
 package com.salts_inventory_update.api.client.desktop;
 
 import java.lang.reflect.Proxy;
+import java.util.List;
 import java.util.function.Predicate;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import org.junit.jupiter.api.Test;
 
 import static com.salts_inventory_update.api.client.desktop.DesktopNativePayload.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class DesktopNativePayloadTest {
+    private static GuiEventListener widget() {
+        return (GuiEventListener) Proxy.newProxyInstance(GuiEventListener.class.getClassLoader(),
+                new Class<?>[]{GuiEventListener.class}, (proxy, method, args) -> {
+                    if (method.getName().equals("equals")) return true;
+                    throw new AssertionError(method);
+                });
+    }
+
+    @Test void widgetsMustBeOptedInByIdentityAndLoseOwnershipWhenRemoved() {
+        var child = widget();
+        var other = widget();
+        var children = new java.util.ArrayList<>(List.of(child));
+        var host = new DesktopNativeWidgetInput() {
+            @Override public List<? extends GuiEventListener> desktopWidgets() { return children; }
+            @Override public boolean desktopWidgetPressed(DesktopNativeContext<?, ?> context, double x, double y, int button) {
+                return false;
+            }
+        };
+        assertTrue(DesktopNativeOwner.listed(host, child));
+        assertFalse(DesktopNativeOwner.listed(host, other));
+        children.clear();
+        assertFalse(DesktopNativeOwner.listed(host, child));
+        assertFalse(DesktopNativeOwner.listed((context, x, y, button) -> false, child));
+        assertNull(DesktopNativeWidgetInput.hostedScreenFor(child));
+    }
+
     private static DesktopInputContext<?, ?> context(Object model, int session, boolean visible, boolean inventory, boolean open) {
         var loader = DesktopInputContext.class.getClassLoader();
         var window = Proxy.newProxyInstance(loader, new Class<?>[]{DesktopWindowHandle.class},
