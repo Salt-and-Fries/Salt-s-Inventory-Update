@@ -2451,9 +2451,22 @@ final class NativeReference {
                 () -> mc.player.containerMenu.getCarried().isEmpty(), 4, () -> {}));
         steps.add(new Step(name + "-take-label", () -> Client.click(containerScreen(), playerSource(10)),
                 () -> mc.player.containerMenu.getCarried().getCount() == 1, 4, () -> {}));
-        steps.add(new Step(name + "-upgrade", () ->
-                Client.click(containerScreen(), mc.player.containerMenu.getSlot(TransferLabelFixture.upgrade(name))),
-                () -> mc.player.containerMenu.getCarried().isEmpty()
+        steps.add(new Step(name + "-upgrade-aim", () -> {
+            var slot = mc.player.containerMenu.getSlot(TransferLabelFixture.upgrade(name));
+            Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+        }, () -> screenField(containerScreen(), "hoveredSlot")
+                == mc.player.containerMenu.getSlot(TransferLabelFixture.upgrade(name)), 6, () -> {
+            var menu = mc.player.containerMenu;
+            var slot = menu.getSlot(TransferLabelFixture.upgrade(name));
+            require(menu.getCarried().is(item) && slot.mayPlace(menu.getCarried()),
+                    "Label refused by upgrade slot " + slot.index + " at " + slot.x + "," + slot.y
+                            + ", carried " + menu.getCarried());
+        }));
+        steps.add(new Step(name + "-upgrade", () -> {
+            var menu = mc.player.containerMenu;
+            var slot = menu.getSlot(TransferLabelFixture.upgrade(name));
+            Client.click(containerScreen(), slot);
+        }, () -> mc.player.containerMenu.getCarried().isEmpty()
                         && TransferLabelFixture.upgraded(mc.player.containerMenu, name, item), 9, () -> {
             capture(name + "-configured", id);
             server(p -> require(TransferLabelFixture.configured(p, p.containerMenu, name, item),
