@@ -94,11 +94,15 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "tempad", "resourcefullib",
                                                      "resourcefulconfig"})
                     self.assertEqual(reference.blocks("tempad", mc, loader="fabric"), {})
-                elif profile.startswith("stellaris-"):
+                elif profile.startswith(("stellaris-", "stellarcraft-")):
                     extras = {"exoconfig"} if mc == "26.1.2" else set()
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "stellaris", "architectury",
                                                      "sky_aesthetics", "potentials", *extras})
-                    self.assertEqual(reference.blocks("stellaris", mc, loader="fabric")["st-antenna"], "stellaris:antenna")
+                    if profile.startswith("stellarcraft-"):
+                        self.assertEqual(reference.blocks("stellarcraft", mc, loader="fabric"), {})
+                        self.assertEqual(set(client.stellarcraft.vehicles(mc)), {"st-rover", "st-lander", "st-rocket"})
+                    else:
+                        self.assertEqual(reference.blocks("stellaris", mc, loader="fabric")["st-antenna"], "stellaris:antenna")
                 elif profile.startswith("oritech-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "oritech", "athena",
                                                      "geckolib", "architectury", "forgeconfigapiport"})

@@ -48,6 +48,7 @@ import org.siu.fixture.AmendmentsFixture;
 import org.siu.fixture.SmartFilterFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.FireproofBoat;
+import org.siu.fixture.StellarVehicle;
 import org.siu.fixture.OccultGuide;
 import org.siu.fixture.SpiritFixture;
 import org.siu.fixture.SatchelFixture;
@@ -7668,6 +7669,10 @@ public final class InWorldGameplayHarness {
             if (SCENARIO.equals("corelib")) addItemIntegration("chisel", "rechiseled:chisel");
             return;
         }
+        if (SCENARIO.equals("stellarcraft")) {
+            for (var vehicle : StellarVehicle.values()) StellarProbe.vehicle(vehicle);
+            return;
+        }
         if (SCENARIO.equals("boats")) {
             boats();
             return;
@@ -12971,7 +12976,7 @@ public final class InWorldGameplayHarness {
         }), () -> taskDone() && mc.level.getEntity(id.get()) != null
             && mc.player.getInventory().getItem(9).is(Items.EMERALD), () -> {}, 10);
         add("boats-crouch", () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(), () -> {}, 7);
-        add("boats-sneak", () -> FireproofBoat.interact(mc, id.get(), version), () -> boatOpen(11, 0), () -> {
+        add("boats-sneak", () -> HostedInput.interact(mc, id.get(), version), () -> boatOpen(11, 0), () -> {
             mc.options.keyShift.setDown(false);
             check("boats-route", mc.player.getVehicle() == null && carried() == 0);
             if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
@@ -12986,7 +12991,7 @@ public final class InWorldGameplayHarness {
             () -> check("boats-authority", Boolean.TRUE.equals(task.join())), 6);
         add("boats-close", InWorldGameplayHarness::closeWindows,
             () -> sessions().isEmpty() && nativeScreen() == null && !mc.player.isCrouching(), () -> {}, 8);
-        add("boats-mount", () -> FireproofBoat.interact(mc, id.get(), version),
+        add("boats-mount", () -> HostedInput.interact(mc, id.get(), version),
             () -> mc.player.getVehicle() != null && mc.player.getVehicle().getId() == id.get(), () -> {}, 10);
         add("boats-riding", () -> check("boats-ridden", InventoryDesktopScreen.openOrToggleRiddenInventory(mc)),
             () -> boatOpen(11, 7), () -> {
@@ -14400,6 +14405,43 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class StellarProbe {
+        static void vehicle(StellarVehicle vehicle) {
+            var id = new java.util.concurrent.atomic.AtomicInteger(-1);
+            String version = VersionInfo.MINECRAFT_VERSION;
+            String label = vehicle.label;
+            add(label + "-spawn", () -> server(() -> {
+                id.set(vehicle.spawn(player(), serverLevel(player()), origin, version));
+                return null;
+            }), () -> taskDone() && mc.level.getEntity(id.get()) != null, () -> {}, 10);
+            add(label + "-crouch", () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(), () -> {}, 7);
+            add(label + "-sneak", () -> HostedInput.interact(mc, id.get(), version), () -> {
+                if (sessions().size() != 1 || !vehicle.open(sessions().get(0).menu())) return false;
+                activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
+                return activeWindow != null;
+            }, () -> {
+                mc.options.keyShift.setDown(false);
+                layout(label, vehicle.menu);
+                capture(label);
+            }, 10);
+            add(label + "-transfer", () -> {
+                var point = slotPoint(8);
+                HostedInput.shiftClick(screen(), version, point[0], point[1]);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 0
+                    && mc.player.getInventory().countItem(Items.DIAMOND) == 11
+                    && !currentSession().menu().getSlot(8).hasItem(), () -> {}, 8);
+            add(label + "-balance", () -> server(() -> serverMenu().getCarried().isEmpty()
+                    && !serverMenu().getSlot(8).hasItem() && player().getInventory().countItem(Items.DIAMOND) == 11),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-transferred", Boolean.TRUE.equals(task.join())), 6);
+            add(label + "-discard", () -> server(() -> {
+                serverLevel(player()).getEntity(id.get()).discard();
+                return null;
+            }), () -> taskDone() && sessions().isEmpty() && mc.level.getEntity(id.get()) == null,
+                    () -> check(label + "-removed", mc.player.containerMenu == mc.player.inventoryMenu
+                            && mc.player.getInventory().countItem(Items.DIAMOND) == 11 && carried() == 0), 8);
+            add(label + "-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 5);
+        }
+
         static void nativePage(String label, String source, String menu) {
             boolean tablet = label.equals("st-tablet");
             add(label + "-prepare", () -> server(() -> {

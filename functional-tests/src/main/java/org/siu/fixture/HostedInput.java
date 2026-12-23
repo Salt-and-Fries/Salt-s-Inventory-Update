@@ -4,7 +4,11 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -13,6 +17,20 @@ import net.minecraft.client.gui.screens.Screen;
 /** Real modifier state on the hosted display and temporary bindings for unbound controls. */
 public final class HostedInput {
     private HostedInput() {}
+
+    public static void interact(Minecraft mc, int id, String version) {
+        var entity = mc.level.getEntity(id);
+        var mode = mc.gameMode;
+        try {
+            if (version.startsWith("26.")) mode.getClass()
+                .getMethod("interact", Player.class, Entity.class, EntityHitResult.class, InteractionHand.class)
+                .invoke(mode, mc.player, entity, new EntityHitResult(entity), InteractionHand.MAIN_HAND);
+            else mode.getClass().getMethod("interact", Player.class, Entity.class, InteractionHand.class)
+                .invoke(mode, mc.player, entity, InteractionHand.MAIN_HAND);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot interact with entity " + id, failure);
+        }
+    }
 
     public static BlockHitResult hit(Minecraft mc, BlockPos pos) {
         // The Forge engineering table is hollow at the center. Extend the

@@ -1,12 +1,10 @@
 package org.siu.fixture;
 
 import java.util.function.Supplier;
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
@@ -16,7 +14,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.phys.EntityHitResult;
 
 /** The legacy mod adds types to ChestBoat. Modern releases register a dedicated entity. */
 public final class FireproofBoat {
@@ -52,20 +49,6 @@ public final class FireproofBoat {
             return boat.getId();
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Unable to initialize the crimson chest boat", failure);
-        }
-    }
-
-    public static void interact(Minecraft mc, int id, String version) {
-        var boat = mc.level.getEntity(id);
-        var mode = mc.gameMode;
-        try {
-            if (version.startsWith("26.")) mode.getClass()
-                .getMethod("interact", Player.class, Entity.class, EntityHitResult.class, InteractionHand.class)
-                .invoke(mode, mc.player, boat, new EntityHitResult(boat), InteractionHand.MAIN_HAND);
-            else mode.getClass().getMethod("interact", Player.class, Entity.class, InteractionHand.class)
-                .invoke(mode, mc.player, boat, InteractionHand.MAIN_HAND);
-        } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Cannot interact with the chest boat", failure);
         }
     }
 

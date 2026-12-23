@@ -59,6 +59,7 @@ import org.siu.fixture.AmendmentsFixture;
 import org.siu.fixture.SmartFilterFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.FireproofBoat;
+import org.siu.fixture.StellarVehicle;
 import org.siu.fixture.OccultGuide;
 import org.siu.fixture.SpiritFixture;
 import org.siu.fixture.SatchelFixture;
@@ -214,6 +215,7 @@ final class NativeReference {
         if (plan.scenario.equals("categories")) creativeCategories();
         if (plan.scenario.equals("mahou")) mahou();
         if (plan.scenario.equals("boats")) boats();
+        if (plan.scenario.equals("stellarcraft")) for (var vehicle : StellarVehicle.values()) stellarVehicle(vehicle);
         if (plan.scenario.equals("jewelry")) jewelryGuide();
         if (plan.scenario.equals("spells")) spellResearch();
         if (plan.scenario.equals("astral")) astral();
@@ -717,6 +719,25 @@ final class NativeReference {
             () -> !mc.player.isCreative(), 8, () -> {}));
     }
 
+    private void stellarVehicle(StellarVehicle vehicle) {
+        var id = new java.util.concurrent.atomic.AtomicInteger(-1);
+        String label = vehicle.label;
+        steps.add(new Step(label + "-spawn", () -> server(player -> id.set(vehicle.spawn(
+                player, Client.level(player), origin, plan.minecraft))),
+                () -> mc.level.getEntity(id.get()) != null, 10, () -> {}));
+        steps.add(new Step(label + "-crouch", () -> mc.options.keyShift.setDown(true),
+                () -> mc.player.isCrouching(), 7, () -> {}));
+        steps.add(new Step(label + "-use", () -> HostedInput.interact(mc, id.get(), plan.minecraft),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && mc.player.containerMenu != mc.player.inventoryMenu
+                        && vehicle.open(mc.player.containerMenu), 10, () -> {
+                    mc.options.keyShift.setDown(false);
+                    capture(label, "");
+                }));
+        close(label, false);
+        steps.add(new Step(label + "-discard", () -> server(player -> Client.level(player).getEntity(id.get()).discard()),
+                () -> mc.level.getEntity(id.get()) == null, 6, () -> {}));
+    }
+
     private void boats() {
         var id = new java.util.concurrent.atomic.AtomicInteger(-1);
         steps.add(new Step("boats-spawn", () -> server(player -> id.set(FireproofBoat.spawn(
@@ -724,7 +745,7 @@ final class NativeReference {
             () -> mc.level.getEntity(id.get()) != null && mc.player.getInventory().getItem(9).is(Items.EMERALD), 10, () -> {}));
         steps.add(new Step("boats-crouch", () -> mc.options.keyShift.setDown(true),
             () -> mc.player.isCrouching(), 7, () -> {}));
-        steps.add(new Step("boats-sneak", () -> FireproofBoat.interact(mc, id.get(), plan.minecraft),
+        steps.add(new Step("boats-sneak", () -> HostedInput.interact(mc, id.get(), plan.minecraft),
             () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && FireproofBoat.contents(mc.player.containerMenu, 11, 0),
             10, () -> {
                 mc.options.keyShift.setDown(false);
@@ -738,7 +759,7 @@ final class NativeReference {
                 "Chest boat deposit lost items"))));
         close("boats-sneak", false);
         steps.add(new Step("boats-stand", () -> {}, () -> !mc.player.isCrouching(), 6, () -> {}));
-        steps.add(new Step("boats-mount", () -> FireproofBoat.interact(mc, id.get(), plan.minecraft),
+        steps.add(new Step("boats-mount", () -> HostedInput.interact(mc, id.get(), plan.minecraft),
             () -> mc.player.getVehicle() != null && mc.player.getVehicle().getId() == id.get(), 10, () -> {}));
         steps.add(new Step("boats-riding", () -> mc.player.sendOpenInventory(),
             () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && FireproofBoat.contents(mc.player.containerMenu, 11, 7),
