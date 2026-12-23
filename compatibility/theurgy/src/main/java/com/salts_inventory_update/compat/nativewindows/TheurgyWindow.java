@@ -31,7 +31,9 @@ record TheurgyWindow(TheurgyMenus filter, boolean modern, boolean browserMessage
 
     DesktopNativeLayout layout() {
         boolean list = filter == TheurgyMenus.LIST;
-        int width = list ? 214 : 241;
+        // The legacy atlas reserves eight transparent pixels to the right
+        // of each face. Excluding them centers the visible panel and toolbar.
+        int width = (list ? 214 : 241) - (modern ? 0 : 8);
         int bottom = modern ? (list ? 99 : 87) : (list ? 99 : 85);
         var face = new DesktopWindowBounds(0, 14, width, bottom - 14);
         return DesktopNativeLayout.builder().keep("editor", face, 0, 0).build();

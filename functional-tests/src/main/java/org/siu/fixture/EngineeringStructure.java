@@ -39,8 +39,8 @@ public final class EngineeringStructure {
             }
             // Keep a real exterior block within reach and the body to the
             // east of the player, even on the wide arc furnace and radio tower.
-            var corner = palette.keySet().stream().min(Comparator.comparingInt(BlockPos::getX)
-                    .thenComparingInt(BlockPos::getY).thenComparingInt(BlockPos::getZ)).orElseThrow();
+            var corner = palette.keySet().stream().min(Comparator.<BlockPos>comparingInt(pos -> pos.getX())
+                    .thenComparingInt(pos -> pos.getY()).thenComparingInt(pos -> pos.getZ())).orElseThrow();
             var base = origin.subtract(corner);
             palette.forEach((offset, value) -> {
                 var pos = base.offset(offset);
