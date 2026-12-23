@@ -2056,3 +2056,36 @@ interaction coverage, dedicated-server behavior or performance parity.
 * [26.1.2 circuitry](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51332802229) passed with [native reference](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51332817657)
   at `12b22ecd`. Control Box edits on other builds remain under investigation.
 
+
+### Editor ownership and held item tests
+
+* Redstone Pen hooks initially ran before some menu types existed. The editor
+  appeared to accept input but no messages reached the server. Registration at
+  lifecycle startup in `87a4d5a7` passed program entry, Run and Pause on
+  [Forge 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51335821392), [Fabric 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51335815126),
+  [NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51335807360) and [Fabric 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51335827722).
+  [Original and hosted 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51336799241) include Little Big Redstone.
+* Silent Gear held books need the native stack writer. See [Forge 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51334370925)
+  and [NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51334363934) at `a0fbe803` and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51334982545),
+  [26.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51335004378) and [26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51335011014) at `02b8f018`. These checked
+  work toggles and page selection before the explicit per-version packet
+  assignment. The paired sheets cover [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51336792109), [ATM10 version](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51335351317),
+  [ATM11 version](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51336237833), [26.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51336244745) and [26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51336251551).
+  Forge showed untranslated machine titles. 1.21.11 used a different
+  channel and needed its own follow-up. [Routing tests](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51336199009) at
+  `a299d463` cover the channel assignments.
+* BBL at `b43c96e2` checked [router fluids, held filter edits and persistence](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51335337481)
+  without Mekanism. The first reference report tried to look up a held item
+  for an unrelated block. Keep that failure separate from server assertions.
+
+
+### Shell production
+
+At `a299d463`, [hosted 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51336217477) and [hosted 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51336224133)
+passed the same powered machine cycle as [original 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51336210822)
+and [original 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51336231030). The first probe incorrectly expected
+one DNA. Both publisher builds call `nextInt(1, 6)`. The revised test
+checks the observed stack against the exact server yield and owner,
+then supplies the configured DNA quantity separately and exercises Create.
+This verifies one cycle and shell creation, not transfer into another body.
+
