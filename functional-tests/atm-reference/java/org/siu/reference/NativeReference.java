@@ -1428,7 +1428,16 @@ final class NativeReference {
             var slot = mc.player.containerMenu.getSlot(KitchenFixture.recipe(mc.player.containerMenu, label));
             HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + slot.x + 8,
                     (int) screenField(owner, "topPos") + slot.y + 8);
-        }, () -> KitchenFixture.crafted(mc.player), 12, () -> capture(label + "-crafted", id)));
+        }, () -> plan.minecraft.startsWith("1.") ? KitchenFixture.cursorBread(mc.player.containerMenu.getCarried())
+                : KitchenFixture.crafted(mc.player), 12, () -> {}));
+        if (plan.minecraft.startsWith("1.")) {
+            steps.add(new Step(label + "-server-cursor", () -> server(p -> require(
+                    KitchenFixture.cursorBread(p.containerMenu.getCarried()), "Wrong bread on cursor")), () -> true, 3, () -> {}));
+            steps.add(new Step(label + "-deposit", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(21)),
+                    () -> KitchenFixture.crafted(mc.player) && mc.player.containerMenu.getCarried().isEmpty(), 8, () -> {}));
+        }
+        steps.add(new Step(label + "-crafted", () -> {}, () -> KitchenFixture.crafted(mc.player)
+                && mc.player.containerMenu.getCarried().isEmpty(), 6, () -> capture(label + "-crafted", id)));
         steps.add(new Step(label + "-server", () -> server(p -> require(KitchenFixture.crafted(p),
                 "Server did not consume six wheat and give two bread")), () -> true, 3, () -> {}));
     }

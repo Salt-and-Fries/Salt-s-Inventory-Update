@@ -16,13 +16,13 @@ def stage(version, game):
         files = [{"project": 532169, "file": 7676339, "path": "mods/energymeter-forge-1.20.1-1.0.1.jar",
                   "size": 129341, "sha512": "16c021ac5a91e97b5b06f2c7e1d929d05f11fbf0db6aa3938e5fbce3d97b71ab"
                                             "acc3ad5dd8ce541ff0b4347eb50a6b7e9c3052079f64f126ebed255a7a7215a9"}]
-        loader, expected = "47.4.0", {"energymeter": "1.0.1"}
+        loader, expected = "47.4.0", {"energymeter": "1.20.1-1.0.1"}
     else:
         lock = pack.read_lock("atm10" if version == "1.21.1" else "atm11")
         pins = {p["project"]: p for p in lock["files"]}
         files = [pins[532169], pins[1173950]]
         loader = lock["neoforge"]
-        expected = {"energymeter": "0.6.0", "guideme": "21.1.22" if version == "1.21.1" else "26.1.17-beta"}
+        expected = {"energymeter": version + "-0.6.0", "guideme": "21.1.22" if version == "1.21.1" else "26.1.17-beta"}
     for pin in files:
         pack.download(pin, game)
     return loader, expected, {"files": files}

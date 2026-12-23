@@ -357,6 +357,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + "-" + suffix for name in menus for suffix in ("menu-type", "api-definition"))
         required.update(name + "-" + suffix for name in kitchen.BOOKS for suffix in ("client-lock", "server-lock", "released"))
         required.update(name + "-server-bread" for name in kitchen.CRAFTING)
+        if mc.startswith("1."):
+            required.update(name + "-server-cursor" for name in kitchen.CRAFTING)
     elif scenario == "kitchen":
         menus = set(kitchen.blocks(mc))
         frames.update(name + "-loaded" for name in menus)

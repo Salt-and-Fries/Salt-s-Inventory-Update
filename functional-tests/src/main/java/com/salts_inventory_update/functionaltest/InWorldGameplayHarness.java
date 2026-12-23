@@ -6471,7 +6471,23 @@ public final class InWorldGameplayHarness {
         add(label + "-craft", () -> {
             var point = slotPoint(KitchenFixture.recipe(currentSession().menu(), label));
             HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
-        }, () -> KitchenFixture.crafted(mc.player) && carried() == 0, () -> capture(label + "-crafted"), 12);
+        }, () -> VersionInfo.MINECRAFT_VERSION.startsWith("1.")
+                ? KitchenFixture.cursorBread((ItemStack) field(screen(), "sharedCarried"))
+                : KitchenFixture.crafted(mc.player) && carried() == 0, () -> {}, 12);
+        // The older kitchen returns a batch to the cursor. 26.x deposits it directly.
+        if (VersionInfo.MINECRAFT_VERSION.startsWith("1.")) {
+            add(label + "-cursor", () -> server(() -> KitchenFixture.cursorBread(player().inventoryMenu.getCarried())),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-server-cursor", Boolean.TRUE.equals(task.join())), 4);
+            add(label + "-inventory", () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> windowKind("INVENTORY") != null, () -> {}, 8);
+            add(label + "-deposit", () -> {
+                var point = slotPoint(0, 9, windowKind("INVENTORY"));
+                clickAt(point[0], point[1]);
+            }, () -> KitchenFixture.crafted(mc.player) && carried() == 0, () -> {}, 8);
+        }
+        add(label + "-delivered", () -> {}, () -> KitchenFixture.crafted(mc.player) && carried() == 0,
+                () -> capture(label + "-crafted"), 6);
         add(label + "-verify", () -> server(() -> KitchenFixture.crafted(player())), InWorldGameplayHarness::taskDone,
                 () -> check(label + "-server-bread", Boolean.TRUE.equals(task.join())), 4);
     }

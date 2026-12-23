@@ -93,6 +93,10 @@ public enum KitchenFixture {
         return label.equals("cookbook-table") || label.equals("cookbook-crafting_book");
     }
 
+    public static boolean cursorBread(ItemStack stack) {
+        return stack.getItem() == Items.BREAD && stack.getCount() == 2;
+    }
+
     public static boolean crafted(net.minecraft.world.entity.player.Player player) {
         int bread = 0;
         for (int i = 0; i < 36; i++) {
