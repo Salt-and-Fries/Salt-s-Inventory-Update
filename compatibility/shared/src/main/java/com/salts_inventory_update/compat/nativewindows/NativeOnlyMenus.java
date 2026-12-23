@@ -27,6 +27,12 @@ final class NativeOnlyMenus {
         // Hephaestus' modern workbench moves the world camera to the table,
         // sets its own GUI scale and restores both from the real screen lifecycle.
         "hephaestus_tools:arsenal_workbench",
+        // Extreme Reactors uses ZeroCore's own menu listener and control
+        // tree for the slotless machine dashboards and port editors.
+        "bigreactors:reactorcontroller", "bigreactors:reactoraccessportfluid", "bigreactors:reactorcontrolrod",
+        "bigreactors:reactorredstoneport", "bigreactors:reactorfluidport", "bigreactors:turbinecontroller",
+        "bigreactors:turbineredstoneport", "bigreactors:turbinefluidport", "bigreactors:reprocessorcontroller",
+        "bigreactors:fluidizercontroller", "bigreactors:energizercontroller", "bigreactors:energizerpowerport",
         // Slotless Neo Vitae selectors and status editors route against the live menu.
         "neovitae:alternator", "neovitae:dungeon_seal", "neovitae:experience_tome", "neovitae:trainer",
         "neovitae:ritual_diviner", "neovitae:ritual_ledger", "neovitae:ritual_configurator",

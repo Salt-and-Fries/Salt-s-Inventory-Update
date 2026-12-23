@@ -11,6 +11,7 @@ public final class CompatibilityBootstrap {
             initialize("pipez", "com.salts_inventory_update.compat.nativewindows.PipeSessions", "initializeCommon");
             initialize("framedblocks", "com.salts_inventory_update.compat.nativewindows.FramedMenus", "initializeCommon");
             initialize("forbidden_arcanus", "com.salts_inventory_update.compat.nativewindows.ForbiddenMachines", "initializeCommon");
+            initialize("bigreactors", "com.salts_inventory_update.compat.reactors.ExtremeMenus", "initializeCommon");
             initialize("envirocore", "com.salts_inventory_update.compat.enviro.EnviroMenus", "initializeCommon");
             initialize("draconicevolution", "com.salts_inventory_update.compat.draconic.DraconicMachines", "initializeCommon");
             initialize("xycraft_machines", "com.salts_inventory_update.compat.nativewindows.XyMachines", "initializeCommon");
@@ -94,6 +95,7 @@ public final class CompatibilityBootstrap {
             initialize("pipez", "com.salts_inventory_update.compat.nativewindows.PipeWindow", "initializeClient");
             initialize("framedblocks", "com.salts_inventory_update.compat.nativewindows.FramedWindows", "initializeClient");
             initialize("forbidden_arcanus", "com.salts_inventory_update.compat.nativewindows.ForbiddenClient", "initializeClient");
+            initialize("bigreactors", "com.salts_inventory_update.compat.reactors.ExtremeWindows", "initializeClient");
             initialize("envirocore", "com.salts_inventory_update.compat.enviro.EnviroWindows", "initializeClient");
             initialize("draconicevolution", "com.salts_inventory_update.compat.draconic.DraconicClient", "initializeClient");
             initialize("xycraft_machines", "com.salts_inventory_update.compat.nativewindows.XyWindow", "initializeClient");

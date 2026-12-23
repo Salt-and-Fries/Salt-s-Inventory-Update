@@ -39,6 +39,12 @@ _route("energizer", "chargingport", "ChargingPort", 38, block="chargingportfe")
 
 FRAMES = set(ROUTES)
 CHECKS = {label + "-formed" for label in ROUTES}
+for label, (_, _, count) in ROUTES.items():
+    checks = ("layout", "conserved", "captured-session", "session-closed") if count else ("dashboard", "return")
+    CHECKS.update(label + "-" + name for name in checks)
+for operation in ("input", "output"):
+    FRAMES.add("er-reactor-accessport-" + operation)
+    CHECKS.add("er-reactor-accessport-" + operation + "-server")
 
 
 def stage(version, game):

@@ -721,6 +721,22 @@ gradle.projectsEvaluated {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/magica/src/main/java'))
         if (extension.parent.name == '1.20.1' && extension.name == 'fabric')
             extension.sourceSets.main.java.srcDir(root.file('compatibility/fts/src/fabric/java'))
+        def reactors = [
+            '1.20.1:forge': [7344725, 7344727],
+            '1.21.1:neoforge': [7344742, 7344744]
+        ][extension.parent.name + ':' + extension.name]
+        if (reactors) {
+            extension.sourceSets.main.java.srcDir(root.file('compatibility/reactors/src/main/java'))
+            extension.sourceSets.main.java.srcDir(root.file("compatibility/reactors/src/${extension.name}/java"))
+            def modules = ['zerocore-247921': reactors[0], 'extreme-reactors-250277': reactors[1]]
+            extension.repositories.maven {
+                url = 'https://www.cursemaven.com'
+                content { modules.keySet().each { module -> includeModule('curse.maven', module) } }
+            }
+            modules.each { module, fileId ->
+                extension.dependencies.add('compileOnly', "curse.maven:${module}:${fileId}") { transitive = false }
+            }
+        }
         def environmental = [
             '1.20.1:forge': [9514267, 9514272, 9514273],
             '1.21.1:neoforge': [9638772, 9638788, 9638798]

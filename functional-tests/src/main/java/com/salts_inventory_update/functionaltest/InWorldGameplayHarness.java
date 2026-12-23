@@ -68,6 +68,8 @@ import org.siu.fixture.AutomationFixture;
 import org.siu.fixture.ColonyFixture;
 import org.siu.fixture.EngineeringFixture;
 import org.siu.fixture.EngineeringStructure;
+import org.siu.fixture.RailFixture;
+import org.siu.fixture.ReactorFixture;
 import org.siu.fixture.ColonistFixture;
 import org.siu.fixture.FieldNetworkFixture;
 import org.siu.fixture.CircuitFixture;
@@ -226,7 +228,7 @@ public final class InWorldGameplayHarness {
         add("world-fixture", () -> server(() -> {
             var p = player();
             var level = serverLevel(p);
-            if (SCENARIO.equals("reactors")) org.siu.fixture.ReactorFixture.elevate(p, level);
+            if (SCENARIO.equals("reactors")) ReactorFixture.elevate(p, level);
             origin = p.blockPosition().offset(2, 0, 0);
             Object stone = field(ClassFor("net.minecraft.world.level.block.Blocks"), "STONE");
             Object air = field(ClassFor("net.minecraft.world.level.block.Blocks"), "AIR");
@@ -3628,6 +3630,7 @@ public final class InWorldGameplayHarness {
         if (label.startsWith("ht-")) add(label + "-style",
                 () -> ArsenalFixture.chooseStyle(ArsenalFixture.MODERN.equals(label)), () -> true, () -> {}, 8);
         var structure = MekanismStructures.matches(label) ? new MekanismStructures() : null;
+        var extreme = SCENARIO.equals("reactors") ? new ReactorFixture(label) : null;
         var factory = label.startsWith("ie-formed-") ? new EngineeringStructure() : null;
         boolean connectedCable = label.equals("powah-energy_cable");
         boolean powah = SCENARIO.equals("powah");
@@ -3696,6 +3699,15 @@ public final class InWorldGameplayHarness {
                 if (label.startsWith("idnet-")) {
                     DynamicsFixture.place(p, level, pos, label, (net.minecraft.world.level.block.Block) block,
                             id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                    return null;
+                }
+                if (extreme != null) {
+                    extreme.build(p, level, pos, blockId, id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
+                    return null;
+                }
+                if (label.startsWith("rail-")) {
+                    RailFixture.place(p, level, pos, (net.minecraft.world.level.block.Block) block, blockId,
+                            (net.minecraft.world.item.Item) registryValue("ITEM", RailFixture.CROWBAR));
                     return null;
                 }
                 if (factory != null) {
@@ -3987,6 +3999,20 @@ public final class InWorldGameplayHarness {
             add(label + "-mounted", () -> TransferLabelFixture.attach(mc, origin, label),
                     () -> mc.player.getMainHandItem().getCount() == 1 && nativeScreen() == null, () -> {}, 9);
         }
+        if (extreme != null) {
+            add(label + "-assemble", () -> HostedInput.aim(mc, net.minecraft.world.phys.Vec3.atCenterOf(position.get())),
+                    () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId)
+                            && ReactorFixture.formed(mc.level, position.get()), () -> {}, 12);
+            add(label + "-verify-formed", () -> server(() -> ReactorFixture.formed(serverLevel(), position.get())),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-formed", Boolean.TRUE.equals(task.join())), 4);
+            if (expectedSlots == 0) {
+                ReactorProbe.dashboard(label, expectedMenu, extreme);
+                return;
+            }
+        }
+        if (label.startsWith("rail-")) add(label + "-ready", () -> {},
+                () -> RailFixture.ready(mc, position.get(), blockId, (net.minecraft.world.level.block.Block) registryValue("BLOCK", blockId),
+                        (net.minecraft.world.item.Item) registryValue("ITEM", RailFixture.CROWBAR)), () -> {}, 8);
         if (factory != null) add(label + "-formed", () -> HostedInput.aim(mc, net.minecraft.world.phys.Vec3.atCenterOf(position.get())),
                 () -> EngineeringStructure.formed(mc.level, position.get(), (net.minecraft.world.level.block.Block) registryValue("BLOCK", blockId)),
                 () -> {}, 9);
@@ -4110,13 +4136,15 @@ public final class InWorldGameplayHarness {
                 BlockPos pos = position.get();
                 // A thin cable has no surface at the block boundary. Aim at the connected
                 // arm so the opening packet has to preserve a non-default direction.
-                var hit = connectedCable ? mc.level.clip(new net.minecraft.world.level.ClipContext(
+                var hit = extreme != null ? extreme.hit(pos)
+                        : connectedCable ? mc.level.clip(new net.minecraft.world.level.ClipContext(
                         mc.player.getEyePosition(), net.minecraft.world.phys.Vec3.atCenterOf(pos).add(0, 0, 0.25),
                         net.minecraft.world.level.ClipContext.Block.OUTLINE,
                         net.minecraft.world.level.ClipContext.Fluid.NONE, mc.player))
                         : label.startsWith("tl-") ? TransferLabelFixture.hit(origin, label)
                         : label.startsWith("pipe-") ? PipeFixture.hit(pos)
                         : label.startsWith("bbl-") || label.startsWith("drawer-") || label.startsWith("idnet-") || label.startsWith("xy-") ? HostedInput.hit(mc, pos)
+                        : label.startsWith("rail-") ? RailFixture.hit(mc, pos, blockId)
                         : TransportFixture.matches(label) ? TransportFixture.hit(mc, pos, label)
                         : label.equals(KitchenFixture.FRUIT_BASKET.label) ? KitchenFixture.basketHit(mc, pos)
                         : label.startsWith("rs-") ? RefinedFixture.blockHit(label, pos)
@@ -4157,7 +4185,7 @@ public final class InWorldGameplayHarness {
             if (label.startsWith("mek-") || label.startsWith("aether-") || label.startsWith("magnet-")
                     || label.startsWith("id-") || label.startsWith("idnet-") || label.startsWith("evil-")
                     || SCENARIO.equals("automation") || SCENARIO.equals("fieldnet") || SCENARIO.equals("fieldchem")
-                    || SCENARIO.equals("circuitry") || SCENARIO.equals("colony") || SCENARIO.equals("engineering") || SCENARIO.equals("iefactory") || SCENARIO.equals("iejobs")
+                    || SCENARIO.equals("circuitry") || SCENARIO.equals("colony") || SCENARIO.equals("engineering") || SCENARIO.equals("iefactory") || SCENARIO.equals("iejobs") || SCENARIO.equals("railcraft")
                     || label.equals("carving-auto")) {
                 check(label + "-menu-type", currentSession().menu().getType()
                         == registryValue("MENU", Objects.requireNonNull(expectedMenu, label)));
@@ -4312,6 +4340,7 @@ public final class InWorldGameplayHarness {
                 if(label.equals("toms-level_emitter"))registerEmitterPixelChecks(context,label);
             }
             if (label.startsWith("de-")) DraconicProbe.layout(label, expectedMenu);
+            if (extreme != null) ReactorProbe.layout(label, expectedMenu);
             if (SCENARIO.equals("enviro")) EnviroProbe.layout(label, expectedMenu);
             if (label.startsWith("aa-")) ActuallyProbe.layout(label, expectedMenu);
             if (label.startsWith("bin-")) DisposalProbe.layout(label, expectedMenu);
@@ -4343,6 +4372,7 @@ public final class InWorldGameplayHarness {
         if (label.startsWith("de-")) DraconicProbe.controls(label);
         if (label.startsWith("bin-")) DisposalProbe.controls(label);
         if (label.startsWith("det-")) DisenchantProbe.controls(label);
+        if (extreme != null) ReactorProbe.controls(label);
         if (SCENARIO.equals("enviro")) EnviroProbe.controls(label);
         if (label.startsWith("aa-")) ActuallyProbe.controls(label);
         if (label.startsWith("fa-")) ForbiddenProbe.controls(label);
@@ -4811,6 +4841,7 @@ public final class InWorldGameplayHarness {
             server(() -> player().containerMenu == player().inventoryMenu && player().inventoryMenu.getCarried().isEmpty());
         }, InWorldGameplayHarness::taskDone, () -> check("ie-jei-stale", Boolean.TRUE.equals(task.join())
                 && sessions().isEmpty() && !DesktopContainerClient.hasPendingSlotMutations() && carried() == 0), 6);
+        if (extreme != null) ReactorProbe.restore(label, extreme);
         if (factory != null) add(label + "-dismantle", () -> server(() -> {
             factory.restore(serverLevel(), position.get());
             return null;
@@ -7182,7 +7213,7 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("dynamics") || SCENARIO.equals("idnet") || SCENARIO.equals("evil")
                 || SCENARIO.equals("fieldnet") || SCENARIO.equals("fieldchem") || SCENARIO.equals("circuitry")
-                || SCENARIO.equals("colony") || SCENARIO.equals("engineering") || SCENARIO.equals("iefactory") || SCENARIO.equals("iejobs")) {
+                || SCENARIO.equals("colony") || SCENARIO.equals("engineering") || SCENARIO.equals("iefactory") || SCENARIO.equals("iejobs") || SCENARIO.equals("railcraft")) {
             for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 String[] route = entry.split("=", 3);
                 if (route[0].startsWith("evil-item-") || route[0].startsWith("idnet-tool-") || route[0].startsWith("ie-item-") ||
@@ -7586,6 +7617,13 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("disposal")) {
             DisposalProbe.run();
+            return;
+        }
+        if (SCENARIO.equals("reactors")) {
+            for (String entry : System.getenv("SIU_QA_STATIONS").split(",")) {
+                var route = entry.split("=");
+                addContainer(route[0], route[1], 0, route[2], Integer.parseInt(route[3]));
+            }
             return;
         }
         if (SCENARIO.equals("enviro")) {
@@ -10885,7 +10923,7 @@ public final class InWorldGameplayHarness {
                 && currentSession().menu().getSlot(10).getItem().is(tome.get()), () -> {}, 10);
         add(label + "-open", () -> clickProjected(new DesktopWindowBounds(129, 22, 1, 1), -1), shown,
                 () -> capture(label), 9);
-        add(label + "-entry", () -> clickProjected(new DesktopWindowBounds(13, 165, 1, 1), -1),
+        add(label + "-entry", () -> clickProjected(new DesktopWindowBounds(3, 165, 1, 1), -1),
                 () -> shown.getAsBoolean() && ((Number) field(field(field(activeWindow, "apiState"), "screen"),
                         "selectedEntry")).intValue() == 0, () -> capture(label + "-entry"), 6);
         add(label + "-exit", () -> clickProjected(new DesktopWindowBounds(176, 31, 1, 1), -1),
@@ -13800,7 +13838,7 @@ public final class InWorldGameplayHarness {
             var prior = new java.util.concurrent.atomic.AtomicBoolean();
             add("fish-mute", () -> {
                 prior.set((boolean) field(field(currentSession().menu(), "be"), "sound"));
-                clickProjected(new DesktopWindowBounds(146, 46, 1, 1), -1);
+                clickProjected(new DesktopWindowBounds(146, 41, 1, 1), -1);
             }, () -> (boolean) field(field(currentSession().menu(), "be"), "sound") != prior.get(),
                     () -> capture("fish-sound"), 9);
             add("fish-sound-check", () -> server(() -> (boolean) field(field(serverMenu(), "be"), "sound") != prior.get()),
@@ -14146,6 +14184,85 @@ public final class InWorldGameplayHarness {
                     && !serverMenu().getSlot(history).hasItem() && player().inventoryMenu.getCarried().isEmpty()),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-conserved", Boolean.TRUE.equals(task.join())
                             && carried() == 0 && mc.player.getInventory().countItem(Items.EMERALD) == 7), 7);
+        }
+    }
+
+    private static final class ReactorProbe {
+        static void dashboard(String label, String menu, ReactorFixture fixture) {
+            add(label + "-open", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    fixture.hit(origin)), () -> nativeScreen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> view
+                    && view.getMenu() == mc.player.containerMenu, () -> {
+                check(label + "-dashboard", mc.player.containerMenu.getType() == registryValue("MENU", menu)
+                        && mc.player.containerMenu.slots.isEmpty() && sessions().isEmpty()
+                        && nativeScreen().getClass().getName().startsWith("it.zerono.mods.extremereactors."));
+                capture(label);
+            }, 12);
+            add(label + "-close", () -> call(nativeScreen(), "onClose"),
+                    () -> mc.player.containerMenu == mc.player.inventoryMenu && nativeScreen() == null,
+                    () -> check(label + "-return", sessions().isEmpty() && mc.player.inventoryMenu.getCarried().isEmpty()), 7);
+            restore(label, fixture);
+        }
+
+        static void restore(String label, ReactorFixture fixture) {
+            add(label + "-dismantle", () -> server(() -> {
+                fixture.restore(serverLevel());
+                return null;
+            }), () -> taskDone() && mc.level.isEmptyBlock(origin), () -> {}, 6);
+        }
+
+        static void layout(String label, String expectedMenu) {
+            var menu = currentSession().menu();
+            var plan = machineLayout();
+            int inventory = 0;
+            for (var slot : menu.slots) {
+                var cell = new DesktopWindowBounds(slot.x, slot.y, 16, 16);
+                if (com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(
+                        menu, slot, mc.player.getInventory())) {
+                    inventory++;
+                    if (!plan.placements(cell).isEmpty()) throw new IllegalStateException("Embedded player cell " + slot.index);
+                } else projectedPoint(cell, slot.index);
+            }
+            var definition = field(activeWindow, "apiDefinition");
+            check(label + "-layout", inventory == 36 && menu.getType() == registryValue("MENU", expectedMenu)
+                    && Boolean.FALSE.equals(field(definition, "failed")) && "".equals(field(definition, "layoutError"))
+                    && plan.regions().stream().map(r -> r.id()).toList().equals(List.of("machine", "status", "guide")));
+        }
+
+        private static boolean input(AbstractContainerMenu menu) {
+            return (boolean) call(call(call(menu, "getTileEntity"), "getIoDirection"), "isInput");
+        }
+
+        static void controls(String label) {
+            if (label.equals("er-reactor-accessport")) {
+                for (boolean inlet : new boolean[]{false, true}) {
+                    var operation = label + (inlet ? "-input" : "-output");
+                    add(operation, () -> clickProjected(new DesktopWindowBounds(inlet ? 39 : 59, 45, 2, 2), -1),
+                            () -> !DesktopContainerClient.hasPendingSlotMutations() && input(currentSession().menu()) == inlet,
+                            () -> capture(operation), 12);
+                    add(operation + "-verify", () -> server(() -> input(serverMenu()) == inlet),
+                            InWorldGameplayHarness::taskDone, () -> check(operation + "-server", Boolean.TRUE.equals(task.join())), 6);
+                }
+            }
+            if (label.endsWith("chargingport")) {
+                add(label + "-eject", () -> clickProjected(new DesktopWindowBounds(183, 31, 2, 2), -1),
+                        () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+            }
+            addTankInventory(label);
+            add(label + "-supply", () -> server(() -> {
+                player().getInventory().setItem(9, new ItemStack(Items.DIRT, 3));
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(9).getCount() == 3, () -> {}, 6);
+            add(label + "-pick", () -> pickPlayer(9), () -> carried() == 3, () -> {}, 5);
+            add(label + "-reject", () -> clickSlot(currentSession().menu().slots.size() - 1, left()),
+                    () -> carried() == 3 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 8);
+            add(label + "-put-back", () -> pickPlayer(9), () -> carried() == 0, () -> {}, 5);
+            add(label + "-verify", () -> server(() -> {
+                var stack = player().getInventory().getItem(9);
+                var menu = serverMenu();
+                return stack.is(Items.DIRT) && stack.getCount() == 3 && player().inventoryMenu.getCarried().isEmpty()
+                        && menu.slots.subList(36, menu.slots.size()).stream().noneMatch(slot -> slot.hasItem());
+            }), InWorldGameplayHarness::taskDone, () -> check(label + "-conserved", Boolean.TRUE.equals(task.join())), 6);
         }
     }
 

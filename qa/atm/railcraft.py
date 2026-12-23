@@ -1,0 +1,44 @@
+"""Railcraft Reborn on both ATM releases and the legacy Forge branch."""
+
+from . import pack
+
+
+PROFILES = ("1.20.1", "1.21.1", "26.1.2")
+MOD = "railcraft"
+SCREEN = "mods.railcraft.client.gui.screen.inventory."
+FORGE = {
+    "project": 901491, "file": 8044082, "path": "mods/railcraft-reborn-1.20.1-1.1.11.jar",
+    "size": 5255381, "sha512": "12ba8349f3d71d430a2c6cb84828c843a1ab3f2ee053b5900bd4953dd29a0fc1"
+                              "150cd321583e9b2b7c4f24462b5a53c8a4ca5eb53d89278df8f73ee331beb27f",
+}
+VERSIONS = {"1.20.1": "1.1.11", "1.21.1": "1.2.19", "26.1.2": "1.4.15"}
+MACHINES = ("manual_rolling_machine", "powered_rolling_machine", "feed_station", "cart_dispenser",
+            "train_dispenser", "item_loader", "item_unloader", "advanced_item_loader", "advanced_item_unloader",
+            "fluid_loader", "fluid_unloader", "sheep_detector", "locomotive_detector", "advanced_detector",
+            "item_detector", "tank_detector", "routing_detector", "switch_track_router")
+ENGINES = ("hobbyist_steam_engine", "commercial_steam_engine", "industrial_steam_engine")
+TRACKS = ("iron_routing_track", "iron_dumping_track")
+ALIASES = {
+    **dict.fromkeys(("item_loader", "item_unloader", "advanced_item_loader", "advanced_item_unloader"), "item_manipulator"),
+    "fluid_loader": "fluid_manipulator", "fluid_unloader": "fluid_manipulator",
+    "commercial_steam_engine": "steam_engine", "industrial_steam_engine": "steam_engine",
+    "switch_track_router": "switch_track_routing", "iron_routing_track": "routing_track",
+    "iron_dumping_track": "dumping_track",
+}
+
+
+def routes(mc):
+    stations = MACHINES + (() if mc == "1.20.1" else ENGINES) + TRACKS
+    return {"rail-" + name: (MOD + ":" + name, MOD + ":" + ALIASES.get(name, name)) for name in stations}
+
+
+def stage(mc, game):
+    if mc == "1.20.1":
+        source, loader, pin = "forge", "47.4.0", FORGE
+    else:
+        source = "atm10" if mc == "1.21.1" else "atm11"
+        lock = pack.read_lock(source)
+        loader = lock["neoforge"]
+        pin, = (entry for entry in lock["files"] if entry["project"] == FORGE["project"])
+    pack.download(pin, game)
+    return loader, {MOD: VERSIONS[mc]}, {"source": source, "files": [pin]}

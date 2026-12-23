@@ -79,6 +79,7 @@ import org.siu.fixture.AutomationFixture;
 import org.siu.fixture.ColonyFixture;
 import org.siu.fixture.EngineeringFixture;
 import org.siu.fixture.EngineeringStructure;
+import org.siu.fixture.RailFixture;
 import org.siu.fixture.ReactorFixture;
 import org.siu.fixture.ColonistFixture;
 import org.siu.fixture.FieldNetworkFixture;
@@ -2681,7 +2682,7 @@ final class NativeReference {
                         && mc.player.containerMenu.getCarried().isEmpty(), 10, () -> {}));
         steps.add(new Step(name + "-open", () -> Client.click(containerScreen(), 129, 22),
                 () -> Boolean.TRUE.equals(ForceCraftFixture.guide(containerScreen(), "guideShown")), 9, () -> capture(name, id)));
-        steps.add(new Step(name + "-entry", () -> Client.click(containerScreen(), 13, 165),
+        steps.add(new Step(name + "-entry", () -> Client.click(containerScreen(), 3, 165),
                 () -> ((Number) ForceCraftFixture.guide(containerScreen(), "selectedEntry")).intValue() == 0,
                 6, () -> capture(name + "-entry", id)));
         steps.add(new Step(name + "-exit", () -> Client.click(containerScreen(), 176, 31),
@@ -4279,6 +4280,10 @@ final class NativeReference {
                 extreme.build(p, Client.level(p), origin, id, Client::block);
                 return;
             }
+            if (name.startsWith("rail-")) {
+                RailFixture.place(p, Client.level(p), origin, Client.block(id), id, Client.item(RailFixture.CROWBAR));
+                return;
+            }
             if (factory != null) {
                 factory.form(p, Client.level(p), origin, id, Client.block(id));
                 if (name.equals(EngineeringStructure.SHELF)) EngineeringStructure.giveCrate(p, Client.item(EngineeringStructure.CRATE));
@@ -4466,6 +4471,8 @@ final class NativeReference {
         if (extreme != null) steps.add(new Step(name + "-formed", () -> HostedInput.aim(mc, Vec3.atCenterOf(origin)),
                 () -> mc.level.getBlockState(origin).getBlock() == Client.block(id) && ReactorFixture.formed(mc.level, origin),
                 12, () -> server(p -> require(ReactorFixture.formed(Client.level(p), origin), "Unformed " + name))));
+        if (name.startsWith("rail-")) steps.add(new Step(name + "-ready", () -> {},
+                () -> RailFixture.ready(mc, origin, id, Client.block(id), Client.item(RailFixture.CROWBAR)), 8, () -> {}));
         if (factory != null) steps.add(new Step(name + "-formed", () -> HostedInput.aim(mc, Vec3.atCenterOf(origin)),
                 () -> EngineeringStructure.formed(mc.level, origin, Client.block(id)), 9, () -> {}));
         if (name.equals(EngineeringStructure.SHELF)) {
@@ -4584,6 +4591,7 @@ final class NativeReference {
                     : name.startsWith("tl-") ? TransferLabelFixture.hit(origin, name)
                     : name.startsWith("pipe-") ? PipeFixture.hit(origin)
                     : name.startsWith("bbl-") || name.startsWith("drawer-") || name.startsWith("idnet-") || name.startsWith("xy-") ? HostedInput.hit(mc, origin)
+                    : name.startsWith("rail-") ? RailFixture.hit(mc, origin, id)
                     : TransportFixture.matches(name) ? TransportFixture.hit(mc, origin, name)
                     : name.equals(KitchenFixture.FRUIT_BASKET.label) ? KitchenFixture.basketHit(mc, origin)
                     : name.startsWith("rs-") ? RefinedFixture.blockHit(name, origin)

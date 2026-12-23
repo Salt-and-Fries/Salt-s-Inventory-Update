@@ -24,7 +24,11 @@ record ForceCraftWindow(ForceCraftMenus kind, boolean modern)
 
     @Override public Component title(DesktopWindowContext<AbstractContainerMenu, Void> context) {
         Component title = context.originalTitle();
-        if (!title.getString().isBlank()) return title;
+        // The block entity supplies an untranslated key on all four releases.
+        // Preserve renamed infusers and resource packs which supply that key.
+        String text = title.getString();
+        if (!text.isBlank() && (kind != ForceCraftMenus.INFUSER || !text.equals("forcecraft.container.infuser")))
+            return title;
         return switch (kind) {
             case INFUSER -> Component.translatable(modern ? "block.forcecraft.force_infuser" : "block.forcecraft.infuser");
             case ENGINE -> Component.translatable("block.forcecraft.force_engine");

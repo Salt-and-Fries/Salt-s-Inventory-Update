@@ -1,0 +1,19 @@
+package com.salts_inventory_update.compat.reactors;
+
+import it.zerono.mods.zerocore.lib.item.inventory.container.ModTileContainer;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraftforge.fml.LogicalSide;
+
+final class ExtremeVersion {
+    static final boolean REQUIRES_ACK = false;
+
+    private ExtremeVersion() {}
+
+    static void ready(ModTileContainer<?> menu) {
+        // ZeroCore 2.1 sends its initial packet without waiting for a client response.
+    }
+
+    static void dispatch(ModTileContainer<?> menu, String command, CompoundTag options) {
+        menu.getTileEntity().handleCommand(LogicalSide.SERVER, command, options);
+    }
+}
