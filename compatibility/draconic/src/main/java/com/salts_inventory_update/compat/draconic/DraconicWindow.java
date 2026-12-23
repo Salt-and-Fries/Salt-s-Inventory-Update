@@ -123,7 +123,12 @@ public final class DraconicWindow<T extends DETileMenu<?>> extends ModularGuiCon
         pointerY = y;
         // CCL normally refreshes this on the next tick, which can still
         // refer to the previous desktop window during a fast click.
-        getModularGui().getDirectRoot().updateMouseOver(x, y, false);
+        var root = getModularGui().getDirectRoot();
+        root.updateMouseOver(x, y, false);
+        // GuiScrolling checks its own cached hover in blockMouseOver(child),
+        // but CCL visits children before their parent. On entry the first pass
+        // updates the viewport, the second resolves the clipped list buttons.
+        if (getMenu() instanceof DisenchanterMenu) root.updateMouseOver(x, y, false);
         return withOwner(() -> release ? getModularGui().mouseReleased(x, y, button) : getModularGui().mouseClicked(x, y, button));
     }
 
