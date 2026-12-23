@@ -6,13 +6,35 @@ import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeTemplate;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
+import com.salts_inventory_update.api.client.desktop.DesktopRenderContext;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import org.jspecify.annotations.Nullable;
 
 /** McJtyLib windows use a private widget tree. Retain its painted regions
  * and original hit tests, including controls outside the menu's image. */
-record McJtyWindows(String name, int tabletSize) implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
+public record McJtyWindows(String name, int tabletSize) implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
+
+    /** Legacy McJtyLib paints its own item-aware hints directly into the label
+     * pass. A clipped machine must replay them in the owner's overlay pass. */
+    public interface Hint {
+        void siu$drawHint(DesktopRenderContext<?, ?> context, int x, int y);
+    }
+
+    public interface HintOwner {
+        void siu$hint(@Nullable Hint hint);
+        @Nullable Hint siu$hint();
+    }
+
+    @Override public boolean appendTooltip(DesktopRenderContext<AbstractContainerMenu, Void> context, int x, int y) {
+        if (!(context.model() instanceof HintOwner owner)) return false;
+        var hint = owner.siu$hint();
+        if (hint == null) return false;
+        owner.siu$hint(null);
+        hint.siu$drawHint(context, x, y);
+        return true;
+    }
 
     static void initializeClient(int tabletSize) {
         if (!DesktopEnvironment.isModLoaded("mcjtylib")) return;

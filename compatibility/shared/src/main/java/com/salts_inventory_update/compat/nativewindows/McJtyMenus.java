@@ -68,6 +68,10 @@ public final class McJtyMenus {
         }));
     }
 
+    public static boolean registered(MenuType<?> type) {
+        return MACHINES.contains(type) || EDITORS.contains(type);
+    }
+
     public static boolean placed(MenuType<?> type) { return MACHINES.contains(type); }
 
     public static ItemStack source(MenuType<?> type, Player player) {
