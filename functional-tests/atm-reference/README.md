@@ -716,6 +716,41 @@ window, change GUI scale and verify the same row and correct requester
 are still targeted. Have a second player edit a different row, then
 disconnect and reconnect while a request is running.
 
+## Step Crafter
+
+The five device menus share Refined Storage’s transport. The Step Crafter
+holds an actual encoded pattern. The Step Requester instead copies a
+resource from the cursor. Its third field controls the batch size. Both
+editors belong to their opening menu, including when the desktop hosts
+other terminals. The two managers discover a device on the same powered
+network. The monitor has its own task list on the left.
+
+Initial captures on `a0e27e45` ([51230826886](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51230826886) and [51230821591](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51230821591)) exposed
+two missing upgrade cells and a clipped task list. Retaining the full
+two-column side panel and the native task area corrected both.
+On `276b9b78`, [51232967639](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51232967639) accepted keyboard input, while [51232918918](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51232918918)
+left the initial machine name unchanged. Step's own name box had focus
+while the screen still pointed to the edit button. Its screen now
+receives keystrokes whenever the visible inner field owns focus.
+
+Both NeoForge pilots on `471334af` passed 106 checks with 22 captures
+including reload (1.21.1 original [51234030789](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51234030789), desktop [51234025231](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51234025231),
+26.1.2 original [51234020000](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51234020000), desktop [51234015389](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51234015389)). The probes entered
+**Copper line**, checked the authoritative name, inserted an oak-log
+pattern, Shift-clicked to configure 11 and 48, and checked the stored
+thresholds. A plain click on the requester edited 11, 48 and 7 without
+moving the 32 stone. Both manager searches hid their groups and restored
+them when cleared.
+
+Those passes still exposed an artwork fault. The original rendered oak
+planks with amount badges. The desktop displayed the encoded pattern
+itself and 26.1.2 omitted its badges. Refined Storage normally decides
+which item to show by inspecting the current Minecraft screen. A desktop
+window must query its own screen. The occupied-slot renderer now asks
+the original pattern screen for its output and uses Step's amount and
+status painter. The real stack stays in the machine slot for transfer,
+drag and hit testing.
+
 ## Adding a case
 
 Add a case label and block ID to `qa/atm/reference.py` and its integrated counterpart

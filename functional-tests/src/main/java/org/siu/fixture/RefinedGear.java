@@ -61,7 +61,12 @@ public final class RefinedGear {
                 default -> throw new IllegalArgumentException(name);
             };
             var mapping = (KeyMapping) mappings.getMethod(getter).invoke(mappings.getField("INSTANCE").get(null));
-            HostedInput.click(mapping, () -> {});
+            // NeoForge consumes these bindings during InputEvent.Key, never on a tick.
+            // Run that same handler before the fixture restores the original binding.
+            var input = Class.forName("com.refinedmods.refinedstorage.common.AbstractClientModInitializer")
+                    .getDeclaredMethod("handleInputEvents");
+            input.setAccessible(true);
+            HostedInput.click(mapping, () -> input.invoke(null));
         } catch (ReflectiveOperationException ex) {
             throw new IllegalStateException("Wireless control unavailable for " + name, ex);
         }
