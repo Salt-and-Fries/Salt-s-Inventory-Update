@@ -1915,11 +1915,13 @@ final class NativeReference {
     private void refinedTag(String id) {
         steps.add(new Step("rs-tag-pickup", () -> Client.click(containerScreen(), playerSource(9)),
                 () -> mc.player.containerMenu.getCarried().getCount() == 32, 5, () -> {}));
+        steps.add(new Step("rs-tag-seed-hover", this::hoverTagFilter, () -> true, 5, () -> {}));
         steps.add(new Step("rs-tag-seed", this::clickTagFilter,
                 () -> RefinedFixture.filter(mc.player.containerMenu, RefinedFixture.cableFilter(mc.player.containerMenu), true)
                         && mc.player.containerMenu.getCarried().getCount() == 32, 8, () -> capture("rs-tag-seed", id)));
         steps.add(new Step("rs-tag-return", () -> Client.click(containerScreen(), playerSource(9)),
                 () -> mc.player.containerMenu.getCarried().isEmpty(), 5, () -> {}));
+        steps.add(new Step("rs-tag-open-hover", this::hoverTagFilter, () -> true, 5, () -> {}));
         steps.add(new Step("rs-tag-open", this::clickTagFilter,
                 () -> Client.screen(mc) != null && Client.screen(mc).getClass().getSimpleName().equals("AdvancedFilterScreen"),
                 6, () -> {}));
@@ -1937,6 +1939,13 @@ final class NativeReference {
         steps.add(new Step("rs-tag-server", () -> server(p -> require(RefinedFixture.tagged(p.containerMenu)
                 && p.getInventory().getItem(9).getCount() == 32 && p.containerMenu.getCarried().isEmpty(),
                 "Cable Tiers tag was not committed")), () -> true, 3, () -> {}));
+    }
+
+    private void hoverTagFilter() {
+        // RS consults the last rendered hoveredSlot for ghost-filter clicks.
+        var menu = mc.player.containerMenu;
+        var slot = menu.getSlot(RefinedFixture.cableFilter(menu));
+        Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
     }
 
     private void clickTagFilter() {
