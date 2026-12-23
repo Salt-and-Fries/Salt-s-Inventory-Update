@@ -1,0 +1,12 @@
+package com.salts_inventory_update.compat.titanium;
+
+import com.buuz135.industrial.config.ClientConfig;
+import net.minecraft.resources.Identifier;
+
+final class IndustrialVersion {
+    static final Identifier ID = Identifier.tryParse("salts_inventory_compat:industrial_foregoing");
+
+    private IndustrialVersion() {}
+
+    static boolean donation() { return ClientConfig.DONATION_LINK_ENABLED; }
+}

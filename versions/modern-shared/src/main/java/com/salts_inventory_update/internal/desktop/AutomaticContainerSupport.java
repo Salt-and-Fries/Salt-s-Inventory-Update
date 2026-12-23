@@ -71,17 +71,18 @@ public final class AutomaticContainerSupport {
         var id = BuiltInRegistries.MENU.getKey(type);
         // Some upstream mods register their own menus in the default namespace. Only an
         // explicit native-template capability may opt those menus into automatic transport.
-        if (id == null || id.getNamespace().equals("minecraft") && !described) return false;
+        if (id == null) return false;
+        if (described && com.salts_inventory_update.api.desktop.DesktopMenuBindings.allowsNativeGeometry(menu))
+            return true;
+        if (id.getNamespace().equals("minecraft")) return false;
         int playerTop = Integer.MAX_VALUE, machineBottom = -1;
         for (var slot : menu.slots) {
             if (!slot.isActive()) continue;
             if (slot.container == player.getInventory()) playerTop = Math.min(playerTop, slot.y);
             else if (slot.x >= 0 && slot.y >= 0) machineBottom = Math.max(machineBottom, slot.y + 17);
         }
-        // Explicit native templates can represent inventory configuration tools
-        // whose controls have no owned item slots. Structural fallback remains
-        // restricted to an upper machine area with a separate player inventory.
-        return described || machineBottom > 0 && playerTop != Integer.MAX_VALUE && machineBottom < playerTop;
+        // A different provider can share the same type without having a template.
+        return machineBottom > 0 && playerTop != Integer.MAX_VALUE && machineBottom < playerTop;
     }
     @SuppressWarnings({"rawtypes","unchecked"})
     public static Consumer<net.minecraft.network.RegistryFriendlyByteBuf> openingWriter(MenuProvider provider,ServerPlayer player,MenuType<?> type) {

@@ -1,0 +1,56 @@
+package com.salts_inventory_update.compat.titanium;
+
+import com.salts_inventory_update.api.client.desktop.DesktopInsets;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+class IndustrialLayoutTest {
+    @Test void bucketRailUsesFreeSpaceAndKeepsItsSourceCells() {
+        for (boolean augments : new boolean[]{true, false}) {
+            var layout = IndustrialLayout.machine(augments, true, true, false);
+            int right = layout.width() + DesktopInsets.SALT.horizontal();
+            int bucketX = right + (augments ? 28 : 0);
+            var input = new DesktopWindowBounds(179, 100, 18, 18);
+            var output = new DesktopWindowBounds(179, 153, 18, 18);
+            for (var well : new DesktopWindowBounds[]{input, output}) {
+                var projected = placement(layout, well);
+                assertEquals(bucketX + 4, projected.x());
+                for (double offset : new double[]{0, 17.5}) {
+                    var source = layout.exteriorSourceAt(projected.x() + offset, projected.y() + offset).orElseThrow();
+                    assertEquals(well.x() + offset, source.x());
+                    assertEquals(well.y() + offset, source.y());
+                }
+            }
+            for (int i = 0; i < 4; i++) {
+                var well = new DesktopWindowBounds(179, 10 + 18 * i, 18, 18);
+                if (augments) assertEquals(right + 4, placement(layout, well).x());
+                else assertTrue(layout.placements(well).isEmpty());
+            }
+        }
+    }
+
+    private static DesktopWindowBounds placement(DesktopNativeLayout plan, DesktopWindowBounds cell) {
+        var placements = plan.placements(cell);
+        assertEquals(1, placements.size());
+        var placement = placements.get(0);
+        assertTrue(placement.exterior() && placement.interactive());
+        return placement.bounds();
+    }
+
+    @Test void facingReplacesPlayerAreaOnlyWhileSelected() {
+        var closed = IndustrialLayout.machine(false, false, false, false);
+        var open = IndustrialLayout.machine(false, false, true, true);
+        assertEquals(1, closed.regions().size());
+        assertTrue(closed.placements(new DesktopWindowBounds(7, 101, 18, 18)).isEmpty());
+        assertTrue(closed.placements(new DesktopWindowBounds(7, 159, 18, 18)).isEmpty());
+        assertTrue(closed.placements(new DesktopWindowBounds(18, 6, 122, 9)).isEmpty());
+        assertTrue(closed.exteriorSourceAt(-1, 24).isEmpty());
+        assertEquals("donation", open.exteriorSourceAt(-1, 24).orElseThrow().regionId());
+        assertEquals(1, open.placements(new DesktopWindowBounds(7, 101, 162, 76)).size());
+        assertEquals(closed.width(), open.width());
+        assertEquals(84 + 2 + 76, open.height());
+        assertEquals(closed.sourceAt(11, 76), open.sourceAt(11, 76));
+    }
+}

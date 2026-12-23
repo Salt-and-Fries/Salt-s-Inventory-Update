@@ -15,6 +15,7 @@ public final class CompatibilityBootstrap {
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("mekanism", "com.salts_inventory_update.compat.mekanism.MekanismMachines", "initializeCommon");
         initialize("dankstorage", "com.salts_inventory_update.compat.dank.DankWindows", "initializeCommon");
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("functionalstorage", "com.salts_inventory_update.compat.drawers.DrawerWindows", "initializeCommon");
+        if (DesktopEnvironment.isModLoaded("neoforge")) initialize("industrialforegoing", "com.salts_inventory_update.compat.titanium.TitaniumWindows", "initializeCommon");
         initialize("refinedstorage", "com.salts_inventory_update.compat.refined.RefinedWindows", "initializeCommon");
         initialize("storagenetwork", "com.salts_inventory_update.compat.ssn.SsnWindows", "initializeCommon");
         initialize("aether", "com.salts_inventory_update.compat.aether.AetherWindows", "initializeCommon");
@@ -64,6 +65,7 @@ public final class CompatibilityBootstrap {
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("mekanism", "com.salts_inventory_update.compat.mekanism.MekanismClient", "initializeClient");
         initialize("dankstorage", "com.salts_inventory_update.compat.dank.DankClient", "initializeClient");
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("functionalstorage", "com.salts_inventory_update.compat.drawers.DrawerClient", "initializeClient");
+        if (DesktopEnvironment.isModLoaded("neoforge")) initialize("industrialforegoing", "com.salts_inventory_update.compat.titanium.IndustrialClient", "initializeClient");
         if (DesktopEnvironment.isModLoaded("neoforge"))
             initialize("hostilenetworks", "com.salts_inventory_update.compat.neural.NeuralClient", "initializeClient");
         initialize("refinedstorage", "com.salts_inventory_update.compat.refined.RefinedClient", "initializeClient");

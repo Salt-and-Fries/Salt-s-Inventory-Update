@@ -150,6 +150,12 @@ public final class DesktopMenuBindings {
         return access != null && access.slots.isVirtualSlot(menu, slot);
     }
 
+    /** Whether a client's advertised native template can describe this particular menu instance. */
+    public static boolean allowsNativeGeometry(AbstractContainerMenu menu) {
+        Access access = access(menu);
+        return access == null || access.slots.allowsNativeGeometry(menu);
+    }
+
     /** Explicit inventory ownership for custom slot wrappers and nonstandard inventory layouts. */
     public static boolean isPlayerInventorySlot(AbstractContainerMenu menu, Slot slot,
                                                net.minecraft.world.entity.player.Inventory inventory) {
@@ -308,6 +314,13 @@ public final class DesktopMenuBindings {
     public interface SlotAccess {
         /** The logical size and slot mapping must stay stable during one traversal. */
         int size(AbstractContainerMenu menu);
+
+        /**
+         * Narrow the template capability of a shared menu type to specific providers.
+         * Returning false keeps ordinary structural detection, including the requirement
+         * for machine slots entirely above the player inventory. Called before capture.
+         */
+        default boolean allowsNativeGeometry(AbstractContainerMenu menu) { return true; }
 
         /** A configuration/filter entry may receive native clicks without supplying real items. */
         default boolean isVirtualSlot(AbstractContainerMenu menu, Slot slot) { return false; }

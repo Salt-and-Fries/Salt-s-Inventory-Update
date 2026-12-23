@@ -1,0 +1,46 @@
+package com.salts_inventory_update.compat.titanium;
+
+import com.salts_inventory_update.api.client.desktop.DesktopInsets;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+
+/** Preserves the complete machine panel and its two independent inventory rails. */
+final class IndustrialLayout {
+    private static final DesktopWindowBounds BODY = new DesktopWindowBounds(4, 15, 168, 84);
+    private static final DesktopWindowBounds AUGMENTS = new DesktopWindowBounds(175, 4, 28, 84);
+    private static final DesktopWindowBounds CONTAINERS = new DesktopWindowBounds(175, 94, 28, 84);
+    private static final DesktopWindowBounds FACING = new DesktopWindowBounds(7, 101, 162, 76);
+    private static final DesktopWindowBounds DONATION = new DesktopWindowBounds(-22, 4, 22, 24);
+
+    private IndustrialLayout() {}
+
+    static boolean augments(DesktopNativeView view) {
+        return view.slots().stream().anyMatch(slot -> !slot.player() && covers(AUGMENTS, slot.bounds()));
+    }
+
+    static boolean containers(DesktopNativeView view) {
+        return view.slots().stream().anyMatch(slot -> !slot.player() && covers(CONTAINERS, slot.bounds()));
+    }
+
+    private static boolean covers(DesktopWindowBounds panel, DesktopWindowBounds cell) {
+        return cell.x() >= panel.x() && cell.y() >= panel.y()
+                && cell.x() + cell.width() <= panel.x() + panel.width()
+                && cell.y() + cell.height() <= panel.y() + panel.height();
+    }
+
+    static DesktopNativeLayout machine(boolean augments, boolean containers, boolean donation, boolean facing) {
+        var layout = DesktopNativeLayout.builder().keep("machine", BODY, 0, 0);
+        int top = DesktopInsets.SALT.top();
+        int right = BODY.width() + DesktopInsets.SALT.horizontal();
+        if (donation) layout.exterior("donation", DONATION, -DONATION.width(), top);
+        if (augments) layout.exterior("augments", AUGMENTS, right, top);
+        // The original bucket wells are beside the player inventory. Move
+        // this whole control next to the upper rail, preserving its arrow.
+        if (containers) layout.exterior("containers", CONTAINERS, right + (augments ? AUGMENTS.width() : 0), top);
+        // Titanium replaces the player cells with its six side controls.
+        // Only expose this area while the menu has disabled those cells.
+        if (facing) layout.keep("sides", FACING, (BODY.width() - FACING.width()) / 2, BODY.height() + 2);
+        return layout.build();
+    }
+}
