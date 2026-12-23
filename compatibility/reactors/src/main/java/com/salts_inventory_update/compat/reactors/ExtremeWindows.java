@@ -18,6 +18,8 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 
 public final class ExtremeWindows implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
+    private static final int PORT_TOP = 21;
+    private static final int PLAYER_TOP = 82;
     private static List<MenuType<AbstractContainerMenu>> types = List.of();
     private boolean acknowledge = ExtremeVersion.REQUIRES_ACK;
 
@@ -60,10 +62,10 @@ public final class ExtremeWindows implements DesktopNativeTemplate<AbstractConta
     }
 
     @Override public DesktopWindowBounds nativeSlotBounds(int menuSlotId, DesktopWindowBounds cell) {
-        // ZeroCore constructs every machine slot at (0,0). SlotsGroup positions
-        // it during the first paint. Until then it has no well or click target,
-        // and its placeholder would cross the status LED in the title strip.
-        return cell.x() == -1 && cell.y() == -1 ? null : cell;
+        // SlotsGroup translates its children through the control's padding
+        // as the panel is laid out. A temporary position in the title strip
+        // is never a well. That strip belongs to the status and guide controls.
+        return cell.y() < PORT_TOP ? null : cell;
     }
 
     @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
@@ -71,7 +73,7 @@ public final class ExtremeWindows implements DesktopNativeTemplate<AbstractConta
         // its title. Keep their hit surfaces on the unused outer margins.
         int width = context.nativeView().imageBounds().width();
         return DesktopNativeLayout.builder()
-                .keep("machine", new DesktopWindowBounds(4, 21, width - 8, 61), 0, 0)
+                .keep("machine", new DesktopWindowBounds(4, PORT_TOP, width - 8, PLAYER_TOP - PORT_TOP), 0, 0)
                 .keep("status", new DesktopWindowBounds(7, 7, 10, 10), 4, 4)
                 .keep("guide", new DesktopWindowBounds(width - 18, 6, 12, 12), width - 24, 4)
                 .build();
