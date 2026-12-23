@@ -168,7 +168,7 @@ public final class QuarryFixture {
                 var key = net.minecraft.resources.ResourceKey.class;
                 boolean early = version.equals("1.21.1");
                 var registry = net.minecraft.core.RegistryAccess.class.getMethod(early ? "registryOrThrow" : "lookupOrThrow", key)
-                        .invoke(player.registryAccess(), net.minecraft.core.registries.Registries.ENCHANTMENT);
+                        .invoke(player.level().registryAccess(), net.minecraft.core.registries.Registries.ENCHANTMENT);
                 var holder = net.minecraft.core.Registry.class.getMethod(early ? "getHolderOrThrow" : "getOrThrow", key)
                         .invoke(registry, efficiency);
                 ItemStack.class.getMethod("enchant", net.minecraft.core.Holder.class, int.class).invoke(pick, holder, 1);

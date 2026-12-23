@@ -607,6 +607,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "modular":
         menus = set(modular.BLOCKS) | set(modular.held(mc))
         required.update(name + "-menu-type" for name in menus)
+        required.update(name + suffix for name in modular.held(mc)
+                        for suffix in ("-server-lock", "-client-lock"))
     elif scenario == "aether":
         menus = set(aether.BLOCKS) | set(aether.ITEMS)
         frames.update(aether.PAGES)
@@ -944,6 +946,10 @@ def launch(profile):
     receipt = {"sha": os.environ["GITHUB_SHA"], "profile": profile, "status": "started"}
     write(EVIDENCE / "run.json", receipt)
     mc, fixture, expected = prepare(profile, directory)
+    if scenario == "modular":
+        routes = modular.items(mc)
+        os.environ["SIU_QA_STATIONS"] = ",".join(
+            f"{name}={item}={routes[item][0]}" for name, item in modular.held(mc).items())
     if scenario in ("energized", "enderio", "endfilter", "mekanism", "mekdevices", "industrial", "infinity", "rftools"):
         stations = (rftools.BLOCKS if scenario == "rftools" else
                     mekanism.DEVICES if scenario == "mekdevices" else

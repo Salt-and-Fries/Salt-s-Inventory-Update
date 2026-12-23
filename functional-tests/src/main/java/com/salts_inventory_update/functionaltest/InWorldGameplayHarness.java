@@ -4159,7 +4159,7 @@ public final class InWorldGameplayHarness {
                 }, 8);
             add("ars-return", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
                 () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu,
-                () -> check("ars-destination-return", sessions().isEmpty() && carried() == 0), 6);
+                () -> check("ars-destination-return", sessions().isEmpty() && mc.player.inventoryMenu.getCarried().isEmpty()), 6);
         }
         if (SpellbookFixture.BOOK.equals(label)) {
             add(label + "-release", () -> server(() -> SpellbookFixture.equipped(player(), false)),
@@ -5637,6 +5637,14 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("sticks")) {
             PortableStations.schedule();
+            return;
+        }
+        if (SCENARIO.equals("modular")) {
+            addContainer("mr-router", "modularrouters:modular_router", 0, "modularrouters:modular_router");
+            for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
+                String[] route = entry.split("=", 3);
+                addItemIntegration(route[0], route[1], route[2]);
+            }
             return;
         }
         if (SCENARIO.equals("aether")) {
@@ -14979,6 +14987,10 @@ public final class InWorldGameplayHarness {
     }
 
     private static void addItemIntegration(String label,String itemId){
+        addItemIntegration(label, itemId, null);
+    }
+
+    private static void addItemIntegration(String label, String itemId, String heldMenu) {
         boolean energy = SCENARIO.equals("energized");
         boolean filter = SCENARIO.equals("endfilter");
         boolean device = SCENARIO.equals("mekdevices");
@@ -14993,7 +15005,7 @@ public final class InWorldGameplayHarness {
         boolean hearts = SCENARIO.equals("bhearts");
         boolean artifice = SCENARIO.equals("artifice");
         boolean ars = SCENARIO.equals("ars");
-        boolean protect = energy || filter || device || magnet || chisel || carving || learner || book || pocket || module || infinity || hearts || artifice || ars;
+        boolean protect = heldMenu != null || energy || filter || device || magnet || chisel || carving || learner || book || pocket || module || infinity || hearts || artifice || ars;
         boolean sneak = magnet || filter || itemId.equals(EnergizedFixture.TELEPORTER)
                 || itemId.equals(MekanismDevices.DICTIONARY) || IndustrialFixture.sneak(itemId) || HeartFixture.sneak(itemId);
         boolean aeTool = AE_ADDONS;
@@ -15091,7 +15103,8 @@ public final class InWorldGameplayHarness {
             }
             if (aeTool || protect) {
                 check(label + "-captured-session", activeWindow != null && currentSession().menu() != null);
-                String menu = SCENARIO.equals("aekeys") ? AeKeyFixture.menu(itemId)
+                String menu = heldMenu != null ? heldMenu
+                        : SCENARIO.equals("aekeys") ? AeKeyFixture.menu(itemId)
                         : infinity ? DrawerFixture.ADDON
                         : SCENARIO.equals("aearcane") ? AeKeyFixture.arcaneMenu(itemId)
                         : carving ? (itemId.equals("chisel:chisel") ? "chisel:chisel_screen_handler" : "chisel:chisel")

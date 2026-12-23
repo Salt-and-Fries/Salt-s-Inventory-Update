@@ -5,9 +5,12 @@ from . import ae2, fabric, forge, occultism, pack, relics
 
 PROFILES = {"1.20.1": "47.4.0", "1.21.1": "atm10"}
 LECTERN = "ars_nouveau:storage_lectern"
+NEXUS = "ars_additions:warp_nexus"
+DESTINATIONS = "com.github.jarva.arsadditions.client.gui.WarpNexusScreen"
 REPOSITORY = "ars_nouveau:repository"
 ALTAR = "ars_ocultas:altar"
 SCREENS = {"ars-lectern": ("com.hollingsworth.arsnouveau.client.container.CraftingTerminalScreen", LECTERN),
+           "ars-nexus": ("net.minecraft.client.gui.screens.inventory.DispenserScreen", "minecraft:generic_3x3"),
            "ars-repository": ("net.minecraft.client.gui.screens.inventory.ContainerScreen", "minecraft:generic_9x6"),
            "ars-altar": ("com.mystchonky.arsocultas.content.altar.AltarScreen", ALTAR)}
 ITEMS = {"ars-curio": "ars_elemental:curio_bag", "ars-caster": "ars_elemental:caster_bag",
@@ -17,7 +20,7 @@ SCREENS.update({"ars-curio": (HOLDER, "ars_elemental:curio_holder"),
                 "ars-caster": (HOLDER, "ars_elemental:caster_holder"),
                 "ars-binder": ("alexthw.not_enough_glyphs.common.spellbinder.SpellBinderScreen",
                                "not_enough_glyphs:spell_holder")})
-FRAMES = {"ars-lectern", "ars-repository"}
+FRAMES = {"ars-lectern", "ars-repository", "ars-nexus"}
 CHECKS = {name + "-" + phase for name in FRAMES for phase in
           ("captured-session", "menu-type", "window-size-positive", "session-closed")}
 NETWORK = {"ars-listed", "ars-filter", "ars-withdrawn", "ars-expanded"}
@@ -25,6 +28,8 @@ OFFHAND = {"ars-curio-offhand", "ars-caster-offhand"}
 FRAMES.update(OFFHAND)
 CHECKS.update(label + "-" + phase for label in OFFHAND for phase in ("server", "client", "released"))
 FRAMES.update(NETWORK)
+FRAMES.update({"ars-installed", "ars-destination"})
+CHECKS.update({"ars-nexus-rejected", "ars-nexus-server", "ars-destination-native", "ars-destination-return"})
 CHECKS.add("ars-filtered")
 CHECKS.update("ars-" + phase + "-authority" for phase in ("taken", "restored", "full", "grid"))
 FRAMES.update(ITEMS)
@@ -35,7 +40,7 @@ CHECKS.update(name + "-" + phase for name in ITEMS for phase in (
 
 
 def blocks(version):
-    return {"ars-lectern": LECTERN, "ars-repository": REPOSITORY,
+    return {"ars-nexus": NEXUS, "ars-lectern": LECTERN, "ars-repository": REPOSITORY,
             **({"ars-altar": ALTAR} if version == "1.21.1" else {})}
 
 

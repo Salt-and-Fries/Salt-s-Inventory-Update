@@ -5,10 +5,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -18,6 +20,9 @@ import net.minecraft.world.item.ItemStack;
 
 /** Item use casts the selected spell. Open the binder through its actual Ars book-key callback. */
 public final class ArsFixture {
+    public static final String NEXUS = "ars_additions:warp_nexus";
+    public static final String DESTINATIONS = "com.github.jarva.arsadditions.client.gui.WarpNexusScreen";
+    public static final String SCROLL = "ars_nouveau:warp_scroll";
     private static final String BINDER = "not_enough_glyphs:spell_binder";
     private static final String CURIO = "ars_elemental:curio_bag";
     private static final String CASTER = "ars_elemental:caster_bag";
@@ -40,6 +45,35 @@ public final class ArsFixture {
             case CURIO -> "ars_nouveau:dominion_wand";
             default -> throw new IllegalArgumentException(item);
         };
+    }
+
+    /** Record the player's actual location using the publisher's blank scroll. */
+    public static void seedNexus(ServerPlayer player, ServerLevel level, Item scroll) {
+        var hand = InteractionHand.MAIN_HAND;
+        boolean shifted = player.isShiftKeyDown();
+        player.getInventory().clearContent();
+        try {
+            player.setShiftKeyDown(true);
+            player.setItemInHand(hand, new ItemStack(scroll));
+            player.gameMode.useItem(player, level, player.getMainHandItem(), hand);
+            var bound = player.getMainHandItem();
+            if (!bound.is(scroll) || bound.getCount() != 1) throw new IllegalStateException("Missing bound scroll");
+            player.setItemInHand(hand, ItemStack.EMPTY);
+            player.getInventory().setItem(9, bound);
+            player.getInventory().setItem(10, new ItemStack(scroll));
+            player.inventoryMenu.broadcastFullState();
+        } finally {
+            player.setShiftKeyDown(shifted);
+        }
+    }
+
+    public static boolean nexusLoaded(ServerPlayer player, AbstractContainerMenu menu, Item scroll) {
+        return menu.getClass().getName().endsWith(".WarpNexusMenu")
+                && menu.slots.size() == 45 && menu.getSlot(0).getItem().is(scroll)
+                && menu.getSlot(0).getItem().getCount() == 1 && menu.getSlot(1).getItem().isEmpty()
+                && player.getInventory().getItem(9).isEmpty() && player.getInventory().getItem(10).is(scroll)
+                && !menu.getSlot(1).mayPlace(player.getInventory().getItem(10))
+                && menu.getCarried().isEmpty() && player.inventoryMenu.getCarried().isEmpty();
     }
 
     /** A real Bookwyrm, connected using the same endpoint as a Dominion Wand. */

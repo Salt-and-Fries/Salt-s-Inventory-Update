@@ -411,6 +411,13 @@ def verify(plan, expected, output):
     if plan["scenario"] == "ars":
         for name, item in client.ars.ITEMS.items():
             item_screens[item] = required[name + "-loaded"] = client.ars.SCREENS[name][0]
+        for label, slots, expected_menu, expected in (
+                ("ars-installed", 45, "minecraft:generic_3x3", client.ars.SCREENS["ars-nexus"][0]),
+                ("ars-destination", 0, "", client.ars.DESTINATIONS)):
+            frame = report["frames"][label]
+            if (frame["block"], frame["menu"], frame["slots"]) != (client.ars.NEXUS, expected_menu, slots):
+                raise RuntimeError(f"Incorrect Warp Nexus frame {label}: {frame}")
+            required[label] = expected
         for label in client.ars.NETWORK:
             frame = report["frames"][label]
             if (frame["block"], frame["menu"], frame["slots"]) != (client.ars.LECTERN, client.ars.LECTERN, 46):
