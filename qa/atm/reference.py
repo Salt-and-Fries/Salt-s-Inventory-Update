@@ -354,6 +354,7 @@ def verify(plan, expected, output):
             required["neural-deep_learner-worn"] = neural.PACKAGE + neural.SCREENS["deep_learner"]
     if plan["scenario"] == "infinity":
         item_screens.update(dict.fromkeys(industrial.INFINITY.values(), drawers.ADDON))
+        required.update(dict.fromkeys(industrial.PORTABLE_FRAMES, drawers.ADDON))
     if plan["scenario"] == "dank":
         item_screens.update(dict.fromkeys(dank.ITEMS.values(), "tfar.dankstorage.client.screens."
                                            + dank.SCREENS[plan["minecraft"]]))
@@ -602,7 +603,8 @@ def verify(plan, expected, output):
         if label == "ae2-requester":
             item = ae2.REQUESTER
         expected_item_menu = ae2.ITEM_MENUS.get(item, sticks.MENUS.get(item, item))
-        if label in industrial.INFINITY:
+        if label in industrial.INFINITY or label in industrial.PORTABLE_FRAMES:
+            item = industrial.PORTABLE_FRAMES.get(label, item)
             expected_item_menu = drawers.TITANIUM
         if label in pocket.ITEMS:
             expected_item_menu = pocket.MENU

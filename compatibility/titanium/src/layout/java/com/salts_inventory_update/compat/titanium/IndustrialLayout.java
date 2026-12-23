@@ -19,11 +19,11 @@ final class IndustrialLayout {
 
     static DesktopNativeLayout infinity(boolean backpack) {
         if (!backpack) return DesktopNativeLayout.automatic(BODY);
-        // Keep all 32 virtual cells. The tall rails extend below the compact
-        // body, so each includes the original black inner edge at x=0/175.
+        // Keep all 32 virtual cells. The tall fluid rail extends below the
+        // compact body, so include the original black inner edge at x=0.
         return DesktopNativeLayout.builder().keep("cells", BODY, 0, 0)
                 .exterior("power-fluid", new DesktopWindowBounds(-27, 10, 28, 160), -28, DesktopInsets.SALT.top())
-                .exterior("switches", new DesktopWindowBounds(175, 10, 28, 160),
+                .exterior("switches", new DesktopWindowBounds(175, 10, 28, 84),
                         BODY.width() + DesktopInsets.SALT.horizontal(), DesktopInsets.SALT.top())
                 .build();
     }

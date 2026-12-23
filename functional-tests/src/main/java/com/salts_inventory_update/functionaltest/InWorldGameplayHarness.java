@@ -6035,6 +6035,41 @@ public final class InWorldGameplayHarness {
                 "locked", player, RefinedGear.GROUP, slot);
     }
 
+    private static void infinityActions(String label) {
+        boolean bag = label.equals(IndustrialFixture.BAG);
+        var charge = new DesktopWindowBounds(bag ? 181 : 54, bag ? 54 : 36, 14, 14);
+        for (boolean enabled : List.of(false, true)) {
+            var state = label + (enabled ? "-restored" : "-paused");
+            add(state, () -> clickProjected(charge, -1),
+                    () -> IndustrialFixture.charging(mc.player.getMainHandItem()) == enabled, () -> capture(state), 10);
+            add(state + "-authority", () -> server(() -> IndustrialFixture.charging(player().getMainHandItem()) == enabled),
+                    InWorldGameplayHarness::taskDone, () -> check(state + "-server", Boolean.TRUE.equals(task.join())), 3);
+        }
+        if (!bag) return;
+        add(label + "-inventory", () -> {
+            if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+        }, () -> windowKind("INVENTORY") != null && carried() == 0, () -> {}, 5);
+        Runnable source = () -> {
+            var point = slotPoint(0, 9, windowKind("INVENTORY"));
+            clickAt(point[0], point[1]);
+        };
+        var first = new DesktopWindowBounds(16, 21, 18, 18);
+        BooleanSupplier holding = () -> IndustrialFixture.sample((ItemStack) field(screen(), "sharedCarried"));
+        add(label + "-pickup", source, holding, () -> {}, 6);
+        add(label + "-insert", () -> clickProjected(first, -1), () -> carried() == 0, () -> {}, 10);
+        add(label + "-filled", () -> {
+            var point = projectedPoint(first, -1);
+            hudPointerAt(point[0], point[1]);
+        }, () -> true, () -> capture(label + "-filled"), 5);
+        add(label + "-deposit", () -> server(() -> IndustrialFixture.backpack(player(), serverLevel(), serverMenu(), true)),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-stored", Boolean.TRUE.equals(task.join())), 3);
+        add(label + "-extract", () -> clickProjected(first, -1), holding, () -> {}, 8);
+        add(label + "-return", source, () -> carried() == 0 && IndustrialFixture.sample(mc.player.getInventory().getItem(9)),
+                () -> {}, 8);
+        add(label + "-withdraw", () -> server(() -> IndustrialFixture.backpack(player(), serverLevel(), serverMenu(), false)),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-restocked", Boolean.TRUE.equals(task.join())), 3);
+    }
+
     private static void chamberActions(String label) {
         String item = IndustrialFixture.upgrade(VersionInfo.MINECRAFT_VERSION);
         add(label + "-defaults", () -> server(() -> IndustrialFixture.redstone(serverLevel(player()), origin, "IGNORE")
@@ -13632,6 +13667,7 @@ public final class InWorldGameplayHarness {
                 if (filter && EnderIoFixture.edit(itemId) != null)
                     p.getInventory().setItem(9, EnderIoFixture.edit(itemId).sample());
                 if (book) KitchenFixture.ingredients(p);
+                if (label.equals(IndustrialFixture.BAG)) IndustrialFixture.seedBackpack(p);
                 if (chisel || carving) {
                     var block = label.equals("pack-create")
                             ? (net.minecraft.world.item.Item) registryValue("ITEM", "create:limestone") : Items.STONE;
@@ -13709,6 +13745,7 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server-lock", Boolean.TRUE.equals(task.join())), 4);
         if (filter && EnderIoFixture.edit(itemId) != null)
             editEnderFilter(label, EnderIoFixture.edit(itemId));
+        if (label.equals(IndustrialFixture.DRILL) || label.equals(IndustrialFixture.BAG)) infinityActions(label);
         if (carving) carvingActions(itemId.equals("chisel:chisel_iron"));
         if (chisel) chiselActions(label);
         if (magnet) {

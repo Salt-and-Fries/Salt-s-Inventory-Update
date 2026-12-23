@@ -315,6 +315,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + check for name in menus for check in ("-menu-type", "-layout"))
     elif scenario == "infinity":
         menus = set(industrial.INFINITY)
+        frames.update(industrial.PORTABLE_FRAMES)
+        required.update(key + "-server" for key in industrial.CHARGING)
+        required.update("infinity-backpack-" + action for action in (
+            "pickup", "insert", "stored", "extract", "return", "restocked"))
         required.update(name + suffix for name in menus for suffix in (
                         "-menu-type", "-client-lock", "-server-lock", "-released"))
     elif scenario == "industrial":

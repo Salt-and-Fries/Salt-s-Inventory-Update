@@ -7,11 +7,14 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 
 /** Observe real Titanium controls through the tile, independently of the host screen. */
 public final class IndustrialFixture {
     public static final String CHAMBER = "industrial-dissolution_chamber";
+    public static final String DRILL = "infinity-drill";
+    public static final String BAG = "infinity-backpack";
 
     private IndustrialFixture() {}
 
@@ -22,6 +25,42 @@ public final class IndustrialFixture {
 
     public static boolean sneak(String item) {
         return item.startsWith("industrialforegoing:infinity_") && !item.equals("industrialforegoing:infinity_backpack");
+    }
+
+    public static void seedBackpack(ServerPlayer player) {
+        player.getInventory().setItem(9, new ItemStack(Items.STONE, 13));
+    }
+
+    public static boolean sample(ItemStack stack) {
+        return stack.is(Items.STONE) && stack.getCount() == 13;
+    }
+
+    public static boolean charging(ItemStack stack) {
+        try {
+            return (boolean) stack.getItem().getClass().getMethod("canCharge", ItemStack.class).invoke(null, stack);
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot inspect Infinity charging", error);
+        }
+    }
+
+    public static boolean backpack(ServerPlayer player, Level level, AbstractContainerMenu menu, boolean filled) {
+        try {
+            var id = menu.getClass().getDeclaredField("id");
+            id.setAccessible(true);
+            var manager = Class.forName("com.buuz135.industrial.worlddata.BackpackDataManager");
+            var data = manager.getMethod("getData", net.minecraft.world.level.LevelAccessor.class)
+                    .invoke(null, level);
+            var handler = manager.getMethod("getBackpack", String.class).invoke(data, id.get(menu));
+            var read = handler.getClass().getMethod("getStackInSlot", int.class);
+            for (int i = 0; i < 32; i++) {
+                var actual = (ItemStack) read.invoke(handler, i);
+                if (filled && i == 0 ? !sample(actual) : !actual.isEmpty()) return false;
+            }
+            var source = player.getInventory().getItem(9);
+            return (filled ? source.isEmpty() : sample(source)) && player.containerMenu.getCarried().isEmpty();
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot inspect Infinity Backpack contents", error);
+        }
     }
 
     public static String upgrade(String version) {

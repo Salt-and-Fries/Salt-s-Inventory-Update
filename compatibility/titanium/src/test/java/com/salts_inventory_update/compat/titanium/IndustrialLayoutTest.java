@@ -24,6 +24,7 @@ class IndustrialLayoutTest {
         int right = bag.width() + DesktopInsets.SALT.horizontal();
         assertEquals(right + 6, placement(bag, new DesktopWindowBounds(181, 16, 14, 14)).x());
         assertEquals("power-fluid", bag.exteriorSourceAt(-9, DesktopInsets.SALT.top() + 137).orElseThrow().regionId());
+        assertTrue(bag.exteriorSourceAt(right + 9, DesktopInsets.SALT.top() + 84).isEmpty());
         assertTrue(bag.exteriorSourceAt(right + 28, DesktopInsets.SALT.top()).isEmpty());
     }
 

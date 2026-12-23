@@ -7,6 +7,9 @@ SOULS = "industrialforegoingsouls"
 CHAMBER = "industrial-dissolution_chamber"
 INFINITY = {"infinity-" + tool: MOD + ":infinity_" + tool
             for tool in ("drill", "hammer", "saw", "launcher", "trident", "nuke", "backpack")}
+CHARGING = {label + suffix: INFINITY[label] for label in ("infinity-drill", "infinity-backpack")
+            for suffix in ("-paused", "-restored")}
+PORTABLE_FRAMES = CHARGING | {"infinity-backpack-filled": INFINITY["infinity-backpack"]}
 # Lead with distinct panel geometries, including machines without an ordinary
 # inventory. Keep the IF Souls tile in the same run as its parent.
 MACHINES = (

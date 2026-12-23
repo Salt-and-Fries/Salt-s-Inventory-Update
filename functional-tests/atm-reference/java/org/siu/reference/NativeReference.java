@@ -1313,6 +1313,7 @@ final class NativeReference {
             var held = new ItemStack(Client.item(id));
             if (name.startsWith("cookbook-")) KitchenFixture.ingredients(p);
             if (id.equals(DankFixture.ITEM)) DankFixture.seed(p);
+            if (name.equals(IndustrialFixture.BAG)) IndustrialFixture.seedBackpack(p);
             if (name.equals("carving-tool")) p.getInventory().setItem(9, new ItemStack(Client.item("minecraft:stone"), 13));
             if (id.equals("rechiseled:chisel")) {
                 p.getInventory().setItem(9, new ItemStack(Client.item("minecraft:stone"), 13));
@@ -1341,6 +1342,7 @@ final class NativeReference {
                     require(mc.player.getMainHandItem().is(Client.item(id)), "Held item changed at " + name);
                     capture(name, id);
                 }));
+        if (name.equals(IndustrialFixture.DRILL) || name.equals(IndustrialFixture.BAG)) infinity(name, id);
         if (id.equals("rechiseled:chisel")) {
             steps.add(new Step("chisel-take", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(1)),
                     () -> mc.player.containerMenu.getCarried().getCount() == 13, 6, () -> {}));
@@ -2027,6 +2029,36 @@ final class NativeReference {
         }, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                 && view.getMenu() == mc.player.containerMenu && view.getClass().getSimpleName().equals(page),
                 8, () -> capture(capture, id)));
+    }
+
+    private void infinity(String name, String id) {
+        boolean bag = name.equals(IndustrialFixture.BAG);
+        for (boolean enabled : List.of(false, true)) {
+            var state = name + (enabled ? "-restored" : "-paused");
+            steps.add(new Step(state, () -> Client.click(containerScreen(), bag ? 188 : 61, bag ? 61 : 43),
+                    () -> IndustrialFixture.charging(mc.player.getMainHandItem()) == enabled, 10, () -> capture(state, id)));
+            steps.add(new Step(state + "-server", () -> server(p -> require(
+                    IndustrialFixture.charging(p.getMainHandItem()) == enabled, "Wrong charging setting")),
+                    () -> true, 3, () -> {}));
+        }
+        if (!bag) return;
+        steps.add(new Step(name + "-pickup", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> IndustrialFixture.sample(mc.player.containerMenu.getCarried()), 6, () -> {}));
+        steps.add(new Step(name + "-insert", () -> Client.click(containerScreen(), 25, 30),
+                () -> mc.player.containerMenu.getCarried().isEmpty(), 10, () -> {}));
+        steps.add(new Step(name + "-filled", () -> Client.hover(mc, containerScreen(), 25, 30),
+                () -> true, 5, () -> capture(name + "-filled", id)));
+        steps.add(new Step(name + "-stored", () -> server(p -> require(
+                IndustrialFixture.backpack(p, Client.level(p), p.containerMenu, true), "Backpack deposit mismatch")),
+                () -> true, 3, () -> {}));
+        steps.add(new Step(name + "-extract", () -> Client.click(containerScreen(), 25, 30),
+                () -> IndustrialFixture.sample(mc.player.containerMenu.getCarried()), 8, () -> {}));
+        steps.add(new Step(name + "-return", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && IndustrialFixture.sample(playerSource(9).getItem()),
+                8, () -> {}));
+        steps.add(new Step(name + "-restocked", () -> server(p -> require(
+                IndustrialFixture.backpack(p, Client.level(p), p.containerMenu, false), "Backpack withdrawal mismatch")),
+                () -> true, 3, () -> {}));
     }
 
     private void chamber(String name, String id) {
