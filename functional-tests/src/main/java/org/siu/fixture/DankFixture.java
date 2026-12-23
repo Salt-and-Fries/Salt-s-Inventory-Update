@@ -99,6 +99,21 @@ public final class DankFixture {
         return stack.is(Items.STONE) && stack.getCount() == (destination == 9 ? 64 : 33);
     }
 
+    // Fabric 16 uses Slot.tryRemove directly, so all 97 stones enter the
+    // cursor. The other releases extract at most one vanilla stack per click.
+    public static boolean extracted(AbstractContainerMenu menu, ItemStack carried, int destination, boolean bulk) {
+        var stored = menu.getSlot(0).getItem();
+        if (bulk && destination == 9) {
+            return stored.isEmpty() && carried.is(Items.STONE) && carried.getCount() == 97;
+        }
+        return returned(carried, destination) && (destination == 9 ? returned(stored, 10) : stored.isEmpty());
+    }
+
+    public static boolean deposited(AbstractContainerMenu menu, ItemStack carried, int destination, boolean bulk) {
+        if (bulk && destination == 9) return menu.getSlot(0).getItem().isEmpty() && returned(carried, 10);
+        return carried.isEmpty() && contains(menu, destination == 9 ? 33 : 0);
+    }
+
     public static boolean cleared(ServerPlayer player, AbstractContainerMenu menu) {
         return contains(menu, 0) && ((ItemStack) read(menu, "getGhostItem", 0)).isEmpty()
                 && returned(player.getInventory().getItem(9), 9) && returned(player.getInventory().getItem(10), 10);

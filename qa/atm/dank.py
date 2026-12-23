@@ -3,7 +3,7 @@ from . import pack
 
 
 ITEMS = {"dank-" + str(tier): "dankstorage:dank_" + str(tier) for tier in range(1, 8)}
-DOCK_FRAMES = {"dank-dock", "dank-empty-filter", "dank-cleared"}
+DOCK_FRAMES = {"dank-dock", "dank-cursor", "dank-empty-filter", "dank-cleared"}
 AUTO_CLEAR = "dank-auto-clear"
 SCREENS = {"1.20.1": "CDankStorageScreen", "1.21.1": "DankStorageScreen", "26.1.2": "DankScreen"}
 FABRIC = {

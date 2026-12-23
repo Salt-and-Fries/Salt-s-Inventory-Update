@@ -6261,14 +6261,19 @@ public final class InWorldGameplayHarness {
         boolean modern = !VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
         if (modern) addDankDockAuto(false);
         var slot = new DesktopWindowBounds(7, 17, 18, 18);
+        boolean bulk = !modern && loadedMods().containsKey("fabricloader");
         for (int target : List.of(9, 10)) {
-            add("dank-extract-" + target, () -> clickProjected(slot, 0),
-                    () -> DankFixture.returned((ItemStack) field(screen(), "sharedCarried"), target), () -> {}, 5);
+            boolean remainder = bulk && target == 10;
+            add(remainder ? "dank-remainder-10" : "dank-extract-" + target, () -> {
+                if (!remainder) clickProjected(slot, 0);
+            }, () -> DankFixture.extracted(activeSession.menu(), (ItemStack) field(screen(), "sharedCarried"),
+                    target, bulk), () -> { if (target == 9) capture("dank-cursor"); }, 5);
             add("dank-return-" + target, () -> {
                 var p = slotPoint(0, target, windowKind("INVENTORY"));
                 clickAt(p[0], p[1]);
-            }, () -> carried() == 0 && DankFixture.returned(mc.player.getInventory().getItem(target), target)
-                    && DankFixture.contains(activeSession.menu(), target == 9 ? 33 : 0), () -> {}, 5);
+            }, () -> DankFixture.returned(mc.player.getInventory().getItem(target), target)
+                    && DankFixture.deposited(activeSession.menu(), (ItemStack) field(screen(), "sharedCarried"),
+                            target, bulk), () -> {}, 5);
         }
         add("dank-empty-filter", () -> {
             var p = projectedPoint(slot, 0);

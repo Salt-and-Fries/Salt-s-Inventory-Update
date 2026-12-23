@@ -338,8 +338,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                          "dank-frequency-toggle", "dank-frequency-restore", "dank-frequency-type",
                          "dank-frequency-save", "dank-frequency-server",
                          "dank-dock-type", "dank-dock-contents", "dank-dock-server", "dank-dock-close",
-                         "dank-extract-9", "dank-extract-10", "dank-return-9", "dank-return-10",
+                         "dank-extract-9", "dank-return-9", "dank-return-10",
                          "dank-empty-filter", "dank-unlock", "dank-cleared-server"})
+        required.add("dank-remainder-10" if mc == "1.20.1" and loader == "fabric" else "dank-extract-10")
         if mc != "1.20.1":
             required.update({"dank-hide", "dank-dock-auto-false", "dank-dock-auto-true",
                              "dank-relock", "dank-auto-clear", "dank-auto-server"})
