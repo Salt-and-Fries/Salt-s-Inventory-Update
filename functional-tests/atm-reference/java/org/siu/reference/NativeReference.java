@@ -43,6 +43,7 @@ import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.OccultismFixture;
 import org.siu.fixture.OccultNetwork;
+import org.siu.fixture.OccultGuide;
 import org.siu.fixture.SpiritFixture;
 import org.siu.fixture.SatchelFixture;
 import org.siu.fixture.TransmogFixture;
@@ -143,6 +144,7 @@ final class NativeReference {
             spirits(SpiritFixture.TRANSPORTER);
             // 1.268.1 is missing the timed transporter layout node (native crash 51244235933).
             if (plan.minecraft.equals("1.21.1")) spirits(SpiritFixture.TIMED_TRANSPORTER);
+            for (var book : OccultGuide.values()) if (book.present(plan.minecraft)) occultGuide(book);
         }
         if (plan.scenario.equals("occnet")) for (var fixture : OccultNetwork.values()) occultStorage(fixture);
         if (plan.scenario.equals("satchels")) for (var fixture : SatchelFixture.values())
@@ -559,6 +561,24 @@ final class NativeReference {
         close("lights-creative", false);
         steps.add(new Step("lights-survival", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
             () -> !mc.player.isCreative(), 8, () -> {}));
+    }
+
+    private void occultGuide(OccultGuide book) {
+        String label = book.label;
+        steps.add(new Step(label + "-seed", () -> server(player ->
+            book.seed(player, Client.level(player), origin, Client.item(book.item))),
+            () -> book.ready(mc, origin, Client.item(book.item)), 10, () -> {}));
+        if (book == OccultGuide.MACHINE) steps.add(new Step(label + "-crouch", () -> mc.options.keyShift.setDown(true),
+            () -> mc.player.isCrouching(), 6, () -> {}));
+        steps.add(new Step(label + "-use", () -> book.open(mc, origin), () -> book.displayed(mc, Client.screen(mc)),
+            12, () -> {
+                mc.options.keyShift.setDown(false);
+                frames.put(label, new Frame("", Client.screen(mc).getClass().getName(), "", 0,
+                    mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+                saveFrame(label);
+            }));
+        steps.add(new Step(label + "-close", () -> Client.screen(mc).onClose(),
+            () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 7, () -> {}));
     }
 
     private void spirits(SpiritFixture fixture) {

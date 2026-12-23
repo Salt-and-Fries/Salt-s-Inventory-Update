@@ -452,6 +452,7 @@ def verify(plan, expected, output):
         required["patchouli-book"] = "vazkii.patchouli.client.book.gui.GuiBook"
     elif plan["scenario"] == "spirits":
         required.update(client.PANELS["spirits"].SCREENS)
+        required.update(client.PANELS["spirits"].guides(plan["minecraft"]))
         if plan["minecraft"] == "1.21.1":
             required["spirits-timed"] = required["spirits-transporter"]
     elif plan["scenario"] == "occnet":
@@ -496,6 +497,8 @@ def verify(plan, expected, output):
         if label in {"transmog-table", "transmog-preview", "transmog-used"} and (
                 frame["block"], frame["menu"]) != ("transmog:transmogrification_table", "transmog:transmog"):
             raise RuntimeError("Unexpected Transmog table menu")
+        if plan["scenario"] == "spirits" and label.startswith("occult-") and (frame["menu"], frame["slots"]) != ("", 0):
+            raise RuntimeError("Unexpected container for standalone Occultism screen " + label)
         if label.startswith("spirits-") and (frame["menu"], frame["slots"]) != client.PANELS["spirits"].menu(label, plan["minecraft"]):
             raise RuntimeError("Unexpected Occultism spirit menu " + label)
         if label.startswith("occnet-") and (frame["menu"], frame["slots"]) != (client.PANELS["occnet"].ROUTES[label][1], 47):

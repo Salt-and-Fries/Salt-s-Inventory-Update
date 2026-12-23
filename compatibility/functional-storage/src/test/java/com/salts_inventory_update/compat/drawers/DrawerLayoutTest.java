@@ -27,7 +27,7 @@ class DrawerLayoutTest {
         assertTrue(drawer.placements(new DesktopWindowBounds(8, 91, 46, 9)).isEmpty());
         assertTrue(drawer.placements(new DesktopWindowBounds(7, 101, 18, 18)).isEmpty());
         for (boolean priority : new boolean[]{false, true}) {
-            var controller = DrawerLayout.controller(priority);
+            var controller = DrawerLayout.controller(priority, 95);
             hit(controller, 9, 69, 72, 18);
             assertEquals(priority, !controller.placements(new DesktopWindowBounds(115, 30, 50, 16)).isEmpty());
             if (priority) hit(controller, 115, 30, 50, 16);
@@ -37,6 +37,21 @@ class DrawerLayoutTest {
                 if (priority) hit(ender, 115, 30, 50, 16);
                 hit(ender, 113, 69, 54, 18);
                 assertTrue(ender.placements(new DesktopWindowBounds(9, 69, 18, 18)).isEmpty());
+            }
+        }
+    }
+
+    @Test void translatedControllerNamesCanUseTheTitleBarWithoutExpandingPastNineColumns() {
+        for (boolean priority : new boolean[]{false, true}) {
+            int bank = priority ? 134 : 72;
+            for (int title : new int[]{31, 95, 135, 251}) {
+                var controller = DrawerLayout.controller(priority, title);
+                int width = controller.width();
+                assertEquals(Math.max(bank, Math.min(162, title + 26)), width);
+                assertEquals((width - bank) / 2,
+                        controller.placements(new DesktopWindowBounds(9, 69, 72, 18)).get(0).bounds().x());
+                hit(controller, 9, 69, 72, 18);
+                if (priority) hit(controller, 115, 30, 50, 16);
             }
         }
     }

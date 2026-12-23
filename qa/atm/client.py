@@ -498,6 +498,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if scenario == "satchels" and mc.startswith("26."):
             frames.update(satchels.TABLETS)
             required.update(satchels.TABLET_CHECKS)
+        if scenario == "spirits":
+            screens = spirits.guides(mc)
+            frames.update(screens)
+            required.update(label + "-" + action for label in screens for action in ("native", "return"))
         required.update(fixture.CHECKS)
         if scenario == "categories" and mc == "1.21.1":
             frames.update(categories.STAR_FRAMES)

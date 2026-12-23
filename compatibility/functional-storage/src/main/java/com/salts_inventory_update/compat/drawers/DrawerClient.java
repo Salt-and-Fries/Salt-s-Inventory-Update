@@ -21,7 +21,7 @@ public final class DrawerClient {
             // capability for the entire shared type would include unrelated tools.
             if (type != null) DesktopClientApi.registerMatcher(DrawerVersion.DRAWERS, 95, Set.of(type),
                     lookup -> DrawerWindows.owns(lookup.menu()),
-                    lookup -> new View(((BasicAddonContainer) lookup.menu()).getProvider()));
+                    lookup -> new View(((BasicAddonContainer) lookup.menu()).getProvider(), client.font.width(lookup.title())));
             DrawerVersion.installArmoryClient();
         }));
     }
@@ -29,8 +29,8 @@ public final class DrawerClient {
     private static final class View implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
         private final DesktopNativeLayout layout;
 
-        private View(Object provider) {
-            layout = provider instanceof StorageControllerTile<?> ? DrawerLayout.controller(DrawerVersion.CONTROLLER_PRIORITY)
+        private View(Object provider, int titleWidth) {
+            layout = provider instanceof StorageControllerTile<?> ? DrawerLayout.controller(DrawerVersion.CONTROLLER_PRIORITY, titleWidth)
                     : provider instanceof EnderDrawerTile ? DrawerLayout.ender(DrawerVersion.ENDER_PREVIEW, DrawerVersion.DRAWER_PRIORITY)
                     : DrawerLayout.drawer();
         }

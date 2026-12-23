@@ -12,6 +12,14 @@ FRAMES.add("spirits-filtered")
 CHECKS.update({"spirits-filter-rule", "spirits-filter-server", "spirits-filter-return"})
 
 
+def guides(version):
+    expected = {"occult-calling": ROOT + "BookOfCallingGui", "occult-machine": ROOT + "BookOfCallingManagedMachineGui",
+                "occult-dictionary": "com.klikli_dev.modonomicon.client.gui.book.node.BookParentNodeScreen"}
+    if version.startswith("26."):
+        expected["occult-familiar"] = "com.klikli_dev.occultism.client.gui.tablet.FamiliarTabletScreen"
+    return expected
+
+
 def menu(label, version):
     if label == "spirits-foliot":
         return "occultism:spirit", 37

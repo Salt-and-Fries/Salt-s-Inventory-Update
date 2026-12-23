@@ -1,0 +1,67 @@
+package org.siu.fixture;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
+/** Plain native screens, including the dictionary supplied through Modonomicon. */
+public enum OccultGuide {
+    CALLING("calling", "book_of_calling_foliot_transport_items", "occultism.client.gui.spirit.BookOfCallingGui"),
+    MACHINE("machine", "book_of_calling_djinni_manage_machine", "occultism.client.gui.spirit.BookOfCallingManagedMachineGui"),
+    FAMILIAR("familiar", "familiar_tablet", "occultism.client.gui.tablet.FamiliarTabletScreen"),
+    DICTIONARY("dictionary", "dictionary_of_spirits", "modonomicon.client.gui.book.node.BookParentNodeScreen");
+
+    public final String label, item, screen;
+
+    OccultGuide(String label, String item, String screen) {
+        this.label = "occult-" + label;
+        this.item = "occultism:" + item;
+        this.screen = "com.klikli_dev." + screen;
+    }
+
+    public boolean present(String version) { return this != FAMILIAR || version.startsWith("26."); }
+
+    public void seed(ServerPlayer player, Level level, BlockPos origin, Item item) {
+        player.getInventory().clearContent();
+        var book = new ItemStack(item);
+        if (this == MACHINE) {
+            level.setBlock(origin, Blocks.FURNACE.defaultBlockState(), 3);
+            try {
+                var ref = Class.forName("com.klikli_dev.occultism.api.common.data.MachineReference");
+                Class.forName("com.klikli_dev.occultism.util.ItemNBTUtil")
+                    .getMethod("setManagedMachine", ItemStack.class, ref)
+                    .invoke(null, book, ref.getConstructor().newInstance());
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException("Unable to seed the managed-machine book", error);
+            }
+        }
+        player.setItemInHand(InteractionHand.MAIN_HAND, book);
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    public boolean ready(Minecraft mc, BlockPos origin, Item item) {
+        return mc.player.getMainHandItem().is(item) && !mc.player.isCrouching()
+            && (this != MACHINE || mc.level.getBlockState(origin).is(Blocks.FURNACE));
+    }
+
+    public void open(Minecraft mc, BlockPos origin) {
+        if (this == MACHINE) {
+            var hit = new BlockHitResult(new Vec3(origin.getX() + 0.5, origin.getY() + 0.5, origin.getZ()),
+                Direction.NORTH, origin, false);
+            mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
+        } else mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+    }
+
+    public boolean displayed(Minecraft mc, Object actual) {
+        return actual != null && actual.getClass().getName().equals(screen)
+            && mc.player.containerMenu == mc.player.inventoryMenu && mc.player.inventoryMenu.getCarried().isEmpty();
+    }
+}

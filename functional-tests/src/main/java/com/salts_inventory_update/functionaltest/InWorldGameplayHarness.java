@@ -32,6 +32,7 @@ import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.OccultismFixture;
 import org.siu.fixture.OccultNetwork;
+import org.siu.fixture.OccultGuide;
 import org.siu.fixture.SpiritFixture;
 import org.siu.fixture.SatchelFixture;
 import org.siu.fixture.TransmogFixture;
@@ -5476,6 +5477,8 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("spirits")) {
             for (var fixture : SpiritFixture.values()) occultSpirit(fixture);
+            for (var book : OccultGuide.values())
+                if (book.present(VersionInfo.MINECRAFT_VERSION)) occultGuide(book);
             return;
         }
         if (SCENARIO.equals("occnet")) {
@@ -8779,6 +8782,33 @@ public final class InWorldGameplayHarness {
                 && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
                     == (fixture == OccultNetwork.REMOTE);
         }), InWorldGameplayHarness::taskDone, () -> check(label, Boolean.TRUE.equals(task.join())), 8);
+    }
+
+    private static void occultGuide(OccultGuide book) {
+        String label = book.label;
+        var item = (java.util.function.Supplier<net.minecraft.world.item.Item>)
+            () -> (net.minecraft.world.item.Item) registryValue("ITEM", book.item);
+        add(label + "-seed", () -> server(() -> {
+            book.seed(player(), serverLevel(player()), origin, item.get());
+            return null;
+        }), () -> taskDone() && book.ready(mc, origin, item.get()), () -> {}, 9);
+        if (book == OccultGuide.MACHINE) add(label + "-crouch", () -> mc.options.keyShift.setDown(true),
+            () -> mc.player.isCrouching(), () -> {}, 5);
+        add(label + "-use", () -> book.open(mc, origin), () -> book.displayed(mc, nativeScreen()), () -> {
+            mc.options.keyShift.setDown(false);
+            check(label + "-native", sessions().isEmpty() && !DesktopClientApi.currentWorkspace().isPresent());
+            capture(label);
+        }, 10);
+        add(label + "-escape", () -> {
+            try {
+                CreativeInput.key((net.minecraft.client.gui.screens.Screen) nativeScreen(), 256,
+                    VersionInfo.MINECRAFT_VERSION.equals("1.21.1"));
+            } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+        }, () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu, () -> {}, 8);
+        add(label + "-desktop", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+            () -> windowKind("INVENTORY") != null, () -> check(label + "-return", carried() == 0
+                && sessions().isEmpty() && mc.player.getMainHandItem().is(item.get())), 8);
+        add(label + "-finish", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
     }
 
     private static void occultSpirit(SpiritFixture fixture) {
