@@ -54,6 +54,8 @@ MYCELIAL = ("crimed", "culinary", "death", "ender", "explosive", "frosty", "hali
 
 def frames(version):
     controls = {CHAMBER + suffix: CHAMBER for suffix in ("-redstone", "-sides", "-top", "-upgraded")}
+    if version != "26.1.2":
+        controls.update({CHAMBER + "-mifa-" + suffix: CHAMBER for suffix in ("upgraded", "tooltip")})
     if version != "1.20.1":
         for label in ("industrial-enchantment_factory", "industrial-enchantment_applicator"):
             controls[label + "-help"] = label
@@ -69,6 +71,24 @@ def blocks(version):
         names += ("black_hole_controller", "simple_black_hole_unit", "simple_black_hole_tank")
     result.update({"industrial-" + name: MOD + ":" + name for name in names})
     return result
+
+
+def stage_machines(version, game):
+    runtime, mods, receipt = stage(version, game)
+    if version == "1.20.1":
+        pin = {"project": 1086142, "file": 5849860, "path": "mods/mifa-forge-1.20.x-1.1.1.jar",
+               "size": 76767,
+               "sha512": "d8244361165908e0b2dece902b8aa8dbc562f745ba877e3c00a9cff4dde742ed"
+                         "6c98190d4bfea1d5ea78b8b43678d29682d9e5b7c1cac9d34bb053a3c10877ba"}
+        mods["mifa"] = "1.1.1"
+    elif version == "1.21.1":
+        pin, = [entry for entry in pack.read_lock("atm10")["files"] if entry["project"] == 1086142]
+        mods["mifa"] = "2.1.0"
+    else:
+        return runtime, mods, receipt
+    pack.download(pin, game)
+    receipt["files"].append(pin)
+    return runtime, mods, receipt
 
 
 def stage(version, game):

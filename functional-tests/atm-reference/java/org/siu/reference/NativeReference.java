@@ -2200,7 +2200,6 @@ final class NativeReference {
     }
 
     private void chamber(String name, String id) {
-        String item = IndustrialFixture.upgrade(plan.minecraft);
         steps.add(new Step(name + "-baseline", () -> server(p -> require(
                 IndustrialFixture.redstone(Client.level(p), origin, "IGNORE")
                         && IndustrialFixture.topInput(Client.level(p), origin, "ENABLED"),
@@ -2219,19 +2218,22 @@ final class NativeReference {
                 () -> true, 3, () -> {}));
         steps.add(new Step(name + "-close-sides", () -> Client.click(containerScreen(), 15, 91),
                 () -> !IndustrialFixture.sides(mc.player.containerMenu), 8, () -> {}));
-        steps.add(new Step(name + "-pickup", () -> {
-            var source = mc.player.containerMenu.slots.stream()
-                    .filter(slot -> slot.getItem().is(Client.item(item))).findFirst().orElseThrow();
-            Client.click(containerScreen(), source);
-        }, () -> mc.player.containerMenu.getCarried().is(Client.item(item)), 6, () -> {}));
-        steps.add(new Step(name + "-upgraded", () -> Client.click(containerScreen(), IndustrialFixture.augment(mc.player.containerMenu)),
-                () -> mc.player.containerMenu.getCarried().isEmpty()
-                    && IndustrialFixture.augment(mc.player.containerMenu).getItem().is(Client.item(item)),
-                8, () -> capture(name + "-upgraded", id)));
-        steps.add(new Step(name + "-upgrade-server", () -> server(p -> require(
-                IndustrialFixture.augment(p.containerMenu).getItem().is(Client.item(item))
-                    && p.getInventory().getItem(9).isEmpty() && p.containerMenu.getCarried().isEmpty(),
-                "Speed add-on mismatch")), () -> true, 4, () -> {}));
+        for (var upgrade : IndustrialFixture.upgrades(plan.minecraft)) {
+            var action = name + upgrade.suffix();
+            steps.add(new Step(action + "-pickup", () -> Client.click(containerScreen(), playerSource(upgrade.source())),
+                    () -> mc.player.containerMenu.getCarried().is(Client.item(upgrade.id())), 6, () -> {}));
+            steps.add(new Step(action + "-upgraded", () -> Client.click(containerScreen(), upgrade.slot(mc.player.containerMenu)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty()
+                            && upgrade.slot(mc.player.containerMenu).getItem().is(Client.item(upgrade.id())),
+                    8, () -> capture(action + "-upgraded", id)));
+            steps.add(new Step(action + "-upgrade-server", () -> server(p -> require(
+                    upgrade.installed(p, p.containerMenu, Client.item(upgrade.id())),
+                    "Add-on mismatch " + upgrade.id())), () -> true, 4, () -> {}));
+            if (!upgrade.suffix().isEmpty()) steps.add(new Step(action + "-tooltip", () -> {
+                var target = upgrade.slot(mc.player.containerMenu);
+                Client.hover(mc, containerScreen(), target.x + 8, target.y + 8);
+            }, () -> true, 7, () -> capture(action + "-tooltip", id)));
+        }
     }
 
     private void drawerActions(String name, String id) {
@@ -2324,7 +2326,7 @@ final class NativeReference {
                 block.setPlacedBy(level, origin, level.getBlockState(origin), p, new ItemStack(block.asItem()));
                 if (name.startsWith("drawer-")) DrawerFixture.seed(level, origin, p, id, Client.item(DrawerFixture.COPPER));
                 if (name.equals(IndustrialFixture.CHAMBER))
-                    IndustrialFixture.seed(p, Client.item(IndustrialFixture.upgrade(plan.minecraft)), plan.minecraft);
+                    IndustrialFixture.seed(p, Client::item, plan.minecraft);
                 return;
             }
             if (name.startsWith("workshop-")) {

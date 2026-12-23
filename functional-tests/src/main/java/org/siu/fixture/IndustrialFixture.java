@@ -113,32 +113,49 @@ public final class IndustrialFixture {
         }
     }
 
-    public static String upgrade(String version) {
-        return "industrialforegoing:speed_addon_" + (version.equals("1.20.1") ? "1" : "tier_1");
+    public record Upgrade(String id, int source, int target, String suffix) {
+        public Slot slot(AbstractContainerMenu menu) {
+            return menu.slots.stream().filter(slot -> slot.x >= 176 && slot.y < 82)
+                    .sorted(java.util.Comparator.comparingInt(slot -> slot.y)).skip(target).findFirst().orElseThrow();
+        }
+
+        public boolean installed(ServerPlayer player, AbstractContainerMenu menu, Item item) {
+            var stack = slot(menu).getItem();
+            return stack.is(item) && stack.getCount() == 1 && player.getInventory().getItem(source).isEmpty()
+                    && player.inventoryMenu.getCarried().isEmpty() && menu.getCarried().isEmpty();
+        }
     }
 
-    public static void seed(ServerPlayer player, Item speed, String version) {
-        var stack = new ItemStack(speed);
-        if (version.equals("1.20.1")) {
-            // Forge's dissolution_chamber/speed_addon_1 recipe produces
-            // TitaniumAugment.Speed=2.0f. A bare item has no augment type.
-            try {
-                var wrapper = Class.forName("com.hrznstudio.titanium.item.AugmentWrapper");
-                var type = Class.forName("com.hrznstudio.titanium.api.augment.IAugmentType");
-                var speedType = Class.forName("com.hrznstudio.titanium.api.augment.AugmentTypes").getField("SPEED").get(null);
-                wrapper.getMethod("setType", ItemStack.class, type, float.class).invoke(null, stack, speedType, 2.0f);
-                if (!(boolean) wrapper.getMethod("hasType", ItemStack.class, type).invoke(null, stack, speedType))
-                    throw new IllegalStateException("Missing speed component on crafted add-on");
-            } catch (ReflectiveOperationException error) {
-                throw new IllegalStateException("Cannot seed crafted Forge speed add-on", error);
-            }
+    public static List<Upgrade> upgrades(String version) {
+        String speed = "industrialforegoing:speed_addon_" + (version.equals("1.20.1") ? "1" : "tier_1");
+        var first = new Upgrade(speed, 9, 0, "");
+        return version.equals("26.1.2") ? List.of(first)
+                : List.of(first, new Upgrade("mifa:processing_addon_3", 10, 1, "-mifa"));
+    }
+
+    public static void seed(ServerPlayer player, java.util.function.Function<String, Item> items, String version) {
+        for (var upgrade : upgrades(version)) {
+            var stack = new ItemStack(items.apply(upgrade.id));
+            // Match the dissolution chamber recipes. A bare Forge speed
+            // add-on lacks its tag. MIFA sets Processing on both releases.
+            if (upgrade.target == 1) crafted(stack, "com.buuz135.industrial.item.addon.ProcessingAddonItem", "PROCESSING", 4.0f);
+            else if (version.equals("1.20.1")) crafted(stack, "com.hrznstudio.titanium.api.augment.AugmentTypes", "SPEED", 2.0f);
+            player.getInventory().setItem(upgrade.source, stack);
         }
-        player.getInventory().setItem(9, stack);
         player.inventoryMenu.broadcastFullState();
     }
 
-    public static Slot augment(AbstractContainerMenu menu) {
-        return menu.slots.stream().filter(slot -> slot.x >= 176 && slot.y < 24).findFirst().orElseThrow();
+    private static void crafted(ItemStack stack, String owner, String field, float amount) {
+        try {
+            var wrapper = Class.forName("com.hrznstudio.titanium.item.AugmentWrapper");
+            var type = Class.forName("com.hrznstudio.titanium.api.augment.IAugmentType");
+            var augment = Class.forName(owner).getField(field).get(null);
+            wrapper.getMethod("setType", ItemStack.class, type, float.class).invoke(null, stack, augment, amount);
+            if ((float) wrapper.getMethod("getType", ItemStack.class, type).invoke(null, stack, augment) != amount)
+                throw new IllegalStateException("Wrong " + field + " on crafted add-on");
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot seed crafted " + field + " add-on", error);
+        }
     }
 
     public static boolean sides(AbstractContainerMenu menu) {

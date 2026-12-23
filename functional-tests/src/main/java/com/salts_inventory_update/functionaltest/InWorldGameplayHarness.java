@@ -3562,8 +3562,8 @@ public final class InWorldGameplayHarness {
                     tile.setPlacedBy(level, pos, level.getBlockState(pos), p, new ItemStack(tile.asItem()));
                     if (label.startsWith("drawer-")) DrawerFixture.seed(level, pos, p, blockId,
                             (net.minecraft.world.item.Item) registryValue("ITEM", DrawerFixture.COPPER));
-                    if (label.equals(IndustrialFixture.CHAMBER)) IndustrialFixture.seed(p, (net.minecraft.world.item.Item)
-                            registryValue("ITEM", IndustrialFixture.upgrade(VersionInfo.MINECRAFT_VERSION)), VersionInfo.MINECRAFT_VERSION);
+                    if (label.equals(IndustrialFixture.CHAMBER)) IndustrialFixture.seed(p,
+                            key -> (net.minecraft.world.item.Item) registryValue("ITEM", key), VersionInfo.MINECRAFT_VERSION);
                     return null;
                 }
                 if (label.startsWith("workshop-")) {
@@ -6226,7 +6226,6 @@ public final class InWorldGameplayHarness {
     }
 
     private static void chamberActions(String label) {
-        String item = IndustrialFixture.upgrade(VersionInfo.MINECRAFT_VERSION);
         add(label + "-defaults", () -> server(() -> IndustrialFixture.redstone(serverLevel(player()), origin, "IGNORE")
                         && IndustrialFixture.topInput(serverLevel(player()), origin, "ENABLED")),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-baseline", Boolean.TRUE.equals(task.join())), 3);
@@ -6246,19 +6245,26 @@ public final class InWorldGameplayHarness {
         add(label + "-inventory", () -> {
             if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
         }, () -> windowKind("INVENTORY") != null && carried() == 0, () -> {}, 5);
-        add(label + "-pickup", () -> {
-            var point = slotPoint(0, 9, windowKind("INVENTORY"));
-            clickAt(point[0], point[1]);
-        }, () -> carried() == 1, () -> {}, 6);
-        add(label + "-upgraded", () -> {
-            var target = IndustrialFixture.augment(activeSession.menu());
-            clickProjected(new DesktopWindowBounds(target.x - 1, target.y - 1, 18, 18), target.index);
-        }, () -> carried() == 0 && IndustrialFixture.augment(activeSession.menu()).getItem()
-                .is((net.minecraft.world.item.Item) registryValue("ITEM", item)), () -> capture(label + "-upgraded"), 8);
-        add(label + "-upgrade-authority", () -> server(() -> IndustrialFixture.augment(serverMenu()).getItem()
-                        .is((net.minecraft.world.item.Item) registryValue("ITEM", item))
-                        && player().getInventory().getItem(9).isEmpty() && player().inventoryMenu.getCarried().isEmpty()),
-                InWorldGameplayHarness::taskDone, () -> check(label + "-upgrade-server", Boolean.TRUE.equals(task.join())), 4);
+        for (var upgrade : IndustrialFixture.upgrades(VersionInfo.MINECRAFT_VERSION)) {
+            var action = label + upgrade.suffix();
+            add(action + "-pickup", () -> {
+                var point = slotPoint(0, upgrade.source(), windowKind("INVENTORY"));
+                clickAt(point[0], point[1]);
+            }, () -> carried() == 1, () -> {}, 6);
+            add(action + "-upgraded", () -> {
+                var target = upgrade.slot(activeSession.menu());
+                clickProjected(new DesktopWindowBounds(target.x - 1, target.y - 1, 18, 18), target.index);
+            }, () -> carried() == 0 && upgrade.slot(activeSession.menu()).getItem()
+                    .is((net.minecraft.world.item.Item) registryValue("ITEM", upgrade.id())), () -> capture(action + "-upgraded"), 8);
+            add(action + "-upgrade-authority", () -> server(() -> upgrade.installed(player(), serverMenu(),
+                            (net.minecraft.world.item.Item) registryValue("ITEM", upgrade.id()))),
+                    InWorldGameplayHarness::taskDone, () -> check(action + "-upgrade-server", Boolean.TRUE.equals(task.join())), 4);
+            if (!upgrade.suffix().isEmpty()) add(action + "-tooltip", () -> {
+                var target = upgrade.slot(activeSession.menu());
+                var point = projectedPoint(new DesktopWindowBounds(target.x - 1, target.y - 1, 18, 18), target.index);
+                hudPointerAt(point[0], point[1]);
+            }, () -> true, () -> capture(action + "-tooltip"), 7);
+        }
     }
 
     private static void addDrawerActions(String label, String id) {

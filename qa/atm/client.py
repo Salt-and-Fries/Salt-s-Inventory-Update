@@ -186,7 +186,8 @@ def prepare(profile, directory):
         mc = version
         destination = directory / "forge-inputs" if loader == "forge" else game
         fixture = {"dank": dank, "drawers": drawers, "industrial": industrial, "infinity": industrial}[scenario]
-        runtime, expected, receipt = fixture.stage(version, destination)
+        stage = industrial.stage_machines if scenario == "industrial" else fixture.stage
+        runtime, expected, receipt = stage(version, destination)
         if loader == "forge":
             (game / "mods").mkdir(parents=True)
             artifacts = forge.artifacts(destination, receipt["files"])
@@ -335,6 +336,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(industrial.frames(mc))
         if mc == "1.20.1":
             required.update(name + "-server" for name in industrial.DISPLAY_CONTROLS)
+        if mc != "26.1.2":
+            required.update(industrial.CHAMBER + "-mifa-" + suffix for suffix in ("pickup", "upgraded", "upgrade-server", "tooltip"))
         required.update(industrial.CHAMBER + suffix for suffix in ("-baseline", "-redstone-server", "-sides",
                         "-top-server", "-close-sides", "-pickup", "-upgraded", "-upgrade-server"))
     elif scenario == "drawers":
