@@ -10,6 +10,11 @@ import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import java.util.ArrayList;
 import java.util.List;
 import mekanism.client.gui.GuiMekanism;
+import mekanism.client.gui.element.GuiElement;
+import mekanism.client.gui.element.GuiInsetElement;
+import mekanism.client.gui.element.tab.GuiEnergyTab;
+import mekanism.client.gui.element.tab.GuiHeatTab;
+import mekanism.client.gui.element.tab.GuiWarningTab;
 import mekanism.client.gui.element.window.GuiWindow;
 import mekanism.common.inventory.container.IGUIWindow;
 import mekanism.common.inventory.container.slot.IVirtualSlot;
@@ -50,8 +55,27 @@ abstract class MachineScreenMixin implements DesktopNativeSlotGeometry {
         return new DesktopWindowBounds(panel.getRelativeX(), panel.getRelativeY(), panel.getWidth(), panel.getHeight());
     }
 
-    @Override public List<DesktopNativeView.Widget> desktopSlotPanels() {
+    @Override public List<DesktopNativeView.Widget> prepareDesktopPanels() {
         var screen = (GuiMekanism<?>) (Object) this;
+        // Panels can be wider than their parent. Capture tabs just beyond
+        // their shadow so each rail has complete pixels and a matching hit
+        // target even when a panel is pinned, dragged or closed.
+        int width = screen.getXSize();
+        int left = 0, right = width;
+        for (var panel : screen.getWindows()) {
+            if (!panel.visible) continue;
+            left = Math.min(left, panel.getRelativeX() - 4);
+            right = Math.max(right, panel.getRelativeRight() + 4);
+        }
+        for (var widget : screen.children()) {
+            if (!(widget instanceof GuiElement tab) || !(tab instanceof GuiInsetElement<?>
+                    || tab instanceof GuiEnergyTab || tab instanceof GuiHeatTab || tab instanceof GuiWarningTab)) continue;
+            int shift;
+            if (tab.getRelativeRight() <= 0) shift = left - tab.getRelativeRight();
+            else if (tab.getRelativeX() >= width) shift = right - tab.getRelativeX();
+            else continue;
+            if (shift != 0) tab.move(shift, 0);
+        }
         if (screen.getWindows().isEmpty()) return List.of();
         var panels = new ArrayList<DesktopNativeView.Widget>();
         for (var it = screen.getWindowsDescendingIterator(); it.hasNext();) {

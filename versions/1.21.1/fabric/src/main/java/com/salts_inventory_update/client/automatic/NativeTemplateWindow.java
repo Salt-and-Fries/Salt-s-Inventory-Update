@@ -36,6 +36,8 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
     public void enableInspector(){inspector.start();}
     private DesktopNativeView snapshot(State s) {
         var a=(AutomaticContainerScreenAccessor)s.screen;
+        var panels=template!=null && s.screen instanceof DesktopNativeSlotGeometry geometry
+                ? geometry.prepareDesktopPanels() : List.<DesktopNativeView.Widget>of();
         var slots=new ArrayList<DesktopNativeView.Slot>();
         for(int i=0;i<s.screen.getMenu().slots.size();i++){
             var slot=s.screen.getMenu().getSlot(i);
@@ -50,8 +52,7 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
             if(w.getWidth()>0&&w.getHeight()>0)widgets.add(new DesktopNativeView.Widget("widget/"+index,w.getClass().getName(),w.getMessage().copy(),new DesktopWindowBounds(
                 w.getX()-a.salts_inventory_update$nativeLeft(),w.getY()-a.salts_inventory_update$nativeTop(),w.getWidth(),w.getHeight()),w.visible,w.active));index++;
         }
-        if(template!=null && s.screen instanceof DesktopNativeSlotGeometry geometry)
-            widgets.addAll(geometry.desktopSlotPanels());
+        widgets.addAll(panels);
         var l=s.layout;
         return new DesktopNativeView(s.screen.getClass().getName(),new DesktopWindowBounds(0,0,Math.max(1,a.salts_inventory_update$nativeWidth()),Math.max(1,a.salts_inventory_update$nativeHeight())),
             new DesktopWindowBounds(l.x(),l.y(),l.width(),l.height()),slots,widgets);

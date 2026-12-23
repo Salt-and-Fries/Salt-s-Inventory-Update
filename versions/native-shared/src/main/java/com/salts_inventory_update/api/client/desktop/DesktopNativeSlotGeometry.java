@@ -4,16 +4,17 @@ import org.jspecify.annotations.Nullable;
 
 /** Opt in on a native screen whose cells can move independently of the menu,
  * for example when a secondary tool panel opens. Coordinates are relative
- * to the native image. Both queries must be side-effect free. */
+ * to the native image. Slot queries must be side-effect free. */
 public interface DesktopNativeSlotGeometry {
     /** Return the full 18 by 18 cell, or null when the native view has no
      * position for this slot. Returning the supplied bounds keeps a fixed cell. */
     @Nullable DesktopWindowBounds desktopSlotBounds(int menuSlotId, DesktopWindowBounds original);
 
-    /** Additional widgets that position cells but aren't in Screen.children(),
-     * such as floating tool panels. Use unique IDs outside the widget/ namespace
-     * and native image coordinates. Return layers in back-to-front order. */
-    default java.util.List<DesktopNativeView.Widget> desktopSlotPanels() {
+    /** Before measuring the native children and slots, position the screen's
+     * controls for capture and report any floating panels outside Screen.children().
+     * This may run repeatedly. Keep placement idempotent, leave the menu untouched
+     * and return panels back-to-front with IDs outside the widget/ namespace. */
+    default java.util.List<DesktopNativeView.Widget> prepareDesktopPanels() {
         return java.util.List.of();
     }
 
