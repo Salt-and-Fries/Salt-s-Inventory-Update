@@ -29,6 +29,14 @@ public final class MekanismStructures {
         return name.startsWith("mek-formed-");
     }
 
+    // Forge's bounding blocks break their base during removal. Finish the old
+    // footprint before installing a new machine into that same position.
+    public static void clear(Level level, BlockPos pos) {
+        level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+        if (!level.isEmptyBlock(pos) || level.getBlockEntity(pos) != null)
+            throw new IllegalStateException("Stale Mekanism block at " + pos);
+    }
+
     public void build(Level level, BlockPos origin, String name, Function<String, Block> block) {
         if (name.endsWith("turbine") || name.endsWith("fusion") || name.endsWith("fission")) {
             buildGenerator(level, origin, name, block);

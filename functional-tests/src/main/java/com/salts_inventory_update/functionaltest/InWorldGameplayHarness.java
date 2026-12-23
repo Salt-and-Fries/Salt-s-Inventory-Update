@@ -3510,6 +3510,11 @@ public final class InWorldGameplayHarness {
         boolean reactor = label.equals(PowahFixture.REACTOR);
         java.util.function.Supplier<BlockPos> position = () -> label.equals("sophisticated-netherite-tank")
                 ? origin.south() : origin.offset(offset, 0, 0);
+        if (label.startsWith("mek-") && VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) add(label + "-clear", () -> server(() -> {
+            MekanismStructures.clear(serverLevel(), position.get());
+            return null;
+        }), () -> taskDone() && mc.level.isEmptyBlock(position.get()) && mc.level.getBlockEntity(position.get()) == null,
+                () -> {}, 2);
         if (TransportFixture.matches(label)) add(label + "-clear", () -> server(() -> {
             TransportFixture.clear(serverLevel(), position.get());
             return null;
@@ -13980,7 +13985,8 @@ public final class InWorldGameplayHarness {
             capture("mek-module");
         }, 10);
         add("mek-options", () -> {
-            machineClick(84, 169);
+            var selector = MekanismDevices.helmet(activeSession.menu());
+            machineClick(selector.x + 8, selector.y + 8);
             machineClick(90, 145);
         }, () -> machineLayout().regions().stream().anyMatch(r -> r.id().equals("mek-window-0")),
                 () -> capture("mek-options"), 8);

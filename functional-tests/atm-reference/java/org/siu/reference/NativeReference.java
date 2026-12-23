@@ -1102,7 +1102,8 @@ final class NativeReference {
         steps.add(new Step("mek-module", MekanismDevices::moduleKey,
                 () -> mc.player.containerMenu != mc.player.inventoryMenu, 10, () -> capture("mek-module", "")));
         steps.add(new Step("mek-options", () -> {
-            Client.click(containerScreen(), 84, 169);
+            var selector = MekanismDevices.helmet(mc.player.containerMenu);
+            Client.click(containerScreen(), selector.x + 8, selector.y + 8);
             Client.click(containerScreen(), 90, 145);
         }, () -> MekanismDevices.helmetOptions(containerScreen()), 8, () -> capture("mek-options", "")));
         close("mek-module", false);
@@ -2374,6 +2375,9 @@ final class NativeReference {
         boolean placeConnector = plan.minecraft.equals("26.1.2") && name.startsWith("transporter-");
         boolean powah = plan.scenario.equals("powah") && !name.equals(BOUNDARY);
         boolean reactor = name.equals(PowahFixture.REACTOR);
+        if (name.startsWith("mek-") && plan.minecraft.equals("1.20.1")) steps.add(new Step(name + "-clear",
+                () -> server(p -> MekanismStructures.clear(Client.level(p), origin)),
+                () -> mc.level.isEmptyBlock(origin) && mc.level.getBlockEntity(origin) == null, 2, () -> {}));
         if (TransportFixture.matches(name)) steps.add(new Step(name + "-clear",
                 () -> server(p -> TransportFixture.clear(Client.level(p), origin)),
                 () -> mc.level.isEmptyBlock(origin) && mc.level.getBlockEntity(origin) == null, 4, () -> {}));
@@ -2463,6 +2467,8 @@ final class NativeReference {
             if (powah && PowahFixture.prepare(name, Client.level(p), origin, p, Client.block(id),
                     Client::item, Client::block)) return;
             place(p, id);
+            if (name.startsWith("mek-")) require(Client.level(p).getBlockState(origin).getBlock() == Client.block(id),
+                    "Server failed to place " + id + ", got " + Client.level(p).getBlockState(origin));
             if (id.equals(AeFluxFixture.PROVIDER)) AeFluxFixture.prepare(p, Client::item);
             if (id.equals(AeFluxFixture.ACCESSOR)) {
                 p.getInventory().setItem(12, ItemStack.EMPTY);

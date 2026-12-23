@@ -43,6 +43,12 @@ public final class MekanismDevices {
         return player.getInventory().getItem(0).is(tool) && player.getInventory().getItem(1).is(helmet);
     }
 
+    // The Forge tweaker is 18 px narrower and starts its hotbar 15 px further left.
+    public static net.minecraft.world.inventory.Slot helmet(net.minecraft.world.inventory.AbstractContainerMenu menu) {
+        return menu.slots.stream().filter(slot -> slot.getContainerSlot() == 1 && !slot.getItem().isEmpty())
+                .findFirst().orElseThrow(() -> new IllegalStateException("Missing helmet selector"));
+    }
+
     public static void moduleKey() {
         try {
             var binding = (net.minecraft.client.KeyMapping) Class.forName("mekanism.client.key.MekanismKeyHandler")
