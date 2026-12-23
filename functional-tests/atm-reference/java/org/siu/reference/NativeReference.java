@@ -2971,8 +2971,15 @@ final class NativeReference {
     }
 
     private void close(String name, boolean block) {
-        steps.add(new Step("close-" + name, () -> containerScreen().onClose(),
-                () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 5, () -> {
+        // Client close is optimistic. Observe the integrated server processing
+        // the close packet before counting stable ticks or accepting the result.
+        var acknowledged = new java.util.concurrent.atomic.AtomicBoolean();
+        steps.add(new Step("close-" + name, () -> containerScreen().onClose(), () -> {
+                    if (Client.screen(mc) != null || mc.player.containerMenu != mc.player.inventoryMenu) return false;
+                    if (acknowledged.get()) return true;
+                    server(p -> acknowledged.set(p.containerMenu == p.inventoryMenu));
+                    return false;
+                }, 5, () -> {
                     if (block) closed.add(name);
                     server(p -> require(p.containerMenu == p.inventoryMenu, "Server did not close " + name));
                 }));
