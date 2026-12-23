@@ -130,6 +130,27 @@ gradle.projectsEvaluated {
             extension.dependencies.add('compileOnly', "curse.maven:hostile-neural-networks-552574:${neural[0]}") { transitive = false }
             extension.dependencies.add('compileOnly', "curse.maven:placebo-283644:${neural[1]}") { transitive = false }
         }
+        def drawers = ['1.20.1:forge': [5169765, 9441193], '1.21.1:neoforge': [8459097, 9917135],
+                       '26.1.2:neoforge': [9896865, 10306885]]["${extension.parent.name}:${extension.name}".toString()]
+        if (drawers) {
+            extension.sourceSets.main.java.srcDir(root.file('compatibility/functional-storage/src/main/java'))
+            extension.sourceSets.main.java.srcDir(root.file('compatibility/functional-storage/src/layout/java'))
+            if (extension.name == 'neoforge')
+                extension.sourceSets.main.java.srcDir(root.file('compatibility/functional-storage/src/neoforge/java'))
+            extension.repositories.maven {
+                url = 'https://www.cursemaven.com'
+                content {
+                    includeModule('curse.maven', 'functional-storage-556861')
+                    includeModule('curse.maven', 'titanium-287342')
+                }
+            }
+            extension.dependencies.add('compileOnly', "curse.maven:functional-storage-556861:${drawers[0]}") { transitive = false }
+            extension.dependencies.add('compileOnly', "curse.maven:titanium-287342:${drawers[1]}") { transitive = false }
+        }
+        if (extension.name == 'fabric' && extension.parent.name in ['1.20.1', '1.21.1', '26.1.2']) {
+            extension.sourceSets.test.java.srcDir(root.file('compatibility/functional-storage/src/test/java'))
+            extension.sourceSets.test.java.srcDir(root.file('compatibility/functional-storage/src/layout/java'))
+        }
         def craftingStations = extension.parent.name in ['1.20.1', '1.21.1', '26.1.2', '26.3']
         if (craftingStations) {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/stations/src/main/java'))
