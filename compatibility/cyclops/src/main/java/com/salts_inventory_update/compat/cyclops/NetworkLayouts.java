@@ -41,7 +41,7 @@ final class NetworkLayouts {
                 // This menu has no title on the source plate. Preserve the
                 // channel selector, search and variable-height terminal rows.
                 int bottom = image.height() - 94;
-                yield body(0, 20, image.width() - 3, bottom)
+                yield body(0, 0, image.width() - 3, bottom)
                         .exterior("storage-actions", new DesktopWindowBounds(image.width(), bottom + 9, 19, 76),
                                 image.width() + 9, 20).build();
             }

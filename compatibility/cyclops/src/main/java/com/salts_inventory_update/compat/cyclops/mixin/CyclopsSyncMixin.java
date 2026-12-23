@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 import com.salts_inventory_update.api.server.desktop.DesktopSessions;
 import com.salts_inventory_update.compat.cyclops.CyclopsMenus;
+import com.salts_inventory_update.compat.cyclops.CyclopsUpdates;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import org.cyclops.cyclopscore.inventory.container.ContainerExtended;
@@ -22,19 +23,21 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Pseudo
 @Mixin(targets = "org.cyclops.cyclopscore.inventory.container.ContainerExtended", remap = false)
-abstract class CyclopsSyncMixin {
+abstract class CyclopsSyncMixin implements CyclopsUpdates.Listener {
     @Shadow @Final protected Player player;
     @Shadow protected abstract void initializeValues();
-    @Unique private int siu$cyclopsSession = -1;
+    @Unique private CyclopsUpdates.Viewer siu$viewer;
+
+    @Override public CyclopsUpdates.Viewer siu$viewer() { return siu$viewer; }
 
     @Inject(method = "broadcastChanges", at = @At("HEAD"))
     private void siu$bindValues(CallbackInfo ci) {
-        if (siu$cyclopsSession >= 0) return;
+        if (siu$viewer != null) return;
         var menu = (ContainerExtended) (Object) this;
         if (!(this.player instanceof ServerPlayer player)
                 || DesktopSessions.activeNetworkMenu(player).orElse(null) != menu
                 || !CyclopsMenus.registered(menu.getType())) return;
-        siu$cyclopsSession = DesktopSessions.activeNetworkSessionId(player);
+        siu$viewer = new CyclopsUpdates.Viewer(player, DesktopSessions.activeNetworkSessionId(player), menu.getType());
         for (int key : menu.getValueIds())
             siu$sync(player, new ValueNotifyPacket(menu.getType(), key, menu.getValue(key)));
         // In vanilla this is driven by addSlotListener. Desktop sessions install
@@ -47,7 +50,7 @@ abstract class CyclopsSyncMixin {
             @At(value = "INVOKE", target = "Lorg/cyclops/cyclopscore/network/IPacketHandler;sendToPlayer(Lorg/cyclops/cyclopscore/network/PacketBase;Lnet/minecraft/server/level/ServerPlayer;)V")
     }, require = 1, allow = 1)
     private void siu$sendValue(@Coerce Object handler, PacketBase<?> packet, ServerPlayer player, Operation<Void> send) {
-        if (siu$cyclopsSession < 0 || !(packet instanceof ValueNotifyPacket update)) {
+        if (siu$viewer == null || !(packet instanceof ValueNotifyPacket update)) {
             send.call(handler, packet, player);
             return;
         }
@@ -55,7 +58,7 @@ abstract class CyclopsSyncMixin {
     }
 
     @Unique private void siu$sync(ServerPlayer player, ValueNotifyPacket update) {
-        DesktopSessions.sendSessionPayload(player, siu$cyclopsSession, ValueNotifyPacket.TYPE.id(),
+        DesktopSessions.sendSessionPayload(player, siu$viewer.session(), ValueNotifyPacket.TYPE.id(),
                 DesktopPayloadCodecs.encode(player.registryAccess(), ValueNotifyPacket.CODEC, update));
     }
 }

@@ -55,6 +55,8 @@ public final class DynamicsMenus {
 
     private static void controls(MenuType<AbstractContainerMenu> type, String name) {
         switch (name) {
+            case "integratedterminals:part_terminal_storage_part" -> TerminalControls.register(type);
+            case "integratedscripting:part_terminal_scripting" -> ScriptControls.register(type);
             case "integratedcrafting:part_interface_crafting_settings" ->
                     route(type, ValueNotifyPacket.TYPE, ValueNotifyPacket.CODEC, CraftingSettings::allows);
             case "delay", "integrateddynamics:part_settings", "integrateddynamics:part_offset",

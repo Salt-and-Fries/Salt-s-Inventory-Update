@@ -4176,6 +4176,7 @@ public final class InWorldGameplayHarness {
             for (var page : DynamicsFixture.pages(label))
                 machinePage(page.label(), () -> clickProjected(new DesktopWindowBounds(
                         page.x() - 1, page.y() - 1, 2, 2), -1), page.target());
+            networkActions(label, position);
         }
         if (label.startsWith("id-")) dynamicsActions(label);
         if (label.equals("mr-router")) RouterProbe.placed();
@@ -5449,6 +5450,30 @@ public final class InWorldGameplayHarness {
                     () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
                             && mc.player.inventoryMenu.getSlot(9).getItem().is(Items.WATER_BUCKET),
                     () -> {}, 6);
+        }
+    }
+
+    private static void networkActions(String label, java.util.function.Supplier<BlockPos> position) {
+        if (label.equals("idnet-stocked")) {
+            add("idnet-selected", () -> clickProjected(new DesktopWindowBounds(32, 10, 2, 2), -1),
+                    () -> DynamicsFixture.selected(currentSession().menu(), 13),
+                    () -> capture("idnet-selected"), 9);
+            add("idnet-extracted", () -> {
+                var point = projectedPoint(new DesktopWindowBounds(36, 47, 2, 2), -1);
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+            }, () -> mc.player.getInventory().countItem(Items.DIAMOND) == 13
+                    && DynamicsFixture.selected(currentSession().menu(), 0), () -> capture("idnet-extracted"), 9);
+            add("idnet-extracted-owner", () -> server(() ->
+                            DynamicsFixture.extracted(player(), serverLevel(), position.get())),
+                    InWorldGameplayHarness::taskDone,
+                    () -> check("idnet-extracted-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+        if (label.equals("idnet-disk")) {
+            add("idnet-created", () -> clickProjected(new DesktopWindowBounds(39, 225, 2, 2), -1),
+                    () -> DynamicsFixture.created(currentSession().menu()), () -> capture("idnet-created"), 9);
+            add("idnet-created-owner", () -> server(() -> DynamicsFixture.created(serverMenu())),
+                    InWorldGameplayHarness::taskDone,
+                    () -> check("idnet-created-server", Boolean.TRUE.equals(task.join())), 5);
         }
     }
 
