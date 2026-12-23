@@ -6,6 +6,7 @@ BLOCKS = {"fb-encoder": framing.BLOCKS["fb-saw"]}
 FRAMES = set(BLOCKS)
 STATES = {"fb-pattern", "fb-craft"}
 CHECKS = framing.checks(FRAMES) | {label + "-authority" for label in STATES}
+CHECKS.update({"fb-encoder-initial", "fb-pattern-arrow", "fb-craft-arrow"})
 FRAMES.update(STATES)
 
 

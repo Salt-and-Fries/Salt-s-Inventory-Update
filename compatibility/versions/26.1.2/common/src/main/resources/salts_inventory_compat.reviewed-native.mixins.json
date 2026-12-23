@@ -116,6 +116,7 @@
     "EasyAnvilsRenameMixin",
     "BumblezoneFlowerPacketMixin",
     "DoApiTextInputMixin",
+    "FramingEncoderModeMixin",
     "GalleryTextInputMixin",
     "ResourcefulScissorMixin",
     "OwoScissorMixin",

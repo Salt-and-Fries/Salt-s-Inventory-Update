@@ -146,6 +146,7 @@
     "AccessoriesLauncherMixin",
     "BumblezoneFlowerPacketMixin",
     "DoApiTextInputMixin",
+    "FramingEncoderModeMixin",
     "GalleryTextInputMixin",
     "ResourcefulScissorMixin",
     "OwoScissorMixin",

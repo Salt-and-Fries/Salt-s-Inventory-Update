@@ -3530,6 +3530,11 @@ public final class InWorldGameplayHarness {
             () -> taskDone() && !infiniteItems(), () -> {}, 5);
     }
 
+    private static boolean encoderArrowVisible() {
+        Object screen = field(field(activeWindow, "apiState"), "screen");
+        return ((net.minecraft.client.gui.components.AbstractWidget) field(screen, "encodeButton")).visible;
+    }
+
     private static void addContainer(String label, String blockId, int offset) {
         addContainer(label, blockId, offset, null);
     }
@@ -4070,6 +4075,7 @@ public final class InWorldGameplayHarness {
                 var menu = currentSession().menu();
                 check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
+                if (label.equals("fb-encoder")) check("fb-encoder-initial", !encoderArrowVisible());
                 int count = switch (label) {
                     case "fb-chest", "fb-secret" -> 63;
                     case "fb-double" -> 90;
@@ -4321,6 +4327,8 @@ public final class InWorldGameplayHarness {
             add(control.name(), () -> clickProjected(new DesktopWindowBounds(
                     control.x() - 1, control.y() - 1, 2, 2), -1),
                     () -> label.equals("tf-uncraft") || control.applied(currentSession().menu()), () -> {
+                        if (label.equals("fb-encoder"))
+                            check(control.name() + "-arrow", encoderArrowVisible() == (control.expected() != 0));
                         if (!label.equals("tf-uncraft")) capture(control.name());
                     }, 8);
             add(control.name() + "-server", () -> server(() -> control.applied(serverMenu())),
