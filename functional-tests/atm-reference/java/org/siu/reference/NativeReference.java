@@ -2444,6 +2444,28 @@ final class NativeReference {
                 "Sensor consumed the sample")), () -> true, 5, () -> {}));
     }
 
+    private void logisticsNode(String name, String id) {
+        steps.add(new Step(name + "-network", () -> {}, () -> LogisticsFixture.listed(containerScreen()),
+                6, () -> capture(name + "-network", id)));
+        steps.add(new Step(name + "-assign", () -> Client.click(containerScreen(), 45,
+                LogisticsFixture.networkRow(plan.minecraft)), () -> LogisticsFixture.assigned(mc.player.containerMenu),
+                9, () -> {}));
+        steps.add(new Step(name + "-channel", () -> Client.click(containerScreen(), 47, 28),
+                () -> LogisticsFixture.channel(mc.player.containerMenu), 9, () -> {
+            capture(name + "-assigned", id);
+            server(p -> require(LogisticsFixture.assigned(p.containerMenu) && LogisticsFixture.channel(p.containerMenu),
+                    "Network or channel selection failed on server"));
+        }));
+        logisticsSettings(name, id);
+    }
+
+    private void logisticsSettings(String name, String id) {
+        steps.add(new Step(name + "-settings", () -> Client.click(containerScreen(), 222, 187),
+                () -> LogisticsFixture.settings(containerScreen()), 6, () -> capture(name + "-settings", id)));
+        steps.add(new Step(name + "-cancel", () -> Client.click(containerScreen(), 201, 85),
+                () -> !LogisticsFixture.settings(containerScreen()), 6, () -> {}));
+    }
+
     private void logisticsControls(String name, String id) {
         boolean filter = name.equals(LogisticsFixture.FILTER);
         boolean clipboard = name.equals(LogisticsFixture.CLIPBOARD);
@@ -2465,6 +2487,7 @@ final class NativeReference {
             capture(name + "-configured", id);
             server(p -> require(LogisticsFixture.saved(p, p.containerMenu, name), "Logistics edit failed for " + name));
         }));
+        if (clipboard) logisticsSettings(name, id);
     }
 
     private void transferLabelControls(String name, String id) {
@@ -3642,6 +3665,10 @@ final class NativeReference {
                 AeRequesterFixture.prepare(mc.getSingleplayerServer(), p, origin);
                 return;
             }
+            if (name.equals(LogisticsFixture.NODE)) {
+                LogisticsFixture.placeNode(p, Client.level(p), origin, Client.item(LogisticsFixture.WRENCH));
+                return;
+            }
             if (name.startsWith("tl-")) {
                 TransferLabelFixture.place(p, Client.level(p), origin, name, Client.item(TransferLabelFixture.item(name)));
                 return;
@@ -3912,6 +3939,7 @@ final class NativeReference {
         if (name.equals(LaserFixture.NODE)) laserNode(id);
         if (name.equals(ClassicPipeFixture.PROVIDER)) classicProvider(id);
         if (name.startsWith("tl-") && TransferLabelFixture.edits(name)) transferLabelControls(name, id);
+        if (name.equals(LogisticsFixture.NODE)) logisticsNode(name, id);
         if (name.equals(ClassicPipeFixture.REQUEST)) classicRequest(id);
         if (name.startsWith("dire-")) direControls(name, id);
         if (name.startsWith("quarry-")) quarryControls(name, id);

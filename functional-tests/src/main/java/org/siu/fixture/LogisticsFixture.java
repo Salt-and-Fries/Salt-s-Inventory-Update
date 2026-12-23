@@ -1,6 +1,13 @@
 package org.siu.fixture;
 
 import java.util.List;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
@@ -21,6 +28,59 @@ public final class LogisticsFixture {
     public static String item(String name) {
         return PREFIX + (name.equals("clipboard") || name.equals("mass_placement") ? "wrench" : name);
     }
+
+    public static final String NODE = "ln-node";
+    public static final String WRENCH = PREFIX + "wrench";
+    private static final String NETWORK = "SIU barrel";
+
+    // Seed an unassigned node and one visible network. The ordinary wrench
+    // interaction must discover that node, supply the list and join the network.
+    public static void placeNode(ServerPlayer player, ServerLevel level, BlockPos pos, Item wrench) {
+        level.setBlock(pos, Blocks.BARREL.defaultBlockState(), 3);
+        player.getInventory().clearContent();
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(wrench));
+        player.inventoryMenu.broadcastFullState();
+        try {
+            var helper = Class.forName("me.almana.logisticsnetworks.logic.NodePlacementHelper");
+            Object node = helper.getMethod("placeNode", Level.class, BlockPos.class, UUID.class)
+                    .invoke(null, level, pos, player.getUUID());
+            if (node == null) throw new IllegalStateException("Failed to place logistics node on barrel");
+            var type = Class.forName("me.almana.logisticsnetworks.data.NetworkRegistry");
+            Object registry = type.getMethod("get", ServerLevel.class).invoke(null, level);
+            type.getMethod("createNetwork", String.class, UUID.class).invoke(registry, NETWORK, player.getUUID());
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot prepare Logistics Networks fixture", failure);
+        }
+    }
+
+    private static Object field(Object screen, String name) {
+        for (Class<?> type = screen.getClass(); type != null; type = type.getSuperclass()) {
+            try {
+                var field = type.getDeclaredField(name);
+                field.setAccessible(true);
+                return field.get(screen);
+            } catch (NoSuchFieldException parent) {
+                continue;
+            } catch (IllegalAccessException failure) {
+                throw new IllegalStateException("Cannot access " + name, failure);
+            }
+        }
+        throw new IllegalStateException("Missing Logistics Networks screen field " + name);
+    }
+
+    public static boolean listed(Object screen) {
+        var list = (List<?>) field(screen, "networkList");
+        return list.size() == 1 && NETWORK.equals(read(list.get(0), "name"));
+    }
+
+    public static int networkRow(String version) { return version.equals("1.21.1") ? 71 : 103; }
+
+    public static boolean assigned(AbstractContainerMenu menu) {
+        Object node = read(menu, "getNode");
+        return node != null && read(node, "getNetworkId") != null && NETWORK.equals(read(node, "getNetworkName"));
+    }
+
+    public static boolean settings(Object screen) { return Boolean.TRUE.equals(field(screen, "tweaksOpen")); }
 
     public static final String FILTER = "ln-medium_filter";
     public static final String RECIPE = "ln-recipe_card";

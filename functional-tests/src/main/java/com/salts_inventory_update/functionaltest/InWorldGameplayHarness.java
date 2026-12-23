@@ -3747,6 +3747,11 @@ public final class InWorldGameplayHarness {
                             item -> (net.minecraft.world.item.Item) registryValue("ITEM", item));
                     return null;
                 }
+                if (label.equals(LogisticsFixture.NODE)) {
+                    LogisticsFixture.placeNode(p, level, pos,
+                            (net.minecraft.world.item.Item) registryValue("ITEM", LogisticsFixture.WRENCH));
+                    return null;
+                }
                 if (label.startsWith("tl-")) {
                     TransferLabelFixture.place(p, level, pos, label,
                             (net.minecraft.world.item.Item) registryValue("ITEM", TransferLabelFixture.item(label)));
@@ -4209,6 +4214,7 @@ public final class InWorldGameplayHarness {
         if (label.equals(ClassicPipeFixture.REQUEST)) classicRequest();
         if (label.equals(ClassicPipeFixture.PROVIDER)) classicProvider();
         if (label.startsWith("tl-") && TransferLabelFixture.edits(label)) transferLabelControls(label);
+        if (label.equals(LogisticsFixture.NODE)) logisticsNode(label);
         if (label.startsWith("dire-")) direControls(label);
         if (label.startsWith("quarry-")) addQuarryControls(label);
         if (label.startsWith("mystical-")) {
@@ -6793,6 +6799,7 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("logistics")) {
             addLogisticsMonitor("computer", "ComputerScreen");
             addLogisticsMonitor("server_rack", "ServerRackScreen");
+            addContainer(LogisticsFixture.NODE, "minecraft:barrel", 0, LogisticsFixture.menu("node"));
             for (String path : LogisticsFixture.HELD) {
                 if (path.equals("mass_placement")) addLogisticsMonitor(path, "MassPlacementScreen");
                 else addItemIntegration("ln-" + path, LogisticsFixture.item(path), LogisticsFixture.menu(path));
@@ -7999,6 +8006,28 @@ public final class InWorldGameplayHarness {
         addCatalogSample();
     }
 
+    private static Object logisticsScreen() { return field(field(activeWindow, "apiState"), "screen"); }
+
+    private static void logisticsNode(String name) {
+        add(name + "-network", () -> {}, () -> LogisticsFixture.listed(logisticsScreen()),
+                () -> capture(name + "-network"), 6);
+        add(name + "-assign", () -> clickProjected(new DesktopWindowBounds(45,
+                        LogisticsFixture.networkRow(VersionInfo.MINECRAFT_VERSION), 1, 1), -1),
+                () -> LogisticsFixture.assigned(currentSession().menu()), () -> {}, 9);
+        add(name + "-channel", () -> clickProjected(new DesktopWindowBounds(47, 28, 1, 1), -1),
+                () -> LogisticsFixture.channel(currentSession().menu()), () -> capture(name + "-assigned"), 9);
+        add(name + "-verify", () -> server(() -> LogisticsFixture.assigned(serverMenu()) && LogisticsFixture.channel(serverMenu())),
+                InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 5);
+        logisticsSettings(name);
+    }
+
+    private static void logisticsSettings(String name) {
+        add(name + "-settings", () -> clickProjected(new DesktopWindowBounds(222, 187, 1, 1), -1),
+                () -> LogisticsFixture.settings(logisticsScreen()), () -> capture(name + "-settings"), 6);
+        add(name + "-cancel", () -> clickProjected(new DesktopWindowBounds(201, 36, 1, 1), -1),
+                () -> !LogisticsFixture.settings(logisticsScreen()), () -> {}, 6);
+    }
+
     private static void logisticsControls(String name) {
         boolean filter = name.equals(LogisticsFixture.FILTER);
         boolean clipboard = name.equals(LogisticsFixture.CLIPBOARD);
@@ -8018,6 +8047,7 @@ public final class InWorldGameplayHarness {
         add(name + "-verify", () -> server(() -> LogisticsFixture.saved(player(), serverMenu(), name)
                 && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
                 InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 5);
+        if (clipboard) logisticsSettings(name);
     }
 
     private static void transferLabelControls(String name) {

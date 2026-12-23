@@ -153,7 +153,7 @@ subprojects { target ->
     def logistics = ['1.20.1': [forge: 9642903], '1.21.1': [neoforge: 9806879],
                      '26.1.2': [neoforge: 9613294]][target.parent.name]?.get(target.name)
     if (logistics != null) target.afterEvaluate {
-        ['main', target.name].each { part ->
+        ['main', target.name, target.parent.name == '26.1.2' ? 'identifier' : 'classic'].each { part ->
             target.sourceSets.main.java.srcDir(rootProject.file("compatibility/logistics/src/${part}/java"))
         }
         target.sourceSets.test.java.srcDir(rootProject.file('compatibility/logistics/src/test/java'))

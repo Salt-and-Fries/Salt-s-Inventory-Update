@@ -30,6 +30,11 @@ final class LogisticsWindowsTest {
     @Test void channelActionsAndBothUpgradeRowsFitAboveDivider() {
         for (String name : List.of("node", "clipboard")) {
             var editor = LogisticsWindows.layout(name, 0, null);
+            var picker = LogisticsWindows.SETTINGS;
+            visible(editor, picker.x(), picker.y(), picker.width(), picker.height());
+            assertEquals(201, picker.x() + picker.width() - 9);
+            assertEquals(36, picker.y() + 11);
+            assertTrue(picker.y() + picker.height() < 182);
             visible(editor, 8, 4, 240, 31);
             visible(editor, 166, 66, 57, 90);
             visible(editor, 156, 182, 92, 12);

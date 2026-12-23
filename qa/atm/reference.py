@@ -652,6 +652,7 @@ def verify(plan, expected, output):
     if plan["scenario"] == "logistics":
         # Both editor modes use the same wrench. Check the exact individual screen below.
         item_screens.update(dict.fromkeys(client.logistics.ITEMS.values(), client.logistics.PKG))
+        required[client.logistics.NODE] = client.logistics.route(client.logistics.NODE)[0]
         required.update({name: client.logistics.route(owner)[0] for name, owner in client.logistics.FRAMES.items()})
     if plan["scenario"] == "labels":
         required.update(dict.fromkeys(client.labels.BLOCKS, client.labels.SCREEN))

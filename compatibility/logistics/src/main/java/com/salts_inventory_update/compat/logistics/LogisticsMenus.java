@@ -4,6 +4,7 @@ import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.desktop.DesktopNativeItemSource;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
+import com.salts_inventory_update.api.server.desktop.DesktopServerSessionContext;
 import com.salts_inventory_update.api.server.desktop.DesktopServerWindowHandler;
 import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import com.salts_inventory_update.compat.RegistrationSet;
@@ -32,7 +33,15 @@ public final class LogisticsMenus {
                     && slot.index >= 0 && slot.index < menu.slots.size() - 36;
         }
     };
-    private static final DesktopServerWindowHandler<AbstractContainerMenu, Void> EDITOR = new DesktopServerWindowHandler<>() {
+    private static final DesktopServerWindowHandler<AbstractContainerMenu, LogisticsState> EDITOR = new DesktopServerWindowHandler<>() {
+        @Override public LogisticsState createState(DesktopServerSessionContext<AbstractContainerMenu, LogisticsState> context) {
+            return new LogisticsState();
+        }
+
+        @Override public void tick(DesktopServerSessionContext<AbstractContainerMenu, LogisticsState> context) {
+            context.state().tick(context);
+        }
+
         @Override public boolean usesNativeOpening() { return true; }
 
         @Override public boolean usesNativePlayerInventoryQuickMove(AbstractContainerMenu menu) {
