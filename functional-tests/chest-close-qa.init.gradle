@@ -242,6 +242,7 @@ public final class ChestCloseQaMod { public ChestCloseQaMod() {} }
             // order. ExtendedAE 1.0.2 needs WTLib's universal terminal first.
             if (loader == 'fabric' && fullScenario == 'aefabric') systemProperty('fabric.debug.disableModShuffle', 'true')
             if (root.providers.gradleProperty('qaTrace').getOrElse('false') == 'true') systemProperty('salts_inventory_update.desktopTrace','true')
+            if (mc == '1.20.1' && fullScenario == 'circuitry') systemProperty('salts_inventory_update.desktopTrace','true')
             if (loader == 'fabric' && !dedicatedServer) systemProperty('fabric.classPathGroups', qa.output.files.collect { it.absolutePath }.join(File.pathSeparator))
             if (loader != 'fabric') {
                 def launch = new File(workingDir, 'qa-launch'); launch.mkdirs()

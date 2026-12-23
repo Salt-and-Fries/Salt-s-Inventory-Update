@@ -28,8 +28,11 @@ public final class CircuitFixture {
     public static boolean installed(Object menu, boolean running) {
         try {
             Object box = menu.getClass().getMethod("te").invoke(menu);
-            return PROGRAM.equals(box.getClass().getMethod("getCode").invoke(box))
-                    && Boolean.valueOf(running).equals(box.getClass().getMethod("getEnabled").invoke(box));
+            var text = (String) box.getClass().getMethod("getCode").invoke(box);
+            var enabled = box.getClass().getMethod("getEnabled").invoke(box);
+            if (PROGRAM.equals(text) && Boolean.valueOf(running).equals(enabled)) return true;
+            throw new IllegalStateException("Expected complete program and enabled=" + running
+                    + ", got " + text.length() + " characters and enabled=" + enabled);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot inspect Redstone Pen program", failure);
         }
