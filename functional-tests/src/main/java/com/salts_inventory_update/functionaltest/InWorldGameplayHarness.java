@@ -3884,7 +3884,8 @@ public final class InWorldGameplayHarness {
                 var menu = currentSession().menu();
                 check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu)
                         && menu.slots.size() == AstralFixture.slots(label));
-                check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
+                check(label + "-api-definition", field(activeWindow, "apiDefinition") != null
+                        && AstralProbe.title("block.astralsorcery.altar_" + label.substring("astral-".length())));
             }
             if (label.startsWith("ars-"))
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
@@ -11028,6 +11029,11 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class AstralProbe {
+        static boolean title(String key) {
+            return call(screen(), "apiTitle", activeWindow) instanceof net.minecraft.network.chat.Component component
+                    && component.getString().equals(net.minecraft.network.chat.Component.translatable(key).getString());
+        }
+
         private static net.minecraft.world.item.Item item(String id) {
             return (net.minecraft.world.item.Item) registryValue("ITEM", id);
         }
@@ -11048,6 +11054,7 @@ public final class InWorldGameplayHarness {
                         activeWindow = windowSession(activeSession.sessionId());
                         var menu = currentSession().menu();
                         check("astral-pages-source", menu.getType() == registryValue("MENU", AstralFixture.PAGES)
+                                && title("item.astralsorcery.constellation_paper")
                                 && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)
                                 && com.salts_inventory_update.api.desktop.DesktopMenuBindings.isVirtualSlot(
                                         menu, menu.getSlot(AstralFixture.FIRST)));
