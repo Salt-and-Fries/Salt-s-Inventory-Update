@@ -209,6 +209,9 @@ config="salts_inventory_compat.enderio.mixins.json"
 config="salts_inventory_compat.drawers.mixins.json"
 
 [[mixins]]
+config="salts_inventory_compat.titanium.mixins.json"
+
+[[mixins]]
 config="salts_inventory_compat.mekanism.mixins.json"
 
 [[mixins]]

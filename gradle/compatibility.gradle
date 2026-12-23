@@ -150,6 +150,7 @@ gradle.projectsEvaluated {
         def drawers = ['1.20.1:forge': [5169765, 9441193], '1.21.1:neoforge': [8459097, 9917135],
                        '26.1.2:neoforge': [9896865, 10306885]]["${extension.parent.name}:${extension.name}".toString()]
         if (drawers) {
+            extension.sourceSets.main.java.srcDir(root.file('compatibility/titanium/src/main/java'))
             extension.sourceSets.main.java.srcDir(root.file('compatibility/functional-storage/src/main/java'))
             extension.sourceSets.main.java.srcDir(root.file('compatibility/functional-storage/src/layout/java'))
             if (extension.name == 'neoforge')

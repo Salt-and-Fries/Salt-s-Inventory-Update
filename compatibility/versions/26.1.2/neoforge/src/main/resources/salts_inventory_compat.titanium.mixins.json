@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "com.salts_inventory_update.compat.titanium.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["AddonOwnerMixin", "AddonInputMixin", "DonationInputMixin", "AddonHoverMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
