@@ -32,12 +32,14 @@ abstract class MachineScreenMixin extends VirtualSlotContainerScreen<AbstractCon
 
     // 10.4 draws captions directly in each subclass. Override only the two
     // inherited defaults where the owning screen hands off its own labels.
+    // Use 10.4's original delegates. Forge's Mixin rewrites an interface-super
+    // invokespecial to an invalid Methodref on the target class.
     @Override public int drawString(GuiGraphics graphics, Component text, int x, int y, int color) {
-        return siu$repeatedLabel(text) ? x : IFancyFontRenderer.super.drawString(graphics, text, x, y, color);
+        return siu$repeatedLabel(text) ? x : graphics.drawString(getFont(), text, x, y, color, false);
     }
 
     @Override public void drawTitleText(GuiGraphics graphics, Component text, float y) {
-        if (!siu$repeatedLabel(text)) IFancyFontRenderer.super.drawTitleText(graphics, text, y);
+        if (!siu$repeatedLabel(text)) drawCenteredTextScaledBound(graphics, text, getXSize() - 8, y, titleTextColor());
     }
 
     @Override public int desktopSlotAt(double x, double y) {

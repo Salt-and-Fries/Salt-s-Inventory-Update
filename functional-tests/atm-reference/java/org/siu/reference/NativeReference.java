@@ -2718,6 +2718,11 @@ final class NativeReference {
             }
             steps.add(new Step("xy-take", () -> Client.click(containerScreen(), playerSource(9)),
                     () -> mc.player.containerMenu.getCarried().getCount() == 4, 4, () -> {}));
+            // XyCraft resolves the pressed ghost from the most recent render's hovered slot.
+            steps.add(new Step("xy-hover", () -> {
+                var slot = XyFixture.recipe(mc.player.containerMenu);
+                Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+            }, () -> true, 5, () -> {}));
             steps.add(new Step("xy-template", () -> Client.click(containerScreen(), XyFixture.recipe(mc.player.containerMenu)),
                     () -> XyFixture.copied(mc.player.containerMenu) && mc.player.containerMenu.getCarried().getCount() == 4,
                     6, () -> {}));

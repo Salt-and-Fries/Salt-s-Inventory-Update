@@ -3946,6 +3946,10 @@ public final class InWorldGameplayHarness {
                             .filter(w -> w.kind() == DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY)
                             .forEach(w -> w.handle().moveTo(330, 250)), 6);
             add("xy-take", () -> pickPlayer(9), () -> carried() == 4, () -> {}, 4);
+            add("xy-hover", () -> {
+                var point = slotPoint(XyFixture.recipe(currentSession().menu()).index);
+                hudPointerAt(point[0], point[1]);
+            }, () -> true, () -> {}, 5);
             add("xy-template", () -> clickSlot(XyFixture.recipe(currentSession().menu()).index, left()),
                     () -> XyFixture.copied(currentSession().menu()) && carried() == 4, () -> {}, 6);
             add("xy-return", () -> pickPlayer(9),
