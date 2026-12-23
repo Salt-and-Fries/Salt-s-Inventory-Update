@@ -124,6 +124,7 @@ public final class ReviewedNativeWindows {
     }
 
     public static void initializeClient() {
+        PylonWindow.install();
         OccultismWindow.install();
         if (DesktopEnvironment.isModLoaded(OccultStorage.MOD))
             DesktopClientApi.onClientStarted(client -> LegacySpiritFilters.register());

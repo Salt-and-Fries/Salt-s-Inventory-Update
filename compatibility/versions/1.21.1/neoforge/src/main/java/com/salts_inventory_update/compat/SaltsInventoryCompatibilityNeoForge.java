@@ -9,6 +9,12 @@ public final class SaltsInventoryCompatibilityNeoForge {
         com.salts_inventory_update.compat.platform.LoaderMenus.initialize(bus);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(com.salts_inventory_update.compat.forge.ReviewedWolfOpening::opened);
         CompatibilityBootstrap.initializeCommon();
+        bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() ->
+            com.salts_inventory_update.compat.nativewindows.PylonSlots.bind(slot -> {
+                if (!(slot instanceof net.neoforged.neoforge.items.SlotItemHandler wrapped)) return slot.container;
+                var handler = wrapped.getItemHandler();
+                return handler instanceof net.neoforged.neoforge.items.wrapper.InvWrapper player ? player.getInv() : handler;
+            })));
         // Resolve the optional scanner only after deferred item registration has completed.
         bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() ->
             CompatibilityRegistrations.initialize("thaumaturge", "com.salts_inventory_update.compat.thaumaturge.Thaumometer",

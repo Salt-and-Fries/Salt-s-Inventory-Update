@@ -486,8 +486,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(fixture.FRAMES)
         if scenario == "pylons":
             for name in pylons.blocks(mc):
-                frames.add(name)
-                required.update(name + "-" + suffix for suffix in ("menu-type", "captured-session", "session-closed"))
+                frames.update({name, name + "-disabled"})
+                required.update(name + "-" + suffix for suffix in ("menu-type", "captured-session", "session-closed",
+                                                                   "tray", "disable", "authority", "enable"))
         if scenario == "teamchisel":
             frames.update(carving.AUTO)
             frames.update({"carving-picker", "carving-template"})

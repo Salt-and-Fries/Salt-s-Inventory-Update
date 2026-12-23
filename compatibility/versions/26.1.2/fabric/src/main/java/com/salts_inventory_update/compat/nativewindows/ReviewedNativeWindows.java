@@ -118,6 +118,7 @@ public final class ReviewedNativeWindows {
     }
 
     public static void initializeClient() {
+        PylonWindow.install();
         OccultismWindow.install();
         OccultStorageWindow.install(() -> new OccultStorageWindow() {
             @Override public void customPayload(DesktopWindowContext<AbstractContainerMenu, com.salts_inventory_update.compat.SessionFragments> c,

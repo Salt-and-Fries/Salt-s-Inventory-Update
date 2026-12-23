@@ -3685,7 +3685,11 @@ public final class InWorldGameplayHarness {
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
             if (label.startsWith("pylon-")) {
-                check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", blockId));
+                var menu = currentSession().menu();
+                check(label + "-menu-type", menu.getType() == registryValue("MENU", blockId));
+                check(label + "-tray", menu.slots.size() == 45 && menu.slots.stream().allMatch(slot ->
+                        com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(
+                                menu, slot, mc.player.getInventory()) == (slot.index >= 9)));
             }
             if (label.startsWith("kitchen-")) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
@@ -3811,6 +3815,7 @@ public final class InWorldGameplayHarness {
         if (label.equals("rs-cable-elite_importer")) addRefinedTag();
         if (label.startsWith("kitchen-")) addKitchenControls(KitchenFixture.find(label));
         if (label.startsWith("neural-")) addNeuralControls(label, blockId);
+        if (label.startsWith("pylon-")) pylonActions(label);
         if (label.equals("carving-auto")) autoCarvingActions();
         if (label.equals("rs-interdimensional")) addRefinedTransmitter();
         if (label.startsWith("rs-chemical-")) add(label + "-gauge", () -> {
@@ -12721,6 +12726,61 @@ public final class InWorldGameplayHarness {
         add("mek-panel-closed", () -> server(() -> call(serverMenu(), "getSelectedWindow", player().getUUID()) == null
                         && !((java.util.Map<?, ?>) field(serverMenu(), "specificTrackedData")).containsKey(2)),
                 InWorldGameplayHarness::taskDone, () -> check("mek-upgrade-untracked", Boolean.TRUE.equals(task.join())), 4);
+    }
+
+    private static String pylonState(AbstractContainerMenu menu, String getter) {
+        return ((net.minecraft.network.chat.Component) call(menu, getter)).getString();
+    }
+
+    private static void pylonActions(String label) {
+        var state = new String[2];
+        add(label + "-disable", () -> {
+            state[0] = pylonState(currentSession().menu(), "getWorkComponent");
+            machineClick(154, 14);
+        }, () -> !state[0].equals(pylonState(currentSession().menu(), "getWorkComponent")),
+                () -> capture(label + "-disabled"), 6);
+        if (label.equals("pylon-harvester")) {
+            add(label + "-range", () -> {
+                state[1] = pylonState(currentSession().menu(), "getRangeComponent");
+                machineClick(127, 14);
+            }, () -> !state[1].equals(pylonState(currentSession().menu(), "getRangeComponent")), () -> {}, 6);
+            add(label + "-hoe", () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+                server(() -> {
+                    player().getInventory().setItem(9, new ItemStack(Items.IRON_HOE));
+                    player().inventoryMenu.broadcastChanges();
+                    return null;
+                });
+            }, () -> taskDone() && windowKind("INVENTORY") != null && mc.player.getInventory().getItem(9).is(Items.IRON_HOE),
+                    () -> {}, 6);
+            add(label + "-focus", () -> screen().workspaceAccess().windows().stream().map(DesktopWorkspaceWindow::handle)
+                    .filter(handle -> handle.state().instanceId().equals(field(activeWindow, "apiInstanceId")))
+                    .findFirst().orElseThrow().request(DesktopWindowAction.FOCUS),
+                    () -> call(screen(), "focusedWindow") == activeWindow, () -> {}, 4);
+            add(label + "-insert", () -> {
+                var point = slotPoint(0, 9, windowKind("INVENTORY"));
+                syntheticShift = true;
+                try { clickAt(point[0], point[1]); }
+                finally { syntheticShift = false; }
+            }, () -> currentSession().menu().getSlot(0).getItem().is(Items.IRON_HOE)
+                    && mc.player.getInventory().getItem(9).isEmpty() && carried() == 0, () -> capture(label + "-tool"), 7);
+        }
+        add(label + "-sync", () -> server(() -> {
+            var menu = serverMenu();
+            return !state[0].equals(pylonState(menu, "getWorkComponent"))
+                    && (state[1] == null || (!state[1].equals(pylonState(menu, "getRangeComponent"))
+                    && menu.getSlot(0).getItem().is(Items.IRON_HOE) && player().getInventory().getItem(9).isEmpty()));
+        }), InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 5);
+        if (label.equals("pylon-harvester")) {
+            add(label + "-extract", () -> {
+                syntheticShift = true;
+                try { clickSlot(0, left()); }
+                finally { syntheticShift = false; }
+            }, () -> !currentSession().menu().getSlot(0).hasItem() && carried() == 0
+                    && mc.player.getInventory().countItem(Items.IRON_HOE) == 1, () -> {}, 6);
+        }
+        add(label + "-enable", () -> machineClick(154, 14),
+                () -> state[0].equals(pylonState(currentSession().menu(), "getWorkComponent")), () -> {}, 6);
     }
 
     private static void autoCarvingActions() {

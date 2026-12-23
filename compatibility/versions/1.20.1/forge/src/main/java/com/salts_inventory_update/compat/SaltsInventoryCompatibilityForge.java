@@ -10,6 +10,12 @@ public final class SaltsInventoryCompatibilityForge {
         IEventBus bus = context.getModEventBus();
         com.salts_inventory_update.compat.platform.LoaderMenus.initialize(bus);
         CompatibilityBootstrap.initializeCommon();
+        bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() ->
+            com.salts_inventory_update.compat.nativewindows.PylonSlots.bind(slot -> {
+                if (!(slot instanceof net.minecraftforge.items.SlotItemHandler wrapped)) return slot.container;
+                var handler = wrapped.getItemHandler();
+                return handler instanceof net.minecraftforge.items.wrapper.InvWrapper player ? player.getInv() : handler;
+            })));
         // Mod presence is reliable after Forge completes mod construction.
         bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() ->
                 CompatibilityBootstrap.initialize("ae2", "com.salts_inventory_update.compat.ae2.AE2Bootstrap", "initializeCommon")));

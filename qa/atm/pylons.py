@@ -2,8 +2,8 @@
 from . import pack
 
 PROFILES = ("1.20.1", "1.21.1", "26.1.2")
-FRAMES = set()
-CHECKS = set()
+FRAMES = {"pylon-harvester-tool"}
+CHECKS = {"pylon-harvester-" + suffix for suffix in ("range", "insert", "extract")}
 TYPES = ("harvester", "infusion", "interdiction", "expulsion")
 
 
