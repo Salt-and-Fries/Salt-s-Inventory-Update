@@ -48,6 +48,7 @@ import org.siu.fixture.SpellbookFixture;
 import org.siu.fixture.HeartFixture;
 import org.siu.fixture.ArtificeFixture;
 import org.siu.fixture.ArsFixture;
+import org.siu.fixture.MagicaFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.OccultGuide;
@@ -1682,6 +1683,7 @@ final class NativeReference {
             p.setItemInHand(InteractionHand.MAIN_HAND, held);
             if (plan.scenario.equals("bhearts"))
                 p.getInventory().setItem(9, new ItemStack(Client.item(HeartFixture.INSERT)));
+            if (plan.scenario.equals("magica")) MagicaFixture.held(p, plan.minecraft, id, Client::item);
             if (plan.scenario.equals("ars"))
                 p.getInventory().setItem(9, new ItemStack(Client.item(ArsFixture.insert(id))));
             if (plan.scenario.equals("artifice")) {
@@ -1698,7 +1700,8 @@ final class NativeReference {
             steps.add(new Step("claim-" + name, () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
                     () -> mc.player.containerMenu == mc.player.inventoryMenu, 10, () -> {}));
         boolean sneak = id.equals(GadgetFixture.LASER) || id.equals(MagnetFixture.ITEM) || id.equals(EnergizedFixture.TELEPORTER) || plan.scenario.equals("endfilter")
-                || id.equals(MekanismDevices.DICTIONARY) || IndustrialFixture.sneak(id) || HeartFixture.sneak(id);
+                || id.equals(MekanismDevices.DICTIONARY) || IndustrialFixture.sneak(id) || HeartFixture.sneak(id)
+                || MagicaFixture.book(id);
         if (sneak) steps.add(new Step("sneak-" + name,
                 () -> mc.options.keyShift.setDown(true), () -> mc.player.isShiftKeyDown(), 6, () -> {}));
         if (id.equals(GadgetFixture.LASER)) steps.add(new Step("settings-" + name,
@@ -1725,9 +1728,11 @@ final class NativeReference {
         if (id.equals(RouterFixture.MOD_FILTER)) routerModFilter(id);
         var chemical = RouterFixture.Chemical.forItem(id);
         if (chemical != null) chemicalModule(id, chemical);
-        if (plan.scenario.equals("bhearts") || plan.scenario.equals("artifice") || plan.scenario.equals("ars")) {
+        if (plan.scenario.equals("bhearts") || plan.scenario.equals("artifice")
+                || plan.scenario.equals("magica") || plan.scenario.equals("ars")) {
             boolean hearts = plan.scenario.equals("bhearts");
             String insert = hearts ? HeartFixture.INSERT
+                    : plan.scenario.equals("magica") ? MagicaFixture.insert(plan.minecraft, id)
                     : plan.scenario.equals("ars") ? ArsFixture.insert(id) : ArtificeFixture.INSERT;
             steps.add(new Step(name + "-take", () -> Client.click(containerScreen(), playerSource(9)),
                 () -> mc.player.containerMenu.getCarried().is(Client.item(insert)), 6, () -> {}));
@@ -3019,6 +3024,10 @@ final class NativeReference {
             }
             if (name.startsWith("station-")) {
                 StationFixture.place(Client.level(p), origin, Client.block(id), name.equals("station-slab"));
+                return;
+            }
+            if (name.startsWith("magica-")) {
+                MagicaFixture.place(p, Client.level(p), origin, Client.block(id), id, plan.minecraft);
                 return;
             }
             if (name.startsWith("loot-")) {

@@ -48,6 +48,7 @@ public final class ReviewedNativeWindows {
         if (DesktopEnvironment.isModLoaded(MeterControls.MOD))
             DesktopEnvironment.onServerStarting(server -> bindMeters());
         CompatibilityRegistrations.register(ArtificeSelections.MOD, ArtificeSelections::initialize);
+        CompatibilityRegistrations.register(MagicaMenus.MOD, () -> MagicaMenus.initialize(false));
         CompatibilityRegistrations.register(MysticCodeSources.MOD, MysticCodeSources::initialize);
         CompatibilityRegistrations.register("energizedpower", EnergizedPowerActions::initialize);
         if (DesktopEnvironment.isModLoaded("invtweaks")) CompatibilityRegistrations.register("invtweaks", () -> {
@@ -134,6 +135,7 @@ public final class ReviewedNativeWindows {
             MeterWindow.install();
         }
         OccultismWindow.install();
+        MagicaWindows.install(false);
         HeartCanisterWindow.install(false);
         ArtificeWindow.install();
         if (DesktopEnvironment.isModLoaded(ArtificeSelections.MOD))

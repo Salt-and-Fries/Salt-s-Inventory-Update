@@ -37,6 +37,7 @@ import org.siu.fixture.SpellbookFixture;
 import org.siu.fixture.HeartFixture;
 import org.siu.fixture.ArtificeFixture;
 import org.siu.fixture.ArsFixture;
+import org.siu.fixture.MagicaFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.OccultGuide;
@@ -3592,6 +3593,11 @@ public final class InWorldGameplayHarness {
                             (net.minecraft.world.level.block.Block) registryValue("BLOCK", "industrialforegoing:dissolution_chamber"));
                     return null;
                 }
+                if (label.startsWith("magica-")) {
+                    MagicaFixture.place(p, level, pos, (net.minecraft.world.level.block.Block) block,
+                            blockId, VersionInfo.MINECRAFT_VERSION);
+                    return null;
+                }
                 if (label.startsWith("ars-") || label.startsWith("spells-") || label.equals("jewelry-station") || label.startsWith("apoth-") || label.startsWith("occult-") || label.startsWith("drawer-") || label.startsWith("industrial-")
                         || label.startsWith("rf-") || label.startsWith("xy-") || label.equals("torch-lantern") || label.startsWith("meter-") || label.startsWith("pylon-")) {
                     p.getInventory().clearContent();
@@ -3814,7 +3820,7 @@ public final class InWorldGameplayHarness {
             if (label.equals("industrial-mycelial_furnace")) generatorTint(label);
             if (label.startsWith("ars-"))
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
-            if (label.startsWith("spells-") || label.equals("jewelry-station") || label.startsWith("apoth-") || label.startsWith("drawer-") || label.startsWith("industrial-") || TransportFixture.matches(label)) {
+            if (label.startsWith("magica-") || label.startsWith("spells-") || label.equals("jewelry-station") || label.startsWith("apoth-") || label.startsWith("drawer-") || label.startsWith("industrial-") || TransportFixture.matches(label)) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
@@ -6056,6 +6062,16 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("jewelry")) {
             jewelryGuide();
             addContainer("jewelry-station", JewelryFixture.BLOCK, 0, JewelryFixture.MENU);
+            return;
+        }
+        if (SCENARIO.equals("magica")) {
+            addContainer("magica-table", MagicaFixture.TABLE, 0, MagicaFixture.TABLE);
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
+                addContainer("magica-obelisk", MagicaFixture.OBELISK, 1, MagicaFixture.OBELISK);
+            addItemIntegration("magica-runes", MagicaFixture.BAG);
+            addItemIntegration("magica-book", MagicaFixture.BOOK);
+            if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
+                addItemIntegration("magica-arcane", MagicaFixture.ARCANE);
             return;
         }
         if (SCENARIO.equals("ars")) {
@@ -15367,9 +15383,11 @@ public final class InWorldGameplayHarness {
         boolean hearts = SCENARIO.equals("bhearts");
         boolean artifice = SCENARIO.equals("artifice");
         boolean ars = SCENARIO.equals("ars");
-        boolean protect = heldMenu != null || mining || energy || filter || device || magnet || chisel || carving || learner || book || pocket || module || infinity || hearts || artifice || ars;
+        boolean magica = SCENARIO.equals("magica");
+        boolean protect = heldMenu != null || mining || energy || filter || device || magnet || chisel || carving || learner || book || pocket || module || infinity || hearts || artifice || ars || magica;
         boolean sneak = mining || magnet || filter || itemId.equals(EnergizedFixture.TELEPORTER)
-                || itemId.equals(MekanismDevices.DICTIONARY) || IndustrialFixture.sneak(itemId) || HeartFixture.sneak(itemId);
+                || itemId.equals(MekanismDevices.DICTIONARY) || IndustrialFixture.sneak(itemId) || HeartFixture.sneak(itemId)
+                || MagicaFixture.book(itemId);
         boolean aeTool = AE_ADDONS;
         boolean mounted = aeTool && (label.startsWith("ae2-part-") || itemId.equals(AeKeyFixture.SOULS));
         BooleanSupplier ready = () -> {
@@ -15419,6 +15437,8 @@ public final class InWorldGameplayHarness {
                     p.getInventory().setItem(9, new ItemStack(block, 13));
                     p.getInventory().setItem(10, new ItemStack(block, 5));
                 }
+                if (magica) MagicaFixture.held(p, VersionInfo.MINECRAFT_VERSION, itemId,
+                        id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                 if (ars) p.getInventory().setItem(9, new ItemStack(
                         (net.minecraft.world.item.Item) registryValue("ITEM", ArsFixture.insert(itemId))));
                 if (artifice) p.getInventory().setItem(9, new ItemStack(
@@ -15481,6 +15501,7 @@ public final class InWorldGameplayHarness {
                         : chisel ? "rechiseled:chisel_container"
                         : hearts ? HeartFixture.menu(itemId, VersionInfo.MINECRAFT_VERSION)
                         : artifice ? ArtificeFixture.MENU
+                        : magica ? (sneak ? MagicaFixture.BOOK : MagicaFixture.BAG)
                         : ars ? ArsFixture.menu(itemId)
                         : mining ? GadgetFixture.FILTER_MENU
                         : module ? QuarryFixture.FILTER_MENU
@@ -15561,6 +15582,20 @@ public final class InWorldGameplayHarness {
         if (pocket) addPocketControls(label);
         if (book) addCookbookControls(label);
         if (learner) addNeuralControls(label, itemId);
+        if (magica) {
+            String insert = MagicaFixture.insert(VersionInfo.MINECRAFT_VERSION, itemId);
+            add(label + "-sockets", () -> {}, () -> true, () -> {
+                var menu = currentSession().menu();
+                int count = menu.slots.size() - 36;
+                var sample = mc.player.getInventory().getItem(9);
+                check(label + "-slots", count == (sneak ? 40 : 16) && menu.getSlot(0).mayPlace(sample)
+                        && !menu.getSlot(0).mayPlace(new ItemStack(Items.STONE))
+                        && menu.getSlot(1).mayPlace(sample) == sneak);
+                for (int i = 0; i < count; i++) slotPoint(i);
+            }, 5);
+            insertAndReopen(label, sneak ? MagicaFixture.BOOK : MagicaFixture.BAG, ready, insert, 0, sneak,
+                    () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND));
+        }
         if (ars) {
             add(label + "-geometry", () -> {}, () -> true, () -> {
                 int count = currentSession().menu().slots.size() - 36;

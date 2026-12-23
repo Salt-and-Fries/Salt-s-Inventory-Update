@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, villagers, mystical, quarry, farming, kitchen, pocket, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -37,6 +37,7 @@ PACK_BLOCKS = {
 }
 SCREEN_PACKAGES = {
     client.spells.MOD: client.spells.PACKAGE,
+    client.magica.MOD: tuple(client.magica.PACKAGES.values()),
     "ars_additions": "com.github.jarva.arsadditions.",
     "ars_nouveau": "com.hollingsworth.arsnouveau.", "ars_ocultas": "com.mystchonky.arsocultas.",
     "functionalstorage": drawers.ADDON,
@@ -157,6 +158,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         if minecraft == "1.21.11":
             return {}
         return {"sophisticated-netherite-tank": "sophisticatedstorage:netherite_tank"}
+    if scenario == "magica":
+        return client.magica.blocks(minecraft)
     if scenario == "ars":
         return client.ars.blocks(minecraft)
     if scenario == "spells":
@@ -440,6 +443,14 @@ def verify(plan, expected, output):
         required["ae2-essentia-hover"] = aekeys.TERMINAL
         required.update(dict.fromkeys(("ae2-arcane-primal", "ae2-arcane-available"),
                                       SCREEN_PACKAGES["appliedthaumaturge"]))
+    if plan["scenario"] == "magica":
+        for name, item in client.magica.items(plan["minecraft"]).items():
+            item_screens[item] = required[name + "-loaded"] = client.magica.screen(plan["minecraft"], name)
+        for name, owner in client.magica.blocks(plan["minecraft"]).items():
+            required[name] = client.magica.screen(plan["minecraft"], name)
+            frame = report["frames"][name]
+            if (frame["block"], frame["menu"], frame["slots"]) != (owner, owner, 37):
+                raise RuntimeError(f"Incorrect Ars Magica block menu {name}: {frame}")
     if plan["scenario"] == "ars":
         for name, item in client.ars.ITEMS.items():
             item_screens[item] = required[name + "-loaded"] = client.ars.SCREENS[name][0]
@@ -814,6 +825,11 @@ def verify(plan, expected, output):
         if label in industrial.INFINITY or label in industrial.PORTABLE_FRAMES:
             item = industrial.PORTABLE_FRAMES.get(label, item)
             expected_item_menu = drawers.TITANIUM
+        if plan["scenario"] == "magica" and label.removesuffix("-loaded") in plan["items"]:
+            item = plan["items"][label.removesuffix("-loaded")]
+            expected_item_menu = client.magica.BAG if item == client.magica.BAG else client.magica.BOOK
+            if frame["slots"] != (52 if item == client.magica.BAG else 76):
+                raise RuntimeError(f"Incorrect Ars Magica socket count {label}: {frame}")
         if label.removesuffix("-loaded") in client.ars.ITEMS:
             owner = label.removesuffix("-loaded")
             item = plan["items"][owner]
@@ -1193,6 +1209,7 @@ def capture_plan(scenario, mc, loader, cable_boundary=False):
                      industrial.INFINITY if scenario == "infinity" else
                      enderio.filters(mc) if scenario == "endfilter" else
                      client.artifice.ITEMS if scenario == "artifice" else
+                     client.magica.items(mc) if scenario == "magica" else
                      client.ars.ITEMS if scenario == "ars" else
                      client.bhearts.items(mc) if scenario == "bhearts" else
                      {client.gadgets.FILTER: client.gadgets.LASER} if scenario == "gadgets" else
