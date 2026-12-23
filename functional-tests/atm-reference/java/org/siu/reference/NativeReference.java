@@ -676,6 +676,10 @@ final class NativeReference {
                     Client.click(containerScreen(), 30, 31, 3);
                     server(p -> AePartFixture.insertFlow(mc.getSingleplayerServer(), origin, Items.IRON_INGOT));
                 }, () -> AePartFixture.flowListed(containerScreen(), Items.IRON_INGOT), 5, () -> capture("ae2-flow-return", id)));
+                steps.add(new Step("ae2-flow-forward", () -> Client.click(containerScreen(), 30, 31, 4),
+                        () -> AePartFixture.flowDetailed(containerScreen()), 5, () -> capture("ae2-flow-forward", id)));
+                steps.add(new Step("ae2-flow-resume-list", () -> Client.click(containerScreen(), 30, 31, 3),
+                        () -> AePartFixture.flowListVisible(containerScreen()), 5, () -> {}));
             }
             terminalActions(name, id);
             close(name, false);

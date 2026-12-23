@@ -555,7 +555,7 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
         int titleY = Math.max(0, title.getY() + ExtendedAeLayout.inset(content));
         top = AddonHeader.controlTop(content, right, title.getX(), titleY, top);
         return new DesktopChromeMetrics(Math.max(19, top + 11), Math.max(0, title.getX()), titleY,
-                11, 11, 3, context.windowWidth() - right + 2, top, 3);
+                11, 11, FlowAnalytics.controlGap(content), context.windowWidth() - right + 2, top, 3);
     }
 
     @Override

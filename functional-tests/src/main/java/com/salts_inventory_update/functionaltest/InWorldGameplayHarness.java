@@ -3972,6 +3972,10 @@ public final class InWorldGameplayHarness {
                     () -> capture("ae2-flow-list"), 5);
             add("ae2-flow-details", () -> flowPointer(30, 31, left()), () -> AePartFixture.flowDetailed(content()), () -> {
                 check("ae2-flow-history", sessions().size() == 1 && AePartFixture.flowDetailed(content()));
+                var controls = (List<?>) field(field(activeWindow, "apiState"), "managerControls");
+                int bannerEnd = (int) call(content(), "getGuiLeft") + 190;
+                check("ae2-flow-banner", !controls.isEmpty() && controls.stream().map(DesktopControlState.class::cast)
+                        .map(DesktopControlState::bounds).allMatch(rect -> rect.x() >= bannerEnd));
                 capture("ae2-flow-details");
             }, 6);
             add("ae2-flow-estimates", () -> flowPointer(176, 162, -1), () -> AePartFixture.flowDetailed(content()),
@@ -3984,6 +3988,10 @@ public final class InWorldGameplayHarness {
                 });
             }, () -> taskDone() && AePartFixture.flowListed(content(), Items.IRON_INGOT),
                     () -> capture("ae2-flow-return"), 5);
+            add("ae2-flow-forward", () -> flowPointer(30, 31, 4), () -> AePartFixture.flowDetailed(content()),
+                    () -> capture("ae2-flow-forward"), 5);
+            add("ae2-flow-resume-list", () -> flowPointer(30, 31, 3), () -> AePartFixture.flowListVisible(content()),
+                    () -> check("ae2-flow-one-session", sessions().size() == 1), 5);
         }
 
         static void wirelessActions(String source, String item) {

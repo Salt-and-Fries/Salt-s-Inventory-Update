@@ -3298,8 +3298,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             if (this.popupControlAt(event.x(), event.y()) != null) return false;
             SlotHit hit = this.slotAt(event.x(), event.y());
             if (hit != null) return this.handleInventoryMouseShortcut(hit, event);
-            return !this.sharedCarried.isEmpty() && this.windowAt(event.x(), event.y()) == null
-                && this.handleInventoryOutsidePress(event);
+            InventoryWindow surface = this.windowAt(event.x(), event.y());
+            if (surface == null) return !this.sharedCarried.isEmpty() && this.handleInventoryOutsidePress(event);
+            // A non-slot API control can own Back/Forward, including its matching release.
+            if (surface.apiDefinition == null && !this.builtinOwnsPoint(surface, event.x(), event.y())) return false;
         }
 
         ControlHit popupHit = this.popupControlAt(event.x(), event.y());

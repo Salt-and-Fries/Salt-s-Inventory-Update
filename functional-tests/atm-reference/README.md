@@ -392,6 +392,18 @@ before the duplicate hotkey discards its identity. The 26.1.2 SIU case
 installs both cards together and checks each menu and the server's
 selection. The unmodified reference keeps the three standard cards.
 
+The [26.2 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51193238033)
+continued the terminal buttons below the native toolbar, in the space
+beside the player inventory. The shorter desktop panel now places the
+selector beside that toolbar when the original column would overhang.
+The [26.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51200148153)
+and [26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51200154286)
+SIU runs at `1dee5119` each passed 95 checks with 24 frames. In both
+Encoding and Pattern Access, the three icons remain within the height
+of the detached terminal. The tests checked overlap, pointer ownership,
+single-session replacement and server selection on all three modes.
+Loss of the wireless link during switching remains untested.
+
 ### Portable Omni Cells
 
 The [26.3 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51190239950)
@@ -417,6 +429,61 @@ at `ba4bf78f` reached 100 other frames and reproduced the missing Omni
 screen as its final failure. [The Forge SIU run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51192858336)
 did confirm the server-backed withdrawal and deposit. That run failed
 separately on the Expanded AE pattern naming flow.
+
+### Expanded AE naming and Forge teardown
+
+The [Forge original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51193231992)
+at `ba4bf78f` and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51203499630)
+at `e093315e` show the same Set Name frame, purple return tab, editable
+`Crusher feed` text and Set button, with the window controls clear of
+the tab. The hosted path now gives the original Expanded AE Ctrl and
+middle-click handler the processing slot before the amount editor handles
+ordinary middle-click. The server retained the name. The reference
+then failed to open Omni Cells. The desktop run completed 637 checks
+and captured 111 frames, but the JVM exited with a native fault in
+`libawt_headless.so`. The [earlier run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51199575659)
+at `406358fb` also faulted after its 621 checks and 106 frames.
+
+The [follow-up Forge desktop run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51206118755)
+at `a99b5ec8` exited cleanly after 667 checks and 117 frames. The hosted
+Ctrl gesture now opens its own X11 display, releases Ctrl and closes the
+connection while Xtst remains loaded. This isolates native input from
+GLFW's connection and leaves the game free to manage its own display.
+The added Insert and Export Card actions changed individual slots, bulk
+selection, both hotbar filters and reset state on the server.
+
+### Wireless card editors
+
+[Original 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51205131463)
+and [original 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51205137348)
+at `826b3f37` passed with 126 and 105 frames. In both, the Import Card
+toggles positions and the Export Card assigns numbered filters. Right-click
+clears a choice. The two small controls beside the rows apply the same
+operation to the main grid or the hotbar independently. The Advanced AE
+accessory slot opens to the left of the armor map. Its assignment and
+removal were checked on the server. Block Picker Amount is a local view
+of the wireless terminal. Clicking +16 then −1 changed the saved amount
+from 1 to 17 to 16.
+
+The [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51203486916)
+and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51203493318)
+desktop pilots at `e093315e` exposed a missing picker style and duplicate
+tabs. The wireless parent constructed the view outside AE2's registered
+screen factory. They also showed a disconnected Help rail, scaled filter
+numbers drawn left of the body, and missing 1.21.1 armor icons. The editor
+uses numbered positions in the native wells, with the actual stack names
+in tooltips. Item transfers stay in the detached player inventory.
+
+After correcting the picker document, control ownership and marker artwork,
+[1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51205549033)
+and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51205554692)
+at `0b17c453` passed 791 and 680 checks respectively. The 132 and 108
+frames include the selected helmet, second hotbar filter, Curios side
+slot with filter 1, and amount 16. The two armor atlases now show the
+correct silhouettes. The Help rail meets the body and the filter numbers
+sit inside their respective wells. The lower picker buttons still touched
+the bottom bevel. The follow-up keeps the six remaining blank rows before
+the original player grid and checks all six steppers against the footer.
 
 ## Adding a case
 

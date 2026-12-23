@@ -136,9 +136,17 @@ public final class AePartFixture {
         return member.get(owner);
     }
 
+    public static boolean flowListVisible(Object screen) {
+        try {
+            return !(boolean) read(screen, "showingDetails") && ((AbstractWidget) read(screen, "searchField")).visible;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect flow search visibility", failure);
+        }
+    }
+
     public static boolean flowListed(Object screen, Item item) {
         try {
-            if ((boolean) read(screen, "showingDetails")) return false;
+            if (!flowListVisible(screen)) return false;
             var buttons = (List<?>) read(screen, "itemButtons");
             for (var button : buttons) {
                 var content = read(button, "resourceContent");
