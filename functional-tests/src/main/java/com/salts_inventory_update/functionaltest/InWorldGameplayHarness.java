@@ -13692,12 +13692,15 @@ public final class InWorldGameplayHarness {
         var dashboard = level.getBlockEntity(pos);
         call(dashboard, "setFrequency", "SIU QA");
         var frequency = call(dashboard, "getFrequency");
-        var name = field(ClassFor("net.minecraft.core.component.DataComponents"), "CUSTOM_NAME");
+        var name = VersionInfo.MINECRAFT_VERSION.equals("1.20.1") ? null
+                : field(ClassFor("net.minecraft.core.component.DataComponents"), "CUSTOM_NAME");
         var materials = List.of(Items.COPPER_INGOT, Items.IRON_INGOT, Items.GOLD_INGOT, Items.DIAMOND);
         // Distinct names and UUIDs force the initial inventory past a single 32 KiB message.
         for (int i = 0; i < QIO_TYPES; i++) {
             var stack = new ItemStack(materials.get(i % materials.size()), QIO_STACK);
-            call(stack, "set", name, net.minecraft.network.chat.Component.literal("Warehouse sample " + (1000 + i)));
+            var label = net.minecraft.network.chat.Component.literal("Warehouse sample " + (1000 + i));
+            if (name == null) call(stack, "setHoverName", label);
+            else call(stack, "set", name, label);
             if (!((ItemStack) call(frequency, "addItem", stack)).isEmpty())
                 throw new IllegalStateException("QIO drive rejected sample " + i);
         }

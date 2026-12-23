@@ -19,6 +19,7 @@ public final class CompatibilityBootstrap {
         if (DesktopEnvironment.isModLoaded("forge")) initialize("enderio", "com.salts_inventory_update.compat.enderio.ForgeMachines", "initializeCommon");
         initialize("dankstorage", "com.salts_inventory_update.compat.dank.DankWindows", "initializeCommon");
         if (DesktopEnvironment.isModLoaded("forge")) initialize("functionalstorage", "com.salts_inventory_update.compat.drawers.DrawerWindows", "initializeCommon");
+        if (DesktopEnvironment.isModLoaded("forge")) initialize("mekanism", "com.salts_inventory_update.compat.mekanism.MekanismMachines", "initializeCommon");
         if (DesktopEnvironment.isModLoaded("forge")) initialize("industrialforegoing", "com.salts_inventory_update.compat.titanium.TitaniumWindows", "initializeCommon");
         if (DesktopEnvironment.isModLoaded("forge")) initialize("refinedstorage", "com.salts_inventory_update.compat.refined.ClassicWindows", "initializeCommon");
         initialize("storagenetwork", "com.salts_inventory_update.compat.ssn.SsnWindows", "initializeCommon");
@@ -77,6 +78,7 @@ public final class CompatibilityBootstrap {
         if (DesktopEnvironment.isModLoaded("forge")) initialize("enderio", "com.salts_inventory_update.compat.enderio.ForgeEnderClient", "initializeClient");
         initialize("dankstorage", "com.salts_inventory_update.compat.dank.DankClient", "initializeClient");
         if (DesktopEnvironment.isModLoaded("forge")) initialize("functionalstorage", "com.salts_inventory_update.compat.drawers.DrawerClient", "initializeClient");
+        if (DesktopEnvironment.isModLoaded("forge")) initialize("mekanism", "com.salts_inventory_update.compat.mekanism.MekanismClient", "initializeClient");
         if (DesktopEnvironment.isModLoaded("forge")) initialize("industrialforegoing", "com.salts_inventory_update.compat.titanium.IndustrialClient", "initializeClient");
         if (DesktopEnvironment.isModLoaded("forge"))
             initialize("hostilenetworks", "com.salts_inventory_update.compat.neural.NeuralWindow", "initializeClient");

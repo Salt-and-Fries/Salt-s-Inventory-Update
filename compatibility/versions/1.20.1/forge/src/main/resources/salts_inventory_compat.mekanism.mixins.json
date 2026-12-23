@@ -1,0 +1,23 @@
+{
+  "required": true,
+  "refmap": "salts_inventory_compat.refmap.json",
+  "package": "com.salts_inventory_update.compat.mekanism.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "ButtonAccess",
+    "FrequencyAccess",
+    "GeneratorAccess",
+    "GeneratorButtonAccess",
+    "GuiInteractionAccess",
+    "HeldMenuAccess",
+    "MachineServerMixin",
+    "ModuleAccess",
+    "QioFrequencyMixin",
+    "QioMenuMixin",
+    "QioUpdateAccess",
+    "RobitAccess",
+    "UpdateAccess"
+  ],
+  "client": ["MachineClientMixin", "MachineScreenMixin", "MachineTextMixin", "QioScreenMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

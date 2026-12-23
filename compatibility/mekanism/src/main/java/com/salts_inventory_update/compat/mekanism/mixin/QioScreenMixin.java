@@ -35,9 +35,10 @@ abstract class QioScreenMixin extends GuiMekanism<QIOItemViewerContainer> {
         if (!siu$hosted()) return;
         // A standalone viewer replaces both Minecraft.screen and player.containerMenu.
         // Preserve the desktop's session, grid cache and active crafting panels instead.
+        int labelInset = imageHeight - inventoryLabelY;
         imageWidth = 34 + MekanismConfig.client.qioItemViewerSlotsX.get() * 18;
         imageHeight = QIOItemViewerContainer.SLOTS_START_Y + MekanismConfig.client.qioItemViewerSlotsY.get() * 18 + 96;
-        inventoryLabelY = imageHeight - 93;
+        inventoryLabelY = imageHeight - labelInset;
         rebuildWidgets();
         callback.cancel();
     }
