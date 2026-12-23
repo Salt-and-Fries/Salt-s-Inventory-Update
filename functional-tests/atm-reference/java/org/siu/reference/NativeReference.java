@@ -1517,6 +1517,7 @@ final class NativeReference {
                 13, () -> capture("dank-dock", DankFixture.DOCK)));
         steps.add(new Step("dank-dock-authority", () -> server(p -> require(DankFixture.persisted(p, p.containerMenu)
                 && p.getMainHandItem().isEmpty(), "Dock lost the stored contents or filter")), () -> true, 5, () -> {}));
+        if (!plan.minecraft.equals("1.20.1")) dankDockAuto(false);
         for (int target : List.of(9, 10)) {
             steps.add(new Step("dank-extract-" + target, () -> Client.click(containerScreen(), 16, 26),
                     () -> DankFixture.returned(mc.player.containerMenu.getCarried(), target), 5, () -> {}));
@@ -1530,7 +1531,34 @@ final class NativeReference {
                 () -> !DankFixture.locked(mc.player.containerMenu), 8, () -> capture("dank-cleared", DankFixture.DOCK)));
         steps.add(new Step("dank-cleared-server", () -> server(p -> require(DankFixture.cleared(p, p.containerMenu),
                 "Dock did not clear its filter or return the oversized stack intact")), () -> true, 5, () -> {}));
+        if (!plan.minecraft.equals("1.20.1")) {
+            dankDockAuto(true);
+            steps.add(new Step("dank-repick", () -> Client.click(containerScreen(), playerSource(10)),
+                    () -> DankFixture.returned(mc.player.containerMenu.getCarried(), 10), 5, () -> {}));
+            steps.add(new Step("dank-refill", () -> Client.click(containerScreen(), 16, 26),
+                    () -> DankFixture.contains(mc.player.containerMenu, 33), 5, () -> {}));
+            steps.add(new Step("dank-repoint", () -> Client.hover(mc, containerScreen(), 16, 26), () -> true, 5, () -> {}));
+            steps.add(new Step("dank-relock", () -> DankFixture.lock(containerScreen(), plan.minecraft),
+                    () -> DankFixture.locked(mc.player.containerMenu), 7, () -> {}));
+            steps.add(new Step("dank-redrain", () -> Client.click(containerScreen(), 16, 26),
+                    () -> DankFixture.returned(mc.player.containerMenu.getCarried(), 10), 5, () -> {}));
+            steps.add(new Step("dank-auto-clear", () -> Client.click(containerScreen(), playerSource(10)),
+                    () -> DankFixture.contains(mc.player.containerMenu, 0) && !DankFixture.locked(mc.player.containerMenu),
+                    7, () -> capture("dank-auto-clear", DankFixture.DOCK)));
+            steps.add(new Step("dank-auto-server", () -> server(p -> require(DankFixture.auto(p.containerMenu)
+                    && DankFixture.cleared(p, p.containerMenu), "Auto Sort lost items or retained an empty reservation")),
+                    () -> true, 5, () -> {}));
+        }
         close("dank-dock", false);
+    }
+
+    private void dankDockAuto(boolean enabled) {
+        String label = "dank-dock-auto-" + enabled;
+        steps.add(new Step(label + "-open", () -> Client.click(containerScreen(), 163, 10), () -> true, 5, () -> {}));
+        steps.add(new Step(label, () -> {
+            if (DankFixture.auto(mc.player.containerMenu) != enabled) Client.click(containerScreen(), -44, 52);
+        }, () -> DankFixture.auto(mc.player.containerMenu) == enabled, 6, () -> {}));
+        steps.add(new Step(label + "-hide", () -> Client.click(containerScreen(), 163, 10), () -> true, 5, () -> {}));
     }
 
     private void craftingTree(String id) {

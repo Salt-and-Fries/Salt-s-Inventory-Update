@@ -6144,6 +6144,8 @@ public final class InWorldGameplayHarness {
         add("dank-dock-inventory", () -> {
             if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
         }, () -> windowKind("INVENTORY") != null && carried() == 0, () -> {}, 5);
+        boolean modern = !VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
+        if (modern) addDankDockAuto(false);
         var slot = new DesktopWindowBounds(7, 17, 18, 18);
         for (int target : List.of(9, 10)) {
             add("dank-extract-" + target, () -> clickProjected(slot, 0),
@@ -6162,7 +6164,46 @@ public final class InWorldGameplayHarness {
                 () -> !DankFixture.locked(activeSession.menu()), () -> capture("dank-cleared"), 8);
         add("dank-clear-authority", () -> server(() -> DankFixture.cleared(player(), serverMenu())),
                 InWorldGameplayHarness::taskDone, () -> check("dank-cleared-server", Boolean.TRUE.equals(task.join())), 5);
+        if (modern) {
+            // The native sort rebuilds reservations from occupied stacks only.
+            // Emptying a reserved slot while Auto Sort is on clears its lock.
+            addDankDockAuto(true);
+            Runnable playerSlot = () -> {
+                var p = slotPoint(0, 10, windowKind("INVENTORY"));
+                clickAt(p[0], p[1]);
+            };
+            add("dank-repick", playerSlot, () -> DankFixture.returned((ItemStack) field(screen(), "sharedCarried"), 10), () -> {}, 5);
+            add("dank-refill", () -> clickProjected(slot, 0),
+                    () -> carried() == 0 && DankFixture.contains(activeSession.menu(), 33), () -> {}, 5);
+            add("dank-repoint", () -> {
+                var p = projectedPoint(slot, 0);
+                hudPointerAt(p[0], p[1]);
+            }, () -> true, () -> {}, 5);
+            add("dank-relock", () -> DankFixture.lock(screen(), VersionInfo.MINECRAFT_VERSION),
+                    () -> DankFixture.locked(activeSession.menu()), () -> {}, 7);
+            add("dank-redrain", () -> clickProjected(slot, 0),
+                    () -> DankFixture.returned((ItemStack) field(screen(), "sharedCarried"), 10), () -> {}, 5);
+            add("dank-auto-clear", playerSlot, () -> carried() == 0 && DankFixture.contains(activeSession.menu(), 0)
+                    && !DankFixture.locked(activeSession.menu()), () -> capture("dank-auto-clear"), 7);
+            add("dank-auto-authority", () -> server(() -> DankFixture.auto(serverMenu()) && DankFixture.cleared(player(), serverMenu())),
+                    InWorldGameplayHarness::taskDone, () -> check("dank-auto-server", Boolean.TRUE.equals(task.join())), 5);
+        }
         add("dank-dock-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 5);
+    }
+
+    private static void addDankDockAuto(boolean enabled) {
+        var config = new DesktopWindowBounds(157, 4, 12, 12);
+        var auto = new DesktopWindowBounds(-89, 44, 90, 16);
+        String label = "dank-dock-auto-" + enabled;
+        add(label + "-open", () -> clickProjected(config, -1),
+                () -> !((DesktopNativeLayout) call(field(activeWindow, "apiDefinition"), "layout")).placements(auto).isEmpty(),
+                () -> {}, 5);
+        add(label, () -> {
+            if (DankFixture.auto(activeSession.menu()) != enabled) clickProjected(auto, -1);
+        }, () -> DankFixture.auto(activeSession.menu()) == enabled, () -> {}, 6);
+        add(label + "-hide", () -> clickProjected(config, -1),
+                () -> ((DesktopNativeLayout) call(field(activeWindow, "apiDefinition"), "layout")).placements(auto).isEmpty(),
+                () -> {}, 5);
     }
 
     private static void addRefinedItem(String label, String id) {

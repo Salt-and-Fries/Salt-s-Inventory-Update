@@ -536,8 +536,9 @@ def verify(plan, expected, output):
             item = ae2.REQUESTER
         expected_item_menu = ae2.ITEM_MENUS.get(item, sticks.MENUS.get(item, item))
         if plan["scenario"] == "dank" and label.startswith("dank-"):
-            item = "dankstorage:dock" if label in dank.DOCK_FRAMES else dank.ITEMS.get(label, dank.ITEMS["dank-1"])
-            expected_item_menu = dank.ITEMS["dank-1"] if label in dank.DOCK_FRAMES else dank.menu(plan["minecraft"], item)
+            docked = label in dank.DOCK_FRAMES or label == dank.AUTO_CLEAR
+            item = "dankstorage:dock" if docked else dank.ITEMS.get(label, dank.ITEMS["dank-1"])
+            expected_item_menu = dank.ITEMS["dank-1"] if docked else dank.menu(plan["minecraft"], item)
         if plan["scenario"] in ("reborn", "teamchisel") and label.startswith("carving-"):
             fixture = client.PANELS[plan["scenario"]]
             item = client.carving.AUTO.get(label, fixture.item)

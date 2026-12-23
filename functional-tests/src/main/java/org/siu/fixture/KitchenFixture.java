@@ -50,7 +50,10 @@ public enum KitchenFixture {
 
     public void place(Level level, BlockPos pos, ServerPlayer player, Block appliance, Function<String, Item> items) {
         player.getInventory().clearContent();
+        // Colored replacements preserve the old appliance's inventory on recent versions.
+        // Remove the previous fixture fully before placing an independent oven or fridge.
         level.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
         level.setBlock(pos, appliance.defaultBlockState(), 3);
         appliance.setPlacedBy(level, pos, level.getBlockState(pos), player, new ItemStack(appliance));
         if (this == DOUBLE_FRIDGE) {
@@ -100,7 +103,8 @@ public enum KitchenFixture {
         var target = owner.getSlot(slot);
         var stack = new ItemStack(sample(), 3);
         if (!valid || !target.mayPlace(stack) || target.hasItem())
-            throw new IllegalStateException("Unexpected " + label + " inventory with " + cells + " cells");
+            throw new IllegalStateException("Unexpected " + label + " inventory with " + cells + " cells, x="
+                    + owner.getSlot(0).x + ", target=" + target.getItem() + ", accepts=" + target.mayPlace(stack));
         target.set(stack);
         owner.broadcastChanges();
     }

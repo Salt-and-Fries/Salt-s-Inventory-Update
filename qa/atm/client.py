@@ -332,7 +332,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                          "dank-extract-9", "dank-extract-10", "dank-return-9", "dank-return-10",
                          "dank-empty-filter", "dank-unlock", "dank-cleared-server"})
         if mc != "1.20.1":
-            required.add("dank-hide")
+            required.update({"dank-hide", "dank-dock-auto-false", "dank-dock-auto-true",
+                             "dank-relock", "dank-auto-clear", "dank-auto-server"})
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-locked", "-released"))
     elif scenario == "steps":
         menus = set(refined.STEP_BLOCKS)
