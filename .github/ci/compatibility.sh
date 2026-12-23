@@ -11,6 +11,14 @@ if [[ $profile == ftb-sidebar ]]; then
   python .github/ci/junit-summary.py
   exit 0
 fi
+if [[ $profile == neural ]]; then
+  ./gradlew --no-daemon --max-workers=2 --continue \
+    :compatibility:1.20.1:forge:test --tests '*NeuralWindowTest' \
+    :compatibility:1.21.1:neoforge:test --tests '*NeuralWindowTest' \
+    :compatibility:26.1.2:neoforge:test --tests '*NeuralWindowTest'
+  python .github/ci/junit-summary.py
+  exit 0
+fi
 if [[ $profile == refined-storage ]]; then
   args=(':compatibility:1.20.1:forge:test' --tests '*RefinedClassicTest')
   for target in {1.21.1,26.1.2}:{fabric,neoforge}; do
