@@ -32,8 +32,8 @@ public final class MekanismClient {
         DesktopClientApi.onClientStarted(client -> CompatibilityRegistrations.register("mekanism", () -> {
             var types = MekanismMachines.bind();
             for (var type : types) {
+                if (!MekanismMachines.requiresOpeningData(type)) continue;
                 DesktopMenuFactories.register(type, (minecraft, player, id, data) -> {
-                    if (data.length == 0) return type.create(id, player.getInventory());
                     var buf = DesktopPayloadCodecs.wrap(Unpooled.wrappedBuffer(data), player.registryAccess());
                     try {
                         return type.create(id, player.getInventory(), buf);

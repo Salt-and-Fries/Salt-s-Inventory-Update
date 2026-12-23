@@ -97,6 +97,10 @@ public final class MekanismMachines {
                 && ((MekanismContainer) menu).canPlayerAccess(player);
     }
 
+    static boolean requiresOpeningData(MenuType<?> type) {
+        return type != mekanism.common.registries.MekanismContainerTypes.MODULE_TWEAKER.get();
+    }
+
     static Set<MenuType<?>> bind() {
         Set<MenuType<?>> types = new LinkedHashSet<>();
         bind("mekanism", TILES, types);
@@ -114,7 +118,7 @@ public final class MekanismMachines {
             if (type == null || !types.add(type) || !BOUND.add(type)) continue;
             // PacketOpenGui opens the tweaker with the ordinary two-argument
             // menu factory. It has no tile, hand or entity opening bytes.
-            NativeMenuSupport.bindNative(type, !path.equals("module_tweaker"), new DesktopMenuBindings.SlotAccess() {
+            NativeMenuSupport.bindNative(type, requiresOpeningData(type), new DesktopMenuBindings.SlotAccess() {
                 @Override public int size(AbstractContainerMenu menu) { return menu.slots.size(); }
                 @Override public boolean isVirtualSlot(AbstractContainerMenu menu, Slot slot) {
                     return slot instanceof VirtualInventoryContainerSlot;
