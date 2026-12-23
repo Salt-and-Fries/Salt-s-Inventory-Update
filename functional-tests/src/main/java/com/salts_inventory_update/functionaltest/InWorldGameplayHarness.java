@@ -21208,6 +21208,8 @@ public final class InWorldGameplayHarness {
                 if (magica) MagicaFixture.held(p, VersionInfo.MINECRAFT_VERSION, itemId,
                         id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                 if (itemId.equals(EvilFixture.CRAFTER)) p.getInventory().setItem(9, new ItemStack(Items.OAK_LOG));
+                if (label.equals("tp-wallet")) p.getInventory().setItem(9,
+                        TempadFixture.program(p, PeripheralProbe.stack(TempadFixture.CARD)));
                 if (label.equals("logic-array")) p.getInventory().setItem(9, PeripheralProbe.stack(LogicFixture.GATE));
                 if (label.startsWith("idnet-tool-")) DynamicsFixture.prepareTool(p, serverLevel(p), origin, stack,
                         id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
@@ -21367,6 +21369,8 @@ public final class InWorldGameplayHarness {
         if (itemId.equals(DireFixture.TOOL)) direToolControls();
         if (label.startsWith("id-") || itemId.equals(EvilFixture.BOOK)) dynamicsActions(label);
         if (itemId.equals(EvilFixture.CRAFTER)) evilCrafting();
+        if (label.equals("tp-wallet")) insertAndReopen(label, heldMenu, ready, TempadFixture.CARD, 0, false,
+                () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND));
         if (label.equals("logic-array")) insertAndReopen(label, heldMenu, ready, LogicFixture.GATE, 0, false,
                 () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND));
         if (label.equals("logic-sequencer")) FieldProbe.mode();

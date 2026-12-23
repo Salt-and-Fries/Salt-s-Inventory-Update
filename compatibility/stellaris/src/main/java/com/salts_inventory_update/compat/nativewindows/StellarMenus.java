@@ -26,8 +26,11 @@ final class StellarMenus {
 
     static void bind(boolean modern) {
         CompatibilityRegistrations.register(MOD, () -> forEach(modern, name -> {
-            // 1.4's two crafting menus need no block-entity opening buffer.
-            boolean openingData = modern || !(name.equals("rocket_station") || name.equals("upgrade_station"));
+            // Both landers intentionally write zero bytes and reconstruct
+            // client cargo without an entity ID. Only the rover and rocket
+            // require that ID. The two 1.4 workbenches also have no payload.
+            boolean openingData = !name.equals("lander_menu")
+                    && (modern || !(name.equals("rocket_station") || name.equals("upgrade_station")));
             NativeMenuSupport.bindNative(NativeMenuSupport.type(MOD + ":" + name), openingData);
         }));
     }

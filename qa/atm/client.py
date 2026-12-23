@@ -945,8 +945,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(fixture.FRAMES)
         if scenario == "tempad" and mc == "1.21.1":
             frames.update(tempad.ROUTES)
-            frames.add("tp-lock")
-            required.add("tp-lock-server")
+            frames.update({"tp-lock", "tp-wallet-loaded"})
+            required.update({"tp-lock-server", "tp-wallet-restored", "tp-wallet-server-restored"})
             required.update({"tp-metronome-menu-type", "tp-metronome-layout", "tp-wallet-layout",
                              "tp-wallet-client-lock", "tp-wallet-server-lock", "tp-wallet-released"})
         if scenario == "stellaris":
