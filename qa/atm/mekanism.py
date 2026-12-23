@@ -162,9 +162,7 @@ def stage_forge(directory, devices, reference):
     # original requires it to render the fission screen. Keep the desktop
     # machine run JEI-free to exercise that previously broken order.
     if devices or reference:
-        addons.append({"project_id": "u6dRKJwZ", "version_id": "ruHSy16N", "filename": "jei-1.20.1-forge-15.20.0.127.jar",
-                 "sha512": "131854c53f9c16376bf6428fc9f99435dbe16d13c9de9c8d7a8cbaa362f3b40e"
-                           "50a8d30bf1fffad95bfa568e42d5dcd8febdc9b7a0da5956a96b36f12251e8a5"})
+        addons.append(forge.JEI)
         expected.update(jei="15.20.0.127")
     if not devices:
         addons.append({"project_id": "qDJXZJTz", "version_id": "4jmSX8kC", "filename": "mekmm-1.20.1-1.1.2.jar",

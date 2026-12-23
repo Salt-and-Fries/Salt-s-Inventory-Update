@@ -5,6 +5,9 @@ from pathlib import Path
 import shutil
 
 
+JEI = {"project_id": "u6dRKJwZ", "version_id": "ruHSy16N", "filename": "jei-1.20.1-forge-15.20.0.127.jar",
+       "sha512": "131854c53f9c16376bf6428fc9f99435dbe16d13c9de9c8d7a8cbaa362f3b40e"
+                 "50a8d30bf1fffad95bfa568e42d5dcd8febdc9b7a0da5956a96b36f12251e8a5"}
 PLACEBO = {"project": 283644, "file": 6274231, "path": "mods/Placebo-1.20.1-8.6.3.jar",
      "size": 282474, "sha512": "c23990465e26336f476c3b05a897bcf0c8660ae7338756b325f6bf81d0dee34b"
                                "609474c62293f394acac818637ab03f92c776d104c8b8e86f3786395f5c4d623"}

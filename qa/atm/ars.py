@@ -1,6 +1,6 @@
 """Ars Nouveau, Additions, Elemental, Ocultas and Not Enough Glyphs together."""
 
-from . import ae2, fabric, forge, occultism, pack, relics
+from . import ae2, fabric, forge, occnet, pack, relics
 
 
 PROFILES = {"1.20.1": "47.4.0", "1.21.1": "atm10"}
@@ -32,7 +32,8 @@ FRAMES.update(OFFHAND)
 CHECKS.update(label + "-" + phase for label in OFFHAND for phase in ("server", "client", "released"))
 FRAMES.update(NETWORK)
 FRAMES.update(name + "-loaded" for name in JARS)
-FRAMES.add("spirits-filtered")
+FRAMES.update({"spirits-filtered", "ars-jei", "ars-filled"})
+CHECKS.update({"ars-jei-target", "ars-jei-server", "ars-crafted", "ars-conserved", "ars-jei-closed"})
 CHECKS.update(name + "-" + phase for name in JARS for phase in ("server", "invalidated"))
 CHECKS.update({"spirits-filter-rule", "spirits-filter-server", "spirits-filter-return",
                "spirits-tag-focus", "spirits-tag-edited"})
@@ -85,7 +86,7 @@ GLYPHS = {"project_id": "WgAFDDv0", "version_id": "r7CVtgDb", "filename": "not_e
 
 def stage(version, game):
     if version == "1.21.1":
-        runtime, expected, receipt = occultism.stage(version, game)
+        runtime, expected, receipt = occnet.stage(version, game)
         expected.update(ars_nouveau="5.14.0", ars_elemental="0.7.12.4", ars_additions="1.21.1-21.4.0",
                         ars_ocultas="2.6.2", not_enough_glyphs="4.6.4")
         lock = pack.read_lock("atm10")
@@ -101,11 +102,12 @@ def stage(version, game):
     for pin in files:
         pack.download(pin, game)
     artifacts = forge.artifacts(game, files)
-    path = game / "mods" / GLYPHS["filename"]
-    fabric.download(GLYPHS, path)
-    artifacts.append({"coordinate": f"maven.modrinth:{GLYPHS['project_id']}:{GLYPHS['version_id']}",
-                      "filename": path.name, "path": str(path), "sha512": GLYPHS["sha512"]})
-    expected = dict(ars_nouveau="4.12.7", ars_additions="1.20.1-1.6.7", ars_elemental="0.6.8.0",
+    for mod in (GLYPHS, forge.JEI):
+        path = game / "mods" / mod["filename"]
+        fabric.download(mod, path)
+        artifacts.append({"coordinate": f"maven.modrinth:{mod['project_id']}:{mod['version_id']}",
+                          "filename": path.name, "path": str(path), "sha512": mod["sha512"]})
+    expected = dict(jei="15.20.0.127", ars_nouveau="4.12.7", ars_additions="1.20.1-1.6.7", ars_elemental="0.6.8.0",
                     ars_ocultas="1.2.2", not_enough_glyphs="1.20.1-3.2.1.1", patchouli="1.20.1-85-FORGE",
                     occultism="1.158.0", modonomicon="1.79.3", curios="5.14.1+1.20.1",
                     geckolib="4.8.6", smartbrainlib="1.15")

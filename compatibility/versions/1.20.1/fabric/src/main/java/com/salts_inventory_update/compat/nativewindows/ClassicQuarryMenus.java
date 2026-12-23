@@ -36,7 +36,9 @@ public final class ClassicQuarryMenus {
         for (String name : NAMES) {
             var type = NativeMenuSupport.type(MOD + ":gui_" + name);
             if (type == null || !INSTALLED.add(type)) continue;
-            NativeMenuSupport.bindNative(type, true);
+            // 1201.1.136 obtains the module from the player's selected hand.
+            // NetworkHooks supplies an empty writer for this menu, unlike the block machines.
+            NativeMenuSupport.bindNative(type, !name.equals("filter_module"));
             DesktopMenuBindings.registerStorage(type, (menu, slot) -> false);
             if (name.equals("mover")) installMover(type);
         }

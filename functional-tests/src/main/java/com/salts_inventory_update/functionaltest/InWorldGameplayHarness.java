@@ -10708,6 +10708,30 @@ public final class InWorldGameplayHarness {
         add("ars-collapse", () -> arsControl(93, 148), () -> currentSession().menu().getSlot(0).isActive()
                 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 12);
         arsStored("ars-grid", position, 7, false);
+        add("ars-crafting-inventory", () -> {
+            if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+        }, () -> windowKind("INVENTORY") != null, () -> {}, 7);
+        var transfer = new com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[1];
+        var point = nativeCraftingButton("ars-jei", Items.AMETHYST_BLOCK, true, transfer);
+        add("ars-fill", () -> clickAt(point[0], point[1]),
+                () -> !DesktopContainerClient.hasPendingSlotMutations() && ArsFixture.filled(currentSession().menu()),
+                () -> capture("ars-filled"), 10);
+        add("ars-fill-check", () -> server(() -> ArsFixture.filled(serverMenu())
+                        && ArsFixture.conserved(player(), serverLevel(), position.get(), serverMenu(), false)),
+                InWorldGameplayHarness::taskDone, () -> check("ars-jei-server", Boolean.TRUE.equals(task.join())), 5);
+        add("ars-close-jei", () -> InventoryDesktopScreen.openOrToggleJei(mc), () -> windowKind("JEI") == null, () -> {}, 5);
+        add("ars-craft", () -> clickSlot(0, left()), () -> carried() == 1,
+                () -> check("ars-crafted", ((ItemStack) field(screen(), "sharedCarried")).is(Items.AMETHYST_BLOCK)), 8);
+        add("ars-save", InWorldGameplayHarness::storeInPlayer, () -> carried() == 0, () -> {}, 6);
+        add("ars-count", () -> server(() -> ArsFixture.conserved(player(), serverLevel(), position.get(), serverMenu(), true)),
+                InWorldGameplayHarness::taskDone, () -> check("ars-conserved", Boolean.TRUE.equals(task.join())), 6);
+        add("ars-dismiss", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 6);
+        add("ars-stale-transfer", () -> {
+            transfer[0].transfer().accept(false);
+            transfer[0] = null;
+        }, () -> sessions().isEmpty() && !DesktopContainerClient.hasPendingSlotMutations(),
+                () -> check("ars-jei-closed", mc.player.getInventory().countItem(Items.AMETHYST_BLOCK) == 1
+                        && mc.player.inventoryMenu.getCarried().isEmpty()), 6);
     }
 
     private static void arsControl(int x, int y) {

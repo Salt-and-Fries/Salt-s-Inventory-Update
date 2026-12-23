@@ -182,6 +182,31 @@ public final class ArsFixture {
         }
     }
 
+    public static boolean filled(AbstractContainerMenu menu) {
+        if (!menu.getSlot(0).getItem().is(Items.AMETHYST_BLOCK)) return false;
+        int inputs = 0;
+        for (int index = 1; index <= 9; index++) {
+            var stack = menu.getSlot(index).getItem();
+            if (stack.isEmpty()) continue;
+            if (!stack.is(Items.AMETHYST_SHARD) || stack.getCount() != 1) return false;
+            inputs++;
+        }
+        return inputs == 4;
+    }
+
+    public static boolean conserved(ServerPlayer player, Level level, BlockPos pos, AbstractContainerMenu menu, boolean crafted) {
+        var barrel = (Container) level.getBlockEntity(pos.below());
+        int shards = barrel.countItem(Items.AMETHYST_SHARD) + player.getInventory().countItem(Items.AMETHYST_SHARD);
+        for (int index = 1; index <= 9; index++) {
+            var stack = menu.getSlot(index).getItem();
+            if (!stack.isEmpty() && !stack.is(Items.AMETHYST_SHARD)) return false;
+            shards += stack.getCount();
+        }
+        return shards == (crafted ? 3 : 7) && barrel.countItem(Items.IRON_INGOT) == 3
+                && player.getInventory().countItem(Items.AMETHYST_BLOCK) == (crafted ? 1 : 0)
+                && player.inventoryMenu.getCarried().isEmpty() && menu.getCarried().isEmpty();
+    }
+
     public static boolean stored(Level level, BlockPos pos, int count, boolean expanded) {
         var storage = (Container) level.getBlockEntity(pos.below());
         if (storage.countItem(Items.AMETHYST_SHARD) != count || storage.countItem(Items.IRON_INGOT) != 3) return false;
