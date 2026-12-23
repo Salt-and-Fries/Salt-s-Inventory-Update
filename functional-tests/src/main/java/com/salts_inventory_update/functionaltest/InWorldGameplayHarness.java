@@ -43,6 +43,7 @@ import org.siu.fixture.AstralFixture;
 import org.siu.fixture.AuraFixture;
 import org.siu.fixture.ReliquaryFixture;
 import org.siu.fixture.ForbiddenFixture;
+import org.siu.fixture.AmendmentsFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.OccultGuide;
@@ -6467,6 +6468,10 @@ public final class InWorldGameplayHarness {
             AstralProbe.run();
             return;
         }
+        if (SCENARIO.equals("amendments")) {
+            AmendmentsProbe.run();
+            return;
+        }
         if (SCENARIO.equals("fa")) {
             ForbiddenProbe.run();
             return;
@@ -11653,6 +11658,66 @@ public final class InWorldGameplayHarness {
                     () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
             add(label + "-inventory-check", () -> server(() -> AstralFixture.state(player(), serverMenu(), false)),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-restored", Boolean.TRUE.equals(task.join())), 5);
+        }
+    }
+
+    private static final class AmendmentsProbe {
+        static void run() {
+            String version = VersionInfo.MINECRAFT_VERSION;
+            add("amendments-setup", () -> server(() -> {
+                AmendmentsFixture.prepare(player(), serverLevel(), origin);
+                return null;
+            }), () -> taskDone() && mc.player.getMainHandItem().is(Items.WRITABLE_BOOK)
+                    && mc.level.getBlockState(origin).is(net.minecraft.world.level.block.Blocks.LECTERN), () -> {}, 8);
+            add("amendments-place", () -> AmendmentsFixture.use(mc, origin),
+                    () -> mc.player.getMainHandItem().isEmpty() && nativeScreen() == null, () -> {}, 7);
+            for (boolean reopen : List.of(false, true)) {
+                String label = reopen ? "amendments-reopen" : "amendments-edit";
+                add(label + "-open", () -> AmendmentsFixture.use(mc, origin),
+                        () -> sessions().isEmpty() && AmendmentsFixture.editor(nativeScreen(), mc), () -> {
+                            if (!reopen) check("amendments-native", mc.player.containerMenu.getType()
+                                    == registryValue("MENU", AmendmentsFixture.MENU));
+                        }, 9);
+                add(label, () -> {
+                    if (!reopen) AmendmentsFixture.type((net.minecraft.client.gui.screens.Screen) nativeScreen(), version);
+                }, () -> AmendmentsFixture.editor(nativeScreen(), mc), () -> capture(label), 7);
+                add(label + "-done", () -> {
+                    var page = (net.minecraft.client.gui.screens.Screen) nativeScreen();
+                    AmendmentsFixture.save(page, (x, y) -> {
+                        mouseOn(page, "mouseClicked", x, y, left(), 0, 0);
+                        mouseOn(page, "mouseReleased", x, y, left(), 0, 0);
+                    });
+                }, () -> nativeScreen() == null && sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu,
+                        () -> {}, 8);
+                add(label + "-verify", () -> server(() -> AmendmentsFixture.saved(player(), serverLevel(), origin, version)),
+                        InWorldGameplayHarness::taskDone, () -> check(reopen ? "amendments-return" : "amendments-server",
+                                Boolean.TRUE.equals(task.join())), 5);
+            }
+            if (!version.equals("1.20.1")) {
+                add("amendments-lock", () -> server(AmendmentsProbe::locked), InWorldGameplayHarness::taskDone,
+                        () -> check("amendments-protected", Boolean.TRUE.equals(task.join())), 6);
+                add("amendments-pickup", () -> server(() ->
+                                !com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(player())
+                                        && AmendmentsFixture.pickup(player(), serverLevel(), false)),
+                        InWorldGameplayHarness::taskDone, () -> check("amendments-released", Boolean.TRUE.equals(task.join())), 6);
+            }
+        }
+
+        private static boolean locked() {
+            var owner = player();
+            AmendmentsFixture.hold(owner);
+            var menu = (AbstractContainerMenu) call(ClassFor("net.minecraft.world.inventory.ChestMenu"),
+                    "threeRows", 314, owner.getInventory());
+            com.salts_inventory_update.api.desktop.DesktopItemSources.register(menu.getType(), (p, current) ->
+                    current.containerId == 314 ? new com.salts_inventory_update.api.desktop.DesktopItemSources.Source(
+                            net.minecraft.world.entity.player.Inventory.SLOT_OFFHAND, "qa-amendments", p.getOffhandItem()) : null);
+            var lock = com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks.acquire(owner, menu);
+            try {
+                return com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(owner)
+                        && AmendmentsFixture.pickup(owner, serverLevel(), true);
+            } finally {
+                lock.close();
+            }
         }
     }
 

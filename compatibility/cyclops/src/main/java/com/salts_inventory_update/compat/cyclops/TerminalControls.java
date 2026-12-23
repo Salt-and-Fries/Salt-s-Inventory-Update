@@ -6,6 +6,7 @@ import static com.salts_inventory_update.compat.cyclops.CyclopsUpdates.allow;
 import com.salts_inventory_update.compat.cyclops.mixin.TerminalClick;
 import com.salts_inventory_update.compat.cyclops.mixin.TerminalSelection;
 import com.salts_inventory_update.compat.cyclops.mixin.ValueFields;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -37,9 +38,11 @@ public final class TerminalControls {
 
     public interface IngredientTab {
         String siu$ingredient();
+        boolean siu$offers(int channel, CompoundTag option);
     }
 
     static void register(MenuType<AbstractContainerMenu> type) {
+        TerminalPlanner.select(type);
         route(type, ValueNotifyPacket.TYPE, ValueNotifyPacket.CODEC, TerminalControls::value);
         route(type, TerminalStorageIngredientSlotClickPacket.ID, TerminalStorageIngredientSlotClickPacket.CODEC,
                 TerminalControls::click);

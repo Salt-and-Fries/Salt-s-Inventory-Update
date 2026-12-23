@@ -30,6 +30,10 @@ public final class DynamicsMenus {
     static final List<String> ITEMS = List.of("labeller", "logic_programmer_portable", "on_the_dynamics_of_integration",
             "wrench_config");
     static final String PORTABLE = "integratedterminals:part_terminal_storage_item";
+    static final String PART_AMOUNT = "integratedterminals:part_terminal_storage_crafting_option_amount_part";
+    static final String ITEM_AMOUNT = "integratedterminals:part_terminal_storage_crafting_option_amount_item";
+    static final String PART_PLAN = "integratedterminals:part_terminal_storage_crafting_plan_part";
+    static final String ITEM_PLAN = "integratedterminals:part_terminal_storage_crafting_plan_item";
     static final List<String> PARTS = List.of("integrateddynamics:part_reader", "integrateddynamics:part_writer",
             "integrateddynamics:part_display", "integrateddynamics:part_settings", "integrateddynamics:part_offset",
             "integrateddynamics:aspect_settings", "integratedcrafting:part_interface_crafting",
@@ -37,7 +41,7 @@ public final class DynamicsMenus {
             "integratedcrafting:part_interface_crafting_attuned_recipes",
             "integratedcrafting:part_interface_crafting_attuned_offsets",
             "integratedterminals:part_terminal_storage_part", "integratedterminals:part_terminal_crafting_jobs",
-            "integratedscripting:part_terminal_scripting");
+            PART_AMOUNT, ITEM_AMOUNT, PART_PLAN, ITEM_PLAN, "integratedscripting:part_terminal_scripting");
     static final String DRIVE = "integratedscripting:scripting_drive";
 
     private DynamicsMenus() {}
@@ -61,6 +65,9 @@ public final class DynamicsMenus {
     private static void controls(MenuType<AbstractContainerMenu> type, String name) {
         switch (name) {
             case "integratedterminals:part_terminal_storage_part", PORTABLE -> TerminalControls.register(type);
+            case PART_AMOUNT, ITEM_AMOUNT, PART_PLAN, ITEM_PLAN ->
+                    TerminalPlanner.register(type, name.equals(PART_PLAN) || name.equals(ITEM_PLAN),
+                            name.equals(ITEM_AMOUNT) || name.equals(ITEM_PLAN));
             case "integratedscripting:part_terminal_scripting" -> ScriptControls.register(type);
             case "integratedcrafting:part_interface_crafting_settings" ->
                     route(type, ValueNotifyPacket.TYPE, ValueNotifyPacket.CODEC, CraftingSettings::allows);

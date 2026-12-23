@@ -54,6 +54,7 @@ import org.siu.fixture.AstralFixture;
 import org.siu.fixture.AuraFixture;
 import org.siu.fixture.ReliquaryFixture;
 import org.siu.fixture.ForbiddenFixture;
+import org.siu.fixture.AmendmentsFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.OccultGuide;
@@ -184,6 +185,7 @@ final class NativeReference {
         if (plan.scenario.equals("astral")) astral();
         if (plan.scenario.equals("vest")) vest();
         if (plan.scenario.equals("reliq")) reliquary();
+        if (plan.scenario.equals("amendments")) amendments();
         if (plan.scenario.equals("magica")) magicaRift();
         if (plan.scenario.equals("ars")) for (var page : ArsFixture.Page.values()) arsPage(page);
         if (plan.scenario.equals("spirits")) {
@@ -910,6 +912,36 @@ final class NativeReference {
         steps.add(new Step(name + "-put-back", () -> Client.click(containerScreen(), playerSource(9)),
                 () -> mc.player.containerMenu.getCarried().isEmpty() && AstralFixture.three(mc.player.getInventory().getItem(9)),
                 6, () -> {}));
+    }
+
+    private void amendments() {
+        steps.add(new Step("amendments-setup", () -> server(p -> AmendmentsFixture.prepare(p, Client.level(p), origin)),
+                () -> mc.level.getBlockState(origin).is(Blocks.LECTERN) && mc.player.getMainHandItem().is(Items.WRITABLE_BOOK), 8, () -> {}));
+        steps.add(new Step("amendments-place", () -> AmendmentsFixture.use(mc, origin),
+                () -> mc.player.getMainHandItem().isEmpty() && Client.screen(mc) == null, 7, () -> {}));
+        for (boolean reopen : List.of(false, true)) {
+            String label = reopen ? "amendments-reopen" : "amendments-edit";
+            steps.add(new Step(label + "-open", () -> AmendmentsFixture.use(mc, origin),
+                    () -> AmendmentsFixture.editor(Client.screen(mc), mc), 9, () -> {}));
+            steps.add(new Step(label, () -> {
+                if (!reopen) AmendmentsFixture.type(Client.screen(mc), plan.minecraft);
+            }, () -> AmendmentsFixture.editor(Client.screen(mc), mc), 7, () -> {
+                var menu = mc.player.containerMenu;
+                frames.put(label, new Frame("minecraft:lectern", Client.screen(mc).getClass().getName(),
+                        BuiltInRegistries.MENU.getKey(menu.getType()).toString(), menu.slots.size(),
+                        mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+                saveFrame(label);
+            }));
+            steps.add(new Step(label + "-done", () -> AmendmentsFixture.save(Client.screen(mc),
+                    (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)), () -> Client.screen(mc) == null
+                    && mc.player.containerMenu == mc.player.inventoryMenu, 8, () -> server(p ->
+                    require(AmendmentsFixture.saved(p, Client.level(p), origin, plan.minecraft),
+                            "Server lost edited lectern page"))));
+        }
+        if (!plan.minecraft.equals("1.20.1")) steps.add(new Step("amendments-pickup", () -> server(p -> {
+            AmendmentsFixture.hold(p);
+            require(AmendmentsFixture.pickup(p, Client.level(p), false), "Original offhand pickup failed");
+        }), () -> true, 8, () -> {}));
     }
 
     private void reliquary() {

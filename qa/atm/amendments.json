@@ -1,0 +1,22 @@
+{
+    "1.20.1": [
+        {"project":896746,"file":8657397,"path":"mods/amendments-1.20-2.2.6.jar","size":1315525,"sha512":"7d35e27c65d721011cf9d1b42e37630e4bb8eddf87da4d4344ecb1cc86596ae8f7fb8c942a327c7af0f2c4d1d8a6f77ea55a93d8731295cef837e55a8bdb8503"},
+        {"project":499980,"file":10493645,"path":"mods/moonlight-1.20-2.16.40-forge.jar","size":1426982,"sha512":"467ef31bd43cd8c497c5aa6c2029b4a8c65fee8ed6a476c1c134fb77c416323b00ecaa16b73a178bb680ad27cb6637d284bd0cb537ca5ee9b1362b36981363f7"}
+    ],
+    "26.1.2": [
+        {"project":896746,"file":10029381,"path":"mods/amendments-26.1.2-3.1.1-neoforge.jar","size":1248925,"sha512":"36b68befc04a2451983bdca08e14d9b02282d9d6e80ae3f6f311e8d9f9b3a57d9109a89b1712d9f680b9bdc837703ff73ab660a149257516ca1c08a12d308086"},
+        {"project":499980,"file":10258815,"path":"mods/moonlight-26.1.2-4.4.5-neoforge.jar","size":2249046,"sha512":"a732b8295a21e8cf72493c0e8b5fc41f29550ab44bc165e4dc64719e1f7615849df237e451b5e835f603d4fb6cea5259e2f8433d25bdff4bf3cdc63a7afc9d6c"}
+    ],
+    "1.20.1-fabric": [
+        {"project":896746,"file":8657395,"path":"mods/amendments-1.20-2.2.6-fabric.jar","size":1281333,"sha512":"36f70d5812d878c7857d648de404f09493f7596a1b2f532f3b04166f607aea01723ccb268729671411c6b02eb86773cb1400c603d67f1ae1cb02444b1e607041"},
+        {"project":499980,"file":10493484,"path":"mods/moonlight-1.20-2.16.40-fabric.jar","size":1448645,"sha512":"5764f9f4ccd4058def443a39826aee4c2ed98a2a2aeed20212cda8cbb593b6db83e0922b5ba429f497e5c878305c1f9d1ebf299bcec335eb58a50038663dfe9f"}
+    ],
+    "1.21.1-fabric": [
+        {"project":896746,"file":10420496,"path":"mods/amendments-1.21-2.3.7-fabric.jar","size":1249137,"sha512":"bfd8a478b449fec72b1cc795babce1efc2f3bbaf7386a3686f125a9a4185415dceb650f8259c2b609c817f1bcfc7af77083c3d81094adee282c870fecd50cce4"},
+        {"project":499980,"file":10270294,"path":"mods/moonlight-1.21.1-3.9.6-fabric.jar","size":2432646,"sha512":"566f7c287ed1427dda98125ea1024332d44bcf21f8d65d12c9f7b7f44f5282d57b86dd1e9b7d5f38929acc0bf5d5f8a23e668af5aba81b467a2886cb46a781fc"}
+    ],
+    "26.1.2-fabric": [
+        {"project":896746,"file":10029380,"path":"mods/amendments-26.1.2-3.1.1-fabric.jar","size":1266860,"sha512":"cc379d8acf92959a7e330595b85dad47ca6dfb2d8f2cd84528e26fc7ce1c073b9a17374ba06d9078e62cb3b76973ab600a16e86a00657ccf178e07d07f8c9373"},
+        {"project":499980,"file":10427970,"path":"mods/moonlight-26.1.2-4.4.7-fabric.jar","size":2283361,"sha512":"c63d8aa1d70f50b30cc5a0832415cda8a9aab9bb9c21513ac3042a1f5de6ecbfc7ebb05f1b630591b16d55c0ab8162c11d7c7cb48f2ce1cabf0ab3ee9cbf8555"}
+    ]
+}

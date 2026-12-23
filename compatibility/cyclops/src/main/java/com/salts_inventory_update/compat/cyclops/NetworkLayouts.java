@@ -45,6 +45,15 @@ final class NetworkLayouts {
                     body(4, 16, 248, 218)
                             .hide(new DesktopWindowBounds(234, 196, 18, 22)).build();
             case "integratedterminals:part_terminal_storage_part" -> storage(view, "machine");
+            case DynamicsMenus.PART_AMOUNT, DynamicsMenus.ITEM_AMOUNT, DynamicsMenus.PART_PLAN, DynamicsMenus.ITEM_PLAN -> {
+                boolean quantity = id.equals(DynamicsMenus.PART_AMOUNT) || id.equals(DynamicsMenus.ITEM_AMOUNT);
+                boolean portable = id.equals(DynamicsMenus.ITEM_PLAN) || id.equals(DynamicsMenus.ITEM_AMOUNT);
+                // The quantity picker has a player inventory. The resizable
+                // plan's bottom edge instead contains Start, Back and Notify.
+                int bottom = quantity ? firstPlayer - 1 : image.height() - 4;
+                yield DesktopNativeLayout.builder().keep(portable ? "editor" : "machine",
+                        new DesktopWindowBounds(4, 4, image.width() - 8, bottom - 4), 0, 0).build();
+            }
             case DynamicsMenus.PORTABLE -> storage(view, "editor");
             case "integratedscripting:part_terminal_scripting" ->
                     body(84, 4, 168, firstPlayer - 1)

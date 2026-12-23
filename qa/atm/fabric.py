@@ -5,7 +5,7 @@ from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
 from urllib.request import Request, urlopen
 from zipfile import ZipFile
-from . import aether, classicpipes, dank, pack
+from . import aether, amendments, classicpipes, dank, pack
 
 
 LOCK = Path(__file__).resolve().parents[2] / "compatibility/coverage-targets.json"
@@ -127,6 +127,7 @@ PROFILES += tuple(f"{scenario}-{mc}-fabric" for scenario in ("refined", "rsroute
 PROFILES += ('reborn-1.20.1-fabric', 'reborn-1.21.1-fabric', 'reborn-1.21.11-fabric', 'reborn-26.1.2-fabric', 'reborn-26.2-fabric', 'reborn-26.3-fabric')
 PROFILES += tuple(f"{scenario}-{mc}-fabric" for scenario in ("quarry", "farming", "cookbook", "kitchen")
                   for mc in ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3"))
+PROFILES += tuple(f"amendments-{mc}-fabric" for mc in amendments.PROFILES)
 PROFILES += tuple(f"classicpipes-{mc}-fabric" for mc in classicpipes.FABRIC)
 PROFILES += tuple(f"corelib-{mc}-fabric" for mc in ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3"))
 PROFILES += ("aefabric-1.20.1-fabric", "aenet-1.20.1-fabric", "powah-1.20.1-fabric")
@@ -267,6 +268,15 @@ def selection(mc, scenario):
         pins = json.loads(Path(__file__).with_name("carving.json").read_bytes())["reborn"][mc]["fabric"]
         files = [{"project_id": str(p["project"]), "version_id": str(p["file"]), "filename": Path(p["path"]).name,
                   "size": p["size"], "sha512": p["sha512"], "curseforge": True} for p in pins.values()]
+    elif scenario == "amendments":
+        files = [{"project_id": str(pin["project"]), "version_id": str(pin["file"]), "filename": Path(pin["path"]).name,
+                  "size": pin["size"], "sha512": pin["sha512"], "curseforge": True}
+                 for pin in amendments.pins(mc + "-fabric")]
+        if mc == "1.21.1":
+            # Moonlight 3.9.6 declares both minimums.
+            target["qa_runtime"].update(fabric_loader="0.20.1", fabric_api="0.116.6+1.21.1")
+        if mc == "26.1.2":
+            target["qa_runtime"]["fabric_api"] = MCJTY_API[mc]
     elif scenario == "classicpipes":
         release, size, digest = classicpipes.FABRIC[mc]
         files = [{"project_id": "1351745", "version_id": str(release), "curseforge": True,
