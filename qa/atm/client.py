@@ -804,7 +804,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             for name in ("de-flux_gate", "de-fluid_gate"):
                 required.update(name + "-" + phase for phase in ("layout", "captured-session", "session-closed"))
                 controls.update((name + "-minFlow", name + "-maxFlow"))
-            frames.update(controls | {"de-fueled", "de-choose", "de-extracted"})
+            frames.update(controls | {"de-fueled", "de-choose", "de-extracted", "de-redstone-tip"})
             required.update(name + "-server" for name in controls)
             required.add("de-disenchanter-consumed")
         if scenario == "fa":

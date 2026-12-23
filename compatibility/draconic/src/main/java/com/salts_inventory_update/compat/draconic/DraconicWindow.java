@@ -17,11 +17,14 @@ import com.salts_inventory_update.api.client.desktop.DesktopNativeTextInput;
 import io.netty.buffer.Unpooled;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 
 /** The original provider still builds, measures, paints and operates every
  * component. SIU owns the frame, slot contents and shared cursor. */
@@ -57,13 +60,45 @@ public final class DraconicWindow<T extends DETileMenu<?>> extends ModularGuiCon
     @Override public void render(GuiGraphics graphics, int x, int y, float tick) {
         pointerX = x;
         pointerY = y;
-        var render = GuiRender.convert(graphics);
+        var render = new PanelRender(graphics);
         graphics.pose().pushPose();
         try {
             getModularGui().render(render, tick);
             getModularGui().renderOverlay(render, tick);
         } finally {
             graphics.pose().popPose();
+        }
+    }
+
+    /**
+     * CCL normally clips against the full window's GL viewport. A capture
+     * uses a smaller render target. Keep CCL's native drawing and route its
+     * nested list/text clips through the supplied GuiGraphics scissor stack.
+     */
+    private static final class PanelRender extends GuiRender {
+        private final GuiGraphics graphics;
+
+        PanelRender(GuiGraphics graphics) {
+            super(net.minecraft.client.Minecraft.getInstance(), graphics.pose(), graphics.bufferSource());
+            this.graphics = graphics;
+        }
+
+        @Override public void pushScissorRect(double x, double y, double width, double height) {
+            pushScissor(x, y, x + Math.max(0, width), y + Math.max(0, height));
+        }
+
+        @Override public void pushScissor(double left, double top, double right, double bottom) {
+            graphics.enableScissor((int) Math.floor(left), (int) Math.floor(top),
+                    (int) Math.ceil(right), (int) Math.ceil(bottom));
+        }
+
+        @Override public void popScissor() { graphics.disableScissor(); }
+
+        // Native widgets draw their text directly into the panel unless
+        // deferred through the same capture layer as ordinary menu tips.
+        @Override public void componentTooltip(List<? extends FormattedText> lines, double x, double y,
+                                                int top, int bottom, int edgeTop, int edgeBottom, ItemStack stack) {
+            graphics.renderComponentTooltip(font(), lines, (int) x, (int) y, stack);
         }
     }
 
@@ -85,7 +120,7 @@ public final class DraconicWindow<T extends DETileMenu<?>> extends ModularGuiCon
         pointerY = y;
         // CCL normally refreshes this on the next tick, which can still
         // refer to the previous desktop window during a fast click.
-        getModularGui().getRoot().updateMouseOver(x, y, false);
+        getModularGui().getDirectRoot().updateMouseOver(x, y, false);
         var previous = ACTIVE.get();
         ACTIVE.set(this);
         try {

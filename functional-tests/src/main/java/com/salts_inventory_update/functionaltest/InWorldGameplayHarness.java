@@ -12318,6 +12318,13 @@ public final class InWorldGameplayHarness {
                 return;
             }
             if (name.equals("de-generator")) {
+                add("de-redstone-hover", () -> {
+                    var point = projectedPoint(new DesktopWindowBounds(166, 34, 2, 2), -1);
+                    hudPointerAt(point[0], point[1]);
+                }, () -> field(field(activeWindow, "apiState"), "tooltip") instanceof List<?> lines && !lines.isEmpty(),
+                        () -> capture("de-redstone-tip"), 8);
+                add("de-redstone-leave", InWorldGameplayHarness::hudPointerOutside,
+                        () -> field(field(activeWindow, "apiState"), "tooltip") == null, () -> {}, 5);
                 change("mode", 118, 75, false);
                 change("mode", 118, 75, true);
                 change("redstone", 167, 35, false);
