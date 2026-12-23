@@ -1224,7 +1224,7 @@ def verify(plan, expected, output):
             expected_item_menu = quarry.FILTER_MENU
             if frame["slots"] != (72 if label.startswith("expanded-") else 54):
                 raise RuntimeError("Wrong filter size")
-        if plan["scenario"] == "productive":
+        if plan["scenario"] == "productive" and label in plan["blocks"]:
             block = plan["blocks"][label]
             if (frame["block"], frame["menu"], frame["screen"]) != (
                     block, client.productive.menu(block), client.productive.screen(block)):

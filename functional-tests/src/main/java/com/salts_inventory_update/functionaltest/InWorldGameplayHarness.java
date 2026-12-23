@@ -3858,6 +3858,8 @@ public final class InWorldGameplayHarness {
                 level.setBlock(pos, initial, 3);
                 // Preserve native placement initialization (including third-party ownership checks).
                 call(block,"setPlacedBy",level,pos,level.getBlockState(pos),p,new ItemStack((net.minecraft.world.item.Item)call(block,"asItem")));
+                if (SCENARIO.equals("productive")) ProductiveFixture.structure(level, pos, blockId,
+                        id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
                 if (label.startsWith("shell-")) {
                     boolean forge = label.equals("shell-forge");
                     ShellFixture.supply(p, level.getBlockEntity(pos),
@@ -3973,7 +3975,7 @@ public final class InWorldGameplayHarness {
         }
         if (ProductiveFixture.inactive(label, VersionInfo.MINECRAFT_VERSION)) {
             add(label + "-use", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
-                            HostedInput.hit(mc, position.get())),
+                            ProductiveFixture.hit(position.get())),
                     () -> sessions().isEmpty() && nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu,
                     () -> {}, 12);
             add(label + "-check", () -> server(() -> ProductiveFixture.noMenu(player(), serverLevel(), position.get(), label)),

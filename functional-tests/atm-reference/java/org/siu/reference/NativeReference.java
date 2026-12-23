@@ -4253,7 +4253,7 @@ final class NativeReference {
         }
         if (ProductiveFixture.inactive(name, plan.minecraft)) {
             steps.add(new Step("inactive-" + name,
-                    () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, HostedInput.hit(mc, origin)),
+                    () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, ProductiveFixture.hit(origin)),
                     () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 12,
                     () -> {
                         server(p -> require(ProductiveFixture.noMenu(p, Client.level(p), origin, name),
@@ -6069,6 +6069,7 @@ final class NativeReference {
                     net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER);
         level.setBlock(origin, initial, 3);
         block.setPlacedBy(level, origin, level.getBlockState(origin), player, new ItemStack(block.asItem()));
+        if (plan.scenario.equals("productive")) ProductiveFixture.structure(level, origin, id, Client::block);
         var entity = level.getBlockEntity(origin);
         if (id.startsWith("playershells:")) {
             boolean forge = id.equals("playershells:shell_forge");
