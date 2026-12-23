@@ -5,9 +5,23 @@ import org.gradle.api.tasks.bundling.AbstractArchiveTask
 import org.gradle.api.tasks.Sync
 
 // Loom resolves modCompileOnly while evaluating Fabric. Register the optional
-// RS binaries before that point, alongside their version-scoped sources.
+// binaries before that point, alongside their version-scoped sources.
 subprojects { target ->
     if (!target.path.startsWith(':compatibility:')) return
+    def dank = ['1.21.1': [neoforge: '7539725', fabric: '7539722'],
+                '26.1.2': [neoforge: '9262867', fabric: '9262860']][target.parent.name]?.get(target.name)
+    if (dank != null) target.afterEvaluate {
+        target.sourceSets.main.java.srcDir(rootProject.file('compatibility/dank-storage/src/main/java'))
+        target.sourceSets.test.java.srcDir(rootProject.file('compatibility/dank-storage/src/test/java'))
+        target.repositories.maven {
+            url = 'https://www.cursemaven.com'
+            content { includeModule('curse.maven', 'dank-storage-335673') }
+        }
+        def mapped = target.name == 'fabric' && target.parent.name == '1.21.1'
+        target.dependencies.add(mapped ? 'modCompileOnly' : 'compileOnly', "curse.maven:dank-storage-335673:${dank}") {
+            transitive = false
+        }
+    }
     def refined = ['1.21.1': [neoforge: 'lHHiI26k', fabric: 'PMoDGaFz'],
                    '26.1.2': [neoforge: 'P12kjgPK', fabric: 'kRu67Bk2']][target.parent.name]?.get(target.name)
     if (refined != null) target.afterEvaluate {
