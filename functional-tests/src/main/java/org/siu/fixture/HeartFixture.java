@@ -15,8 +15,25 @@ public final class HeartFixture {
     }
 
     public static void open(Minecraft mc, String item) {
-        if (item.equals(BOW)) mc.player.swing(InteractionHand.MAIN_HAND);
+        if (item.equals(BOW)) swing(mc);
         else mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+    }
+
+    private static void swing(Minecraft mc) {
+        try {
+            var player = net.minecraft.world.entity.LivingEntity.class;
+            try {
+                player.getMethod("swing", InteractionHand.class).invoke(mc.player, InteractionHand.MAIN_HAND);
+            } catch (NoSuchMethodException newAnimation) {
+                // Minecraft 26.3 uses the held stack's animation for a normal local attack.
+                var stack = mc.player.getMainHandItem();
+                var attack = stack.getClass().getMethod("getAttackAnimation");
+                player.getMethod("swing", InteractionHand.class, attack.getReturnType(), boolean.class)
+                    .invoke(mc.player, InteractionHand.MAIN_HAND, attack.invoke(stack), true);
+            }
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Vigor Bow swing unavailable", failure);
+        }
     }
 
     public static String menu(String item, String version) {

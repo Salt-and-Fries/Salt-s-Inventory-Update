@@ -158,6 +158,8 @@ config="salts_inventory_compat.neural.mixins.json"
 [[mixins]]
 config="salts_inventory_compat.apotheosis.mixins.json"
 [[mixins]]
+config="salts_inventory_compat.jewelry.mixins.json"
+[[mixins]]
 config="salts_inventory_compat.enderio.mixins.json"
 [[mixins]]
 config="salts_inventory_compat.drawers.mixins.json"

@@ -32,6 +32,7 @@ import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.OccultismFixture;
 import org.siu.fixture.ApothFixture;
+import org.siu.fixture.JewelryFixture;
 import org.siu.fixture.HeartFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.FireproofBoat;
@@ -3552,7 +3553,7 @@ public final class InWorldGameplayHarness {
                             (net.minecraft.world.level.block.Block) registryValue("BLOCK", "industrialforegoing:dissolution_chamber"));
                     return null;
                 }
-                if (label.startsWith("apoth-") || label.startsWith("occult-") || label.startsWith("drawer-") || label.startsWith("industrial-")
+                if (label.equals("jewelry-station") || label.startsWith("apoth-") || label.startsWith("occult-") || label.startsWith("drawer-") || label.startsWith("industrial-")
                         || label.startsWith("xy-") || label.equals("torch-lantern") || label.startsWith("meter-") || label.startsWith("pylon-")) {
                     p.getInventory().clearContent();
                     p.inventoryMenu.broadcastFullState();
@@ -3733,7 +3734,7 @@ public final class InWorldGameplayHarness {
             }
             if (TransportFixture.matches(label))
                 check(label + "-selected", TransportFixture.selected(mc.level, position.get(), currentSession().menu(), label));
-            if (label.startsWith("apoth-") || label.startsWith("drawer-") || label.startsWith("industrial-") || TransportFixture.matches(label)) {
+            if (label.equals("jewelry-station") || label.startsWith("apoth-") || label.startsWith("drawer-") || label.startsWith("industrial-") || TransportFixture.matches(label)) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
@@ -3945,6 +3946,7 @@ public final class InWorldGameplayHarness {
         if(label.startsWith("cc-")) ComputerCraftProbe.media(label);
         if(label.equals("ftb-machine")) FtbProbe.machineOnly();
         if (label.startsWith("occult-")) occultism(OccultismFixture.find(blockId));
+        if (label.equals("jewelry-station")) jewelcrafting();
         if (label.startsWith("apoth-")) apothControls(label);
         if (label.startsWith("drawer-")) addDrawerActions(label, blockId);
         if (label.equals(IndustrialFixture.CHAMBER)) chamberActions(label);
@@ -5631,6 +5633,11 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("satchels")) {
             for (var fixture : SatchelFixture.values())
                 if (fixture.present(VersionInfo.MINECRAFT_VERSION)) SatchelProbe.schedule(fixture);
+            return;
+        }
+        if (SCENARIO.equals("jewelry")) {
+            jewelryGuide();
+            addContainer("jewelry-station", JewelryFixture.BLOCK, 0, JewelryFixture.MENU);
             return;
         }
         if (SCENARIO.equals("bhearts")) {
@@ -9644,6 +9651,70 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check(label + "-released",
                     Boolean.TRUE.equals(task.join()) && released(mc.player)), 6);
         }
+    }
+
+    private static void jewelryGuide() {
+        int[] home = new int[1];
+        var item = (java.util.function.Supplier<net.minecraft.world.item.Item>)
+            () -> (net.minecraft.world.item.Item) registryValue("ITEM", JewelryFixture.GUIDE);
+        add("jewelry-book", () -> server(() -> {
+            JewelryFixture.guide(player(), item.get());
+            return null;
+        }), () -> taskDone() && mc.player.getMainHandItem().is(item.get()), () -> {}, 7);
+        add("jewelry-read", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+            () -> OccultGuide.displayed(mc, nativeScreen(), JewelryFixture.BOOK_SCREEN), () -> {
+                check("jewelry-native", sessions().isEmpty() && !DesktopContainerClient.isDesktopVisible(mc));
+                home[0] = JewelryFixture.page(nativeScreen());
+                capture("jewelry-guide");
+            }, 9);
+        add("jewelry-turn", () -> JewelryFixture.turn((net.minecraft.client.gui.screens.Screen) nativeScreen(), -1),
+            () -> JewelryFixture.page(nativeScreen()) == home[0] + 1, () -> capture("jewelry-page"), 9);
+        add("jewelry-back", () -> JewelryFixture.turn((net.minecraft.client.gui.screens.Screen) nativeScreen(), 1),
+            () -> JewelryFixture.page(nativeScreen()) == home[0], () -> {}, 6);
+        add("jewelry-close", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
+            () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu,
+            () -> check("jewelry-return", sessions().isEmpty() && mc.player.getMainHandItem().is(item.get())), 6);
+    }
+
+    private static void jewelryPattern(String id) {
+        var station = field(field(activeWindow, "apiState"), "screen");
+        clickAt(number(activeWindow, "x") - 35 + 14,
+            number(activeWindow, "y") + 7 - 12 + JewelryFixture.patternY(station, id));
+    }
+
+    private static void jewelryInventorySlot() {
+        var point = slotPoint(0, 9, windowKind("INVENTORY"));
+        clickAt(point[0], point[1]);
+    }
+
+    private static void jewelcrafting() {
+        add("jewelry-pattern", () -> jewelryPattern("gemset_ring"),
+            () -> JewelryFixture.layout(currentSession().menu(), 2), () -> capture("jewelry-gemset"), 9);
+        add("jewelry-switch", () -> jewelryPattern("simple_band"),
+            () -> JewelryFixture.layout(currentSession().menu(), 1), () -> capture("jewelry-band"), 9);
+        add("jewelry-gold", () -> server(() -> {
+            player().getInventory().setItem(9, new ItemStack(Items.GOLD_INGOT, 4));
+            player().inventoryMenu.broadcastChanges();
+            serverMenu().broadcastChanges();
+            return JewelryFixture.layout(serverMenu(), 1);
+        }), () -> taskDone() && mc.player.getInventory().getItem(9).getCount() == 4, () -> {
+            var view = field(activeWindow, "apiDefinition");
+            check("jewelry-switched", Boolean.TRUE.equals(task.join()) && "".equals(field(view, "layoutError"))
+                && Boolean.FALSE.equals(field(view, "failed")));
+        }, 8);
+        addTankInventory("jewelry");
+        add("jewelry-take", InWorldGameplayHarness::jewelryInventorySlot,
+            () -> carried() == 4 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 7);
+        add("jewelry-fill", () -> clickSlot(0, left()),
+            () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations() && JewelryFixture.preview(currentSession().menu()),
+            () -> capture("jewelry-preview"), 9);
+        add("jewelry-make", () -> clickSlot(10, left()),
+            () -> carried() == 1 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 8);
+        add("jewelry-keep", InWorldGameplayHarness::jewelryInventorySlot, () -> carried() == 0
+                && !DesktopContainerClient.hasPendingSlotMutations() && JewelryFixture.complete(mc.player, currentSession().menu()),
+            () -> capture("jewelry-crafted"), 8);
+        add("jewelry-server", () -> server(() -> JewelryFixture.complete(player(), serverMenu())),
+            InWorldGameplayHarness::taskDone, () -> check("jewelry-balance", Boolean.TRUE.equals(task.join())), 7);
     }
 
     private static void apothControls(String label) {

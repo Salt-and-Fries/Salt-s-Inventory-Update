@@ -11,6 +11,7 @@ public final class CompatibilityBootstrap {
             initialize("pipez", "com.salts_inventory_update.compat.nativewindows.PipeSessions", "initializeCommon");
         if (DesktopEnvironment.isModLoaded("neoforge")) {
             initialize("apotheosis", "com.salts_inventory_update.compat.apotheosis.ApothMenus", "initializeCommon");
+            initialize("irons_jewelry", "com.salts_inventory_update.compat.jewelry.JewelryMenu", "initializeCommon");
             initialize("apothic_enchanting", "com.salts_inventory_update.compat.apotheosis.ApothMenus", "initializeEnchanting");
         }
         if (DesktopEnvironment.isModLoaded("fabricloader")) initialize("techreborn", "com.salts_inventory_update.compat.techreborn.TechRebornWindows", "initializeCommon");
@@ -39,6 +40,7 @@ public final class CompatibilityBootstrap {
             initialize("pipez", "com.salts_inventory_update.compat.nativewindows.PipeWindow", "initializeClient");
         if (DesktopEnvironment.isModLoaded("neoforge")) {
             initialize("apotheosis", "com.salts_inventory_update.compat.apotheosis.ApothWindows", "initializeClient");
+            initialize("irons_jewelry", "com.salts_inventory_update.compat.jewelry.JewelryWindow", "initializeClient");
             initialize("apothic_enchanting", "com.salts_inventory_update.compat.apotheosis.ApothWindows", "initializeEnchanting");
         }
         if (DesktopEnvironment.isModLoaded("neoforge")) {

@@ -165,6 +165,13 @@ gradle.projectsEvaluated {
             extension.sourceSets.main.java.srcDir(root.file("compatibility/apotheosis/src/${apothKey}/java"))
             extension.sourceSets.test.java.srcDir(root.file('compatibility/apotheosis/src/test/java'))
         }
+        if (extension.name == 'neoforge' && extension.parent.name in ['1.21.1', '26.1.2']) {
+            def jewelryKey = extension.parent.name == '26.1.2' ? 'identifier' : 'resource'
+            def jewelry = extension.parent.name == '26.1.2' ? 8432928 : 8365016
+            extension.sourceSets.main.java.srcDir(root.file('compatibility/jewelry/src/main/java'))
+            extension.sourceSets.main.java.srcDir(root.file("compatibility/jewelry/src/${jewelryKey}/java"))
+            extension.dependencies.add('compileOnly', "curse.maven:irons-jewelry-1101111:${jewelry}") { transitive = false }
+        }
         if (neural || (extension.parent.name == '1.20.1' && extension.name == 'forge')) {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/hostile-neural/src/main/java'))
             extension.sourceSets.test.java.srcDir(root.file('compatibility/hostile-neural/src/test/java'))
