@@ -777,6 +777,15 @@ public final class DesktopContainerClient {
         ));
     }
 
+    public static @Nullable AbstractContainerMenu hostedMenu(int sessionId) {
+        Minecraft client = Minecraft.getInstance();
+        if (client == null || sessionId <= 0 || !client.isSameThread() || !canUseServerSessions()) return null;
+        var snapshot = SESSION_SNAPSHOTS.get(sessionId);
+        if (snapshot == null || snapshot.sessionToken() != SESSION_TOKENS.getOrDefault(sessionId, 0L)) return null;
+        var session = InventoryDesktopScreen.sessionForNetworking(client, sessionId);
+        return session != null && session.menu() == snapshot.menu() ? snapshot.menu() : null;
+    }
+
     private static boolean canUseServerSessionsRaw() {
         try {
             boolean hello = ClientPlayNetworking.canSend(DesktopHelloPayload.TYPE);

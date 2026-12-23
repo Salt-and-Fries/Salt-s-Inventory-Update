@@ -1338,6 +1338,15 @@ public final class DesktopContainerClient {
         }
     }
 
+    public static @Nullable AbstractContainerMenu hostedMenu(int sessionId) {
+        Minecraft client = Minecraft.getInstance();
+        if (client == null || sessionId <= 0 || !client.isSameThread() || !canUseServerSessions()) return null;
+        if (sessionAuth(sessionId) == null) return null;
+        // 1.21.1 captures a state id in SessionAuth. The menu remains owned by the desktop.
+        var session = InventoryDesktopScreen.sessionForNetworking(client, sessionId);
+        return session == null ? null : session.menu();
+    }
+
     private static @Nullable SessionAuth sessionAuth(int sessionId) {
         if (!isGameplayActive()) {
             return null;

@@ -20,6 +20,18 @@ import net.minecraft.world.inventory.MenuType;
 
 
 public final class DesktopClientApi {
+    /**
+     * Resolve a clientbound native update addressed to a hosted menu. Only the currently authorized
+     * desktop instance with the given container id and exact menu type is returned. Call on the
+     * client thread and discard the result after handling the update. This grants no server access.
+     */
+    public static @Nullable AbstractContainerMenu findHostedMenu(int containerId, MenuType<?> expectedType) {
+        java.util.Objects.requireNonNull(expectedType, "expectedType");
+        if (containerId <= 0) return null;
+        var menu = com.salts_inventory_update.client.DesktopContainerClient.hostedMenu(containerId);
+        return menu != null && menu.containerId == containerId && menu.getType() == expectedType ? menu : null;
+    }
+
 
     private static DesktopWorkspaceHost workspaceHost;
     private static final Set<MenuType<?>> BUILTIN_MERCHANT_TYPES = new java.util.HashSet<>();

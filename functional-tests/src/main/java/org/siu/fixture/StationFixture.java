@@ -23,6 +23,10 @@ public final class StationFixture {
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
         for (var side : new Direction[]{Direction.WEST, Direction.EAST}) {
             var neighbor = pos.relative(side);
+            // Replacing a seeded barrel drops its contents. Clear only the fixture-owned
+            // barrel before swapping to the unconnected slab so those items cannot be picked up.
+            if (level.getBlockState(neighbor).is(Blocks.BARREL)
+                    && level.getBlockEntity(neighbor) instanceof Container previous) previous.clearContent();
             level.setBlock(neighbor, Blocks.AIR.defaultBlockState(), 3);
             if (slab) continue;
             level.setBlock(neighbor, Blocks.BARREL.defaultBlockState(), 3);

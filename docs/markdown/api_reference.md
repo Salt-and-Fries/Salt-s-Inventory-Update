@@ -2067,6 +2067,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 public final class DesktopClientApi {
+    public static @Nullable AbstractContainerMenu findHostedMenu(int containerId, MenuType<?> expectedType);
     public static synchronized <T extends AbstractContainerMenu> void registerNativeScreen(MenuType<T> type,NativeScreenFactory<T> factory);
     ) public static net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> createNativeScreen( AbstractContainerMenu menu,net.minecraft.world.entity.player.Inventory inventory,net.minecraft.network.chat.Component title);
     @FunctionalInterface public interface NativeScreenFactory<T extends AbstractContainerMenu> {

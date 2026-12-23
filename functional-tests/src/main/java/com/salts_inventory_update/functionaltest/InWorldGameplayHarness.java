@@ -6950,7 +6950,7 @@ public final class InWorldGameplayHarness {
             }, 6);
             if (slab) {
                 add("station-take", () -> clickSlot(0, left()), () -> carried() == 4 && StationFixture.cleared(currentSession().menu()),
-                    () -> check("station-result-taken", mc.player.inventoryMenu.getCarried().is(Items.BIRCH_PLANKS)), 8);
+                    () -> check("station-result-taken", ((ItemStack) field(screen(), "sharedCarried")).is(Items.BIRCH_PLANKS)), 8);
                 add("station-store", InWorldGameplayHarness::storeInPlayer, () -> carried() == 0, () -> {}, 6);
             } else {
                 var west = net.minecraft.core.Direction.WEST;
@@ -6963,7 +6963,7 @@ public final class InWorldGameplayHarness {
                 }, 8);
                 add("station-get-iron", () -> clickSlot(10, left()), () -> carried() == 5
                     && !currentSession().menu().getSlot(10).hasItem(),
-                    () -> check("station-neighbor-pickup", mc.player.inventoryMenu.getCarried().is(Items.IRON_INGOT)), 8);
+                    () -> check("station-neighbor-pickup", ((ItemStack) field(screen(), "sharedCarried")).is(Items.IRON_INGOT)), 8);
                 add("station-put-iron", () -> clickSlot(10, left()),
                     () -> carried() == 0 && StationFixture.side(currentSession().menu(), east),
                     () -> check("station-neighbor-return", !DesktopContainerClient.hasPendingSlotMutations()), 8);

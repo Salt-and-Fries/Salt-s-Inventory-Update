@@ -1356,6 +1356,13 @@ public final class DesktopContainerClient {
         }
     }
 
+    public static @Nullable AbstractContainerMenu hostedMenu(int sessionId) {
+        Minecraft client = Minecraft.getInstance();
+        if (client == null || sessionId <= 0 || !client.isSameThread() || !canUseServerSessions()) return null;
+        var session = sessionAuth(sessionId);
+        return session == null ? null : session.menu();
+    }
+
     private static @Nullable SessionAuth sessionAuth(int sessionId) {
         if (!isGameplayActive()) {
             return null;

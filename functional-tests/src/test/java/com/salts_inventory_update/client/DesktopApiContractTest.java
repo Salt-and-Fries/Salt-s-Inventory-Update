@@ -59,6 +59,14 @@ final class DesktopApiContractTest {
         com.salts_inventory_update.functionaltest.HeadlessItemDefaults.bindStackCapacity();
     }
 
+    @Test void hostedMenuLookupRejectsPlayerUnknownAndMissingTypes() throws Exception {
+        var type = menuType("addressed_native_updates");
+        assertNull(DesktopClientApi.findHostedMenu(0, type));
+        assertNull(DesktopClientApi.findHostedMenu(-1, type));
+        assertNull(DesktopClientApi.findHostedMenu(7, type));
+        assertThrows(NullPointerException.class, () -> DesktopClientApi.findHostedMenu(7, null));
+    }
+
     @Test void resultSnapshotsRequireAnExactRegistrationAndPreserveTheSlot() throws Exception {
         class Output extends Slot {
             Output(net.minecraft.world.Container container) { super(container, 0, 0, 0); }
