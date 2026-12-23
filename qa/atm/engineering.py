@@ -1,0 +1,42 @@
+"""Immersive Engineering on the ATM10 release and its matching legacy Forge line."""
+
+from . import pack
+
+
+PROFILES = ("1.20.1", "1.21.1")
+MOD = "immersiveengineering"
+SCREEN = "blusunrize.immersiveengineering.client.gui."
+FORGE = {
+    "project": 231951, "file": 6206989, "path": "mods/ImmersiveEngineering-1.20.1-10.2.0-183.jar",
+    "size": 12129396, "sha512": "fdb52fb1faf5522c97820480e436216114c931672d3b0ff1c26c64a5bfd350d3"
+                               "599df31dcb14a5dba49236d8fac3d99b4bb96b0a84d55443e282754d687536f7",
+}
+STATIONS = {
+    "crate": "woodencrate",
+    "reinforced_crate": "woodencrate",
+    "craftingtable": "craftingtable",
+    "circuit_table": "circuittable",
+    "logic_unit": "logic_unit",
+    "sorter": "sorter",
+    "fluid_sorter": "fluidsorter",
+    "item_batcher": "item_batcher",
+    "toolbox_block": "toolboxblock",
+    "workbench": "workbench",
+    "cloche": "cloche",
+    "turret_gun": "turret_gun",
+    "turret_chem": "turret_chem",
+}
+BLOCKS = {"ie-" + block: MOD + ":" + block for block in STATIONS}
+MENUS = {"ie-" + block: MOD + ":" + menu for block, menu in STATIONS.items()}
+
+
+def stage(mc, game):
+    if mc == "1.20.1":
+        pin, source, loader, version = FORGE, "forge", "47.4.0", "1.20.1-10.2.0-183"
+    else:
+        source, version = "atm10", "12.4.2-194"
+        lock = pack.read_lock(source)
+        loader = lock["neoforge"]
+        pin, = (entry for entry in lock["files"] if entry["project"] == FORGE["project"])
+    pack.download(pin, game)
+    return loader, {MOD: version}, {"source": source, "files": [pin]}

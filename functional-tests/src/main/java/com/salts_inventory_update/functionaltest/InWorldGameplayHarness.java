@@ -4099,7 +4099,7 @@ public final class InWorldGameplayHarness {
             if (label.startsWith("mek-") || label.startsWith("aether-") || label.startsWith("magnet-")
                     || label.startsWith("id-") || label.startsWith("idnet-") || label.startsWith("evil-")
                     || SCENARIO.equals("automation") || SCENARIO.equals("fieldnet") || SCENARIO.equals("fieldchem")
-                    || SCENARIO.equals("circuitry") || SCENARIO.equals("colony")
+                    || SCENARIO.equals("circuitry") || SCENARIO.equals("colony") || SCENARIO.equals("engineering")
                     || label.equals("carving-auto")) {
                 check(label + "-menu-type", currentSession().menu().getType()
                         == registryValue("MENU", Objects.requireNonNull(expectedMenu, label)));
@@ -4254,6 +4254,7 @@ public final class InWorldGameplayHarness {
             if (label.startsWith("de-")) DraconicProbe.layout(label, expectedMenu);
             if (label.startsWith("aa-")) ActuallyProbe.layout(label, expectedMenu);
             if (label.startsWith("bin-")) DisposalProbe.layout(label, expectedMenu);
+            if (label.startsWith("det-")) DisenchantProbe.layout(label, expectedMenu);
             if (label.startsWith("fa-")) ForbiddenProbe.layout(label, expectedMenu);
             // Flow draws only a dark backdrop while waiting on its first snapshot.
             if ((label.equals("silent-material_grader") || label.equals("silent-salvager"))
@@ -4280,6 +4281,7 @@ public final class InWorldGameplayHarness {
         }
         if (label.startsWith("de-")) DraconicProbe.controls(label);
         if (label.startsWith("bin-")) DisposalProbe.controls(label);
+        if (label.startsWith("det-")) DisenchantProbe.controls(label);
         if (label.startsWith("aa-")) ActuallyProbe.controls(label);
         if (label.startsWith("fa-")) ForbiddenProbe.controls(label);
         if (label.equals("aetherii-arkenium_forge")) AetherIIProbe.rename();
@@ -7012,7 +7014,7 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("dynamics") || SCENARIO.equals("idnet") || SCENARIO.equals("evil")
                 || SCENARIO.equals("fieldnet") || SCENARIO.equals("fieldchem") || SCENARIO.equals("circuitry")
-                || SCENARIO.equals("colony")) {
+                || SCENARIO.equals("colony") || SCENARIO.equals("engineering")) {
             for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 String[] route = entry.split("=", 3);
                 if (route[0].startsWith("evil-item-") || route[0].startsWith("idnet-tool-") ||
@@ -7399,6 +7401,10 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("amendments")) {
             AmendmentsProbe.run();
+            return;
+        }
+        if (SCENARIO.equals("disenchant")) {
+            DisenchantProbe.run();
             return;
         }
         if (SCENARIO.equals("disposal")) {
@@ -13265,6 +13271,125 @@ public final class InWorldGameplayHarness {
             } finally {
                 lock.close();
             }
+        }
+    }
+
+    private static final class DisenchantProbe {
+        private static final String TABLE = "disenchanting_table:disenchanting_table";
+
+        static void run() {
+            boolean legacy = VersionInfo.MINECRAFT_VERSION.startsWith("1.");
+            addContainer("det-manual", TABLE, 0, legacy ? "disenchanting_table:disenchanting_menu" : TABLE, 39);
+            if (legacy) {
+                setting(true);
+                addContainer("det-auto", TABLE, 0, TABLE, 39);
+                setting(false);
+            }
+        }
+
+        private static void setting(boolean enabled) {
+            add("det-setting-" + enabled, () -> server(() -> {
+                org.siu.fixture.DisenchantFixture.automatic((net.minecraft.world.level.block.Block)
+                        registryValue("BLOCK", TABLE), enabled);
+                return null;
+            }), InWorldGameplayHarness::taskDone, () -> {}, 5);
+        }
+
+        static void layout(String label, String expected) {
+            var menu = currentSession().menu();
+            var plan = machineLayout();
+            for (int i = 0; i < menu.slots.size(); i++) {
+                var slot = menu.getSlot(i);
+                var cell = new DesktopWindowBounds(slot.x, slot.y, 16, 16);
+                if (i < 3) projectedPoint(cell, i);
+                else if (!plan.placements(cell).isEmpty()) throw new IllegalStateException("Duplicated inventory " + i);
+            }
+            check(label + "-route", menu.getType() == registryValue("MENU", expected)
+                    && plan.regions().size() == 1 && plan.regions().get(0).id().equals("machine")
+                    && plan.regions().get(0).source().height() == 83);
+        }
+
+        static void controls(String name) {
+            if (!name.equals("det-manual")) return;
+            if (!VersionInfo.MINECRAFT_VERSION.startsWith("1.")) {
+                mode("AUTO");
+                mode("MANUAL");
+            }
+            addTankInventory(name);
+            add("det-supply", () -> server(() -> {
+                var p = player();
+                p.getInventory().clearContent();
+                p.getInventory().setItem(9, org.siu.fixture.EnchantedPick.create(p, VersionInfo.MINECRAFT_VERSION));
+                p.getInventory().setItem(10, new ItemStack(Items.BOOK));
+                p.giveExperienceLevels(30);
+                p.inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(9).isEnchanted()
+                    && mc.player.getInventory().getItem(10).is(Items.BOOK) && mc.player.experienceLevel >= 30, () -> {}, 8);
+            for (int index : new int[]{0, 1}) {
+                add("det-hold-" + index, () -> pickPlayer(9 + index), () -> carried() == 1, () -> {}, 6);
+                add("det-set-" + index, () -> clickSlot(index, left()), () -> carried() == 0
+                        && currentSession().menu().getSlot(index).hasItem(), () -> {}, 7);
+            }
+            add("det-preview", () -> {}, () -> currentSession().menu().getSlot(2).getItem().is(Items.ENCHANTED_BOOK),
+                    () -> capture("det-prepared"), 8);
+            var experience = new double[1];
+            add("det-fill", () -> server(() -> {
+                for (int i = 0; i < 36; i++) player().getInventory().setItem(i, new ItemStack(Items.STONE, 64));
+                player().inventoryMenu.broadcastFullState();
+                return player().experienceLevel + (double) player().experienceProgress;
+            }), () -> taskDone() && mc.player.getInventory().countItem(Items.STONE) == 36 * 64,
+                    () -> experience[0] = ((Number) task.join()).doubleValue(), 7);
+            add("det-block", DisenchantProbe::shiftResult, () -> !DesktopContainerClient.hasPendingSlotMutations(),
+                    () -> capture("det-full"), 7);
+            add("det-block-check", () -> server(() -> {
+                var menu = serverMenu();
+                boolean valid = menu.getSlot(0).getItem().is(Items.DIAMOND_PICKAXE) && menu.getSlot(0).getItem().isEnchanted()
+                        && menu.getSlot(1).getItem().is(Items.BOOK) && menu.getSlot(2).getItem().is(Items.ENCHANTED_BOOK)
+                        && player().experienceLevel + (double) player().experienceProgress == experience[0]
+                        && player().inventoryMenu.getCarried().isEmpty()
+                        && player().getInventory().countItem(Items.STONE) == 36 * 64;
+                player().getInventory().setItem(10, ItemStack.EMPTY);
+                player().inventoryMenu.broadcastFullState();
+                return valid;
+            }), () -> taskDone() && mc.player.getInventory().getItem(10).isEmpty(),
+                    () -> check("det-no-space", carried() == 0 && Boolean.TRUE.equals(task.join())), 8);
+            add("det-transfer", DisenchantProbe::shiftResult, () -> !currentSession().menu().getSlot(2).hasItem()
+                    && mc.player.getInventory().getItem(10).is(Items.ENCHANTED_BOOK)
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> capture("det-transferred"), 8);
+            add("det-check", () -> server(() -> {
+                var menu = serverMenu();
+                return menu.getSlot(0).getItem().is(Items.DIAMOND_PICKAXE) && !menu.getSlot(0).getItem().isEnchanted()
+                        && !menu.getSlot(1).hasItem() && !menu.getSlot(2).hasItem()
+                        && player().experienceLevel + (double) player().experienceProgress < experience[0]
+                        && player().getInventory().countItem(Items.STONE) == 35 * 64
+                        && player().getInventory().countItem(Items.ENCHANTED_BOOK) == 1
+                        && player().inventoryMenu.getCarried().isEmpty();
+            }), InWorldGameplayHarness::taskDone, () -> check("det-output-conserved", carried() == 0
+                    && Boolean.TRUE.equals(task.join())), 8);
+            add("det-return-pick", () -> clickSlot(0, left()), () -> carried() == 1, () -> {}, 7);
+            add("det-free", () -> server(() -> {
+                player().getInventory().setItem(9, ItemStack.EMPTY);
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(9).isEmpty(), () -> {}, 6);
+            add("det-save", () -> pickPlayer(9), () -> carried() == 0
+                    && mc.player.getInventory().getItem(9).is(Items.DIAMOND_PICKAXE), () -> {}, 6);
+        }
+
+        private static void shiftResult() {
+            var point = slotPoint(2);
+            HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+        }
+
+        private static void mode(String expected) {
+            String action = "det-mode-" + expected;
+            add(action + "-click", () -> clickProjected(new DesktopWindowBounds(86, 7, 16, 16), -1),
+                    () -> ((Enum<?>) call(currentSession().menu(), "getMode")).name().equals(expected),
+                    () -> capture(action), 8);
+            add(action + "-check", () -> server(() -> ((Enum<?>) call(serverLevel().getBlockEntity(origin), "getMode"))
+                            .name().equals(expected)), InWorldGameplayHarness::taskDone,
+                    () -> check(action + "-server", Boolean.TRUE.equals(task.join())), 6);
         }
     }
 

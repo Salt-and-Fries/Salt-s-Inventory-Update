@@ -157,25 +157,7 @@ public final class QuarryFixture {
     }
 
     public static void prepareMover(ServerPlayer player, Item quarry, String version) {
-        var pick = new ItemStack(Items.DIAMOND_PICKAXE);
-        try {
-            var enchantments = net.minecraft.world.item.enchantment.Enchantments.class;
-            var efficiency = enchantments.getField(version.equals("1.20.1") ? "BLOCK_EFFICIENCY" : "EFFICIENCY").get(null);
-            if (version.equals("1.20.1")) {
-                ItemStack.class.getMethod("enchant", net.minecraft.world.item.enchantment.Enchantment.class, int.class)
-                        .invoke(pick, efficiency, 1);
-            } else {
-                var key = net.minecraft.resources.ResourceKey.class;
-                boolean early = version.equals("1.21.1");
-                var registry = net.minecraft.core.RegistryAccess.class.getMethod(early ? "registryOrThrow" : "lookupOrThrow", key)
-                        .invoke(player.level().registryAccess(), net.minecraft.core.registries.Registries.ENCHANTMENT);
-                var holder = net.minecraft.core.Registry.class.getMethod(early ? "getHolderOrThrow" : "getOrThrow", key)
-                        .invoke(registry, efficiency);
-                ItemStack.class.getMethod("enchant", net.minecraft.core.Holder.class, int.class).invoke(pick, holder, 1);
-            }
-        } catch (ReflectiveOperationException error) {
-            throw new IllegalStateException("Seeding Efficiency on a diamond pickaxe", error);
-        }
+        var pick = EnchantedPick.create(player, version);
         player.getInventory().setItem(9, pick);
         player.getInventory().setItem(10, new ItemStack(quarry));
         player.inventoryMenu.broadcastFullState();
