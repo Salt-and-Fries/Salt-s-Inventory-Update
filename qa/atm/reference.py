@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aearcane, aeflux, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "magnets-", "chisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "magnets-", "chisel-", "corelib-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -117,7 +117,7 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return {"sophisticated-netherite-tank": "sophisticatedstorage:netherite_tank"}
     if scenario == "stations":
         return client.PANELS["stations"].BLOCKS
-    if scenario in ("starlight", "appliances", "workshop", "magnets"):
+    if scenario in ("starlight", "appliances", "workshop", "magnets", "corelib"):
         return client.PANELS[scenario].BLOCKS
     if scenario == "fastbench":
         return {"fastbench-crafting": "minecraft:crafting_table", "fastbench-furnace": "minecraft:furnace"}
@@ -220,11 +220,11 @@ def verify(plan, expected, output):
         required.update({name: ae2.FABRIC_PREFIX + "client.gui." for name, block in plan["blocks"].items()
                          if block.startswith("extendedae:")})
         required.update(dict.fromkeys(ae2.FORGE_PAGES, item_screens["extendedae:pattern_modifier"]))
-    if plan["scenario"] == "chisel":
+    if plan["scenario"] in ("chisel", "corelib"):
         fixture = client.PANELS["chisel"]
         item_screens[fixture.ITEM] = SCREEN_PACKAGES["simplemagnets"]
         required.update(dict.fromkeys(fixture.FRAMES, item_screens[fixture.ITEM]))
-    if plan["scenario"] == "magnets":
+    if plan["scenario"] in ("magnets", "corelib"):
         fixture = client.PANELS["magnets"]
         item_screens.update(dict.fromkeys(fixture.ITEMS.values(), SCREEN_PACKAGES["simplemagnets"]))
         required.update(dict.fromkeys(fixture.FRAMES, SCREEN_PACKAGES["simplemagnets"]))
@@ -439,13 +439,13 @@ def verify(plan, expected, output):
         if label == "ae2-requester":
             item = ae2.REQUESTER
         expected_item_menu = ae2.ITEM_MENUS.get(item, sticks.MENUS.get(item, item))
-        if plan["scenario"] == "chisel" and label in client.PANELS["chisel"].FRAMES:
+        if plan["scenario"] in ("chisel", "corelib") and label in client.PANELS["chisel"].FRAMES:
             fixture = client.PANELS["chisel"]
             item = fixture.ITEM
             expected_item_menu = fixture.MENU
             if (frame["block"], frame["menu"]) != (item, expected_item_menu):
                 raise RuntimeError(f"Wrong chisel menu for {label}")
-        if plan["scenario"] == "magnets" and label in client.PANELS["magnets"].FRAMES:
+        if plan["scenario"] in ("magnets", "corelib") and label in client.PANELS["magnets"].FRAMES:
             fixture = client.PANELS["magnets"]
             key = label.removesuffix("-changed").removesuffix("-filter")
             expected_item_menu = fixture.MENUS[key]
@@ -684,7 +684,7 @@ def capture_plan(scenario, mc, loader, cable_boundary=False):
                      refined.ADDON_ITEMS if scenario == "rsaddons" else
                      refined.CLASSIC_ITEMS if scenario == "rsclassic" else
                      refined.ITEMS if scenario == "rsroutes" else
-                     client.PANELS[scenario].ITEMS if scenario in ("chisel", "magnets") else
+                     client.PANELS[scenario].ITEMS if scenario in ("chisel", "magnets", "corelib") else
                      sticks.ITEMS if scenario == "sticks" else
                      mekanism.DEVICES if scenario == "mekdevices" else
                      energized.ITEMS if scenario == "energized" else {}}

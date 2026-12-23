@@ -5386,10 +5386,11 @@ public final class InWorldGameplayHarness {
             addItemIntegration("chisel", "rechiseled:chisel");
             return;
         }
-        if (SCENARIO.equals("magnets")) {
+        if (SCENARIO.equals("magnets") || SCENARIO.equals("corelib")) {
             addContainer("magnet-basic", "simplemagnets:basic_demagnetization_coil", 0, "simplemagnets:demagnetization_coil_container");
             addContainer("magnet-advanced", "simplemagnets:advanced_demagnetization_coil", 0, "simplemagnets:filtered_demagnetization_coil_container");
             addItemIntegration("magnet-held", MagnetFixture.ITEM);
+            if (SCENARIO.equals("corelib")) addItemIntegration("chisel", "rechiseled:chisel");
             return;
         }
         if (SCENARIO.equals("workshop")) {

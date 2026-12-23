@@ -102,6 +102,7 @@ REFINED_TIERS = {
 }
 PROFILES = tuple(f"{scenario}-{mc}-fabric" for scenario in FEATURES for mc in CONFIG_PORT)
 PROFILES += tuple(f"{scenario}-{mc}-fabric" for scenario in ("refined", "rsroutes", "rsaddons", "rstiers", "steps") for mc in REFINED)
+PROFILES += tuple(f"corelib-{mc}-fabric" for mc in ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3"))
 PROFILES += ("aefabric-1.20.1-fabric", "aenet-1.20.1-fabric", "powah-1.20.1-fabric")
 
 CLOTH_CONFIG = ("9s6osm5g", "2xQdCMyG", "cloth-config-11.1.136-fabric.jar",
@@ -190,6 +191,8 @@ def selection(mc, scenario):
                 addons = tuple(pin for pin in addons if pin[0] in ("9s6osm5g", "gnwGOmBf")) + REFINED_TIERS[mc]
             files.extend({"project_id": project, "version_id": release, "filename": filename, "sha512": digest}
                          for project, release, filename, digest in addons)
+    elif scenario == "corelib":
+        files = json.loads(Path(__file__).with_name("corelib.json").read_bytes())[mc]["fabric"]
     elif scenario in ("aefabric", "aenet", "powah"):
         if mc != "1.20.1":
             if scenario == "powah":

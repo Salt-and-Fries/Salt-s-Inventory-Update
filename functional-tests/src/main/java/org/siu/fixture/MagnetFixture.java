@@ -17,7 +17,17 @@ public final class MagnetFixture {
                 return (int) tile.getClass().getMethod("getRangeX").invoke(tile);
             }
             var stack = player.getMainHandItem();
-            var type = stack.getItem().getClass().getField("SETTINGS").get(null);
+            var magnet = stack.getItem();
+            // Before data components the item reads the "items" flag from
+            // ordinary NBT. Ask its own predicate to supply the default.
+            if (java.util.Arrays.stream(magnet.getClass().getFields()).noneMatch(field -> field.getName().equals("SETTINGS"))) {
+                var tag = stack.getClass().getMethod("getTag").invoke(stack);
+                if (tag == null) return 1;
+                var read = magnet.getClass().getDeclaredMethod("canPickupItems", tag.getClass());
+                read.setAccessible(true);
+                return (boolean) read.invoke(magnet, tag) ? 1 : 0;
+            }
+            var type = magnet.getClass().getField("SETTINGS").get(null);
             var settings = stack.getClass().getMethod("get", Class.forName("net.minecraft.core.component.DataComponentType"))
                     .invoke(stack, type);
             if (settings == null) settings = Class.forName("com.supermartijn642.simplemagnets.AdvancedMagnet$Settings")

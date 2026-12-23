@@ -1,0 +1,98 @@
+{
+  "1.20.1": {
+    "fabric": [
+      {"project_id": "rOUBggPv", "version_id": "db23GuKz", "filename": "supermartijn642corelib-1.1.29-fabric-mc1.20.1.jar", "sha512": "da22aed79699779ccaa94f77514a856e6a64831adc05c76184534563f690fee9d1759e382ac2ea2c25755c40c6367aeb7253c6c821554d2b064ca9a3f36483f9"},
+      {"project_id": "LN9BxssP", "version_id": "Ur02nrUT", "filename": "supermartijn642configlib-1.1.8a-fabric-mc1.20.jar", "sha512": "bccd2d3e55a70c7d4c1aedaa9e85d6d0039e982ebdab40bc2aeba4b27a5112859f7a05c342c3c9575ff5d8ced769d1feffb104ecdd4d19cac8afba9ea2017c52"},
+      {"project_id": "YyNQVpOu", "version_id": "KrSa7z92", "filename": "simplemagnets-1.1.13-fabric-mc1.20.1.jar", "sha512": "0bf18e5e705f7bdafe3076893293e391409d626a462c02127c36d831e7c7e0a08154c44f30c0c2ba50c785277de57a5b6a0d0e102a546280b5e49e253eca4b2f"},
+      {"project_id": "B0g2vT6l", "version_id": "OGAsRqDb", "filename": "rechiseled-1.3.0.1-fabric-mc1.20.1.jar", "sha512": "74701a2f63016127e387cded02edc3976219e36d5ba5f941a5b630d70a128054e6ae07d55f16bfea5722d03fba76276dee2d55d200cb2cffb18d40891c3038e5"},
+      {"project_id": "p19vrgc2", "version_id": "O6QqAuwx", "filename": "fusion-1.3.18-fabric-mc1.20.1.jar", "sha512": "4a4e299ddd087718d1dd6eefe80d6a8e500724d2fce1a33aa35b863ddd336e4c56e283fb5b1faafc040e128ce26ceca2e07131fab1f84f9f4d5252f4d3915a98"}
+    ],
+    "forge": [
+      {"project_id": "rOUBggPv", "version_id": "OHEx5lbW", "filename": "supermartijn642corelib-1.1.29-forge-mc1.20.1.jar", "sha512": "1ceaad605c46abf4bed41b8f5874ac86350e65a76c97153a815a707b90879c8908b6c7a731cd33682a66bf3254395606b72414423e80514e385c54ab85967f50"},
+      {"project_id": "LN9BxssP", "version_id": "ZKor79dR", "filename": "supermartijn642configlib-1.1.8-forge-mc1.20.jar", "sha512": "476595aacc7c66a0cf7bcd56143975122ea54ae4c5b61a232d3b0b9b1e3c013575efcc05de31a5d2c4e129542bfd8ae255a25d1486a4e08961cc4a303940fd19"},
+      {"project_id": "YyNQVpOu", "version_id": "3EYDtzI5", "filename": "simplemagnets-1.1.13-forge-mc1.20.1.jar", "sha512": "856b7b04c0d94614df1ee00d6550eb3283da4d0dade91a105b3a53e492721d87ad449e6ca1af86c88b6449557fe2cc9383439f9208fc66a5294b7564f4d6a90d"},
+      {"project_id": "B0g2vT6l", "version_id": "LuOgXXnH", "filename": "rechiseled-1.3.0-forge-mc1.20.1.jar", "sha512": "43afb2c285600464f3bf7946ab6e43628369b08e984325c9612995e99ea91d42258a33a2c4711108781b8cf42042d2ae3825640ca3ebf8af815175536235e6ac"},
+      {"project_id": "p19vrgc2", "version_id": "RhHFlr6k", "filename": "fusion-1.3.18-forge-mc1.20.1.jar", "sha512": "d6a8a920661b48ecba32417384f8d8b7f4eb2522b50b131e13a7d16daf15610330f567e8ea8cf4a50165641cc17157e53ceb70aeb7ca96aed53ef821e6f8d171"}
+    ]
+  },
+  "1.21.1": {
+    "fabric": [
+      {"project_id": "rOUBggPv", "version_id": "DZYNij4X", "filename": "supermartijn642corelib-1.1.29.1-fabric-mc1.21.jar", "sha512": "e4cd80852c8f041bf8549c9efbbae87bf1ed11c6b28aa5344d5efdada85fbcb88e08d4d79eebedf3548136ee4cde60a5434d2e8822c9f151972ed0b8a0b8b1ef"},
+      {"project_id": "LN9BxssP", "version_id": "euSlaAtA", "filename": "supermartijn642configlib-1.1.8-fabric-mc1.21.jar", "sha512": "479838148fc1979409474b460de73162b7730c36b201eb903e299c144a056fed4f6dfb4498e0ded1e93a168379ff7efe0623279aa33a82b1b222c68468c477d6"},
+      {"project_id": "YyNQVpOu", "version_id": "Lkv25Sp7", "filename": "simplemagnets-1.1.13-fabric-mc1.21.jar", "sha512": "82852adf0f473c103dee99ae630c27d782bebd76d62c97847ebd0b77d755cf964375a4b54801e938d776cb54393d29cc84121419dee6d4ab27c512a3b4f01cad"},
+      {"project_id": "B0g2vT6l", "version_id": "GZx9he1D", "filename": "rechiseled-1.3.0.1-fabric-mc1.21.jar", "sha512": "e12b264f9bfd7808f03752eaf135233a1df399d208dc6c7fd0def9314263bad3b2526117f47488be7a7e65b504e1b7eab686d4c0aa08de07b5cc1b7e181147e2"},
+      {"project_id": "p19vrgc2", "version_id": "2c7ZyzUN", "filename": "fusion-1.3.18-fabric-mc1.21.jar", "sha512": "d60bf750513e706ccae3f3ba77798d173108e53f26c28c4da2127ba8420e72277830fdff9642691297ef06f0f76786ccc8c0c1d8908bed959f597cfa7eb2af60"}
+    ],
+    "neoforge": [
+      {"project_id": "rOUBggPv", "version_id": "dHxKMItg", "filename": "supermartijn642corelib-1.1.29.1-neoforge-mc1.21.jar", "sha512": "4ec07ba176658201b1f74fbc44f6c11768838f312b6cb86af68ceadc0e8432cc873ef068bb0c58c6552ceee3330b593d761832f8752ca0e6f54f6fe37f54b100"},
+      {"project_id": "LN9BxssP", "version_id": "qKL9jM75", "filename": "supermartijn642configlib-1.1.8-neoforge-mc1.21.jar", "sha512": "768d8ca178c5e653986f5131b7aeb7fa57ce7d32c16ed399ced01b273565a2b640130c55c7092747efeff40dbb0348876b18b415f59b0d16dd2c7f32f1798ce2"},
+      {"project_id": "YyNQVpOu", "version_id": "RuOxHJaV", "filename": "simplemagnets-1.1.13-neoforge-mc1.21.jar", "sha512": "6b4dd97f109af183f72e26fcc9322162089728a118414f590113f84c166fedb1d082cef15d9a2175e55cca07cfd1e4a79ef96ab6e6e95b42d126e703207ddf29"},
+      {"project_id": "B0g2vT6l", "version_id": "khGc65S0", "filename": "rechiseled-1.3.0-neoforge-mc1.21.jar", "sha512": "1d5e2c6e45641f6f9fb8277bc1454a3d119433dc203939cafe9a2fc30560847d2fc7e548395b17cb4c81e7179271466354fe8d907664aadd03518040246290e2"},
+      {"project_id": "p19vrgc2", "version_id": "OrZdS3zr", "filename": "fusion-1.3.18-neoforge-mc1.21.1.jar", "sha512": "54bedbc95d05cd7b6484c9debe837d5f17d7ac3c75c94eeaf0302285e668474cd9aa8f43126caaf6b99b10a441c797378bb60b54e3fe89d6ca9a5d2cf8491fcc"}
+    ]
+  },
+  "1.21.11": {
+    "fabric": [
+      {"project_id": "rOUBggPv", "version_id": "pRwk1OUS", "filename": "supermartijn642corelib-1.1.29-fabric-mc1.21.11.jar", "sha512": "bc03a1b0e7610fefd31068a87a1ce15e0d86ab6ee224f1b8ca0e306cde98e7100e49b3b8eac05e4f714dd3ddeac75d8d374b3a78ce261e5a240f88f777de1bae"},
+      {"project_id": "LN9BxssP", "version_id": "CwICbJN9", "filename": "supermartijn642configlib-1.1.8-fabric-mc1.21.11.jar", "sha512": "89330ac0aead9c906a845ca000dafcbacd84185609c306691f64734ef0cffb4b4f4c72d12c7aefad2de8169dcd5d5c25bd79bdfeedf81c0263488290a5f38000"},
+      {"project_id": "YyNQVpOu", "version_id": "ikjc6YTa", "filename": "simplemagnets-1.1.13-fabric-mc1.21.11.jar", "sha512": "13328d2edf7bc30ff1b179d8b12435aefc7654301a8a54f19a9691825b78618cbbb882ee58a4800c73702cdd5a439dd211917acf4aa49c0945d946301c169edf"},
+      {"project_id": "B0g2vT6l", "version_id": "Agg0v2wo", "filename": "rechiseled-1.3.0.1-fabric-mc1.21.11.jar", "sha512": "03d7007d0e3ec84ec774a29b61d5ef5062c61dcd82744346377f93a9738eb0e6b713164b0beabf6a7c24619849c10f63ed887041fb38c5f2570288a3fb93f5a3"},
+      {"project_id": "p19vrgc2", "version_id": "9djAHbgs", "filename": "fusion-1.3.18-fabric-mc1.21.11.jar", "sha512": "ff4f57237ccae8ea21329312aef0209f399e01a75ac84f6db4a05353decfc0e0ff62b271619d239617e4df0b35ee029ce9c335d3495abd42d0b0e2c5b634472d"}
+    ],
+    "neoforge": [
+      {"project_id": "rOUBggPv", "version_id": "JFuyzz7k", "filename": "supermartijn642corelib-1.1.29-neoforge-mc1.21.11.jar", "sha512": "9b8a8e73a713780dd59933b418067dc02332819d6eeb4005308c84ab6327884a2767bc923f503979603313bc541a61dacd281a2dc22b3be17f0cfbdd00d4f75c"},
+      {"project_id": "LN9BxssP", "version_id": "OZsi8720", "filename": "supermartijn642configlib-1.1.8-neoforge-mc1.21.11.jar", "sha512": "54ca3722b2cb72599c87dc9584d790bd80e2988901482bdb32e0f91077cb10a46735816309495febd738607d5af8cc8634294273b9fde572dd358ba6577d2875"},
+      {"project_id": "YyNQVpOu", "version_id": "yDtCXXKA", "filename": "simplemagnets-1.1.13-neoforge-mc1.21.11.jar", "sha512": "1befcd5abe60132426819bbb60409c0f0b071001cea4e264c7048c497e3b89961139065d526f1b1190f6236c20b794e0de2d8b057c770e3f6b06e4987c8b6d95"},
+      {"project_id": "B0g2vT6l", "version_id": "6nI8FuTi", "filename": "rechiseled-1.3.0-neoforge-mc1.21.11.jar", "sha512": "265015f436920790dff86426ad46fcad3f9b5f1b64cf17ffa227600d9388050cd688a7ee06c219a1975367458c0fa2e1cfe42352e0a85665952c1976b18b584e"},
+      {"project_id": "p19vrgc2", "version_id": "oJzHub35", "filename": "fusion-1.3.18-neoforge-mc1.21.11.jar", "sha512": "29aa98dac7f6177e21b007254ca7a881bc119af2d3614c9e03605f95f1a4eed7199e37609eb86b1da0c09f330ca9d14c0fe2db0190624d312859da7e73100e87"}
+    ]
+  },
+  "26.1.2": {
+    "fabric": [
+      {"project_id": "rOUBggPv", "version_id": "5qEKy7Au", "filename": "supermartijn642corelib-1.1.29-fabric-mc26.1.jar", "sha512": "316bac04ab6d2f7b238cdb070fd17a5d3c47935161e0043ec1879a894865cdb8f087e857746211b19f497177878afcee5e1854cd31ffe8bac7b1c46c27d2bfef"},
+      {"project_id": "LN9BxssP", "version_id": "aX2tCZWA", "filename": "supermartijn642configlib-1.1.8a-fabric-mc26.1.jar", "sha512": "d2c3320cf7be4b4c5e1f82e8a4c99bb835c4d8dbf6183b2707b4c13dd4986a7add69780b7f3d2f20bab8858e1a16b1f3c6f80411b3b76f9bc1b486039b00835c"},
+      {"project_id": "YyNQVpOu", "version_id": "WsEfqmLY", "filename": "simplemagnets-1.1.13-fabric-mc26.1.jar", "sha512": "b88b786dd4b53c49edc1286c873f10321d2f98b6caaf50a2ab2ff20fe7a3290161ce8ac7326cebe931c1f6e558366374145d9b74b27e94e806fde087d3bae015"},
+      {"project_id": "B0g2vT6l", "version_id": "WV0FtNS2", "filename": "rechiseled-1.3.0-fabric-mc26.1.jar", "sha512": "5e4df000c66626a235751fef4592e4e9d569e16ba55e392e757f6a7d7ce7d73f98c90115a9bd94778c74fa1a361204397da49a92eaa4c6b9029b5e181ed7c81f"},
+      {"project_id": "p19vrgc2", "version_id": "OILp49ad", "filename": "fusion-1.3.18-fabric-mc26.1.jar", "sha512": "0824d8f4ee6a2c5aea39258c8519c04da954b9bd119a7dd8bee6a42ecb43819f320f59a3b1a12f1f5f7757ecffab9794edf3552538f4d3e0d1b29304f255925d"}
+    ],
+    "neoforge": [
+      {"project_id": "rOUBggPv", "version_id": "1RPpmNxI", "filename": "supermartijn642corelib-1.1.29-neoforge-mc26.1.jar", "sha512": "593e886cddc38803fbfe50795e8dcd58253bd1e3f4fb5e26bf814b7c89a40dfbdc08ae2fe41a35226c233a7845b1f5e89bec2e320b956082fb12f41c45b364cb"},
+      {"project_id": "LN9BxssP", "version_id": "gD2yQaPN", "filename": "supermartijn642configlib-1.1.8-neoforge-mc26.1.jar", "sha512": "018e694d07217e4f597f7d3895038bb3327fe373d639ee87a4ce7e9b32e8bf4f37d3fc022851eba9e605285fc063164ebca62a8efc4afa49842cf2a4157d1e9e"},
+      {"project_id": "YyNQVpOu", "version_id": "BtP3PcLV", "filename": "simplemagnets-1.1.13-neoforge-mc26.1.jar", "sha512": "4dd4d4f486a56fb6cffa6ac50a0a1b67cae06d4237cf1b08c6e30f9e2d36a522958b7b678ac6529c2bbd04ef8454e61bc56b1d0445d2ea4c7fe5d816e9292d2a"},
+      {"project_id": "B0g2vT6l", "version_id": "bj87OSyy", "filename": "rechiseled-1.3.0-neoforge-mc26.1.jar", "sha512": "a8304b8837186509f27910cb2b490513851bd243345726052f42bd82b54bb59928279d2f32b1c5e24a0b1bdee3672a262566a457e17c15443515496ebcf12760"},
+      {"project_id": "p19vrgc2", "version_id": "zObFnVHM", "filename": "fusion-1.3.18-neoforge-mc26.1.jar", "sha512": "c5799249ea3c72960ef7a6f69e4e727bf34a81d1d7c4bd3640264f79862f4a057929bf769e8d46733be956c620248cf314e4f1f7b78af1dd8f44a2b3623eb16e"}
+    ]
+  },
+  "26.2": {
+    "fabric": [
+      {"project_id": "rOUBggPv", "version_id": "ZjbGlnoo", "filename": "supermartijn642corelib-1.1.29-fabric-mc26.2.jar", "sha512": "10ac390a6149d0d934974ba03355a295fcb16cc4235b822182894e0b097b585eba457c8b3e33cc1d09a109023eea457e2988aefcbfc7ca22cdb1c3d845e30d82"},
+      {"project_id": "LN9BxssP", "version_id": "iInTTGso", "filename": "supermartijn642configlib-1.1.8a-fabric-mc26.2.jar", "sha512": "5479b2dc62b73706817007803c4b2bac4c007705484d8b57daef20649793ae524f2123a66842e6490da766a0eada3c3469dcc1bba6b4a430dbdb16d221d6c9f1"},
+      {"project_id": "YyNQVpOu", "version_id": "2LL6ejdE", "filename": "simplemagnets-1.1.13-fabric-mc26.2.jar", "sha512": "b9ac20a49f4a12e25e561c29cc47e452bb2c2e5b623981800fa28616a33b3f6a3d605109979a8c06f2b1d54648d26dbba34588d23166904ac20acefec16cd61d"},
+      {"project_id": "B0g2vT6l", "version_id": "HPMvmf0Y", "filename": "rechiseled-1.3.0-fabric-mc26.2.jar", "sha512": "740174a51cb31703c8330ba59813f5900cd8ac32ec05950270b6ced402f0b0c2511c28e9648254c561b11f7bb3c700fa842f3c591b75df9bfee651aa414ee5af"},
+      {"project_id": "p19vrgc2", "version_id": "s5lbUXTz", "filename": "fusion-1.3.18-fabric-mc26.2.jar", "sha512": "36732fb0b04a1d193c22e2d50f57289c2d4d636ee83f317cc38f9d6e759d5da74ffadfa744d56a2c2e4c54acb6644caf514c90fcbd257eb9879aeb2b9ca4aa8d"}
+    ],
+    "neoforge": [
+      {"project_id": "rOUBggPv", "version_id": "xOw5Vm3A", "filename": "supermartijn642corelib-1.1.29-neoforge-mc26.2.jar", "sha512": "062f88e4842db4ca372642311c340ca43d0d37c34f6440b3617f5c398e497fec11018397eda05d1af15106627060a203d1eada2e8f8e8feee25bbd1fa2be760d"},
+      {"project_id": "LN9BxssP", "version_id": "WAXoeL90", "filename": "supermartijn642configlib-1.1.8a-neoforge-mc26.2.jar", "sha512": "66bb048db8c035651f16b3427f9b9e82a57734fb2aaae1c42e4022c75859c658f5912028eecf382c2fd86643f69cf23157fe4c4e4983ccbaf5cf3449ff365018"},
+      {"project_id": "YyNQVpOu", "version_id": "CmEbYrOI", "filename": "simplemagnets-1.1.13-neoforge-mc26.2.jar", "sha512": "79cb597367c4c4ca52847fbc1a70efa1ed32fea133688711776ae9e6d2ac15043a0a9901ca058dc92c3f45ba1705c1a02b5b4a700f4b876ade18b03227823de4"},
+      {"project_id": "B0g2vT6l", "version_id": "Wvxar20b", "filename": "rechiseled-1.3.0-neoforge-mc26.2.jar", "sha512": "26e386f4440e9ed68e009720cd9f05a90c31441203799a97b0bf5b7bb179a40abf30b2854983154ff24a08641ee268ea6cde7283eefe0b827cd3fbc82d1a5f3e"},
+      {"project_id": "p19vrgc2", "version_id": "B40m4lJt", "filename": "fusion-1.3.18-neoforge-mc26.2.jar", "sha512": "4fa87e494b12851933db1bcaa1f034305c5ad80078a865b115f6da3b09c9eab3463558b632d267f02a6349a554a6b72e86ee4a036865c137a93abb7d75f0ddc7"}
+    ]
+  },
+  "26.3": {
+    "fabric": [
+      {"project_id": "rOUBggPv", "version_id": "uSFtfgUs", "filename": "supermartijn642corelib-1.1.29-fabric-mc26.3.jar", "sha512": "38c272feebd4f9a884f6f183adfac3ea72cfb098d48a8ad459ba2d49913b90e1018f2b1b084977e284a5f7e8b0703a566992309854de171f3f220311953f9335"},
+      {"project_id": "LN9BxssP", "version_id": "eYcALOr1", "filename": "supermartijn642configlib-1.1.8a-fabric-mc26.3.jar", "sha512": "bb60c29d409ed2749f7a4a08b2c6b95c110191914828a54aed7ed4be779362b5a8ba13f871b72b6dbb21059ae397ab1561db8e83aa988173eb63ae00d369bf03"},
+      {"project_id": "YyNQVpOu", "version_id": "fJhRzTJd", "filename": "simplemagnets-1.1.13-fabric-mc26.3.jar", "sha512": "6f861e604644a78d8bd045efdc529c94641ee8377866d5c20aecd6994d597ecc25a38e324d2593f3e41fee7c30eafcfda1aa52fd6eb399cfdec3fe3457249ce7"},
+      {"project_id": "B0g2vT6l", "version_id": "Ri7tSImE", "filename": "rechiseled-1.3.0-fabric-mc26.3.jar", "sha512": "d60bf15a8d85cd72c27a5c9180830281c2826bf1e480ddf4dc1a9003b815117dbdc27763fe66b80b0642cbd5002c9198fb18440e7fe489aed480751da7c5d787"},
+      {"project_id": "p19vrgc2", "version_id": "VGQ8wlD3", "filename": "fusion-1.3.18-fabric-mc26.3.jar", "sha512": "f7ee35089eea438c812e19cb0050ff0f42c7784c755dcaef73e069e5013462304faa9e97fa6d226130137106208721ebb24d021c2e1394ae71a6d274db923a05"}
+    ],
+    "neoforge": [
+      {"project_id": "rOUBggPv", "version_id": "Ctmo7lDm", "filename": "supermartijn642corelib-1.1.29-neoforge-mc26.3.jar", "sha512": "c93bc6b4e42228b16eac636b53ff5fcc368453177560b3fe5b6c356567fdd744263c41a3651829edd604bb558449724fda8d9c6bceaf252b62bcfcafd5c902a2"},
+      {"project_id": "LN9BxssP", "version_id": "FWhB6iGJ", "filename": "supermartijn642configlib-1.1.8-neoforge-mc26.3.jar", "sha512": "82bc2779d435092d29aed256c7ba537a7fbbc2863ab4d2772ac46460b99da4d143dbf75b528c0c5885f3008c816e5743352f4ecb08b897eb860e70a7986f38a1"},
+      {"project_id": "YyNQVpOu", "version_id": "u5jNpuNG", "filename": "simplemagnets-1.1.13-neoforge-mc26.3.jar", "sha512": "ca799e495dab937db3ffbf38ee0cb41f3f89403c30c1e71f636262c8e31c63d7c3479d3b4c28c66bcc607a4324ae7a66d66b4952b502e622a254dcc3a8ca74b9"},
+      {"project_id": "B0g2vT6l", "version_id": "sZWAoNwi", "filename": "rechiseled-1.3.0-neoforge-mc26.3.jar", "sha512": "58f5f80d3b313e0d939662c239a85cb1922cbb48b50b5887e15edea86e233bc740b31c86b606a39f4511e8cac111a6a37d547de426975624e6ef95337097103b"},
+      {"project_id": "p19vrgc2", "version_id": "Ryeh1kjT", "filename": "fusion-1.3.18-neoforge-mc26.3.jar", "sha512": "fc9a9a6167b76cc4941631d6031259cfc4958dfeed03e370e09b4f2e12b92e25f7d62363b3cec5041199474bf4f58f3b73b4e71eb973c3dc2d88da868f17de71"}
+    ]
+  }
+}
