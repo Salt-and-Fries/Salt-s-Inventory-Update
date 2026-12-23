@@ -3733,6 +3733,20 @@ public final class InWorldGameplayHarness {
                 () -> Boolean.TRUE.equals(field(field(field(activeWindow, "apiState"), "screen"), "initialSnapshotReceived")),
                 () -> capture(label), 5);
         if (label.equals("rs-detector")) addRefinedDetector();
+        if (label.equals("rs-step_crafter")) addStepName();
+        if (label.equals("rs-step_crafter_manager") || label.equals("rs-step_requester_manager")) {
+            java.util.function.Supplier<Object> owner = () -> field(field(activeWindow, "apiState"), "screen");
+            add(label + "-group", () -> {}, () -> StepCrafterFixture.group(activeSession.menu(), true),
+                    () -> capture(label + "-group"), 6);
+            add(label + "-search", () -> {
+                var box = StepCrafterFixture.searchField(owner.get());
+                clickProjected(new DesktopWindowBounds(box.getX() - number(owner.get(), "leftPos"),
+                        box.getY() - number(owner.get(), "topPos"), box.getWidth(), box.getHeight()), -1);
+                StepCrafterFixture.search(owner.get(), screen(), VersionInfo.MINECRAFT_VERSION, false);
+            }, () -> StepCrafterFixture.group(activeSession.menu(), false), () -> capture(label + "-search"), 6);
+            add(label + "-clear", () -> StepCrafterFixture.search(owner.get(), screen(), VersionInfo.MINECRAFT_VERSION, true),
+                    () -> StepCrafterFixture.group(activeSession.menu(), true), () -> {}, 6);
+        }
         if (label.equals("rs-step_requester")) addStepRequester();
         if (label.equals("rs-cable-elite_importer")) addRefinedTag();
         if (label.equals("rs-1k_storage_block") || label.equals("rs-classic-1k_storage_block"))
@@ -6056,6 +6070,19 @@ public final class InWorldGameplayHarness {
         int x = widget.getX() + 4, y = widget.getY() + 4;
         mouseOn(dialog, "mouseClicked", x, y, left(), 0, 0);
         mouseOn(dialog, "mouseReleased", x, y, left(), 0, 0);
+    }
+
+    private static void addStepName() {
+        java.util.function.Supplier<Object> owner = () -> field(field(activeWindow, "apiState"), "screen");
+        add("rs-step-edit", () -> {
+            var button = StepCrafterFixture.editButton(owner.get());
+            clickProjected(new DesktopWindowBounds(button.getX() - number(owner.get(), "leftPos"),
+                    button.getY() - number(owner.get(), "topPos"), button.getWidth(), button.getHeight()), -1);
+        }, () -> StepCrafterFixture.editing(owner.get()), () -> capture("rs-step-edit"), 5);
+        add("rs-step-name", () -> StepCrafterFixture.rename(owner.get(), screen(), VersionInfo.MINECRAFT_VERSION),
+                () -> StepCrafterFixture.renamed(owner.get()), () -> capture("rs-step-name"), 8);
+        add("rs-step-name-check", () -> server(() -> StepCrafterFixture.savedName(serverLevel(player()).getBlockEntity(origin))),
+                InWorldGameplayHarness::taskDone, () -> check("rs-step-name-server", Boolean.TRUE.equals(task.join())), 4);
     }
 
     private static void addStepRequester() {

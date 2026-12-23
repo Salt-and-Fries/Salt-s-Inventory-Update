@@ -262,6 +262,8 @@ def verify(plan, expected, output):
         required.update(aenet.actions(plan["minecraft"]))
     if plan["scenario"] == "steps":
         required.update(dict.fromkeys(refined.STEP_GRID, SCREEN_PACKAGES["refinedstorage"]))
+        required.update(dict.fromkeys(refined.STEP_NAMES, SCREEN_PACKAGES["stepcrafter"] + "stepcrafter.StepCrafterScreen"))
+        required.update(dict.fromkeys(refined.STEP_GROUPS, SCREEN_PACKAGES["stepcrafter"]))
         required.update(dict.fromkeys(refined.STEP_FILTER, SCREEN_PACKAGES["stepcrafter"] + "steprequester.StepRequesterScreen"))
         required["rs-step-editor"] = SCREEN_PACKAGES["stepcrafter"] + "resourceconfiguration.ResourceConfigurationScreen"
     if plan["scenario"] == "aeflux":
@@ -480,6 +482,10 @@ def verify(plan, expected, output):
         if plan["scenario"] == "steps" and label.startswith("rs-"):
             if label in refined.STEP_GRID:
                 owner = "refinedstorage:grid"
+            elif label in refined.STEP_NAMES:
+                owner = "stepcrafter:step_crafter"
+            elif label in refined.STEP_GROUPS:
+                owner = refined.STEP_GROUPS[label]
             elif label in refined.STEP_FILTER:
                 owner = "stepcrafter:step_requester"
             else:

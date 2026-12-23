@@ -1719,6 +1719,18 @@ final class NativeReference {
         if (name.equals("rs-grid") || name.equals("rs-classic-grid")) refinedGrid(id);
         if (name.equals("rs-pattern_grid")) refinedPatterns(id);
         if (name.equals("rs-detector")) refinedDetector(id);
+        if (name.equals("rs-step_crafter")) stepName(id);
+        if (name.equals("rs-step_crafter_manager") || name.equals("rs-step_requester_manager")) {
+            steps.add(new Step(name + "-group", () -> {}, () -> StepCrafterFixture.group(mc.player.containerMenu, true),
+                    6, () -> capture(name + "-group", id)));
+            steps.add(new Step(name + "-search", () -> {
+                var box = StepCrafterFixture.searchField(containerScreen());
+                Client.clickAbsolute(containerScreen(), box.getX() + 4, box.getY() + 4);
+                StepCrafterFixture.search(containerScreen(), containerScreen(), plan.minecraft, false);
+            }, () -> StepCrafterFixture.group(mc.player.containerMenu, false), 6, () -> capture(name + "-search", id)));
+            steps.add(new Step(name + "-clear", () -> StepCrafterFixture.search(containerScreen(), containerScreen(), plan.minecraft, true),
+                    () -> StepCrafterFixture.group(mc.player.containerMenu, true), 6, () -> {}));
+        }
         if (name.equals("rs-step_requester")) stepRequester(id);
         if (name.equals("rs-cable-elite_importer")) refinedTag(id);
         if (name.equals("rs-1k_storage_block") || name.equals("rs-classic-1k_storage_block"))
@@ -1981,6 +1993,18 @@ final class NativeReference {
         var dialog = Client.screen(mc);
         var widget = RefinedFixture.tagControl(dialog, confirm);
         Client.clickAbsolute(dialog, widget.getX() + 4, widget.getY() + 4);
+    }
+
+    private void stepName(String id) {
+        steps.add(new Step("rs-step-edit", () -> {
+            var button = StepCrafterFixture.editButton(containerScreen());
+            Client.clickAbsolute(containerScreen(), button.getX() + button.getWidth() / 2, button.getY() + button.getHeight() / 2);
+        }, () -> StepCrafterFixture.editing(containerScreen()), 5, () -> capture("rs-step-edit", id)));
+        steps.add(new Step("rs-step-name", () -> StepCrafterFixture.rename(containerScreen(), containerScreen(), plan.minecraft),
+                () -> StepCrafterFixture.renamed(containerScreen()), 8, () -> capture("rs-step-name", id)));
+        steps.add(new Step("rs-step-name-server", () -> server(p -> require(
+                StepCrafterFixture.savedName(Client.level(p).getBlockEntity(origin)), "Step Crafter lost its name")),
+                () -> true, 4, () -> {}));
     }
 
     private void stepRequester(String id) {

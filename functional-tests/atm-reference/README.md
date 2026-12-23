@@ -554,9 +554,9 @@ on Fabric. This cannot establish production SRG behavior.
 
 | Target | Original | SIU | SIU checks and captures |
 | --- | --- | --- | --- |
-| 1.20.1 named Forge `cde77adb` | [51214278706](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51214278706) | [51214284582](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51214284582) | 53 and 11 |
-| 1.21.1 NeoForge `5b91e234` | [51212827617](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51212827617) | [51212834027](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51212834027) | 62 and 14 |
-| 26.1.2 NeoForge `5b91e234` | [51212868648](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51212868648) | [51212876372](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51212876372) | 62 and 14 |
+| 1.20.1 named Forge `38c70568` | [51229947108](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51229947108) | [51229952418](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51229952418) | 63 and 15 |
+| 1.21.1 NeoForge `38c70568` | [51229936744](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51229936744) | [51229941532](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51229941532) | 72 and 18 |
+| 26.1.2 NeoForge `69f0ce69` | [51228704211](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51228704211) | [51228710632](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51228710632) | 72 and 18 |
 
 Use a Pattern Provider with a Network Tool in the player inventory.
 The induction upgrade well remains just right of the original pattern
@@ -571,9 +571,12 @@ only, with server confirmation. Exercise bus bindings separately.
 Both disk types open the native Ender Frequency Selector directly.
 Stepping the first color changed the number to 256 in Global mode.
 The same orange, white and white columns and value remained after
-close, server confirmation and reopen. Check direct entry, privacy and
-multiple owners separately. The Forge row used ModDev's named
-derivatives of the published inputs.
+close, server confirmation and reopen. Then both clients switched to
+Private, selected input only and typed 7 after 256. Reopening after
+server confirmation showed the same 2567, purple, white and gray
+columns, input icon and Private label in each pair. Test Team mode
+with two FTB Teams members, including a member leaving the team.
+The Forge row used ModDev's named derivatives of the published inputs.
 
 ### Additional AE2 resource types
 
@@ -676,6 +679,42 @@ and colored labels. Both clients preserved the change from None to Left/Right.
 The probe checked the linked and unlinked Shift text and read both the target
 position and restriction back from the server stack. This does not cover
 building, undo or pulling stock from the linked network.
+
+## ME Requester
+
+The block and terminals share the server's request rows. The two newer
+releases allow a configurable number of rows. The desktop sends that count
+with each tracker, reads the native request manager and uses the current
+screen's footer artwork. The older screen exposes its own sheet and footer.
+The scroll rail only participates in the title area and hit testing when
+visible. AE2 text widgets report an inset cursor rectangle, so their full
+outer bounds are recorded before they are laid out again.
+
+| Target | Original | SIU at `cdc5032c` | SIU checks and captures |
+| --- | --- | --- | --- |
+| 1.20.1 mapped Fabric 1.1.4 | [51229758198](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51229758198) | [51229763339](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51229763339) | 349 and 55 |
+| 1.20.1 named Forge 1.2.1 | [51231263222](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51231263222) at `c1b259a0` (partial) | [51229752838](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51229752838) | 705 and 124 |
+| 1.21.1 NeoForge 1.5.1 | [51229737089](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51229737089) | [51229742522](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51229742522) | 864 and 149 |
+| 26.1.2 NeoForge 1.5.2 | [51228090724](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51228090724) at `7df886ed` | [51229731716](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51229731716) | 753 and 125 |
+
+In each pair, disable the first row, copy three oak logs to the ghost cell
+and put the real stack away. Type 37 and 8 and click Submit. Open the
+mounted terminal, replace 37 with 41, press Enter and re-enable the row.
+On the two modern targets the linked wireless item turns it off again.
+The backing block, source inventory and both cursors were checked between
+actions. The edited frames match the original control spacing and status
+strips. SIU shortens the terminal caption before its controls, leaves
+the search box and wireless sockets intact and separates the inventory.
+
+The Forge original reached 118 frames, including the basic wireless
+terminal on a powered grid, before reproducing the separate upstream
+Omni Cells issue above. That job failed at the final portable cell.
+For the remaining checks,
+connect two requesters with different row counts, edit the last row,
+filter until the scrollbar disappears, then clear the filter. Move the
+window, change GUI scale and verify the same row and correct requester
+are still targeted. Have a second player edit a different row, then
+disconnect and reconnect while a request is running.
 
 ## Adding a case
 

@@ -70,6 +70,10 @@ public final class RefinedFixture {
         } else {
             level.setBlock(pos.south(), Blocks.AIR.defaultBlockState(), 3);
         }
+        // Step managers discover adjacent machines on their powered network.
+        if (block.equals("stepcrafter:step_crafter_manager") || block.equals("stepcrafter:step_requester_manager")) {
+            place(player, level, pos.south().east(), lookup.apply(block.substring(0, block.length() - "_manager".length())));
+        }
         place(player, level, pos, lookup.apply(block));
     }
 
