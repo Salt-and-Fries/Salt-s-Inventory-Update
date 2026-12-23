@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aearcane, aeflux, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "magnets-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "magnets-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -114,7 +114,7 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return {"sophisticated-netherite-tank": "sophisticatedstorage:netherite_tank"}
     if scenario == "stations":
         return client.PANELS["stations"].BLOCKS
-    if scenario in ("starlight", "appliances", "magnets"):
+    if scenario in ("starlight", "appliances", "workshop", "magnets"):
         return client.PANELS[scenario].BLOCKS
     if scenario == "fastbench":
         return {"fastbench-crafting": "minecraft:crafting_table", "fastbench-furnace": "minecraft:furnace"}
@@ -160,6 +160,9 @@ def verify(plan, expected, output):
         if mods.get(mod) != version:
             raise RuntimeError(f"Expected {mod} {version}, observed {mods.get(mod)}")
     required = {name: SCREEN_PACKAGES[block.split(":")[0]] for name, block in plan["blocks"].items()}
+    if plan["scenario"] == "workshop":
+        prefix = SCREEN_PACKAGES["refurbished_furniture"]
+        required.update({name: prefix + kind for name, kind in client.PANELS["workshop"].SCREENS.items()})
     if plan["scenario"] == "appliances":
         fixture = client.PANELS["appliances"]
         for label, kind in fixture.SCREENS.items():
@@ -392,6 +395,13 @@ def verify(plan, expected, output):
         if label in {"transmog-table", "transmog-preview", "transmog-used"} and (
                 frame["block"], frame["menu"]) != ("transmog:transmogrification_table", "transmog:transmog"):
             raise RuntimeError("Unexpected Transmog table menu")
+        if label.startswith("workshop-") and label != "workshop-name":
+            kind = {"workshop-mat": "door_mat", "workshop-computer": "computer",
+                    "workshop-workbench": "workbench", "workshop-search": "workbench",
+                    "workshop-crafted": "workbench"}.get(label, "post_box")
+            expected_menu = "refurbished_furniture:" + kind
+            if (frame["block"], frame["menu"]) != (expected_menu, expected_menu):
+                raise RuntimeError("Incorrect furniture tool or workstation for " + label)
         if label.startswith("appliance-"):
             kind = label.split("-")[1]
             if (frame["block"], frame["menu"]) != (plan["blocks"]["appliance-" + kind], "refurbished_furniture:" + kind):

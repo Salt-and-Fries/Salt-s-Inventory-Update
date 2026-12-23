@@ -40,6 +40,7 @@ import org.siu.fixture.CreativeCategoriesFixture;
 import org.siu.fixture.StarlightFixture;
 import org.siu.fixture.MahouFixture;
 import org.siu.fixture.ApplianceFixture;
+import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.TransmogFixture;
 import org.siu.fixture.RelicsFixture;
 import org.siu.fixture.CreativeInput;
@@ -126,6 +127,7 @@ final class NativeReference {
         if (plan.scenario.equals("sections")) creativeSections();
         if (plan.scenario.equals("categories")) creativeCategories();
         if (plan.scenario.equals("mahou")) mahou();
+        if (plan.scenario.equals("workshop")) workshopTools();
         if (plan.scenario.equals("overlays")) searchOverlays();
         if (plan.scenario.equals("relics")) relics();
         if (plan.scenario.equals("fastbench")) fastbench();
@@ -537,6 +539,80 @@ final class NativeReference {
         close("lights-creative", false);
         steps.add(new Step("lights-survival", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
             () -> !mc.player.isCreative(), 8, () -> {}));
+    }
+
+    private void workshopTools() {
+        for (boolean mat : new boolean[]{true, false}) {
+            String id = mat ? WorkshopFixture.MAT : WorkshopFixture.COMPUTER;
+            String label = mat ? "workshop-mat" : "workshop-computer";
+            var type = WorkshopFixture.SCREEN + (mat ? "DoorMatScreen" : "ComputerScreen");
+            steps.add(new Step(label + "-fixture", () -> server(p ->
+                WorkshopFixture.place(p, Client.level(p), origin, id, Client::block)),
+                () -> mat ? mc.player.getMainHandItem().is(Client.block(id).asItem())
+                          : mc.level.getBlockState(origin).getBlock() == Client.block(id), 10, () -> {}));
+            steps.add(new Step(label + "-use", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                WorkshopFixture.hit(origin, mat)), () -> Client.screen(mc) != null
+                    && Client.screen(mc).getClass().getName().equals(type), 14, () -> {
+                        require(mc.player.containerMenu.slots.isEmpty(), "Expected a standalone " + label);
+                        capture(label, id);
+                    }));
+            close(label, false);
+        }
+        steps.add(new Step("mailbox-create", () -> server(p ->
+            WorkshopFixture.place(p, Client.level(p), WorkshopFixture.mailbox(origin),
+                WorkshopFixture.MOD + "oak_mail_box", Client::block)),
+            () -> Client.screen(mc) != null && Client.screen(mc).getClass().getName().equals(WorkshopFixture.SCREEN + "TextInputScreen"),
+            8, () -> {
+                frames.put("workshop-name", new Frame("", Client.screen(mc).getClass().getName(), "", 0,
+                    mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+                saveFrame("workshop-name");
+            }));
+        steps.add(new Step("mailbox-accept", () -> {
+            var screen = Client.screen(mc);
+            var button = WorkshopFixture.nameMailbox(screen);
+            Client.clickAbsolute(screen, button.getX() + 5, button.getY() + 5);
+        }, () -> Client.screen(mc) == null, 10, () -> {}));
+    }
+
+    private void workshopTable() {
+        boolean[] initial = new boolean[1];
+        steps.add(new Step("workshop-neighbors", () -> {
+            initial[0] = (boolean) WorkshopFixture.read(mc.player.containerMenu, "shouldSearchNeighbours");
+            Client.click(containerScreen(), 197, 70);
+        }, () -> initial[0] != (boolean) WorkshopFixture.read(mc.player.containerMenu, "shouldSearchNeighbours"), 10,
+            () -> capture("workshop-search", WorkshopFixture.TABLE)));
+        steps.add(new Step("workshop-filter", () -> {
+            var screen = containerScreen();
+            if (!(boolean) WorkshopFixture.member(screen, "craftableOnly")) Client.click(screen, 197, 52);
+            pointer(mc, screen, (int) screenField(screen, "leftPos") + 56, (int) screenField(screen, "topPos") + 28);
+        }, () -> (int) WorkshopFixture.member(containerScreen(), "hoveredIndex") >= 0, 10, () -> {}));
+        steps.add(new Step("workshop-make", () -> Client.click(containerScreen(), 56, 28),
+            () -> mc.player.containerMenu.getSlot(12).hasItem(), 10, () -> {
+                pointer(mc, containerScreen(), 5, 5);
+                capture("workshop-crafted", WorkshopFixture.TABLE);
+            }));
+        steps.add(new Step("workshop-take", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(12)),
+            () -> !mc.player.containerMenu.getCarried().isEmpty(), 8, () -> server(p -> {
+                require(p.containerMenu.getSlot(0).getItem().getCount() < 64 && !p.containerMenu.getCarried().isEmpty(),
+                    "Missing crafted item or material debit");
+            })));
+        steps.add(new Step("workshop-store", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(13)),
+            () -> mc.player.containerMenu.getCarried().isEmpty(), 8, () -> {}));
+    }
+
+    private void workshopPost() {
+        steps.add(new Step("workshop-address", () -> {
+            require(WorkshopFixture.addressed(mc.player.containerMenu), "Missing named mailbox");
+            Client.click(containerScreen(), 30, 41);
+            WorkshopFixture.writeMessage(containerScreen());
+        }, () -> WorkshopFixture.member(containerScreen(), "selected") != null, 10,
+            () -> capture("workshop-letter", WorkshopFixture.POST)));
+        steps.add(new Step("workshop-send", () -> Client.click(containerScreen(), 293, 31),
+            () -> (boolean) WorkshopFixture.member(containerScreen(), "responseSuccess")
+                && !mc.player.containerMenu.getSlot(0).hasItem(), 12, () -> {
+                    capture("workshop-sent", WorkshopFixture.POST);
+                    server(p -> require(WorkshopFixture.delivered(Client.level(p), origin), "Mail was not delivered once"));
+                }));
     }
 
     private boolean applianceBookVisible() {
@@ -1376,6 +1452,10 @@ final class NativeReference {
                 RefinedFixture.prepare(p, Client.level(p), origin, id, Client::block);
                 return;
             }
+            if (name.startsWith("workshop-")) {
+                WorkshopFixture.place(p, Client.level(p), origin, id, Client::block);
+                return;
+            }
             if (name.startsWith("appliance-")) {
                 ApplianceFixture.find(id).place(p, Client.level(p), origin, Client.block(id));
                 return;
@@ -1445,6 +1525,8 @@ final class NativeReference {
         }
         if (name.startsWith("station-")) stationControls(name, id);
         if (name.startsWith("appliance-")) appliance(ApplianceFixture.find(id));
+        if (name.equals("workshop-workbench")) workshopTable();
+        if (name.equals("workshop-post_box")) workshopPost();
         if (name.startsWith("starlight-")) {
             var fixture = StarlightFixture.find(id);
             for (boolean held : new boolean[]{true, false}) {
