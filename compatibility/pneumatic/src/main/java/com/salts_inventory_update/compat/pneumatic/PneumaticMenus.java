@@ -3,6 +3,7 @@ package com.salts_inventory_update.compat.pneumatic;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
+import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadHandler;
 import com.salts_inventory_update.api.server.desktop.DesktopServerSessionContext;
 import com.salts_inventory_update.api.server.desktop.DesktopServerWindowHandler;
 import com.salts_inventory_update.api.server.desktop.DesktopSessions;
@@ -13,6 +14,7 @@ import com.salts_inventory_update.compat.nativewindows.NativeMenuSupport;
 import io.netty.buffer.Unpooled;
 import java.util.List;
 import me.desht.pneumaticcraft.common.inventory.AbstractPneumaticCraftMenu;
+import me.desht.pneumaticcraft.common.inventory.LogisticsMenu;
 import me.desht.pneumaticcraft.common.inventory.slot.IPhantomSlot;
 import me.desht.pneumaticcraft.common.network.SyncedField;
 import net.minecraft.network.FriendlyByteBuf;
@@ -110,6 +112,24 @@ public final class PneumaticMenus {
                 DesktopMenuBindings.registerStorage(type, (menu, slot) -> slot.index < menu.slots.size() - 36);
             DesktopServerApi.registerWindow(type, MACHINE);
             PneumaticWire.bind(name, type);
+            if (name.startsWith("logistics_frame_")) DesktopServerApi.registerNativePayload(type, PneumaticWire.FRAME,
+                    (DesktopServerPayloadHandler.Ordered<AbstractContainerMenu>) context -> {
+                if (!(context.menu() instanceof LogisticsMenu menu) || menu.logistics == null) return;
+                var player = context.player();
+                var bytes = PneumaticWire.buffer(Unpooled.wrappedBuffer(context.data()), player);
+                try {
+                    // The publisher encodes a tracking ID followed by a length-delimited
+                    // frame. Only the already authenticated item or entity may receive it.
+                    int target = bytes.readInt();
+                    int size = bytes.readVarInt();
+                    if (size != bytes.readableBytes() || !PneumaticMachines.frameTarget(
+                            menu.isItemContainer(), menu.logistics.getTrackingId(), target)) return;
+                    PneumaticWire.applyFrame(menu, player, bytes);
+                    context.broadcastChanges();
+                } finally {
+                    bytes.release();
+                }
+            });
         }
     }
 }

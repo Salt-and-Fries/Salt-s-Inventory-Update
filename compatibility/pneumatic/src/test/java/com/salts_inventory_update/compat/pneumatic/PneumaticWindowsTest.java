@@ -45,6 +45,24 @@ final class PneumaticWindowsTest {
         assertTrue(chest.placements(new DesktopWindowBounds(7, 129, 162, 76)).isEmpty());
     }
 
+    @Test void upgradeManagersKeepTheirReturnButtonAndAllNineSlots() {
+        for (String device : List.of("armor", "drone", "minigun", "jackhammer", "amadron")) {
+            var layout = PneumaticLayout.compose("charging_" + device, view(176, 182, 100));
+            retained(layout, new DesktopWindowBounds(8, 5, 16, 16));
+            retained(layout, new DesktopWindowBounds(43, 33, 54, 54));
+            assertTrue(layout.placements(new DesktopWindowBounds(7, 99, 162, 76)).isEmpty());
+        }
+    }
+
+    @Test void frameEditsCannotCrossBetweenHeldOrPlacedTargets() {
+        assertTrue(PneumaticMachines.frameTarget(true, 0, -1));
+        assertTrue(PneumaticMachines.frameTarget(false, 7, 7));
+        assertFalse(PneumaticMachines.frameTarget(true, 7, 7));
+        assertFalse(PneumaticMachines.frameTarget(false, 7, -1));
+        assertFalse(PneumaticMachines.frameTarget(false, 7, 8));
+        assertFalse(PneumaticMachines.frameTarget(false, -1, -1));
+    }
+
     @Test void movingTabsKeepTheSameHitTargetsOnBothSides() {
         for (int width : new int[] {18, 52, 132}) {
             var left = new DesktopWindowBounds(-width, 5, width, 38);

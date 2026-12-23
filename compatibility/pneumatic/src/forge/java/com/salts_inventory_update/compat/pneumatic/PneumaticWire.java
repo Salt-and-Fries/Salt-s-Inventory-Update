@@ -12,6 +12,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import me.desht.pneumaticcraft.common.inventory.AbstractPneumaticCraftMenu;
+import me.desht.pneumaticcraft.common.inventory.LogisticsMenu;
 import me.desht.pneumaticcraft.common.network.PacketGuiButton;
 import me.desht.pneumaticcraft.common.network.PacketSyncSmartChest;
 import me.desht.pneumaticcraft.common.network.PacketUpdateGui;
@@ -36,7 +37,15 @@ public final class PneumaticWire {
         Object siu$fieldValue();
     }
 
+    public static final ResourceLocation FRAME = ResourceIds.of(PneumaticMenus.MOD, "sync_semiblock");
+
     private PneumaticWire() {}
+
+    static void applyFrame(LogisticsMenu menu, Player player, FriendlyByteBuf bytes) {
+        var payload = bytes;
+        if (menu.isItemContainer()) menu.syncSemiblockItemFromClient(player, payload);
+        else menu.logistics.readFromBuf(payload);
+    }
 
     static FriendlyByteBuf buffer(ByteBuf data, Player player) { return new FriendlyByteBuf(data); }
 

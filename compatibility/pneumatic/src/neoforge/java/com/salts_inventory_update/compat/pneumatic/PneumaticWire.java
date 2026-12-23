@@ -7,6 +7,7 @@ import com.salts_inventory_update.api.server.desktop.DesktopSessions;
 import io.netty.buffer.ByteBuf;
 import java.util.function.BiConsumer;
 import me.desht.pneumaticcraft.common.inventory.AbstractPneumaticCraftMenu;
+import me.desht.pneumaticcraft.common.inventory.LogisticsMenu;
 import me.desht.pneumaticcraft.common.network.PacketGuiButton;
 import me.desht.pneumaticcraft.common.network.PacketSyncSmartChest;
 import me.desht.pneumaticcraft.common.network.PacketUpdateGui;
@@ -26,7 +27,15 @@ import net.neoforged.neoforge.network.handling.ServerPayloadContext;
 final class PneumaticWire {
     static final ResourceLocation UPDATE = PacketUpdateGui.TYPE.id();
 
+    static final ResourceLocation FRAME = me.desht.pneumaticcraft.common.network.PacketSyncSemiblock.TYPE.id();
+
     private PneumaticWire() {}
+
+    static void applyFrame(LogisticsMenu menu, Player player, FriendlyByteBuf bytes) {
+        var payload = (RegistryFriendlyByteBuf) bytes;
+        if (menu.isItemContainer()) menu.syncSemiblockItemFromClient(player, payload);
+        else menu.logistics.readFromBuf(payload);
+    }
 
     static FriendlyByteBuf buffer(ByteBuf data, Player player) {
         return DesktopPayloadCodecs.wrap(data, player.registryAccess());

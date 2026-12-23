@@ -7,6 +7,7 @@ import java.util.function.Consumer;
 import me.desht.pneumaticcraft.common.inventory.AbstractPneumaticCraftMenu;
 import me.desht.pneumaticcraft.common.network.PacketGuiButton;
 import me.desht.pneumaticcraft.common.network.PacketSyncSmartChest;
+import me.desht.pneumaticcraft.common.network.PacketSyncSemiblock;
 import me.desht.pneumaticcraft.common.network.PacketUpdateTextfield;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
@@ -31,6 +32,9 @@ abstract class PneumaticSendMixin {
             encode = p::toBytes;
         } else if (packet instanceof PacketUpdateTextfield p) {
             id = PneumaticWire.TEXT;
+            encode = p::toBytes;
+        } else if (packet instanceof PacketSyncSemiblock p) {
+            id = PneumaticWire.FRAME;
             encode = p::toBytes;
         } else if (packet instanceof PacketSyncSmartChest p) {
             id = PneumaticWire.CHEST;

@@ -6,6 +6,7 @@ import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import java.util.ArrayList;
 import java.util.List;
+import me.desht.pneumaticcraft.client.gui.widget.WidgetTooltipArea;
 import me.desht.pneumaticcraft.client.util.PointXY;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.Rect2i;
@@ -63,8 +64,11 @@ abstract class PneumaticTabsMixin implements DesktopNativeSlotGeometry {
 
     @Override public int desktopSlotAt(double x, double y) {
         var screen = (AbstractContainerScreen<?>) (Object) this;
-        for (var child : screen.children())
+        for (var child : screen.children()) {
+            // The jackhammer's book slot has a non-clickable tooltip on top.
+            if (child instanceof WidgetTooltipArea) continue;
             if (child.isMouseOver(x + screen.getGuiLeft(), y + screen.getGuiTop())) return -1;
+        }
         for (var slot : screen.getMenu().slots)
             if (slot.isActive() && x >= slot.x - 1 && x < slot.x + 17
                     && y >= slot.y - 1 && y < slot.y + 17) return slot.index;
