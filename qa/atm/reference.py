@@ -330,6 +330,7 @@ def verify(plan, expected, output):
             item_screens[item] = required[name + "-loaded"] = client.bhearts.screen(item)
     if plan["scenario"] == "pocket":
         item_screens.update(dict.fromkeys(pocket.ITEMS.values(), pocket.screen(plan["minecraft"])))
+        required.update(dict.fromkeys(pocket.FRAMES, pocket.screen(plan["minecraft"])))
     if plan["scenario"] == "cookbook":
         screen = kitchen.PACKAGE + ("RecipeBookScreen" if plan["minecraft"] == "1.20.1" else "KitchenScreen")
         if kitchen.BOARD in plan["blocks"]:
@@ -621,7 +622,8 @@ def verify(plan, expected, output):
             expected_item_menu = item + ("_container" if plan["minecraft"] == "1.20.1" else "")
             if frame["slots"] != (41 if item == "bhc:soul_heart_amulet" else 40):
                 raise RuntimeError("Unexpected heart socket count for " + label)
-        if label in pocket.ITEMS:
+        if label in pocket.ITEMS or label in pocket.FRAMES:
+            item = pocket.FRAMES.get(label, item)
             expected_item_menu = pocket.MENU
             if frame["slots"] != 36:
                 raise RuntimeError("Unexpected physical Pocket Storage slots for " + label)

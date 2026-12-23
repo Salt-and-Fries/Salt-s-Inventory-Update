@@ -370,6 +370,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                          "all-sockets", "wrong-tier", "restored", "server-restored", "session-closed"))
     elif scenario == "pocket":
         menus = set(pocket.ITEMS)
+        frames.update(pocket.FRAMES)
+        required.update({"pocket-1-delivery", "pocket-4-delivery", "pocket-1-quick-server"})
         required.update(name + "-" + suffix for name in menus for suffix in
                         ("client-lock", "server-lock", "released", "menu-type", "api-definition"))
     elif scenario == "cookbook":

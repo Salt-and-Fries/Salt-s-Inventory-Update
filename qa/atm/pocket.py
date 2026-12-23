@@ -8,6 +8,8 @@ FORGE = {"project": 367734, "file": 4689362, "path": "mods/pocketstorage-1.20.1-
                                    "3239bde5b7bf7f281d22deb636b184ec77c594dd76182447c32a1bee1c871a66"}
 ITEMS = {f"pocket-{i}": f"pocketstorage:psu_{i}" for i in range(1, 5)}
 MENU = "pocketstorage:psu_container"
+FRAMES = {name + "-" + action: owner for name, owner in ITEMS.items() if name in ("pocket-1", "pocket-4")
+          for action in (("down", "load", "return", "up") if name == "pocket-4" else ("load", "return"))}
 
 
 def screen(version):

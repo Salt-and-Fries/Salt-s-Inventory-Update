@@ -54,6 +54,7 @@ import org.siu.fixture.MagnetFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
 import org.siu.fixture.KitchenFixture;
+import org.siu.fixture.PocketFixture;
 import org.siu.fixture.NeuralFixture;
 import org.siu.fixture.RefinedGear;
 import org.siu.fixture.StepCrafterFixture;
@@ -6625,6 +6626,37 @@ public final class InWorldGameplayHarness {
                     && refinedIngredients(serverMenu(), "crafting", true);
         }), InWorldGameplayHarness::taskDone,
                 () -> check("rs-jei-source-protected", Boolean.TRUE.equals(task.join()) && carried() == 0), 4);
+    }
+
+    private static void addPocketControls(String label) {
+        var actions = PocketFixture.actions(label);
+        if (actions.isEmpty()) return;
+        add(label + "-inventory", () -> {
+            if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+        }, () -> windowKind("INVENTORY") != null && PocketFixture.iron(mc.player.getInventory().getItem(9), 12), () -> {}, 6);
+        for (var action : actions) {
+            add(action.name(), () -> {
+                var point = action.inventory() ? slotPoint(0, 9, windowKind("INVENTORY"))
+                        : projectedPoint(new DesktopWindowBounds(action.x(), action.y(), 1, 1), -1);
+                int button = action.button() == 1 ? right() : left();
+                mouse("mouseClicked", point[0], point[1], button, 0, 0);
+                mouse("mouseReleased", point[0], point[1], button, 0, 0);
+            }, () -> action.matches(currentSession().menu(), (ItemStack) field(screen(), "sharedCarried")), () -> {
+                if (action.capture()) capture(action.name());
+            }, 8);
+        }
+        add(label + "-verify", () -> server(() -> PocketFixture.delivered(player(), serverMenu(), label)
+                        && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
+                () -> check(label + "-delivery", Boolean.TRUE.equals(task.join())), 5);
+        if (!label.equals("pocket-1")) return;
+        add(label + "-quick", () -> {
+            var point = slotPoint(0, 9, windowKind("INVENTORY"));
+            HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+        }, () -> mc.player.getInventory().getItem(9).isEmpty() && carried() == 0
+                && PocketFixture.iron(PocketFixture.stack(currentSession().menu(), 0), 12), () -> {}, 8);
+        add(label + "-quick-verify", () -> server(() -> PocketFixture.iron(PocketFixture.stack(serverMenu(), 0), 12)
+                        && player().getInventory().getItem(9).isEmpty() && player().inventoryMenu.getCarried().isEmpty()),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-quick-server", Boolean.TRUE.equals(task.join())), 5);
     }
 
     private static void addCuttingBoardControls(String label) {
@@ -13703,6 +13735,7 @@ public final class InWorldGameplayHarness {
                             (net.minecraft.world.level.block.Block) registryValue("BLOCK", "mekanism:seismic_vibrator"));
                 if (filter && EnderIoFixture.edit(itemId) != null)
                     p.getInventory().setItem(9, EnderIoFixture.edit(itemId).sample());
+                if (pocket) PocketFixture.seed(p);
                 if (book) KitchenFixture.ingredients(p);
                 if (label.equals(IndustrialFixture.BAG)) IndustrialFixture.seedBackpack(p);
                 if (chisel || carving) {
@@ -13815,6 +13848,7 @@ public final class InWorldGameplayHarness {
             machinePage("mek-portable-frequency", () -> machineTab(-26, 6), "mekanism:qio_frequency_select_item");
             machinePage("mek-portable-return", () -> machineClick(13, 13), "mekanism:portable_qio_dashboard");
         }
+        if (pocket) addPocketControls(label);
         if (book) addCookbookControls(label);
         if (learner) addNeuralControls(label, itemId);
         if (energy) insertAndReopen(label, itemId, ready, EnergizedFixture.insert(itemId), 36, sneak,

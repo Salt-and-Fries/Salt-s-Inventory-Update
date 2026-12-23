@@ -65,6 +65,7 @@ import org.siu.fixture.MagnetFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
 import org.siu.fixture.KitchenFixture;
+import org.siu.fixture.PocketFixture;
 import org.siu.fixture.NeuralFixture;
 import org.siu.fixture.RefinedGear;
 import org.siu.fixture.StepCrafterFixture;
@@ -1313,6 +1314,7 @@ final class NativeReference {
                 return;
             }
             var held = new ItemStack(Client.item(id));
+            if (name.startsWith("pocket-")) PocketFixture.seed(p);
             if (name.startsWith("cookbook-")) KitchenFixture.ingredients(p);
             if (id.equals(DankFixture.ITEM)) DankFixture.seed(p);
             if (name.equals(IndustrialFixture.BAG)) IndustrialFixture.seedBackpack(p);
@@ -1478,6 +1480,7 @@ final class NativeReference {
                         () -> true, 3, () -> {}));
             }
         }
+        if (name.startsWith("pocket-")) pocketControls(name, id);
         if (name.startsWith("cookbook-")) cookbookControls(name, id);
         if (id.equals(NeuralFixture.LEARNER)) neuralControls(name, id);
         if (id.equals(DankFixture.ITEM)) dankControls(id);
@@ -1486,6 +1489,21 @@ final class NativeReference {
         if (id.equals(NeuralFixture.LEARNER) && !plan.minecraft.equals("1.20.1")) wornLearner(name + "-worn", id);
         if (id.equals(DankFixture.ITEM)) dankDock();
         if (id.equals(AeRequesterFixture.WIRELESS)) removeRequester();
+    }
+
+    private void pocketControls(String label, String id) {
+        var actions = PocketFixture.actions(label);
+        if (actions.isEmpty()) return;
+        for (var action : actions) {
+            steps.add(new Step(action.name(), () -> {
+                if (action.inventory()) Client.click(containerScreen(), playerSource(9));
+                else Client.click(containerScreen(), action.x(), action.y(), action.button());
+            }, () -> action.matches(mc.player.containerMenu, mc.player.containerMenu.getCarried()), 8, () -> {
+                if (action.capture()) capture(action.name(), id);
+            }));
+        }
+        steps.add(new Step(label + "-verify", () -> server(p -> require(PocketFixture.delivered(p, p.containerMenu, label),
+                "Server Pocket Storage contents mismatch " + label)), () -> true, 5, () -> {}));
     }
 
     private void cuttingBoardControls(String label, String id) {
