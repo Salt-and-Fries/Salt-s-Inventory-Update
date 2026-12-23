@@ -12,13 +12,23 @@ import net.minecraft.world.level.Level;
 public final class ColonyFixture {
     public static final String PISTON = "multipiston:multipistonblock";
     public static final String TOOL = "structurize:shapetool";
-    public static final int FIRST_ICON = 66, FAMILY_Y = 25, VARIANT_Y = 48;
+    public static final int FIRST_ICON = 66, SECOND_ICON = 82, FAMILY_Y = 25, VARIANT_Y = 48;
 
     private ColonyFixture() {}
 
     public static boolean selected(AbstractContainerMenu cutter, boolean variant) {
-        if (read(cutter, "getCurrentGroup") == null) return false;
-        return !variant || read(cutter, "getCurrentVariant") instanceof ItemStack stack && !stack.isEmpty();
+        try {
+            var blocks = Class.forName("com.ldtteam.domumornamentum.block.ModBlocks").getMethod("getInstance").invoke(null);
+            var groups = (java.util.Map<?, ?>) read(blocks, "getOrComputeItemGroups");
+            var group = groups.keySet().iterator().next();
+            if (!group.equals(read(cutter, "getCurrentGroup"))) return false;
+            // The original preselects variant zero. Picking the second icon
+            // proves the click actually changed the server's selection.
+            var second = (ItemStack) ((java.util.List<?>) groups.get(group)).get(1);
+            return !variant || read(cutter, "getCurrentVariant") instanceof ItemStack stack && stack.is(second.getItem());
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect the cutter's published groups", failure);
+        }
     }
 
     public static void usePiston(Minecraft mc, BlockPos pos) {

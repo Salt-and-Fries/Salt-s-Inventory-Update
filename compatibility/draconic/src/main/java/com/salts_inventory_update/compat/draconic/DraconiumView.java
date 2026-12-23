@@ -4,6 +4,7 @@ import codechicken.lib.gui.modular.ModularGui;
 import codechicken.lib.gui.modular.elements.GuiColourPicker;
 import codechicken.lib.gui.modular.elements.GuiElement;
 import codechicken.lib.gui.modular.elements.GuiRectangle;
+import com.salts_inventory_update.compat.draconic.mixin.DraconicSlots;
 import codechicken.lib.gui.modular.lib.container.ContainerScreenAccess;
 import codechicken.lib.gui.modular.lib.geometry.Constraint;
 import codechicken.lib.gui.modular.lib.geometry.GeoParam;
@@ -27,6 +28,17 @@ final class DraconiumView extends DraconiumChestGui implements DraconicExpansion
         DraconicWindow.playerAnchor(root).constrain(GeoParam.WIDTH, Constraint.literal(6));
         if (furnaceProgress.getParent() instanceof GuiRectangle furnace)
             furnace.constrain(GeoParam.LEFT, Constraint.relative(root.get(GeoParam.LEFT), 88));
+    }
+
+    /** CCL positions cells in the GuiSlots constructor, before the root
+     * constraints are final. Its next update is inside renderBackground,
+     * after the desktop has already measured the first frame. */
+    static void positionCells(ModularGui gui, DraconiumChestMenu menu) {
+        var placed = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<DraconicSlots, Boolean>());
+        for (var slot : menu.slots) {
+            if (gui.getSlotHandler(slot) instanceof DraconicSlots grid && placed.add(grid))
+                grid.siu$positionCells(gui.getRoot());
+        }
     }
 
     private @Nullable GuiElement<?> popup() {

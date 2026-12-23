@@ -105,6 +105,7 @@ import org.siu.fixture.PneumaticWork;
 import org.siu.fixture.ArsenalFixture;
 import org.siu.fixture.ShellFixture;
 import org.siu.fixture.ProductiveFixture;
+import org.siu.fixture.ModularBeeFixture;
 import org.siu.fixture.SilentFixture;
 import org.siu.fixture.DireFixture;
 import org.siu.fixture.McJtyFixture;
@@ -3993,6 +3994,22 @@ final class NativeReference {
                             && screen.getMenu() == mc.player.containerMenu && screen.getMenu() != mc.player.inventoryMenu
                             && route.menu.equals(String.valueOf(BuiltInRegistries.MENU.getKey(screen.getMenu().getType()))),
                     12, () -> capture(route.label, route.menu)));
+            if (route == ColonistFixture.Route.CRAFTING) {
+                steps.add(new Step("colony-grab", () -> Client.click(containerScreen(), playerSource(9)),
+                        () -> mc.player.containerMenu.getCarried().getCount() == 7, 6, () -> {}));
+                for (int index : new int[]{1, 2, 3}) {
+                    steps.add(new Step("colony-teach-" + index,
+                            () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(index)),
+                            () -> mc.player.containerMenu.getSlot(index).hasItem()
+                                    && mc.player.containerMenu.getCarried().getCount() == 7, 5, () -> {}));
+                }
+                steps.add(new Step("colony-result", () -> Client.click(containerScreen(), playerSource(9)),
+                        () -> mc.player.containerMenu.getCarried().isEmpty() && ColonistFixture.recipe(mc.player.containerMenu),
+                        9, () -> capture("colony-result", route.menu)));
+                steps.add(new Step("colony-approved", () -> server(p -> require(ColonistFixture.recipe(p.containerMenu)
+                        && p.getInventory().getItem(9).getCount() == 7 && p.containerMenu.getCarried().isEmpty(),
+                        "Recipe samples consumed wheat")), () -> true, 5, () -> {}));
+            }
             close(route.label, false);
         }
     }
@@ -4429,15 +4446,15 @@ final class NativeReference {
             }, () -> true, 5, () -> {}));
         }
         if (name.equals(ProductiveFixture.EXPANSION)) {
-            var simulator = Client.item(ProductiveFixture.simulator(plan.minecraft));
+            String simulator = ProductiveFixture.simulator(plan.minecraft);
             steps.add(new Step("pb-pick", () -> Client.click(containerScreen(), playerSource(9)),
-                    () -> mc.player.containerMenu.getCarried().is(simulator), 5, () -> {}));
+                    () -> mc.player.containerMenu.getCarried().is(Client.item(simulator)), 5, () -> {}));
             steps.add(new Step("pb-install", () -> Client.click(containerScreen(),
                             ProductiveFixture.upgrade(mc.player.containerMenu)),
-                    () -> ProductiveFixture.installed(mc.player.containerMenu, simulator)
+                    () -> ProductiveFixture.installed(mc.player.containerMenu, Client.item(simulator))
                             && mc.player.containerMenu.getCarried().isEmpty(), 8, () -> capture("pb-simulated", id)));
             steps.add(new Step("pb-check", () -> server(p -> require(
-                    ProductiveFixture.installed(p.containerMenu, simulator) && p.getInventory().getItem(9).isEmpty()
+                    ProductiveFixture.installed(p.containerMenu, Client.item(simulator)) && p.getInventory().getItem(9).isEmpty()
                             && p.containerMenu.getCarried().isEmpty(), "Simulator upgrade diverged")), () -> true, 5, () -> {}));
         }
         if (name.equals(ProductiveFixture.FOUNDRY)) {
@@ -4844,7 +4861,7 @@ final class NativeReference {
                     ColonyFixture.FIRST_ICON, ColonyFixture.FAMILY_Y),
                     () -> ColonyFixture.selected(mc.player.containerMenu, false), 6, () -> {}));
             steps.add(new Step("colony-variant", () -> Client.click(containerScreen(),
-                    ColonyFixture.FIRST_ICON, ColonyFixture.VARIANT_Y),
+                    ColonyFixture.SECOND_ICON, ColonyFixture.VARIANT_Y),
                     () -> ColonyFixture.selected(mc.player.containerMenu, true), 8, () -> capture("colony-variant", id)));
             steps.add(new Step("colony-selected", () -> server(p -> require(
                     ColonyFixture.selected(p.containerMenu, true), "Missing cutter selection")), () -> true, 5, () -> {}));
@@ -6180,6 +6197,10 @@ final class NativeReference {
                     net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER);
         level.setBlock(origin, initial, 3);
         block.setPlacedBy(level, origin, level.getBlockState(origin), player, new ItemStack(block.asItem()));
+        if (plan.scenario.equals("modbees")) {
+            ModularBeeFixture.structure(level, origin, id, Client::block);
+            return;
+        }
         if (plan.scenario.equals("productive")) {
             ProductiveFixture.structure(level, origin, id, Client::block);
             return;

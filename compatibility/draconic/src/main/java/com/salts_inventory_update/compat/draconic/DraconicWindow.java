@@ -73,6 +73,8 @@ public class DraconicWindow<T extends DETileMenu<?>> extends ModularGuiContainer
         imageWidth = (int) root.xSize();
         imageHeight = (int) root.ySize();
         if (expansion instanceof EnergyCorePalette palette) palette.reset();
+        if (getMenu() instanceof com.brandon3055.draconicevolution.inventory.DraconiumChestMenu chest)
+            DraconiumView.positionCells(getModularGui(), chest);
         if (getMenu() instanceof EntityDetectorMenu && expansion != null) {
             // DE adds the five range/threshold/rate/mode groups after the
             // filter. Its expanded list must own their pixels and clicks.

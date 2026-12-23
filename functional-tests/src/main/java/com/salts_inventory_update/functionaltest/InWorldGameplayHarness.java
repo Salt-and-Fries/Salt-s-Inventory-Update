@@ -66,6 +66,7 @@ import org.siu.fixture.MoreMachineFixture;
 import org.siu.fixture.AetherFixture;
 import org.siu.fixture.AutomationFixture;
 import org.siu.fixture.ColonyFixture;
+import org.siu.fixture.ColonistFixture;
 import org.siu.fixture.FieldNetworkFixture;
 import org.siu.fixture.CircuitFixture;
 import org.siu.fixture.CrashUtilitiesFixture;
@@ -93,6 +94,7 @@ import org.siu.fixture.PneumaticWork;
 import org.siu.fixture.ArsenalFixture;
 import org.siu.fixture.ShellFixture;
 import org.siu.fixture.ProductiveFixture;
+import org.siu.fixture.ModularBeeFixture;
 import org.siu.fixture.SilentFixture;
 import org.siu.fixture.DireFixture;
 import org.siu.fixture.McJtyFixture;
@@ -3867,6 +3869,11 @@ public final class InWorldGameplayHarness {
                 level.setBlock(pos, initial, 3);
                 // Preserve native placement initialization (including third-party ownership checks).
                 call(block,"setPlacedBy",level,pos,level.getBlockState(pos),p,new ItemStack((net.minecraft.world.item.Item)call(block,"asItem")));
+                if (SCENARIO.equals("modbees")) {
+                    ModularBeeFixture.structure(level, pos, blockId,
+                            id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
+                    return null;
+                }
                 if (SCENARIO.equals("productive")) {
                     ProductiveFixture.structure(level, pos, blockId,
                             id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
@@ -4157,7 +4164,7 @@ public final class InWorldGameplayHarness {
             if (label.startsWith("quarry-") || label.startsWith("gadget-") || label.equals("laser-node")
                     || label.startsWith("dire-") || label.startsWith("classic-") || label.startsWith("tl-")
                     || label.startsWith("ln-") || label.startsWith("pnc-") || label.startsWith("silent-")
-                    || SCENARIO.equals("productive")) {
+                    || SCENARIO.equals("productive") || SCENARIO.equals("modbees")) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
@@ -5015,10 +5022,64 @@ public final class InWorldGameplayHarness {
         static void cutter() {
             add("colony-family", () -> machineClick(ColonyFixture.FIRST_ICON, ColonyFixture.FAMILY_Y),
                     () -> ColonyFixture.selected(currentSession().menu(), false), () -> {}, 6);
-            add("colony-variant", () -> machineClick(ColonyFixture.FIRST_ICON, ColonyFixture.VARIANT_Y),
+            add("colony-variant", () -> machineClick(ColonyFixture.SECOND_ICON, ColonyFixture.VARIANT_Y),
                     () -> ColonyFixture.selected(currentSession().menu(), true), () -> capture("colony-variant"), 8);
             add("colony-read", () -> server(() -> ColonyFixture.selected(serverMenu(), true)),
                     InWorldGameplayHarness::taskDone, () -> check("colony-selected", Boolean.TRUE.equals(task.join())), 5);
+        }
+
+        static void settlement() {
+            var colony = new ColonistFixture(VersionInfo.MINECRAFT_VERSION);
+            add("colony-settle", () -> server(() -> {
+                colony.settle(player(), serverLevel(), origin,
+                        id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
+                return null;
+            }), () -> taskDone() && colony.synced(mc, origin), () -> {}, 20);
+            for (var route : ColonistFixture.Route.values()) {
+                String name = route.label;
+                add("open-" + name, () -> colony.open(mc, origin, route),
+                        () -> screen() != null && sessions().size() == 1, () -> {
+                    activeSession = sessions().get(0);
+                    activeWindow = windowSession(activeSession.sessionId());
+                    check(name + "-captured-session", activeWindow != null && currentSession().menu() != null);
+                    check(name + "-menu-type", currentSession().menu().getType() == registryValue("MENU", route.menu));
+                    check(name + "-window-size-positive", number(activeWindow, "width") > 0 && number(activeWindow, "height") > 0);
+                    var definition = field(activeWindow, "apiDefinition");
+                    check(name + "-api-definition", definition != null);
+                    check(name + "-layout", definition != null && "".equals(field(definition, "layoutError"))
+                            && Boolean.FALSE.equals(field(definition, "failed"))
+                            && machineLayout().regions().stream().anyMatch(region -> region.id().equals(
+                                    route == ColonistFixture.Route.BUILDING ? "native-slots"
+                                    : route == ColonistFixture.Route.CITIZEN ? "equipment" : "done")));
+                    if (route == ColonistFixture.Route.CITIZEN)
+                        check("colony-tooltip", ColonistFixture.tooltipOwner(field(field(activeWindow, "apiState"), "screen")));
+                    capture(name);
+                }, 14);
+                if (route == ColonistFixture.Route.CRAFTING) samples();
+                add("close-" + name, InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {
+                    check(name + "-session-closed", sessions().isEmpty());
+                    if (route == ColonistFixture.Route.CITIZEN)
+                        check("colony-tooltip-released", ColonistFixture.tooltipOwner(null));
+                }, 7);
+            }
+        }
+
+        private static void samples() {
+            addTankInventory("colony");
+            Runnable wheat = () -> {
+                var point = slotPoint(0, 9, windowKind("INVENTORY"));
+                clickAt(point[0], point[1]);
+            };
+            add("colony-grab", wheat, () -> carried() == 7 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+            for (int index : new int[]{1, 2, 3})
+                add("colony-teach-" + index, () -> clickSlot(index, left()),
+                        () -> currentSession().menu().getSlot(index).hasItem() && carried() == 7
+                                && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+            add("colony-result", wheat, () -> carried() == 0 && ColonistFixture.recipe(currentSession().menu()),
+                    () -> capture("colony-result"), 10);
+            add("colony-approved", () -> server(() -> ColonistFixture.recipe(serverMenu())
+                            && player().getInventory().getItem(9).getCount() == 7 && player().inventoryMenu.getCarried().isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check("colony-samples", Boolean.TRUE.equals(task.join())), 5);
         }
 
         static void blockUi() {
@@ -6913,7 +6974,10 @@ public final class InWorldGameplayHarness {
                 else addContainer(route[0], route[1], 0, route[2]);
                 if (route[0].equals("logic-sequencer")) FieldProbe.notes();
             }
-            if (SCENARIO.equals("colony")) ColonyProbe.blockUi();
+            if (SCENARIO.equals("colony")) {
+                ColonyProbe.blockUi();
+                ColonyProbe.settlement();
+            }
             return;
         }
         if (SCENARIO.equals("modular")) {
@@ -7511,7 +7575,7 @@ public final class InWorldGameplayHarness {
             return;
         }
         if (SCENARIO.equals("pnc") || SCENARIO.equals("pnctools") || SCENARIO.equals("silent")
-                || SCENARIO.equals("productive")) {
+                || SCENARIO.equals("productive") || SCENARIO.equals("modbees")) {
             for (var route : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 var entry = route.split("=", 3);
                 if (entry[0].startsWith("pnc-held-") || entry[0].startsWith("silent-held-"))
@@ -8965,15 +9029,16 @@ public final class InWorldGameplayHarness {
     }
 
     private static void productiveExpansion() {
-        var simulator = (net.minecraft.world.item.Item) registryValue("ITEM", ProductiveFixture.simulator(VersionInfo.MINECRAFT_VERSION));
+        java.util.function.Supplier<net.minecraft.world.item.Item> simulator = () -> (net.minecraft.world.item.Item)
+                registryValue("ITEM", ProductiveFixture.simulator(VersionInfo.MINECRAFT_VERSION));
         add("pb-inventory", () -> {
             if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
-        }, () -> windowKind("INVENTORY") != null && mc.player.getInventory().getItem(9).is(simulator), () -> {}, 6);
+        }, () -> windowKind("INVENTORY") != null && mc.player.getInventory().getItem(9).is(simulator.get()), () -> {}, 6);
         add("pb-pick", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 5);
         add("pb-install", () -> clickSlot(ProductiveFixture.upgrade(currentSession().menu()).index, left()),
-                () -> carried() == 0 && ProductiveFixture.installed(currentSession().menu(), simulator),
+                () -> carried() == 0 && ProductiveFixture.installed(currentSession().menu(), simulator.get()),
                 () -> capture("pb-simulated"), 8);
-        add("pb-check", () -> server(() -> ProductiveFixture.installed(serverMenu(), simulator)
+        add("pb-check", () -> server(() -> ProductiveFixture.installed(serverMenu(), simulator.get())
                         && player().getInventory().getItem(9).isEmpty() && player().inventoryMenu.getCarried().isEmpty()),
                 InWorldGameplayHarness::taskDone, () -> check("pb-simulation-server", Boolean.TRUE.equals(task.join())), 5);
     }

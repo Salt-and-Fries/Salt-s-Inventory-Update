@@ -48,6 +48,7 @@ public final class ColonistFixture {
     public void settle(ServerPlayer player, ServerLevel level, BlockPos origin, Function<String, Block> block) {
         try {
             player.getInventory().clearContent();
+            player.getInventory().setItem(9, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WHEAT, 7));
             player.inventoryMenu.broadcastFullState();
             level.setBlockAndUpdate(origin, block.apply("minecolonies:blockhuttownhall").defaultBlockState());
             Object manager = manager();
@@ -98,12 +99,14 @@ public final class ColonistFixture {
     public void open(Minecraft mc, BlockPos origin, Route route) {
         try {
             var view = view(mc, route == Route.BREWING ? origin.west() : origin.east());
-            if (route.recipe == null) {
-                var packet = type("core.network.messages.server.colony.OpenInventoryMessage");
-                Object request = route == Route.CITIZEN
-                        ? packet.getConstructor(type("api.colony.IColonyView"), String.class, int.class)
-                                .newInstance(read(view, "getColony"), citizenName, citizenId)
-                        : packet.getConstructor(type("api.colony.buildings.views.IBuildingView")).newInstance(view);
+            if (route == Route.BUILDING) {
+                view.getClass().getMethod("openGui", boolean.class).invoke(view, true);
+                return;
+            }
+            if (route == Route.CITIZEN) {
+                Object request = type("core.network.messages.server.colony.OpenInventoryMessage")
+                        .getConstructor(type("api.colony.IColonyView"), String.class, int.class)
+                        .newInstance(read(view, "getColony"), citizenName, citizenId);
                 if (forge) {
                     var network = type("core.Network").getMethod("getNetwork").invoke(null);
                     network.getClass().getMethod("sendToServer", type("api.network.IMessage")).invoke(network, request);
@@ -121,6 +124,23 @@ public final class ColonistFixture {
             throw new IllegalStateException("No building module for " + route.recipe);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot open " + route.label, failure);
+        }
+    }
+
+    public static boolean recipe(net.minecraft.world.inventory.AbstractContainerMenu menu) {
+        for (int index = 1; index <= 3; index++) {
+            var sample = menu.getSlot(index).getItem();
+            if (!sample.is(net.minecraft.world.item.Items.WHEAT) || sample.getCount() != 1) return false;
+        }
+        return menu.getSlot(0).getItem().is(net.minecraft.world.item.Items.BREAD);
+    }
+
+    public static boolean tooltipOwner(Object expected) {
+        try {
+            return type("core.client.gui.containers.WindowCitizenInventory")
+                    .getField("activeCitizenInventory").get(null) == expected;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect MineColonies tooltip context", failure);
         }
     }
 

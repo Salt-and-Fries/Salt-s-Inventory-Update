@@ -9,6 +9,6 @@
              "DraconicReactorMixin", "DraconicReactorMenuMixin", "DraconicReactorCursorMixin"],
   "client": ["DraconicPointerMixin", "DraconicHudMixin", "DraconicHeadingMixin", "DraconicControlMixin", "DraconicTileActionMixin",
              "DraconicFusionMixin", "DraconicNetworkMixin", "DraconicFilterMixin",
-             "DraconicExpansionMixin", "DraconicLayoutMixin", "DraconicChildren"],
+             "DraconicExpansionMixin", "DraconicLayoutMixin", "DraconicChildren", "DraconicSlots"],
   "injectors": { "defaultRequire": 1 }
 }
