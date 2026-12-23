@@ -13079,6 +13079,16 @@ public final class InWorldGameplayHarness {
                 }
                 capture(name + "-expanded");
             }, 8);
+            if (!grinder) {
+                var range = new Object[1];
+                add(name + "-masked", () -> {
+                    range[0] = value(currentSession().menu(), "range");
+                    press(56, 169);
+                }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 7);
+                add(name + "-masked-server", () -> server(() -> value(serverMenu(), "range")),
+                        InWorldGameplayHarness::taskDone, () -> check(name + "-blocked", range[0].equals(task.join())
+                                && range[0].equals(value(currentSession().menu(), "range"))), 6);
+            }
             add(name + "-collapse", () -> press(grinder ? 135 : 154, grinder ? 208 : 268),
                     () -> panelReady("machine"),
                     () -> check(name + "-restored", carried() == 0

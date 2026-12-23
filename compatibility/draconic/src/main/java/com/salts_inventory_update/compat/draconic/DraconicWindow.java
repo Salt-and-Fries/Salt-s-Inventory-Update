@@ -72,6 +72,14 @@ public class DraconicWindow<T extends DETileMenu<?>> extends ModularGuiContainer
         imageWidth = (int) root.xSize();
         imageHeight = (int) root.ySize();
         if (expansion instanceof EnergyCorePalette palette) palette.reset();
+        if (getMenu() instanceof EntityDetectorMenu && expansion != null) {
+            // DE adds the five range/threshold/rate/mode groups after the
+            // filter. Its expanded list must own their pixels and clicks.
+            for (var child : root.getChildren()) {
+                if (child.getClass() == GuiElement.class && child.ySize() == 23)
+                    child.setEnabled(() -> !expansion.siu$expanded());
+            }
+        }
     }
 
     /** CCL groups the main grid and hotbar under one plain positioning element.

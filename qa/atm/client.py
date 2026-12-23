@@ -859,6 +859,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                     required.update(("de-grinder-blocked", "de-grinder-weapon"))
                 else:
                     controls.update((name + "-range", name + "-signal"))
+                    required.add(name + "-blocked")
             required.add("de-sky-server")
             frames.update(("de-sky-time", "de-sky-panel", "de-sky-mode", "de-sky-weather"))
             required.update("de-reactor_stabilizer-" + phase for phase in ("layout", "captured-session", "session-closed"))
