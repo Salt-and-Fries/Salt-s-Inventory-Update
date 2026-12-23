@@ -1,6 +1,8 @@
 package org.siu.fixture;
 
+import java.util.List;
 import java.util.Locale;
+import java.util.function.BiConsumer;
 import java.util.function.Function;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
@@ -18,7 +20,34 @@ public final class SpellbookFixture {
     public static final String FORGE = "spells-forge";
     private static final String ANVIL = "spells-anvil";
 
+    public static final String PAGE = MOD + "eldritch_manuscript";
+    public static final String RESEARCH = "io.redspace.ironsspellbooks.gui.EldritchResearchScreen";
+
     private SpellbookFixture() {}
+
+    public static void manuscript(ServerPlayer player, Item page) {
+        player.getInventory().clearContent();
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(page));
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    private static Object field(Object owner, String name) throws ReflectiveOperationException {
+        var field = owner.getClass().getDeclaredField(name);
+        field.setAccessible(true);
+        return field.get(owner);
+    }
+
+    /** Click the center of the first visible node at the original unpanned offset.
+     * Releasing before 16 ticks must cancel learning and keep the manuscript. */
+    public static void cancel(Object screen, BiConsumer<Integer, Integer> tap) {
+        try {
+            var node = ((List<?>) field(screen, "nodes")).get(0);
+            tap.accept((int) field(node, "x") + 8, (int) field(node, "y") + 8);
+            if ((int) field(screen, "heldSpellIndex") != 0 || (boolean) field(screen, "isMouseHoldingSpell")
+                    || (boolean) field(screen, "isMouseDragging"))
+                throw new IllegalStateException("Eldritch node did not receive press and release");
+        } catch (ReflectiveOperationException error) { throw new IllegalStateException(error); }
+    }
 
     public static void seed(ServerPlayer player, String label, Function<String, Item> item) {
         var inventory = player.getInventory();

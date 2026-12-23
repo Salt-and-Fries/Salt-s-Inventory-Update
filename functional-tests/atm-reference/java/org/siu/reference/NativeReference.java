@@ -161,6 +161,7 @@ final class NativeReference {
         if (plan.scenario.equals("mahou")) mahou();
         if (plan.scenario.equals("boats")) boats();
         if (plan.scenario.equals("jewelry")) jewelryGuide();
+        if (plan.scenario.equals("spells")) spellResearch();
         if (plan.scenario.equals("spirits")) {
             spirits(SpiritFixture.FOLIOT);
             spirits(SpiritFixture.TRANSPORTER);
@@ -749,6 +750,23 @@ final class NativeReference {
         frames.put(label, new Frame("", Client.screen(mc).getClass().getName(), "", 0,
             mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
         saveFrame(label);
+    }
+
+    private void spellResearch() {
+        steps.add(new Step("spells-page", () -> server(p -> SpellbookFixture.manuscript(p, Client.item(SpellbookFixture.PAGE))),
+            () -> mc.player.getMainHandItem().is(Client.item(SpellbookFixture.PAGE)), 8, () -> {}));
+        steps.add(new Step("spells-read", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+            () -> OccultGuide.displayed(mc, Client.screen(mc), SpellbookFixture.RESEARCH), 9, () -> {
+                frames.put("spells-research", new Frame("", Client.screen(mc).getClass().getName(), "", 0,
+                    mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+                saveFrame("spells-research");
+            }));
+        steps.add(new Step("spells-cancel", () -> SpellbookFixture.cancel(Client.screen(mc),
+                (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)),
+            () -> OccultGuide.displayed(mc, Client.screen(mc), SpellbookFixture.RESEARCH), 19, () -> {}));
+        steps.add(new Step("spells-close", () -> Client.screen(mc).onClose(),
+            () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu
+                && mc.player.getMainHandItem().is(Client.item(SpellbookFixture.PAGE)), 7, () -> {}));
     }
 
     private void spellcraft(String label, String block) {

@@ -5743,6 +5743,7 @@ public final class InWorldGameplayHarness {
             return;
         }
         if (SCENARIO.equals("spells")) {
+            spellResearch();
             addContainer("spells-anvil", "irons_spellbooks:arcane_anvil", 0, "irons_spellbooks:arcane_anvil_menu");
             addContainer("spells-inscription", "irons_spellbooks:inscription_table", 1, "irons_spellbooks:inscription_table_menu");
             addContainer("spells-forge", "irons_spellbooks:scroll_forge", 2, "irons_spellbooks:scroll_forge_menu");
@@ -10164,6 +10165,27 @@ public final class InWorldGameplayHarness {
     private static void jewelryInventorySlot() {
         var point = slotPoint(0, 9, windowKind("INVENTORY"));
         clickAt(point[0], point[1]);
+    }
+
+    private static void spellResearch() {
+        var item = (java.util.function.Supplier<net.minecraft.world.item.Item>)
+            () -> (net.minecraft.world.item.Item) registryValue("ITEM", SpellbookFixture.PAGE);
+        add("spells-page", () -> server(() -> {
+            SpellbookFixture.manuscript(player(), item.get());
+            return null;
+        }), () -> taskDone() && mc.player.getMainHandItem().is(item.get()), () -> {}, 7);
+        add("spells-read", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+            () -> OccultGuide.displayed(mc, nativeScreen(), SpellbookFixture.RESEARCH), () -> {
+                check("spells-research-native", sessions().isEmpty() && !DesktopContainerClient.isDesktopVisible(mc));
+                capture("spells-research");
+            }, 9);
+        add("spells-cancel", () -> SpellbookFixture.cancel(nativeScreen(), (x, y) -> {
+            mouseOn(nativeScreen(), "mouseClicked", x, y, left(), 0, 0);
+            mouseOn(nativeScreen(), "mouseReleased", x, y, left(), 0, 0);
+        }), () -> OccultGuide.displayed(mc, nativeScreen(), SpellbookFixture.RESEARCH), () -> {}, 19);
+        add("spells-close", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
+            () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu,
+            () -> check("spells-research-return", sessions().isEmpty() && mc.player.getMainHandItem().is(item.get())), 6);
     }
 
     private static void spellcraft(String label) {

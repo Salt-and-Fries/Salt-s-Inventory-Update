@@ -253,7 +253,8 @@ def verify(plan, expected, output):
         for label, owner in industrial.frames(plan["minecraft"]).items():
             required[label] = required[owner]
     if plan["scenario"] == "spells":
-        for label in client.spells.FRAMES:
+        required["spells-research"] = client.spells.RESEARCH
+        for label in client.spells.STATIONS:
             owner = label.removesuffix("-crafted").removesuffix("-preview")
             block = client.spells.BLOCKS[owner]
             frame = report["frames"][label]

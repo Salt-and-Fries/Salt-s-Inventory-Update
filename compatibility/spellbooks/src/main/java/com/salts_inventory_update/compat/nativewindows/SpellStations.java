@@ -129,6 +129,8 @@ public final class SpellStations {
                     || player.level().getBlockEntity(pos) != tile) return;
             var spell = Access.SPELL.invoke(null, id);
             if (spell == null || !id.equals(Access.ID.invoke(spell))) return;
+            if (spell != Access.NONE.invoke(null) && (!(boolean) Access.ENABLED.invoke(spell)
+                    || !(boolean) Access.LEARNED.invoke(spell, player))) return;
             // The ordinary packet writes to the last menu to open this block. Target the authenticated viewer.
             Access.VIEWER.set(tile, menu);
             Access.SELECT.invoke(menu, spell);
@@ -139,7 +141,7 @@ public final class SpellStations {
     }
 
     private static final class Access {
-        static final Method EQUIPPED, SPELL, NONE, ID, SELECT;
+        static final Method EQUIPPED, SPELL, NONE, ID, SELECT, ENABLED, LEARNED;
         static final Field TILE, VIEWER;
 
         static {
@@ -151,6 +153,8 @@ public final class SpellStations {
                 SPELL = registry.getMethod("getSpell", String.class);
                 NONE = registry.getMethod("none");
                 ID = spell.getMethod("getSpellId");
+                ENABLED = spell.getMethod("isEnabled");
+                LEARNED = spell.getMethod("canBeCraftedBy", Player.class);
                 SELECT = forge.getMethod("setRecipeSpell", spell);
                 TILE = forge.getField("blockEntity");
                 VIEWER = TILE.getType().getDeclaredField("menu");
