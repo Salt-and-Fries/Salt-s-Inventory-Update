@@ -53,7 +53,7 @@ public final class ShellFixture {
         }
     }
 
-    public static boolean created(AbstractContainerMenu menu, Player player) {
+    private static boolean created(AbstractContainerMenu menu, Player player) {
         try {
             Object block = menu.getClass().getMethod("getBlockEntity").invoke(menu);
             return player.getUUID().equals(block.getClass().getMethod("getPlayerUuid").invoke(block))
@@ -64,7 +64,7 @@ public final class ShellFixture {
         }
     }
 
-    public static boolean conserved(AbstractContainerMenu menu, Player player, boolean forge) {
+    public static boolean conserved(AbstractContainerMenu menu, Player player, boolean forge, int shown) {
         if (!menu.getCarried().isEmpty() || menu.getSlot(0).hasItem() || !player.getInventory().getItem(9).isEmpty())
             return false;
         if (forge) return created(menu, player);
@@ -72,7 +72,8 @@ public final class ShellFixture {
             var result = menu.getSlot(1).getItem();
             var owner = ItemStack.class.getMethod("get", Class.forName("net.minecraft.core.component.DataComponentType"))
                     .invoke(result, ownerKey());
-            return result.getCount() == 1 && owner != null
+            // Both releases roll nextInt(1, 6) per blood sample. Compare against the actual client stack.
+            return shown >= 1 && shown <= 5 && result.getCount() == shown && owner != null
                     && player.getUUID().equals(owner.getClass().getMethod("playerUUID").invoke(owner));
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot inspect processed DNA", failure);

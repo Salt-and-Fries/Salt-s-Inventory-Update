@@ -4223,9 +4223,11 @@ final class NativeReference {
                 steps.add(new Step(name + "-process", () -> {}, () -> mc.player.containerMenu.getSlot(1).getItem()
                         .is(Client.item(ShellFixture.sample(true))), 7, () -> capture(name + "-result", id)));
             }
-            steps.add(new Step(name + "-verify", () -> server(p -> require(
-                    ShellFixture.conserved(p.containerMenu, p, forge), "Shell sample was not conserved")),
-                    () -> true, 5, () -> {}));
+            steps.add(new Step(name + "-verify", () -> {
+                int shown = forge ? 0 : mc.player.containerMenu.getSlot(1).getItem().getCount();
+                server(p -> require(ShellFixture.conserved(p.containerMenu, p, forge, shown),
+                        "Shell sample was not conserved, displayed yield " + shown));
+            }, () -> true, 5, () -> {}));
         }
         if (SilentFixture.MACHINES.contains(name)) {
             for (boolean enabled : new boolean[]{false, true}) {

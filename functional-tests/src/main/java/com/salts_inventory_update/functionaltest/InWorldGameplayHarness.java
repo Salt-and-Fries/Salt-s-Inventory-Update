@@ -8411,7 +8411,10 @@ public final class InWorldGameplayHarness {
             add(label + "-process", () -> {}, () -> currentSession().menu().getSlot(1).getItem().getItem()
                     == registryValue("ITEM", ShellFixture.sample(true)), () -> capture(label + "-result"), 7);
         }
-        add(label + "-verify", () -> server(() -> ShellFixture.conserved(serverMenu(), player(), forge)),
+        add(label + "-verify", () -> {
+            int shown = forge ? 0 : currentSession().menu().getSlot(1).getItem().getCount();
+            server(() -> ShellFixture.conserved(serverMenu(), player(), forge, shown));
+        },
                 InWorldGameplayHarness::taskDone, () -> check(label + "-conserved", Boolean.TRUE.equals(task.join())), 5);
         addTransferFocus(label);
     }
