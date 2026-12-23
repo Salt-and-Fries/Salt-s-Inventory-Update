@@ -84,6 +84,7 @@ import org.siu.fixture.EasyVillagerFixture;
 import org.siu.fixture.MysticalFixture;
 import org.siu.fixture.GadgetFixture;
 import org.siu.fixture.LaserFixture;
+import org.siu.fixture.ClassicPipeFixture;
 import org.siu.fixture.DireFixture;
 import org.siu.fixture.McJtyFixture;
 import org.siu.fixture.QuarryFixture;
@@ -3621,6 +3622,8 @@ final class NativeReference {
                     if (name.startsWith("fastbench-")) FastBenchFixture.assertNativeButton(containerScreen(), false);
                     if (TransportFixture.matches(name)) require(TransportFixture.selected(mc.level, origin,
                             mc.player.containerMenu, name), "Wrong transport upgrade " + name);
+                    if (name.equals(ClassicPipeFixture.REQUEST)) require(ClassicPipeFixture.listed(mc.player.containerMenu, 24),
+                            "Request pipe did not discover all 24 ingots");
                     capture(name, id);
                 }));
         if (name.startsWith("loot-")) {
@@ -5214,6 +5217,10 @@ final class NativeReference {
         var block = Client.block(id);
         require(block != null && block != Blocks.AIR, "Missing block " + id);
         var level = Client.level(player);
+        if (id.startsWith("classicpipes:")) {
+            ClassicPipeFixture.place(player, level, origin, id, Client::block);
+            return;
+        }
         level.setBlock(origin, block.defaultBlockState(), 3);
         block.setPlacedBy(level, origin, level.getBlockState(origin), player, new ItemStack(block.asItem()));
         var entity = level.getBlockEntity(origin);

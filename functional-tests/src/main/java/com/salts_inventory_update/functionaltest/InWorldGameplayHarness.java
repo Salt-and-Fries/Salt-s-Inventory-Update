@@ -72,6 +72,7 @@ import org.siu.fixture.EasyVillagerFixture;
 import org.siu.fixture.MysticalFixture;
 import org.siu.fixture.GadgetFixture;
 import org.siu.fixture.LaserFixture;
+import org.siu.fixture.ClassicPipeFixture;
 import org.siu.fixture.DireFixture;
 import org.siu.fixture.McJtyFixture;
 import org.siu.fixture.QuarryFixture;
@@ -3716,6 +3717,11 @@ public final class InWorldGameplayHarness {
                             item -> (net.minecraft.world.item.Item) registryValue("ITEM", item));
                     return null;
                 }
+                if (label.startsWith("classic-")) {
+                    ClassicPipeFixture.place(p, level, pos, blockId,
+                            id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
+                    return null;
+                }
                 if (label.startsWith("quarry-")) {
                     QuarryFixture.place(level, pos, p, (net.minecraft.world.level.block.Block) block, label,
                             (net.minecraft.world.item.Item) registryValue("ITEM", QuarryFixture.SETTER));
@@ -3960,7 +3966,7 @@ public final class InWorldGameplayHarness {
                                 menu, slot, mc.player.getInventory()) == (slot.index >= 9)));
             }
             if (label.startsWith("quarry-") || label.startsWith("gadget-") || label.equals("laser-node")
-                    || label.startsWith("dire-")) {
+                    || label.startsWith("dire-") || label.startsWith("classic-")) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
@@ -4120,6 +4126,8 @@ public final class InWorldGameplayHarness {
         if (label.startsWith("villager-")) addVillagerControls(label);
         if (label.startsWith("gadget-")) gadgetControls(label);
         if (LaserFixture.NODE.equals(label)) laserNodeControls();
+        if (label.equals(ClassicPipeFixture.REQUEST)) add("classic-request-list",
+                () -> {}, () -> ClassicPipeFixture.listed(currentSession().menu(), 24), () -> {}, 4);
         if (label.startsWith("dire-")) direControls(label);
         if (label.startsWith("quarry-")) addQuarryControls(label);
         if (label.startsWith("mystical-")) {
@@ -6574,6 +6582,11 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("villagers")) {
             for (var block : EasyVillagerFixture.blocks(VersionInfo.MINECRAFT_VERSION))
                 addContainer("villager-" + block, EasyVillagerFixture.blockId(block), 0, EasyVillagerFixture.menu(block));
+            return;
+        }
+        if (SCENARIO.equals("classicpipes")) {
+            for (String path : ClassicPipeFixture.PATHS)
+                addContainer("classic-" + path, "classicpipes:" + path + "_pipe", 0, ClassicPipeFixture.menu(path));
             return;
         }
         if (SCENARIO.equals("dire")) {

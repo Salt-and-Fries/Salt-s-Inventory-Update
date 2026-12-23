@@ -425,6 +425,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                         ("captured-session", "window-size-positive", "merchant", "session-closed"))
     elif scenario == "classicpipes":
         menus = set(classicpipes.BLOCKS)
+        required.add("classic-request-list")
         required.update(name + "-menu-type" for name in menus)
     elif scenario == "dire":
         menus = set(dire.BLOCKS) | set(dire.ITEMS)
@@ -640,7 +641,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(menus)
         required.update(name + "-menu-type" for name in menus)
     elif scenario == "idnet":
-        menus = set(idnet.routes(mc))
+        menus = set(idnet.routes(mc)) | set(idnet.ITEMS)
+        required.update(name + suffix for name in idnet.ITEMS for suffix in ("-server-lock", "-client-lock"))
+        required.add("idnet-tool-linked")
         frames.update(idnet.PAGES)
         frames.update(idnet.interactions(mc))
         required.update({"idnet-extracted-server", "idnet-crafting-server",
@@ -1033,8 +1036,9 @@ def launch(profile):
     write(EVIDENCE / "run.json", receipt)
     mc, fixture, expected = prepare(profile, directory)
     if scenario == "idnet":
-        os.environ["SIU_QA_STATIONS"] = ",".join(
-            f"{label}={block}={menu}" for label, (block, menu, _) in idnet.routes(mc).items())
+        stations = [f"{label}={block}={menu}" for label, (block, menu, _) in idnet.routes(mc).items()]
+        stations.extend(f"{label}={item}={idnet.TOOLS[item][0]}" for label, item in idnet.ITEMS.items())
+        os.environ["SIU_QA_STATIONS"] = ",".join(stations)
     if scenario in ("dynamics", "evil"):
         entries = PANELS[scenario]
         os.environ["SIU_QA_STATIONS"] = ",".join(
