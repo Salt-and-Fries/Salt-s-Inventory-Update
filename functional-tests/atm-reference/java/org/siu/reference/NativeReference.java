@@ -2477,6 +2477,7 @@ final class NativeReference {
             if (name.equals("jewelry-station") || name.startsWith("apoth-") || name.startsWith("occult-") || name.startsWith("drawer-") || name.startsWith("industrial-")
                     || name.startsWith("xy-") || name.equals("torch-lantern") || name.startsWith("meter-") || name.startsWith("pylon-")) {
                 p.getInventory().clearContent();
+                if (name.equals("xy-fabricator")) p.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 4));
                 p.inventoryMenu.broadcastFullState();
                 var block = Client.block(id);
                 var level = Client.level(p);
@@ -2644,6 +2645,27 @@ final class NativeReference {
         if (name.equals("jewelry-station")) jewelcrafting(id);
         if (name.startsWith("apoth-")) apotheosis(name, id);
         if (name.startsWith("drawer-")) drawerActions(name, id);
+        if (name.equals("xy-fabricator")) {
+            for (int mode : new int[]{1, 2, 0}) {
+                String shot = "xy-mode-" + mode;
+                steps.add(new Step(shot, () -> Client.click(containerScreen(), XyFixture.modeX(plan.minecraft),
+                        XyFixture.modeY(plan.minecraft, mode)), () -> XyFixture.mode(mc.player.containerMenu) == mode,
+                        6, () -> capture(shot, id)));
+                steps.add(new Step(shot + "-server", () -> server(p -> require(XyFixture.mode(p.containerMenu) == mode,
+                        "Fabricator server mode did not change")), () -> true, 4, () -> {}));
+            }
+            steps.add(new Step("xy-take", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == 4, 4, () -> {}));
+            steps.add(new Step("xy-template", () -> Client.click(containerScreen(), XyFixture.recipe(mc.player.containerMenu)),
+                    () -> XyFixture.copied(mc.player.containerMenu) && mc.player.containerMenu.getCarried().getCount() == 4,
+                    6, () -> {}));
+            steps.add(new Step("xy-return", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty() && playerSource(9).getItem().getCount() == 4,
+                    6, () -> capture("xy-pattern", id)));
+            steps.add(new Step("xy-server", () -> server(p -> require(XyFixture.copied(p.containerMenu)
+                    && p.getInventory().getItem(9).getCount() == 4 && p.containerMenu.getCarried().isEmpty(),
+                    "Fabricator pattern consumed items")), () -> true, 4, () -> {}));
+        }
         if (name.equals("torch-lantern")) {
             boolean[] previous = new boolean[1];
             for (String step : List.of("torch-changed", "torch-restored")) {

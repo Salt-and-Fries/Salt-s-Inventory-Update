@@ -3567,6 +3567,7 @@ public final class InWorldGameplayHarness {
                 if (label.startsWith("spells-") || label.equals("jewelry-station") || label.startsWith("apoth-") || label.startsWith("occult-") || label.startsWith("drawer-") || label.startsWith("industrial-")
                         || label.startsWith("xy-") || label.equals("torch-lantern") || label.startsWith("meter-") || label.startsWith("pylon-")) {
                     p.getInventory().clearContent();
+                    if (label.equals("xy-fabricator")) p.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 4));
                     p.inventoryMenu.broadcastFullState();
                     var tile = (net.minecraft.world.level.block.Block) block;
                     level.setBlock(pos, tile.defaultBlockState(), 3);
@@ -3918,6 +3919,29 @@ public final class InWorldGameplayHarness {
         if (label.startsWith("cookbook-")) addCookbookControls(label);
         if (label.startsWith("kitchen-")) addKitchenControls(KitchenFixture.find(label));
         if (label.startsWith("neural-")) addNeuralControls(label, blockId);
+        if (label.equals("xy-fabricator")) {
+            for (int mode : new int[]{1, 2, 0}) {
+                String shot = "xy-mode-" + mode;
+                add(shot, () -> {
+                    var rail = machineLayout().regions().stream().filter(r -> r.exterior()
+                            && r.id().equals("modes")).findFirst().orElseThrow();
+                    int x = XyFixture.modeX(VersionInfo.MINECRAFT_VERSION);
+                    int y = XyFixture.modeY(VersionInfo.MINECRAFT_VERSION, mode);
+                    clickAt(number(activeWindow, "x") + rail.x() + x - rail.source().x(),
+                            number(activeWindow, "y") + rail.y() + y - rail.source().y());
+                }, () -> XyFixture.mode(currentSession().menu()) == mode, () -> capture(shot), 6);
+                add(shot + "-verify", () -> server(() -> XyFixture.mode(serverMenu()) == mode),
+                        InWorldGameplayHarness::taskDone, () -> check(shot + "-server", Boolean.TRUE.equals(task.join())), 4);
+            }
+            add("xy-take", () -> accessoryPlayerClick(9, left()), () -> carried() == 4, () -> {}, 4);
+            add("xy-template", () -> clickSlot(XyFixture.recipe(currentSession().menu()).index, left()),
+                    () -> XyFixture.copied(currentSession().menu()) && carried() == 4, () -> {}, 6);
+            add("xy-return", () -> accessoryPlayerClick(9, left()),
+                    () -> carried() == 0 && mc.player.getInventory().getItem(9).getCount() == 4, () -> capture("xy-pattern"), 6);
+            add("xy-server", () -> server(() -> XyFixture.copied(serverMenu())
+                            && player().getInventory().getItem(9).getCount() == 4 && player().inventoryMenu.getCarried().isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check("xy-pattern-server", Boolean.TRUE.equals(task.join())), 4);
+        }
         if (label.equals("torch-lantern")) {
             boolean[] previous = new boolean[1];
             for (String step : List.of("torch-changed", "torch-restored")) {

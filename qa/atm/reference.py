@@ -235,6 +235,7 @@ def verify(plan, expected, output):
     if plan["scenario"] == "xycraft":
         # The reference driver must attempt these blocks, observe disabled
         # feature flags and verify no menu opens on either logical side.
+        required.update(dict.fromkeys(client.xycraft.FRAMES, SCREEN_PACKAGES[client.xycraft.MOD]))
         gated = client.xycraft.experimental(plan["minecraft"])
         for label in gated:
             required.pop(label)
@@ -967,6 +968,11 @@ def verify(plan, expected, output):
             screen = label[3:].title().replace("_", "") + "UI"
             if frame["block"] != block or frame["menu"] != block + "_menu" or not frame["screen"].endswith("." + screen):
                 raise RuntimeError("Wrong XyCraft machine " + label)
+        if plan["scenario"] == "xycraft":
+            machine = "xy-fabricator" if label in client.xycraft.FRAMES else label
+            if machine in plan["blocks"] and (frame["block"] != plan["blocks"][machine]
+                    or frame["menu"] != frame["block"] + "_menu"):
+                raise RuntimeError("Wrong XyCraft owner " + label)
         if plan["scenario"] == "lantern" and label in client.lantern.FRAMES:
             if frame["block"] != frame["menu"] or frame["menu"] != client.lantern.BLOCKS["torch-lantern"]:
                 raise RuntimeError("Wrong Feral Flare Lantern owner " + label)

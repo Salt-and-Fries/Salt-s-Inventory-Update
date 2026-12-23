@@ -6,7 +6,8 @@ from . import pack
 
 MOD = "xycraft_machines"
 PROFILES = ("1.20.1", "1.21.1", "26.1.2")
-FRAMES = CHECKS = ()
+FRAMES = ("xy-mode-1", "xy-mode-2", "xy-mode-0", "xy-pattern")
+CHECKS = tuple(frame + "-server" for frame in FRAMES)
 FORGE = (
     (653786, 4788862, "Core", 10265430,
      "1c58a268180a1aaccf64bf2f3bcb22e2747e83748abeb6e675c4de87ee55de9d"
