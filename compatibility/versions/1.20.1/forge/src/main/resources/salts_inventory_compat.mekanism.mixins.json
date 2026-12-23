@@ -18,6 +18,6 @@
     "RobitAccess",
     "UpdateAccess"
   ],
-  "client": ["MachineClientMixin", "MachineScreenMixin", "MachineTextMixin", "QioScreenMixin"],
+  "client": ["MachineClientMixin", "MachineScreenMixin", "QioScreenMixin"],
   "injectors": { "defaultRequire": 1 }
 }
