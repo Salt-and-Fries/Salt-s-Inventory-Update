@@ -6,5 +6,6 @@
   "plugin": "com.salts_inventory_update.compat.nativewindows.mixin.NativeWindowsMixinPlugin",
   "mixins": ["ClassicNetworkMixin", "ClassicGridMixin", "ClassicMonitorMixin", "ClassicMenuMixin"],
   "client": ["ClassicViewMixin", "ClassicScreenMixin", "ClassicInputMixin", "ClassicTabsMixin"],
+  "refmap": "salts_inventory_compat.refmap.json",
   "injectors": {"defaultRequire": 1}
 }

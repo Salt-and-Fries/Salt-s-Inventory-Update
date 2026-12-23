@@ -743,3 +743,59 @@ Each run records its own tested revision. A passed case applies to that configur
   `5b91e234` have [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51212827617) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51212868648)
   upstream references. These pilots do not cover every special resource.
 
+
+## World and station follow-up
+
+- At `826b3f37` the [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51205339285) and [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51205345651) clients
+  passed 138 and 85 checks and saved 19 and 15 frames respectively. These
+  checks cover a selection of routes in the normal packs, including furniture
+  in ATM10. The [ATM10 reference](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51205120034) has a [comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51207501539).
+  The [ATM11 reference](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51205125762) stopped on the duplicate Theurgy
+  Mercurial List Filter in creative. SIU handled this case. The affected
+  native creative comparison is still incomplete.
+- [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51214956915) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51214950291) layout tests passed.
+  [Direct station updates](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51214028753) bypassed the expected result snapshot
+  during a JEI fill. The fix at `c6e3449d` restored the correct result, but
+  the [slab test](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51215795778) also had to pick up its trapdoor and wait for
+  the server reply before replacing the table. At `6c70a2c4` both
+  [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51217294557) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51217303995) passed 67 checks with nine
+  captures apiece. Compare [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51212563569) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51212569479)
+  originals. This includes item conservation, pickup, return and side changes.
+
+## Machines, storage and network tools
+
+- Mekanism at `5fde224f` transferred a live QIO inventory with 832 distinct
+  variants via the drive array. The [packaged client](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51213727629) passed
+  563 checks including server counts on pickup and replacement. The
+  [expanded run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51215409016) added Generators and More Machine, passing 842
+  checks. The [first comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51215403628) identified two shared classes.
+  CNC Lathe and CNC Rolling Mill use the original electric machine screen.
+  The [corrected reference](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51216829794) and [SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51216835446) at
+  `603b02b3` have a [comparison sheet](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51218509037). The desktop checks
+  include search, expansion and shrinking without losing the filtered result.
+  These 85 block setups do not include the later formed structures.
+- Refined Storage route comparisons include the [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51216847018)
+  and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51216852649) NeoForge monitor and machine runs at `0d8b0a46`
+  with 134 checks and 15 captures apiece. The Fabric equivalents at
+  `603b02b3` passed on [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51216863904) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51216875263),
+  with [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51216858186) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51216869569) references.
+  The [magnet editor](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51215807886) exposed a loss of physical item identity
+  during an upgrade transition. `34e5b699` carries the actual wireless grid
+  through the child menu. Both [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51218841909) and
+  [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51218847365) source lock tests passed on `84ad49ed`, as did
+  the [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51218855347) and [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51218860692) standalone addon
+  scenarios with 118 checks and 21 captures each. The latter runs include
+  re-opening the editor, retained filter state and server-side validation.
+- Named Forge AE tool runs initially failed to resolve production selectors.
+  See [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51213553958), [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51213547798) and the remapping
+  evidence in [the reference notes](../../functional-tests/atm-reference/README.md).
+  The pinned remap at `f3624cd3` passed [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51216510440) and
+  [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51216504060) checks. Named tests leave production SRG unproven.
+  Source cell names and labels now resolve in [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51216516346)
+  and [NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51216523249). A [Fabric booster](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51215667001) run also
+  checks the corrected power display. [Arcane style checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51218935982)
+  passed. The [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51218870511) and [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51218880859) originals
+  establish that the essentia storage bus uses `ae2:storagebus`. Both
+  [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51218875830) and [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51218885979) SIU tests originally
+  expected a different identifier.
+
