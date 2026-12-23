@@ -22,12 +22,28 @@ class IndustrialLayoutTest {
 
     @Test void transportUsesItsOwnInventoryOriginAndOnlyProjectsInstalledUpgradeWells() {
         for (boolean augments : new boolean[]{true, false}) {
-            var layout = IndustrialLayout.transport(augments);
+            var layout = IndustrialLayout.transport(augments, 80);
             assertTrue(layout.placements(new DesktopWindowBounds(7, 83, 18, 18)).isEmpty());
             assertTrue(layout.placements(new DesktopWindowBounds(7, 141, 18, 18)).isEmpty());
             assertTrue(layout.placements(new DesktopWindowBounds(64, 6, 48, 9)).isEmpty());
             assertEquals(1, layout.placements(new DesktopWindowBounds(4, 15, 168, 66)).size());
             assertEquals(augments ? 1 : 0, layout.placements(new DesktopWindowBounds(179, 10, 18, 18)).size());
+        }
+    }
+
+    @Test void translatedUpgradeCentersThePanelAndRetainsItsRail() {
+        for (int titleWidth : new int[]{112, 158, 215, 400}) {
+            var layout = IndustrialLayout.transport(true, titleWidth);
+            int left = (layout.width() - 168) / 2;
+            var panel = layout.placements(new DesktopWindowBounds(4, 15, 168, 66));
+            assertEquals(1, panel.size());
+            assertEquals(left, panel.get(0).bounds().x());
+            assertFalse(panel.get(0).exterior());
+            assertTrue(layout.width() >= Math.min(252, titleWidth + 30));
+            assertTrue(layout.width() <= 252);
+            assertEquals(layout.width() + DesktopInsets.SALT.horizontal() + 4,
+                    placement(layout, new DesktopWindowBounds(179, 10, 18, 18)).x());
+            assertTrue(layout.placements(new DesktopWindowBounds(7, 83, 18, 18)).isEmpty());
         }
     }
 

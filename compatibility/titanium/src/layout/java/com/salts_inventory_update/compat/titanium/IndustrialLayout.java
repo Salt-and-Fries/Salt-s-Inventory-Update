@@ -24,11 +24,15 @@ final class IndustrialLayout {
                 .keep("controller", grid, (width - grid.width()) / 2, 0).build();
     }
 
-    static DesktopNativeLayout transport(boolean augments) {
+    static DesktopNativeLayout transport(boolean augments, int titleWidth) {
         var panel = new DesktopWindowBounds(4, 15, 168, 66);
-        var layout = DesktopNativeLayout.builder().keep("transport", panel, 0, 0);
+        // Allow translated upgrade names plus compact title controls without
+        // letting a long resource-pack label push the upgrade rail off screen.
+        int width = Math.max(panel.width(), Math.min(252, titleWidth + 30));
+        var layout = DesktopNativeLayout.builder().canvas(width, panel.height())
+                .keep("transport", panel, (width - panel.width()) / 2, 0);
         if (augments) layout.exterior("augments", AUGMENTS,
-                panel.width() + DesktopInsets.SALT.horizontal(), DesktopInsets.SALT.top());
+                width + DesktopInsets.SALT.horizontal(), DesktopInsets.SALT.top());
         return layout.build();
     }
 
