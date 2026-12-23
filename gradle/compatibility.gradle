@@ -183,6 +183,17 @@ gradle.projectsEvaluated {
             extension.sourceSets.test.java.srcDir(root.file('compatibility/apotheosis/src/test/java'))
         }
         if (extension.name == 'neoforge' && extension.parent.name in ['1.21.1', '26.1.2']) {
+            extension.repositories.maven {
+                url = 'https://www.cursemaven.com'
+                content {
+                    includeModule('curse.maven', 'irons-jewelry-1101111')
+                    includeModule('curse.maven', 'irons-artifice-1650193')
+                }
+            }
+            if (extension.parent.name == '26.1.2') {
+                extension.sourceSets.main.java.srcDir(root.file('compatibility/artifice/src/modern/java'))
+                extension.dependencies.add('compileOnly', 'curse.maven:irons-artifice-1650193:9618960') { transitive = false }
+            }
             def jewelryKey = extension.parent.name == '26.1.2' ? 'identifier' : 'resource'
             def jewelry = extension.parent.name == '26.1.2' ? 8432928 : 8365016
             extension.sourceSets.main.java.srcDir(root.file('compatibility/jewelry/src/main/java'))

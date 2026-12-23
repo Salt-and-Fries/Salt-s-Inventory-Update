@@ -12,6 +12,7 @@
     "DankGhostMixin",
     "OccultSatchelMixin",
     "ClassicHeartSourceMixin",
+    "ArtificeSourceMixin",
     "ClassicAmuletHandMixin",
     "OccultRemoteMixin",
     "OccultCheckMixin",

@@ -12,6 +12,7 @@
     "KitchenProviderMixin",
     "OccultSatchelMixin",
     "HeartCanisterSourceMixin",
+    "ArtificeSourceMixin",
     "OccultRemoteMixin",
     "OccultCheckMixin",
     "OccultUpdateMixin",

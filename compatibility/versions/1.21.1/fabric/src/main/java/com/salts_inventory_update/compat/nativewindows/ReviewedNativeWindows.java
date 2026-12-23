@@ -139,6 +139,7 @@ public final class ReviewedNativeWindows {
         }
         OccultismWindow.install();
         HeartCanisterWindow.install(false);
+        ArtificeWindow.install();
         if (DesktopEnvironment.isModLoaded(OccultStorage.MOD))
             DesktopClientApi.onClientStarted(client -> LegacySpiritFilters.register());
         OccultStorageWindow.install(() -> new OccultStorageWindow() {
