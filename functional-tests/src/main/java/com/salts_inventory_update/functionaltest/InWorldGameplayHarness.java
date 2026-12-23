@@ -8550,8 +8550,11 @@ public final class InWorldGameplayHarness {
                             id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
                     PneumaticWork.prepare(p, serverLevel(p), origin, name, VersionInfo.MINECRAFT_VERSION,
                             id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
-                } else p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
-                        new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", subject)));
+                } else {
+                    var stack = new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", subject));
+                    if (PneumaticWork.MARKET.equals(name)) PneumaticWork.charge(stack);
+                    p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
+                }
                 p.inventoryMenu.broadcastFullState();
                 return null;
             }), () -> taskDone() && (block ? mc.level.getBlockState(origin).getBlock() == registryValue("BLOCK", subject)

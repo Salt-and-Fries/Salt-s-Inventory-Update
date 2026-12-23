@@ -52,6 +52,18 @@ public final class PneumaticWork {
         }
     }
 
+    public static void charge(ItemStack tablet) {
+        try {
+            var type = Class.forName("me.desht.pneumaticcraft.common.capabilities.AirHandlerItemStack");
+            var handler = type.getConstructor(ItemStack.class).newInstance(tablet);
+            type.getMethod("addAir", int.class).invoke(handler, 1000);
+            if ((float) type.getMethod("getPressure").invoke(handler) <= 0)
+                throw new IllegalStateException("Amadron Tablet has no pressure");
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot charge Amadron Tablet", failure);
+        }
+    }
+
     public static void equip(ServerPlayer player, Item helmet) {
         player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(helmet));
         player.inventoryMenu.broadcastFullState();
@@ -160,6 +172,16 @@ public final class PneumaticWork {
                 pointer.move(p[0], p[1], true);
             }, () -> current.get().getClass().getSimpleName().equals("AmadronAddTradeScreen"),
                     12, () -> capture.accept(name + "-trade"));
+            // The trade screen handles Escape itself and reopens the tablet via its server button.
+            steps.add(name + "-return", () -> {
+                try {
+                    current.get().getClass().getMethod("keyPressed", int.class, int.class, int.class)
+                            .invoke(current.get(), 256, 0, 0);
+                } catch (ReflectiveOperationException failure) {
+                    throw new IllegalStateException("Cannot leave the trade editor", failure);
+                }
+            }, () -> current.get().getClass().getSimpleName().equals("AmadronScreen"),
+                    9, () -> capture.accept(name + "-return"));
         }
     }
 }
