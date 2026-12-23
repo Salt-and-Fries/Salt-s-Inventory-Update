@@ -28,6 +28,7 @@ public final class ReviewedNativeWindows {
     private ReviewedNativeWindows() { }
 
     public static void initializeCommon() {
+        McJtyMenus.initializeCommon();
         CompatibilityRegistrations.register(OccultStorage.MOD, () -> {
             OccultStorage.initialize();
             LegacySpiritFilters.initialize();
@@ -134,6 +135,7 @@ public final class ReviewedNativeWindows {
     }
 
     public static void initializeClient() {
+        McJtyWindows.initializeClient();
         NativeWindowPolish.installTemplate("torchmaster", "torchmaster:feral_flare_lantern", LanternWindow::new);
         PylonWindow.install();
         if (DesktopEnvironment.isModLoaded(MeterControls.MOD)) {

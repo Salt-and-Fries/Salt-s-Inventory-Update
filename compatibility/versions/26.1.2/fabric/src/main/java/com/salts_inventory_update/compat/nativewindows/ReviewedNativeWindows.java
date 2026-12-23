@@ -28,6 +28,7 @@ public final class ReviewedNativeWindows {
     private ReviewedNativeWindows() { }
 
     public static void initializeCommon() {
+        McJtyMenus.initializeCommon();
         CompatibilityRegistrations.register(OccultStorage.MOD, OccultStorage::initialize);
         if (DesktopEnvironment.isModLoaded(StationSupport.MOD))
             CompatibilityRegistrations.register(StationSupport.MOD, StationSupport::initialize);
@@ -126,6 +127,7 @@ public final class ReviewedNativeWindows {
     }
 
     public static void initializeClient() {
+        McJtyWindows.initializeClient();
         PylonWindow.install();
         if (DesktopEnvironment.isModLoaded(MeterControls.MOD)) {
             DesktopClientApi.onClientStarted(client -> bindMeters());
