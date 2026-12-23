@@ -7,6 +7,7 @@ import com.brandon3055.brandonscore.lib.datamanager.ManagedByte;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedEnum;
 import com.brandon3055.draconicevolution.inventory.DETileMenu;
 import com.brandon3055.draconicevolution.inventory.DisenchanterMenu;
+import com.brandon3055.draconicevolution.inventory.EnergyCoreMenu;
 import com.brandon3055.draconicevolution.inventory.EntityDetectorMenu;
 import com.brandon3055.draconicevolution.inventory.FlowGateMenu;
 import com.brandon3055.draconicevolution.inventory.GrinderMenu;
@@ -36,6 +37,7 @@ public final class DraconicMachines implements DesktopServerWindowHandler<Abstra
     static final String MOD = "draconicevolution";
     static final String FLOW_GATE = MOD + ":flow_gate";
     static final String FUSION = MOD + ":fusion_crafting_core";
+    static final String ENERGY = MOD + ":energy_core";
     static final String DETECTOR = MOD + ":entity_detector";
     static final String GRINDER = MOD + ":grinder";
     static final String GENERATOR = MOD + ":generator";
@@ -65,6 +67,7 @@ public final class DraconicMachines implements DesktopServerWindowHandler<Abstra
             bind(DISENCHANTER);
             bind(GRINDER);
             bind(DETECTOR);
+            bind(ENERGY);
         });
     }
 
@@ -74,10 +77,10 @@ public final class DraconicMachines implements DesktopServerWindowHandler<Abstra
         DraconicVersion.bind(type);
         DesktopMenuBindings.registerStorage(type, (menu, slot) -> false);
         DesktopServerApi.registerWindow(type, new DraconicMachines());
-        if (key.equals(GRINDER) || key.equals(DETECTOR)) {
-            DesktopServerApi.registerNativePayload(type, FILTER, DraconicFilters::apply);
+        if (key.equals(ENERGY) || key.equals(GRINDER) || key.equals(DETECTOR)) {
+            if (!key.equals(ENERGY)) DesktopServerApi.registerNativePayload(type, FILTER, DraconicFilters::apply);
             DesktopServerApi.registerNativePayload(type, SIGNAL, DraconicMachines::signal);
-            if (key.equals(GRINDER)) DesktopServerApi.registerNativePayload(type, CONTROL, DraconicMachines::control);
+            if (!key.equals(DETECTOR)) DesktopServerApi.registerNativePayload(type, CONTROL, DraconicMachines::control);
         } else if (key.equals(FUSION)) {
             DesktopServerApi.registerNativePayload(type, CRAFT, DraconicMachines::craft);
             DesktopServerApi.registerNativePayload(type, TRANSFER, DraconicMachines::transfer);
@@ -88,7 +91,8 @@ public final class DraconicMachines implements DesktopServerWindowHandler<Abstra
 
     private static boolean supported(AbstractContainerMenu menu) {
         return menu instanceof FlowGateMenu || menu instanceof GeneratorMenu || menu instanceof TransfuserMenu || menu instanceof DisenchanterMenu
-                || menu instanceof FusionCraftingCoreMenu || menu instanceof GrinderMenu || menu instanceof EntityDetectorMenu;
+                || menu instanceof FusionCraftingCoreMenu || menu instanceof GrinderMenu || menu instanceof EntityDetectorMenu
+                || menu instanceof EnergyCoreMenu;
     }
 
     @Override public boolean supports(ServerPlayer player, AbstractContainerMenu menu) {
@@ -114,6 +118,7 @@ public final class DraconicMachines implements DesktopServerWindowHandler<Abstra
     static boolean allowed(DETileMenu<?> menu, IManagedData field) {
         if (field == null || !field.flags().allowClientControl) return false;
         if (menu.tile instanceof IRSSwitchable && field == menu.tile.getDataManager().getDataByName("rs_mode")) return true;
+        if (menu instanceof EnergyCoreMenu core) return EnergyCoreControls.allowed(core, field);
         if (menu instanceof GeneratorMenu generator) return field == generator.tile.mode;
         if (menu instanceof GrinderMenu grinder) {
             var tile = grinder.tile;
@@ -128,9 +133,14 @@ public final class DraconicMachines implements DesktopServerWindowHandler<Abstra
 
     private static void control(DesktopServerPayloadContext<AbstractContainerMenu> context) {
         byte[] data = context.data();
-        if (data.length != 2 || !(context.menu() instanceof DETileMenu<?> menu) || !active(context, menu)) return;
+        if (data.length < 1 || data.length > 257 || !(context.menu() instanceof DETileMenu<?> menu) || !active(context, menu)) return;
         var field = menu.tile.getDataManager().getDataByIndex(Byte.toUnsignedInt(data[0]));
         if (!allowed(menu, field)) return;
+        if (menu instanceof EnergyCoreMenu core) {
+            if (EnergyCoreControls.apply(core, field, data)) context.broadcastChanges();
+            return;
+        }
+        if (data.length != 2) return;
         int value = Byte.toUnsignedInt(data[1]);
         if (field instanceof ManagedEnum<?> mode) {
             if (!setMode(mode, value)) return;
@@ -159,7 +169,9 @@ public final class DraconicMachines implements DesktopServerWindowHandler<Abstra
         int value = Byte.toUnsignedInt(data[1]);
         // Detector actions 0..7 select step size, 8 toggles pulse mode.
         // Grinder action 1 claims all XP, one, five or ten levels.
-        if (menu instanceof EntityDetectorMenu) {
+        if (menu instanceof EnergyCoreMenu core) {
+            if (value != 0 || (action != 1 && action != 2) || action == 2 && core.tile.active.get()) return;
+        } else if (menu instanceof EntityDetectorMenu) {
             if (action > 8 || value > (action == 8 ? 0 : 1)) return;
         } else if (!(menu instanceof GrinderMenu) || action != 1 || value > 3) return;
         var buffer = Unpooled.buffer();

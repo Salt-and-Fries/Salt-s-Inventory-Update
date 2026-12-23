@@ -8,6 +8,7 @@ import com.brandon3055.draconicevolution.client.gui.GrinderGui;
 import com.brandon3055.draconicevolution.client.gui.FusionCraftingCoreGui;
 import com.brandon3055.draconicevolution.client.gui.GeneratorGui;
 import com.brandon3055.draconicevolution.inventory.DisenchanterMenu;
+import com.brandon3055.draconicevolution.inventory.EnergyCoreMenu;
 import com.brandon3055.draconicevolution.inventory.EntityDetectorMenu;
 import com.brandon3055.draconicevolution.inventory.FlowGateMenu;
 import com.brandon3055.draconicevolution.inventory.GrinderMenu;
@@ -33,6 +34,8 @@ public final class DraconicClient {
         DesktopClientApi.onClientStarted(client -> {
             DraconicMachines.register();
             DesktopEnvironment.registerIntegration(DraconicMachines.MOD, () -> {
+                install(DraconicMachines.ENERGY, 117, (menu, player, title) -> new EnergyCoreWindow(
+                        (EnergyCoreMenu) menu, player, title));
                 install(DraconicMachines.DETECTOR, 177, (menu, player, title) -> new DraconicWindow<>(
                         (EntityDetectorMenu) menu, player, title, new EntityDetectorGui()));
                 install(DraconicMachines.GRINDER, 104, (menu, player, title) -> new DraconicWindow<>(
@@ -71,10 +74,13 @@ public final class DraconicClient {
 
         @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
             var image = context.nativeView().imageBounds();
-            if (context.model() instanceof DraconicExpansion panel && panel.siu$expanded())
+            if (context.model() instanceof DraconicExpansion panel && panel.siu$expanded()) {
+                if (panel instanceof EnergyCoreMenu)
+                    return DesktopNativeLayout.builder().keep("palette", EnergyCorePalette.BOUNDS, 0, 0).build();
                 return DesktopNativeLayout.builder().keep("filter", image, 0, 0)
                         .keep("collapse", new DesktopWindowBounds((image.width() - 140) / 2, image.height() + 1, 140, 14),
                                 (image.width() - 140) / 2, image.height() + 1).build();
+            }
             if (context.model() instanceof GrinderMenu) return grinder();
             return DesktopNativeLayout.builder()
                     .keep("machine", new DesktopWindowBounds(0, 0, image.width(), height), 0, 0)

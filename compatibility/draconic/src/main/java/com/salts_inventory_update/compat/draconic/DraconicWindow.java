@@ -10,10 +10,13 @@ import com.brandon3055.brandonscore.lib.datamanager.IManagedData;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedBool;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedByte;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedEnum;
+import com.brandon3055.brandonscore.lib.datamanager.ManagedInt;
+import com.brandon3055.brandonscore.lib.datamanager.ManagedString;
 import com.brandon3055.brandonscore.lib.entityfilter.FilterBase;
 import com.brandon3055.brandonscore.lib.entityfilter.FilterType;
 import com.brandon3055.draconicevolution.inventory.DETileMenu;
 import com.brandon3055.draconicevolution.inventory.DisenchanterMenu;
+import com.brandon3055.draconicevolution.inventory.EnergyCoreMenu;
 import com.brandon3055.draconicevolution.inventory.EntityDetectorMenu;
 import com.brandon3055.draconicevolution.inventory.FlowGateMenu;
 import com.brandon3055.draconicevolution.inventory.GrinderMenu;
@@ -39,7 +42,7 @@ import org.jspecify.annotations.Nullable;
 
 /** The original provider still builds, measures, paints and operates every
  * component. SIU owns the frame, slot contents and shared cursor. */
-public final class DraconicWindow<T extends DETileMenu<?>> extends ModularGuiContainer<T> implements DesktopNativeTextInput, DesktopNativeModal {
+public class DraconicWindow<T extends DETileMenu<?>> extends ModularGuiContainer<T> implements DesktopNativeTextInput, DesktopNativeModal {
     private final @Nullable DraconicExpansion expansion;
     private static final ThreadLocal<DraconicWindow<?>> ACTIVE = new ThreadLocal<>();
     private double pointerX = -10000;
@@ -66,6 +69,7 @@ public final class DraconicWindow<T extends DETileMenu<?>> extends ModularGuiCon
         topPos = (int) root.yMin();
         imageWidth = (int) root.xSize();
         imageHeight = (int) root.ySize();
+        if (expansion instanceof EnergyCorePalette palette) palette.reset();
     }
 
     private void syncExpansion() {
@@ -74,8 +78,9 @@ public final class DraconicWindow<T extends DETileMenu<?>> extends ModularGuiCon
     }
 
     @Override public @Nullable DesktopWindowBounds desktopNativeModalBounds() {
-        return expansion != null && expansion.siu$expanded()
-                ? new DesktopWindowBounds(0, 0, imageWidth, imageHeight + 15) : null;
+        if (expansion == null || !expansion.siu$expanded()) return null;
+        return expansion instanceof EnergyCorePalette ? EnergyCorePalette.BOUNDS
+                : new DesktopWindowBounds(0, 0, imageWidth, imageHeight + 15);
     }
 
     public double pointerX() { return pointerX; }
@@ -84,6 +89,8 @@ public final class DraconicWindow<T extends DETileMenu<?>> extends ModularGuiCon
     @Override public void render(GuiGraphics graphics, int x, int y, float tick) {
         pointerX = x;
         pointerY = y;
+        if (expansion instanceof EnergyCorePalette palette)
+            palette.arrange(getModularGui().getRoot(), leftPos, topPos);
         var render = new PanelRender(graphics);
         graphics.pose().pushPose();
         try {
@@ -160,7 +167,22 @@ public final class DraconicWindow<T extends DETileMenu<?>> extends ModularGuiCon
         });
     }
 
-    private boolean withOwner(BooleanSupplier action) {
+    @Override public void mouseMoved(double x, double y) {
+        if (!(expansion instanceof EnergyCorePalette) || !expansion.siu$expanded()) {
+            super.mouseMoved(x, y);
+            return;
+        }
+        // The host reports an offscreen sentinel outside a clipped viewport.
+        if (x < 0 || y < 0) return;
+        pointerX = x;
+        pointerY = y;
+        withOwner(() -> {
+            super.mouseMoved(x, y);
+            return true;
+        });
+    }
+
+    final boolean withOwner(BooleanSupplier action) {
         var previous = ACTIVE.get();
         ACTIVE.set(this);
         try {
@@ -194,6 +216,17 @@ public final class DraconicWindow<T extends DETileMenu<?>> extends ModularGuiCon
         var owner = ACTIVE.get();
         if (owner == null || owner.getMenu().tile.getDataManager() != manager) return false;
         if (!DraconicMachines.allowed(owner.getMenu(), field)) return true;
+        if (field instanceof ManagedInt colour) {
+            DesktopClientApi.routeNativePayload(owner, DraconicMachines.CONTROL,
+                    ByteBuffer.allocate(5).put((byte) field.getIndex()).putInt(colour.get()).array());
+            return true;
+        }
+        if (field instanceof ManagedString target) {
+            var text = target.get().getBytes(StandardCharsets.UTF_8);
+            DesktopClientApi.routeNativePayload(owner, DraconicMachines.CONTROL,
+                    ByteBuffer.allocate(1 + text.length).put((byte) field.getIndex()).put(text).array());
+            return true;
+        }
         int value;
         if (field instanceof ManagedEnum<?> mode) value = mode.get().ordinal();
         else if (field instanceof ManagedByte area) value = area.get();
@@ -228,6 +261,10 @@ public final class DraconicWindow<T extends DETileMenu<?>> extends ModularGuiCon
         var menu = owner.getMenu();
         if (menu instanceof FusionCraftingCoreMenu && action == 0) {
             DesktopClientApi.routeNativePayload(owner, DraconicMachines.CRAFT, new byte[0]);
+            return true;
+        }
+        if (menu instanceof EnergyCoreMenu && (action == 1 || action == 2)) {
+            DesktopClientApi.routeNativePayload(owner, DraconicMachines.SIGNAL, new byte[]{(byte) action, 0});
             return true;
         }
         boolean extract = menu instanceof DisenchanterMenu && action == 1;

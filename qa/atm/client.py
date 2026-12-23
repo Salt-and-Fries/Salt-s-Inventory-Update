@@ -851,6 +851,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                     required.update(("de-grinder-blocked", "de-grinder-weapon"))
                 else:
                     controls.update((name + "-range", name + "-signal"))
+            required.update("de-energy_core-" + phase for phase in ("layout", "captured-session", "session-closed"))
+            required.update(("de-palette", "de-palette-restored"))
+            frames.add("de-palette")
+            controls.update("de-" + key for key in ("tier-up", "guide", "guide-off", "tier-down", "legacy",
+                                                    "legacy-off", "colours", "frame", "inner", "effect"))
             required.update(("de-jei-tabs", "de-fusion-tab", "de-jei-target", "de-rollback", "de-conserved", "de-crafting-server"))
             frames.update(("de-anvil-tab", "de-weapon", "de-jei", "de-fusion-ready", "de-fusion-started"))
             frames.update(controls | {"de-fueled", "de-choose", "de-extracted", "de-redstone-tip"})

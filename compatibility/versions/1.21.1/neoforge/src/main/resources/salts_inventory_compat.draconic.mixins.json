@@ -4,7 +4,7 @@
   "compatibilityLevel": "JAVA_21",
   "package": "com.salts_inventory_update.compat.draconic.mixin",
   "plugin": "com.salts_inventory_update.compat.nativewindows.mixin.NativeWindowsMixinPlugin",
-  "mixins": ["DraconicViewerMixin"],
+  "mixins": ["DraconicViewerMixin", "DraconicAssemblyMixin"],
   "client": ["DraconicPointerMixin", "DraconicHeadingMixin", "DraconicControlMixin", "DraconicTileActionMixin",
              "DraconicFusionMixin", "DraconicNetworkMixin", "DraconicFilterMixin",
              "DraconicExpansionMixin", "DraconicLayoutMixin"],

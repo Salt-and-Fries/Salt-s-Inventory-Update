@@ -12627,14 +12627,14 @@ public final class InWorldGameplayHarness {
     private static final class DraconicProbe {
         static void layout(String label, String menuId) {
             int playerSlots = switch (label) {
-                case "de-generator", "de-flux_gate", "de-fluid_gate", "de-grinder",
+                case "de-generator", "de-energy_core", "de-flux_gate", "de-fluid_gate", "de-grinder",
                         "de-entity_detector", "de-entity_detector_advanced" -> 36;
                 case "de-disenchanter" -> 40;
                 default -> 41;
             };
             var menu = currentSession().menu();
             int expected = playerSlots + switch (label) {
-                case "de-flux_gate", "de-fluid_gate", "de-entity_detector", "de-entity_detector_advanced" -> 0;
+                case "de-energy_core", "de-flux_gate", "de-fluid_gate", "de-entity_detector", "de-entity_detector_advanced" -> 0;
                 case "de-disenchanter" -> 3;
                 case "de-crafting_core", "de-grinder" -> 2;
                 default -> 4;
@@ -12690,6 +12690,10 @@ public final class InWorldGameplayHarness {
             if (name.endsWith("_gate")) {
                 flow(name, "maxFlow", 35, 135);
                 flow(name, "minFlow", 61, 47);
+                return;
+            }
+            if (name.equals("de-energy_core")) {
+                energy();
                 return;
             }
             if (name.equals("de-grinder") || name.startsWith("de-entity_detector")) {
@@ -12763,6 +12767,24 @@ public final class InWorldGameplayHarness {
         private static void press(int x, int y) {
             var point = projectedPoint(new DesktopWindowBounds(x - 1, y - 1, 2, 2), -1);
             clickAt(point[0], point[1]);
+        }
+
+        private static void energy() {
+            change("de-tier-up", "tier", 130, 82, false);
+            change("de-guide", "buildGuide", 90, 67, false);
+            change("de-guide-off", "buildGuide", 90, 67, false);
+            change("de-tier-down", "tier", 49, 82, false);
+            change("de-legacy", "legacyRender", 165, 111, false);
+            change("de-legacy-off", "legacyRender", 165, 111, false);
+            change("de-colours", "customColour", 153, 111, false);
+            add("de-palette", () -> press(141, 111), () -> machineLayout().regions().stream()
+                    .anyMatch(r -> r.id().equals("palette")), () -> capture("de-palette"), 8);
+            change("de-frame", "frameColour", 108, 25, false);
+            change("de-inner", "innerColour", 85, 97, false);
+            change("de-effect", "effectColour", 74, 169, false);
+            add("de-palette-close", () -> press(90, 64), () -> machineLayout().regions().stream()
+                    .anyMatch(r -> r.id().equals("machine")), () -> check("de-palette-restored",
+                            carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()), 8);
         }
 
         private static void filter(String name) {
@@ -12996,7 +13018,7 @@ public final class InWorldGameplayHarness {
         private static void machine(String name, String block, String menu, int slots) {
             if (switch (name) {
                 case "de-generator", "de-energy_transfuser", "de-disenchanter", "de-crafting_core", "de-flux_gate", "de-fluid_gate",
-                        "de-grinder", "de-entity_detector", "de-entity_detector_advanced" -> true;
+                        "de-grinder", "de-energy_core", "de-entity_detector", "de-entity_detector_advanced" -> true;
                 default -> false;
             }) {
                 addContainer(name, block, 0, menu);
