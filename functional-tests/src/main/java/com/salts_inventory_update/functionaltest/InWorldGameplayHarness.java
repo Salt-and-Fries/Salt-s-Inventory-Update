@@ -3955,7 +3955,7 @@ public final class InWorldGameplayHarness {
             boolean fusion = label.endsWith("fusion");
             add(label + "-select", () -> {
                 machineClick(60, 65);
-                if (fusion) machineClick(31, 24);
+                if (fusion) machineClick(MekanismStructures.coolingX(VersionInfo.MINECRAFT_VERSION), 24);
             }, () -> MekanismStructures.logicSelected(mc.level, position.get(), fusion),
                     () -> capture(label + "-selected"), 8);
             add(label + "-server", () -> server(() -> MekanismStructures.logicSelected(serverLevel(), position.get(), fusion)),

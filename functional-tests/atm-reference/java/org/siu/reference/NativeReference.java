@@ -2801,7 +2801,7 @@ final class NativeReference {
             boolean fusion = name.endsWith("fusion");
             steps.add(new Step(name + "-select", () -> {
                 Client.click(containerScreen(), 60, 65);
-                if (fusion) Client.click(containerScreen(), 31, 24);
+                if (fusion) Client.click(containerScreen(), MekanismStructures.coolingX(plan.minecraft), 24);
             }, () -> MekanismStructures.logicSelected(mc.level, origin, fusion), 8, () -> {
                 capture(name + "-selected", id);
                 server(p -> require(MekanismStructures.logicSelected(Client.level(p), origin, fusion), name));

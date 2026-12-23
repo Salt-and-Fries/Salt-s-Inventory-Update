@@ -14,6 +14,9 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class MekanismStructures {
     private final Map<BlockPos, BlockState> previous = new LinkedHashMap<>();
 
+    // The 10.4 cooling switch occupies x=16..26 before the label.
+    public static int coolingX(String version) { return version.equals("1.20.1") ? 21 : 31; }
+
     public static boolean logicSelected(Level level, BlockPos pos, boolean fusion) {
         var adapter = level.getBlockEntity(pos);
         if (adapter == null) return false;
