@@ -88,6 +88,9 @@ gradle.projectsEvaluated {
     qa.java.srcDir(root.file('functional-tests/src/main/java'))
     qa.java.srcDir(new File(generated, 'java'))
     qa.resources.srcDir(new File(generated, 'resources'))
+    // Utility Vest defines a body slot and tag but no player entity assignment.
+    if (stagedClient && fullScenario == 'vest')
+        qa.resources.srcDir(root.file('functional-tests/atm-vest/resources'))
     if (stagedClient && fullScenario == 'rsaddons')
         qa.resources.srcDir(root.file("functional-tests/atm-refined/resources-${mc}"))
     qa.compileClasspath += target.sourceSets.main.compileClasspath + target.sourceSets.main.output

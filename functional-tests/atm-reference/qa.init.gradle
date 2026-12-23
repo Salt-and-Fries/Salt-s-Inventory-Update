@@ -38,6 +38,7 @@ gradle.projectsEvaluated {
     if (mc in ['1.20.1', '1.21.1']) observer.java.srcDir(new File(sources, 'java-classic'))
     observer.java.srcDir(root.file('functional-tests/src/main/java/org/siu/fixture'))
     observer.resources.srcDir(new File(sources, fabric ? 'resources-fabric' : 'resources'))
+    if (scenario == 'vest') observer.resources.srcDir(root.file('functional-tests/atm-vest/resources'))
     if (scenario == 'rsaddons') observer.resources.srcDir(root.file("functional-tests/atm-refined/resources-${mc}"))
     observer.java.srcDir(new File(sources, mc.startsWith('1.') ? "java-${mc}" : 'java-26'))
     if (mc.startsWith('26.'))

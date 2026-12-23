@@ -18,6 +18,8 @@ public final class SaltsInventoryCompatibilityNeoForge {
         CompatibilityBootstrap.initializeCommon();
         bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() ->
             com.salts_inventory_update.compat.nativewindows.PylonSlots.bind(ITEM_SLOTS)));
+        bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() ->
+            com.salts_inventory_update.compat.nativewindows.VestMenus.bind(ITEM_SLOTS)));
         // Resolve the optional scanner only after deferred item registration has completed.
         bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() ->
             CompatibilityRegistrations.initialize("thaumaturge", "com.salts_inventory_update.compat.thaumaturge.Thaumometer",

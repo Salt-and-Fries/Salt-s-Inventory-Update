@@ -1,9 +1,10 @@
 package com.salts_inventory_update.compat.nativewindows;
 
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
-import com.salts_inventory_update.api.integration.DesktopEnvironment;
+import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import java.util.List;
 import java.util.stream.Stream;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 
@@ -20,23 +21,26 @@ public final class VestMenus {
                 .toArray(String[]::new);
     }
 
-    static void register() {
-        DesktopEnvironment.registerIntegration(MOD, () -> {
+    public static void bind(WrappedInventorySlots owners) {
+        CompatibilityRegistrations.register(MOD, () -> {
             for (String path : paths()) {
                 var type = NativeMenuSupport.type(MOD + ":" + path);
                 if (type == null) continue;
-                if (path.startsWith("filter_")) {
-                    NativeMenuSupport.bindNative(type, true, new DesktopMenuBindings.SlotAccess() {
-                        @Override public int size(AbstractContainerMenu menu) { return menu.slots.size(); }
-                        @Override public boolean isVirtualSlot(AbstractContainerMenu menu, Slot slot) {
-                            return slot.index >= 0 && slot.index < menu.slots.size() - 36;
-                        }
-                    }, null);
-                } else {
-                    NativeMenuSupport.bindNative(type, true);
-                }
+                DesktopMenuBindings.register(type, new Slots(owners, path.startsWith("filter_")), true, null, null, owners);
                 DesktopMenuBindings.registerStorage(type, (menu, slot) -> false);
             }
         });
+    }
+
+    private record Slots(WrappedInventorySlots owners, boolean filter) implements DesktopMenuBindings.SlotAccess {
+        @Override public int size(AbstractContainerMenu menu) { return menu.slots.size(); }
+
+        @Override public boolean isPlayerInventorySlot(AbstractContainerMenu menu, Slot slot, Inventory inventory) {
+            return owners.isPlayerInventorySlot(menu, slot, inventory);
+        }
+
+        @Override public boolean isVirtualSlot(AbstractContainerMenu menu, Slot slot) {
+            return filter && slot.index >= 0 && slot.index < menu.slots.size() - 36;
+        }
     }
 }

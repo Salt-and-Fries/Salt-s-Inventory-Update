@@ -877,6 +877,13 @@ final class NativeReference {
         vestHeld(true);
     }
 
+    // Vest player slots are SlotItemHandlers over an InvWrapper. Their container
+    // field is NeoForge's placeholder, and the first main slot follows the banks.
+    private Slot vestPlayerSlot() {
+        var menu = containerScreen().getMenu();
+        return menu.getSlot(menu.slots.size() - 36);
+    }
+
     private void vestHeld(boolean filter) {
         String label = filter ? "vest-filter" : "vest-banks";
         String item = filter ? VestFixture.SMALL : VestFixture.LARGE;
@@ -891,12 +898,12 @@ final class NativeReference {
                     mc.options.keyShift.setDown(false);
                     capture(label, item);
                 }));
-        steps.add(new Step(label + "-pick", () -> Client.click(containerScreen(), playerSource(9)),
+        steps.add(new Step(label + "-pick", () -> Client.click(containerScreen(), vestPlayerSlot()),
                 () -> VestFixture.three(mc.player.containerMenu.getCarried()), 6, () -> {}));
         steps.add(new Step(label + "-insert", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
                 () -> mc.player.containerMenu.getCarried().getCount() == (filter ? 3 : 0)
                         && VestFixture.contents(mc.player.containerMenu, filter, true), 7, () -> {}));
-        if (filter) steps.add(new Step(label + "-put-back", () -> Client.click(containerScreen(), playerSource(9)),
+        if (filter) steps.add(new Step(label + "-put-back", () -> Client.click(containerScreen(), vestPlayerSlot()),
                 () -> mc.player.containerMenu.getCarried().isEmpty(), 8, () -> {}));
         steps.add(new Step(label + "-server", () -> server(p -> require(
                 VestFixture.stored(p, p.containerMenu, filter, true), "Unexpected vest state")), () -> true,

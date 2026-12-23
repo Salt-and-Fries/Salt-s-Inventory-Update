@@ -11143,6 +11143,10 @@ public final class InWorldGameplayHarness {
                 var menu = currentSession().menu();
                 check(name + "-source", activeWindow != null && menu.getType() == registryValue("MENU", type)
                         && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)
+                        && com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(
+                                menu, menu.getSlot(menu.slots.size() - 36), mc.player.getInventory())
+                        && !com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(
+                                menu, menu.getSlot(0), mc.player.getInventory())
                         && com.salts_inventory_update.api.desktop.DesktopMenuBindings.isVirtualSlot(menu, menu.getSlot(0)) == filter);
                 for (int i = 0; i < menu.slots.size() - 36; i++) slotPoint(i);
                 capture(name);

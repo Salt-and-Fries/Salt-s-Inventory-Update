@@ -57,8 +57,6 @@ public final class ReviewedNativeWindows {
         ArsMenus.initialize();
         if (DesktopEnvironment.isModLoaded(AstralMenus.MOD))
             DesktopEnvironment.onServerStarting(server -> AstralMenus.register());
-        if (DesktopEnvironment.isModLoaded(VestMenus.MOD))
-            DesktopEnvironment.onServerStarting(server -> VestMenus.register());
         CompatibilityRegistrations.register(MysticCodeSources.MOD, MysticCodeSources::initialize);
         CompatibilityRegistrations.register("energizedpower", EnergizedPowerActions::initialize);
         if (DesktopEnvironment.isModLoaded("invtweaks")) CompatibilityRegistrations.register("invtweaks", () -> {
@@ -153,7 +151,6 @@ public final class ReviewedNativeWindows {
         ArsWindows.install();
         if (DesktopEnvironment.isModLoaded(AstralMenus.MOD)) AstralWindows.install();
         if (DesktopEnvironment.isModLoaded(VestMenus.MOD)) {
-            com.salts_inventory_update.api.client.desktop.DesktopClientApi.onClientStarted(client -> VestMenus.register());
             for (String path : VestMenus.paths())
                 NativeWindowPolish.install(VestMenus.MOD, VestMenus.MOD + ":" + path, NativeWindowPolish::slots);
         }
