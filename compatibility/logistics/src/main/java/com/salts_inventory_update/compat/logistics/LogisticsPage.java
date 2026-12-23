@@ -13,14 +13,9 @@ import net.minecraft.network.chat.Component;
 public interface LogisticsPage extends DesktopNativeModal, DesktopNativeSlotGeometry {
     String ID = "logistics/detail";
 
-    @Override default List<DesktopNativeView.Widget> prepareDesktopPanels() {
-        var page = desktopNativeModalBounds();
+    static List<DesktopNativeView.Widget> panels(DesktopWindowBounds page) {
         return page == null ? List.of() : List.of(new DesktopNativeView.Widget(ID, "editor", Component.empty(),
                 page, true, true));
-    }
-
-    @Override default DesktopWindowBounds desktopSlotBounds(int id, DesktopWindowBounds original) {
-        return desktopNativeModalBounds() == null ? original : null;
     }
 
     @Override default int desktopSlotAt(double x, double y) {
