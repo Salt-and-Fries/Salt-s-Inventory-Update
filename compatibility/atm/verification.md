@@ -799,3 +799,62 @@ Each run records its own tested revision. A passed case applies to that configur
   [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51218875830) and [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51218885979) SIU tests originally
   expected a different identifier.
 
+
+## Equipment, creative tabs and machine controls
+
+- The creative catalog checks on `84ad49ed` passed on [1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51218890956),
+  [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51218895543) and [1.21.11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51218900320). The later bootstrap
+  lacked the test's stone item. Using registered sand and oak log for the
+  same assertions passed on [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51219792363), [26.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51219797579)
+  and [26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51219802924) at `cb2854aa`. Compare the original
+  [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51219424649) and [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51219435552) categories with the first
+  [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51219430123) and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51219441882) captures. Closing a
+  four-pixel gap at the join and centering the tabs passed on
+  [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51220830236) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51220846145) at `bb4836db`.
+  The Starlight [native](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51221003696) and [SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51221008436) fixtures
+  include the crate opener count after detaching and the waxed and
+  oxidized alloy furnaces.
+- The formed boiler, matrix, evaporation plant, tank and SPS ran in
+  [native](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51218942414) and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51218865641) clients with
+  [paired frames](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51220346704). Generators added the turbine and reactors.
+  Two of the [extended run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51220808540) checks treated casing block IDs
+  as menu IDs. The [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51220803185) identified
+  `industrial_turbine` and `fission_reactor`. Both paths now use the same
+  explicit mapping. [9e5868eb](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51222775599) recorded 999 passes and 125
+  frames. The [comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51224513434) shows the fission controls, gauges,
+  rate input and statistics with the player slots removed. This is an empty
+  reactor and does not establish behavior at high load.
+- The first [handheld run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51222770443) found that registering desktop menus
+  bypassed automatic item binding. The six devices now bind their physical
+  source, including the dashboard across its frequency page. With Generators
+  absent, [5789758a](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51224079119) passed 130 checks with 17 frames including
+  the Robit's pickup toggle, server state, page changes and entity removal.
+  See the [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51223481567) for comparison.
+
+## Storage and network addons
+
+- The Refined Storage route and addon passes on `84ad49ed` covered
+  [routes](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51218961082), [routes](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51218967557), [routes](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51218979239),
+  [routes](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51218985228), [addons](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51218954589) and [addons](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51218973528)
+  alongside the NeoForge runs above. After the equipment and Flow seam
+  corrections, [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51222786301) and [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51222792017) each recorded
+  118 passes and 21 frames on `9e5868eb`. See [layout review](../refined-storage.md).
+  The [classic original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51223033258) required the connector heads. The
+  [desktop run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51221782653) also exposed a zero-slot grid at snapshot
+  validation. The classic factory now follows the publisher's initial
+  layout until the screen is initialized. The [focused tests](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51223491397)
+  cover an earlier revision and cannot validate the factory change.
+- The opt-in catalog inspection checks session identity. Scan regression
+  [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51220824618) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51220840927) passed. The arcane
+  [1.21.1 pair](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51222480983) and [26.1.2 pair](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51222486594) include
+  interruption, crafting pickup, substitutions and the emitter. The localized
+  bus and terminal titles were checked again on [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51223109417)
+  and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51223114390) at `dce5ea9c` with 168 checks and 22 captures
+  each. Vis consumption and automated essentia transfer remain open.
+- Construction Stick settings require a held shortcut on the older release.
+  The [native](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51222459939) and [SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51222465035) attempts exposed that
+  difference. The corrected [native](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51223886185) and [SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51223892267)
+  case passed at `0755b89a`. The later [native](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51222470262) and
+  [SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51222475582) cases consume a click. See the ledger for the scope
+  of the linked-stack, tooltip and persistence checks.
+
