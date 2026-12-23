@@ -37,13 +37,20 @@ public final class NeuralFixture {
         if (!configured(level, origin)) throw new IllegalStateException("Missing fabricator source configuration");
         level.setBlock(origin.south(), level.getBlockState(origin), 3);
         if (configured(level, origin.south())) throw new IllegalStateException("Target fabricator was not empty");
+        if (!item.getClass().getName().equals("dev.shadowsoffire.hostilenetworks.item.FabDirectiveItem"))
+            throw new IllegalStateException("Wrong directive " + item + " of type " + item.getClass());
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
+        if (!player.getMainHandItem().is(item)) throw new IllegalStateException("Server did not equip " + item);
         player.inventoryMenu.broadcastFullState();
     }
 
     public static void useDirective(Minecraft client, BlockPos pos) {
         var hit = new BlockHitResult(Vec3.atCenterOf(pos).add(-0.5, 0, 0), Direction.WEST, pos, false);
-        client.gameMode.useItemOn(client.player, InteractionHand.MAIN_HAND, hit);
+        ItemStack held = client.player.getMainHandItem();
+        var result = client.gameMode.useItemOn(client.player, InteractionHand.MAIN_HAND, hit);
+        System.out.println("HNN directive interaction " + result + " with " + held + " on "
+                + client.level.getBlockState(pos) + " crouched=" + client.player.isShiftKeyDown());
+        if (!result.consumesAction()) throw new IllegalStateException("Directive interaction returned " + result);
     }
 
     public static boolean copied(ItemStack held, Item directive) {
