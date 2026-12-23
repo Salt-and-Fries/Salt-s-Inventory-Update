@@ -1266,6 +1266,7 @@ final class NativeReference {
             }
             var hit = name.equals(CABLE) ? mc.level.clip(new ClipContext(mc.player.getEyePosition(),
                     Vec3.atCenterOf(origin).add(0, 0, 0.25), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player))
+                    : name.startsWith("rs-") ? RefinedFixture.blockHit(name, origin)
                     : new BlockHitResult(new Vec3(origin.getX() + 0.5, origin.getY() + 0.5, origin.getZ()),
                             Direction.NORTH, origin, false);
             require(hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(origin), "Missed " + name);

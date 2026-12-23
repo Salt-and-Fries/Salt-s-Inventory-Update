@@ -60,6 +60,18 @@ public final class RefinedFixture {
         place(player, level, pos, lookup.apply(block));
     }
 
+    /** RS1 tests the connector shape, not just the block. These ports were
+     * placed on a support below. Aim at the exposed top of the bottom head. */
+    public static BlockHitResult blockHit(String label, BlockPos pos) {
+        return switch (label) {
+            case "rs-classic-importer", "rs-classic-exporter", "rs-classic-external_storage",
+                    "rs-classic-constructor", "rs-classic-destructor" -> new BlockHitResult(
+                    new Vec3(pos.getX() + .25, pos.getY() + .125, pos.getZ() + .5), Direction.UP, pos, false);
+            default -> new BlockHitResult(new Vec3(pos.getX() + .5, pos.getY() + .5, pos.getZ()),
+                    Direction.NORTH, pos, false);
+        };
+    }
+
     public static final String PREVIEW = "rs-monitor-preview";
     public static final String PREVIEW_MENU = "refinedstorage:autocrafting_storage_monitor";
 

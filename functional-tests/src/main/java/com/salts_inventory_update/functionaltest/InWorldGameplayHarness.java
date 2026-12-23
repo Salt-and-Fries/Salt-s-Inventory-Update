@@ -3581,6 +3581,7 @@ public final class InWorldGameplayHarness {
                         mc.player.getEyePosition(), net.minecraft.world.phys.Vec3.atCenterOf(pos).add(0, 0, 0.25),
                         net.minecraft.world.level.ClipContext.Block.OUTLINE,
                         net.minecraft.world.level.ClipContext.Fluid.NONE, mc.player))
+                        : label.startsWith("rs-") ? RefinedFixture.blockHit(label, pos)
                         : new net.minecraft.world.phys.BlockHitResult(
                                 new net.minecraft.world.phys.Vec3(pos.getX()+0.5, pos.getY()+0.5, pos.getZ()),
                                 net.minecraft.core.Direction.NORTH, pos, false);
