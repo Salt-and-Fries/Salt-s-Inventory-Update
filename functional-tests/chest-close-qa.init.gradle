@@ -285,6 +285,27 @@ public final class ChestCloseQaMod { public ChestCloseQaMod() {} }
                 def builtExtension = extensionProduction.get().archiveFile.get().asFile
                 def extensionArtifact = stagedClient ? builtExtension : root.file('dist/compatibility/' + builtExtension.name)
                 if (!extensionArtifact.isFile()) throw new GradleException('Build the matching extension first: ' + extensionArtifact)
+                // Check the actual loader artifact before booting the game. A
+                // missing optional mixin class can prevent every client launch,
+                // even when its target mod is absent.
+                new java.util.zip.ZipFile(extensionArtifact).withCloseable { distribution ->
+                    distribution.entries().each { configEntry ->
+                        if (!configEntry.name.startsWith('salts_inventory_compat.') ||
+                                !configEntry.name.endsWith('.mixins.json')) return
+                        def manifest = distribution.getInputStream(configEntry).withCloseable { stream ->
+                            new JsonSlurper().parse(stream)
+                        }
+                        def classes = ['mixins', 'client', 'server'].collectMany { side ->
+                            (manifest[side] ?: []).collect { relative -> manifest['package'] + '.' + relative }
+                        }
+                        if (manifest.plugin) classes.add(manifest.plugin)
+                        def absent = classes.findAll { binary ->
+                            distribution.getEntry(binary.replace('.', '/') + '.class') == null
+                        }
+                        if (absent) throw new GradleException(
+                            "Missing classes in ${extensionArtifact.name} for ${configEntry.name}: ${absent}")
+                    }
+                }
                 inputs += [file: extensionArtifact, filename: extensionArtifact.name, family: 'compatibility']
             }
             if (stagedClient) {
