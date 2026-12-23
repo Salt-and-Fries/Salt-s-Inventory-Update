@@ -3863,7 +3863,7 @@ public final class InWorldGameplayHarness {
                             id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id),
                             id -> (net.minecraft.world.item.Item) registryValue("ITEM", id), VersionInfo.MINECRAFT_VERSION);
                 var initial = (net.minecraft.world.level.block.state.BlockState) call(block, "defaultBlockState");
-                if (label.startsWith("ht-")) level.setBlockAndUpdate(pos,
+                if (label.startsWith("ht-") || label.startsWith("ie-")) level.setBlockAndUpdate(pos,
                         net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
                 if (label.equals("shell-forge")) initial = initial.setValue(
                             net.minecraft.world.level.block.state.properties.BlockStateProperties.DOUBLE_BLOCK_HALF,

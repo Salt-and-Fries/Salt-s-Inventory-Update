@@ -6259,6 +6259,9 @@ final class NativeReference {
         var block = Client.block(id);
         require(block != null && block != Blocks.AIR, "Missing block " + id);
         var level = Client.level(player);
+        // A cloche and the two turrets each own the block above the base.
+        // Dismantle that stack before constructing its replacement.
+        if (plan.scenario.equals("engineering")) level.setBlockAndUpdate(origin, Blocks.AIR.defaultBlockState());
         if (plan.scenario.equals("productive"))
             ProductiveFixture.prepare(player, level, origin, id, Client::block, Client::item, plan.minecraft);
         if (id.startsWith("classicpipes:")) {
