@@ -218,6 +218,15 @@ def verify(plan, expected, output):
             names = [label, label + "-loaded"]
             if label in ("apoth-salvaging_table", "apoth-raven"):
                 names.append(label + "-operated")
+            if label == "apoth-gem_case":
+                names.append(label + "-selected")
+            if label == "apoth-vanilla":
+                info = label + "-info"
+                screen = target[3].rsplit(".", 1)[0] + ".EnchantingInfoScreen"
+                frame = report["frames"][info]
+                if (frame["block"], frame["menu"], frame["slots"], frame["screen"]) != (*target[:3], screen):
+                    raise RuntimeError(f"Incorrect native information tab {frame}")
+                required[info] = screen
             for name in names:
                 frame = report["frames"][name]
                 if (frame["block"], frame["menu"], frame["slots"], frame["screen"]) != target:

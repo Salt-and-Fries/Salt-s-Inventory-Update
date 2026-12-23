@@ -724,6 +724,25 @@ final class NativeReference {
             steps.add(new Step(label + "-offers", () -> {},
                 () -> ApothFixture.clues(containerScreen(), mc.player.containerMenu), 8, () -> {}));
         }
+        if (label.equals("apoth-gem_case")) {
+            steps.add(new Step(label + "-select", () -> {
+                require(ApothFixture.selection(mc.player.containerMenu).isEmpty(), "Gem selected before first click");
+                Client.click(containerScreen(), 29, 38);
+            }, () -> !ApothFixture.selection(mc.player.containerMenu).isEmpty(), 8, () -> capture(label + "-selected", block)));
+            steps.add(new Step(label + "-authority", () -> {
+                String selected = ApothFixture.selection(mc.player.containerMenu);
+                server(p -> require(selected.equals(ApothFixture.selection(p.containerMenu))
+                    && p.containerMenu.getCarried().isEmpty(), "Gem Case selection was not synchronized"));
+            }, () -> true, 6, () -> {}));
+        }
+        if (label.equals("apoth-vanilla")) {
+            steps.add(new Step(label + "-information", () -> Client.click(containerScreen(), 158, -8),
+                () -> Client.screen(mc) != null && Client.screen(mc).getClass().getName().endsWith(".EnchantingInfoScreen"),
+                8, () -> captureMenuDialog(label + "-info", block)));
+            steps.add(new Step(label + "-back", () -> Client.screen(mc).onClose(),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && ApothFixture.ready(label, mc.player.containerMenu)
+                    && ApothFixture.clues(containerScreen(), mc.player.containerMenu), 8, () -> {}));
+        }
         boolean raven = label.equals("apoth-raven");
         if (!raven && !label.equals("apoth-salvaging_table")) return;
         steps.add(new Step(label + "-operate", () -> Client.click(containerScreen(), raven ? 145 : 107, raven ? 87 : 43),
@@ -1585,7 +1604,7 @@ final class NativeReference {
                 if (action == NeuralFixture.Action.BEZOAR)
                     require(NeuralFixture.forwardArrow(Client.screen(mc)), "Recheck upstream page count for " + key);
                 if (Client.screen(mc) instanceof AbstractContainerScreen<?>) capture(key, id);
-                else captureStepDialog(key, id);
+                else captureMenuDialog(key, id);
             }));
             if (action.changesMenu()) {
                 steps.add(new Step(key + "-server", () -> server(p ->
@@ -2726,7 +2745,7 @@ final class NativeReference {
                 () -> true, 4, () -> {}));
     }
 
-    private void captureStepDialog(String name, String id) {
+    private void captureMenuDialog(String name, String id) {
         var owner = mc.player.containerMenu;
         frames.put(name, new Frame(id, Client.screen(mc).getClass().getName(), BuiltInRegistries.MENU.getKey(owner.getType()).toString(),
                 owner.slots.size(), mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
@@ -2763,7 +2782,7 @@ final class NativeReference {
                 () -> StepCrafterFixture.preview(Client.screen(mc)), 5, () -> {}));
         steps.add(new Step(prefix + "-preview", () -> StepCrafterFixture.amount(Client.screen(mc), plan.minecraft, amount,
                 (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)), () -> StepCrafterFixture.preview(Client.screen(mc)),
-                5, () -> captureStepDialog(prefix + "-preview", id)));
+                5, () -> captureMenuDialog(prefix + "-preview", id)));
         steps.add(new Step(prefix + "-start", () -> StepCrafterFixture.start(Client.screen(mc),
                 (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)), () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                 && view.getMenu() == mc.player.containerMenu && RefinedFixture.active(view, true), 12, () -> {}));
@@ -2804,7 +2823,7 @@ final class NativeReference {
         steps.add(new Step(prefix + "-open", () -> device.open(filter), () -> StepCrafterFixture.editor(Client.screen(mc)), 6, () -> {}));
         steps.add(new Step(prefix + "-editor", () -> StepCrafterFixture.edit(Client.screen(mc), plan.minecraft, device,
                 (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)), () -> StepCrafterFixture.editor(Client.screen(mc)),
-                5, () -> captureStepDialog(prefix + "-editor", id)));
+                5, () -> captureMenuDialog(prefix + "-editor", id)));
         steps.add(new Step(prefix + "-confirm", () -> StepCrafterFixture.confirm(Client.screen(mc),
                 (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)), () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                 && view.getMenu() == mc.player.containerMenu && StepCrafterFixture.configured(view.getMenu(), device),

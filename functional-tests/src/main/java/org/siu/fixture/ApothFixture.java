@@ -48,6 +48,18 @@ public final class ApothFixture {
         return stack.is(Items.DIAMOND_SWORD) && (!table(label) || menu instanceof EnchantmentMenu);
     }
 
+    /** Empty before the first native selector click. Compare IDs across the two logical sides. */
+    public static String selection(AbstractContainerMenu menu) {
+        try {
+            var field = menu.getClass().getDeclaredField("selectedGem");
+            field.setAccessible(true);
+            var gem = field.get(menu);
+            return gem == null ? "" : gem.getClass().getMethod("getId").invoke(gem).toString();
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Unable to inspect the Gem Case selection", failure);
+        }
+    }
+
     public static boolean salvaged(AbstractContainerMenu menu) {
         for (int i = 0; i < 12; i++) if (menu.getSlot(i).hasItem()) return false;
         for (int i = 12; i < 18; i++) if (menu.getSlot(i).hasItem()) return true;

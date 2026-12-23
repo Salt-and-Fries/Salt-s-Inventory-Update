@@ -520,6 +520,12 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 if name in ("apoth-salvaging_table", "apoth-raven"):
                     frames.add(name + "-operated")
                     required.add(name + "-applied")
+                if name == "apoth-gem_case":
+                    frames.add(name + "-selected")
+                    required.update((name + "-unselected", name + "-same-gem"))
+                if name == "apoth-vanilla":
+                    frames.add(name + "-info")
+                    required.add(name + "-returned")
         if scenario == "meter":
             for name in meter.blocks(mc):
                 frames.add(name)

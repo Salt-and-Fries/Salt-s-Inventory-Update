@@ -1,5 +1,5 @@
 """Apotheosis 7 with bundled enchanting, and the two pack pairs with Apothic Enchanting."""
-from . import attributes, forge, pack
+from . import attributes, forge, pack, patchouli
 
 PROFILES = {"1.20.1": None, "1.21.1": ("8.9.0", "1.6.4"), "26.1.2": ("9.1.0", "2.1.0")}
 FORGE = [
@@ -56,7 +56,9 @@ def stage(version, game):
             "source": None, "files": FORGE}
     runtime, expected, receipt = attributes.stage(version, game)
     files = pack.read_lock(receipt["source"])["files"]
-    for project, mod, release in zip((313970, 1063926), ("apotheosis", "apothic_enchanting"), PROFILES[version]):
+    # The publisher ships a Chronicle recipe referencing Patchouli's item and component.
+    for project, mod, release in zip((313970, 1063926, 306770), ("apotheosis", "apothic_enchanting", "patchouli"),
+                                     (*PROFILES[version], patchouli.PROFILES[version][1])):
         pin, = [entry for entry in files if entry["project"] == project]
         pack.download(pin, game)
         receipt["files"].append(pin)

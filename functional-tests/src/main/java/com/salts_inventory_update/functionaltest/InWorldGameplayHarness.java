@@ -9481,6 +9481,30 @@ public final class InWorldGameplayHarness {
             add(label + "-offers", () -> {}, () -> ApothFixture.clues(
                 field(field(activeWindow, "apiState"), "screen"), currentSession().menu()), () -> {}, 8);
         }
+        if (label.equals("apoth-gem_case")) {
+            add(label + "-select", () -> {
+                var menu = currentSession().menu();
+                check(label + "-unselected", ApothFixture.selection(menu).isEmpty());
+                var filter = menu.getSlot(1);
+                var center = slotPoint(1);
+                clickAt(center[0] - filter.x - 8 + 29, center[1] - filter.y - 8 + 38);
+            }, () -> !ApothFixture.selection(currentSession().menu()).isEmpty(),
+                () -> capture(label + "-selected"), 8);
+            add(label + "-authority", () -> server(() -> ApothFixture.selection(serverMenu())),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-same-gem",
+                    ApothFixture.selection(currentSession().menu()).equals(task.join()) && carried() == 0), 8);
+        }
+        if (label.equals("apoth-vanilla")) {
+            add(label + "-information", () -> {
+                int right = number(activeWindow, "x") + number(activeWindow, "width");
+                clickAt(right - 20, number(activeWindow, "y") - 8);
+            }, () -> nativeScreen() != null && nativeScreen().getClass().getName().endsWith(".EnchantingInfoScreen"),
+                () -> capture(label + "-info"), 8);
+            add(label + "-back", () -> call(nativeScreen(), "onClose"),
+                () -> screen() != null && sessions().size() == 1 && currentSession().menu().getSlot(0).hasItem(),
+                () -> check(label + "-returned", carried() == 0 && ApothFixture.clues(
+                    field(field(activeWindow, "apiState"), "screen"), currentSession().menu())), 8);
+        }
         boolean raven = label.equals("apoth-raven");
         if (!raven && !label.equals("apoth-salvaging_table")) return;
         add(label + "-operate", () -> {
