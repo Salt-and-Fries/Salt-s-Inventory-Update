@@ -1913,15 +1913,15 @@ final class NativeReference {
         if (id.equals(GadgetFixture.LASER) || LaserFixture.FILTER.equals(name)) ghostFilter(name, id);
         if (id.equals(AetherFixture.BOOK)) readLore();
         if (id.equals(DynamicsFixture.BOOK)) {
-            int[] initial = new int[1];
+            var initial = new DynamicsFixture.BookPage[1];
             steps.add(new Step("id-next", () -> {
                 initial[0] = DynamicsFixture.page(containerScreen());
                 Client.clickAbsolute(containerScreen(), (containerScreen().width - 283) / 2 + 266,
                         (containerScreen().height - 180) / 2 + 168);
-            }, () -> DynamicsFixture.page(containerScreen()) > initial[0], 9, () -> capture("id-next", id)));
+            }, () -> !DynamicsFixture.page(containerScreen()).equals(initial[0]), 9, () -> capture("id-next", id)));
             steps.add(new Step("id-previous", () -> Client.clickAbsolute(containerScreen(),
                     (containerScreen().width - 283) / 2 + 16, (containerScreen().height - 180) / 2 + 168),
-                    () -> DynamicsFixture.page(containerScreen()) == initial[0], 9, () -> capture("id-previous", id)));
+                    () -> DynamicsFixture.page(containerScreen()).equals(initial[0]), 9, () -> capture("id-previous", id)));
         }
         if (id.equals("integrateddynamics:portable_logic_programmer")) dynamicsActions("id-portable_logic_programmer", id);
         if (id.equals(RouterFixture.PULLER)) routerFilter(id);

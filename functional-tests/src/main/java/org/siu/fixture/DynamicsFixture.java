@@ -22,12 +22,17 @@ import net.minecraft.world.phys.Vec3;
 public record DynamicsFixture(String label, int x, int y, boolean programmer) {
     public static final String BOOK = "integrateddynamics:on_the_dynamics_of_integration";
 
-    public static int page(Object screen) {
+    /** Page numbers restart at zero in each section. */
+    public record BookPage(Object section, int page) {}
+
+    public static BookPage page(Object screen) {
         try {
             var book = Class.forName("org.cyclops.cyclopscore.infobook.ScreenInfoBook").getDeclaredField("infoBook");
             book.setAccessible(true);
-            return (int) Class.forName("org.cyclops.cyclopscore.infobook.IInfoBook")
-                    .getMethod("getCurrentPage").invoke(book.get(screen));
+            var api = Class.forName("org.cyclops.cyclopscore.infobook.IInfoBook");
+            var state = book.get(screen);
+            return new BookPage(api.getMethod("getCurrentSection").invoke(state),
+                    (int) api.getMethod("getCurrentPage").invoke(state));
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot read Cyclops book page", failure);
         }
