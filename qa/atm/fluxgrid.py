@@ -14,7 +14,9 @@ ITEMS = {"fn-" + name: MOD + ":" + name for name in ("flux_configurator", "admin
 ROUTES = {**dict.fromkeys(BLOCKS, (MENU, PREFIX + "GuiFluxDeviceHome", 0)),
           **dict.fromkeys(ITEMS, (MENU, PREFIX + "GuiFluxAdminHome", 0))}
 FRAMES = set(ROUTES)
+FRAMES.update(("fn-surge-on", "fn-surge-off"))
 CHECKS = {label + suffix for label in ROUTES for suffix in ("-provider", "-return")}
+CHECKS.update(("fn-surge-on-server", "fn-surge-off-server"))
 for page in ("selection", "wireless", "connections", "statistics", "members", "settings", "create", "home"):
     FRAMES.add("fn-" + page)
     CHECKS.add("fn-" + page + "-owner")

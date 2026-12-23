@@ -33,7 +33,9 @@ def menu(source):
 
 def screen(source):
     path = menu(source).split(":")[1]
-    kind = {"keycard_setup": "KeycardReader", "keycard_holder": "ItemInventory"}.get(path, path.title().replace("_", ""))
+    if path == "keycard_holder":
+        return ROOT + "ItemInventoryScreen$KeycardHolder"
+    kind = "KeycardReader" if path == "keycard_setup" else path.title().replace("_", "")
     return ROOT + kind + "Screen"
 
 

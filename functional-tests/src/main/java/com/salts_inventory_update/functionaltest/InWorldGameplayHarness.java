@@ -14322,6 +14322,18 @@ public final class InWorldGameplayHarness {
                 capture(label);
             }, 12);
             if (label.equals("fn-flux_controller")) {
+                for (boolean enabled : new boolean[]{true, false}) {
+                    String state = enabled ? "fn-surge-on" : "fn-surge-off";
+                    add(state, () -> nativeClick(148, 124), () -> surge(owner.get()) == enabled,
+                            () -> capture(state), 10);
+                    add(state + "-verify", () -> server(() -> {
+                        var current = player().containerMenu;
+                        return current.getType() == registryValue("MENU", menu)
+                                && field(current, "mProvider") == serverLevel().getBlockEntity(origin)
+                                && surge(current) == enabled;
+                    }), InWorldGameplayHarness::taskDone,
+                            () -> check(state + "-server", Boolean.TRUE.equals(task.join())), 6);
+                }
                 var tabs = List.of("Selection", "Wireless", "Connections", "Statistics", "Members", "Settings", "Create", "Home");
                 for (int i = 0; i < tabs.size(); i++) {
                     var tab = tabs.get(i);
@@ -14345,6 +14357,10 @@ public final class InWorldGameplayHarness {
                         && (!held || p.getMainHandItem().getItem() == registryValue("ITEM", source));
             }), InWorldGameplayHarness::taskDone,
                     () -> check(label + "-return", Boolean.TRUE.equals(task.join()) && sessions().isEmpty()), 5);
+        }
+
+        private static boolean surge(AbstractContainerMenu menu) {
+            return (boolean) call(field(menu, "mProvider"), "getSurgeMode");
         }
     }
 
