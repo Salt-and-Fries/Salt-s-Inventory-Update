@@ -766,16 +766,29 @@ request with no server task, returned to the same grid, then submitted
 packets in the same input event. Both must reach the server in order
 for the dialog to return. The monitor showed the 37-plank task and
 its red missing-log row, matching the native task list and scrollbars.
-The visible Cancel button removed the task on the server. This fixture
-exercises the missing-ingredient state. It does not establish successful
-craft completion, multiple concurrent requesters or persistence through
-a world restart.
+The visible Cancel button removed the task on the server.
 
 Fabric clients on `c3a951db` ran the same 133 checks on 1.21.1
 ([51242186764](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51242186764)) and 26.1.2 ([51242191629](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51242191629)). In both captures the plank
 badges, requester and pattern tooltips, missing-log task and Cancel
-buttons matched the NeoForge layouts. These runs used the Fabric ports
-with SIU. They do not supply a Fabric original.
+buttons matched the NeoForge layouts. The Fabric originals at
+`7afdddc1` (1.21.1 [51248136956](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51248136956), 26.1.2 [51248142054](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51248142054)) confirmed the
+same thresholds, resource artwork, full task list and warning marker.
+
+The extended NeoForge case at `10840d4d` ran 150 checks on each desktop.
+The 1.21.1 pair used original [51249706086](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51249706086) and desktop [51249696880](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51249696880).
+The 26.1.2 pair used original [51249711461](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51249711461) and desktop [51249701230](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51249701230).
+Start a batch of four planks while storage is empty. Deposit a log by
+clicking the grid and wait for the offered oak planks to show four.
+Verify the finished task left the queue and only four planks remain
+on the server. Withdraw them into the player's inventory and verify
+the storage is empty again. The second order for 37 remains available
+for cancellation from the monitor. The original and desktop captures
+agree on the output, quantity tooltip, Alt shortcut and amount dialog.
+At the tested 1.21.1 size, raising the player window can cover the
+middle of the tall grid. The first cell and the crafting tools remain
+accessible. Fabric batch delivery, multiple simultaneous requesters
+and persistence across restarts still need checks.
 
 ## Adding a case
 
