@@ -29,7 +29,7 @@ public final class ClassicClient {
     }
 
     public static boolean send(Object message) {
-        int id = ClassicPackets.find(ClassicPackets.ACTIONS, message);
+        int id = ClassicPackets.actionId(message);
         if (id < 0) return false;
         var action = ClassicPackets.ACTIONS.get(id);
         return DesktopClientApi.sendNativePayload(action.owner(), ClassicWindows.ACTION, () -> action.encode(id, message));
@@ -61,6 +61,10 @@ public final class ClassicClient {
                     && key.getKey().equals("gui.refinedstorage.interface") && !I18n.exists(key.getKey()))
                 return Component.translatable("block.refinedstorage.interface");
             return title;
+        }
+
+        @Override public boolean retainPlayerSlot(DesktopNativeContext<AbstractContainerMenu, ClassicChunks> context, int index) {
+            return context.nativeView().screenType().endsWith(".UpgradeScreen");
         }
 
         @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, ClassicChunks> context) {

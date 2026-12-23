@@ -14,8 +14,11 @@ final class ClassicLayout {
     static DesktopNativeLayout compose(DesktopNativeView view, GridType gridType) {
         var image = view.imageBounds();
         boolean grid = gridType != null;
-        int width = grid ? 193 : image.width() == 211 ? 176 : image.width();
-        int bottom = view.slots().stream().filter(DesktopNativeView.Slot::player)
+        // The upgrade editor uses the inventory grid to select automation
+        // destinations. Its 36 cells and labels are part of the controls.
+        boolean upgrade = view.screenType().endsWith(".UpgradeScreen");
+        int width = grid ? 193 : image.width() == 211 || upgrade ? 176 : image.width();
+        int bottom = upgrade ? image.height() - 4 : view.slots().stream().filter(DesktopNativeView.Slot::player)
                 .mapToInt(cell -> cell.bounds().y() - 13).min().orElse(image.height() - 4);
         var body = new DesktopWindowBounds(4, 4, width - 8, bottom - 4);
         var plan = DesktopNativeLayout.builder().keep("work", body, 0, 0);
@@ -23,7 +26,8 @@ final class ClassicLayout {
                 .filter(w -> w.x() > 6 && w.x() < width - 6 && w.y() <= 15 && w.y() + w.height() > 6)
                 .mapToInt(DesktopWindowBounds::x).min().orElse(width - 6);
         // Interface uses the title row to distinguish its import from its export cells.
-        if (titleEnd > 8 && !view.screenType().endsWith(".InterfaceScreen"))
+        if (titleEnd > 8 && !view.screenType().endsWith(".InterfaceScreen")
+                && !view.screenType().endsWith(".TieredInterfaceScreen"))
             plan.hide(new DesktopWindowBounds(6, 5, titleEnd - 8, 12));
         // The publisher's bottom textures start below the stretched rows.
         // Start in the empty margin immediately below the scrollbar or

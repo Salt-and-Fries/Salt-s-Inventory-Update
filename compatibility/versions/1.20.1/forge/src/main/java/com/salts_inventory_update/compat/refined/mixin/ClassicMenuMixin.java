@@ -7,6 +7,7 @@ import com.refinedmods.refinedstorage.container.CraftingMonitorContainerMenu;
 import com.refinedmods.refinedstorage.container.FilterContainerMenu;
 import com.refinedmods.refinedstorage.container.GridContainerMenu;
 import com.salts_inventory_update.api.desktop.DesktopNativeItemSource;
+import com.salts_inventory_update.compat.refined.ClassicTiers;
 import com.salts_inventory_update.compat.refined.ClassicWatcher;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -29,6 +30,7 @@ abstract class ClassicMenuMixin implements DesktopNativeItemSource {
         if ((Object) this instanceof FilterContainerMenu filter) return filter.getFilterItem();
         int slot = (Object) this instanceof GridContainerMenu grid ? grid.getGrid().getSlotId()
                 : (Object) this instanceof CraftingMonitorContainerMenu monitor ? monitor.getCraftingMonitor().getSlotId() : -1;
-        return slot >= 0 && slot < owner.getInventory().getContainerSize() ? owner.getInventory().getItem(slot) : ItemStack.EMPTY;
+        return slot >= 0 && slot < owner.getInventory().getContainerSize() ? owner.getInventory().getItem(slot)
+                : ClassicTiers.upgradeSource((BaseContainerMenu) (Object) this);
     }
 }

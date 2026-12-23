@@ -8,7 +8,10 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Pseudo
-@Mixin(targets = "com.refinedmods.refinedstorage.network.NetworkHandler", remap = false)
+@Mixin(targets = {"com.refinedmods.refinedstorage.network.NetworkHandler",
+        "com.ultramega.cabletiers.network.NetworkHandler",
+        "com.ultramega.universalgrid.registry.ModNetworkHandler",
+        "com.ultramega.rsinsertexportupgrade.network.NetworkHandler"}, remap = false)
 abstract class ClassicInputMixin {
     @Inject(method = "sendToServer", at = @At("HEAD"), cancellable = true, remap = false)
     private void siu$input(Object message, CallbackInfo ci) {

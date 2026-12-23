@@ -7,7 +7,10 @@ import com.refinedmods.refinedstorage.network.grid.*;
 import com.refinedmods.refinedstorage.network.sync.*;
 import io.netty.buffer.Unpooled;
 import java.lang.reflect.Constructor;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.BiPredicate;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -33,7 +36,8 @@ final class ClassicPackets {
     }
 
     record Packet<P>(Class<? extends BaseContainerMenu> owner, Class<P> type, BiConsumer<P, FriendlyByteBuf> encoder,
-                     Function<FriendlyByteBuf, P> decoder, BiConsumer<P, Supplier<NetworkEvent.Context>> handler) {
+                     Function<FriendlyByteBuf, P> decoder, BiConsumer<P, Supplier<NetworkEvent.Context>> handler,
+                     BiPredicate<BaseContainerMenu, FriendlyByteBuf> guard) {
         void receive(FriendlyByteBuf data, Connection connection, NetworkDirection direction) {
             P packet = decoder.apply(data);
             if (data.isReadable()) throw new IllegalArgumentException("Trailing Refined Storage packet bytes");
@@ -64,7 +68,7 @@ final class ClassicPackets {
     private static <P> Packet<P> packet(Class<? extends BaseContainerMenu> owner, Class<P> type,
             BiConsumer<P, FriendlyByteBuf> encoder, Function<FriendlyByteBuf, P> decoder,
             BiConsumer<P, Supplier<NetworkEvent.Context>> handler) {
-        return new Packet<>(owner, type, encoder, decoder, handler);
+        return new Packet<>(owner, type, encoder, decoder, handler, (menu, data) -> true);
     }
 
     static int find(List<Packet<?>> packets, Object message) {
@@ -73,7 +77,7 @@ final class ClassicPackets {
         return -1;
     }
 
-    static final List<Packet<?>> ACTIONS = List.of(
+    private static final List<Packet<?>> BASE_ACTIONS = List.of(
             packet(GridContainerMenu.class, GridItemPullMessage.class,
                     GridItemPullMessage::encode, GridItemPullMessage::decode, GridItemPullMessage::handle),
             packet(GridContainerMenu.class, GridItemGridScrollMessage.class,
@@ -118,6 +122,21 @@ final class ClassicPackets {
                     SetFilterSlotMessage::encode, SetFilterSlotMessage::decode, SetFilterSlotMessage::handle),
             packet(BaseContainerMenu.class, SetFluidFilterSlotMessage.class,
                     SetFluidFilterSlotMessage::encode, SetFluidFilterSlotMessage::decode, SetFluidFilterSlotMessage::handle));
+
+    static final Map<Integer, Packet<?>> ACTIONS = actions();
+
+    private static Map<Integer, Packet<?>> actions() {
+        var actions = new LinkedHashMap<Integer, Packet<?>>();
+        for (int i = 0; i < BASE_ACTIONS.size(); i++) actions.put(i, BASE_ACTIONS.get(i));
+        ClassicTiers.addActions(actions);
+        return Map.copyOf(actions);
+    }
+
+    static int actionId(Object message) {
+        for (var action : ACTIONS.entrySet())
+            if (action.getValue().type() == message.getClass()) return action.getKey();
+        return -1;
+    }
 
     static final List<Packet<?>> UPDATES = List.of(
             packet(GridContainerMenu.class, GridItemUpdateMessage.class,

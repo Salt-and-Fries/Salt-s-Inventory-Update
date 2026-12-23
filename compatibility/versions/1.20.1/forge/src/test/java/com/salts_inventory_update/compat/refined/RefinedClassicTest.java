@@ -11,6 +11,48 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 final class RefinedClassicTest {
+    @Test void addonRoutesDoNotAliasTheBaseMenusOrInventCreativeCableTiers() {
+        var keys = ClassicTiers.menus(List.of("grid", "crafting_monitor"));
+        assertEquals(52, keys.size());
+        assertEquals(keys.size(), keys.stream().distinct().count());
+        assertTrue(keys.containsAll(List.of("refinedstorage:grid", "extrastorage:netherite_crafter",
+                "cabletiers:mega_requester", "cabletiers:ultra_disk_manipulator", "extradisks:infinite_fluid_storage_block",
+                "rsinsertexportupgrade:insert_upgrade", "rsinsertexportupgrade:export_upgrade")));
+        assertFalse(keys.contains("cabletiers:creative_requester"));
+    }
+
+    @Test void upgradeSelectorsRetainEveryPlayerCellAndTheTwoExportSockets() {
+        for (int width : List.of(176, 210)) {
+            var slots = new ArrayList<DesktopNativeView.Slot>();
+            for (int i = 0; i < 36; ++i)
+                slots.add(slot(i, 7 + 18 * (i % 9), 80 + 18 * (i / 9) + (i < 27 ? 0 : 4), true));
+            if (width == 210) for (int j = 0; j < 2; j++) slots.add(slot(36 + j, 186, 5 + 18 * j, false));
+            var plan = layout("UpgradeScreen", width, 163, slots, List.of());
+            for (var cell : slots) {
+                var placements = plan.placements(cell.bounds());
+                assertEquals(1, placements.size());
+                assertEquals(!cell.player(), placements.get(0).exterior());
+            }
+        }
+    }
+
+    @Test void selectionMessagesMatchTheEditorTypeAndAddressExactlyOneInventory() {
+        int[] cells = new int[36];
+        cells[35] = 1;
+        assertTrue(ClassicTiers.selections(0, 1, cells, 0));
+        cells[35] = 18;
+        assertFalse(ClassicTiers.selections(0, 1, cells, 0));
+        assertTrue(ClassicTiers.selections(1, 0, cells, 1));
+        cells[0] = 19;
+        assertFalse(ClassicTiers.selections(1, 0, cells, 1));
+        cells[0] = -1;
+        assertFalse(ClassicTiers.selections(1, 0, cells, 1));
+        assertFalse(ClassicTiers.selections(1, 0, new int[35], 0));
+        assertFalse(ClassicTiers.selections(1, 0, new int[37], 1));
+        assertFalse(ClassicTiers.selections(1, 2, new int[36], 1));
+        assertFalse(ClassicTiers.selections(0, 1, new int[36], 2));
+    }
+
     @Test void sameTypeObserversRestoreAfterNestedUpdateAndFailure() {
         var scope = new ClassicScope<Object>();
         var first = new Object();
