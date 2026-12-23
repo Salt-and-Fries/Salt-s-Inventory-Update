@@ -17728,9 +17728,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         int x = Math.min(window.x + window.width + CHARACTER_EFFECT_GAP, Math.max(0, this.desktopWidth() - CHARACTER_EFFECT_WIDTH - 2));
         int y = Math.max(2, window.y + TOP_BAR_HEIGHT);
         int maxRows = Math.max(1, (this.desktopHeight() - y - 2) / CHARACTER_EFFECT_HEIGHT);
-        Collection<MobEffectInstance> effectCollection = player.getActiveEffects();
-        List<MobEffectInstance> effects = new ArrayList<>(effectCollection);
-        effects.sort(null);
+        var effects = com.salts_inventory_update.platform.InventoryEffects.sorted(player.getActiveEffects());
         int visibleEffectRows = effects.size() > maxRows ? Math.max(0, maxRows - 1) : maxRows;
         int rendered = 0;
         for (MobEffectInstance effect : effects) {

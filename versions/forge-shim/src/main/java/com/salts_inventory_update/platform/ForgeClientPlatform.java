@@ -50,6 +50,8 @@ public final class ForgeClientPlatform {
             return;
         }
         initialized = true;
+        InventoryEffects.visible = effect -> net.minecraftforge.client.extensions.common.IClientMobEffectExtensions
+            .of(effect).isVisibleInInventory(effect);
 
         DesktopDebug.log("Forge client platform initializing");
         IEventBus modBus = context.getModEventBus();

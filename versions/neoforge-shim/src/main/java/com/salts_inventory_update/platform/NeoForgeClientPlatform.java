@@ -62,6 +62,8 @@ public final class NeoForgeClientPlatform {
             return;
         }
         initialized = true;
+        InventoryEffects.visible = effect -> net.neoforged.neoforge.client.extensions.common.IClientMobEffectExtensions
+            .of(effect).isVisibleInInventory(effect);
 
         registerResourceReloadListener(modBus);
         modBus.addListener(NeoForgeClientPlatform::onRegisterKeyMappings);
