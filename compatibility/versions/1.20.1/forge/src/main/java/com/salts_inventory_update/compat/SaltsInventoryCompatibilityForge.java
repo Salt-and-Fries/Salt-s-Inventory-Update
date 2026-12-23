@@ -17,8 +17,10 @@ public final class SaltsInventoryCompatibilityForge {
         IEventBus bus = context.getModEventBus();
         com.salts_inventory_update.compat.platform.LoaderMenus.initialize(bus);
         CompatibilityBootstrap.initializeCommon();
-        bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() ->
-            com.salts_inventory_update.compat.nativewindows.PylonSlots.bind(ITEM_SLOTS)));
+        bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
+            com.salts_inventory_update.compat.nativewindows.PylonSlots.bind(ITEM_SLOTS);
+            ITEM_SLOTS.bind("advancedperipherals", "memory_card_container");
+        }));
         // Mod presence is reliable after Forge completes mod construction.
         bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() ->
                 CompatibilityBootstrap.initialize("ae2", "com.salts_inventory_update.compat.ae2.AE2Bootstrap", "initializeCommon")));

@@ -40,7 +40,8 @@
       "com.salts_inventory_update.compat.modmenu.SaltsInventoryModMenu"
     ],
     "jei_mod_plugin": [
-      "com.salts_inventory_update.compat.jei.SaltsJeiPlugin"
+      "com.salts_inventory_update.compat.jei.SaltsJeiPlugin",
+      "com.salts_inventory_update.compat.jei.FilterSystemJei"
     ],
     "rei_client": [
       "com.salts_inventory_update.compat.rei.SaltsReiClientPlugin"

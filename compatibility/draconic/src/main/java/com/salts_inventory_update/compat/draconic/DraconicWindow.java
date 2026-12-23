@@ -1,6 +1,5 @@
 package com.salts_inventory_update.compat.draconic;
 
-import codechicken.lib.data.MCDataByteBuf;
 import codechicken.lib.data.MCDataOutput;
 import codechicken.lib.gui.modular.ModularGuiContainer;
 import codechicken.lib.gui.modular.elements.GuiElement;
@@ -128,7 +127,7 @@ public final class DraconicWindow<T extends DETileMenu<?>> extends ModularGuiCon
         if (!extract && !gate) return false;
         var buffer = Unpooled.buffer();
         try {
-            var request = new MCDataByteBuf(buffer, menu.player.registryAccess());
+            var request = DraconicVersion.request(buffer, menu.player);
             write.accept(request);
             if (gate) {
                 String number = request.readString();
@@ -144,9 +143,9 @@ public final class DraconicWindow<T extends DETileMenu<?>> extends ModularGuiCon
                             ByteBuffer.allocate(1 + Long.BYTES).put((byte) action).putLong(limit).array());
                 }
             } else {
-                var key = request.readResourceLocation();
+                var key = DraconicVersion.readEnchant(request);
                 DesktopClientApi.routeNativePayload(owner, DraconicMachines.EXTRACT,
-                        key.toString().getBytes(StandardCharsets.UTF_8));
+                        key.getBytes(StandardCharsets.UTF_8));
             }
         } finally {
             buffer.release();

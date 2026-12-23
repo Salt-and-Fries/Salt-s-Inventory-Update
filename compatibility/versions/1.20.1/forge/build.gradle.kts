@@ -42,6 +42,8 @@ afterEvaluate {
         mixin.javaClass.getMethod("config", String::class.java)
             .invoke(mixin, "salts_inventory_compat.pocket.mixins.json")
         mixin.javaClass.getMethod("config", String::class.java)
+            .invoke(mixin, "salts_inventory_compat.draconic.mixins.json")
+        mixin.javaClass.getMethod("config", String::class.java)
             .invoke(mixin, "salts_inventory_compat.apotheosis.mixins.json")
         mixin.javaClass.getMethod("config", String::class.java)
             .invoke(mixin, "salts_inventory_compat.reviewed-native.mixins.json")

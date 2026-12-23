@@ -1,6 +1,5 @@
 package com.salts_inventory_update.compat.draconic;
 
-import codechicken.lib.data.MCDataByteBuf;
 import com.brandon3055.brandonscore.lib.IRSSwitchable;
 import com.brandon3055.brandonscore.lib.datamanager.IManagedData;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedBool;
@@ -17,12 +16,10 @@ import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadContext
 import com.salts_inventory_update.api.server.desktop.DesktopServerWindowHandler;
 import com.salts_inventory_update.api.server.desktop.DesktopSessions;
 import com.salts_inventory_update.compat.RegistrationSet;
-import com.salts_inventory_update.compat.SaltsInventoryCompatibilityNeoForge;
 import com.salts_inventory_update.compat.nativewindows.NativeMenuSupport;
 import io.netty.buffer.Unpooled;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -37,9 +34,9 @@ public final class DraconicMachines implements DesktopServerWindowHandler<Abstra
     static final String GENERATOR = MOD + ":generator";
     static final String TRANSFUSER = MOD + ":energy_transfuser";
     static final String DISENCHANTER = MOD + ":disenchanter";
-    static final ResourceLocation FLOW = ResourceLocation.parse("salts_inventory_compat:draconic/flow");
-    static final ResourceLocation CONTROL = ResourceLocation.parse("salts_inventory_compat:draconic/control");
-    static final ResourceLocation EXTRACT = ResourceLocation.parse("salts_inventory_compat:draconic/extract");
+    static final ResourceLocation FLOW = DraconicVersion.channel("flow");
+    static final ResourceLocation CONTROL = DraconicVersion.channel("control");
+    static final ResourceLocation EXTRACT = DraconicVersion.channel("extract");
     private static final RegistrationSet<MenuType<?>> BOUND = RegistrationSet.identity();
 
     private DraconicMachines() {}
@@ -60,7 +57,7 @@ public final class DraconicMachines implements DesktopServerWindowHandler<Abstra
     private static void bind(String key) {
         var type = NativeMenuSupport.type(key);
         if (type == null || !BOUND.add(type)) return;
-        SaltsInventoryCompatibilityNeoForge.ITEM_SLOTS.bind(type);
+        DraconicVersion.bind(type);
         DesktopMenuBindings.registerStorage(type, (menu, slot) -> false);
         DesktopServerApi.registerWindow(type, new DraconicMachines());
         if (key.equals(DISENCHANTER)) DesktopServerApi.registerNativePayload(type, EXTRACT, DraconicMachines::extract);
@@ -135,7 +132,7 @@ public final class DraconicMachines implements DesktopServerWindowHandler<Abstra
         // The publisher owns the CC override and upper bound on throughput.
         var buffer = Unpooled.buffer();
         try {
-            var request = new MCDataByteBuf(buffer, context.player().registryAccess());
+            var request = DraconicVersion.request(buffer, context.player());
             request.writeString(Long.toString(limit));
             menu.tile.receivePacketFromClient(request, context.player(), signal);
             context.broadcastChanges();
@@ -149,15 +146,12 @@ public final class DraconicMachines implements DesktopServerWindowHandler<Abstra
         byte[] data = context.data();
         if (data.length == 0 || data.length > 256) return;
         var selected = ResourceLocation.tryParse(new String(data, StandardCharsets.UTF_8));
-        var stack = menu.tile.itemHandler.getStackInSlot(0);
-        var choices = stack.get(DataComponents.ENCHANTMENTS);
-        if (selected == null || choices == null || choices.keySet().stream().noneMatch(entry ->
-                entry.unwrapKey().map(key -> key.location().equals(selected)).orElse(false))) return;
+        if (selected == null) return;
         // Let the original handler validate XP, consume the book and build the output.
         var buffer = Unpooled.buffer();
         try {
-            var request = new MCDataByteBuf(buffer, context.player().registryAccess());
-            request.writeResourceLocation(selected);
+            var request = DraconicVersion.request(buffer, context.player());
+            if (!DraconicVersion.writeEnchant(menu, request, selected)) return;
             menu.tile.receivePacketFromClient(request, context.player(), 1);
             context.broadcastChanges();
         } finally {
