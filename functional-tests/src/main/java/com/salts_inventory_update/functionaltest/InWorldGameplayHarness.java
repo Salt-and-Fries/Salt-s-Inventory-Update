@@ -3835,6 +3835,11 @@ public final class InWorldGameplayHarness {
                 level.setBlock(pos,(net.minecraft.world.level.block.state.BlockState)call(block,"defaultBlockState"),3);
                 // Preserve native placement initialization (including third-party ownership checks).
                 call(block,"setPlacedBy",level,pos,level.getBlockState(pos),p,new ItemStack((net.minecraft.world.item.Item)call(block,"asItem")));
+                if (label.equals("tf-uncraft")) {
+                    p.giveExperienceLevels(-p.experienceLevel);
+                    p.getInventory().setItem(9, new ItemStack(Items.IRON_PICKAXE));
+                    p.inventoryMenu.broadcastFullState();
+                }
                 if (label.equals("ec-basic_table") || label.equals("ec-basic_auto_table")) {
                     p.getInventory().setItem(9, new ItemStack(Items.OAK_LOG));
                     p.inventoryMenu.broadcastFullState();
@@ -4375,6 +4380,7 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check(control.name() + "-authority",
                             Boolean.TRUE.equals(task.join()) && carried() == 0), 5);
         }
+        if (label.equals("tf-uncraft")) uncrafting();
         if (PipeFixture.EXTRACTOR.equals(label)) {
             addTransferFocus("pipe-md");
             add("pipe-md-upgrade", () -> {
@@ -8248,8 +8254,53 @@ public final class InWorldGameplayHarness {
                 () -> check("rs-jei-source-protected", Boolean.TRUE.equals(task.join()) && carried() == 0), 4);
     }
 
-    // Re-select the destination after depositing the cursor in the inventory.
-    // The focused player inventory intentionally shift-clicks to the hotbar.
+    private static void uncrafting() {
+        for (var control : org.siu.fixture.FramingFixture.actions("tf-uncraft")) {
+            String name = control.name() + "-wheel";
+            add(name, () -> {
+                var point = projectedPoint(new DesktopWindowBounds(control.x() - 1, control.y() - 1, 2, 2), -1);
+                scroll(point[0], point[1], control.expected() == 1 ? 1 : -1);
+            }, () -> true, () -> {}, 6);
+            add(name + "-server", () -> server(() -> control.applied(serverMenu())),
+                    InWorldGameplayHarness::taskDone, () -> check(name, Boolean.TRUE.equals(task.join())), 4);
+        }
+        add("tf-backpack", () -> {
+            if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+        }, () -> windowKind("INVENTORY") != null && mc.player.getInventory().getItem(9).is(Items.IRON_PICKAXE),
+                () -> screen().workspaceAccess().windows().stream()
+                        .filter(w -> w.kind() == DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY)
+                        .forEach(w -> w.handle().moveTo(330, 250)), 7);
+        add("tf-take", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 5);
+        add("tf-preview", () -> clickSlot(0, left()), () -> carried() == 0
+                && currentSession().menu().getSlot(2).getItem().is(Items.IRON_INGOT),
+                () -> capture("tf-preview"), 8);
+        // The visible assembly cell overlays the hidden matching ingredient cell.
+        add("tf-unfunded", () -> clickSlot(11, left()), () -> !DesktopContainerClient.hasPendingSlotMutations(),
+                () -> {}, 8);
+        int[] cost = new int[1];
+        add("tf-check-cost", () -> server(() -> {
+            cost[0] = (int) call(serverMenu(), "getUncraftingCost");
+            boolean refused = cost[0] > 0 && player().experienceLevel == 0
+                    && serverMenu().getSlot(0).getItem().is(Items.IRON_PICKAXE) && serverMenu().getCarried().isEmpty();
+            player().giveExperienceLevels(30);
+            return refused;
+        }), () -> taskDone() && mc.player.experienceLevel == 30,
+                () -> check("tf-unfunded", Boolean.TRUE.equals(task.join()) && carried() == 0), 6);
+        add("tf-recover", () -> clickSlot(11, left()), () -> carried() == 1
+                && currentSession().menu().getSlot(0).getItem().isEmpty(), () -> {}, 7);
+        add("tf-return", () -> pickPlayer(9), () -> carried() == 0
+                && mc.player.getInventory().getItem(9).is(Items.IRON_INGOT), () -> {}, 6);
+        add("tf-charge", () -> server(() -> {
+            int ingots = player().getInventory().countItem(Items.IRON_INGOT);
+            for (int index = 11; index < 20; index++) {
+                var stack = serverMenu().getSlot(index).getItem();
+                if (stack.is(Items.IRON_INGOT)) ingots += stack.getCount();
+            }
+            return player().experienceLevel == 30 - cost[0] && ingots == 3
+                    && serverMenu().getSlot(0).getItem().isEmpty() && serverMenu().getCarried().isEmpty();
+        }), InWorldGameplayHarness::taskDone, () -> check("tf-charge", Boolean.TRUE.equals(task.join())), 5);
+    }
+
     private static void extendedCrafting(String label) {
         if (label.equals("ec-compressor")) {
             machineSwitch("ec-limit", 95, 80, "isLimitingInput");
@@ -8313,6 +8364,8 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check(name, Boolean.TRUE.equals(task.join())), 4);
     }
 
+    // Re-select the destination after depositing the cursor in the inventory.
+    // The focused player inventory intentionally shift-clicks to the hotbar.
     private static void addTransferFocus(String label) {
         add(label + "-focus", () -> screen().workspaceAccess().windows().stream().map(DesktopWorkspaceWindow::handle)
                 .filter(handle -> handle.state().instanceId().equals(field(activeWindow, "apiInstanceId")))
