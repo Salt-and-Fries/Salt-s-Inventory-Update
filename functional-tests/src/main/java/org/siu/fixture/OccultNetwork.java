@@ -80,31 +80,39 @@ public enum OccultNetwork {
     }
 
     public boolean owner(Level level, BlockPos origin, AbstractContainerMenu menu) {
+        return owner(level, origin, menu, 7);
+    }
+
+    public boolean owner(Level level, BlockPos origin, AbstractContainerMenu menu, int expectedDiamonds) {
         try {
             var controller = menu.getClass().getMethod("getStorageController").invoke(menu);
             return controller != null && controller == level.getBlockEntity(origin)
-                && contains(controller.getClass().getMethod("getStacks").invoke(controller));
+                && contains(controller.getClass().getMethod("getStacks").invoke(controller), expectedDiamonds);
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Missing Occultism controller", error);
         }
     }
 
     public boolean populated(AbstractContainerMenu menu) {
+        return populated(menu, 7);
+    }
+
+    public boolean populated(AbstractContainerMenu menu, int expectedDiamonds) {
         try {
             var cache = menu.getClass().getMethod("getClientStorageCache").invoke(menu);
-            return cache != null && contains(cache.getClass().getMethod("stacks").invoke(cache));
+            return cache != null && contains(cache.getClass().getMethod("stacks").invoke(cache), expectedDiamonds);
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Missing Occultism storage cache", error);
         }
     }
 
-    private static boolean contains(Object values) {
+    private static boolean contains(Object values, int expectedDiamonds) {
         if (!(values instanceof List<?> stacks)) return false;
         int emerald = 0, diamond = 0;
         for (var entry : stacks) {
             if (entry instanceof ItemStack item && item.is(Items.EMERALD)) emerald += item.getCount();
             if (entry instanceof ItemStack item && item.is(Items.DIAMOND)) diamond += item.getCount();
         }
-        return emerald == 23 && diamond == 7;
+        return emerald == 23 && diamond == expectedDiamonds;
     }
 }

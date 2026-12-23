@@ -8295,6 +8295,23 @@ public final class InWorldGameplayHarness {
         return new double[]{x, y};
     }
 
+    private static double[] occultFirstCell() {
+        var layout = (DesktopNativeLayout) call(field(activeWindow, "apiDefinition"), "layout");
+        var area = layout.regions().stream().filter(region -> region.id().equals("terminal")).findFirst().orElseThrow().source();
+        return projectedPoint(new DesktopWindowBounds(area.x() + 17, area.y() + 32, 1, 1), -1);
+    }
+
+    private static void occultBalance(OccultNetwork fixture, int held) {
+        String label = fixture.label + (held > 0 ? "-extracted" : "-restored");
+        add(label + "-server", () -> server(() -> {
+            var cursor = player().inventoryMenu.getCarried();
+            return cursor.getCount() == held && (held == 0 || cursor.is(Items.DIAMOND))
+                && fixture.owner(serverLevel(player()), origin, serverMenu(), 7 - held)
+                && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
+                    == (fixture == OccultNetwork.REMOTE);
+        }), InWorldGameplayHarness::taskDone, () -> check(label, Boolean.TRUE.equals(task.join())), 8);
+    }
+
     private static void occultStorage(OccultNetwork fixture) {
         String label = fixture.label;
         java.util.function.Function<String, net.minecraft.world.level.block.Block> block =
@@ -8315,11 +8332,33 @@ public final class InWorldGameplayHarness {
         add(label + "-server", () -> server(() -> fixture.owner(serverLevel(player()), origin, serverMenu())),
             InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 8);
         add(label + "-snapshot", () -> {}, () -> fixture.populated(currentSession().menu()), () -> {
-            check(label + "-inventory", fixture.populated(currentSession().menu()));
+            check(label + "-inventory", fixture.populated(currentSession().menu())
+                && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)
+                    == (fixture == OccultNetwork.REMOTE));
             capture(label);
         }, 10);
+        add(label + "-point", () -> {
+            var point = occultFirstCell();
+            hudPointerAt(point[0], point[1]);
+        }, () -> ((ItemStack) field(field(field(activeWindow, "apiState"), "screen"), "stackUnderMouse")).is(Items.DIAMOND),
+            () -> {}, 8);
+        add(label + "-withdraw", () -> {
+            var point = occultFirstCell();
+            clickAt(point[0], point[1]);
+        }, () -> carried() == 7 && fixture.populated(currentSession().menu(), 0), () -> {
+            check(label + "-cursor", ((ItemStack) field(screen(), "sharedCarried")).is(Items.DIAMOND));
+            capture(label + "-withdrawn");
+        }, 10);
+        occultBalance(fixture, 7);
+        add(label + "-deposit", () -> {
+            var point = occultFirstCell();
+            clickAt(point[0], point[1]);
+        }, () -> carried() == 0 && fixture.populated(currentSession().menu()), () -> {}, 10);
+        occultBalance(fixture, 0);
         add(label + "-close", InWorldGameplayHarness::closeWindows,
-            () -> sessions().isEmpty() && nativeScreen() == null, () -> check(label + "-closed", carried() == 0), 8);
+            () -> sessions().isEmpty() && nativeScreen() == null,
+            () -> check(label + "-closed", carried() == 0
+                && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)), 8);
     }
 
     private static final class SatchelProbe {

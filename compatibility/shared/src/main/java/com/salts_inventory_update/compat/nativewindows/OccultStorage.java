@@ -186,10 +186,11 @@ public final class OccultStorage {
         if (!permitted(context, action, packet)) return;
         var player = context.player();
         var menu = context.menu();
+        var cursor = context.carriedStack();
         var previous = player.containerMenu;
-        player.containerMenu = menu;
-        menu.setCarried(context.carriedStack());
         try {
+            menu.setCarried(cursor);
+            player.containerMenu = menu;
             OccultWire.received(packet, "onServerReceived", MinecraftServer.class, player.level().getServer(),
                 ServerPlayer.class, player);
         } finally {
