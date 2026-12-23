@@ -181,8 +181,10 @@ gradle.projectsEvaluated {
             extension.dependencies.add('compileOnly', "curse.maven:hostile-neural-networks-552574:${neural[0]}") { transitive = false }
             extension.dependencies.add('compileOnly', "curse.maven:placebo-283644:${neural[1]}") { transitive = false }
         }
-        def drawers = ['1.20.1:forge': [5169765, 9441193], '1.21.1:neoforge': [8459097, 9917135],
-                       '26.1.2:neoforge': [9896865, 10306885]]["${extension.parent.name}:${extension.name}".toString()]
+        // Functional Storage, Titanium and Industrial Foregoing. Keep these
+        // releases paired with qa/atm/drawers.py and qa/atm/industrial.py.
+        def drawers = ['1.20.1:forge': [5169765, 9441193, 7949862], '1.21.1:neoforge': [8459097, 9917135, 9917947],
+                       '26.1.2:neoforge': [9896865, 10306885, 10412926]]["${extension.parent.name}:${extension.name}".toString()]
         if (drawers) {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/titanium/src/main/java'))
             extension.sourceSets.main.java.srcDir(root.file('compatibility/titanium/src/layout/java'))
@@ -200,12 +202,7 @@ gradle.projectsEvaluated {
             }
             extension.dependencies.add('compileOnly', "curse.maven:functional-storage-556861:${drawers[0]}") { transitive = false }
             extension.dependencies.add('compileOnly', "curse.maven:titanium-287342:${drawers[1]}") { transitive = false }
-            // NeoForge machines expose a configurable donation link in ClientConfig.
-            // Match qa/atm/industrial.py (ATM10 and the separate 26.1.2 beta port).
-            if (extension.name == 'neoforge') {
-                def industrial = extension.parent.name == '1.21.1' ? 9917947 : 10412926
-                extension.dependencies.add('compileOnly', "curse.maven:industrial-foregoing-266515:${industrial}") { transitive = false }
-            }
+            extension.dependencies.add('compileOnly', "curse.maven:industrial-foregoing-266515:${drawers[2]}") { transitive = false }
         }
         if (extension.name == 'fabric' && extension.parent.name in ['1.20.1', '1.21.1', '26.1.2']) {
             extension.sourceSets.test.java.srcDir(root.file('compatibility/functional-storage/src/test/java'))

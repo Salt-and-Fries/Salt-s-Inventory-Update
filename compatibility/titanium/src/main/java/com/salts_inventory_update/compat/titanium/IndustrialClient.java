@@ -6,6 +6,7 @@ import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeTemplate;
 import com.salts_inventory_update.compat.CompatibilityRegistrations;
+import com.salts_inventory_update.compat.nativewindows.NativeWindowPolish;
 import java.util.Set;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
@@ -13,8 +14,10 @@ public final class IndustrialClient {
     private IndustrialClient() {}
 
     public static void initializeClient() {
+        for (var id : TitaniumWindows.TRANSPORT)
+            NativeWindowPolish.installTemplate("industrialforegoing", id, TransportWindow::new);
         DesktopClientApi.onClientStarted(client -> CompatibilityRegistrations.register("industrialforegoing", () -> {
-            var type = TitaniumWindows.install();
+            var type = TitaniumWindows.installIndustrial();
             if (type != null) DesktopClientApi.registerNativeMatcher(IndustrialVersion.ID, 95, Set.of(type),
                     lookup -> TitaniumWindows.owns(lookup.menu()), lookup -> {
                         var stack = TitaniumWindows.infinity(lookup.menu());

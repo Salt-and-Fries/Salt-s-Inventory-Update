@@ -17,6 +17,14 @@ final class IndustrialLayout {
 
     private IndustrialLayout() {}
 
+    static DesktopNativeLayout transport(boolean augments) {
+        var panel = new DesktopWindowBounds(4, 15, 168, 66);
+        var layout = DesktopNativeLayout.builder().keep("transport", panel, 0, 0);
+        if (augments) layout.exterior("augments", AUGMENTS,
+                panel.width() + DesktopInsets.SALT.horizontal(), DesktopInsets.SALT.top());
+        return layout.build();
+    }
+
     static DesktopNativeLayout infinity(boolean backpack) {
         if (!backpack) return DesktopNativeLayout.automatic(BODY);
         // Keep all 32 virtual cells. The tall fluid rail extends below the

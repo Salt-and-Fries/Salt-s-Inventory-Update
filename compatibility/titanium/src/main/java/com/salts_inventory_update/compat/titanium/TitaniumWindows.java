@@ -9,6 +9,7 @@ import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.compat.drawers.DrawerWindows;
 import com.salts_inventory_update.compat.nativewindows.NativeMenuSupport;
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
@@ -18,12 +19,18 @@ import net.minecraft.world.item.ItemStack;
 /** Shared transport for Functional Storage and Industrial Foregoing. */
 public final class TitaniumWindows {
     private static final RegistrationSet<MenuType<?>> BOUND = RegistrationSet.identity();
+    static final List<String> TRANSPORT = List.of("industrialforegoing:conveyor", "industrialforegoing:transporter");
 
     private TitaniumWindows() {}
 
     public static void initializeCommon() {
         DesktopEnvironment.onServerStarting(server ->
-                CompatibilityRegistrations.register("industrialforegoing", TitaniumWindows::install));
+                CompatibilityRegistrations.register("industrialforegoing", TitaniumWindows::installIndustrial));
+    }
+
+    static MenuType<?> installIndustrial() {
+        for (var id : TRANSPORT) NativeMenuSupport.bindNative(NativeMenuSupport.type(id), true);
+        return install();
     }
 
     static boolean machine(AbstractContainerMenu menu) {

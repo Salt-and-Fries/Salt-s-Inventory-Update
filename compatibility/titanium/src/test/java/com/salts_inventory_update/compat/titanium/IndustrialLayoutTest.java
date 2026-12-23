@@ -7,6 +7,17 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class IndustrialLayoutTest {
+    @Test void transportUsesItsOwnInventoryOriginAndOnlyProjectsInstalledUpgradeWells() {
+        for (boolean augments : new boolean[]{true, false}) {
+            var layout = IndustrialLayout.transport(augments);
+            assertTrue(layout.placements(new DesktopWindowBounds(7, 83, 18, 18)).isEmpty());
+            assertTrue(layout.placements(new DesktopWindowBounds(7, 141, 18, 18)).isEmpty());
+            assertTrue(layout.placements(new DesktopWindowBounds(64, 6, 48, 9)).isEmpty());
+            assertEquals(1, layout.placements(new DesktopWindowBounds(4, 15, 168, 66)).size());
+            assertEquals(augments ? 1 : 0, layout.placements(new DesktopWindowBounds(179, 10, 18, 18)).size());
+        }
+    }
+
     @Test void infinityKeepsTheLastToolActionAndAllBackpackCellsWithoutPlayerInventory() {
         var tool = IndustrialLayout.infinity(false);
         var bag = IndustrialLayout.infinity(true);
