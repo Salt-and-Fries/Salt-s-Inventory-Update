@@ -3,6 +3,7 @@ package com.salts_inventory_update.compat.titanium.mixin;
 import com.hrznstudio.titanium.client.screen.container.BasicAddonScreen;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeWidgetInput;
+import com.salts_inventory_update.compat.titanium.TitaniumWindows;
 import java.util.List;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import org.spongepowered.asm.mixin.Mixin;
@@ -23,6 +24,7 @@ abstract class AddonOwnerMixin implements DesktopNativeWidgetInput {
         String name = provider.getClass().getName();
         return name.startsWith("com.buuz135.functionalstorage.")
                 || name.startsWith("com.buuz135.industrial.")
-                || name.startsWith("com.buuz135.industrialforegoingsouls.") ? screen.getAddons() : List.of();
+                || name.startsWith("com.buuz135.industrialforegoingsouls.")
+                || !TitaniumWindows.infinity(screen.getMenu()).isEmpty() ? screen.getAddons() : List.of();
     }
 }

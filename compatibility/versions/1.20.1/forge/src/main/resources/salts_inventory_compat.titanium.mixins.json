@@ -2,6 +2,7 @@
   "required": true,
   "refmap": "salts_inventory_compat.refmap.json",
   "package": "com.salts_inventory_update.compat.titanium.mixin",
+  "mixins": ["ItemHarnessMixin", "AddonSourceMixin"],
   "compatibilityLevel": "JAVA_17",
   "client": ["AddonOwnerMixin", "AddonInputMixin"],
   "injectors": { "defaultRequire": 1 }

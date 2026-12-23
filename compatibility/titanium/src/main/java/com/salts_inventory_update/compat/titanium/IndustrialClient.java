@@ -16,8 +16,17 @@ public final class IndustrialClient {
         DesktopClientApi.onClientStarted(client -> CompatibilityRegistrations.register("industrialforegoing", () -> {
             var type = TitaniumWindows.install();
             if (type != null) DesktopClientApi.registerNativeMatcher(IndustrialVersion.ID, 95, Set.of(type),
-                    lookup -> TitaniumWindows.machine(lookup.menu()), lookup -> new Machine());
+                    lookup -> TitaniumWindows.owns(lookup.menu()), lookup -> {
+                        var stack = TitaniumWindows.infinity(lookup.menu());
+                        return stack.isEmpty() ? new Machine() : new Portable(IndustrialLayout.infinity(TitaniumWindows.backpack(stack)));
+                    });
         }));
+    }
+
+    private record Portable(DesktopNativeLayout layout) implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
+        @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
+            return layout;
+        }
     }
 
     private static final class Machine implements DesktopNativeTemplate<AbstractContainerMenu, Void> {

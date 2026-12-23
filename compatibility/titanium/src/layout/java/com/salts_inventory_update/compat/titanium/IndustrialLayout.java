@@ -16,6 +16,17 @@ final class IndustrialLayout {
 
     private IndustrialLayout() {}
 
+    static DesktopNativeLayout infinity(boolean backpack) {
+        if (!backpack) return DesktopNativeLayout.automatic(BODY);
+        // Keep all 32 virtual cells. The tall rails extend below the compact
+        // body, so each includes the original black inner edge at x=0/175.
+        return DesktopNativeLayout.builder().keep("cells", BODY, 0, 0)
+                .exterior("power-fluid", new DesktopWindowBounds(-27, 10, 28, 160), -28, DesktopInsets.SALT.top())
+                .exterior("switches", new DesktopWindowBounds(175, 10, 28, 160),
+                        BODY.width() + DesktopInsets.SALT.horizontal(), DesktopInsets.SALT.top())
+                .build();
+    }
+
     static boolean augments(DesktopNativeView view) {
         return view.slots().stream().anyMatch(slot -> !slot.player() && covers(AUGMENTS, slot.bounds()));
     }

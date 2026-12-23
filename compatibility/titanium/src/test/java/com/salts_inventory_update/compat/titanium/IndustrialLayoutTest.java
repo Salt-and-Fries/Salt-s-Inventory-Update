@@ -7,6 +7,26 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class IndustrialLayoutTest {
+    @Test void infinityKeepsTheLastToolActionAndAllBackpackCellsWithoutPlayerInventory() {
+        var tool = IndustrialLayout.infinity(false);
+        var bag = IndustrialLayout.infinity(true);
+        for (var layout : new DesktopNativeLayout[]{tool, bag}) {
+            assertTrue(layout.placements(new DesktopWindowBounds(7, 101, 18, 18)).isEmpty());
+            assertTrue(layout.placements(new DesktopWindowBounds(7, 159, 18, 18)).isEmpty());
+        }
+        assertEquals(1, tool.placements(new DesktopWindowBounds(54, 84, 14, 14)).size());
+        assertTrue(tool.exteriorSourceAt(-8, 36).isEmpty());
+        for (int slot = 0; slot < 32; slot++) {
+            var cell = new DesktopWindowBounds(16 + 18 * (slot % 8), 21 + 18 * (slot / 8), 18, 18);
+            assertEquals(1, bag.placements(cell).size());
+        }
+        assertEquals(-28, placement(bag, new DesktopWindowBounds(-27, 10, 28, 160)).x());
+        int right = bag.width() + DesktopInsets.SALT.horizontal();
+        assertEquals(right + 6, placement(bag, new DesktopWindowBounds(181, 16, 14, 14)).x());
+        assertEquals("power-fluid", bag.exteriorSourceAt(-9, DesktopInsets.SALT.top() + 137).orElseThrow().regionId());
+        assertTrue(bag.exteriorSourceAt(right + 28, DesktopInsets.SALT.top()).isEmpty());
+    }
+
     @Test void bucketRailUsesFreeSpaceAndKeepsItsSourceCells() {
         for (boolean augments : new boolean[]{true, false}) {
             var layout = IndustrialLayout.machine(augments, true, true, false, false);
