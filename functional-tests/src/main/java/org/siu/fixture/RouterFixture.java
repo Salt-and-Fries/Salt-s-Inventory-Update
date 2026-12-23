@@ -16,14 +16,20 @@ public final class RouterFixture {
 
     private RouterFixture() {}
 
-    public static void prepare(ServerPlayer owner, Item module) {
+    public static void prepare(ServerPlayer owner, Item module, Item filter) {
         owner.getInventory().clearContent();
         owner.getInventory().setItem(9, new ItemStack(module));
+        owner.getInventory().setItem(10, new ItemStack(filter));
         owner.inventoryMenu.broadcastFullState();
     }
 
     public static boolean installed(AbstractContainerMenu menu, Item item) {
         return menu.slots.size() > MODULE && menu.getSlot(MODULE).getItem().is(item);
+    }
+
+    public static boolean nested(AbstractContainerMenu menu, Item filter) {
+        var ghost = menu.getSlot(0).getItem();
+        return ghost.is(filter) && ghost.getCount() == 1;
     }
 
     public static boolean eco(AbstractContainerMenu menu) {

@@ -3670,7 +3670,7 @@ public final class InWorldGameplayHarness {
                 // Preserve native placement initialization (including third-party ownership checks).
                 call(block,"setPlacedBy",level,pos,level.getBlockState(pos),p,new ItemStack((net.minecraft.world.item.Item)call(block,"asItem")));
                 if (label.equals("mek-qio-linked")) prepareQio(pos);
-                if (label.equals("mr-router")) RouterFixture.prepare(p, RouterProbe.module());
+                if (label.equals("mr-router")) RouterFixture.prepare(p, RouterProbe.module(), RouterProbe.filter());
                 if (connectedCable) {
                     var cell = (net.minecraft.world.level.block.Block) registryValue("BLOCK", "powah:energy_cell_basic");
                     var south = pos.south();
@@ -5358,6 +5358,10 @@ public final class InWorldGameplayHarness {
             return (net.minecraft.world.item.Item) registryValue("ITEM", RouterFixture.PULLER);
         }
 
+        private static net.minecraft.world.item.Item filter() {
+            return (net.minecraft.world.item.Item) registryValue("ITEM", RouterFixture.MOD_FILTER);
+        }
+
         private static void source(String name, int count) {
             add(name + "-inventory", () -> {
                 if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
@@ -5381,6 +5385,7 @@ public final class InWorldGameplayHarness {
                     () -> carried() == 0 && RouterFixture.installed(currentSession().menu(), module()),
                     () -> capture("mr-installed"), 7);
             machinePage("mr-child", () -> clickSlot(RouterFixture.MODULE, 2), RouterFixture.BASIC, "editor");
+            nested();
             machinePage("mr-back", () -> {
                 var caption = (net.minecraft.network.chat.Component) call(screen(), "titleBarTitle", activeWindow);
                 check("mr-installed-caption", caption.getString().endsWith(
@@ -5389,8 +5394,25 @@ public final class InWorldGameplayHarness {
             }, RouterFixture.ROUTER, "router");
             add("mr-restored", () -> server(() -> RouterFixture.installed(serverMenu(), module())
                             && RouterFixture.eco(serverMenu()) != initial[0] && player().inventoryMenu.getCarried().isEmpty()
-                            && player().getInventory().getItem(9).isEmpty()), InWorldGameplayHarness::taskDone,
+                            && player().getInventory().getItem(9).isEmpty() && player().getInventory().countItem(filter()) == 1),
+                    InWorldGameplayHarness::taskDone,
                     () -> check("mr-installed-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+
+        private static void nested() {
+            add("mr-nested-take", () -> {
+                var p = slotPoint(0, 10, windowKind("INVENTORY"));
+                clickAt(p[0], p[1]);
+            }, () -> carried() == 1, () -> {}, 5);
+            add("mr-nested-copy", () -> clickSlot(0, left()),
+                    () -> RouterFixture.nested(currentSession().menu(), filter()) && carried() == 1, () -> {}, 7);
+            add("mr-nested-put", InWorldGameplayHarness::storeInPlayer, () -> carried() == 0, () -> {}, 5);
+            machinePage("mr-nested", () -> clickSlot(0, 2), RouterFixture.MOD_FILTER, "editor");
+            machinePage("mr-parent", () -> clickProjected(new DesktopWindowBounds(-5, 7, 2, 2), -1),
+                    RouterFixture.BASIC, "editor");
+            add("mr-nested-verify", () -> server(() -> RouterFixture.nested(serverMenu(), filter())),
+                    InWorldGameplayHarness::taskDone, () -> check("mr-nested-server", Boolean.TRUE.equals(task.join())
+                            && RouterFixture.nested(currentSession().menu(), filter())), 5);
         }
 
         private static void held() {

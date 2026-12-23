@@ -8,7 +8,7 @@ PULLER = BASE + "puller_module_1"
 ROUTER_STEPS = ("mr-eco", "mr-installed", "mr-back")
 FILTER_STEPS = ("mr-toggle", "mr-ghost")
 MOD_STEPS = ("mr-mod-added", "mr-mod-removed")
-FRAMES = ROUTER_STEPS + FILTER_STEPS + MOD_STEPS + ("mr-child",)
+FRAMES = ROUTER_STEPS + FILTER_STEPS + MOD_STEPS + ("mr-child", "mr-nested", "mr-parent")
 BLOCKS = {"mr-router": ROUTER}
 SCREENS = "me.desht.modularrouters.client.gui."
 

@@ -426,8 +426,9 @@ def verify(plan, expected, output):
         devices = client.modular.items(plan["minecraft"])
         item_screens.update({item: screen for item, (_, screen) in devices.items()})
         required.update(dict.fromkeys(client.modular.ROUTER_STEPS, SCREEN_PACKAGES["modularrouters"]))
-        required.update(dict.fromkeys((*client.modular.FILTER_STEPS, "mr-child"), devices[client.modular.PULLER][1]))
-        required.update(dict.fromkeys(client.modular.MOD_STEPS, devices[client.modular.BASE + "mod_filter"][1]))
+        required.update(dict.fromkeys((*client.modular.FILTER_STEPS, "mr-child", "mr-parent"),
+                                     devices[client.modular.PULLER][1]))
+        required.update(dict.fromkeys((*client.modular.MOD_STEPS, "mr-nested"), devices[client.modular.BASE + "mod_filter"][1]))
     if plan["scenario"] == "aether":
         item_screens[client.aether.BOOK] = SCREEN_PACKAGES["aether"] + "LoreBookScreen"
         required.update(dict.fromkeys(client.aether.PAGES, item_screens[client.aether.BOOK]))
@@ -786,9 +787,12 @@ def verify(plan, expected, output):
             if label in ("mr-router", *client.modular.ROUTER_STEPS) and (
                     frame["menu"] != client.modular.ROUTER or frame["block"] != client.modular.ROUTER):
                 raise RuntimeError("Unexpected Modular Router menu")
-            if label == "mr-child" and (frame["menu"] != devices[client.modular.PULLER][0]
-                                         or frame["block"] != client.modular.ROUTER):
+            if label in ("mr-child", "mr-parent") and (frame["menu"] != devices[client.modular.PULLER][0]
+                                                       or frame["block"] != client.modular.ROUTER):
                 raise RuntimeError("Incorrect installed module editor")
+            if label == "mr-nested" and (frame["menu"] != client.modular.BASE + "mod_filter"
+                                          or frame["block"] != client.modular.ROUTER):
+                raise RuntimeError("Wrong installed smart filter")
             if label in client.modular.FILTER_STEPS:
                 item = client.modular.PULLER
             if label in client.modular.MOD_STEPS:

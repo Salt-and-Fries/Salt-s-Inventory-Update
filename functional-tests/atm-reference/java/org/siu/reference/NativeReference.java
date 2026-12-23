@@ -1419,12 +1419,39 @@ final class NativeReference {
         }, () -> mc.player.containerMenu != mc.player.inventoryMenu
                 && RouterFixture.BASIC.equals(String.valueOf(BuiltInRegistries.MENU.getKey(mc.player.containerMenu.getType()))),
                 8, () -> capture("mr-child", id)));
+        nestedFilter(id);
         machinePage("mr-back", id, 9, 8, id);
         steps.add(new Step("mr-persisted", () -> server(p -> require(
                 RouterFixture.installed(p.containerMenu, Client.item(RouterFixture.PULLER))
                         && RouterFixture.eco(p.containerMenu) != initial[0] && p.containerMenu.getCarried().isEmpty()
-                        && p.getInventory().getItem(9).isEmpty(), "Router settings or module missing after return")),
+                        && p.getInventory().getItem(9).isEmpty()
+                        && p.getInventory().countItem(Client.item(RouterFixture.MOD_FILTER)) == 1,
+                "Router settings, module or filter missing after return")),
                 () -> true, 5, () -> {}));
+    }
+
+    private void nestedFilter(String id) {
+        var filter = Client.item(RouterFixture.MOD_FILTER);
+        steps.add(new Step("mr-nested-take", () -> Client.click(containerScreen(), playerSource(10)),
+                () -> mc.player.containerMenu.getCarried().is(filter), 5, () -> {}));
+        steps.add(new Step("mr-nested-copy", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                () -> RouterFixture.nested(mc.player.containerMenu, filter)
+                        && mc.player.containerMenu.getCarried().is(filter), 5, () -> {}));
+        steps.add(new Step("mr-nested-put", () -> Client.click(containerScreen(), playerSource(10)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && playerSource(10).getItem().is(filter), 5, () -> {}));
+        steps.add(new Step("mr-nested-hover", () -> {
+            var slot = mc.player.containerMenu.getSlot(0);
+            Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+        }, () -> true, 5, () -> {}));
+        steps.add(new Step("mr-nested", () -> {
+            var slot = mc.player.containerMenu.getSlot(0);
+            Client.click(containerScreen(), slot.x + 8, slot.y + 8, 2);
+        }, () -> mc.player.containerMenu != mc.player.inventoryMenu && RouterFixture.MOD_FILTER.equals(
+                String.valueOf(BuiltInRegistries.MENU.getKey(mc.player.containerMenu.getType()))),
+                8, () -> capture("mr-nested", id)));
+        machinePage("mr-parent", id, -4, 8, RouterFixture.BASIC);
+        steps.add(new Step("mr-nested-check", () -> server(p -> require(RouterFixture.nested(p.containerMenu, filter),
+                "Installed filter missing after return")), () -> true, 5, () -> {}));
     }
 
     private void routerModFilter(String id) {
@@ -2978,7 +3005,8 @@ final class NativeReference {
             if (powah && PowahFixture.prepare(name, Client.level(p), origin, p, Client.block(id),
                     Client::item, Client::block)) return;
             place(p, id);
-            if (name.equals("mr-router")) RouterFixture.prepare(p, Client.item(RouterFixture.PULLER));
+            if (name.equals("mr-router")) RouterFixture.prepare(p, Client.item(RouterFixture.PULLER),
+                    Client.item(RouterFixture.MOD_FILTER));
             if (name.startsWith("mek-")) require(Client.level(p).getBlockState(origin).getBlock() == Client.block(id),
                     "Server failed to place " + id + ", got " + Client.level(p).getBlockState(origin));
             if (name.startsWith("spells-")) SpellbookFixture.seed(p, name, Client::item);
