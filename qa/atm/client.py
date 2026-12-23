@@ -627,6 +627,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + "-menu-type" for name in menus)
     elif scenario == "idnet":
         menus = set(idnet.routes(mc))
+        frames.update(idnet.PAGES)
+        required.update(name + suffix for name in idnet.PAGES for suffix in ("-replaced", "-authority"))
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition", "-layout"))
     elif scenario == "dynamics":
         menus = set(dynamics.BLOCKS) | set(dynamics.ITEMS)

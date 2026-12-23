@@ -3561,6 +3561,9 @@ final class NativeReference {
                         () -> true, 4, () -> {}));
             }
         }
+        if (name.startsWith("idnet-")) {
+            for (var page : DynamicsFixture.pages(name)) machinePage(page.label(), id, page.x(), page.y(), page.target());
+        }
         if (name.startsWith("id-")) dynamicsActions(name, id);
         if (name.equals("mr-router")) routerSettings(id);
         if (name.startsWith("mek-mm-wireless_")) moreMachine(name, id);

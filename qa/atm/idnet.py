@@ -7,6 +7,17 @@ MOD = dynamics.MOD + ":"
 TERM = "integratedterminals:"
 SCRIPT = "integratedscripting:"
 CRAFT = "integratedcrafting:"
+SETTINGS = "org.cyclops.integrateddynamics.core.client.gui.container.ContainerScreen"
+PAGES = {
+    "idnet-settings": (MOD + "part_settings", SETTINGS + "PartSettings"),
+    "idnet-back-reader": (MOD + "part_reader", dynamics.PACKAGE + "PartReader"),
+    "idnet-offsets": (MOD + "part_offset", SETTINGS + "PartOffset"),
+    "idnet-offsets-back": (MOD + "part_reader", dynamics.PACKAGE + "PartReader"),
+    "idnet-aspects": (MOD + "aspect_settings", SETTINGS + "AspectSettings"),
+    "idnet-back-importer": (MOD + "part_writer", dynamics.PACKAGE + "PartWriter"),
+    "idnet-interface": (CRAFT + "part_interface_crafting_settings",
+                        "org.cyclops.integratedcrafting.client.gui.ContainerScreenPartInterfaceCraftingSettings"),
+}
 
 
 def routes(mc):

@@ -4130,6 +4130,11 @@ public final class InWorldGameplayHarness {
                         InWorldGameplayHarness::taskDone, () -> check(state + "-server", Boolean.valueOf(pause).equals(task.join())), 4);
             }
         }
+        if (label.startsWith("idnet-")) {
+            for (var page : DynamicsFixture.pages(label))
+                machinePage(page.label(), () -> clickProjected(new DesktopWindowBounds(
+                        page.x() - 1, page.y() - 1, 2, 2), -1), page.target());
+        }
         if (label.startsWith("id-")) dynamicsActions(label);
         if (label.equals("mr-router")) RouterProbe.placed();
         if (label.startsWith("mek-formed-logic-")) {

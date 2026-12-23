@@ -439,6 +439,11 @@ def verify(plan, expected, output):
         required["mek-portable-return"] = "mekanism.client.gui.qio.GuiPortableQIODashboard"
         required[mekanism.CRAFTING] = required["mek-portable-return"]
     if plan["scenario"] == "idnet":
+        for label, (menu, screen) in client.idnet.PAGES.items():
+            frame = report["frames"][label]
+            if (frame["block"], frame["menu"], frame["screen"]) != (client.idnet.CABLE, menu, screen):
+                raise RuntimeError(f"Wrong mounted child page for {label}: {frame}")
+            required[label] = screen
         for label, (block, menu, screen) in client.idnet.routes(plan["minecraft"]).items():
             frame = report["frames"][label]
             if (frame["block"], frame["menu"], frame["screen"]) != (block, menu, screen):

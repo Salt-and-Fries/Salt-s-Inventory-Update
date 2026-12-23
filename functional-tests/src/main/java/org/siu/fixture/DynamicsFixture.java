@@ -17,6 +17,24 @@ import net.minecraft.world.phys.Vec3;
 
 /** Original screen coordinates. Native controls, not packet injection, change the menu. */
 public record DynamicsFixture(String label, int x, int y, boolean programmer) {
+    public record Page(String label, int x, int y, String target) {}
+
+    public static List<Page> pages(String label) {
+        return switch (label) {
+            case "idnet-integrateddynamics-part_block_reader" -> List.of(
+                    new Page("idnet-settings", -11, 9, "integrateddynamics:part_settings"),
+                    new Page("idnet-back-reader", 186, 14, "integrateddynamics:part_reader"),
+                    new Page("idnet-offsets", -11, 29, "integrateddynamics:part_offset"),
+                    new Page("idnet-offsets-back", 186, 14, "integrateddynamics:part_reader"));
+            case "idnet-integratedtunnels-part_importer_item" -> List.of(
+                    new Page("idnet-aspects", 121, 25, "integrateddynamics:aspect_settings"),
+                    new Page("idnet-back-importer", 13, 10, "integrateddynamics:part_writer"));
+            case "idnet-integratedcrafting-part_interface_crafting" -> List.of(
+                    new Page("idnet-interface", 162, 10, "integratedcrafting:part_interface_crafting_settings"));
+            default -> List.of();
+        };
+    }
+
     public static void place(ServerPlayer player, ServerLevel level, BlockPos pos, String label,
                              Block block, Function<String, Item> items) {
         level.removeBlock(pos, false);
