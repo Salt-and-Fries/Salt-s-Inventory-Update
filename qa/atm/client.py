@@ -1318,7 +1318,7 @@ def launch(profile):
         fixture = PANELS[scenario]
         os.environ["SIU_QA_STATIONS"] = ",".join(
             f"{label}={source}={menu}={slots}" for label, source in {**fixture.BLOCKS, **fixture.ITEMS}.items()
-            for menu, _, slots in [fixture.ROUTES[label]])
+            for menu, _, slots in [fishing.route(label, mc) if scenario == "fishing" else fixture.ROUTES[label]])
     if scenario == "draconic":
         os.environ["SIU_QA_STATIONS"] = ",".join(
             f"{label}={source}={menu}={slots}" for label, source in draconic.BLOCKS.items()

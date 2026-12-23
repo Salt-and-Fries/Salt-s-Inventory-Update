@@ -1,7 +1,7 @@
 """Tournament stand, both tackle-box owners and the paired Selling Bin dependency."""
 from . import pack
 
-PROFILES = {"1.20.1": "47.4.29", "1.21.1": "21.1.268", "26.1.2": "26.1.2.130",
+PROFILES = {"1.20.1": "47.4.0", "1.21.1": "21.1.268", "26.1.2": "26.1.2.130",
             "26.2": "26.2.0.90", "26.3": "26.3.0.119"}
 BLOCKS = {"fish-box": "starcatcher:tackle_box", "fish-bin": "selling_bin:selling_bin",
           "fish-stand": "starcatcher:tournament_stand"}
@@ -90,6 +90,13 @@ FILES = {
          "3909e680260e5d5afb843946aefcfd1d31362d20bef8d6b34f24ebc5fc221ae2"),
     ],
 }
+
+
+def route(label, version):
+    # Legacy bins reserve a third index for Numismatics even with the optional
+    # card mod absent. The publisher installs an inactive cell in that case.
+    menu, screen, slots = ROUTES[label]
+    return menu, screen, 39 if label == "fish-bin" and version.startswith("1.") else slots
 
 
 def stage(version, game):

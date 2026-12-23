@@ -765,7 +765,8 @@ def verify(plan, expected, output):
         routes = client.PANELS[plan["scenario"]]
         item_screens.update({source: routes.ROUTES[label][1] for label, source in routes.ITEMS.items()})
         for label, source in {**routes.BLOCKS, **routes.ITEMS}.items():
-            menu, screen, slots = routes.ROUTES[label]
+            menu, screen, slots = (routes.route(label, plan["minecraft"]) if plan["scenario"] == "fishing"
+                                   else routes.ROUTES[label])
             frame = report["frames"][label]
             required[label] = screen
             if (frame["block"], frame["menu"], frame["slots"]) != (source, menu, slots):
