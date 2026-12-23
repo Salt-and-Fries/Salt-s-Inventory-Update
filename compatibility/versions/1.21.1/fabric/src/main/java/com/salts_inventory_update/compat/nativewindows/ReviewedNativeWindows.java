@@ -52,6 +52,7 @@ public final class ReviewedNativeWindows {
         if (DesktopEnvironment.isModLoaded(MeterControls.MOD))
             DesktopEnvironment.onServerStarting(server -> bindMeters());
         CompatibilityRegistrations.register(ArtificeSelections.MOD, ArtificeSelections::initialize);
+        CompatibilityRegistrations.register(SpellStations.MOD, () -> SpellStations.initialize(false));
         CompatibilityRegistrations.register(MysticCodeSources.MOD, MysticCodeSources::initialize);
         CompatibilityRegistrations.register("energizedpower", EnergizedPowerActions::initialize);
         if (DesktopEnvironment.isModLoaded("invtweaks")) CompatibilityRegistrations.register("invtweaks", () -> {
@@ -141,6 +142,9 @@ public final class ReviewedNativeWindows {
         OccultismWindow.install();
         HeartCanisterWindow.install(false);
         ArtificeWindow.install();
+        SpellStationWindow.install();
+        if (DesktopEnvironment.isModLoaded(SpellStations.MOD))
+            DesktopClientApi.onClientStarted(client -> SpellStations.register(false));
         if (DesktopEnvironment.isModLoaded(ArtificeSelections.MOD))
             DesktopClientApi.onClientStarted(client -> DesktopEnvironment.registerIntegration(
                 ArtificeSelections.MOD, ArtificeSelections::install));

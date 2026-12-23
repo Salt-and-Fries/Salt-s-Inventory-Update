@@ -14,6 +14,7 @@
     "OccultSatchelMixin",
     "HeartCanisterSourceMixin",
     "ArtificeSourceMixin",
+    "SpellbookReturnMixin",
     "OccultRemoteMixin",
     "OccultCheckMixin",
     "OccultUpdateMixin",

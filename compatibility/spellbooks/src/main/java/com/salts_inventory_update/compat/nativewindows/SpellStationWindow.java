@@ -1,0 +1,39 @@
+package com.salts_inventory_update.compat.nativewindows;
+
+import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeTemplate;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+
+/** Spell cards, crystals and the extraction page belong to the original station. */
+record SpellStationWindow(String path) implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
+    static void install() {
+        for (var path : SpellStations.PATHS)
+            NativeWindowPolish.installTemplate(SpellStations.MOD, SpellStations.menuId(path),
+                () -> new SpellStationWindow(path));
+    }
+
+    @Override public Component title(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+        return context.originalTitle();
+    }
+
+    @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
+        return switch (path) {
+            case "arcane_anvil" -> DesktopNativeLayout.builder()
+                .keep("anvil", new DesktopWindowBounds(3, 3, 170, 67), 0, 0)
+                .hide(new DesktopWindowBounds(48, 24, 125, 10)).build();
+            case "scroll_forge" -> DesktopNativeLayout.builder()
+                .keep("forge", new DesktopWindowBounds(6, 14, 206, 58), 0, 0)
+                .scrollable(false).build();
+            case "inscription_table" -> DesktopNativeLayout.builder()
+                .keep("inscription", new DesktopWindowBounds(7, 14, 161, 59), 0, 0)
+                .hide(new DesktopWindowBounds(7, 72, 58, 1))
+                .exterior("lore", new DesktopWindowBounds(176, 0, 80, 166), context.windowWidth(), 3)
+                .scrollable(false).build();
+            default -> throw new IllegalArgumentException(path);
+        };
+    }
+}
