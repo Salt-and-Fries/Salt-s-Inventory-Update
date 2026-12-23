@@ -1,0 +1,69 @@
+# Modular Routers and Mekanistic Routers
+
+[Staged versions and menu IDs](../../qa/atm/modular.py) cover the two ATM pins,
+Modular Routers 12.1.1 on Forge 1.20.1, and 26.2.0.1 on NeoForge 26.2.
+Only ATM10 adds Mekanistic Routers 1.2.0 and Mekanism. The publisher's
+energy distributor menu has no underscore after `module`. It has no
+equivalent in this Forge release.
+
+## Screens and gestures
+
+Use the server's original router, module or smart filter menu. Keep the
+router's buffer, upgrade sockets, module row, warning, eco and redstone
+controls. Maintain the module color, ghost positions, targeting buttons,
+direction pads and numeric editors. Remove the original inventory rows
+and duplicate heading. Move Help and Back from opposite ends of the
+heading into a small right gutter, retaining their native hit regions.
+Give mounted modules their publisher-localized installed suffix.
+
+An installed editor must lead back to the same block and module. A held
+module locks the actual source stack. Middle-click resolves the slot at
+press time, including immediately after dragging, and only opens a real
+module or attached smart filter. Validate each transition against its
+parent's locator. The 26.x item handler may return a copy, so the
+filter's socket identity determines the relationship. A module setting
+cannot replace its target or upgrades. A Mod Filter change writes only
+the new list to the current source stack and returns that list to the
+same authenticated editor. A hidden editor applies its latest reply when
+visible. Forge uses the original protocol-2 decoders and NeoForge uses
+the typed publisher codecs.
+
+The original hover path draws a highlight followed by a wrapped message.
+Let the editor draw its own highlight. The message must pass through the
+desktop tooltip layer or the crop cuts it off. Keep the native text,
+color, border, line breaks and pointer-relative placement. Flip at the
+viewport edge. The hosted driver checks the dark panel and bright text
+past the outer edge as well as the actual button state.
+
+## Evidence
+
+* Original `e9b0acf7` [51288746988](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51288746988) on Forge, [51288730919](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51288730919) on 1.21.1 and
+  [51288739553](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51288739553) on 26.1.2 captured 26, 31 and 27 frames. The probes use
+  block and held openings, install a Puller, enter a nested smart filter,
+  return twice, and read the router and filter data on the server.
+* The first Forge desktop [51284944269](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51284944269) exposed missing router mixin
+  registration in the packaged Forge manifest. At `1d84e2d3`, [51287618797](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51287618797)
+  passed 245 checks and captured 27 frames. Comparing `mr-help` with
+  the unmodified client revealed the clipped text described above.
+* On 26.1.2, desktop [51288722876](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51288722876) at `e9b0acf7` passed 259 checks and
+  captured 28 frames. The paired help captures show the same complete
+  text beside the cyan slot highlight. No player slots bleed through the
+  recolored panel. On 1.21.1, [51288715091](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51288715091) showed that earlier publisher
+  versions use a null list for the highlight. Only the populated call
+  should enter the tooltip layer.
+* Upstream [file 8281270](https://www.curseforge.com/minecraft/mc-mods/modular-routers/files/8281270)
+  on NeoForge 26.2.0.90 fails before reaching a world. Both isolated
+  original [51285698132](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51285698132) and initial desktop [51285991057](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51285991057) fail when the
+  event bus tries to reflect `ContainerScreenEvent.Render.Foreground`.
+  The 26.2 adapter replaces only the obsolete help registration with
+  `ScreenEvent.Render.Foreground`. Embedded screens use the translated
+  labels pass and invoke the same help provider. This correction does
+  not establish a matched 26.2 original.
+
+## Limits
+
+These are isolated hosted clients. They do not establish performance
+under pack load, dedicated-server simultaneity, all controller bindings,
+or every possible filter combination. Forge gameplay uses development
+mappings. Regex and inspection dialogs and the Sync Upgrade require
+separate review outside the container editor cases.

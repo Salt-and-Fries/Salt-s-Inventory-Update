@@ -99,6 +99,8 @@ It does not alter those recipes.
   the stack was rejected because the previous pickup advanced the server
   revision while sending only a cursor update to the client. On 1.20.1
   SIU now sends the owning menu's new revision with cursor-only changes.
+  [DesktopSessionResynchronizationTest](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51284638524)
+  covers this path and the next operation on the same session.
   Real stale operations are still rejected. Run [51284968605](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51284968605) confirmed the
   pickup and return, then exposed the native search box losing its text
   during a dashboard rebuild.
