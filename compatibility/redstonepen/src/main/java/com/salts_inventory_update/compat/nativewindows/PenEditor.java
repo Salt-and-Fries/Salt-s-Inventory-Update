@@ -17,11 +17,13 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import wile.redstonepen.blocks.ControlBox.ControlBoxUiContainer;
 
 /** Retain the textured editor, symbol/error gutter and port readouts. The
- * original 238x206 canvas has an empty left margin and a player-only hotbar. */
+ * original 238x206 canvas has an empty left margin and a player-only hotbar.
+ * The multiline editor extends through y=181 inclusive, one row below
+ * the visible text background. Cropping the hitbox makes it lose focus. */
 public final class PenEditor extends CompactNativeTemplate<OrderedFrames> {
     private PenEditor() {
         super(view -> DesktopNativeLayout.builder()
-                .keep("machine", new DesktopWindowBounds(12, 0, 226, 181), 0, 0).build());
+                .keep("machine", new DesktopWindowBounds(12, 0, 226, 182), 0, 0).build());
     }
 
     public static void initializeClient() {
