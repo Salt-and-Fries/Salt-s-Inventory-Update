@@ -62,6 +62,9 @@ public final class RefinedFixture {
         if (block.equals("refinedstorage:grid") || block.equals("refinedstorage:detector") || block.equals("stepcrafter:step_requester")
                 || block.equals("cabletiers:elite_importer"))
             player.getInventory().setItem(9, new ItemStack(Items.STONE, 32));
+        if (block.equals("cabletiers:elite_interface")
+                && lookup.apply(block).getClass().getName().equals("com.ultramega.cabletiers.blocks.TieredInterfaceBlock"))
+            player.getInventory().setItem(9, new ItemStack(Items.STONE, 32));
         player.inventoryMenu.broadcastChanges();
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
         if (!block.equals("refinedstorage:controller")) {
@@ -236,6 +239,18 @@ public final class RefinedFixture {
         return owner.children().stream().filter(child -> child instanceof AbstractWidget widget && widget.visible
                         && widget.getClass().getSimpleName().equals("MagnetOptionSideButtonWidget"))
                 .map(AbstractWidget.class::cast).findFirst().orElseThrow();
+    }
+
+    public static net.minecraft.world.inventory.Slot classicFilter(AbstractContainerMenu menu) {
+        for (var slot : menu.slots)
+            if (slot.getClass().getName().equals("com.ultramega.cabletiers.container.slot.TieredFilterSlot"))
+                return slot;
+        throw new IllegalStateException("Missing Forge interface export filter");
+    }
+
+    public static boolean classicAmount(AbstractContainerMenu menu, int amount) {
+        var stack = classicFilter(menu).getItem();
+        return stack.is(Items.STONE) && stack.getCount() == amount;
     }
 
     public static boolean classicUpgrade(String label) {

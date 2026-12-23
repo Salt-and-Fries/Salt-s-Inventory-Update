@@ -1733,6 +1733,7 @@ final class NativeReference {
         }
         if (name.equals("rs-step_requester")) stepRequester(id);
         if (name.equals("rs-cable-elite_importer")) refinedTag(id);
+        if (name.equals("rs-classic-cable-elite_interface")) refinedAmount(id);
         if (name.equals("rs-1k_storage_block") || name.equals("rs-classic-1k_storage_block"))
             refinedPriority(id, name.startsWith("rs-classic-"));
         if (powah) for (var action : PowahFixture.actions(name)) powahInteraction(action, id);
@@ -1946,6 +1947,41 @@ final class NativeReference {
         steps.add(new Step("rs-priority-server", () -> server(p -> require(
                 RefinedFixture.priority(p.containerMenu, 1), "Storage priorities were not updated together")),
                 () -> true, 3, () -> {}));
+    }
+
+    private AbstractContainerScreen<?> tieredAmountScreen() {
+        if (Client.screen(mc) instanceof AbstractContainerScreen<?> screen
+                && screen.getClass().getSimpleName().equals("TieredItemAmountScreen")
+                && screen.getMenu().containerId == 0 && RefinedFixture.classicAmount(mc.player.containerMenu, 32))
+            return screen;
+        throw new IllegalStateException("Expected a local Cable Tiers amount dialog");
+    }
+
+    private void refinedAmount(String id) {
+        steps.add(new Step("rs-amount-pickup", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().getCount() == 32, 5, () -> {}));
+        steps.add(new Step("rs-amount-seed", () -> Client.click(containerScreen(), RefinedFixture.classicFilter(mc.player.containerMenu)),
+                () -> RefinedFixture.classicAmount(mc.player.containerMenu, 32)
+                        && mc.player.containerMenu.getCarried().getCount() == 32, 8, () -> {}));
+        steps.add(new Step("rs-amount-return", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().isEmpty(), 5, () -> {}));
+        steps.add(new Step("rs-amount-open", () -> Client.click(containerScreen(), RefinedFixture.classicFilter(mc.player.containerMenu)),
+                () -> Client.screen(mc) != null && Client.screen(mc).getClass().getSimpleName().equals("TieredItemAmountScreen"),
+                5, () -> {}));
+        steps.add(new Step("rs-amount-edit", () -> Client.click(tieredAmountScreen(), 18, 28), () -> true, 5, () -> {
+            var owner = mc.player.containerMenu;
+            frames.put("rs-amount-edit", new Frame(id, tieredAmountScreen().getClass().getName(),
+                    BuiltInRegistries.MENU.getKey(owner.getType()).toString(), owner.slots.size(),
+                    mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+            saveFrame("rs-amount-edit");
+        }));
+        steps.add(new Step("rs-amount-confirm", () -> Client.click(tieredAmountScreen(), 130, 40),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> screen
+                        && screen.getMenu() == mc.player.containerMenu && RefinedFixture.classicAmount(screen.getMenu(), 33),
+                8, () -> capture("rs-amount-confirm", id)));
+        steps.add(new Step("rs-amount-server", () -> server(p -> require(RefinedFixture.classicAmount(p.containerMenu, 33)
+                && p.getInventory().getItem(9).getCount() == 32 && p.containerMenu.getCarried().isEmpty(),
+                "Cable Tiers amount was not committed")), () -> true, 3, () -> {}));
     }
 
     private void refinedTag(String id) {

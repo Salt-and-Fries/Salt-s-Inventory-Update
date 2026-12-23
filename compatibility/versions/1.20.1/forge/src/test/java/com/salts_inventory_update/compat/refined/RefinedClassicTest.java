@@ -21,6 +21,32 @@ final class RefinedClassicTest {
         assertFalse(keys.contains("cabletiers:creative_requester"));
     }
 
+    @Test void requesterKeepsItsAmountFieldAndDropsOnlyTheInventoryCaption() {
+        for (int rows : List.of(2, 4, 6)) {
+            int top = 36 + 18 * rows;
+            var player = slot(0, 7, top, true);
+            var field = new DesktopWindowBounds(85, top - 14, 82, 12);
+            var plan = layout("TieredRequesterScreen", 211, top + 82, List.of(player), List.of());
+            assertEquals(1, plan.placements(field).size());
+            assertTrue(plan.sourceAt(9, top - 12).isEmpty());
+            assertTrue(plan.placements(player.bounds()).isEmpty());
+            assertTrue(plan.regions().stream().noneMatch(region -> region.exterior()));
+        }
+    }
+
+    @Test void interfaceExpandsOnlyTheBodyWhileKeepingUpgradeSocketsOutside() {
+        for (int imageWidth : List.of(211, 247, 283)) {
+            var rail = slot(0, imageWidth - 25, 4, false);
+            var right = slot(1, imageWidth - 60, 19, false);
+            var player = slot(2, 7, 183, true);
+            var plan = layout("TieredInterfaceScreen", imageWidth, 267, List.of(rail, right, player), List.of());
+            assertTrue(plan.placements(rail.bounds()).get(0).exterior());
+            assertFalse(plan.placements(right.bounds()).get(0).exterior());
+            assertTrue(plan.placements(player.bounds()).isEmpty());
+            assertTrue(plan.sourceAt(6, 6).isPresent());
+        }
+    }
+
     @Test void upgradeSelectorsRetainEveryPlayerCellAndTheTwoExportSockets() {
         for (int width : List.of(176, 210)) {
             var slots = new ArrayList<DesktopNativeView.Slot>();

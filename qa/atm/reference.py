@@ -248,6 +248,8 @@ def verify(plan, expected, output):
         required.update({label + "-hover": aekeys.TERMINAL for label in plan["items"]})
     if plan["scenario"] == "rstiers" and plan["minecraft"] == "1.20.1":
         required.update(dict.fromkeys(refined.CLASSIC_CABLES, "com.ultramega.cabletiers.screen."))
+        required["rs-amount-edit"] = "com.ultramega.cabletiers.screen.TieredItemAmountScreen"
+        required["rs-amount-confirm"] = "com.ultramega.cabletiers.screen.TieredInterfaceScreen"
         required.update(dict.fromkeys(refined.CLASSIC_DISKS, "de.melanx.extradisks.blocks."))
         for label, item in refined.CLASSIC_TIER_ITEMS.items():
             if label.endswith("_upgrade"):
@@ -589,6 +591,8 @@ def verify(plan, expected, output):
             raise RuntimeError(f"Wrong Mekanism page for {label}: {frame['menu']}")
         if label in mekanism.BLOCKS and frame["menu"] != mekanism.menu(label):
             raise RuntimeError(f"Wrong Mekanism menu for {label}: {frame['menu']}")
+        if label in {"rs-amount-edit", "rs-amount-confirm"} and not frame["block"] == frame["menu"] == "cabletiers:elite_interface":
+            raise RuntimeError("Wrong Cable Tiers amount owner for " + label)
         if label in refined.TAG_FRAMES and not frame["block"] == frame["menu"] == "cabletiers:elite_importer":
             raise RuntimeError("Wrong Cable Tiers editor owner for " + label)
         if plan["scenario"] == "rstiers" and label in plan["blocks"]:

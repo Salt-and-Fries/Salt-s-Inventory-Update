@@ -3749,6 +3749,7 @@ public final class InWorldGameplayHarness {
         }
         if (label.equals("rs-step_requester")) addStepRequester();
         if (label.equals("rs-cable-elite_importer")) addRefinedTag();
+        if (label.equals("rs-classic-cable-elite_interface")) addRefinedAmount();
         if (label.equals("rs-1k_storage_block") || label.equals("rs-classic-1k_storage_block"))
             addRefinedPriority(label.startsWith("rs-classic-"));
         if (label.startsWith("magnet-")) magnetActions(label, false);
@@ -5944,9 +5945,13 @@ public final class InWorldGameplayHarness {
     }
 
     private static void clickPriorityDialog(int x, int y) {
+        clickAmountDialog("PriorityScreen", x, y);
+    }
+
+    private static void clickAmountDialog(String type, int x, int y) {
         var dialog = nativeScreen();
-        if (dialog == null || !dialog.getClass().getSimpleName().equals("PriorityScreen"))
-            throw new IllegalStateException("Missing native priority dialog");
+        if (dialog == null || !dialog.getClass().getSimpleName().equals(type))
+            throw new IllegalStateException("Missing native dialog " + type);
         double px = number(dialog, "leftPos") + x;
         double py = number(dialog, "topPos") + y;
         mouseOn(dialog, "mouseClicked", px, py, left(), 0, 0);
@@ -6025,6 +6030,36 @@ public final class InWorldGameplayHarness {
                 .findFirst().orElseThrow();
         if (!inventory.handle().request(DesktopWindowAction.FOCUS))
             throw new IllegalStateException("Inventory focus unavailable while using Refined Storage");
+    }
+
+    private static void addRefinedAmount() {
+        add("rs-amount-inventory", () -> {
+            if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+        }, () -> windowKind("INVENTORY") != null && carried() == 0, () -> {}, 5);
+        add("rs-amount-pickup", InWorldGameplayHarness::clickTagSource,
+                () -> carried() == 32 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+        add("rs-amount-seed", InWorldGameplayHarness::clickAmountFilter,
+                () -> carried() == 32 && RefinedFixture.classicAmount(activeSession.menu(), 32)
+                        && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 8);
+        add("rs-amount-return", InWorldGameplayHarness::clickTagSource,
+                () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+        add("rs-amount-open", InWorldGameplayHarness::clickAmountFilter,
+                () -> nativeScreen() != null && nativeScreen().getClass().getSimpleName().equals("TieredItemAmountScreen"),
+                () -> check("rs-amount-owned", mc.player.containerMenu == activeSession.menu()), 5);
+        add("rs-amount-edit", () -> clickAmountDialog("TieredItemAmountScreen", 18, 28),
+                () -> true, () -> capture("rs-amount-edit"), 5);
+        add("rs-amount-confirm", () -> clickAmountDialog("TieredItemAmountScreen", 130, 40),
+                () -> nativeScreen() == screen() && sessions().size() == 1 && sessions().get(0).menu() == activeSession.menu()
+                        && mc.player.containerMenu == mc.player.inventoryMenu && RefinedFixture.classicAmount(activeSession.menu(), 33),
+                () -> capture("rs-amount-confirm"), 8);
+        add("rs-amount-authority", () -> server(() -> RefinedFixture.classicAmount(serverMenu(), 33)
+                && player().getInventory().getItem(9).getCount() == 32 && player().inventoryMenu.getCarried().isEmpty()),
+                InWorldGameplayHarness::taskDone, () -> check("rs-amount-server", Boolean.TRUE.equals(task.join())), 4);
+    }
+
+    private static void clickAmountFilter() {
+        var point = slotPoint(RefinedFixture.classicFilter(activeSession.menu()).index);
+        clickAt(point[0], point[1]);
     }
 
     private static void addRefinedTag() {
