@@ -1711,6 +1711,8 @@ final class NativeReference {
             var held = name.equals(IndustrialFixture.DRILL) && plan.minecraft.equals("1.20.1")
                     ? IndustrialFixture.forgeDrill(Client.item(id)) : new ItemStack(Client.item(id));
             if (id.equals(GadgetFixture.LASER)) held = GadgetFixture.filter(p, held, Client::item);
+            if (name.startsWith("rf-item-tablet_"))
+                held = McJtyFixture.linkedTablet(name, p, Client.level(p), origin, Client::item);
             if (id.equals(QuarryFixture.FILTER)) QuarryFixture.seedFilter(Client.level(p), origin, p, held, name);
             if (name.startsWith("pocket-")) PocketFixture.seed(p);
             if (name.startsWith("cookbook-")) KitchenFixture.ingredients(p);

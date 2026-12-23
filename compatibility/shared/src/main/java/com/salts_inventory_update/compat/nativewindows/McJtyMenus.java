@@ -16,24 +16,27 @@ import net.minecraft.world.inventory.Slot;
 import java.util.function.BiConsumer;
 import net.minecraft.world.inventory.MenuType;
 
-/** Block menus serialize a position. Direct item editors use the live stack
- * in the opening hand and the publisher's ordinary menu factory. */
+/** Machines send a position. Direct editors use the ordinary menu factory.
+ * Linked tablets send their remote dimension, position and machine state but
+ * the session belongs to the held tablet, even across dimensions. */
 public final class McJtyMenus {
     private static final RegistrationSet<MenuType<?>> MACHINES = RegistrationSet.identity();
     private static final RegistrationSet<MenuType<?>> EDITORS = RegistrationSet.identity();
+    private static final Set<String> REMOTE = Set.of("storage_scanner_remote", "screen_remote", "screen_remote_creative");
     private static final Set<String> PORTABLE = Set.of("crafting_card", "filter_module", "tablet", "redstone_information");
     private static final List<Family> FAMILIES = List.of(
             new Family("rftoolsbase", "machine_infuser", "crafting_card", "filter_module", "tablet"),
             new Family("rftoolspower", "coalgenerator", "blazing_generator", "blazing_agitator",
                     "blazing_infuser", "dimensionalcell", "ender_monitor", "endergenic",
                     "pearl_injector", "power_monitor"),
-            new Family("rftoolsstorage", "modular_storage", "storage_scanner", "crafting_manager"),
+            new Family("rftoolsstorage", "modular_storage", "storage_scanner", "storage_scanner_remote", "crafting_manager"),
             new Family("rftoolsbuilder", "builder", "composer", "scanner", "projector", "mover",
                     "mover_controller", "vehicle_builder", "shield"),
             new Family("rftoolsutility", "crafter", "tank", "analog", "counter", "timer", "invchecker",
                     "logic", "redstone_receiver", "redstone_transmitter", "sensor", "sequencer",
                     "environmental_controller", "matter_beamer", "spawner", "matter_receiver",
-                    "matter_transmitter", "dialing_device", "screen_controller", "screen", "redstone_information"),
+                    "matter_transmitter", "dialing_device", "screen_controller", "screen",
+                    "screen_remote", "screen_remote_creative", "redstone_information"),
             new Family("xnet", "controller", "router", "wireless_router", "connector"));
 
     private record Family(String mod, String... menus) {}
@@ -55,9 +58,10 @@ public final class McJtyMenus {
     static void install() {
         forInstalled((mod, name) -> CompatibilityRegistrations.register(mod, () -> {
             var type = NativeMenuSupport.type(mod + ":" + name);
-            boolean editor = PORTABLE.contains(name);
-            if (type == null || !(editor ? EDITORS : MACHINES).add(type)) return;
-            DesktopMenuBindings.register(type, Owners.INSTANCE, !editor, null, null, Owners.INSTANCE);
+            boolean direct = PORTABLE.contains(name);
+            var types = direct || REMOTE.contains(name) ? EDITORS : MACHINES;
+            if (type == null || !types.add(type)) return;
+            DesktopMenuBindings.register(type, Owners.INSTANCE, !direct, null, null, Owners.INSTANCE);
             // The native sort widgets know which displayed cells are real.
             // Never permute recipe templates, modules, filters or upgrades.
             DesktopMenuBindings.registerStorage(type, (menu, slot) -> false);
@@ -69,15 +73,28 @@ public final class McJtyMenus {
     public static ItemStack source(MenuType<?> type, Player player) {
         if (!EDITORS.contains(type)) return ItemStack.EMPTY;
         var menu = BuiltInRegistries.MENU.getKey(type);
-        var hand = "redstone_information".equals(menu.getPath()) && player.getUsedItemHand() == InteractionHand.OFF_HAND
+        var first = player.getUsedItemHand() == InteractionHand.OFF_HAND
                 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
-        var stack = player.getItemInHand(hand);
-        var item = BuiltInRegistries.ITEM.getKey(stack.getItem());
-        if (menu.equals(item)) return stack;
-        // A filled tablet opens its own editor on sneak-use or the active card on use.
-        return "rftoolsbase:tablet_filled".equals(item.toString())
-                && ("tablet".equals(menu.getPath()) || "redstone_information".equals(menu.getPath()))
-                ? stack : ItemStack.EMPTY;
+        var stack = player.getItemInHand(first);
+        if (opens(menu.getPath(), BuiltInRegistries.ITEM.getKey(stack.getItem()).toString())) return stack;
+        var other = first == InteractionHand.MAIN_HAND ? player.getOffhandItem() : player.getMainHandItem();
+        return opens(menu.getPath(), BuiltInRegistries.ITEM.getKey(other.getItem()).toString()) ? other : ItemStack.EMPTY;
+    }
+
+    static boolean opens(String editor, String item) {
+        // A tablet changes item ID with the active card. Sneaking always
+        // opens the tablet's card inventory, including a linked tablet.
+        return switch (editor) {
+            case "storage_scanner_remote" -> item.equals("rftoolsstorage:tablet_scanner");
+            case "screen_remote", "screen_remote_creative" -> item.equals("rftoolsutility:tablet_screen");
+            case "redstone_information" -> item.equals("rftoolsutility:redstone_information")
+                    || item.equals("rftoolsutility:tablet_redstone");
+            case "tablet" -> item.equals("rftoolsbase:tablet") || item.equals("rftoolsbase:tablet_filled")
+                    || item.equals("rftoolsstorage:tablet_scanner") || item.equals("rftoolsutility:tablet_screen")
+                    || item.equals("rftoolsutility:tablet_redstone");
+            case "crafting_card", "filter_module" -> item.equals("rftoolsbase:" + editor);
+            default -> false;
+        };
     }
 
     /** McJtyLib wraps the player's inventory in the same slot class used by machines. */

@@ -15575,6 +15575,9 @@ public final class InWorldGameplayHarness {
                     p.getInventory().setItem(9, EnderIoFixture.edit(itemId).sample());
                 if (mining) stack = GadgetFixture.filter(p, stack,
                         id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                if (label.startsWith("rf-item-tablet_"))
+                    stack = McJtyFixture.linkedTablet(label, p, serverLevel(p), origin,
+                            id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                 if (module) QuarryFixture.seedFilter(serverLevel(p), origin, p, stack, label);
                 if (pocket) PocketFixture.seed(p);
                 if (book) KitchenFixture.ingredients(p);

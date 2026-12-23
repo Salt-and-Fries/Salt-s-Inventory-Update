@@ -29,14 +29,14 @@ MACHINES = {
     "rftoolsutility": (
         "crafter1 crafter2 crafter3 tank analog counter timer invchecker logic redstone_receiver "
         "redstone_transmitter sensor sequencer environmental_controller matter_beamer spawner "
-        "matter_receiver matter_transmitter dialing_device screen_controller screen"),
+        "matter_receiver matter_transmitter dialing_device screen_controller screen creative_screen"),
     "xnet": "controller router wireless_router connector advanced_connector",
 }
 SHARED = {**dict.fromkeys(("dimensionalcell_simple", "dimensionalcell_advanced", "dimensionalcell_creative"),
                          "dimensionalcell"),
           **dict.fromkeys(("shield_block1", "shield_block2", "shield_block3", "shield_block4"), "shield"),
           **dict.fromkeys(("crafter1", "crafter2", "crafter3"), "crafter"),
-          "advanced_connector": "connector"}
+          "advanced_connector": "connector", "creative_screen": "screen"}
 BLOCKS = {"rf-" + block: mod + ":" + block for mod, names in MACHINES.items() for block in names.split()}
 TIMER_STATES = ("rf-timer-paused", "rf-timer-running")
 ITEM_SCREENS = {
@@ -45,7 +45,19 @@ ITEM_SCREENS = {
     "rftoolsbase:tablet": "mcjty.rftoolsbase.modules.tablet.client.GuiTablet",
     "rftoolsutility:redstone_information": "mcjty.rftoolsutility.modules.logic.client.GuiRedstoneInformation",
 }
+TABLETS = {
+    "rf-item-tablet_scanner": ("rftoolsstorage:tablet_scanner", "rftoolsstorage:storage_scanner_remote"),
+    "rf-item-tablet_screen": ("rftoolsutility:tablet_screen", "rftoolsutility:screen_remote"),
+    "rf-item-tablet_screen_creative": ("rftoolsutility:tablet_screen", "rftoolsutility:screen_remote_creative"),
+    "rf-item-tablet_redstone": ("rftoolsutility:tablet_redstone", "rftoolsutility:redstone_information"),
+}
 ITEMS = {"rf-item-" + item.split(":")[1]: item for item in ITEM_SCREENS}
+ITEMS.update({name: row[0] for name, row in TABLETS.items()})
+ITEM_SCREENS.update({
+    "rftoolsstorage:tablet_scanner": "mcjty.rftoolsstorage.modules.scanner.client.GuiStorageScanner",
+    "rftoolsutility:tablet_screen": "mcjty.rftoolsutility.modules.screen.client.GuiTabletScreen",
+    "rftoolsutility:tablet_redstone": ITEM_SCREENS["rftoolsutility:redstone_information"],
+})
 FRAMES = set(BLOCKS).union(TIMER_STATES, ITEMS)
 CHECKS = {label + "-" + suffix for label in (*BLOCKS, *ITEMS)
           for suffix in ("captured-session", "menu-type", "api-definition", "window-size-positive", "separation", "session-closed")}
@@ -57,7 +69,9 @@ CHECKS.update(label + suffix for label in BLOCKS if label.startswith("rf-shield_
               for suffix in ("-break", "-server-clear"))
 
 
-def menu(block):
+def menu(block, label=None):
+    if label in TABLETS:
+        return TABLETS[label][1]
     owner, name = block.split(":")
     return owner + ":" + SHARED.get(name, name)
 

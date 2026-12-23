@@ -77,7 +77,7 @@ record McJtyWindows(String name) implements DesktopNativeTemplate<AbstractContai
                     bodyWidth + 2, Math.max(0, (bodyHeight - bankHeight) / 2));
             bodyWidth += bankWidth + 2;
         }
-        if (name.equals("modular_storage") || name.equals("storage_scanner")) {
+        if (name.equals("modular_storage") || name.equals("storage_scanner") || name.equals("storage_scanner_remote")) {
             // The native nine-cell ghost pattern and the quantity buttons
             // occupy a separate 66 x 208 panel two pixels west of the image.
             layout.exterior("pattern", new DesktopWindowBounds(-68, 0, 66, 208), -66, DesktopInsets.SALT.top());

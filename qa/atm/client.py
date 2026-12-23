@@ -1003,7 +1003,7 @@ def launch(profile):
         # block can open a differently named menu, especially for multiblocks.
         os.environ["SIU_QA_STATIONS"] = ",".join(
             f"{label}={block}={mekanism.menu(label)}" if scenario == "mekanism" else
-            f"{label}={block}={rftools.menu(block)}" if scenario == "rftools" else f"{label}={block}"
+            f"{label}={block}={rftools.menu(block, label)}" if scenario == "rftools" else f"{label}={block}"
             for label, block in stations.items())
     loader = "fabric" if profile in fabric.PROFILES else loader_for(mc)
     output = ROOT / "build/gameplay-qa/packaged-native" / f"{mc}-{loader}-{run}"

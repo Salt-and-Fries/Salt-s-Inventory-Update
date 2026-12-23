@@ -79,6 +79,15 @@ class McJtyWindowsTest {
         assertSame(recipe, template.nativeSlotBounds(539, recipe));
     }
 
+    @Test void linkedTabletsRetainTheirOwnSlotAndOnlyOpenMatchingEditors() {
+        assertTrue(McJtyMenus.opens("storage_scanner_remote", "rftoolsstorage:tablet_scanner"));
+        assertTrue(McJtyMenus.opens("screen_remote_creative", "rftoolsutility:tablet_screen"));
+        assertTrue(McJtyMenus.opens("redstone_information", "rftoolsutility:tablet_redstone"));
+        assertTrue(McJtyMenus.opens("tablet", "rftoolsutility:tablet_screen"));
+        assertFalse(McJtyMenus.opens("screen_remote", "rftoolsstorage:tablet_scanner"));
+        assertFalse(McJtyMenus.opens("filter_module", "other:filter_module"));
+    }
+
     @Test void noInventoryRetainsFullControlSurface() {
         var layout = McJtyWindows.layout("dialing_device", view(256, 224, 0, 0));
         assertEquals(252, layout.width());

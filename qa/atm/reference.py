@@ -815,6 +815,8 @@ def verify(plan, expected, output):
         if label == "ae2-requester":
             item = ae2.REQUESTER
         expected_item_menu = ae2.ITEM_MENUS.get(item, sticks.MENUS.get(item, item))
+        if label in client.rftools.TABLETS:
+            expected_item_menu = client.rftools.menu(item, label)
         if plan["scenario"] == "dynamics" and label.startswith("id-"):
             source = (client.dynamics.BLOCKS | client.dynamics.ITEMS | client.dynamics.ACTIONS)[label]
             if source in client.dynamics.ITEMS.values():

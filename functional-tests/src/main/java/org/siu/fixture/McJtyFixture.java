@@ -1,6 +1,16 @@
 package org.siu.fixture;
 
+import java.util.function.Function;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
@@ -65,6 +75,38 @@ public final class McJtyFixture {
             throw new IllegalStateException("Server kept " + name + " at " + pos + " state "
                     + level.getBlockState(pos) + " entity " + level.getBlockEntity(pos));
         }
+    }
+
+    /** Configure a real linked module through its use-on path, then install it
+     * using the tablet's own setter. The resulting item ID depends on the card.
+     * Keep the remote station outside ordinary container reach. */
+    public static ItemStack linkedTablet(String label, ServerPlayer player, Level level, BlockPos origin,
+                                         Function<String, Item> items) {
+        boolean scanner = label.endsWith("_scanner");
+        boolean redstone = label.endsWith("_redstone");
+        var hand = InteractionHand.MAIN_HAND;
+        var card = new ItemStack(items.apply(scanner ? "rftoolsstorage:storage_control_module"
+                : redstone ? "rftoolsutility:redstone_information" : "rftoolsutility:screen_link"));
+        if (!redstone) {
+            var station = origin.east(12);
+            var block = ((BlockItem) items.apply(scanner ? "rftoolsstorage:storage_scanner"
+                    : label.endsWith("_creative") ? "rftoolsutility:creative_screen" : "rftoolsutility:screen")).getBlock();
+            level.setBlock(station, block.defaultBlockState(), 3);
+            block.setPlacedBy(level, station, level.getBlockState(station), player, new ItemStack(block.asItem()));
+            placed(player, level, station, block);
+            player.setItemInHand(hand, card);
+            card.useOn(new UseOnContext(player, hand, new BlockHitResult(
+                    Vec3.atCenterOf(station), Direction.NORTH, station, false)));
+        }
+        var tablet = items.apply("rftoolsbase:tablet");
+        player.setItemInHand(hand, new ItemStack(tablet));
+        try {
+            tablet.getClass().getMethod("setContainingItem", Player.class, InteractionHand.class, int.class, ItemStack.class)
+                    .invoke(null, player, hand, 0, card);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Could not install " + label, e);
+        }
+        return player.getItemInHand(hand);
     }
 
     public static void verifyAxes(java.nio.file.Path path, int guiWidth, double x, double y) {
