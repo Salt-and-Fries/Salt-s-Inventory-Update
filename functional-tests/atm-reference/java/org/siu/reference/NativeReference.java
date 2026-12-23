@@ -101,6 +101,7 @@ import org.siu.fixture.LogisticsFixture;
 import org.siu.fixture.PneumaticFixture;
 import org.siu.fixture.PneumaticTools;
 import org.siu.fixture.PneumaticWork;
+import org.siu.fixture.ArsenalFixture;
 import org.siu.fixture.ShellFixture;
 import org.siu.fixture.ProductiveFixture;
 import org.siu.fixture.SilentFixture;
@@ -3952,6 +3953,8 @@ final class NativeReference {
     }
 
     private void container(String name, String id) {
+        if (name.startsWith("ht-")) steps.add(new Step(name + "-style",
+                () -> ArsenalFixture.chooseStyle(ArsenalFixture.MODERN.equals(name)), () -> true, 8, () -> {}));
         var structure = MekanismStructures.matches(name) ? new MekanismStructures() : null;
         boolean placeConnector = plan.minecraft.equals("26.1.2") && name.startsWith("transporter-");
         boolean powah = plan.scenario.equals("powah") && !name.equals(BOUNDARY);
@@ -4126,7 +4129,12 @@ final class NativeReference {
             }
             if (powah && PowahFixture.prepare(name, Client.level(p), origin, p, Client.block(id),
                     Client::item, Client::block)) return;
+            if (name.startsWith("ht-")) Client.level(p).setBlockAndUpdate(origin, Blocks.AIR.defaultBlockState());
             place(p, id);
+            if (ArsenalFixture.STORAGE.equals(name)) {
+                p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Client.item(ArsenalFixture.KEY)));
+                p.inventoryMenu.broadcastFullState();
+            }
             if (name.equals("mr-router")) RouterFixture.prepare(p, Client.item(RouterFixture.PULLER),
                     Client.item(RouterFixture.MOD_FILTER));
             if (name.startsWith("mek-")) require(Client.level(p).getBlockState(origin).getBlock() == Client.block(id),
@@ -4209,6 +4217,16 @@ final class NativeReference {
         if (name.startsWith("bbl-") || name.startsWith("drawer-") || name.startsWith("idnet-") || name.startsWith("xy-") || name.startsWith("pipe-")) steps.add(new Step(name + "-aim",
                 () -> HostedInput.aim(mc, name.startsWith("pipe-") ? PipeFixture.hit(origin).getLocation()
                         : Vec3.atCenterOf(origin)), () -> true, 7, () -> {}));
+        if (ArsenalFixture.STORAGE.equals(name)) {
+            steps.add(new Step("ht-key", () -> {}, () -> mc.player.getMainHandItem().is(Client.item(ArsenalFixture.KEY)),
+                    6, () -> {}));
+            steps.add(new Step("ht-unlock", () -> ArsenalFixture.unlock(mc, origin), () -> ArsenalFixture.unlocked(mc, origin),
+                    6, () -> server(p -> {
+                        p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                        p.inventoryMenu.broadcastFullState();
+                    })));
+            steps.add(new Step("ht-stow-key", () -> {}, () -> mc.player.getMainHandItem().isEmpty(), 6, () -> {}));
+        }
         boolean crouch = name.equals("shell-forge") || id.equals(ArsFixture.JAR) || name.equals("ars-nexus") || McJtyFixture.screen(name) || name.equals("rs-storage_monitor") || name.equals("rs-classic-storage_monitor")
                 || DrawerFixture.controller(name) || name.equals(IndustrialFixture.UNIT);
         if (crouch) steps.add(new Step(name + "-sneak",

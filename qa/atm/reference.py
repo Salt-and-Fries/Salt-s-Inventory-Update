@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, villagers, mystical, quarry, farming, kitchen, pocket, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "pncwork-", "silent-", "productive-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "evil-", "fieldnet-", "fieldchem-", "colony-", "circuitry-", "automation-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "actual-", "amendments-", "fts-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "shell-", "epitaphs-", "crashui-", "flow-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "pncwork-", "silent-", "productive-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "evil-", "fieldnet-", "fieldchem-", "colony-", "circuitry-", "automation-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "actual-", "amendments-", "fts-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "shell-", "epitaphs-", "crashui-", "arsenal-", "arsenalnext-", "flow-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -108,6 +108,7 @@ SCREEN_PACKAGES = {
     "powah": "owmii.powah.",
     "pylons": "net.permutated.pylons.machines.",
     "pipez": "de.maxhenkel.pipez.gui.",
+    "hephaestus_tools": client.arsenal.PACKAGE,
     "playershells": client.shell.PACKAGE,
     "extendedcrafting": client.extcraft.PACKAGE,
     "framedblocks": ("xfacthd.framedblocks.client.screen.", "io.github.xfacthd.framedblocks.client.screen."),
@@ -241,6 +242,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
     if scenario in ("epitaphs",):
         return client.PANELS[scenario].BLOCKS
     if scenario in ("crashui",):
+        return client.PANELS[scenario].BLOCKS
+    if scenario in ("arsenal", "arsenalnext",):
         return client.PANELS[scenario].BLOCKS
     if scenario == "flow":
         return client.flow.BLOCKS
@@ -1586,6 +1589,11 @@ def verify(plan, expected, output):
             if (frame["menu"] != expected_menu or frame["slots"] != count or not frame["screen"].endswith("." + screen)
                     or frame["block"] != plan["blocks"][route]):
                 raise RuntimeError(f"Unexpected {label} owner or slot count {frame}")
+        if label in client.arsenal.ROUTES:
+            menu, screen = client.arsenal.ROUTES[label]
+            if (frame["menu"] != client.arsenal.PREFIX + menu or frame["screen"] != client.arsenal.PACKAGE + screen
+                    or frame["block"] != client.arsenal.BLOCKS[label] or frame["slots"] < 36):
+                raise RuntimeError(f"Unexpected Hephaestus table opening {label}: {frame}")
         if plan["scenario"] == "shell" and label in client.shell.BLOCKS:
             block = client.shell.BLOCKS[label]
             if (frame["menu"] != block or frame["block"] != block or frame["slots"] != client.shell.SLOTS[label]
