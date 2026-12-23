@@ -13695,8 +13695,22 @@ public final class InWorldGameplayHarness {
         }
 
         private static boolean sample(net.minecraft.world.inventory.AbstractContainerMenu menu, int index, boolean present) {
-            var stack = menu.getSlot(index).getItem();
+            // RoutingNodeMenu's SimpleContainer is only a view refreshed by
+            // RoutingNodeScreen. The server writes into the active side filter.
+            var stack = index == 0
+                    ? (ItemStack) call(sideFilter(menu), "getItemGhost", call(menu, "absoluteSlot", index))
+                    : menu.getSlot(index).getItem();
             return present ? stack.is(Items.COAL) && stack.getCount() == 1 : stack.isEmpty();
+        }
+
+        private static Object sideFilter(net.minecraft.world.inventory.AbstractContainerMenu menu) {
+            var tile = field(menu, "tile");
+            return call(tile, "getSideFilter", call(tile, "getCurrentActiveSlot"));
+        }
+
+        private static boolean matchAny(net.minecraft.world.inventory.AbstractContainerMenu menu) {
+            var rules = (java.util.Set<?>) call(sideFilter(menu), "getItemComponents", call(menu, "absoluteSlot", 0));
+            return rules.size() == 1 && rules.contains(field(ClassFor("com.breakinblocks.neovitae.common.routing.FilterMatchRules"), "ANY_ITEM"));
         }
 
         private static boolean fluid(net.minecraft.world.inventory.AbstractContainerMenu menu) {
@@ -13725,6 +13739,15 @@ public final class InWorldGameplayHarness {
                     RouterProbe.layout("nv-picker", "components");
                     capture("nv-component-picker");
                 }, 9);
+                add("nv-rule", () -> {
+                    var definition = field(activeWindow, "apiDefinition");
+                    var plan = (DesktopNativeLayout) call(definition, "layout");
+                    var bounds = plan.regions().get(0).source();
+                    clickProjected(new DesktopWindowBounds(bounds.x() + 9, bounds.y() + 35, 1, 1), -1);
+                }, () -> matchAny(currentSession().menu()), () -> capture("nv-any"), 8);
+                add("nv-rule-server", () -> server(() -> matchAny(serverMenu())),
+                        InWorldGameplayHarness::taskDone, () -> check("nv-any-authority",
+                                Boolean.TRUE.equals(task.join()) && carried() == 0), 6);
                 add("nv-component-escape", () -> {
                     try {
                         CreativeInput.key(screen(), 256, VersionInfo.MINECRAFT_VERSION.equals("1.21.1"));
