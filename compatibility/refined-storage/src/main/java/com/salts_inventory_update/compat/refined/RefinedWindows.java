@@ -2,6 +2,7 @@ package com.salts_inventory_update.compat.refined;
 
 import com.refinedmods.refinedstorage.common.support.packet.PacketHandler;
 import com.refinedmods.refinedstorage.common.support.packet.c2s.*;
+import com.salts_inventory_update.api.desktop.DesktopExternalItemSources;
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
@@ -28,6 +29,7 @@ public final class RefinedWindows {
             "portable_grid_block", "portable_grid_item", "wireless_grid", "wireless_crafting_grid");
     private static final List<String> MENUS = RefinedTiers.menus(List.of("controller", "disk_drive", "disk_interface",
             "grid", "crafting_grid", "pattern_grid", "portable_grid_block", "portable_grid_item", "wireless_grid",
+            "refinedstorage_mekanism_integration:chemical_storage_block",
             "item_storage_block", "fluid_storage_block", "interface", "detector", "wireless_transmitter",
             "network_transmitter", "importer", "exporter", "external_storage", "destructor", "constructor",
             "storage_monitor", "autocrafter", "autocrafter_manager", "autocrafting_monitor",
@@ -56,6 +58,14 @@ public final class RefinedWindows {
             available.add(type);
             if (!INSTALLED.add(type)) continue;
             String name = key.substring(split + 1);
+            if (DesktopEnvironment.isModLoaded("refinedstorage_curios_integration")
+                    && switch (name) {
+                        case "wireless_grid", "wireless_crafting_grid", "portable_grid_item", "wireless_autocrafting_monitor",
+                                "insert_upgrade", "export_upgrade", "magnet_upgrade" -> true;
+                        default -> false;
+                    }) {
+                DesktopExternalItemSources.register(type, (player, menu) -> ((RefinedSources.Owner) menu).siu$equipment(player));
+            }
             if ((name.equals("wireless_grid") || name.equals("wireless_crafting_grid"))
                     && DesktopEnvironment.isModLoaded("rsinsertexportupgrade")) RefinedWireless.grid(type);
             // A single priority edit writes INSERT then EXTRACT on the same channel.
@@ -115,7 +125,7 @@ public final class RefinedWindows {
                 }
                 case "disk_drive", "disk_interface", "interface", "importer", "exporter", "external_storage",
                      "destructor", "constructor", "storage_monitor", "item_storage_block", "fluid_storage_block",
-                     "flow_monitor" -> resources(type);
+                     "chemical_storage_block", "flow_monitor" -> resources(type);
             }
         }
         com.salts_inventory_update.compat.CompatibilityBootstrap.initialize("extrastorage",
