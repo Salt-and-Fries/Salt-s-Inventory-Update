@@ -462,10 +462,10 @@ gradle.projectsEvaluated {
             def sources = ['main']
             switch (extension.parent.name) {
                 case '1.20.1':
-                    sources += ['forge', 'nbt-classic', 'network-basic', 'editor-basic']
+                    sources += ['forge', 'classic', 'network-basic', 'editor-basic']
                     break
                 case '1.21.1':
-                    sources += ['modern', 'location', 'nbt-classic', 'network-extended', 'editor-extended']
+                    sources += ['modern', 'location', 'classic', 'network-extended', 'editor-extended']
                     break
                 case '1.21.11':
                 case '26.2':

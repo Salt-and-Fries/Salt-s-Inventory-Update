@@ -36,7 +36,7 @@ abstract class InfoBookMixin extends AbstractContainerScreen<ContainerExtended> 
         return DesktopClientApi.findHostedMenu(menu.containerId, menu.getType()) == menu;
     }
 
-    @Inject(method = "init", at = @At("TAIL"))
+    @Inject(method = {"init", "m_7856_"}, at = @At("TAIL"))
     private void siu$bookOrigin(CallbackInfo ci) {
         if (siu$hostedBook()) {
             leftPos = left;
@@ -44,7 +44,7 @@ abstract class InfoBookMixin extends AbstractContainerScreen<ContainerExtended> 
         }
     }
 
-    @WrapOperation(method = "render", at = @At(value = "INVOKE",
+    @WrapOperation(method = {"render", "m_88315_"}, at = @At(value = "INVOKE",
             target = "Lorg/cyclops/cyclopscore/infobook/ScreenInfoBook;blitMirrored(IIIIII)V"))
     private void siu$bookPage(ScreenInfoBook<?> book, int x, int y, int u, int v, int w, int h,
                               Operation<Void> original, GuiGraphics gui, int mouseX, int mouseY, float delta) {

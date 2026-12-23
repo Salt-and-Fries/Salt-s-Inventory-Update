@@ -20,8 +20,10 @@ import org.spongepowered.asm.mixin.injection.At;
 @Pseudo
 @Mixin(targets = "org.cyclops.cyclopscore.helper.GuiHelpers", remap = false)
 abstract class GaugeGlassMixin {
-    @WrapOperation(method = "renderOverlayedFluidTank", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/GuiGraphics;blit(Lnet/minecraft/resources/ResourceLocation;IIIIII)V"))
+    @WrapOperation(method = "renderOverlayedFluidTank", at = {
+            @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;blit(Lnet/minecraft/resources/ResourceLocation;IIIIII)V"),
+            @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;m_280218_(Lnet/minecraft/resources/ResourceLocation;IIIIII)V")
+    }, require = 1, allow = 1)
     private static void siu$drawGauge(GuiGraphics gui, ResourceLocation texture, int x, int y, int u, int v,
                                       int w, int h, Operation<Void> draw) {
         if (!siu$hostedGauge()) {
