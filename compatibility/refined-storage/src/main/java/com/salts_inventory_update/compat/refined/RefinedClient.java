@@ -60,6 +60,9 @@ public final class RefinedClient {
                     && context instanceof DesktopNativeContext<?, ?> owner
                     && DesktopEnvironment.isModLoaded("refinedstorage_jei_integration"))
                 target.siu$recipeOwner(owner);
+            if (context.model() instanceof com.refinedmods.refinedstorage.common.grid.AbstractGridContainerMenu
+                    && context instanceof DesktopInputContext<?, ?> input && DesktopEnvironment.isModLoaded("stepcrafter"))
+                RefinedStepSlots.requestOutputs(input);
         }
 
         @Override public void closed(DesktopWindowContext<AbstractContainerMenu, Void> context) {
