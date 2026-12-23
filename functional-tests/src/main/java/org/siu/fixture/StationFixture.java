@@ -61,12 +61,38 @@ public final class StationFixture {
         } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
     }
 
-    public static AbstractWidget button(AbstractContainerScreen<?> screen, boolean east) {
+    public static void northBarrel(ServerLevel level, BlockPos pos, boolean add) {
+        var target = pos.north();
+        if (add ? !level.getBlockState(target).isAir()
+                : !level.getBlockState(target).is(Blocks.BARREL)
+                    || !(level.getBlockEntity(target) instanceof Container storage) || !storage.isEmpty())
+            throw new IllegalStateException("Expected " + (add ? "air" : "empty barrel") + " at " + target);
+        level.setBlock(target, (add ? Blocks.BARREL : Blocks.AIR).defaultBlockState(), 3);
+    }
+
+    public static boolean northVisible(AbstractContainerMenu menu) {
         try {
-            var field = screen.getClass().getDeclaredField(east ? "tabs" : "clearButton");
+            return menu.getClass().getMethod("sideEntry", Direction.class).invoke(menu, Direction.NORTH) != null;
+        } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
+    }
+
+    public static boolean northSelected(AbstractContainerMenu menu) {
+        try {
+            return menu.getClass().getMethod("selectedSide").invoke(menu) == Direction.NORTH
+                && menu.getSlot(10).isActive() && !menu.getSlot(10).hasItem();
+        } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
+    }
+
+    public static boolean rediscovered(AbstractContainerMenu menu) {
+        return !northVisible(menu) && (side(menu, Direction.WEST) || side(menu, Direction.EAST));
+    }
+
+    public static AbstractWidget button(AbstractContainerScreen<?> screen, Direction side) {
+        try {
+            var field = screen.getClass().getDeclaredField(side != null ? "tabs" : "clearButton");
             field.setAccessible(true);
             Object value = field.get(screen);
-            var button = east ? ((AbstractWidget[]) value)[Direction.EAST.ordinal()] : (AbstractWidget) value;
+            var button = side != null ? ((AbstractWidget[]) value)[side.ordinal()] : (AbstractWidget) value;
             if (!button.visible || !button.active) throw new IllegalStateException("Expected available " + field.getName());
             return button;
         } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }

@@ -10,10 +10,11 @@ PORT = {"project": 1757848, "file": 10416081, "path": "mods/justenoughcraftingta
 MOD = "justenoughcraftingtables"
 MENU = MOD + ":crafting_station"
 BLOCKS = {"station-full": MENU, "station-slab": MENU + "_slab"}
-FRAMES = {*BLOCKS, "station-east", "station-cleared"}
+FRAMES = {*BLOCKS, "station-east", "station-cleared", "station-north", "station-rediscovered"}
 CHECKS = {key + "-" + suffix for key in BLOCKS for suffix in ("captured-session", "menu", "hosted", "server", "closed")}
 CHECKS.update(("station-west", "station-east-confirmed", "station-neighbor-pickup", "station-neighbor-return",
-               "station-grid-cleared", "station-result-taken"))
+               "station-grid-cleared", "station-result-taken", "station-north-available",
+               "station-north-selected", "station-reselected", "station-rediscovered-server"))
 
 
 def stage(version, game):

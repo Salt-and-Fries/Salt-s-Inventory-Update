@@ -7094,11 +7094,11 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class StationProbe {
-        private static void button(boolean east) {
+        private static void button(net.minecraft.core.Direction side) {
             var definition = field(activeWindow, "apiDefinition");
             var nativeScreen = (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>)
                 field(field(definition, "initial"), "screen");
-            var widget = StationFixture.button(nativeScreen, east);
+            var widget = StationFixture.button(nativeScreen, side);
             var nativeBounds = new DesktopWindowBounds(widget.getX() - (int) field(nativeScreen, "leftPos"),
                 widget.getY() - (int) field(nativeScreen, "topPos"), widget.getWidth(), widget.getHeight());
             var plan = (DesktopNativeLayout) call(definition, "layout");
@@ -7129,7 +7129,7 @@ public final class InWorldGameplayHarness {
                 var east = net.minecraft.core.Direction.EAST;
                 add("station-initial", () -> {}, () -> StationFixture.side(currentSession().menu(), west),
                     () -> check("station-west", currentSession().menu().getSlot(10).isActive()), 8);
-                add("station-switch", () -> button(true), () -> StationFixture.side(currentSession().menu(), east), () -> {
+                add("station-switch", () -> button(east), () -> StationFixture.side(currentSession().menu(), east), () -> {
                     check("station-east-confirmed", currentSession().menu().getSlot(10).isActive());
                     capture("station-east");
                 }, 8);
@@ -7139,7 +7139,7 @@ public final class InWorldGameplayHarness {
                 add("station-put-iron", () -> clickSlot(10, left()),
                     () -> carried() == 0 && StationFixture.side(currentSession().menu(), east),
                     () -> check("station-neighbor-return", !DesktopContainerClient.hasPendingSlotMutations()), 8);
-                add("station-clear", () -> button(false), () -> StationFixture.cleared(currentSession().menu()), () -> {
+                add("station-clear", () -> button(null), () -> StationFixture.cleared(currentSession().menu()), () -> {
                     check("station-grid-cleared", carried() == 0);
                     capture("station-cleared");
                 }, 9);
@@ -7147,6 +7147,28 @@ public final class InWorldGameplayHarness {
             add(label + "-authority", () -> server(() -> StationFixture.balanced(
                 player(), serverMenu(), player().inventoryMenu.getCarried(), slab)),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
+            if (!slab) {
+                add("station-add-barrel", () -> server(() -> {
+                    StationFixture.northBarrel(serverLevel(), origin, true);
+                    return null;
+                }), () -> taskDone() && StationFixture.northVisible(currentSession().menu()),
+                    () -> check("station-north-available", carried() == 0), 8);
+                add("station-switch-north", () -> button(net.minecraft.core.Direction.NORTH),
+                    () -> StationFixture.northSelected(currentSession().menu()), () -> {
+                        check("station-north-selected", carried() == 0);
+                        capture("station-north");
+                    }, 8);
+                add("station-remove-barrel", () -> server(() -> {
+                    StationFixture.northBarrel(serverLevel(), origin, false);
+                    return null;
+                }), () -> taskDone() && StationFixture.rediscovered(currentSession().menu()), () -> {
+                    check("station-reselected", carried() == 0 && currentSession().menu().getSlot(10).isActive());
+                    capture("station-rediscovered");
+                }, 8);
+                add("station-rediscovered-authority", () -> server(() ->
+                    StationFixture.rediscovered(serverMenu()) && player().inventoryMenu.getCarried().isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check("station-rediscovered-server", Boolean.TRUE.equals(task.join())), 5);
+            }
             add(label + "-finish", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(),
                 () -> check(label + "-closed", nativeScreen() == null && carried() == 0), 6);
         }

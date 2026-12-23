@@ -1000,8 +1000,8 @@ final class NativeReference {
                 () -> true, 3, () -> {}));
     }
 
-    private void stationButton(boolean east) {
-        var button = StationFixture.button(containerScreen(), east);
+    private void stationButton(Direction side) {
+        var button = StationFixture.button(containerScreen(), side);
         Client.clickAbsolute(containerScreen(), button.getX() + button.getWidth() / 2,
             button.getY() + button.getHeight() / 2);
     }
@@ -1019,19 +1019,30 @@ final class NativeReference {
             }, () -> mc.player.containerMenu.getCarried().isEmpty() && StationFixture.cleared(mc.player.containerMenu), 7, () -> {}));
         } else {
             steps.add(new Step("station-west", () -> {}, () -> StationFixture.side(mc.player.containerMenu, Direction.WEST), 6, () -> {}));
-            steps.add(new Step("station-east", () -> stationButton(true),
+            steps.add(new Step("station-east", () -> stationButton(Direction.EAST),
                 () -> StationFixture.side(mc.player.containerMenu, Direction.EAST), 8, () -> capture("station-east", id)));
             steps.add(new Step("station-pickup", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(10)),
                 () -> mc.player.containerMenu.getCarried().is(Items.IRON_INGOT)
                     && mc.player.containerMenu.getCarried().getCount() == 5, 6, () -> {}));
             steps.add(new Step("station-return", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(10)),
                 () -> mc.player.containerMenu.getCarried().isEmpty() && StationFixture.side(mc.player.containerMenu, Direction.EAST), 7, () -> {}));
-            steps.add(new Step("station-clear", () -> stationButton(false), () -> StationFixture.cleared(mc.player.containerMenu),
+            steps.add(new Step("station-clear", () -> stationButton(null), () -> StationFixture.cleared(mc.player.containerMenu),
                 7, () -> capture("station-cleared", id)));
         }
         steps.add(new Step(name + "-server", () -> server(p -> require(
             StationFixture.balanced(p, p.containerMenu, p.containerMenu.getCarried(), slab), "Station item imbalance " + name)),
             () -> true, 6, () -> {}));
+        if (!slab) {
+            steps.add(new Step("station-add-barrel", () -> server(p -> StationFixture.northBarrel(Client.level(p), origin, true)),
+                () -> StationFixture.northVisible(mc.player.containerMenu), 8, () -> {}));
+            steps.add(new Step("station-switch-north", () -> stationButton(Direction.NORTH),
+                () -> StationFixture.northSelected(mc.player.containerMenu), 8, () -> capture("station-north", id)));
+            steps.add(new Step("station-remove-barrel", () -> server(p -> StationFixture.northBarrel(Client.level(p), origin, false)),
+                () -> StationFixture.rediscovered(mc.player.containerMenu), 8, () -> capture("station-rediscovered", id)));
+            steps.add(new Step("station-rediscovered-server", () -> server(p -> require(
+                StationFixture.rediscovered(p.containerMenu) && p.containerMenu.getCarried().isEmpty(),
+                "Station did not reselect a remaining barrel")), () -> true, 6, () -> {}));
+        }
     }
 
     private void container(String name, String id) {
