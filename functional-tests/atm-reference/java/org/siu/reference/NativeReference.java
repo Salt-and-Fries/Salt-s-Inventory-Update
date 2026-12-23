@@ -2695,15 +2695,20 @@ final class NativeReference {
                 () -> mc.level.isEmptyBlock(origin) && mc.level.getBlockEntity(origin) == null, 2, () -> {}));
         // Changing shield tiers in one tick can leave the previous projector
         // on the client. Observe actual removal before placing the next tier.
-        if (name.startsWith("rf-shield_block")) steps.add(new Step(name + "-clear",
-                () -> server(p -> {
-                    var level = Client.level(p);
-                    var previous = level.getBlockState(origin);
-                    level.destroyBlock(origin, false, p);
-                    require(level.isEmptyBlock(origin), "Cannot replace " + previous + " with " + id
-                            + ", server kept " + level.getBlockState(origin));
-                }),
-                () -> mc.level.isEmptyBlock(origin) && mc.level.getBlockEntity(origin) == null, 2, () -> {}));
+        // Exercise real client prediction and server removal for all four tiers.
+        if (name.startsWith("rf-shield_block") || name.equals("rf-crafter1")) {
+            steps.add(new Step(name + "-creative",
+                    () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.CREATIVE)),
+                    () -> mc.player.isCreative(), 6, () -> {}));
+            steps.add(new Step(name + "-clear", () -> require(
+                    mc.gameMode.startDestroyBlock(origin, net.minecraft.core.Direction.UP), "Break preceding machine"),
+                    () -> mc.level.isEmptyBlock(origin) && mc.level.getBlockEntity(origin) == null, 6, () -> {}));
+            steps.add(new Step(name + "-survival", () -> server(p -> {
+                require(Client.level(p).isEmptyBlock(origin) && Client.level(p).getBlockEntity(origin) == null,
+                        "Server kept " + Client.level(p).getBlockState(origin));
+                p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            }), () -> !mc.player.isCreative() && mc.level.isEmptyBlock(origin), 6, () -> {}));
+        }
         if (TransportFixture.matches(name)) steps.add(new Step(name + "-clear",
                 () -> server(p -> TransportFixture.clear(Client.level(p), origin)),
                 () -> mc.level.isEmptyBlock(origin) && mc.level.getBlockEntity(origin) == null, 4, () -> {}));

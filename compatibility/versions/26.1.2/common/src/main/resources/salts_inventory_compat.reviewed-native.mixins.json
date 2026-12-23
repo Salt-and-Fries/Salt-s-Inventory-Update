@@ -86,6 +86,7 @@
     "MeterPaneMixin",
     "MeterSyncMixin",
     "CoreLibPictureMixin",
+    "ScanPreviewMixin",
     "CarvingPictureMixin",
     "JadeCatalogMixin",
     "FurnitureWorkshopInput",

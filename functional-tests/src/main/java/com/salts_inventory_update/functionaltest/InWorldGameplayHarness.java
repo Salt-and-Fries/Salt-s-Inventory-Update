@@ -3524,18 +3524,24 @@ public final class InWorldGameplayHarness {
             return null;
         }), () -> taskDone() && mc.level.isEmptyBlock(position.get()) && mc.level.getBlockEntity(position.get()) == null,
                 () -> {}, 2);
-        if (label.startsWith("rf-shield_block")) add(label + "-clear",
-                () -> server(() -> {
-                    var level = serverLevel();
-                    var pos = position.get();
-                    var previous = level.getBlockState(pos);
-                    level.destroyBlock(pos, false, player());
-                    if (!level.isEmptyBlock(pos)) throw new IllegalStateException(
-                            "Cannot replace " + previous + " with " + blockId + ", server kept " + level.getBlockState(pos));
-                    return null;
-                }),
-                () -> taskDone() && mc.level.isEmptyBlock(position.get()) && mc.level.getBlockEntity(position.get()) == null,
-                () -> {}, 2);
+        if (label.startsWith("rf-shield_block") || label.equals("rf-crafter1")) {
+            add(label + "-creative", () -> server(() -> {
+                player().setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+                return null;
+            }),
+                    () -> taskDone() && mc.player.isCreative(), () -> {}, 6);
+            add(label + "-clear", () -> check(label + "-break",
+                    mc.gameMode.startDestroyBlock(position.get(), net.minecraft.core.Direction.UP)),
+                    () -> mc.level.isEmptyBlock(position.get()) && mc.level.getBlockEntity(position.get()) == null,
+                    () -> {}, 6);
+            add(label + "-survival", () -> server(() -> {
+                var pos = position.get();
+                boolean cleared = serverLevel().isEmptyBlock(pos) && serverLevel().getBlockEntity(pos) == null;
+                player().setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                return cleared;
+            }), () -> taskDone() && !mc.player.isCreative() && mc.level.isEmptyBlock(position.get()),
+                    () -> check(label + "-server-clear", Boolean.TRUE.equals(task.join())), 6);
+        }
         if (TransportFixture.matches(label)) add(label + "-clear", () -> server(() -> {
             TransportFixture.clear(serverLevel(), position.get());
             return null;
