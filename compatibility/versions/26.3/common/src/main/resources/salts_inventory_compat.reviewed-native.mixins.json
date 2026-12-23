@@ -39,6 +39,7 @@
     "OccultAgeBarMixin",
     "OccultReplyMixin",
     "RebornChiselScreenMixin",
+    "AutoChiselPickerMixin",
     "CoreLibTextMixin",
     "CoreLibPictureMixin",
     "CarvingPictureMixin",

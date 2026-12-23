@@ -12976,6 +12976,36 @@ public final class InWorldGameplayHarness {
         }, InWorldGameplayHarness::taskDone, () -> check("carving-template-server", Boolean.TRUE.equals(task.join())), 5);
         add("carving-picker-close", () -> machineClick(88, 15),
                 () -> machineLayout().regions().stream().noneMatch(r -> r.id().equals("picker")), () -> {}, 6);
+        add("carving-narrow", () -> {
+            call(mc.getWindow(), "setWindowed", 1080, 780);
+            mc.options.guiScale().set(3);
+            resizeHudGui();
+        }, () -> mc.getWindow().getGuiScaledWidth() < 379, () -> {}, 10);
+        add("carving-narrow-open", () -> machineClick(88, 15),
+                () -> machineLayout().regions().stream().anyMatch(r -> r.id().equals("picker")), () -> {}, 10);
+        java.util.function.Supplier<net.minecraft.client.gui.components.EditBox> search = () ->
+                (net.minecraft.client.gui.components.EditBox) field(field(field(activeWindow, "apiState"), "screen"), "searchBox");
+        add("carving-narrow-search", () -> {
+            var picker = machineLayout().regions().stream().filter(r -> r.id().equals("picker")).findFirst().orElseThrow();
+            double x = number(activeWindow, "x") + picker.x();
+            double y = number(activeWindow, "y") + picker.y();
+            check("carving-narrow-visible", x >= 0 && y >= 0 && x + picker.source().width() <= number(activeWindow, "x")
+                    && y + picker.source().height() <= number(screen(), "height"));
+            clickAt(x + 46, y + 21);
+            CreativeInput.type(screen(), "stone", VersionInfo.MINECRAFT_VERSION.equals("1.21.1"));
+        }, () -> search.get().getValue().equals("stone"), () -> capture("carving-narrow-search"), 8);
+        add("carving-resize-open", () -> {
+            call(mc.getWindow(), "setWindowed", 1280, 900);
+            mc.options.guiScale().set(2);
+            resizeHudGui();
+        }, () -> mc.getWindow().getGuiScaledWidth() == 640 && search.get().isVisible()
+                && search.get().getValue().equals("stone")
+                && machineLayout().regions().stream().anyMatch(r -> r.id().equals("picker")),
+                () -> capture("carving-resize-open"), 10);
+        add("carving-resized-close", () -> machineClick(88, 15),
+                () -> machineLayout().regions().stream().noneMatch(r -> r.id().equals("picker")),
+                () -> check("carving-resize-balance", currentSession().menu().getSlot(13).getItem().getDamageValue() == 1
+                        && currentSession().menu().getSlot(12).getItem().is(result[0].getItem()) && carried() == 0), 6);
     }
 
     private static void carvingActions(boolean team) {
