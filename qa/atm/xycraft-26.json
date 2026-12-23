@@ -1,0 +1,44 @@
+[
+  {
+    "project": 653786,
+    "file": 8201469,
+    "path": "mods/xycraft-core-0.9.2.jar",
+    "size": 1563882,
+    "sha512": "703d7e9fc366dd124517f110fb10479554305ad2816387368a39dd0069b6d293f3542dcef90ebfd0caed0517f21d99765aa290c97c287f31d2214efdc84faf9d"
+  },
+  {
+    "project": 653789,
+    "file": 8201472,
+    "path": "mods/xycraft-world-0.9.2.jar",
+    "size": 1925258,
+    "sha512": "3dff35911e57bd5afba83e5873ce8e4e0ab89445d177c926992ca0f88643bca92f730b60a54ba57eaecb5d3fafea5648786be90455a2a0e948b3303e2cdf01e3"
+  },
+  {
+    "project": 653791,
+    "file": 8201475,
+    "path": "mods/xycraft-machines-0.9.2.jar",
+    "size": 3225208,
+    "sha512": "d00d4c194ac06e9f45abf62c6e444637935611935790de5e4e32a49a3254acfcdb1973137ef37efa26ca29138d71bf5ca1b9ba1da5a304ebeb0093a641eafde7"
+  },
+  {
+    "project": 1265417,
+    "file": 8200830,
+    "path": "mods/context-matters-0.9.1.jar",
+    "size": 437431,
+    "sha512": "c49e5262cdb8f08c82f8580d94d59c71c7e4a256eec630e46c556319cc2cef4e22bfb8687256952c82f50235f1f470570444400160899523b6bc916efbd93512"
+  },
+  {
+    "project": 1494073,
+    "file": 8200833,
+    "path": "mods/pipe-graph-0.9.1.jar",
+    "size": 1235035,
+    "sha512": "199e34a0a82d49debf8ad1804ce78a15076f6a53107bea1c3e91af425c38d8d5f6ac01cd2e1bbea15a20374fbd1088717b3ac7ab068413558a7f6bd04dd76789"
+  },
+  {
+    "project": 1240222,
+    "file": 8200785,
+    "path": "mods/volumetrics-1.0.17.jar",
+    "size": 250346,
+    "sha512": "4d1d268ec7bb94a079066ccc3cb3b5804867a6bfb13339461acce24f9fe3b100771932b74ad49d50b18d3685cf1e938dce3ff6df3eb3d77f99c27a3fb30dd66f"
+  }
+]

@@ -45,6 +45,7 @@ import org.siu.fixture.OccultismFixture;
 import org.siu.fixture.ApothFixture;
 import org.siu.fixture.JewelryFixture;
 import org.siu.fixture.HeartFixture;
+import org.siu.fixture.ArtificeFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.OccultGuide;
@@ -65,6 +66,7 @@ import org.siu.fixture.MekanismDevices;
 import org.siu.fixture.MagnetFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
+import org.siu.fixture.CatalogFixture;
 import org.siu.fixture.FarmingFixture;
 import org.siu.fixture.KitchenFixture;
 import org.siu.fixture.PocketFixture;
@@ -1381,6 +1383,8 @@ final class NativeReference {
             p.setItemInHand(InteractionHand.MAIN_HAND, held);
             if (plan.scenario.equals("bhearts"))
                 p.getInventory().setItem(9, new ItemStack(Client.item(HeartFixture.INSERT)));
+            if (plan.scenario.equals("artifice"))
+                p.getInventory().setItem(9, new ItemStack(Client.item(ArtificeFixture.INSERT)));
             if (plan.scenario.equals("energized"))
                 p.getInventory().setItem(9, new ItemStack(Client.item(EnergizedFixture.insert(id))));
             if (EnderIoFixture.edit(id) != null) p.getInventory().setItem(9, EnderIoFixture.edit(id).sample());
@@ -1395,6 +1399,7 @@ final class NativeReference {
                 () -> mc.options.keyShift.setDown(true), () -> mc.player.isShiftKeyDown(), 6, () -> {}));
         steps.add(new Step("open-" + name, () -> {
             if (plan.scenario.equals("bhearts")) HeartFixture.open(mc, id);
+            else if (plan.scenario.equals("artifice")) ArtificeFixture.open();
             else mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
         },
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
@@ -1404,19 +1409,21 @@ final class NativeReference {
                     require(mc.player.getMainHandItem().is(Client.item(id)), "Held item changed at " + name);
                     capture(name, id);
                 }));
-        if (plan.scenario.equals("bhearts")) {
+        if (plan.scenario.equals("bhearts") || plan.scenario.equals("artifice")) {
+            boolean hearts = plan.scenario.equals("bhearts");
+            String insert = hearts ? HeartFixture.INSERT : ArtificeFixture.INSERT;
             steps.add(new Step(name + "-take", () -> Client.click(containerScreen(), playerSource(9)),
-                () -> mc.player.containerMenu.getCarried().is(Client.item(HeartFixture.INSERT)), 6, () -> {}));
-            steps.add(new Step(name + "-wrong-tier", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(1)),
+                () -> mc.player.containerMenu.getCarried().is(Client.item(insert)), 6, () -> {}));
+            if (hearts) steps.add(new Step(name + "-wrong-tier", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(1)),
                 () -> mc.player.containerMenu.getCarried().getCount() == 1 && !mc.player.containerMenu.getSlot(1).hasItem(),
                 6, () -> {}));
             steps.add(new Step(name + "-place", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
                 () -> mc.player.containerMenu.getCarried().isEmpty()
-                    && mc.player.containerMenu.getSlot(0).getItem().is(Client.item(HeartFixture.INSERT)),
+                    && mc.player.containerMenu.getSlot(0).getItem().is(Client.item(insert)),
                 8, () -> capture(name + "-loaded", id)));
             steps.add(new Step(name + "-authority", () -> server(p -> require(p.containerMenu.getSlot(0).getItem()
-                    .is(Client.item(HeartFixture.INSERT)) && p.getInventory().getItem(9).isEmpty()
-                    && p.containerMenu.getCarried().isEmpty(), "Incorrect canister state for " + name)),
+                    .is(Client.item(insert)) && p.getInventory().getItem(9).isEmpty()
+                    && p.containerMenu.getCarried().isEmpty(), "Incorrect socket state for " + name)),
                 () -> true, 6, () -> {}));
         }
         if (name.equals(IndustrialFixture.DRILL) || name.equals(IndustrialFixture.BAG)) infinity(name, id);
@@ -1560,6 +1567,15 @@ final class NativeReference {
                 "Server Pocket Storage contents mismatch " + label)), () -> true, 5, () -> {}));
     }
 
+    private void catalogSearch(String name, String id, int first, BooleanSupplier restored) {
+        steps.add(new Step(name + "-search", () -> {
+            Client.click(containerScreen(), 125, 0);
+            CatalogFixture.search(containerScreen(), plan.minecraft);
+        }, () -> CatalogFixture.empty(mc.player.containerMenu, first), 8, () -> capture(name + "-search", id)));
+        steps.add(new Step(name + "-clear-search", () -> Client.click(containerScreen(), 125, 0, 1),
+                restored, 7, () -> {}));
+    }
+
     private void farmControls(String name, String id) {
         java.util.function.IntConsumer click = index -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(index));
         if (!name.equals("farm-market")) {
@@ -1573,6 +1589,7 @@ final class NativeReference {
             return;
         }
         steps.add(new Step(name + "-list", () -> {}, () -> FarmingFixture.seeds(mc.player.containerMenu) >= 0, 7, () -> {}));
+        catalogSearch(name, id, 2, () -> FarmingFixture.seeds(mc.player.containerMenu) >= 0);
         Runnable filter = () -> Client.click(containerScreen(), 185, 17);
         steps.add(new Step(name + "-filter", filter, () -> FarmingFixture.filtered(mc.player.containerMenu),
                 7, () -> capture(name + "-filtered", id)));
@@ -1605,6 +1622,7 @@ final class NativeReference {
     private void cookbookControls(String label, String id) {
         steps.add(new Step(label + "-list", () -> {},
                 () -> KitchenFixture.recipe(mc.player.containerMenu, label) >= 0, 7, () -> {}));
+        catalogSearch(label, id, 0, () -> KitchenFixture.recipe(mc.player.containerMenu, label) >= 0);
         steps.add(new Step(label + "-select", () -> Client.click(containerScreen(),
                 mc.player.containerMenu.getSlot(KitchenFixture.recipe(mc.player.containerMenu, label))),
                 () -> KitchenFixture.selected(mc.player.containerMenu, label), 10, () -> capture(label + "-selected", id)));
@@ -2422,7 +2440,7 @@ final class NativeReference {
             steps.add(new Step(name + "-aim", () -> HostedInput.aim(mc, TransportFixture.hit(mc, origin, name).getLocation()),
                     () -> true, 7, () -> {}));
         }
-        if (name.startsWith("drawer-") || name.startsWith("pipe-")) steps.add(new Step(name + "-aim",
+        if (name.startsWith("drawer-") || name.startsWith("xy-") || name.startsWith("pipe-")) steps.add(new Step(name + "-aim",
                 () -> HostedInput.aim(mc, name.startsWith("pipe-") ? PipeFixture.hit(origin).getLocation()
                         : Vec3.atCenterOf(origin)), () -> true, 7, () -> {}));
         boolean crouch = name.equals("rs-storage_monitor") || name.equals("rs-classic-storage_monitor")
@@ -2440,7 +2458,7 @@ final class NativeReference {
             var hit = name.equals(CABLE) ? mc.level.clip(new ClipContext(mc.player.getEyePosition(),
                     Vec3.atCenterOf(origin).add(0, 0, 0.25), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player))
                     : name.startsWith("pipe-") ? PipeFixture.hit(origin)
-                    : name.startsWith("drawer-") ? DrawerFixture.hit(mc, origin)
+                    : name.startsWith("drawer-") || name.startsWith("xy-") ? HostedInput.hit(mc, origin)
                     : TransportFixture.matches(name) ? TransportFixture.hit(mc, origin, name)
                     : name.equals(KitchenFixture.FRUIT_BASKET.label) ? KitchenFixture.basketHit(mc, origin)
                     : name.startsWith("rs-") ? RefinedFixture.blockHit(name, origin)

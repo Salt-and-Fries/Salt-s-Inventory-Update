@@ -3,12 +3,24 @@ package org.siu.fixture;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.client.gui.screens.Screen;
 
 /** Real modifier state on the hosted display and temporary bindings for unbound controls. */
 public final class HostedInput {
     private HostedInput() {}
+
+    public static BlockHitResult hit(Minecraft mc, BlockPos pos) {
+        var hit = mc.level.clip(new ClipContext(mc.player.getEyePosition(), Vec3.atCenterOf(pos),
+                ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player));
+        if (hit.getType() != HitResult.Type.BLOCK || !hit.getBlockPos().equals(pos))
+            throw new IllegalStateException("Missed block " + pos);
+        return hit;
+    }
 
     public static void aim(Minecraft mc, Vec3 target) {
         // Drawers and older Pipez releases raycast from the server player's view.

@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, farming, kitchen, pocket, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -175,7 +175,7 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return {}
     if scenario == "mekanism":
         return mekanism.BLOCKS
-    if scenario == "bhearts":
+    if scenario in ("bhearts", "artifice"):
         return {}
     if scenario == "pocket":
         return {}
@@ -348,6 +348,13 @@ def verify(plan, expected, output):
         required["ae2-essentia-hover"] = aekeys.TERMINAL
         required.update(dict.fromkeys(("ae2-arcane-primal", "ae2-arcane-available"),
                                       SCREEN_PACKAGES["appliedthaumaturge"]))
+    if plan["scenario"] == "artifice":
+        item_screens.update(dict.fromkeys(client.artifice.ITEMS.values(), client.artifice.SCREEN))
+        for label in client.artifice.FRAMES:
+            frame = report["frames"][label]
+            if frame["menu"] != "irons_artifice:gun" or frame["slots"] <= 36:
+                raise RuntimeError(f"Wrong modifier menu {label}: {frame}")
+            required[label] = client.artifice.SCREEN
     if plan["scenario"] == "bhearts":
         for name, item in client.bhearts.items(plan["minecraft"]).items():
             item_screens[item] = required[name + "-loaded"] = client.bhearts.screen(item)
@@ -366,7 +373,7 @@ def verify(plan, expected, output):
             required[kitchen.BOARD] = required[kitchen.BOARD + "-result"] = board
         item_screens.update(dict.fromkeys(kitchen.BOOKS.values(), screen))
         for label in kitchen.TABLE | kitchen.BOOKS:
-            required[label] = required[label + "-selected"] = screen
+            required[label] = required[label + "-search"] = required[label + "-selected"] = screen
             if label in kitchen.CRAFTING:
                 required[label + "-crafted"] = screen
     if plan["scenario"] == "kitchen":
@@ -973,6 +980,7 @@ def capture_plan(scenario, mc, loader, cable_boundary=False):
                      dank.ITEMS if scenario == "dank" else
                      industrial.INFINITY if scenario == "infinity" else
                      enderio.filters(mc) if scenario == "endfilter" else
+                     client.artifice.ITEMS if scenario == "artifice" else
                      client.bhearts.items(mc) if scenario == "bhearts" else
                      pocket.ITEMS if scenario == "pocket" else
                      kitchen.BOOKS if scenario == "cookbook" else

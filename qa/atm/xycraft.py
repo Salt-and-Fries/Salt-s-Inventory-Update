@@ -1,8 +1,11 @@
 """XyCraft machine windows opened by using the installed project blocks."""
+import json
+from pathlib import Path
+
 from . import pack
 
 MOD = "xycraft_machines"
-PROFILES = ("1.20.1", "1.21.1")
+PROFILES = ("1.20.1", "1.21.1", "26.1.2")
 FRAMES = CHECKS = ()
 FORGE = (
     (653786, 4788862, "Core", 10265430,
@@ -29,10 +32,17 @@ def stage(version, game):
         runtime, release = "47.4.0", "0.6.22"
         files = [dict(project=project, file=number, path=f"mods/XyCraft {part}-{release}.jar",
                       size=size, sha512=digest) for project, number, part, size, digest in FORGE]
+    elif version == "26.1.2":
+        # This release is independent of ATM11 and adds three runtime libraries.
+        runtime, release = pack.read_lock("atm11")["neoforge"], "0.9.2"
+        files = json.loads(Path(__file__).with_name("xycraft-26.json").read_bytes())
     else:
         lock = pack.read_lock("atm10")
         runtime, release = lock["neoforge"], "0.7.53"
         files = [next(f for f in lock["files"] if f["project"] == project) for project, *_ in FORGE]
     for entry in files:
         pack.download(entry, game)
-    return runtime, dict.fromkeys(("xycraft_core", "xycraft_world", MOD), release), {"files": files}
+    mods = dict.fromkeys(("xycraft_core", "xycraft_world", MOD), release)
+    if version == "26.1.2":
+        mods.update(context_matters="0.9.1", pipe_graph="0.9.1", volumetrics="1.0.17")
+    return runtime, mods, {"files": files}

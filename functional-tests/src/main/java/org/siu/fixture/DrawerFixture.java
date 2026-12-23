@@ -2,7 +2,6 @@ package org.siu.fixture;
 
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -10,11 +9,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
-import net.minecraft.world.phys.Vec3;
 
 /** A drawer's front mutates its contents. Aim at the body to open its controls. */
 public final class DrawerFixture {
@@ -83,11 +78,4 @@ public final class DrawerFixture {
         }
     }
 
-    public static BlockHitResult hit(Minecraft mc, BlockPos pos) {
-        var hit = mc.level.clip(new ClipContext(mc.player.getEyePosition(), Vec3.atCenterOf(pos),
-                ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player));
-        if (hit.getType() != HitResult.Type.BLOCK || !hit.getBlockPos().equals(pos))
-            throw new IllegalStateException("Missed drawer " + pos);
-        return hit;
-    }
 }
