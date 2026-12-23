@@ -3497,6 +3497,7 @@ public final class InWorldGameplayHarness {
                 level.setBlock(pos,(net.minecraft.world.level.block.state.BlockState)call(block,"defaultBlockState"),3);
                 // Preserve native placement initialization (including third-party ownership checks).
                 call(block,"setPlacedBy",level,pos,level.getBlockState(pos),p,new ItemStack((net.minecraft.world.item.Item)call(block,"asItem")));
+                if (label.equals("mek-qio-linked")) prepareQio(pos);
                 if (connectedCable) {
                     var cell = (net.minecraft.world.level.block.Block) registryValue("BLOCK", "powah:energy_cell_basic");
                     var south = pos.south();
@@ -3584,7 +3585,7 @@ public final class InWorldGameplayHarness {
             activeWindow=windowSession(activeSession.sessionId());
             check(label+"-captured-session",activeWindow!=null && currentSession().menu()!=null);
             if (label.startsWith("mek-")) {
-                String block = label.substring(4);
+                String block = label.equals("mek-qio-linked") ? "qio_dashboard" : label.substring(4);
                 String menu = block.endsWith("_factory") ? "factory" : block.startsWith("personal_")
                         ? "personal_storage_block" : block.startsWith("basic_") ? block.substring(6) : block;
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", "mekanism:" + menu));
@@ -3674,6 +3675,7 @@ public final class InWorldGameplayHarness {
         if (label.equals("mek-energized_smelter")) mekanismSmelter();
         if (label.equals("mek-electrolytic_separator")) mekanismSeparator();
         if (label.equals("mek-qio_dashboard")) mekanismSort();
+        if (label.equals("mek-qio-linked")) qioTransfers();
         if (label.equals("mek-digital_miner")) {
             machinePage("mek-miner-settings", () -> machineClick(117, 61), "digital_miner_config");
             machinePage("mek-miner-return", () -> machineClick(10, 11), "digital_miner");
@@ -4945,6 +4947,7 @@ public final class InWorldGameplayHarness {
                 if (SCENARIO.equals("endfilter")) addItemIntegration(pair[0], pair[1]);
                 else addContainer(pair[0], pair[1], 0);
             }
+            if (SCENARIO.equals("mekanism")) addContainer("mek-qio-linked", "mekanism:qio_dashboard", 1);
             if (SCENARIO.equals("endfilter")) enderCoordinates();
             if (SCENARIO.equals("enderio") && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) enderBundle();
             if (!SCENARIO.equals("energized")) return;
@@ -10003,6 +10006,58 @@ public final class InWorldGameplayHarness {
             add(step + "-sync", () -> server(() -> field(call(serverMenu(), "getTileEntity"), side)),
                     InWorldGameplayHarness::taskDone, () -> check(step + "-authority", previous[0] != task.join()
                             && task.join() == field(call(currentSession().menu(), "getTileEntity"), side)), 4);
+        }
+    }
+
+    private static final int QIO_TYPES = 832;
+    private static final int QIO_STACK = 37;
+
+    private static void prepareQio(BlockPos pos) {
+        var level = serverLevel();
+        var drivePos = pos.south();
+        var block = (net.minecraft.world.level.block.Block) registryValue("BLOCK", "mekanism:qio_drive_array");
+        level.setBlock(drivePos, block.defaultBlockState(), 3);
+        call(block, "setPlacedBy", level, drivePos, level.getBlockState(drivePos), player(), new ItemStack(block.asItem()));
+        var array = level.getBlockEntity(drivePos);
+        call(array, "createFrequency", "SIU QA");
+        var drive = (net.minecraft.world.item.Item) registryValue("ITEM", "mekanism:qio_drive_supermassive");
+        call(((List<?>) call(array, "getDriveSlots")).get(0), "setStack", new ItemStack(drive));
+        var dashboard = level.getBlockEntity(pos);
+        call(dashboard, "setFrequency", "SIU QA");
+        var frequency = call(dashboard, "getFrequency");
+        var name = field(ClassFor("net.minecraft.core.component.DataComponents"), "CUSTOM_NAME");
+        var materials = List.of(Items.COPPER_INGOT, Items.IRON_INGOT, Items.GOLD_INGOT, Items.DIAMOND);
+        // Distinct names and UUIDs force the initial inventory past a single 32 KiB message.
+        for (int i = 0; i < QIO_TYPES; i++) {
+            var stack = new ItemStack(materials.get(i % materials.size()), QIO_STACK);
+            call(stack, "set", name, net.minecraft.network.chat.Component.literal("Warehouse sample " + (1000 + i)));
+            if (!((ItemStack) call(frequency, "addItem", stack)).isEmpty())
+                throw new IllegalStateException("QIO drive rejected sample " + i);
+        }
+    }
+
+    private static long qioCount() {
+        return ((Number) call(currentSession().menu(), "getTotalItems")).longValue();
+    }
+
+    private static void qioTransfers() {
+        long total = QIO_TYPES * QIO_STACK;
+        add("mek-qio-initial", () -> {}, () -> qioCount() == total, () -> {
+            check("mek-qio-all-types", ((java.util.Map<?, ?>) field(currentSession().menu(), "cachedInventory")).size() == QIO_TYPES);
+            capture("mek-qio-snapshot");
+        }, 8);
+        for (boolean take : new boolean[]{true, false}) {
+            String step = take ? "mek-qio-take" : "mek-qio-return";
+            long expected = take ? total - QIO_STACK : total;
+            int cursor = take ? QIO_STACK : 0;
+            add(step, () -> machineClick(16, 52), () -> qioCount() == expected && carried() == cursor,
+                    () -> capture(step), 8);
+            add(step + "-server", () -> server(() -> {
+                var frequency = call(serverMenu(), "getFrequency");
+                return ((Number) call(frequency, "getTotalItemCount")).longValue() == expected
+                        && player().inventoryMenu.getCarried().getCount() == cursor
+                        && serverMenu().getCarried().isEmpty();
+            }), InWorldGameplayHarness::taskDone, () -> check(step + "-balance", Boolean.TRUE.equals(task.join())), 4);
         }
     }
 

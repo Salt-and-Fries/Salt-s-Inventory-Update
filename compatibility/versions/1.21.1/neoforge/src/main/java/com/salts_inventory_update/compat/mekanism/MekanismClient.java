@@ -19,7 +19,9 @@ import java.util.List;
 import java.util.Set;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.slot.VirtualInventoryContainerSlot;
+import mekanism.common.inventory.container.tile.QIODashboardContainer;
 import mekanism.common.network.to_client.container.PacketUpdateContainer;
+import mekanism.common.network.to_client.qio.PacketUpdateItemViewer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
@@ -52,6 +54,8 @@ public final class MekanismClient {
     }
 
     private static final class Machine extends CompactNativeTemplate<Void> {
+        private QioStream qioStream;
+
         Machine(MekanismContainer menu) {
             super(view -> layout(view, menu, 0));
         }
@@ -69,7 +73,13 @@ public final class MekanismClient {
         @Override public void customPayload(DesktopWindowContext<AbstractContainerMenu, Void> context,
                                             ResourceLocation channel, byte[] data) {
             var player = context.minecraft().player;
-            if (player == null || !channel.equals(PacketUpdateContainer.TYPE.id())) return;
+            if (player == null) return;
+            if (context.model() instanceof QIODashboardContainer dashboard && channel.equals(PacketUpdateItemViewer.TYPE.id())) {
+                if (qioStream == null) qioStream = new QioStream();
+                qioStream.receive(dashboard, player.registryAccess(), data);
+                return;
+            }
+            if (!channel.equals(PacketUpdateContainer.TYPE.id())) return;
             var menu = (MekanismContainer) context.model();
             var packet = DesktopPayloadCodecs.decode(player.registryAccess(), PacketUpdateContainer.STREAM_CODEC, data);
             if (packet.windowId() == menu.containerId)

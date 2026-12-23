@@ -84,7 +84,8 @@ public final class MekanismMachines {
                     return slot instanceof VirtualInventoryContainerSlot;
                 }
             }, null);
-            DesktopServerApi.registerWindow(type, new DesktopServerWindowHandler<AbstractContainerMenu, Void>() {
+            if (path.equals("qio_dashboard")) QioDashboard.bind(type);
+            else DesktopServerApi.registerWindow(type, new DesktopServerWindowHandler<AbstractContainerMenu, Void>() {
                 @Override public boolean supports(ServerPlayer player, AbstractContainerMenu menu) {
                     return accessible(player, menu);
                 }

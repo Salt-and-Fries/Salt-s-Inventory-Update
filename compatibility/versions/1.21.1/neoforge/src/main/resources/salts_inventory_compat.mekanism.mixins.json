@@ -5,7 +5,10 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "GuiInteractionAccess",
-    "MachineMenuMixin"
+    "MachineMenuMixin",
+    "QioFrequencyMixin",
+    "QioMenuMixin",
+    "QioUpdateAccess"
   ],
   "client": ["MachineScreenMixin", "MachineTextMixin"],
   "injectors": {
