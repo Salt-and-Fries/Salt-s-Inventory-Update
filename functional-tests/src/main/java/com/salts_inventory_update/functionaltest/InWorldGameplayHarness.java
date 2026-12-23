@@ -8615,8 +8615,13 @@ public final class InWorldGameplayHarness {
                     () -> check(name + "-released", sessions().isEmpty()), 7);
         }
         addContainer(PneumaticWork.PUZZLE, routes.get(PneumaticWork.PUZZLE)[1], 0, routes.get(PneumaticWork.PUZZLE)[2]);
-        add("pnc-board-end", () -> server(() -> PneumaticWork.playing(serverLevel().getBlockEntity(origin), false)),
-                InWorldGameplayHarness::taskDone, () -> check("pnc-board-cleared", Boolean.TRUE.equals(task.join())), 6);
+        add("pnc-board-end", () -> server(() -> PneumaticWork.playing(serverLevel().getBlockEntity(origin), false)
+                        && !com.salts_inventory_update.api.server.desktop.DesktopSessions.hasOpenSessionMatching(
+                                player(), menu -> menu.getType() == registryValue("MENU", "pneumaticcraft:security_station_main"))),
+                InWorldGameplayHarness::taskDone, () -> {
+                    check("pnc-board-cleared", Boolean.TRUE.equals(task.join()));
+                    check("pnc-workspace-closed", sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu);
+                }, 12);
     }
 
     private static void pneumaticHelmet() {
@@ -8662,7 +8667,13 @@ public final class InWorldGameplayHarness {
             check(PneumaticWork.RETURN + "-menu-type", activeWindow != null
                     && currentSession().menu().getType() == registryValue("MENU", "pneumaticcraft:security_station_main"));
             capture(PneumaticWork.RETURN);
-        }, 9);
+        }, 12);
+        // The same practice board must not revive its parent on workspace cleanup.
+        add("pnc-practice-again", () -> clickProjected(new DesktopWindowBounds(110, 107, 60, 20), -1),
+                () -> sessions().size() == 1 && sessions().get(0).menu().slots.size() == 35
+                        && PneumaticWork.playing(mc.level.getBlockEntity(origin), true),
+                () -> check("pnc-practice-repeat", sessions().get(0).menu().getType()
+                        == registryValue("MENU", "pneumaticcraft:security_station_hacking")), 10);
     }
 
     private static void pneumaticPickers() {

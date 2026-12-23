@@ -43,6 +43,10 @@ public final class PneumaticWire {
 
     private PneumaticWire() {}
 
+    static net.minecraft.world.level.block.entity.BlockEntity station(SecurityStationHackingMenu board) {
+        return board.te;
+    }
+
     static ISimulationController simulation(SecurityStationHackingMenu board) {
         return board.te == null ? null : board.te.getSimulationController();
     }

@@ -38,6 +38,7 @@ public final class PneumaticMenus {
     public interface Fields {
         List<SyncedField<?>> siu$pneumaticFields();
         void siu$pneumaticHosted(boolean hosted);
+        boolean siu$desktopClosed();
     }
 
     private static final class State {
@@ -92,8 +93,13 @@ public final class PneumaticMenus {
         }
 
         @Override public void closed(DesktopServerSessionContext<AbstractContainerMenu, State> context) {
-            PneumaticBoard.closed(context.menu());
             ((Fields) context.menu()).siu$pneumaticHosted(false);
+            try {
+                if (context.individualClose() && context.visible())
+                    PneumaticBoard.returnFromPractice(context.menu(), context.player());
+            } finally {
+                PneumaticBoard.closed(context.menu());
+            }
         }
     };
 

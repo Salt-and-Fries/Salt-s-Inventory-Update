@@ -3,7 +3,7 @@
   "minVersion": "0.8",
   "package": "com.salts_inventory_update.compat.pneumatic.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["PneumaticFieldsMixin", "PneumaticControllerMixin", "PneumaticStationMixin", "PneumaticToolMixin", "PneumaticFrameMixin"],
+  "mixins": ["PneumaticFieldsMixin", "PneumaticControllerMixin", "PneumaticCloseMixin", "PneumaticStationMixin", "PneumaticToolMixin", "PneumaticFrameMixin"],
   "client": ["PneumaticTabsMixin", "PneumaticBoardScreenMixin", "PneumaticPickerMixin"],
   "injectors": { "defaultRequire": 1 }
 }
