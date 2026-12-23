@@ -1927,3 +1927,33 @@ interaction coverage, dedicated-server behavior or performance parity.
   [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51318197021) runs. Reuse the loader's inventory owner resolver
   and require 36 player slots and a separate card socket on the server.
 
+
+### Pack release and port evidence
+
+* [FramedBlocks on Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51322392365) and its [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51322399140)
+  use a single 27-slot storage menu, including secret storage. The 9.x saw
+  has no search field. [AE2 on 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51320194761) and
+  [AE2 on 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51320187416) now check the actual encode button's initial
+  visibility, the pattern state, and the return to ordinary crafting.
+* Twilight Forest's six controls passed on [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51320896074),
+  [Fabric 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51321070854), [Fabric 26.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51321058496) and
+  [NeoForge 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51319820016), alongside the
+  [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51320902581), [Fabric 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51321076744),
+  [Fabric 26.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51321064286) and [NeoForge 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51319827606) originals.
+* Modern Dynamics [26.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51319411242) and its [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51319418889) required
+  NeoForge 26.2.0.93. On [26.3 without SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51320214093) the redstone tab
+  owned the hit but never opened. Its listener compared SDL left against
+  GLFW's zero. [SIU on 26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51322252076) now checks the full motion from
+  22×22 to 112×97, the high signal and the return to 22×22. Only the native
+  tab listener on that version receives the converted button value.
+* [Advanced Peripherals and Factory Manager](automation.md),
+  [FTB Filter System](ftb-filter.md), [Logistics Networks](logistics-networks.md)
+  and [Just Dire Things](direwolf20.md) have separate records. The Logistics
+  setter reruns passed on [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51322682425), [NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51322655960)
+  and [NeoForge 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51322669283).
+* PneumaticCraft [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51321272005) exercised the pressure chamber
+  and machine routes before charger probes. [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51322373509) includes
+  charger interactions and the corrected publisher decoder.
+  [Forge original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51322379201) and [1.21.1 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51322385977) exercised
+  the matching machines. Tool editors and filled upgrade states remain open.
+

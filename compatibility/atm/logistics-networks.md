@@ -1,0 +1,25 @@
+# Logistics Network
+
+The [hosted fixture](../../qa/atm/logistics.py) exercises the actual wrench, node, held items and monitors. The [desktop integration](../logistics/src/main/java/com/salts_inventory_update/compat/logistics) handles the node editor, clipboard, recipe card, pattern setter and five filter variants.
+
+## Scope and behavior
+
+The node and clipboard keep the channel strip, six upgrade and six filter positions, visibility settings and bottom controls. The theme picker moves inside the reduced editor so its close button remains visible after removing the player grid. A filter's full detail view replaces the samples while open. The recipe page uses the same rule. Each view measures its active panel before laying out the cells, which avoids rebuilding the filter's extra-area list for each of 81 slots.
+
+Filter and clipboard samples are virtual. A portable editor locks its exact source item, including an inventory shortcut or the original wrench for a nested clipboard entry. The server checks the live session, target entity and slot bounds before invoking the original action. Each window receives its own channel snapshots and network lists. The adapter observes per-channel changes because the publisher broadcasts them only to players using the vanilla menu. On Forge the initial rows also arrive separately from the opening packet.
+
+The Network Manager remains a native workstation with its own temporary wrench slot, directory, file browser and graph transitions. The server rack links two networks through three channels per side and has no inventory. The Mass Placement tool uses a world selection and a confirmation page. All three remain native, as verified in the desktop captures. The camera-driven node graph and editors returning to a live graph also stay under the mod's control. A wrench drawn from Curios without a verified source slot stays native to avoid locking an unrelated hand.
+
+## GitHub evidence
+
+The following pairs at `c173bc4e` cover empty and configured filters, recipe and clipboard edits, a wrench on a barrel with a real network, and opening the native monitors.
+
+| Game and loader | Publisher | Original | SIU |
+| --- | --- | --- | --- |
+| 1.20.1 Forge | 1.4.0 | [51317603493](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51317603493) | [51317596131](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51317596131) |
+| 1.21.1 NeoForge | 1.18.1 | [51317573060](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51317573060) | [51317565429](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51317565429) |
+| 26.1.2 NeoForge | 1.14.0 | [51317588701](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51317588701) | [51317581310](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51317581310) |
+
+The tests verify a medium filter blacklist and a recipe's blocking setting with three coal returned to the player, the clipboard channel and visibility, and server readback of the node's network and selected channel. They also check release of held sources on close. The node and clipboard captures show the full settings picker, and the network directory contains the seeded barrel network. The [layout checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51317557418) exercise both filter heights, detail pages, settings and button bounds.
+
+These runs use the pack's publisher files in isolation. Remaining checks include actual pattern conversion with a compatible pattern provider, nested graph transitions, worn wrench behavior and multiple players editing the same node.

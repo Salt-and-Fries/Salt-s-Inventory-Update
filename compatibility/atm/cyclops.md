@@ -57,6 +57,18 @@ Original and hosted clients passed on both pack targets. 1.21.1 at `bd438c62` us
 
 NeoForge 1.21.11 failed [51313147903](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51313147903) on a changed reply callback, then [51314241290](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51314241290) on an absent upstream test helper. The fixture now schedules the sole recipe already published by the interface. [51315937281](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51315937281) on `55856839` passed 254 checks and captured 41 desktop frames. This version's scripting release lacks the rename action of the newer releases.
 
+## Additional releases and book state
+
+Forge 1.20.1 exposed two drawing differences. The first desktop runs [51314440774](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51314440774) and [51314434283](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51314434283) showed white fluid gauge glass and cut-off book pages. The second pair [51316175586](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51316175586) and [51316182371](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51316182371) corrected glass alpha and mirrored textures but still opened books at an obsolete origin. The two book screens now use the final native origin for the first page, retaining their own mirrored parchment and page controls. The gauge change applies only to hosted gauges.
+
+| Version | Dynamics, 141 checks | EvilCraft, 162 checks |
+|---|---|---|
+| Forge 1.20.1, `9cb85d15` | [51318650560](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51318650560) | [51318656771](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51318656771) |
+| NeoForge 1.21.1, `72391036` | [51316189308](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51316189308) | [51316195104](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51316195104) |
+| NeoForge 26.1.2, `d870727d` | [51317341147](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51317341147) | [51317347973](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51317347973) |
+
+The Forge originals are [51314446620](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51314446620) and [51308449866](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51308449866). On 26.3, IDNet original [51317334473](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51317334473) and desktop [51317329205](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51317329205) at `d870727d` captured 43 and 44 frames respectively, with 281 desktop checks. The earlier 26.2 Dynamics originals [51308438982](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51308438982) and [51315735417](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51315735417) completed their 18 captures but hung at shutdown. Captures alone do not count as a passing run.
+
 ## Limits
 
 These are isolated hosted clients. Full pack interactions, alternate GUI scales, concurrent players, large storage networks and bulk cancellation require additional evidence. The terminal's four internal presets are independent of Minecraft's GUI scale. A blank script does not establish editor persistence.
