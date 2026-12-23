@@ -1,0 +1,30 @@
+{
+  "1.20.1": {
+    "filename": "easy-villagers-forge-1.20.1-1.1.39.jar",
+    "project_id": "Kaov2qgi",
+    "release": "1.20.1-1.1.39",
+    "sha512": "3383a56388ca67d9b65847dda94cd9626ac3e3ea61969d6898d45c5d13eafb6d8812a6944a1c6b4d65c9c3a16bff06d76d85fcc0d0f6fdd9e5d6bfe1875151a2",
+    "version_id": "mmqcSSvf"
+  },
+  "1.21.11": {
+    "filename": "easy-villagers-neoforge-1.21.11-1.1.49.jar",
+    "project_id": "Kaov2qgi",
+    "release": "1.21.11-1.1.49",
+    "sha512": "5a5b485766fac6bc9556817c71d76ba6a76bb4848008d698eda53f3f716d9bdff23c9fd6288871e479a2538322f4cf015fd654db0256748bb021a93d521d22b5",
+    "version_id": "LKGozrqK"
+  },
+  "26.2": {
+    "filename": "easy-villagers-neoforge-1.1.49+26.2.jar",
+    "project_id": "Kaov2qgi",
+    "release": "1.1.49+26.2",
+    "sha512": "1c28eb2bf29e7df961641c8f30d73285d37294b28592734a02147bd7909fafa55299284aeff560b67ffc50517d07f4dc7bd49b59d68d83a32f51b890b757b641",
+    "version_id": "b6BHxxuy"
+  },
+  "26.3": {
+    "filename": "easy-villagers-neoforge-1.1.49+26.3.jar",
+    "project_id": "Kaov2qgi",
+    "release": "1.1.49+26.3",
+    "sha512": "acc5ac662968a9057e11ca09da70578ca36abe715fe7d3e1551d1352c46bc26e74ae8f305551428529314880dc4ad581f246eb3b5201a11ecbd8328091140f52",
+    "version_id": "OrdSOsKe"
+  }
+}

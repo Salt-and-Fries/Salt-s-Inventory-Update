@@ -56,6 +56,7 @@ import org.siu.fixture.MagnetFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
 import org.siu.fixture.CatalogFixture;
+import org.siu.fixture.EasyVillagerFixture;
 import org.siu.fixture.FarmingFixture;
 import org.siu.fixture.KitchenFixture;
 import org.siu.fixture.PocketFixture;
@@ -3578,6 +3579,11 @@ public final class InWorldGameplayHarness {
                 }
                 if (label.equals(KitchenFixture.BOARD)) KitchenFixture.boardStock(p);
                 if (label.startsWith("cookbook-")) KitchenFixture.ingredients(p);
+                if (label.startsWith("villager-")) {
+                    EasyVillagerFixture.place(level, pos, p, (net.minecraft.world.level.block.Block) block,
+                            (net.minecraft.world.item.Item) registryValue("ITEM", EasyVillagerFixture.VILLAGER), label);
+                    return null;
+                }
                 if (label.startsWith("farm-")) {
                     FarmingFixture.place(level, pos, p, (net.minecraft.world.level.block.Block) block, label);
                     return null;
@@ -3749,6 +3755,13 @@ public final class InWorldGameplayHarness {
                 check(label + "-tray", menu.slots.size() == 45 && menu.slots.stream().allMatch(slot ->
                         com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(
                                 menu, slot, mc.player.getInventory()) == (slot.index >= 9)));
+            }
+            if (label.startsWith("villager-")) {
+                var menu = currentSession().menu();
+                check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu));
+                if (label.equals(EasyVillagerFixture.TRADER))
+                    check(label + "-merchant", menu instanceof com.salts_inventory_update.api.desktop.DesktopMerchantAccess);
+                else check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
             if (label.equals(KitchenFixture.BOARD)) {
                 var board = currentSession().menu();
@@ -5801,6 +5814,11 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("pocket")) {
             for (int tier = 1; tier <= 4; tier++) addItemIntegration("pocket-" + tier, "pocketstorage:psu_" + tier);
+            return;
+        }
+        if (SCENARIO.equals("villagers")) {
+            for (var block : EasyVillagerFixture.blocks(VersionInfo.MINECRAFT_VERSION))
+                addContainer("villager-" + block, "easy_villagers:" + block, 0, EasyVillagerFixture.menu(block));
             return;
         }
         if (SCENARIO.equals("farming")) {

@@ -8,10 +8,10 @@ import struct
 
 from . import fabric
 
-from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, farming, kitchen, pocket, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
+from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, villagers, farming, kitchen, pocket, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -39,6 +39,7 @@ SCREEN_PACKAGES = {
     "functionalstorage": drawers.ADDON,
     industrial.MOD: drawers.ADDON,
     industrial.SOULS: drawers.ADDON,
+    villagers.MOD: villagers.PACKAGE,
     farming.MOD: farming.PACKAGE,
     kitchen.MOD: kitchen.PACKAGE,
     "hostilenetworks": neural.PACKAGE,
@@ -181,6 +182,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return {}
     if scenario == "cookbook":
         return kitchen.TABLE if minecraft == "1.20.1" else kitchen.TABLE | {kitchen.BOARD: kitchen.BOARD_ID}
+    if scenario == "villagers":
+        return villagers.blocks(minecraft)
     if scenario == "farming":
         return farming.blocks(minecraft)
     if scenario == "kitchen":
@@ -357,6 +360,9 @@ def verify(plan, expected, output):
     if plan["scenario"] == "pocket":
         item_screens.update(dict.fromkeys(pocket.ITEMS.values(), pocket.screen(plan["minecraft"])))
         required.update(dict.fromkeys(pocket.FRAMES, pocket.screen(plan["minecraft"])))
+    if plan["scenario"] == "villagers":
+        for label in plan["blocks"]:
+            required[label] = villagers.screen(label)
     if plan["scenario"] == "farming":
         for label in plan["blocks"]:
             required[label] = farming.screen(label)
@@ -668,6 +674,10 @@ def verify(plan, expected, output):
             expected_item_menu = pocket.MENU
             if frame["slots"] != 36:
                 raise RuntimeError("Unexpected physical Pocket Storage slots for " + label)
+        if label.startswith("villager-"):
+            if (frame["block"], frame["menu"], frame["slots"]) != (
+                    plan["blocks"][label], villagers.menu(label), villagers.SLOTS[label.split("-")[1]]):
+                raise RuntimeError("Wrong Easy Villagers menu " + label)
         if label.startswith("farm-"):
             name = "-".join(label.split("-")[:2])
             owner = plan["blocks"][name]

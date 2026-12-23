@@ -67,6 +67,7 @@ import org.siu.fixture.MagnetFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
 import org.siu.fixture.CatalogFixture;
+import org.siu.fixture.EasyVillagerFixture;
 import org.siu.fixture.FarmingFixture;
 import org.siu.fixture.KitchenFixture;
 import org.siu.fixture.PocketFixture;
@@ -2403,6 +2404,10 @@ final class NativeReference {
             }
             if (name.equals(KitchenFixture.BOARD)) KitchenFixture.boardStock(p);
             if (name.startsWith("cookbook-")) KitchenFixture.ingredients(p);
+            if (name.startsWith("villager-")) {
+                EasyVillagerFixture.place(Client.level(p), origin, p, Client.block(id), Client.item(EasyVillagerFixture.VILLAGER), name);
+                return;
+            }
             if (name.startsWith("farm-")) {
                 FarmingFixture.place(Client.level(p), origin, p, Client.block(id), name);
                 return;
