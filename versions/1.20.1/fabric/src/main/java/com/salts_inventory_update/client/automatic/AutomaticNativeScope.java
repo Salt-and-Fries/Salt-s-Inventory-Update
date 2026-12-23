@@ -24,6 +24,15 @@ public final class AutomaticNativeScope {
     }
     public static boolean owns(Object screen) { return current() != null && current().screen() == screen; }
     public static boolean capturingSlots(Object screen) { return owns(screen) && current().owner().capturing; }
+    public static boolean capturingFrame() {
+        var frame = current();
+        return frame != null && frame.owner().capturing;
+    }
+    public static int captureOffset(boolean horizontal) {
+        var frame = current();
+        if (frame == null || !frame.owner().capturing) return 0;
+        return horizontal ? frame.offsetX() : frame.offsetY();
+    }
     public static int nativeScissor(int value, boolean horizontal) {
         Frame f = current();
         return f == null || f.rendering() == null || Boolean.TRUE.equals(DESKTOP_SCISSOR.get())
@@ -99,10 +108,8 @@ public final class AutomaticNativeScope {
         graphics.flush();
         if(rectangle==null)com.mojang.blaze3d.systems.RenderSystem.disableScissor();
         else {
-            double scale=f.owner().buffer.scale;
-            com.mojang.blaze3d.systems.RenderSystem.enableScissor((int)Math.floor(rectangle.left()*scale),
-                (int)Math.floor(f.owner().buffer.pixelHeight-rectangle.bottom()*scale),
-                Math.max(0,(int)Math.ceil(rectangle.width()*scale)),Math.max(0,(int)Math.ceil(rectangle.height()*scale)));
+            var clip = NativePanelClip.resolve(rectangle, f.owner().buffer.pixelHeight, f.owner().buffer.scale);
+            com.mojang.blaze3d.systems.RenderSystem.enableScissor(clip.x(), clip.y(), clip.width(), clip.height());
         }
         return true;
     }
