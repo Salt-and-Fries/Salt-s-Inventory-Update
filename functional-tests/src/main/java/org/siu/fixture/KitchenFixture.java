@@ -64,6 +64,45 @@ public enum KitchenFixture {
         player.inventoryMenu.broadcastFullState();
     }
 
+    public static void ingredients(ServerPlayer player) {
+        player.getInventory().clearContent();
+        player.getInventory().setItem(9, new ItemStack(Items.WHEAT, 6));
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    public static int recipe(AbstractContainerMenu menu, String label) {
+        for (int i = 0; i < 12; i++) {
+            var stack = menu.getSlot(i).getItem();
+            if (!stack.isEmpty() && (label.endsWith("no_filter_edition") || stack.getItem() == Items.BREAD))
+                return i;
+        }
+        return -1;
+    }
+
+    public static boolean selected(AbstractContainerMenu menu, String label) {
+        int wheat = 0;
+        for (int i = 12; i < 21; i++) {
+            var stack = menu.getSlot(i).getItem();
+            if (!stack.isEmpty() && label.endsWith("no_filter_edition")) return true;
+            if (stack.getItem() == Items.WHEAT) wheat++;
+        }
+        return wheat == 3;
+    }
+
+    public static boolean crafts(String label) {
+        return label.equals("cookbook-table") || label.equals("cookbook-crafting_book");
+    }
+
+    public static boolean crafted(net.minecraft.world.entity.player.Player player) {
+        int bread = 0;
+        for (int i = 0; i < 36; i++) {
+            var stack = player.getInventory().getItem(i);
+            if (stack.getItem() == Items.WHEAT) return false;
+            if (stack.getItem() == Items.BREAD) bread += stack.getCount();
+        }
+        return bread == 2;
+    }
+
     public String upgrade() {
         return switch (this) {
             case ELECTRIC_OVEN -> PREFIX + "heating_unit";

@@ -68,6 +68,7 @@ import org.siu.fixture.RefinedGear;
 import org.siu.fixture.StepCrafterFixture;
 import org.siu.fixture.DankFixture;
 import org.siu.fixture.HostedInput;
+import org.siu.fixture.MeterFixture;
 import org.siu.fixture.DrawerFixture;
 import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.EnderIoFixture;
@@ -623,7 +624,8 @@ final class NativeReference {
                     mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
                 saveFrame(label);
             }));
-        steps.add(new Step(label + "-close", () -> Client.screen(mc).onClose(),
+        // Modonomicon closes the screen stack from keyPressed. onClose only saves the current book state.
+        steps.add(new Step(label + "-close", () -> CreativeInput.key(Client.screen(mc), 256, plan.minecraft.equals("1.21.1")),
             () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 7, () -> {}));
     }
 
@@ -1244,6 +1246,7 @@ final class NativeReference {
                 return;
             }
             var held = new ItemStack(Client.item(id));
+            if (name.startsWith("cookbook-")) KitchenFixture.ingredients(p);
             if (id.equals(DankFixture.ITEM)) DankFixture.seed(p);
             if (name.equals("carving-tool")) p.getInventory().setItem(9, new ItemStack(Client.item("minecraft:stone"), 13));
             if (id.equals("rechiseled:chisel")) {
@@ -1386,6 +1389,7 @@ final class NativeReference {
                         () -> true, 3, () -> {}));
             }
         }
+        if (name.startsWith("cookbook-")) cookbookControls(name, id);
         if (id.equals(NeuralFixture.LEARNER)) neuralControls(name, id);
         if (id.equals(DankFixture.ITEM)) dankControls(id);
         close(name, false);
@@ -1393,6 +1397,23 @@ final class NativeReference {
         if (id.equals(NeuralFixture.LEARNER) && !plan.minecraft.equals("1.20.1")) wornLearner(name + "-worn", id);
         if (id.equals(DankFixture.ITEM)) dankDock();
         if (id.equals(AeRequesterFixture.WIRELESS)) removeRequester();
+    }
+
+    private void cookbookControls(String label, String id) {
+        steps.add(new Step(label + "-list", () -> {},
+                () -> KitchenFixture.recipe(mc.player.containerMenu, label) >= 0, 7, () -> {}));
+        steps.add(new Step(label + "-select", () -> Client.click(containerScreen(),
+                mc.player.containerMenu.getSlot(KitchenFixture.recipe(mc.player.containerMenu, label))),
+                () -> KitchenFixture.selected(mc.player.containerMenu, label), 10, () -> capture(label + "-selected", id)));
+        if (!KitchenFixture.crafts(label)) return;
+        steps.add(new Step(label + "-craft", () -> {
+            var owner = containerScreen();
+            var slot = mc.player.containerMenu.getSlot(KitchenFixture.recipe(mc.player.containerMenu, label));
+            HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + slot.x + 8,
+                    (int) screenField(owner, "topPos") + slot.y + 8);
+        }, () -> KitchenFixture.crafted(mc.player), 12, () -> capture(label + "-crafted", id)));
+        steps.add(new Step(label + "-server", () -> server(p -> require(KitchenFixture.crafted(p),
+                "Server did not consume six wheat and give two bread")), () -> true, 3, () -> {}));
     }
 
     private void kitchenControls(String label, String id) {
@@ -1962,7 +1983,7 @@ final class NativeReference {
                 return;
             }
             if (name.startsWith("occult-") || name.startsWith("drawer-") || name.startsWith("industrial-")
-                    || name.startsWith("pylon-")) {
+                    || name.startsWith("meter-") || name.startsWith("pylon-")) {
                 p.getInventory().clearContent();
                 p.inventoryMenu.broadcastFullState();
                 var block = Client.block(id);
@@ -1980,6 +2001,7 @@ final class NativeReference {
                 ApplianceFixture.find(id).place(p, Client.level(p), origin, Client.block(id));
                 return;
             }
+            if (name.startsWith("cookbook-")) KitchenFixture.ingredients(p);
             if (name.startsWith("kitchen-")) {
                 KitchenFixture.find(name).place(Client.level(p), origin, p, Client.block(id), Client::item);
                 return;
@@ -2023,6 +2045,8 @@ final class NativeReference {
                         () -> mc.player.getMainHandItem().isEmpty() && Client.screen(mc) == null, 10, () -> {}));
             }
         }
+        if (name.equals("meter-monitor")) steps.add(new Step(name + "-formed",
+                () -> MeterFixture.form(mc, origin), () -> MeterFixture.formed(mc, origin), 8, () -> {}));
         if (name.startsWith("rs-")) steps.add(new Step(name + "-network", () -> {}, () -> true, 24, () -> {}));
         if (name.startsWith("drawer-")) steps.add(new Step(name + "-aim",
                 () -> DrawerFixture.aim(mc, origin), () -> true, 7, () -> {}));
@@ -2060,6 +2084,7 @@ final class NativeReference {
                     "Wrong active Lootr inventory or physical opener count " + name));
             }));
         }
+        if (name.startsWith("cookbook-")) cookbookControls(name, id);
         if (name.startsWith("kitchen-")) kitchenControls(name, id);
         if (name.startsWith("neural-")) neuralControls(name, id);
         if (name.startsWith("station-")) stationControls(name, id);

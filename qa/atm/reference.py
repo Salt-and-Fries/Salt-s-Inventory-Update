@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, kitchen, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "magnets-", "chisel-", "corelib-", "pylons-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -68,6 +68,7 @@ SCREEN_PACKAGES = {
     "sophisticatedstorage": "net.p3pp3rf1y.",
     "powah": "owmii.powah.",
     "pylons": "net.permutated.pylons.machines.",
+    "energymeter": "com.",  # The older release changes package. Exact owner is checked below.
     "chisel": "io.github.chiselteam.chisel.client.gui.AutoChiselScreen",
     "simplemagnets": "com.supermartijn642.core.gui.WidgetContainerScreen",
     "mekanism": "mekanism.client.gui.",
@@ -131,6 +132,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         if minecraft == "1.21.11":
             return {}
         return {"sophisticated-netherite-tank": "sophisticatedstorage:netherite_tank"}
+    if scenario == "meter":
+        return client.meter.blocks(minecraft)
     if scenario == "pylons":
         return client.pylons.blocks(minecraft)
     if scenario == "tabfocus":
@@ -153,6 +156,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return {}
     if scenario == "mekanism":
         return mekanism.BLOCKS
+    if scenario == "cookbook":
+        return kitchen.TABLE
     if scenario == "kitchen":
         return kitchen.blocks(minecraft)
     if scenario == "neural":
@@ -283,6 +288,13 @@ def verify(plan, expected, output):
         required["ae2-essentia-hover"] = aekeys.TERMINAL
         required.update(dict.fromkeys(("ae2-arcane-primal", "ae2-arcane-available"),
                                       SCREEN_PACKAGES["appliedthaumaturge"]))
+    if plan["scenario"] == "cookbook":
+        screen = kitchen.PACKAGE + "KitchenScreen"
+        item_screens.update(dict.fromkeys(kitchen.BOOKS.values(), screen))
+        for label in kitchen.TABLE | kitchen.BOOKS:
+            required[label] = required[label + "-selected"] = screen
+            if label in kitchen.CRAFTING:
+                required[label + "-crafted"] = screen
     if plan["scenario"] == "kitchen":
         for label in plan["blocks"]:
             required[label] = required[label + "-loaded"] = kitchen.screen(label)
@@ -546,6 +558,11 @@ def verify(plan, expected, output):
         if label == "ae2-requester":
             item = ae2.REQUESTER
         expected_item_menu = ae2.ITEM_MENUS.get(item, sticks.MENUS.get(item, item))
+        if label.startswith("cookbook-"):
+            owner = (kitchen.TABLE | kitchen.BOOKS)["-".join(label.split("-")[:2])]
+            expected_item_menu = owner.replace("no_filter_edition", "no_filter_book")
+            if (frame["block"], frame["menu"], frame["slots"]) != (owner, expected_item_menu, 57):
+                raise RuntimeError("Wrong cooking or recipe book source " + label)
         if plan["scenario"] == "dank" and label.startswith("dank-"):
             docked = label in dank.DOCK_FRAMES or label == dank.AUTO_CLEAR
             item = "dankstorage:dock" if docked else dank.ITEMS.get(label, dank.ITEMS["dank-1"])
@@ -779,6 +796,12 @@ def verify(plan, expected, output):
         if plan["scenario"] == "decoration" and label != "inventory-after-resource-reload":
             if frame["menu"] != "sophisticatedstorage:decoration_table" or frame["block"] != frame["menu"]:
                 raise RuntimeError("Wrong decoration table menu for " + label)
+        if plan["scenario"] == "meter" and label in plan["blocks"]:
+            prefix = ("com.github.almostreliable.energymeter.client.gui." if plan["minecraft"] == "1.20.1"
+                      else "com.almostreliable.energymeter.client.screen.")
+            if (frame["screen"] != prefix + label.removeprefix("meter-").title() + "Screen"
+                    or not frame["block"] == frame["menu"] == plan["blocks"][label]):
+                raise RuntimeError("Unexpected energy meter owner or menu for " + label)
         if plan["scenario"] == "pylons" and label in plan["blocks"]:
             kind = label.removeprefix("pylon-")
             expected_screen = SCREEN_PACKAGES["pylons"] + kind + "." + kind.title() + "PylonScreen"
@@ -824,6 +847,7 @@ def capture_plan(scenario, mc, loader, cable_boundary=False):
                      aearcane.ITEMS if scenario == "aearcane" else
                      dank.ITEMS if scenario == "dank" else
                      enderio.filters(mc) if scenario == "endfilter" else
+                     kitchen.BOOKS if scenario == "cookbook" else
                      neural.ITEMS if scenario == "neural" else
                      refined.gear_items(mc) if scenario == "rsgear" else
                      refined.CLASSIC_TIER_ITEMS if scenario == "rstiers" and mc == "1.20.1" else

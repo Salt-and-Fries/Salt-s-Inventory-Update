@@ -57,6 +57,7 @@ import org.siu.fixture.RefinedGear;
 import org.siu.fixture.StepCrafterFixture;
 import org.siu.fixture.DankFixture;
 import org.siu.fixture.HostedInput;
+import org.siu.fixture.MeterFixture;
 import org.siu.fixture.DrawerFixture;
 import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.EnderIoFixture;
@@ -3527,7 +3528,7 @@ public final class InWorldGameplayHarness {
                     return null;
                 }
                 if (label.startsWith("occult-") || label.startsWith("drawer-") || label.startsWith("industrial-")
-                        || label.startsWith("pylon-")) {
+                        || label.startsWith("meter-") || label.startsWith("pylon-")) {
                     p.getInventory().clearContent();
                     p.inventoryMenu.broadcastFullState();
                     var tile = (net.minecraft.world.level.block.Block) block;
@@ -3545,6 +3546,7 @@ public final class InWorldGameplayHarness {
                     ApplianceFixture.find(blockId).place(p, level, pos, (net.minecraft.world.level.block.Block) block);
                     return null;
                 }
+                if (label.startsWith("cookbook-")) KitchenFixture.ingredients(p);
                 if (label.startsWith("kitchen-")) {
                     KitchenFixture.find(label).place(level, pos, p, (net.minecraft.world.level.block.Block) block,
                             id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
@@ -3627,6 +3629,8 @@ public final class InWorldGameplayHarness {
             add("powah-reactor-structure", () -> server(() -> PowahFixture.built(serverLevel(), origin, player())),
                     InWorldGameplayHarness::taskDone, () -> check("powah-reactor-consumed", Boolean.TRUE.equals(task.join())), 3);
         }
+        if (label.equals("meter-monitor")) add(label + "-formed",
+                () -> MeterFixture.form(mc, position.get()), () -> MeterFixture.formed(mc, position.get()), () -> {}, 8);
         add("open-"+label, () -> {
             if (isStagedClient()) {
                 if (reactor) {
@@ -3687,6 +3691,8 @@ public final class InWorldGameplayHarness {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
+            if (label.startsWith("meter-"))
+                check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", blockId));
             if (label.startsWith("pylon-")) {
                 var menu = currentSession().menu();
                 check(label + "-menu-type", menu.getType() == registryValue("MENU", blockId));
@@ -3694,7 +3700,7 @@ public final class InWorldGameplayHarness {
                         com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(
                                 menu, slot, mc.player.getInventory()) == (slot.index >= 9)));
             }
-            if (label.startsWith("kitchen-")) {
+            if (label.startsWith("kitchen-") || label.startsWith("cookbook-")) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
@@ -3816,6 +3822,7 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("steps") && label.equals("rs-crafting_grid")) addStepPreview();
         if (label.equals("rs-step_crafting_monitor")) addStepCancel();
         if (label.equals("rs-cable-elite_importer")) addRefinedTag();
+        if (label.startsWith("cookbook-")) addCookbookControls(label);
         if (label.startsWith("kitchen-")) addKitchenControls(KitchenFixture.find(label));
         if (label.startsWith("neural-")) addNeuralControls(label, blockId);
         if (label.startsWith("pylon-")) pylonActions(label);
@@ -5420,6 +5427,12 @@ public final class InWorldGameplayHarness {
             for (String kind : List.of("chest", "barrel")) new LootrProbe(kind).schedule();
             return;
         }
+        if (SCENARIO.equals("meter")) {
+            addContainer("meter-meter", "energymeter:meter", 0, "energymeter:meter");
+            if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
+                addContainer("meter-monitor", "energymeter:monitor", 0, "energymeter:monitor");
+            return;
+        }
         if (SCENARIO.equals("pylons")) {
             for (var kind : List.of("harvester", "infusion", "interdiction", "expulsion", "protection")) {
                 if (kind.equals("protection") && VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) continue;
@@ -5631,6 +5644,12 @@ public final class InWorldGameplayHarness {
             addContainer("rs-grid", "refinedstorage:grid", 0);
             addContainer("rs-crafting_grid", "refinedstorage:crafting_grid", 0);
             addContainer("rs-step_crafting_monitor", "stepcrafter:step_crafting_monitor", 0);
+            return;
+        }
+        if (SCENARIO.equals("cookbook")) {
+            addContainer("cookbook-table", "cookingforblockheads:cooking_table", 0, "cookingforblockheads:cooking_table");
+            for (var book : List.of("recipe_book", "crafting_book", "no_filter_edition"))
+                addItemIntegration("cookbook-" + book, "cookingforblockheads:" + book);
             return;
         }
         if (SCENARIO.equals("kitchen")) {
@@ -6442,6 +6461,19 @@ public final class InWorldGameplayHarness {
                     && refinedIngredients(serverMenu(), "crafting", true);
         }), InWorldGameplayHarness::taskDone,
                 () -> check("rs-jei-source-protected", Boolean.TRUE.equals(task.join()) && carried() == 0), 4);
+    }
+
+    private static void addCookbookControls(String label) {
+        add(label + "-list", () -> {}, () -> KitchenFixture.recipe(currentSession().menu(), label) >= 0, () -> {}, 7);
+        add(label + "-select", () -> clickSlot(KitchenFixture.recipe(currentSession().menu(), label), left()),
+                () -> KitchenFixture.selected(currentSession().menu(), label), () -> capture(label + "-selected"), 10);
+        if (!KitchenFixture.crafts(label)) return;
+        add(label + "-craft", () -> {
+            var point = slotPoint(KitchenFixture.recipe(currentSession().menu(), label));
+            HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+        }, () -> KitchenFixture.crafted(mc.player) && carried() == 0, () -> capture(label + "-crafted"), 12);
+        add(label + "-verify", () -> server(() -> KitchenFixture.crafted(player())), InWorldGameplayHarness::taskDone,
+                () -> check(label + "-server-bread", Boolean.TRUE.equals(task.join())), 4);
     }
 
     private static void addKitchenControls(KitchenFixture fixture) {
@@ -13240,8 +13272,9 @@ public final class InWorldGameplayHarness {
         boolean magnet = itemId.equals(MagnetFixture.ITEM);
         boolean chisel = itemId.equals("rechiseled:chisel");
         boolean carving = label.equals("carving-tool");
+        boolean book = label.startsWith("cookbook-");
         boolean learner = itemId.equals(NeuralFixture.LEARNER);
-        boolean protect = energy || filter || device || magnet || chisel || carving || learner;
+        boolean protect = energy || filter || device || magnet || chisel || carving || learner || book;
         boolean sneak = magnet || filter || itemId.equals(EnergizedFixture.TELEPORTER) || itemId.equals(MekanismDevices.DICTIONARY);
         boolean aeTool = AE_ADDONS;
         boolean mounted = aeTool && (label.startsWith("ae2-part-") || itemId.equals(AeKeyFixture.SOULS));
@@ -13275,6 +13308,7 @@ public final class InWorldGameplayHarness {
                             (net.minecraft.world.level.block.Block) registryValue("BLOCK", "mekanism:seismic_vibrator"));
                 if (filter && EnderIoFixture.edit(itemId) != null)
                     p.getInventory().setItem(9, EnderIoFixture.edit(itemId).sample());
+                if (book) KitchenFixture.ingredients(p);
                 if (chisel || carving) {
                     var block = label.equals("pack-create")
                             ? (net.minecraft.world.item.Item) registryValue("ITEM", "create:limestone") : Items.STONE;
@@ -13325,6 +13359,7 @@ public final class InWorldGameplayHarness {
                         : SCENARIO.equals("aearcane") ? AeKeyFixture.arcaneMenu(itemId)
                         : carving ? (itemId.equals("chisel:chisel") ? "chisel:chisel_screen_handler" : "chisel:chisel")
                         : chisel ? "rechiseled:chisel_container"
+                        : book ? itemId.replace("no_filter_edition", "no_filter_book")
                         : magnet ? "simplemagnets:container"
                         : device ? MekanismDevices.menu(itemId)
                         : filter ? EnderIoFixture.filterMenu(itemId) : (energy || learner) ? itemId : mounted ? AePartFixture.menu(itemId, VersionInfo.MINECRAFT_VERSION)
@@ -13377,6 +13412,7 @@ public final class InWorldGameplayHarness {
             machinePage("mek-portable-frequency", () -> machineTab(-26, 6), "mekanism:qio_frequency_select_item");
             machinePage("mek-portable-return", () -> machineClick(13, 13), "mekanism:portable_qio_dashboard");
         }
+        if (book) addCookbookControls(label);
         if (learner) addNeuralControls(label, itemId);
         if (energy) insertAndReopen(label, itemId, ready);
         if (label.equals("ae2-pattern_modifier")) AdvancedAeProbe.patternPages(itemId);
