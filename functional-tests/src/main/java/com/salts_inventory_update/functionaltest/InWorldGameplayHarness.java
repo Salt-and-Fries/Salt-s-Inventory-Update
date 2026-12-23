@@ -40,6 +40,7 @@ import org.siu.fixture.ArsFixture;
 import org.siu.fixture.MagicaFixture;
 import org.siu.fixture.VestFixture;
 import org.siu.fixture.AstralFixture;
+import org.siu.fixture.AuraFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.OccultGuide;
@@ -3639,6 +3640,13 @@ public final class InWorldGameplayHarness {
                             (net.minecraft.world.level.block.Block) registryValue("BLOCK", "industrialforegoing:dissolution_chamber"));
                     return null;
                 }
+                if (label.equals("aura-crate")) {
+                    var crate = (net.minecraft.world.level.block.Block) block;
+                    level.setBlock(pos, crate.defaultBlockState(), 3);
+                    crate.setPlacedBy(level, pos, level.getBlockState(pos), p, new ItemStack(crate.asItem()));
+                    AuraFixture.name(p, level, pos);
+                    return null;
+                }
                 if (label.startsWith("astral-")) {
                     var altar = (net.minecraft.world.level.block.Block) block;
                     level.setBlock(pos, altar.defaultBlockState(), 3);
@@ -3880,6 +3888,9 @@ public final class InWorldGameplayHarness {
             if (TransportFixture.matches(label))
                 check(label + "-selected", TransportFixture.selected(mc.level, position.get(), currentSession().menu(), label));
             if (label.equals("industrial-mycelial_furnace")) generatorTint(label);
+            if (label.equals("aura-crate"))
+                check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu)
+                        && currentSession().menu().slots.size() == 63);
             if (label.startsWith("astral-")) {
                 var menu = currentSession().menu();
                 check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu)
@@ -4197,6 +4208,7 @@ public final class InWorldGameplayHarness {
         }
         if (label.startsWith("spells-")) spellcraft(label);
         if (label.startsWith("astral-")) AstralProbe.grid(label);
+        if (label.equals("aura-crate")) AuraProbe.stock();
         if (label.equals("ars-lectern")) arsTerminal(position);
         if (label.equals("ars-nexus")) arsNexus();
         if (blockId.equals(ArsFixture.JAR)) arsJar(label, position);
@@ -6212,6 +6224,11 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("jewelry")) {
             jewelryGuide();
             addContainer("jewelry-station", JewelryFixture.BLOCK, 0, JewelryFixture.MENU);
+            return;
+        }
+        if (SCENARIO.equals("aura")) {
+            addContainer("aura-crate", AuraFixture.CRATE, 0, AuraFixture.CRATE);
+            AuraProbe.remote();
             return;
         }
         if (SCENARIO.equals("astral")) {
@@ -11026,6 +11043,72 @@ public final class InWorldGameplayHarness {
         add(label + "-remove", () -> server(() -> serverLevel().removeBlock(position.get(), false)),
                 () -> taskDone() && sessions().isEmpty() && mc.level.isEmptyBlock(position.get()),
                 () -> check(label + "-invalidated", Boolean.TRUE.equals(task.join()) && carried() == 0), 8);
+    }
+
+    private static final class AuraProbe {
+        private static net.minecraft.world.item.Item item(String id) {
+            return (net.minecraft.world.item.Item) registryValue("ITEM", id);
+        }
+
+        private static boolean source(net.minecraft.world.entity.player.Player player) {
+            return player.getMainHandItem().is(item(AuraFixture.EYE))
+                    && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player)
+                    && !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(player, 12);
+        }
+
+        static void stock() {
+            addTankInventory("aura-crate");
+            add("aura-pick", () -> pickPlayer(9),
+                    () -> carried() == 3 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+            add("aura-deposit", () -> clickSlot(0, left()), () -> carried() == 0
+                    && AuraFixture.three(currentSession().menu().getSlot(0).getItem())
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> capture("aura-stock"), 9);
+            add("aura-stored", () -> server(() -> AuraFixture.stock(player(), serverMenu(), true)),
+                    InWorldGameplayHarness::taskDone, () -> check("aura-stock-server", Boolean.TRUE.equals(task.join())), 6);
+        }
+
+        static void remote() {
+            add("aura-bind", () -> server(() -> {
+                AuraFixture.eye(player(), serverLevel(), origin, item(AuraFixture.EYE), item(AuraFixture.CACHE));
+                return null;
+            }), () -> taskDone() && mc.player.getMainHandItem().is(item(AuraFixture.EYE)), () -> {}, 12);
+            add("aura-eye", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                    () -> sessions().size() == 1 && AuraFixture.three(sessions().get(0).menu().getSlot(0).getItem()), () -> {
+                        activeSession = sessions().get(0);
+                        activeWindow = windowSession(activeSession.sessionId());
+                        check("aura-eye-source", source(mc.player) && activeSession.menu().slots.size() == 63
+                                && activeSession.menu().getType() == registryValue("MENU", AuraFixture.EYE));
+                        capture("aura-eye");
+                    }, 12);
+            add("aura-charge-check", () -> server(() -> source(player()) && AuraFixture.paid(player(), item(AuraFixture.CACHE))),
+                    InWorldGameplayHarness::taskDone, () -> check("aura-charge", Boolean.TRUE.equals(task.join())), 6);
+            addTankInventory("aura-eye");
+            add("aura-withdraw", () -> clickSlot(0, left()), () -> carried() == 3
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+            add("aura-return-stock", () -> pickPlayer(9), () -> carried() == 0
+                    && AuraFixture.three(mc.player.getInventory().getItem(9))
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> capture("aura-emptied"), 9);
+            add("aura-emptied-check", () -> server(() -> AuraFixture.stock(player(), serverMenu(), false)),
+                    InWorldGameplayHarness::taskDone, () -> check("aura-emptied-server", Boolean.TRUE.equals(task.join())), 6);
+            add("aura-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty() && nativeScreen() == null,
+                    () -> check("aura-released", !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)
+                            && AuraFixture.three(mc.player.getInventory().getItem(9))), 9);
+            add("aura-book-give", () -> server(() -> {
+                if (com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player()))
+                    throw new IllegalStateException("Ocular still locked after server close");
+                AuraFixture.book(player(), VersionInfo.MINECRAFT_VERSION);
+                return null;
+            }), () -> taskDone() && mc.player.getMainHandItem().is(item("patchouli:guide_book")), () -> {}, 12);
+            add("aura-read", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                    () -> OccultGuide.displayed(mc, nativeScreen(), AuraFixture.GUIDE), () -> {
+                        check("aura-book-native", sessions().isEmpty() && !DesktopContainerClient.isDesktopVisible(mc));
+                        capture("aura-book");
+                    }, 13);
+            add("aura-done", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
+                    () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu,
+                    () -> check("aura-return", sessions().isEmpty() && mc.player.inventoryMenu.getCarried().isEmpty()
+                            && AuraFixture.three(mc.player.getInventory().getItem(9))), 7);
+        }
     }
 
     private static final class AstralProbe {

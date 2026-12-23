@@ -56,6 +56,8 @@ public final class ReviewedNativeWindows {
         CompatibilityRegistrations.register(ArtificeSelections.MOD, ArtificeSelections::initialize);
         CompatibilityRegistrations.register(SpellStations.MOD, () -> SpellStations.initialize(true));
         ArsMenus.initialize();
+        if (DesktopEnvironment.isModLoaded(AuraCrates.MOD))
+            DesktopEnvironment.onServerStarting(server -> AuraCrates.register());
         CompatibilityRegistrations.register(MagicaMenus.MOD, () -> MagicaMenus.initialize(true));
         CompatibilityRegistrations.register(MysticCodeSources.MOD, MysticCodeSources::initialize);
         if (DesktopEnvironment.isModLoaded("invtweaks")) CompatibilityRegistrations.register("invtweaks", () -> {
@@ -146,6 +148,11 @@ public final class ReviewedNativeWindows {
         ArtificeWindow.install();
         SpellStationWindow.install();
         ArsWindows.install();
+        if (DesktopEnvironment.isModLoaded(AuraCrates.MOD)) {
+            com.salts_inventory_update.api.client.desktop.DesktopClientApi.onClientStarted(client -> AuraCrates.register());
+            for (String id : AuraCrates.TYPES)
+                NativeWindowPolish.install(AuraCrates.MOD, id, NativeWindowPolish::slots);
+        }
         if (DesktopEnvironment.isModLoaded(SpellStations.MOD))
             DesktopClientApi.onClientStarted(client -> SpellStations.register(true));
         if (DesktopEnvironment.isModLoaded(ArtificeSelections.MOD))

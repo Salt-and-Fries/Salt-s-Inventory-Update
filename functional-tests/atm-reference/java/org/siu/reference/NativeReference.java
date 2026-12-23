@@ -51,6 +51,7 @@ import org.siu.fixture.ArsFixture;
 import org.siu.fixture.MagicaFixture;
 import org.siu.fixture.VestFixture;
 import org.siu.fixture.AstralFixture;
+import org.siu.fixture.AuraFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.OccultGuide;
@@ -838,6 +839,42 @@ final class NativeReference {
         steps.add(new Step("astral-hold-paper", () -> server(p -> AstralFixture.holdPaper(p, Client.item(AstralFixture.PAPER))),
                 () -> mc.player.getMainHandItem().is(Client.item(AstralFixture.PAPER)), 9, () -> {}));
         astralReader(true);
+    }
+
+    private void auraStock(String id) {
+        steps.add(new Step("aura-pick", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> AuraFixture.three(mc.player.containerMenu.getCarried()), 6, () -> {}));
+        steps.add(new Step("aura-deposit", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                () -> AuraFixture.stock(mc.player, mc.player.containerMenu, true), 9, () -> capture("aura-stock", id)));
+        steps.add(new Step("aura-stored", () -> server(p -> require(AuraFixture.stock(p, p.containerMenu, true),
+                "Unexpected Ender Crate contents")), () -> true, 6, () -> {}));
+    }
+
+    private void auraRemote() {
+        steps.add(new Step("aura-bind", () -> server(p -> AuraFixture.eye(p, Client.level(p), origin,
+                Client.item(AuraFixture.EYE), Client.item(AuraFixture.CACHE))),
+                () -> mc.player.getMainHandItem().is(Client.item(AuraFixture.EYE)), 12, () -> {}));
+        steps.add(new Step("aura-eye", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> screen
+                        && screen.getMenu() == mc.player.containerMenu && AuraFixture.stock(mc.player, screen.getMenu(), true),
+                12, () -> capture("aura-eye", AuraFixture.EYE)));
+        steps.add(new Step("aura-paid", () -> server(p -> require(AuraFixture.paid(p, Client.item(AuraFixture.CACHE)),
+                "No aura consumption for Ocular use")), () -> true, 6, () -> {}));
+        steps.add(new Step("aura-withdraw", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                () -> AuraFixture.three(mc.player.containerMenu.getCarried()), 6, () -> {}));
+        steps.add(new Step("aura-return-stock", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> AuraFixture.stock(mc.player, mc.player.containerMenu, false), 9,
+                () -> capture("aura-emptied", AuraFixture.EYE)));
+        steps.add(new Step("aura-emptied-check", () -> server(p -> require(AuraFixture.stock(p, p.containerMenu, false),
+                "Unexpected Ocular stock after return")), () -> true, 6, () -> {}));
+        close("aura-eye", false);
+        steps.add(new Step("aura-book-give", () -> server(p -> AuraFixture.book(p, plan.minecraft)),
+                () -> mc.player.getMainHandItem().is(Client.item("patchouli:guide_book")), 12, () -> {}));
+        steps.add(new Step("aura-read", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                () -> OccultGuide.displayed(mc, Client.screen(mc), AuraFixture.GUIDE), 13,
+                () -> captureStandalone("aura-book", AuraFixture.BOOK)));
+        steps.add(new Step("aura-done", () -> Client.screen(mc).onClose(),
+                () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 7, () -> {}));
     }
 
     private void astralReader(boolean paper) {
@@ -3316,6 +3353,7 @@ final class NativeReference {
                     "Server failed to place " + id + ", got " + Client.level(p).getBlockState(origin));
             if (name.startsWith("spells-")) SpellbookFixture.seed(p, name, Client::item);
             if (name.startsWith("astral-")) AstralFixture.materials(p);
+            if (name.equals("aura-crate")) AuraFixture.name(p, Client.level(p), origin);
             if (name.equals("ars-lectern")) ArsFixture.connect(p, Client.level(p), origin);
             if (id.equals(ArsFixture.JAR)) ArsFixture.jar(name).contain(p, Client.level(p), origin);
             if (name.equals("ars-nexus")) ArsFixture.seedNexus(p, Client.level(p), Client.item(ArsFixture.SCROLL));
@@ -3447,6 +3485,7 @@ final class NativeReference {
                     plan.minecraft.equals("1.20.1")), () -> true, 8, () -> capture("magica-name", id)));
         }
         if (name.startsWith("astral-")) astralAltar(name, id);
+        if (name.equals("aura-crate")) auraStock(id);
         if (name.equals("ars-lectern")) arsTerminal(id);
         if (id.equals(ArsFixture.JAR)) {
             var fixture = ArsFixture.jar(name);
@@ -3726,6 +3765,7 @@ final class NativeReference {
         if (name.equals("magica-table")) steps.add(new Step("magica-saved",
                 () -> server(p -> require(MagicaFixture.named(Client.level(p), origin, plan.minecraft),
                         "Inscription name not retained")), () -> true, 5, () -> {}));
+        if (name.equals("aura-crate")) auraRemote();
         if (name.equals("ars-lectern")) arsRemote(id);
         if (name.equals("ars-nexus")) {
             steps.add(new Step("ars-reopen", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,

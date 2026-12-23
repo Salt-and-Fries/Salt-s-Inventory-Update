@@ -55,6 +55,8 @@ public final class ReviewedNativeWindows {
         CompatibilityRegistrations.register(ArtificeSelections.MOD, ArtificeSelections::initialize);
         CompatibilityRegistrations.register(SpellStations.MOD, () -> SpellStations.initialize(false));
         ArsMenus.initialize();
+        if (DesktopEnvironment.isModLoaded(AuraCrates.MOD))
+            DesktopEnvironment.onServerStarting(server -> AuraCrates.register());
         if (DesktopEnvironment.isModLoaded(AstralMenus.MOD))
             DesktopEnvironment.onServerStarting(server -> AstralMenus.register());
         CompatibilityRegistrations.register(MysticCodeSources.MOD, MysticCodeSources::initialize);
@@ -149,6 +151,11 @@ public final class ReviewedNativeWindows {
         ArtificeWindow.install();
         SpellStationWindow.install();
         ArsWindows.install();
+        if (DesktopEnvironment.isModLoaded(AuraCrates.MOD)) {
+            com.salts_inventory_update.api.client.desktop.DesktopClientApi.onClientStarted(client -> AuraCrates.register());
+            for (String id : AuraCrates.TYPES)
+                NativeWindowPolish.install(AuraCrates.MOD, id, NativeWindowPolish::slots);
+        }
         if (DesktopEnvironment.isModLoaded(AstralMenus.MOD)) AstralWindows.install();
         if (DesktopEnvironment.isModLoaded(VestMenus.MOD)) {
             for (String path : VestMenus.paths())
