@@ -4,11 +4,13 @@ import static com.salts_inventory_update.compat.ae2.nativeview.AddonFields.field
 
 import appeng.client.gui.AEBaseScreen;
 import appeng.client.gui.ICompositeWidget;
+import appeng.client.gui.TextOverride;
 import appeng.client.gui.WidgetContainer;
 import appeng.client.gui.style.WidgetStyle;
 import appeng.client.gui.widgets.TabButton;
 import java.util.Map;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.network.chat.contents.TranslatableContents;
 
 /** Keep native add-on controls when AE2 clears and repopulates a desktop screen. */
 final class AddonWidgets {
@@ -21,6 +23,18 @@ final class AddonWidgets {
         if (screen.getClass().getName().startsWith("com.ultramega.appliedflowanalytics.screen.")
                 && screen.desktopManagementTitle().getString().isBlank()) {
             ((Map<?, ?>) field(screen, "textOverrides")).remove("dialog_title");
+        }
+        // The generic AE2 bus styles draw a fixed name. Only the three
+        // Essentia parts need their localized menu title in its place.
+        if (!(screen.getTitle().getContents() instanceof TranslatableContents key)) return;
+        switch (key.getKey()) {
+            case "gui.ae2.DesktopWindow.essentia_import_bus", "gui.ae2.DesktopWindow.essentia_export_bus",
+                 "gui.ae2.DesktopWindow.essentia_storage_bus" -> {
+                @SuppressWarnings("unchecked")
+                var overrides = (Map<String, TextOverride>) field(screen, "textOverrides");
+                var title = overrides.computeIfAbsent("dialog_title", ignored -> new TextOverride());
+                if (title.getContent() == null) title.setContent(screen.getTitle());
+            }
         }
     }
 

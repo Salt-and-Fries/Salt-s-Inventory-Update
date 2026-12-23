@@ -32,6 +32,7 @@ CHECKS = {key + "-item-menu" for key in ITEMS} | {"ae2-essentia-key", "ae2-essen
 CHECKS.update({"ae2-arcane-interrupted", "ae2-arcane-virtual", "ae2-arcane-scan-authority"})
 CHECKS.update({"ae2-arcane-craft-authority", "ae2-arcane-substitutions-authority", "ae2-essentia-threshold-authority"})
 CHECKS.update(f"{label}-{probe}" for label in {*ITEMS, *BLOCKS} for probe in ("full-title", "title-clearance"))
+CHECKS.update(f"ae2-part-essentia_{name}-essentia-name" for name in ("import_bus", "export_bus", "storage_bus", "terminal"))
 SCANS = {"ae2-arcane-scan", "ae2-arcane-learned"}
 ACTIONS = {"ae2-arcane-recipe": ITEMS["ae2-part-arcane_terminal"], "ae2-arcane-result": ITEMS["ae2-part-arcane_terminal"],
            "ae2-arcane-substitutions": ITEMS["ae2-part-arcane_inscriber"],

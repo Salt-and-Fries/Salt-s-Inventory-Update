@@ -4651,6 +4651,11 @@ public final class InWorldGameplayHarness {
                     var title = (net.minecraft.network.chat.Component) call(content, "desktopManagementTitle");
                     int expected = mc.font.width(title);
                     check(label + "-full-title", expected > 0 && number(content, "desktopRenderedTitleWidth") == expected);
+                    if (label.startsWith("ae2-part-essentia_") && !label.endsWith("_level_emitter")) {
+                        String key = "gui.ae2.DesktopWindow." + label.substring("ae2-part-".length());
+                        check(label + "-essentia-name", net.minecraft.locale.Language.getInstance().has(key)
+                                && title.getString().equals(net.minecraft.network.chat.Component.translatable(key).getString()));
+                    }
                     var controls = (List<?>) field(state, "managerControls");
                     Object origin = call(content, "desktopManagementTitlePosition");
                     int bottom = (int) call(content, "getGuiTop") + (int) call(origin, "getY") + 9;
