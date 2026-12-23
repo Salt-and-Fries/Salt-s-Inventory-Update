@@ -35,8 +35,8 @@ MACHINES = {
 }
 BLOCKS = {"de-" + name: MOD + ":" + name for name in MACHINES}
 GEAR = {
-    "de-toolConfig": ("ConfigurableItem", MOD + ":wyvern_pickaxe", MOD + ":configurable_item", 41),
-    "de-toolModules": ("ModularItem", MOD + ":wyvern_pickaxe", MOD + ":modular_item", 41),
+    "de-toolConfig": ("modular.itemconfig.ConfigurableItem", MOD + ":wyvern_pickaxe", MOD + ":configurable_item", 41),
+    "de-toolModules": ("modular.ModularItem", MOD + ":wyvern_pickaxe", MOD + ":modular_item", 41),
     "de-dislocatorGui": ("Dislocator", MOD + ":advanced_dislocator", "", 0),
 }
 FRAMES = set(BLOCKS) | set(GEAR)

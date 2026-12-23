@@ -25,8 +25,8 @@ public final class DraconicFixture {
     private DraconicFixture() {}
 
     public enum Gear {
-        CONFIG("toolConfig", "ConfigurableItem", "configurable_item", "wyvern_pickaxe"),
-        MODULES("toolModules", "ModularItem", "modular_item", "wyvern_pickaxe"),
+        CONFIG("toolConfig", "modular.itemconfig.ConfigurableItem", "configurable_item", "wyvern_pickaxe"),
+        MODULES("toolModules", "modular.ModularItem", "modular_item", "wyvern_pickaxe"),
         DISLOCATOR("dislocatorGui", "Dislocator", "", "advanced_dislocator");
 
         public final String label;
