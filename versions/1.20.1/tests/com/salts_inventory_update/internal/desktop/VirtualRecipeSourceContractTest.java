@@ -1,7 +1,11 @@
 package com.salts_inventory_update.internal.desktop;
 
 import static org.junit.jupiter.api.Assertions.*;
+import com.salts_inventory_update.api.client.desktop.DesktopMenuFactories;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+import net.minecraft.world.item.Items;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.SimpleContainer;
@@ -30,6 +34,46 @@ final class VirtualRecipeSourceContractTest {
         assertTrue(DesktopMenuBindings.isVirtualSlot(menu,phantom));
         assertSame(phantom,DesktopMenuBindings.slot(menu,0),"The native owner still receives its configuration clicks");
     }
+    @Test void mirrorOnlyAuthoritativeVirtualValuesFromTheBoundMenu() {
+        MenuType<Menu> type = new MenuType<>((id, inventory) -> null, FeatureFlags.DEFAULT_FLAGS);
+        var owner = new Menu(type);
+        var other = new Menu(type);
+        var phantom = owner.getSlot(0);
+        DesktopMenuBindings.register(type, new DesktopMenuBindings.SlotAccess() {
+            @Override public int size(AbstractContainerMenu menu) { return menu.slots.size(); }
+            @Override public boolean isVirtualSlot(AbstractContainerMenu menu, Slot slot) { return slot == phantom; }
+        }, false);
+
+        var calls = new AtomicInteger();
+        var sample = new ItemStack(Items.DIAMOND);
+        var registration = DesktopMenuFactories.synchronizeVirtualSlots(Menu.class, (menu, slot, value) -> {
+            assertSame(owner, menu);
+            assertSame(phantom, slot);
+            calls.incrementAndGet();
+            slot.container.setItem(slot.getContainerSlot(), value);
+        });
+        try (registration) {
+            DesktopResultSnapshots.full(other, List.of(sample));
+            DesktopResultSnapshots.delta(owner, -1, sample);
+            DesktopResultSnapshots.delta(owner, 1, sample);
+            assertEquals(0, calls.get());
+            DesktopResultSnapshots.full(owner, List.of(sample));
+            assertEquals(1, calls.get());
+            assertNotSame(sample, phantom.getItem());
+            assertTrue(ItemStack.matches(sample, phantom.getItem()));
+            DesktopResultSnapshots.delta(owner, 0, sample.copy());
+            assertEquals(1, calls.get(), "No duplicate writes after native acceptance");
+            DesktopResultSnapshots.delta(owner, 0, ItemStack.EMPTY);
+            assertTrue(phantom.getItem().isEmpty());
+            assertEquals(2, calls.get());
+        }
+        DesktopResultSnapshots.delta(owner, 0, sample);
+        assertEquals(2, calls.get());
+        assertTrue(phantom.getItem().isEmpty());
+        assertThrows(IllegalArgumentException.class, () ->
+            DesktopMenuFactories.synchronizeVirtualSlots(InventoryMenu.class, (menu, slot, value) -> fail()));
+    }
+
     @Test void ordinaryUnregisteredSlotsRemainReal(){
         MenuType<Menu> type=new MenuType<>((id,inventory)->null,FeatureFlags.DEFAULT_FLAGS);
         Menu menu=new Menu(type);

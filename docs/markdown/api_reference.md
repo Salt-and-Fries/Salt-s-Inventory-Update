@@ -1054,9 +1054,14 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 public final class DesktopMenuFactories {
     public static void register(MenuType<?> menuType, Factory factory);
     public static DesktopSubscription synchronizeResult(Class<? extends Slot> slotType, int menuIndex);
+    public static <M extends AbstractContainerMenu> DesktopSubscription synchronizeVirtualSlots( Class<M> menuClass, VirtualSlotWriter<M> writer);
+    @FunctionalInterface public interface VirtualSlotWriter<M extends AbstractContainerMenu> {
+        void write(M menu, Slot slot, ItemStack value);
+    }
     public static synchronized void registerTransition(MenuType<?> menuType, TransitionFactory factory);
     public static @Nullable AbstractContainerMenu create( MenuType<?> menuType, Minecraft minecraft, LocalPlayer player, int containerId, byte[] openingData, @Nullable AbstractContainerMenu previous );
     public static synchronized boolean hasFactory(MenuType<?> menuType);

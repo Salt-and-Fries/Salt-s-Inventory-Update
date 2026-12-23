@@ -1,10 +1,12 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.salts_inventory_update.api.client.desktop.DesktopMenuFactories;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeTemplate;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import net.geforcemods.securitycraft.inventory.InventoryScannerMenu;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /** Retain each original device and its overlays without a second player grid. */
@@ -12,6 +14,15 @@ public record SecurityCraftWindows(SecurityCraftDevice device)
         implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
     public static void initializeClient() {
         SecurityCraftMenus.install();
+        // OwnerRestrictedSlot.set deliberately ignores all ghost writes.
+        // Use the same display list as the publisher's scanner click handler.
+        DesktopMenuFactories.synchronizeVirtualSlots(InventoryScannerMenu.class, (menu, slot, stack) -> {
+            int index = slot.index;
+            if (index < 10 && slot.getContainerSlot() == index && menu.be != null && !menu.be.isRemoved()
+                    && menu.be.getLevel() != null && menu.be.getLevel().getBlockEntity(menu.be.getBlockPos()) == menu.be) {
+                menu.be.getContents().set(index, stack);
+            }
+        });
         for (var device : SecurityCraftDevice.values())
             NativeWindowPolish.installTemplate(SecurityCraftDevice.MOD, device.id, () -> new SecurityCraftWindows(device));
     }

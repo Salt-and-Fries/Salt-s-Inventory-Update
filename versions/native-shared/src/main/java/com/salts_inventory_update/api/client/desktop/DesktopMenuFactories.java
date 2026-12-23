@@ -13,6 +13,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 
 /** Client reconstruction for menus that require opening data. Register from a client integration provider. */
 public final class DesktopMenuFactories {
@@ -34,6 +35,24 @@ public final class DesktopMenuFactories {
      */
     public static DesktopSubscription synchronizeResult(Class<? extends Slot> slotType, int menuIndex) {
         return DesktopResultSnapshots.register(slotType, menuIndex);
+    }
+
+    /**
+     * Mirror authoritative phantom cells whose native slots reject normal writes.
+     * Only an exact menu class and slots already declared virtual by its desktop
+     * binding qualify. Invoked on the client after a full snapshot or delta when
+     * the native value still differs. Closing the subscription or rolling back
+     * the integration removes the rule. Each menu class may have one writer.
+     */
+    public static <M extends AbstractContainerMenu> DesktopSubscription synchronizeVirtualSlots(
+            Class<M> menuClass, VirtualSlotWriter<M> writer) {
+        return DesktopResultSnapshots.registerVirtual(menuClass, writer);
+    }
+
+    @FunctionalInterface
+    public interface VirtualSlotWriter<M extends AbstractContainerMenu> {
+        /** Update only the indicated client display entry using the supplied copy. Never send a packet. */
+        void write(M menu, Slot slot, ItemStack value);
     }
 
     /** Opt in when native reconstruction relies on a menu being replaced. */
