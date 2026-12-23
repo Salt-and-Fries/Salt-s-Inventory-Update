@@ -3523,6 +3523,10 @@ public final class InWorldGameplayHarness {
             return null;
         }), () -> taskDone() && mc.level.isEmptyBlock(position.get()) && mc.level.getBlockEntity(position.get()) == null,
                 () -> {}, 2);
+        if (label.startsWith("rf-shield_block")) add(label + "-clear",
+                () -> server(() -> { serverLevel().removeBlock(position.get(), false); return null; }),
+                () -> taskDone() && mc.level.isEmptyBlock(position.get()) && mc.level.getBlockEntity(position.get()) == null,
+                () -> {}, 2);
         if (TransportFixture.matches(label)) add(label + "-clear", () -> server(() -> {
             TransportFixture.clear(serverLevel(), position.get());
             return null;
@@ -3577,7 +3581,6 @@ public final class InWorldGameplayHarness {
                     if (label.equals("xy-fabricator")) p.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 4));
                     p.inventoryMenu.broadcastFullState();
                     var tile = (net.minecraft.world.level.block.Block) block;
-                    if (label.startsWith("rf-")) level.removeBlock(pos, false);
                     level.setBlock(pos, tile.defaultBlockState(), 3);
                     tile.setPlacedBy(level, pos, level.getBlockState(pos), p, new ItemStack(tile.asItem()));
                     if (label.startsWith("drawer-")) DrawerFixture.seed(level, pos, p, blockId,

@@ -2627,6 +2627,11 @@ final class NativeReference {
         if (name.startsWith("mek-") && plan.minecraft.equals("1.20.1")) steps.add(new Step(name + "-clear",
                 () -> server(p -> MekanismStructures.clear(Client.level(p), origin)),
                 () -> mc.level.isEmptyBlock(origin) && mc.level.getBlockEntity(origin) == null, 2, () -> {}));
+        // Changing shield tiers in one tick can leave the previous projector
+        // on the client. Observe actual removal before placing the next tier.
+        if (name.startsWith("rf-shield_block")) steps.add(new Step(name + "-clear",
+                () -> server(p -> Client.level(p).removeBlock(origin, false)),
+                () -> mc.level.isEmptyBlock(origin) && mc.level.getBlockEntity(origin) == null, 2, () -> {}));
         if (TransportFixture.matches(name)) steps.add(new Step(name + "-clear",
                 () -> server(p -> TransportFixture.clear(Client.level(p), origin)),
                 () -> mc.level.isEmptyBlock(origin) && mc.level.getBlockEntity(origin) == null, 4, () -> {}));
@@ -2672,9 +2677,10 @@ final class NativeReference {
                 p.inventoryMenu.broadcastFullState();
                 var block = Client.block(id);
                 var level = Client.level(p);
-                if (name.startsWith("rf-")) level.removeBlock(origin, false);
                 level.setBlock(origin, block.defaultBlockState(), 3);
                 block.setPlacedBy(level, origin, level.getBlockState(origin), p, new ItemStack(block.asItem()));
+                if (name.startsWith("rf-")) require(level.getBlockState(origin).getBlock() == block,
+                        "Placed " + id + " but got " + level.getBlockState(origin));
                 if (name.startsWith("xy-")) {
                     var state = level.getBlockState(origin);
                     require(!state.isAir() && state.getBlock() == block && level.getBlockEntity(origin) != null,
@@ -4451,7 +4457,8 @@ final class NativeReference {
     private void checkDeadline() {
         if (System.currentTimeMillis() > deadline)
             throw new IllegalStateException("Timed out at " + (step == null ? "async completion" : step.name)
-                    + ", screen " + Client.screen(mc));
+                    + ", screen " + Client.screen(mc)
+                    + (origin == null || mc.level == null ? "" : ", block " + mc.level.getBlockState(origin)));
     }
 
     private void finish(String status) {
