@@ -12,12 +12,6 @@ import net.minecraft.world.inventory.MenuType;
 final class MiningControls {
     private MiningControls() {}
 
-    static AbstractContainerMenu createFilter(MenuType<AbstractContainerMenu> type, int id,
-            net.minecraft.world.entity.player.Inventory player, byte[] bytes) {
-        if (bytes.length != 0) throw new IllegalArgumentException("Unexpected Mining Gadgets opening data");
-        return type.create(id, player);
-    }
-
     static void bindFilter(MenuType<AbstractContainerMenu> type) {
         MiningFilter.bind(type, SaltsInventoryCompatibilityForge.ITEM_SLOTS, false);
     }

@@ -843,6 +843,16 @@ final class NativeReference {
                 () -> mc.player.containerMenu.getCarried().isEmpty() && ArsFixture.catalog(mc.player.containerMenu, 2),
                 14, () -> {}));
         close("ars-remote", false);
+        steps.add(new Step("ars-wear", () -> server(ArsFixture::wear),
+                () -> mc.player.getMainHandItem().isEmpty()
+                        && ArsFixture.BELT.equipped(mc.player).is(Client.item(ArsFixture.INDEX)), 8, () -> {}));
+        steps.add(new Step("ars-worn-index", ArsFixture::openWorn,
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                        && view.getMenu() == mc.player.containerMenu && ArsFixture.catalog(mc.player.containerMenu, 2),
+                10, () -> capture("ars-worn", block)));
+        close("ars-worn", false);
+        steps.add(new Step("ars-unwear", () -> server(p -> ArsFixture.BELT.exchange(p)),
+                () -> mc.player.getMainHandItem().is(Client.item(ArsFixture.INDEX)), 8, () -> {}));
         steps.add(new Step("ars-release", () -> server(p -> {
             var home = Client.level(p);
             require(ArsFixture.stored(ArsFixture.remote(home), ArsFixture.REMOTE, 7, false),

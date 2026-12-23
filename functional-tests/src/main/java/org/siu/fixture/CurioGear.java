@@ -7,13 +7,15 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
-/** Both pack releases expose an Optional Curios inventory and the same stack handler. */
+/** Curios 5 returns a Forge LazyOptional. The newer releases return Optional directly. */
 public record CurioGear(String group, int index) {
     private static final String API = "top.theillusivec4.curios.api.";
 
     private Object slots(Player player) throws ReflectiveOperationException {
-        var inventory = (Optional<?>) Class.forName(API + "CuriosApi")
+        Object access = Class.forName(API + "CuriosApi")
                 .getMethod("getCuriosInventory", LivingEntity.class).invoke(null, player);
+        var inventory = access instanceof Optional<?> direct ? direct
+                : (Optional<?>) access.getClass().getMethod("resolve").invoke(access);
         var handler = (Optional<?>) Class.forName(API + "type.capability.ICuriosItemHandler")
                 .getMethod("getStacksHandler", String.class).invoke(inventory.orElseThrow(), group);
         return Class.forName(API + "type.inventory.ICurioStacksHandler")

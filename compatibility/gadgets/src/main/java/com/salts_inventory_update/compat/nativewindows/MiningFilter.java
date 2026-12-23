@@ -38,7 +38,9 @@ record MiningFilter(WrappedInventorySlots inventory) implements DesktopMenuBindi
             }
             throw new IllegalStateException("Missing filter gadget");
         });
-        DesktopServerApi.registerPayload(type, BuiltInRegistries.MENU.getKey(type),
+        // Keep native reconstruction. NeoForge needs the publisher's registry buffer,
+        // while the Forge filter accepts a zero-byte writer.
+        DesktopServerApi.registerNativePayload(type, BuiltInRegistries.MENU.getKey(type),
                 (DesktopServerPayloadHandler.Ordered<AbstractContainerMenu>) context -> {
             if (!context.visible() || context.player().isSpectator()
                     || !(context.menu() instanceof FilterContainer) || context.data().length != 1) return;

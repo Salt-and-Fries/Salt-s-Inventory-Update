@@ -10931,8 +10931,29 @@ public final class InWorldGameplayHarness {
                 && ArsFixture.catalog(currentSession().menu(), 2) && !DesktopContainerClient.hasPendingSlotMutations(),
                 () -> {}, 14);
         add("ars-remote-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 6);
+        add("ars-wear", () -> server(() -> { ArsFixture.wear(player()); return null; }),
+                () -> taskDone() && mc.player.getMainHandItem().isEmpty()
+                        && ArsFixture.BELT.equipped(mc.player).getItem() == registryValue("ITEM", ArsFixture.INDEX),
+                () -> {}, 8);
+        add("ars-worn-index", ArsFixture::openWorn,
+                () -> sessions().size() == 1 && ArsFixture.catalog(sessions().get(0).menu(), 2), () -> {
+                    activeSession = sessions().get(0);
+                    activeWindow = windowSession(activeSession.sessionId());
+                    check("ars-worn-menu", activeWindow != null
+                            && currentSession().menu().getType() == registryValue("MENU", type));
+                    capture("ars-worn");
+                }, 12);
+        add("ars-confirm-belt", () -> server(() -> SatchelProbe.beltLocked()
+                        && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
+                InWorldGameplayHarness::taskDone, () -> check("ars-worn-locked", Boolean.TRUE.equals(task.join())), 5);
+        // Simulate a server equipment change while the remote view is active.
+        add("ars-unwear", () -> server(() -> { ArsFixture.BELT.exchange(player()); return null; }),
+                () -> taskDone() && sessions().isEmpty() && ArsFixture.BELT.equipped(mc.player).isEmpty()
+                        && mc.player.getMainHandItem().getItem() == registryValue("ITEM", ArsFixture.INDEX),
+                () -> check("ars-worn-closed", mc.player.inventoryMenu.getCarried().isEmpty()), 8);
         add("ars-release", () -> server(() -> {
             boolean restored = ArsFixture.stored(ArsFixture.remote(serverLevel()), ArsFixture.REMOTE, 7, false)
+                    && !SatchelProbe.beltLocked()
                     && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
                     && player().inventoryMenu.getCarried().isEmpty();
             ArsFixture.release(serverLevel());

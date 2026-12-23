@@ -25,6 +25,7 @@ import net.minecraft.world.item.ItemStack;
 /** Item use casts the selected spell. Open the binder through its actual Ars book-key callback. */
 public final class ArsFixture {
     public static final String INDEX = "ars_additions:stabilized_warp_index";
+    public static final CurioGear BELT = new CurioGear("belt", 0);
     public static final BlockPos REMOTE = new BlockPos(8, 142, 8);
     public static final String JAR = "ars_nouveau:mob_jar";
     public static final String NEXUS = "ars_additions:warp_nexus";
@@ -183,6 +184,20 @@ public final class ArsFixture {
             player.inventoryMenu.broadcastFullState();
         } finally {
             player.setShiftKeyDown(shift);
+        }
+    }
+
+    public static void wear(ServerPlayer player) {
+        player.getInventory().setItem(12, ItemStack.EMPTY);
+        BELT.exchange(player);
+    }
+
+    public static void openWorn() {
+        try {
+            var keys = Class.forName("com.github.jarva.arsadditions.ArsAdditionsClient");
+            HostedInput.click((net.minecraft.client.KeyMapping) keys.getField("openTerm").get(null), () -> {});
+        } catch (ReflectiveOperationException ex) {
+            throw new IllegalStateException("Cannot activate the equipped Warp Index", ex);
         }
     }
 
