@@ -33,6 +33,7 @@ public final class MekanismClient {
             var types = MekanismMachines.bind();
             for (var type : types) {
                 DesktopMenuFactories.register(type, (minecraft, player, id, data) -> {
+                    if (data.length == 0) return type.create(id, player.getInventory());
                     var buf = DesktopPayloadCodecs.wrap(Unpooled.wrappedBuffer(data), player.registryAccess());
                     try {
                         return type.create(id, player.getInventory(), buf);

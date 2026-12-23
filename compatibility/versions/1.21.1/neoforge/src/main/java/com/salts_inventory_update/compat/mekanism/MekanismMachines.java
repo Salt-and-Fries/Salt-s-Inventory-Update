@@ -112,7 +112,9 @@ public final class MekanismMachines {
         for (String path : paths) {
             var type = NativeMenuSupport.type(namespace + ":" + path);
             if (type == null || !types.add(type) || !BOUND.add(type)) continue;
-            NativeMenuSupport.bindNative(type, true, new DesktopMenuBindings.SlotAccess() {
+            // PacketOpenGui opens the tweaker with the ordinary two-argument
+            // menu factory. It has no tile, hand or entity opening bytes.
+            NativeMenuSupport.bindNative(type, !path.equals("module_tweaker"), new DesktopMenuBindings.SlotAccess() {
                 @Override public int size(AbstractContainerMenu menu) { return menu.slots.size(); }
                 @Override public boolean isVirtualSlot(AbstractContainerMenu menu, Slot slot) {
                     return slot instanceof VirtualInventoryContainerSlot;
