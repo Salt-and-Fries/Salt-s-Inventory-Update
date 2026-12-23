@@ -3933,10 +3933,16 @@ public final class InWorldGameplayHarness {
                 add(shot + "-verify", () -> server(() -> XyFixture.mode(serverMenu()) == mode),
                         InWorldGameplayHarness::taskDone, () -> check(shot + "-server", Boolean.TRUE.equals(task.join())), 4);
             }
-            add("xy-take", () -> accessoryPlayerClick(9, left()), () -> carried() == 4, () -> {}, 4);
+            add("xy-inventory", () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> windowKind("INVENTORY") != null && mc.player.getInventory().getItem(9).getCount() == 4,
+                    () -> screen().workspaceAccess().windows().stream()
+                            .filter(w -> w.kind() == DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY)
+                            .forEach(w -> w.handle().moveTo(330, 250)), 6);
+            add("xy-take", () -> pickPlayer(9), () -> carried() == 4, () -> {}, 4);
             add("xy-template", () -> clickSlot(XyFixture.recipe(currentSession().menu()).index, left()),
                     () -> XyFixture.copied(currentSession().menu()) && carried() == 4, () -> {}, 6);
-            add("xy-return", () -> accessoryPlayerClick(9, left()),
+            add("xy-return", () -> pickPlayer(9),
                     () -> carried() == 0 && mc.player.getInventory().getItem(9).getCount() == 4, () -> capture("xy-pattern"), 6);
             add("xy-server", () -> server(() -> XyFixture.copied(serverMenu())
                             && player().getInventory().getItem(9).getCount() == 4 && player().inventoryMenu.getCarried().isEmpty()),
