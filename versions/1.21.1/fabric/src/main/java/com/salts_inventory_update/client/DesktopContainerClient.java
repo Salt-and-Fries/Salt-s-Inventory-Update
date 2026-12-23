@@ -162,7 +162,7 @@ public final class DesktopContainerClient {
                 SESSION_SNAPSHOTS.clear();
                 PENDING_MENU_OPEN_DATA.clear();
                 resetMutationQueue("player-session-rotated");
-                boolean desktopVisible = context.client().screen instanceof InventoryDesktopScreen;
+                boolean desktopVisible = isDesktopVisible(context.client());
                 InventoryDesktopScreen.reset(context.client());
                 if (desktopVisible) {
                     context.client().setScreen(null);
@@ -1339,6 +1339,10 @@ public final class DesktopContainerClient {
             DesktopDebug.warn("client desktop packet failed label={} type={} reason={}", label, payload.type().id(), exception.toString());
             return false;
         }
+    }
+
+    public static boolean isDesktopVisible(Minecraft client) {
+        return client.screen instanceof InventoryDesktopScreen;
     }
 
     public static @Nullable AbstractContainerMenu hostedMenu(int sessionId) {

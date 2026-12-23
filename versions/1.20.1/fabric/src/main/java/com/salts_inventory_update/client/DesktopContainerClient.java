@@ -777,6 +777,10 @@ public final class DesktopContainerClient {
         ));
     }
 
+    public static boolean isDesktopVisible(Minecraft client) {
+        return client.screen instanceof InventoryDesktopScreen;
+    }
+
     public static @Nullable AbstractContainerMenu hostedMenu(int sessionId) {
         Minecraft client = Minecraft.getInstance();
         if (client == null || sessionId <= 0 || !client.isSameThread() || !canUseServerSessions()) return null;

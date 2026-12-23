@@ -3,7 +3,6 @@ package com.salts_inventory_update.internal.desktop;
 import com.salts_inventory_update.api.integration.DesktopSubscription;
 import com.salts_inventory_update.integration.DesktopRegistrationScope;
 import com.salts_inventory_update.client.DesktopContainerClient;
-import com.salts_inventory_update.client.InventoryDesktopScreen;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -34,7 +33,7 @@ public final class DesktopResultSnapshots {
         if (RULES.isEmpty()) return null;
         Minecraft client = Minecraft.getInstance();
         return client.isSameThread() && client.getConnection() == listener
-            && client.screen instanceof InventoryDesktopScreen && DesktopContainerClient.canUseServerSessions()
+            && DesktopContainerClient.isDesktopVisible(client) && DesktopContainerClient.canUseServerSessions()
             && client.player != null && client.player.containerMenu == client.player.inventoryMenu
             ? client.player.inventoryMenu : null;
     }
