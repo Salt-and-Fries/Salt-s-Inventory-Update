@@ -10,7 +10,8 @@ BLOCKS = {"rs-" + block: "refinedstorage:" + block for block in (
     "security_manager", "relay", "controller",
 )}
 FRAMES = {"rs-grid-deposit": "grid", "rs-grid-extract": "grid",
-          "rs-detector-filter": "detector", "rs-detector-clear": "detector"}
+          "rs-detector-filter": "detector", "rs-detector-clear": "detector",
+          "rs-priority-edit": "1k_storage_block"}
 
 
 def menu(block):

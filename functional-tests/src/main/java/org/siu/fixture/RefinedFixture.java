@@ -58,6 +58,24 @@ public final class RefinedFixture {
         }
     }
 
+    public static boolean priority(AbstractContainerMenu menu, int expected) {
+        try {
+            String root = "com.refinedmods.refinedstorage.common.";
+            var properties = Class.forName(root + "support.AbstractBaseContainerMenu").getDeclaredField("propertyMap");
+            properties.setAccessible(true);
+            var map = (java.util.Map<?, ?>) properties.get(menu);
+            var types = Class.forName(root + "storage.StoragePropertyTypes");
+            var value = Class.forName(root + "support.containermenu.Property").getMethod("getValue");
+            for (String field : List.of("INSERT_PRIORITY", "EXTRACT_PRIORITY")) {
+                var property = map.get(types.getField(field).get(null));
+                if (!Integer.valueOf(expected).equals(value.invoke(property))) return false;
+            }
+            return true;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Expected Refined Storage priorities", failure);
+        }
+    }
+
     public static boolean craftingPattern(AbstractContainerMenu menu) {
         // Both releases order 36 player slots, four smithing slots, two pattern slots,
         // then the nine crafting inputs and result. Every mode check is live on the server.

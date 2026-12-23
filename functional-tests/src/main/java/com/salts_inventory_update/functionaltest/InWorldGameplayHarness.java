@@ -3640,6 +3640,7 @@ public final class InWorldGameplayHarness {
         }
         if (label.equals("rs-grid")) addRefinedGrid();
         if (label.equals("rs-detector")) addRefinedDetector();
+        if (label.equals("rs-1k_storage_block")) addRefinedPriority();
         if (label.equals("rs-pattern_grid")) add("rs-pattern-grid-mode", () -> server(() ->
                 RefinedFixture.craftingPattern(serverMenu())), InWorldGameplayHarness::taskDone, () ->
                 check("rs-pattern-grid-authority", Boolean.TRUE.equals(task.join())
@@ -5065,6 +5066,33 @@ public final class InWorldGameplayHarness {
         }
         add(prefix + "-water-return", InWorldGameplayHarness::storeInPlayer, () -> !DesktopContainerClient.hasPendingSlotMutations()
                 && carried() == 0 && tankCursor(mc.player.inventoryMenu.getSlot(9).getItem(), false), () -> {}, 6);
+    }
+
+    private static void clickPriorityDialog(int x, int y) {
+        var dialog = nativeScreen();
+        if (dialog == null || !dialog.getClass().getSimpleName().equals("PriorityScreen"))
+            throw new IllegalStateException("Missing native priority dialog");
+        double px = ((Number) call(dialog, "getLeftPos")).doubleValue() + x;
+        double py = ((Number) call(dialog, "getTopPos")).doubleValue() + y;
+        mouseOn(dialog, "mouseClicked", px, py, left(), 0, 0);
+        mouseOn(dialog, "mouseReleased", px, py, left(), 0, 0);
+    }
+
+    private static void addRefinedPriority() {
+        add("rs-priority-open", () -> clickAt(number(activeWindow, "x") - 9, number(activeWindow, "y") + 113),
+                () -> nativeScreen() != null && nativeScreen().getClass().getSimpleName().equals("PriorityScreen"),
+                () -> check("rs-priority-owned", mc.player.containerMenu == activeSession.menu()
+                        && RefinedFixture.priority(activeSession.menu(), 0)), 5);
+        add("rs-priority-edit", () -> clickPriorityDialog(18, 28), () -> true,
+                () -> capture("rs-priority-edit"), 5);
+        add("rs-priority-confirm", () -> clickPriorityDialog(126, 51),
+                () -> nativeScreen() == screen() && sessions().size() == 1
+                        && sessions().get(0).menu() == activeSession.menu()
+                        && RefinedFixture.priority(activeSession.menu(), 1)
+                        && mc.player.containerMenu == mc.player.inventoryMenu, () -> {}, 8);
+        add("rs-priority-authority", () -> server(() -> RefinedFixture.priority(serverMenu(), 1)
+                && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
+                () -> check("rs-priority-edit-server", Boolean.TRUE.equals(task.join())), 3);
     }
 
     private static void focusRefinedInventory() {
@@ -10227,7 +10255,10 @@ public final class InWorldGameplayHarness {
         throw new IllegalStateException("Visible slot not found: "+slot);
     }
     private static void mouse(String name,double x,double y,int button,double dx,double dy){
-        Object s=screen();call(s,"mouseMoved",x,y);
+        mouseOn(screen(),name,x,y,button,dx,dy);
+    }
+    private static void mouseOn(Object s,String name,double x,double y,int button,double dx,double dy){
+        call(s,"mouseMoved",x,y);
         try{
             if(name.equals("mouseDragged"))call(s,name,x,y,button,dx,dy);else call(s,name,x,y,button);
         }catch(IllegalArgumentException modern){

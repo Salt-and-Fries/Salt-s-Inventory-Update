@@ -1031,6 +1031,7 @@ final class NativeReference {
         }
         if (name.equals("rs-grid")) refinedGrid(id);
         if (name.equals("rs-detector")) refinedDetector(id);
+        if (name.equals("rs-1k_storage_block")) refinedPriority(id);
         if (powah) for (var action : PowahFixture.actions(name)) powahInteraction(action, id);
         close(name, true);
     }
@@ -1043,6 +1044,34 @@ final class NativeReference {
                 "Ender IO did not open its picker");
         Client.clickAbsolute(chooser, 2, 2);
         require(Client.screen(mc) == view, "Ender IO lost the parent on picker close");
+    }
+
+    private AbstractContainerScreen<?> priorityScreen() {
+        if (Client.screen(mc) instanceof AbstractContainerScreen<?> screen
+                && screen.getClass().getSimpleName().equals("PriorityScreen") && screen.getMenu().containerId == 0
+                && mc.player.containerMenu.getClass().getName().startsWith("com.refinedmods.refinedstorage."))
+            return screen;
+        throw new IllegalStateException("Missing local priority dialog or its network owner");
+    }
+
+    private void refinedPriority(String id) {
+        steps.add(new Step("rs-priority-open", () -> Client.click(containerScreen(), -11, 95),
+                () -> Client.screen(mc) != null && Client.screen(mc).getClass().getSimpleName().equals("PriorityScreen"),
+                5, () -> require(RefinedFixture.priority(mc.player.containerMenu, 0), "Unexpected initial priority")));
+        steps.add(new Step("rs-priority-edit", () -> Client.click(priorityScreen(), 18, 28), () -> true, 5, () -> {
+            var owner = mc.player.containerMenu;
+            frames.put("rs-priority-edit", new Frame(id, priorityScreen().getClass().getName(),
+                    BuiltInRegistries.MENU.getKey(owner.getType()).toString(), owner.slots.size(),
+                    mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+            saveFrame("rs-priority-edit");
+        }));
+        steps.add(new Step("rs-priority-confirm", () -> Client.click(priorityScreen(), 126, 51),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> screen
+                        && screen.getMenu() == mc.player.containerMenu && RefinedFixture.priority(screen.getMenu(), 1),
+                8, () -> {}));
+        steps.add(new Step("rs-priority-server", () -> server(p -> require(
+                RefinedFixture.priority(p.containerMenu, 1), "Storage priorities were not updated together")),
+                () -> true, 3, () -> {}));
     }
 
     private void refinedDetector(String id) {
