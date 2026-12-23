@@ -28,6 +28,7 @@ public final class ReviewedNativeWindows {
     private ReviewedNativeWindows() { }
 
     public static void initializeCommon() {
+        ReliquaryMenus.initialize(false);
         McJtyMenus.initializeCommon();
         CompatibilityRegistrations.register(OccultStorage.MOD, OccultStorage::initialize);
         if (DesktopEnvironment.isModLoaded(StationSupport.MOD))
@@ -137,6 +138,7 @@ public final class ReviewedNativeWindows {
         OccultismWindow.install();
         MagicaWindows.install(false);
         HeartCanisterWindow.install(false);
+        ReliquaryWindow.install(false);
         ArtificeWindow.install();
         if (DesktopEnvironment.isModLoaded(ArtificeSelections.MOD))
             DesktopClientApi.onClientStarted(client -> DesktopEnvironment.registerIntegration(

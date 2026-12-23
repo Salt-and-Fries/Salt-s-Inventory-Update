@@ -41,6 +41,7 @@ import org.siu.fixture.MagicaFixture;
 import org.siu.fixture.VestFixture;
 import org.siu.fixture.AstralFixture;
 import org.siu.fixture.AuraFixture;
+import org.siu.fixture.ReliquaryFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.OccultGuide;
@@ -6281,6 +6282,10 @@ public final class InWorldGameplayHarness {
             AstralProbe.run();
             return;
         }
+        if (SCENARIO.equals("reliq")) {
+            ReliquaryProbe.run();
+            return;
+        }
         if (SCENARIO.equals("vest")) {
             VestProbe.run();
             return;
@@ -11280,6 +11285,99 @@ public final class InWorldGameplayHarness {
                     () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
             add(label + "-inventory-check", () -> server(() -> AstralFixture.state(player(), serverMenu(), false)),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-restored", Boolean.TRUE.equals(task.join())), 5);
+        }
+    }
+
+    private static final class ReliquaryProbe {
+        private static net.minecraft.world.item.Item item(String id) {
+            return (net.minecraft.world.item.Item) registryValue("ITEM", id);
+        }
+
+        private static boolean locked(net.minecraft.world.entity.player.Player p) {
+            return com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(p)
+                    && !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(p, 12);
+        }
+
+        private static boolean ring(int count) {
+            return sessions().size() == 1
+                    && ReliquaryFixture.ring(sessions().get(0).menu(), count, item(ReliquaryFixture.CHARM));
+        }
+
+        static void run() {
+            String version = VersionInfo.MINECRAFT_VERSION;
+            add("reliq-seed", () -> server(() -> {
+                ReliquaryFixture.prepare(player(), item(ReliquaryFixture.BELT), item(ReliquaryFixture.CHARM), version);
+                return null;
+            }), () -> taskDone() && mc.player.getMainHandItem().is(item(ReliquaryFixture.BELT))
+                    && mc.player.getInventory().getItem(10).is(item(ReliquaryFixture.CHARM)), () -> {}, 10);
+            belt(false);
+            belt(true);
+            add("reliq-book", () -> server(() -> {
+                if (com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player()))
+                    throw new IllegalStateException("Belt remained locked");
+                ReliquaryFixture.giveTome(player(), item(ReliquaryFixture.TOME));
+                return null;
+            }), () -> taskDone() && mc.player.getMainHandItem().is(item(ReliquaryFixture.TOME)), () -> {}, 10);
+            add("reliq-read", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                    () -> sessions().size() == 1 && sessions().get(0).menu().slots.isEmpty(), () -> {
+                        activeSession = sessions().get(0);
+                        activeWindow = windowSession(activeSession.sessionId());
+                        check("reliq-reader", field(activeWindow, "apiDefinition") != null
+                                && activeSession.menu().getType() == registryValue("MENU", ReliquaryFixture.bookMenu(version)));
+                        capture("reliq-tome");
+                    }, 12);
+            add("reliq-finish", InWorldGameplayHarness::closeWindows,
+                    () -> nativeScreen() == null && sessions().isEmpty(), () -> check("reliq-return",
+                            mc.player.containerMenu == mc.player.inventoryMenu && mc.player.inventoryMenu.getCarried().isEmpty()), 7);
+        }
+
+        private static void belt(boolean reopening) {
+            String label = reopening ? "reliq-reopen" : "reliq-empty";
+            add(label + "-open", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                    () -> ring(reopening ? 2 : 0), () -> {
+                        activeSession = sessions().get(0);
+                        activeWindow = windowSession(activeSession.sessionId());
+                        var menu = currentSession().menu();
+                        check(reopening ? "reliq-persistent" : "reliq-owner", field(activeWindow, "apiDefinition") != null
+                                && menu.getType() == registryValue("MENU", ReliquaryFixture.CHARMS)
+                                && locked(mc.player) && !storageSortAvailable(menu));
+                        slotPoint(reopening ? 2 : 0);
+                        capture(label);
+                    }, 12);
+            if (!reopening) add("reliq-owner-check", () -> server(() -> locked(player())),
+                    InWorldGameplayHarness::taskDone, () -> check("reliq-lock", Boolean.TRUE.equals(task.join())), 5);
+            addTankInventory(label);
+            for (int i = 0; i < 2; i++) {
+                int index = reopening ? 1 - i : i;
+                add(label + "-pick-" + i, () -> {
+                    if (reopening) clickSlot(index, left());
+                    else pickPlayer(9 + index);
+                }, () -> carried() == 1 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 7);
+                add(label + "-put-" + i, () -> {
+                    if (reopening) pickPlayer(9 + index);
+                    else clickSlot(index, left());
+                }, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                        && ring(reopening ? index : index + 1), () -> {
+                    if (!reopening) {
+                        if (index == 1) {
+                            var one = slotPoint(0);
+                            var two = slotPoint(1);
+                            var free = slotPoint(2);
+                            check("reliq-ring", one[0] > two[0] && free[0] > two[0] && free[0] < one[0]
+                                    && free[1] < one[1] && free[1] < two[1]);
+                        }
+                        capture(index == 0 ? "reliq-loaded" : "reliq-pair");
+                    }
+                }, 10);
+            }
+            add(label + "-check", () -> server(() -> locked(player()) && ReliquaryFixture.stored(
+                    player(), serverMenu(), reopening ? 0 : 2, item(ReliquaryFixture.CHARM), VersionInfo.MINECRAFT_VERSION)),
+                    InWorldGameplayHarness::taskDone, () -> check(reopening ? "reliq-conserved" : "reliq-stored",
+                            Boolean.TRUE.equals(task.join())), 6);
+            add(label + "-close", InWorldGameplayHarness::closeWindows,
+                    () -> nativeScreen() == null && sessions().isEmpty(), () -> check(reopening ? "reliq-recovered" : "reliq-released",
+                            !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)
+                                    && mc.player.inventoryMenu.getCarried().isEmpty()), 8);
         }
     }
 

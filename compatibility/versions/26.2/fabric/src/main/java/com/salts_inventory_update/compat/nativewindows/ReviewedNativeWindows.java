@@ -27,6 +27,7 @@ public final class ReviewedNativeWindows {
     private ReviewedNativeWindows() { }
 
     public static void initializeCommon() {
+        ReliquaryMenus.initialize(false);
         McJtyMenus.initializeCommon();
         CompatibilityRegistrations.register(OccultStorage.MOD, OccultStorage::initialize);
         CompatibilityRegistrations.register("transmog", TransmogOpening::initialize);
@@ -111,6 +112,7 @@ public final class ReviewedNativeWindows {
         McJtyWindows.initializeClient(150);
         OccultismWindow.install();
         HeartCanisterWindow.install(false);
+        ReliquaryWindow.install(false);
         OccultStorageWindow.install(() -> new OccultStorageWindow() {
             @Override public void customPayload(DesktopWindowContext<AbstractContainerMenu, com.salts_inventory_update.compat.SessionFragments> c,
                                                 Identifier key, byte[] data) {

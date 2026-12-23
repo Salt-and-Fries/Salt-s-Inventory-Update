@@ -52,6 +52,7 @@ import org.siu.fixture.MagicaFixture;
 import org.siu.fixture.VestFixture;
 import org.siu.fixture.AstralFixture;
 import org.siu.fixture.AuraFixture;
+import org.siu.fixture.ReliquaryFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.OccultGuide;
@@ -177,6 +178,7 @@ final class NativeReference {
         if (plan.scenario.equals("spells")) spellResearch();
         if (plan.scenario.equals("astral")) astral();
         if (plan.scenario.equals("vest")) vest();
+        if (plan.scenario.equals("reliq")) reliquary();
         if (plan.scenario.equals("magica")) magicaRift();
         if (plan.scenario.equals("ars")) for (var page : ArsFixture.Page.values()) arsPage(page);
         if (plan.scenario.equals("spirits")) {
@@ -902,6 +904,46 @@ final class NativeReference {
         steps.add(new Step(name + "-put-back", () -> Client.click(containerScreen(), playerSource(9)),
                 () -> mc.player.containerMenu.getCarried().isEmpty() && AstralFixture.three(mc.player.getInventory().getItem(9)),
                 6, () -> {}));
+    }
+
+    private void reliquary() {
+        String belt = ReliquaryFixture.BELT;
+        String charm = ReliquaryFixture.CHARM;
+        String tome = ReliquaryFixture.TOME;
+        steps.add(new Step("reliq-seed", () -> server(p -> ReliquaryFixture.prepare(p,
+                Client.item(belt), Client.item(charm), plan.minecraft)),
+                () -> mc.player.getMainHandItem().is(Client.item(belt))
+                        && mc.player.getInventory().getItem(10).is(Client.item(charm)), 10, () -> {}));
+        for (boolean reopening : new boolean[]{false, true}) {
+            String label = reopening ? "reliq-reopen" : "reliq-empty";
+            steps.add(new Step(label + "-open", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> screen
+                            && screen.getMenu() == mc.player.containerMenu
+                            && ReliquaryFixture.ring(screen.getMenu(), reopening ? 2 : 0, Client.item(charm)),
+                    12, () -> capture(label, belt)));
+            for (int i = 0; i < 2; i++) {
+                int index = reopening ? 1 - i : i;
+                String frame = i == 0 ? "reliq-loaded" : "reliq-pair";
+                steps.add(new Step(label + "-pick-" + i, () -> Client.click(containerScreen(),
+                        reopening ? mc.player.containerMenu.getSlot(index) : playerSource(9 + index)),
+                        () -> mc.player.containerMenu.getCarried().is(Client.item(charm)), 6, () -> {}));
+                steps.add(new Step(label + "-put-" + i, () -> Client.click(containerScreen(),
+                        reopening ? playerSource(9 + index) : mc.player.containerMenu.getSlot(index)),
+                        () -> ReliquaryFixture.ring(mc.player.containerMenu, reopening ? index : index + 1, Client.item(charm)),
+                        9, () -> { if (!reopening) capture(frame, belt); }));
+            }
+            steps.add(new Step(label + "-server", () -> server(p -> require(ReliquaryFixture.stored(p, p.containerMenu,
+                    reopening ? 0 : 2, Client.item(charm), plan.minecraft), "Wrong charms or belt owner")),
+                    () -> true, 6, () -> {}));
+            close(label, false);
+        }
+        steps.add(new Step("reliq-book", () -> server(p -> ReliquaryFixture.giveTome(p, Client.item(tome))),
+                () -> mc.player.getMainHandItem().is(Client.item(tome)), 10, () -> {}));
+        steps.add(new Step("reliq-read", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> screen
+                        && screen.getMenu() == mc.player.containerMenu && screen.getMenu().slots.isEmpty(),
+                12, () -> capture("reliq-tome", tome)));
+        close("reliq-tome", false);
     }
 
     private void vest() {

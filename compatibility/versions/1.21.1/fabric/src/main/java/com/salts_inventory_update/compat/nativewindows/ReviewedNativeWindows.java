@@ -28,6 +28,7 @@ public final class ReviewedNativeWindows {
     private ReviewedNativeWindows() { }
 
     public static void initializeCommon() {
+        ReliquaryMenus.initialize(true);
         McJtyMenus.initializeCommon();
         CompatibilityRegistrations.register(OccultStorage.MOD, () -> {
             OccultStorage.initialize();
@@ -148,6 +149,7 @@ public final class ReviewedNativeWindows {
         }
         OccultismWindow.install();
         HeartCanisterWindow.install(false);
+        ReliquaryWindow.install(true);
         ArtificeWindow.install();
         SpellStationWindow.install();
         ArsWindows.install();

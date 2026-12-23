@@ -27,6 +27,7 @@ public final class ReviewedNativeWindows {
     private ReviewedNativeWindows() { }
 
     public static void initializeCommon() {
+        ReliquaryMenus.initialize(false);
         CompatibilityRegistrations.register("transmog", TransmogOpening::initialize);
         if (DesktopEnvironment.isModLoaded("craftingtweaks")) CompatibilityRegistrations.register("craftingtweaks", () ->
             DesktopServerApi.registerPayload(MenuType.CRAFTING, Identifier.fromNamespaceAndPath("salts_inventory_compat", "craftingtweaks/table"), CraftingGridActions.bind(net.minecraft.server.level.ServerPlayer.class)));
@@ -106,6 +107,7 @@ public final class ReviewedNativeWindows {
 
     public static void initializeClient() {
         HeartCanisterWindow.install(false);
+        ReliquaryWindow.install(false);
         if (DesktopEnvironment.isModLoaded(FurnitureAppliance.MOD)) CompatibilityRegistrations.register(FurnitureAppliance.MOD, () -> {
             DesktopClientApi.onClientStarted(client -> bindAppliances());
             var channel = Identifier.fromNamespaceAndPath("salts_inventory_compat", "refurbished_furniture/machine");
