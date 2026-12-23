@@ -1,6 +1,7 @@
 package com.salts_inventory_update.compat.nativewindows;
 
 import com.salts_inventory_update.api.client.desktop.*;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /** Preserve the meter's connected controls, live graph, redstone tabs and help button. */
@@ -19,6 +20,10 @@ public final class MeterWindow implements DesktopNativeTemplate<AbstractContaine
         return type == null ? null : DesktopClientApi.findHostedMenu(id, type);
     }
 
+    @Override public Component title(DesktopWindowContext<AbstractContainerMenu, Void> c) {
+        return Component.translatable(monitor ? "block.energymeter.monitor" : "block.energymeter.meter");
+    }
+
     @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> c) {
         var view = c.nativeView();
         if (monitor) return DesktopNativeLayout.builder()
@@ -29,7 +34,19 @@ public final class MeterWindow implements DesktopNativeTemplate<AbstractContaine
     }
 
     @Override public void render(DesktopRenderContext<AbstractContainerMenu, Void> c) {
-        if (!monitor) return;
+        if (!monitor) {
+            // The 199 x 129 Forge panel writes its own heading on a uniform #171717
+            // field. Keep the heading in the frame and preserve the native readouts.
+            if (c instanceof DesktopNativeContext<?, ?> nativeContext && nativeContext.nativeView().screenType()
+                    .equals("com.github.almostreliable.energymeter.client.gui.MeterScreen")) {
+                int x = c.contentX(), y = c.contentY();
+                nativeContext.nativeSourceAt(x, y).ifPresent(p -> {
+                    int left = x - (int) p.x(), top = y - (int) p.y();
+                    c.fill(left + 9, top + 7, left + 131, top + 23, 0xff171717);
+                });
+            }
+            return;
+        }
         // MonitorScreen has no widgets or menu data. Repeat the original block's
         // own tooltip instead of presenting an empty inventory to the player.
         int x = c.contentX(), y = c.contentY();

@@ -13085,17 +13085,24 @@ public final class InWorldGameplayHarness {
         return ((Enum<?>) (legacy ? call(call(menu, "getEntity"), "getMode") : call(menu, "getTransferMode"))).name();
     }
 
+    private static String serverMeterMode(boolean legacy) {
+        var menu = serverMenu();
+        // The modern menu stores a display copy updated by receiveServerData on
+        // the client. Only its block entity holds the authoritative setting.
+        return legacy ? meterMode(menu, true) : ((Enum<?>) call(call(menu, "getBlockEntity"), "getTransferMode")).name();
+    }
+
     private static void meterActions() {
         boolean legacy = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
         String changed = legacy ? "CONSUMER" : "TRANSFER";
         String initial = legacy ? "TRANSFER" : "SPLIT";
         add("meter-mode", () -> machineClick(legacy ? 167 : 129, legacy ? 96 : 61),
                 () -> changed.equals(meterMode(currentSession().menu(), legacy)), () -> capture("meter-transfer"), 8);
-        add("meter-verify", () -> server(() -> changed.equals(meterMode(serverMenu(), legacy))),
+        add("meter-verify", () -> server(() -> changed.equals(serverMeterMode(legacy))),
                 InWorldGameplayHarness::taskDone, () -> check("meter-server", Boolean.TRUE.equals(task.join())), 4);
         add("meter-restore", () -> machineClick(legacy ? 167 : 129, legacy ? 96 : 47),
                 () -> initial.equals(meterMode(currentSession().menu(), legacy)), () -> {}, 8);
-        add("meter-restored", () -> server(() -> initial.equals(meterMode(serverMenu(), legacy))),
+        add("meter-restored", () -> server(() -> initial.equals(serverMeterMode(legacy))),
                 InWorldGameplayHarness::taskDone, () -> check("meter-server-restored", Boolean.TRUE.equals(task.join())), 4);
         if (legacy) return;
         meterTab("GRAPH", 140);
