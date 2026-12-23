@@ -55,8 +55,10 @@ public final class DynamicsMenus {
 
     private static void controls(MenuType<AbstractContainerMenu> type, String name) {
         switch (name) {
+            case "integratedcrafting:part_interface_crafting_settings" ->
+                    route(type, ValueNotifyPacket.TYPE, ValueNotifyPacket.CODEC, CraftingSettings::allows);
             case "delay", "integrateddynamics:part_settings", "integrateddynamics:part_offset",
-                    "integrateddynamics:aspect_settings", "integratedcrafting:part_interface_crafting_settings" ->
+                    "integrateddynamics:aspect_settings" ->
                     route(type, ValueNotifyPacket.TYPE, ValueNotifyPacket.CODEC, PartValues::allows);
             case "labeller" -> route(type, ItemStackRenamePacket.ID, ItemStackRenamePacket.CODEC);
             case "materializer" -> route(type, MaterializerEncodeValuePacket.ID, MaterializerEncodeValuePacket.CODEC);
