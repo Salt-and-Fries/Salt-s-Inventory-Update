@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.mekanism;
 
+import com.salts_inventory_update.compat.OrderedFrames;
 import com.salts_inventory_update.api.server.desktop.DesktopSessions;
 import com.salts_inventory_update.compat.mekanism.mixin.QioUpdateAccess;
 import io.netty.buffer.Unpooled;
@@ -12,7 +13,7 @@ import net.minecraft.network.FriendlyByteBuf;
 
 /** Send the native viewer codec in ordered session-sized pieces. Decode and sort only once per update. */
 public final class QioStream {
-    private final QioFrames frames = new QioFrames();
+    private final OrderedFrames frames = new OrderedFrames();
     private boolean initialized;
 
     static void initial(QioDashboard.Viewer viewer) {
@@ -26,11 +27,11 @@ public final class QioStream {
     public static void send(QioDashboard.Viewer viewer, PacketQIOItemViewerGuiSync update) {
         var player = viewer.player();
         int session = viewer.sessionId();
-        var buffer = new FriendlyByteBuf(Unpooled.buffer(256, QioFrames.LIMIT));
+        var buffer = new FriendlyByteBuf(Unpooled.buffer(256, OrderedFrames.LIMIT));
         try {
             update.encode(buffer);
             var channel = MachinePackets.channel(PacketQIOItemViewerGuiSync.class);
-            QioFrames.send(buffer.nioBuffer(), bytes -> DesktopSessions.sendSessionPayload(player, session, channel, bytes));
+            OrderedFrames.send(buffer.nioBuffer(), bytes -> DesktopSessions.sendSessionPayload(player, session, channel, bytes));
         } finally {
             buffer.release();
         }

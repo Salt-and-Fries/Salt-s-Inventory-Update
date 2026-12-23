@@ -32,7 +32,7 @@ standard electric screen. The transmission station exists only on NeoForge.
   missing or out-of-order fragment must fail before the publisher's decoder
   runs. A single fragment uses a buffer view. Larger updates use one bounded
   reassembly buffer per receiving viewer and update the grid once. The
-  [tests](../mekanism/src/test/java/com/salts_inventory_update/compat/mekanism/QioFramesTest.java)
+  [tests](../shared/src/test/java/com/salts_inventory_update/compat/OrderedFramesTest.java)
   ran in [51268397835](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51268397835). These are correctness checks, not timings.
 * The optional More Machine transmission station has its own packet to open
   settings and uses the ordinary Mekanism Back action. Validate the owner
