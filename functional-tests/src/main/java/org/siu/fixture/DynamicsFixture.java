@@ -58,6 +58,25 @@ public record DynamicsFixture(String label, int x, int y, boolean programmer) {
         }
     }
 
+    /** Stock empty glass ranges from gray 132 to 180 with dark tick marks.
+     * A missing alpha channel makes the same band nearly white (235 to 255). */
+    public static boolean gauge(java.nio.file.Path path, int viewport, double left, double top) {
+        try {
+            var image = javax.imageio.ImageIO.read(path.toFile());
+            double scale = image.getWidth() / (double) viewport;
+            int gray = 0, ticks = 0;
+            for (int y = 0; y < 32; y++) for (int x = 0; x < 7; x++) {
+                int pixel = image.getRGB((int) ((left + x) * scale), (int) ((top + y) * scale));
+                int intensity = pixel & 255;
+                if (intensity >= 115 && intensity <= 200) gray++;
+                if (intensity < 65) ticks++;
+            }
+            return gray > 150 && ticks >= 5;
+        } catch (java.io.IOException failure) {
+            throw new IllegalStateException("Cannot inspect gauge", failure);
+        }
+    }
+
     public record Page(String label, int x, int y, String target) {}
 
     public static boolean selected(AbstractContainerMenu menu, int quantity) {

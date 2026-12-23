@@ -8,6 +8,6 @@
     "TerminalTabMixin", "TerminalRecipeMixin", "TerminalSelection", "TerminalClick",
     "ScriptSelection", "ScriptRename", "ScriptFile", "ScriptSyncMixin"
   ],
-  "client": ["InfoBookMixin", "TerminalReplyMixin"],
+  "client": ["InfoBookMixin", "GaugeGlassMixin", "TerminalReplyMixin"],
   "injectors": { "defaultRequire": 1 }
 }

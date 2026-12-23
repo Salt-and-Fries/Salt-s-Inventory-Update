@@ -3892,6 +3892,12 @@ public final class InWorldGameplayHarness {
             if (TransportFixture.matches(label))
                 check(label + "-selected", TransportFixture.selected(mc.level, position.get(), currentSession().menu(), label));
             if (label.equals("industrial-mycelial_furnace")) generatorTint(label);
+            if (label.equals("id-mechanical_drying_basin") || label.equals("id-mechanical_squeezer")) {
+                var gauge = projectedPoint(new DesktopWindowBounds(150, 22, 2, 2), -1);
+                int viewport = mc.getWindow().getGuiScaledWidth();
+                CAPTURE_CHECKS.put(label, path ->
+                        check(label + "-glass", DynamicsFixture.gauge(path, viewport, gauge[0], gauge[1])));
+            }
             if (label.equals("aura-crate"))
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu)
                         && currentSession().menu().slots.size() == 63);
