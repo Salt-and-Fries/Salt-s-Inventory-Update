@@ -85,8 +85,8 @@ public class AutomaticNativeWindow implements DesktopWindowDefinition<AbstractCo
             screen.init(minecraft, width, height);
             AutomaticContainerLayout layout = layout(minecraft, screen, template == null);
             if (layout == null && template != null) {
-                var bounds = DesktopNativeView.union(menu.slots.stream().filter(s -> s.container != com.salts_inventory_update.internal.desktop.PhysicalPlayerInventory.get(minecraft.player) && s.isActive())
-                    .map(s -> new DesktopWindowBounds(s.x-1,s.y-1,18,18)).toList()).orElse(null);
+                var bounds = NativeSlotSnapshot.fallback(menu.slots,
+                        com.salts_inventory_update.internal.desktop.PhysicalPlayerInventory.get(minecraft.player));
                 if (bounds != null) layout = new AutomaticContainerLayout(bounds.x(),bounds.y(),bounds.width(),bounds.height());
                 else {
                     var access=(AutomaticContainerScreenAccessor)screen;
@@ -108,7 +108,9 @@ public class AutomaticNativeWindow implements DesktopWindowDefinition<AbstractCo
         var access = (AutomaticContainerScreenAccessor) screen;
         var cells = new ArrayList<AutomaticContainerLayout.Cell>();
         for (Slot slot : screen.getMenu().slots)
-            if (slot.isActive() && slot.x >= 0 && slot.y >= 0) cells.add(new AutomaticContainerLayout.Cell(slot.x, slot.y, slot.container == com.salts_inventory_update.internal.desktop.PhysicalPlayerInventory.get(mc.player)));
+            if (slot.x >= 0 && slot.y >= 0 && NativeSlotSnapshot.fits(slot) && slot.isActive())
+                cells.add(new AutomaticContainerLayout.Cell(slot.x, slot.y,
+                        slot.container == com.salts_inventory_update.internal.desktop.PhysicalPlayerInventory.get(mc.player)));
         var controls = new ArrayList<AutomaticContainerLayout.Control>();
         for (GuiEventListener child : screen.children()) if (child instanceof AbstractWidget w)
             controls.add(new AutomaticContainerLayout.Control(w.getX() - access.salts_inventory_update$nativeLeft(),

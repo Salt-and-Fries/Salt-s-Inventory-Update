@@ -30,6 +30,20 @@ class NativeSlotSnapshotTest {
         }
     }
 
+    @Test void templateFallbackSkipsParkedAndPlayerCellsBeforeFirstSnapshot() {
+        var inventory = new SimpleContainer(1);
+        var machine = new SimpleContainer(3);
+        var parked = new Slot(machine, 0, Integer.MIN_VALUE, Integer.MIN_VALUE);
+        var player = new Slot(inventory, 0, 25, 81);
+        var side = new Slot(machine, 1, -30, 16);
+        var normal = new Slot(machine, 2, 15, 8);
+        assertNull(NativeSlotSnapshot.fallback(java.util.List.of(parked, player), inventory));
+        assertEquals(new DesktopWindowBounds(-31, 7, 63, 26),
+                NativeSlotSnapshot.fallback(java.util.List.of(parked, player, side, normal), inventory));
+        var far = new Slot(machine, 2, Integer.MAX_VALUE - 17, 16);
+        assertNull(NativeSlotSnapshot.fallback(java.util.List.of(side, far), inventory));
+    }
+
     @Test void realCellsIncludeSideRailsAndBothRepresentableEndpoints() {
         for (int coord : new int[]{Integer.MIN_VALUE + 1, -30, 0, 42, Integer.MAX_VALUE - 17}) {
             var slot = capture(coord, coord);
