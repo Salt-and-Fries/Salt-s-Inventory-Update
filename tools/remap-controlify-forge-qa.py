@@ -5,12 +5,65 @@ preserved, hashed, and linked to their named-runtime derivatives in the evidence
 See neoforged/ModDevGradle LEGACY.md and tasks/RemapOperation.java.
 """
 import argparse
+import csv
 import hashlib
 import io
 import json
 from pathlib import Path
 import subprocess
 import zipfile
+
+
+# This Forge 1.20.1 release embeds SRG selectors in mixin annotations, without a
+# refmap. ModDev's SrgMcpRenamer translates member references but leaves these
+# string constants untouched. Only the named QA derivative needs this step.
+BOOSTER_SHA512 = ("52ef295ecce7f679b6e502e4abdfb7ca57465b7df2b44fbf63c1af35311dfd04"
+                  "bf5c201ce00bd30712fcca399b4bf7567aaa45f27dff27bf80f9a29920caddca")
+BOOSTER_MIXINS = "uk/co/hexeption/aeinfinitybooster/mixins/"
+BOOSTER_SELECTORS = {
+    BOOSTER_MIXINS + "MixinRestrictedInputSlot.class": ("m_5857_",),
+    BOOSTER_MIXINS + "MixinWirelessBlockEntityRemove.class": ("m_7651_",),
+    BOOSTER_MIXINS + "MixinWirelessMenu.class": ("m_38946_", "Lappeng/menu/AEBaseMenu;m_38946_()V"),
+}
+
+
+def class_utf8(value):
+    encoded = value.encode("ascii")
+    return b"\x01" + len(encoded).to_bytes(2, "big") + encoded
+
+
+def remap_booster(mapped, mappings):
+    """Translate four exact CONSTANT_Utf8 selectors. Require a byte-identical inverse."""
+    ids = {selectors[0] for selectors in BOOSTER_SELECTORS.values()}
+    with zipfile.ZipFile(mappings) as archive:
+        rows = csv.DictReader(io.StringIO(archive.read("methods.csv").decode("utf8")))
+        names = {(row["searge"], row["name"]) for row in rows if row["searge"] in ids}
+    if len(names) != len(ids) or dict(names).keys() != ids:
+        raise ValueError("Missing or ambiguous AEInfinityBooster method mappings")
+    replacement = mapped.with_suffix(".named")
+    changes = {}
+    with zipfile.ZipFile(mapped) as original, zipfile.ZipFile(replacement, "w") as output:
+        for entry in original.infolist():
+            data = original.read(entry)
+            if selectors := BOOSTER_SELECTORS.get(entry.filename):
+                before = data
+                for selector in selectors:
+                    named = selector.replace(selectors[0], dict(names)[selectors[0]])
+                    old, new = class_utf8(selector), class_utf8(named)
+                    if data.count(old) != 1 or new in data:
+                        raise ValueError(f"Unexpected mixin selector in {entry.filename}: {selector}")
+                    data = data.replace(old, new)
+                    changes[selector] = named
+                restored = data
+                for selector in selectors:
+                    restored = restored.replace(class_utf8(changes[selector]), class_utf8(selector))
+                if restored != before:
+                    raise ValueError("Non-reversible mixin remap in " + entry.filename)
+            output.writestr(entry, data)
+    if len(changes) != sum(map(len, BOOSTER_SELECTORS.values())):
+        raise ValueError("Missing AEInfinityBooster mixin classes")
+    replacement.replace(mapped)
+    return changes
 
 
 def digest(path, algorithm="sha256"):
@@ -49,10 +102,16 @@ def remap(java, tool, mappings, sources, output, evidence):
         subprocess.run([str(java), "-jar", str(tool), "--input", str(source), "--output", str(mapped),
                         "--task", "SRG_TO_MCP", "--mcp", str(mappings), "--strip-signatures"], check=True)
         assert digest(source) == before, f"Original artifact changed: {source}"
+        sha512 = digest(source, "sha512")
+        supplemental = {}
+        if sha512 == BOOSTER_SHA512:
+            supplemental["installer_output_sha256"] = digest(mapped)
+            supplemental["named_mixin_selectors"] = remap_booster(mapped, mappings)
         verify_resources(source, mapped)
         artifacts.append({
-            "original": str(source), "original_sha256": before, "original_sha512": digest(source, "sha512"),
+            "original": str(source), "original_sha256": before, "original_sha512": sha512,
             "mapped": str(mapped), "mapped_sha256": digest(mapped), "mapped_sha512": digest(mapped, "sha512"),
+            **supplemental,
         })
     result = {"schema_version": 1, "operation": "SRG_TO_MCP", "installer_tools": str(tool),
               "installer_tools_sha256": digest(tool), "mappings": str(mappings), "mappings_sha256": digest(mappings),

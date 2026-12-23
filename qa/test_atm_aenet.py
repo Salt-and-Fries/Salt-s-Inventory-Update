@@ -1,12 +1,41 @@
 """Protect the server-backed access point and native diagnostic profile contracts."""
+import importlib.util
 from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import patch
+import zipfile
 
 from qa.atm import aeflux, aekeys, aenet, client, pack, reference
 
 
 class AeNetworkFixtures(unittest.TestCase):
+    def test_legacy_mixins_follow_official_qa_names_only_on_the_reviewed_release(self):
+        spec = importlib.util.spec_from_file_location(
+            "forge_remap", Path(__file__).resolve().parents[1] / "tools/remap-controlify-forge-qa.py")
+        mapper = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mapper)
+        self.assertEqual(mapper.BOOSTER_SHA512, aenet.EXTRA["1.20.1"][1][-1])
+        names = {"m_5857_": "mayPlace", "m_7651_": "setRemoved", "m_38946_": "broadcastChanges"}
+        with tempfile.TemporaryDirectory() as folder:
+            jar, mappings = Path(folder) / "named.jar", Path(folder) / "maps.zip"
+            with zipfile.ZipFile(mappings, "w") as archive:
+                archive.writestr("methods.csv", "searge,name,side,desc\n" + "".join(
+                    f"{srg},{name},0,\n" for srg, name in names.items()))
+            with zipfile.ZipFile(jar, "w") as archive:
+                for path, selectors in mapper.BOOSTER_SELECTORS.items():
+                    archive.writestr(path, b"".join(map(mapper.class_utf8, selectors)))
+                archive.writestr("other.class", mapper.class_utf8("m_38946_"))
+            changes = mapper.remap_booster(jar, mappings)
+            self.assertEqual(changes, names | {
+                "Lappeng/menu/AEBaseMenu;m_38946_()V": "Lappeng/menu/AEBaseMenu;broadcastChanges()V"})
+            with zipfile.ZipFile(jar) as archive:
+                for path, selectors in mapper.BOOSTER_SELECTORS.items():
+                    self.assertEqual(archive.read(path), b"".join(mapper.class_utf8(changes[s]) for s in selectors))
+                self.assertEqual(archive.read("other.class"), mapper.class_utf8("m_38946_"))
+            with self.assertRaisesRegex(ValueError, "Unexpected mixin selector"):
+                mapper.remap_booster(jar, mappings)
+
     def test_radio_uses_release_matched_ae_and_no_wireless_terminal_library(self):
         profiles = {"aenet-" + mc for mc in ("1.20.1", "1.20.1-fabric", "1.21.1", "26.1.2", "26.2", "26.3")}
         for suite in (client.PROFILES, reference.PROFILES):
