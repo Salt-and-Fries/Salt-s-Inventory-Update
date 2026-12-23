@@ -49,7 +49,10 @@ def menus(mc):
 
 
 def checks(mc):
-    return {label + "-" + check for label in items(mc) for check in ("item-menu", "key", "authority")}
+    expected = {label + "-" + check for label in items(mc) for check in ("item-menu", "key", "authority")}
+    if "ae2-source" in items(mc):
+        expected.update(("ae2-source-title", "ae2-source-localized"))
+    return expected
 
 
 def stage(mc, game):

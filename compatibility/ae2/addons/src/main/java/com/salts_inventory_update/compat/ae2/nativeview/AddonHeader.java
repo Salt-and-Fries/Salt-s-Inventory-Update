@@ -3,10 +3,21 @@ package com.salts_inventory_update.compat.ae2.nativeview;
 import appeng.client.gui.AEBaseScreen;
 import com.salts_inventory_update.api.client.desktop.DesktopChromeMetrics;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 
 /** These native panels leave space for controls at the right of their second line. */
 final class AddonHeader {
     private AddonHeader() { }
+
+    static Component title(appeng.menu.AEBaseMenu menu, Component title) {
+        // Ars Énergistique reuses AE2's fluid menu, but its cells store Source.
+        // Keep the actual item's localized tier or a player-provided name.
+        if (menu.getTarget() instanceof appeng.api.implementations.menuobjects.ItemMenuHost host
+                && host.getItemStack().getItem().getClass().getName().equals("gripe._90.arseng.item.PortableSourceCellItem")) {
+            return host.getItemStack().getHoverName();
+        }
+        return title;
+    }
 
     static int controlTop(AEBaseScreen<?> screen, int right, int left, int titleY, int original) {
         switch (screen.getClass().getName()) {

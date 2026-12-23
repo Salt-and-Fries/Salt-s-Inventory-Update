@@ -84,7 +84,14 @@ gradle.projectsEvaluated {
                     '--mappings', target.extensions.getByName('obfuscation').srgToNamedMappings.get().asFile,
                     '--output-directory', mods, '--evidence', new File(output, 'forge-remap-lineage.json')]
                 inputs.each { file -> arguments += ['--jar', file] }
-                def conversion = root.providers.exec { commandLine(arguments) }
+                def conversion = root.providers.exec { commandLine(arguments); ignoreExitValue = true }
+                if (conversion.result.get().exitValue != 0) {
+                    def failure = conversion.standardError.asText.get().readLines().takeRight(14)
+                    failure.each { line ->
+                        println(line.replace(root.rootDir.absolutePath, '<project>')
+                                .replace(System.getProperty('user.home'), '<runner>').take(420))
+                    }
+                }
                 println(conversion.standardOutput.asText.get())
                 conversion.result.get().assertNormalExitValue()
             }

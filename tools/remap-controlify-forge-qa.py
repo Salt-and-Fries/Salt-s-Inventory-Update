@@ -47,16 +47,23 @@ def remap_booster(mapped, mappings):
             data = original.read(entry)
             if selectors := BOOSTER_SELECTORS.get(entry.filename):
                 before = data
+                edits = []
                 for selector in selectors:
                     named = selector.replace(selectors[0], dict(names)[selectors[0]])
                     old, new = class_utf8(selector), class_utf8(named)
-                    if data.count(old) != 1 or new in data:
+                    if data.count(old) != 1:
                         raise ValueError(f"Unexpected mixin selector in {entry.filename}: {selector}")
-                    data = data.replace(old, new)
+                    # mayPlace and broadcastChanges are also the names of the
+                    # injectors themselves. Only reverse the updated constant.
+                    offset = data.index(old)
+                    edits.append((offset, old, new))
+                    data = data[:offset] + new + data[offset + len(old):]
                     changes[selector] = named
                 restored = data
-                for selector in selectors:
-                    restored = restored.replace(class_utf8(changes[selector]), class_utf8(selector))
+                for offset, old, new in reversed(edits):
+                    if restored[offset:offset + len(new)] != new:
+                        raise ValueError("Invalid mapped selector at " + entry.filename)
+                    restored = restored[:offset] + old + restored[offset + len(new):]
                 if restored != before:
                     raise ValueError("Non-reversible mixin remap in " + entry.filename)
             output.writestr(entry, data)

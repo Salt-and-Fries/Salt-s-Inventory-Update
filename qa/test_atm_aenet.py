@@ -24,14 +24,16 @@ class AeNetworkFixtures(unittest.TestCase):
                     f"{srg},{name},0,\n" for srg, name in names.items()))
             with zipfile.ZipFile(jar, "w") as archive:
                 for path, selectors in mapper.BOOSTER_SELECTORS.items():
-                    archive.writestr(path, b"".join(map(mapper.class_utf8, selectors)))
+                    injector = mapper.class_utf8(names[selectors[0]])
+                    archive.writestr(path, injector + b"".join(map(mapper.class_utf8, selectors)))
                 archive.writestr("other.class", mapper.class_utf8("m_38946_"))
             changes = mapper.remap_booster(jar, mappings)
             self.assertEqual(changes, names | {
                 "Lappeng/menu/AEBaseMenu;m_38946_()V": "Lappeng/menu/AEBaseMenu;broadcastChanges()V"})
             with zipfile.ZipFile(jar) as archive:
                 for path, selectors in mapper.BOOSTER_SELECTORS.items():
-                    self.assertEqual(archive.read(path), b"".join(mapper.class_utf8(changes[s]) for s in selectors))
+                    injector = mapper.class_utf8(names[selectors[0]])
+                    self.assertEqual(archive.read(path), injector + b"".join(mapper.class_utf8(changes[s]) for s in selectors))
                 self.assertEqual(archive.read("other.class"), mapper.class_utf8("m_38946_"))
             with self.assertRaisesRegex(ValueError, "Unexpected mixin selector"):
                 mapper.remap_booster(jar, mappings)

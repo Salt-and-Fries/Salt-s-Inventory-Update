@@ -24,6 +24,18 @@ public final class AeKeyFixture {
         return item.equals(GAS) || item.equals(CHEMICAL) || item.equals(SOURCE) || item.equals(AeFluxFixture.PORTABLE);
     }
 
+    public static String sourceName() {
+        try {
+            var renderer = Class.forName("gripe._90.arseng.client.SourceRenderer");
+            var source = key(SOURCE);
+            var name = renderer.getMethod("getDisplayName", source.getClass())
+                    .invoke(renderer.getField("INSTANCE").get(null), source);
+            return ((net.minecraft.network.chat.Component) name).getString();
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot resolve the Ars Source key", failure);
+        }
+    }
+
     public static String menu(String item) {
         return switch (item) {
             case GAS -> "ae2:portable_chemical_cell";

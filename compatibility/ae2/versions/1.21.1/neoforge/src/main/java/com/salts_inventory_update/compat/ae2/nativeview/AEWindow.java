@@ -232,7 +232,7 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
             setContent(menu.isDesktopToolboxCompanion()
                     ? new com.salts_inventory_update.compat.ae2.nativeview.ToolboxCompanionScreen(
                             (appeng.menu.me.networktool.NetworkToolMenu) menu, title)
-                    : InitScreens.createDesktopContent(menu, menu.getPlayerInventory(), nativeContentTitle(title)));
+                    : InitScreens.createDesktopContent(menu, menu.getPlayerInventory(), nativeContentTitle(AddonHeader.title(menu, title))));
             content.loadDesktopPreferences(preferences);
             // Registration immediately replays the bounded pre-open queue.
             // Reaction Chamber creates the widgets addressed by those updates in init().

@@ -302,7 +302,14 @@ public final class ChestCloseQaMod { public ChestCloseQaMod() {} }
                     '--mappings', target.extensions.getByName('obfuscation').srgToNamedMappings.get().asFile,
                     '--output-directory', mods, '--evidence', new File(output, 'forge-remap-lineage.json')]
                 inputs.each { entry -> arguments += ['--jar', new File(originals, entry.filename)] }
-                def conversion = root.providers.exec { commandLine(arguments) }
+                def conversion = root.providers.exec { commandLine(arguments); ignoreExitValue = true }
+                if (conversion.result.get().exitValue != 0) {
+                    def failure = conversion.standardError.asText.get().readLines().takeRight(14)
+                    failure.each { line ->
+                        println(line.replace(root.rootDir.absolutePath, '<project>')
+                                .replace(System.getProperty('user.home'), '<runner>').take(420))
+                    }
+                }
                 println(conversion.standardOutput.asText.get()); conversion.result.get().assertNormalExitValue()
             } else inputs.each { entry -> root.copy { from(entry.file); into(mods); rename { entry.filename } } }
             if (loader != 'fabric' && !dedicatedServer) {

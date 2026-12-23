@@ -4446,7 +4446,18 @@ public final class InWorldGameplayHarness {
 
         static void keyCatalog(String label, String item) {
             add(label + "-stock", () -> {}, () -> AeKeyFixture.listed(wirelessCell(), item),
-                    () -> check(label + "-key", sessions().size() == 1 && carried() == 0), 8);
+                    () -> {
+                        check(label + "-key", sessions().size() == 1 && carried() == 0);
+                        if (item.equals(AeKeyFixture.SOURCE)) {
+                            var title = (net.minecraft.network.chat.Component) call(content(), "desktopManagementTitle");
+                            var cell = new ItemStack(AeNetworkProbe.item(item));
+                            check(label + "-title", title.getString().equals(cell.getHoverName().getString()));
+                            String key = net.minecraft.locale.Language.getInstance().has("ars_nouveau.category.source")
+                                    ? "ars_nouveau.category.source" : "ars_nouveau.section.source";
+                            String name = net.minecraft.network.chat.Component.translatable(key).getString();
+                            check(label + "-localized", !name.equals(key) && AeKeyFixture.sourceName().equals(name));
+                        }
+                    }, 8);
             add(label + "-hover", () -> {
                 var cell = wirelessCell();
                 double x = (int) call(content(), "getGuiLeft") + cell.x + 8;
