@@ -1,5 +1,7 @@
 package com.salts_inventory_update.compat.refined;
 
+import com.salts_inventory_update.compat.SessionFragments;
+
 import com.refinedmods.refinedstorage.container.GridContainerMenu;
 import com.refinedmods.refinedstorage.network.grid.GridCraftingPreviewResponseMessage;
 import com.refinedmods.refinedstorage.network.grid.GridCraftingStartResponseMessage;
@@ -50,12 +52,16 @@ public final class ClassicClient {
         return true;
     }
 
-    private static final class View implements DesktopNativeTemplate<AbstractContainerMenu, ClassicChunks> {
-        @Override public ClassicChunks createState(DesktopWindowSetupContext<AbstractContainerMenu> context) {
-            return new ClassicChunks();
+    private static final class View implements DesktopNativeTemplate<AbstractContainerMenu, SessionFragments> {
+        @Override public SessionFragments createState(DesktopWindowSetupContext<AbstractContainerMenu> context) {
+            return new SessionFragments();
         }
 
-        @Override public Component title(DesktopWindowContext<AbstractContainerMenu, ClassicChunks> context) {
+        @Override public void closed(DesktopWindowContext<AbstractContainerMenu, SessionFragments> context) {
+            context.state().clear();
+        }
+
+        @Override public Component title(DesktopWindowContext<AbstractContainerMenu, SessionFragments> context) {
             var title = context.originalTitle();
             if (title.getContents() instanceof TranslatableContents key
                     && key.getKey().equals("gui.refinedstorage.interface") && !I18n.exists(key.getKey()))
@@ -63,16 +69,16 @@ public final class ClassicClient {
             return title;
         }
 
-        @Override public boolean retainPlayerSlot(DesktopNativeContext<AbstractContainerMenu, ClassicChunks> context, int index) {
+        @Override public boolean retainPlayerSlot(DesktopNativeContext<AbstractContainerMenu, SessionFragments> context, int index) {
             return context.nativeView().screenType().endsWith(".UpgradeScreen");
         }
 
-        @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, ClassicChunks> context) {
+        @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, SessionFragments> context) {
             return ClassicLayout.compose(context.nativeView(),
                     context.model() instanceof GridContainerMenu grid ? grid.getGrid().getGridType() : null);
         }
 
-        @Override public void customPayload(DesktopWindowContext<AbstractContainerMenu, ClassicChunks> context,
+        @Override public void customPayload(DesktopWindowContext<AbstractContainerMenu, SessionFragments> context,
                                             ResourceLocation channel, byte[] fragment) {
             if (!channel.equals(ClassicWindows.UPDATE)) return;
             var data = context.state().receive(fragment);

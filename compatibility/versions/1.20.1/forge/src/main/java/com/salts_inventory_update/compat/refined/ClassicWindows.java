@@ -1,5 +1,7 @@
 package com.salts_inventory_update.compat.refined;
 
+import com.salts_inventory_update.compat.SessionFragments;
+
 import com.refinedmods.refinedstorage.container.BaseContainerMenu;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
@@ -94,7 +96,7 @@ public final class ClassicWindows {
         var packet = ClassicPackets.UPDATES.get(id);
         if (!packet.owner().isInstance(menu) || !DesktopSessions.hasOpenSessionMatching(player, open -> open == menu))
             return false;
-        ClassicChunks.send(packet.encode(id, message),
+        SessionFragments.send(packet.encode(id, message),
                 bytes -> DesktopSessions.sendSessionPayload(player, menu.containerId, UPDATE, bytes));
         return true;
     }

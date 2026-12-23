@@ -1,5 +1,7 @@
 package com.salts_inventory_update.compat.refined;
 
+import com.salts_inventory_update.compat.SessionFragments;
+
 import com.refinedmods.refinedstorage.api.network.grid.GridType;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
@@ -177,15 +179,35 @@ final class RefinedClassicTest {
         assertTrue(plan.placements(new DesktopWindowBounds(186, 59, 18, 18)).get(0).exterior());
     }
 
+    @Test void partialSnapshotsAreDiscardedOnCloseMalformedInputAndFreshStart() {
+        var parts = new ArrayList<byte[]>();
+        SessionFragments.send(new byte[32768], parts::add);
+        var stream = new SessionFragments();
+        assertNull(stream.receive(parts.get(0)));
+        stream.clear();
+        assertThrows(IllegalArgumentException.class, () -> stream.receive(parts.get(1)));
+        assertNull(stream.receive(parts.get(0)));
+        assertThrows(IllegalArgumentException.class, () -> stream.receive(new byte[7]));
+        assertThrows(IllegalArgumentException.class, () -> stream.receive(parts.get(1)));
+        assertNull(stream.receive(parts.get(0)));
+        byte[] replacement = {1, 3, 7};
+        SessionFragments.send(replacement, data -> {
+            assertArrayEquals(replacement, stream.receive(data));
+            return true;
+        });
+        assertThrows(IllegalArgumentException.class, () -> stream.receive(parts.get(1)));
+        assertThrows(IllegalArgumentException.class, () -> SessionFragments.send(new byte[0], parts::add));
+    }
+
     @Test void twoInterleavedGridsHaveIndependentSnapshotStreamsAndRejectInvalidContinuation() {
         byte[] payload = new byte[78039];
         new java.util.Random(23).nextBytes(payload);
         var fragments = new ArrayList<byte[]>();
-        ClassicChunks.send(payload, fragments::add);
+        SessionFragments.send(payload, fragments::add);
         assertEquals(4, fragments.size());
         assertTrue(fragments.stream().allMatch(data -> data.length < 32768));
-        var first = new ClassicChunks();
-        var second = new ClassicChunks();
+        var first = new SessionFragments();
+        var second = new SessionFragments();
         assertNull(first.receive(fragments.get(0)));
         assertThrows(IllegalArgumentException.class, () -> second.receive(fragments.get(1)));
         assertThrows(IllegalArgumentException.class, () -> first.receive(fragments.get(2)));
