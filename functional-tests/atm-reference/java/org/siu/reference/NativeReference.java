@@ -1953,6 +1953,7 @@ final class NativeReference {
             if (plan.scenario.equals("bhearts"))
                 p.getInventory().setItem(9, new ItemStack(Client.item(HeartFixture.INSERT)));
             if (plan.scenario.equals("magica")) MagicaFixture.held(p, plan.minecraft, id, Client::item);
+            if (id.equals(EvilFixture.CRAFTER)) p.getInventory().setItem(9, new ItemStack(Items.OAK_LOG));
             if (plan.scenario.equals("ars"))
                 p.getInventory().setItem(9, new ItemStack(Client.item(ArsFixture.insert(id))));
             if (plan.scenario.equals("artifice")) {
@@ -2000,16 +2001,18 @@ final class NativeReference {
         if (id.equals(DireFixture.TOOL)) direTool(id);
         if (id.equals(GadgetFixture.LASER) || LaserFixture.FILTER.equals(name)) ghostFilter(name, id);
         if (id.equals(AetherFixture.BOOK)) readLore();
+        if (id.equals(EvilFixture.CRAFTER)) evilCrafting(id);
         if (id.equals(DynamicsFixture.BOOK) || id.equals(EvilFixture.BOOK)) {
-            String prefix = id.equals(EvilFixture.BOOK) ? "evil-" : "id-";
+            var nav = id.equals(EvilFixture.BOOK) ? DynamicsFixture.DARKNESS : DynamicsFixture.DYNAMICS;
+            String prefix = nav.prefix();
             var initial = new DynamicsFixture.BookPage[1];
             steps.add(new Step(prefix + "next", () -> {
                 initial[0] = DynamicsFixture.page(containerScreen());
-                Client.clickAbsolute(containerScreen(), (containerScreen().width - 283) / 2 + 266,
-                        (containerScreen().height - 180) / 2 + 168);
+                Client.clickAbsolute(containerScreen(), (containerScreen().width - 283) / 2 + nav.next(),
+                        (containerScreen().height - 180) / 2 + nav.y());
             }, () -> !DynamicsFixture.page(containerScreen()).equals(initial[0]), 9, () -> capture(prefix + "next", id)));
             steps.add(new Step(prefix + "previous", () -> Client.clickAbsolute(containerScreen(),
-                    (containerScreen().width - 283) / 2 + 16, (containerScreen().height - 180) / 2 + 168),
+                    (containerScreen().width - 283) / 2 + nav.previous(), (containerScreen().height - 180) / 2 + nav.y()),
                     () -> DynamicsFixture.page(containerScreen()).equals(initial[0]), 9, () -> capture(prefix + "previous", id)));
         }
         if (id.equals("integrateddynamics:portable_logic_programmer")) dynamicsActions("id-portable_logic_programmer", id);
@@ -2213,6 +2216,23 @@ final class NativeReference {
         }, () -> CatalogFixture.empty(mc.player.containerMenu, first), 8, () -> capture(name + "-search", id)));
         steps.add(new Step(name + "-clear-search", () -> Client.click(containerScreen(), 125, 0, 1),
                 restored, 7, () -> {}));
+    }
+
+    private void evilCrafting(String id) {
+        var original = new boolean[1];
+        steps.add(new Step("evil-toggle", () -> {
+            original[0] = EvilFixture.returnToCrafter(mc.player.containerMenu);
+            Client.click(containerScreen(), 56, 76);
+        }, () -> EvilFixture.returnToCrafter(mc.player.containerMenu) != original[0], 6, () -> capture("evil-toggle", id)));
+        Runnable source = () -> Client.click(containerScreen(), playerSource(9));
+        steps.add(new Step("evil-pick", source, () -> mc.player.containerMenu.getCarried().is(Items.OAK_LOG), 5, () -> {}));
+        steps.add(new Step("evil-recipe", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                () -> EvilFixture.planks(mc.player.containerMenu.getSlot(9).getItem()), 8, () -> capture("evil-recipe", id)));
+        steps.add(new Step("evil-result", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(9)),
+                () -> EvilFixture.planks(mc.player.containerMenu.getCarried()), 6, () -> capture("evil-result", id)));
+        steps.add(new Step("evil-store", source, () -> EvilFixture.planks(playerSource(9).getItem()), 6, () -> {}));
+        steps.add(new Step("evil-result-server", () -> server(p -> require(EvilFixture.crafted(p, p.containerMenu,
+                original[0]), "Crafter did not retain state and produce four planks")), () -> true, 4, () -> {}));
     }
 
     private void ghostFilter(String name, String id) {

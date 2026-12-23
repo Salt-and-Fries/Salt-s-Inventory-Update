@@ -649,7 +649,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "evil":
         menus = set(evil.BLOCKS) | set(evil.ITEMS)
         frames.update(evil.PAGES)
-        required.add("evil-parchment")
+        frames.update(evil.CRAFTING)
+        required.update({"evil-parchment", "evil-result-server"})
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition", "-layout"))
         required.update(name + suffix for name in evil.ITEMS for suffix in ("-server-lock", "-client-lock"))
     elif scenario == "dynamics":

@@ -5,14 +5,34 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
 /** Build real hollow structures before using their controllers. */
 public final class EvilFixture {
     public static final String BOOK = "evilcraft:origins_of_darkness";
+    public static final String CRAFTER = "evilcraft:exalted_crafter_wooden";
     private EvilFixture() {}
+
+    public static boolean returnToCrafter(AbstractContainerMenu menu) {
+        try {
+            return (boolean) menu.getClass().getMethod("isReturnToInnerInventory").invoke(menu);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read return setting", failure);
+        }
+    }
+
+    public static boolean planks(ItemStack stack) {
+        return stack.is(Items.OAK_PLANKS) && stack.getCount() == 4;
+    }
+
+    public static boolean crafted(ServerPlayer player, AbstractContainerMenu menu, boolean original) {
+        return original != returnToCrafter(menu) && planks(player.getInventory().getItem(9))
+                && !menu.getSlot(0).hasItem() && !menu.getSlot(9).hasItem() && menu.getCarried().isEmpty();
+    }
 
     public static void place(ServerPlayer player, ServerLevel level, BlockPos pos, String id,
             Function<String, Block> block) {

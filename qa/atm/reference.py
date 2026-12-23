@@ -470,6 +470,7 @@ def verify(plan, expected, output):
     if plan["scenario"] == "evil":
         item_screens.update(dict.fromkeys(client.evil.ITEMS.values(), client.evil.PACKAGE))
         required.update(dict.fromkeys(client.evil.PAGES, client.evil.PACKAGE))
+        required.update(dict.fromkeys(client.evil.CRAFTING, client.evil.PACKAGE))
     if plan["scenario"] == "dynamics":
         item_screens.update(dict.fromkeys(client.dynamics.ITEMS.values(), client.dynamics.PACKAGE))
         required.update(dict.fromkeys(client.dynamics.ACTIONS, client.dynamics.PACKAGE))
@@ -911,7 +912,7 @@ def verify(plan, expected, output):
         if label in client.rftools.TABLETS:
             expected_item_menu = client.rftools.menu(item, label)
         if plan["scenario"] == "evil" and label.startswith("evil-"):
-            source = (client.evil.BLOCKS | client.evil.ITEMS | client.evil.PAGES)[label]
+            source = (client.evil.BLOCKS | client.evil.ITEMS | client.evil.PAGES | client.evil.CRAFTING)[label]
             if source in client.evil.ITEMS.values():
                 item = source
             expected_item_menu = client.evil.menu(source)

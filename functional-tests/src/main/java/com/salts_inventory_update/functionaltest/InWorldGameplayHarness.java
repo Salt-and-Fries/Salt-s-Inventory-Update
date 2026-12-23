@@ -5531,15 +5531,39 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static void evilCrafting() {
+        var original = new boolean[1];
+        add("evil-toggle", () -> {
+            original[0] = EvilFixture.returnToCrafter(currentSession().menu());
+            clickProjected(new DesktopWindowBounds(55, 75, 2, 2), -1);
+        }, () -> EvilFixture.returnToCrafter(currentSession().menu()) != original[0], () -> capture("evil-toggle"), 6);
+        addTankInventory("evil");
+        Runnable source = () -> {
+            var point = slotPoint(0, 9, windowKind("INVENTORY"));
+            clickAt(point[0], point[1]);
+        };
+        add("evil-pick", source, () -> carried() == 1 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+        add("evil-recipe", () -> clickProjected(new DesktopWindowBounds(29, 16, 18, 18), 0),
+                () -> carried() == 0 && EvilFixture.planks(currentSession().menu().getSlot(9).getItem()),
+                () -> capture("evil-recipe"), 8);
+        add("evil-result", () -> clickProjected(new DesktopWindowBounds(123, 34, 18, 18), 9),
+                () -> EvilFixture.planks((ItemStack) field(screen(), "sharedCarried")),
+                () -> capture("evil-result"), 6);
+        add("evil-store", source, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+        add("evil-check", () -> server(() -> EvilFixture.crafted(player(), serverMenu(), original[0])),
+                InWorldGameplayHarness::taskDone, () -> check("evil-result-server", Boolean.TRUE.equals(task.join())), 4);
+    }
+
     private static void dynamicsActions(String label) {
         if (label.equals("id-on_the_dynamics_of_integration") || label.equals("evil-item-origins_of_darkness")) {
-            String prefix = label.startsWith("evil-") ? "evil-" : "id-";
+            var nav = label.startsWith("evil-") ? DynamicsFixture.DARKNESS : DynamicsFixture.DYNAMICS;
+            String prefix = nav.prefix();
             java.util.function.Supplier<DynamicsFixture.BookPage> page =
                     () -> DynamicsFixture.page(field(field(activeWindow, "apiState"), "screen"));
             var initial = new DynamicsFixture.BookPage[1];
             add(prefix + "next", () -> {
                 initial[0] = page.get();
-                clickProjected(new DesktopWindowBounds(265, 167, 2, 2), -1);
+                clickProjected(new DesktopWindowBounds(nav.next() - 1, nav.y() - 1, 2, 2), -1);
             }, () -> !page.get().equals(initial[0]), () -> {
                 var point = projectedPoint(new DesktopWindowBounds(0, 0, 2, 2), -1);
                 int width = mc.getWindow().getGuiScaledWidth();
@@ -5549,7 +5573,7 @@ public final class InWorldGameplayHarness {
                 });
                 capture(prefix + "next");
             }, 9);
-            add(prefix + "previous", () -> clickProjected(new DesktopWindowBounds(15, 167, 2, 2), -1),
+            add(prefix + "previous", () -> clickProjected(new DesktopWindowBounds(nav.previous() - 1, nav.y() - 1, 2, 2), -1),
                     () -> page.get().equals(initial[0]), () -> capture(prefix + "previous"), 9);
         }
         for (var action : DynamicsFixture.actions(label)) {
@@ -16428,6 +16452,7 @@ public final class InWorldGameplayHarness {
                 }
                 if (magica) MagicaFixture.held(p, VersionInfo.MINECRAFT_VERSION, itemId,
                         id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                if (itemId.equals(EvilFixture.CRAFTER)) p.getInventory().setItem(9, new ItemStack(Items.OAK_LOG));
                 if (ars) p.getInventory().setItem(9, new ItemStack(
                         (net.minecraft.world.item.Item) registryValue("ITEM", ArsFixture.insert(itemId))));
                 if (artifice) p.getInventory().setItem(9, new ItemStack(
@@ -16539,6 +16564,7 @@ public final class InWorldGameplayHarness {
         if (LaserFixture.FILTER.equals(label)) addCatalogSample();
         if (itemId.equals(DireFixture.TOOL)) direToolControls();
         if (label.startsWith("id-") || itemId.equals(EvilFixture.BOOK)) dynamicsActions(label);
+        if (itemId.equals(EvilFixture.CRAFTER)) evilCrafting();
         if (itemId.equals(RouterFixture.PULLER)) RouterProbe.held();
         if (label.equals("mr-flinger_module") && VersionInfo.MINECRAFT_VERSION.equals("26.2")) RouterProbe.flingerSpeed();
         if (itemId.equals(RouterFixture.MOD_FILTER)) RouterProbe.modFilter();

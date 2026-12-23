@@ -25,6 +25,12 @@ public record DynamicsFixture(String label, int x, int y, boolean programmer) {
     /** Page numbers restart at zero in each section. */
     public record BookPage(Object section, int page) {}
 
+    // Both manuals use the same 283x180 parchment. Only Dynamics overrides
+    // the page-arrow offsets in ScreenInfoBook.
+    public record Navigation(String prefix, int next, int previous, int y) {}
+    public static final Navigation DYNAMICS = new Navigation("id-", 266, 16, 168);
+    public static final Navigation DARKNESS = new Navigation("evil-", 251, 32, 161);
+
     public static BookPage page(Object screen) {
         try {
             var book = Class.forName("org.cyclops.cyclopscore.infobook.ScreenInfoBook").getDeclaredField("infoBook");
