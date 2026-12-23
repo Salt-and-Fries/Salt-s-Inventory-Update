@@ -71,6 +71,7 @@ import org.siu.fixture.RefinedFixture;
 import org.siu.fixture.CatalogFixture;
 import org.siu.fixture.EasyVillagerFixture;
 import org.siu.fixture.MysticalFixture;
+import org.siu.fixture.QuarryFixture;
 import org.siu.fixture.FarmingFixture;
 import org.siu.fixture.KitchenFixture;
 import org.siu.fixture.PocketFixture;
@@ -2604,6 +2605,10 @@ final class NativeReference {
                 var inhabitant = name.equals(EasyVillagerFixture.BARTERER)
                         ? EasyVillagerFixture.PIGLIN : EasyVillagerFixture.VILLAGER;
                 EasyVillagerFixture.place(Client.level(p), origin, p, Client.block(id), Client.item(inhabitant), name);
+                return;
+            }
+            if (name.startsWith("quarry-")) {
+                QuarryFixture.place(Client.level(p), origin, p, Client.block(id), name, Client.item(QuarryFixture.SETTER));
                 return;
             }
             if (name.startsWith("mystical-")) {

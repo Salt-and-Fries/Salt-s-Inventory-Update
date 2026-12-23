@@ -8,10 +8,10 @@ import struct
 
 from . import fabric
 
-from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, villagers, mystical, farming, kitchen, pocket, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
+from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, villagers, mystical, quarry, farming, kitchen, pocket, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -40,6 +40,7 @@ SCREEN_PACKAGES = {
     "functionalstorage": drawers.ADDON,
     industrial.MOD: drawers.ADDON,
     industrial.SOULS: drawers.ADDON,
+    quarry.MOD: quarry.PACKAGE,
     villagers.MOD: villagers.PACKAGE,
     villagers.PIGLIN: villagers.PIGLIN_PACKAGE,
     mystical.AGRICULTURE: "com.blakebr0.mysticalagriculture.client.screen.",
@@ -190,6 +191,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return kitchen.TABLE if minecraft == "1.20.1" else kitchen.TABLE | {kitchen.BOARD: kitchen.BOARD_ID}
     if scenario == "villagers":
         return villagers.blocks(minecraft)
+    if scenario == "quarry":
+        return quarry.blocks()
     if scenario == "mystical":
         return mystical.blocks(minecraft)
     if scenario == "farming":
@@ -392,6 +395,8 @@ def verify(plan, expected, output):
         for label in plan["blocks"]:
             required[label] = villagers.screen(label)
             required.update(dict.fromkeys(villagers.frames(label), villagers.screen(label)))
+    if plan["scenario"] == "quarry":
+        required.update({"quarry-" + name: quarry.PACKAGE + screen for name, screen in quarry.SCREENS.items()})
     if plan["scenario"] == "mystical":
         for label, block in plan["blocks"].items():
             required[label] = mystical.screen(block)
@@ -714,6 +719,11 @@ def verify(plan, expected, output):
             if (frame["block"], frame["menu"], frame["slots"]) != (
                     plan["blocks"]["-".join(label.split("-")[:2])], villagers.menu(label), villagers.SLOTS[label.split("-")[1]]):
                 raise RuntimeError("Wrong Easy Villagers menu " + label)
+        if label.startswith("quarry-"):
+            name = label.split("-")[1]
+            if (frame["block"], frame["menu"]) != (
+                    plan["blocks"]["quarry-" + name], "quarryplus:gui_" + name):
+                raise RuntimeError("Wrong QuarryPlus menu " + label)
         if label.startswith("mystical-"):
             name = "-".join(label.split("-")[:2])
             block = plan["blocks"][name]

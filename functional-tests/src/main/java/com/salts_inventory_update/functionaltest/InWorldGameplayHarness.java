@@ -60,6 +60,7 @@ import org.siu.fixture.RefinedFixture;
 import org.siu.fixture.CatalogFixture;
 import org.siu.fixture.EasyVillagerFixture;
 import org.siu.fixture.MysticalFixture;
+import org.siu.fixture.QuarryFixture;
 import org.siu.fixture.FarmingFixture;
 import org.siu.fixture.KitchenFixture;
 import org.siu.fixture.PocketFixture;
@@ -3599,6 +3600,11 @@ public final class InWorldGameplayHarness {
                             (net.minecraft.world.item.Item) registryValue("ITEM", inhabitant), label);
                     return null;
                 }
+                if (label.startsWith("quarry-")) {
+                    QuarryFixture.place(level, pos, p, (net.minecraft.world.level.block.Block) block, label,
+                            (net.minecraft.world.item.Item) registryValue("ITEM", QuarryFixture.SETTER));
+                    return null;
+                }
                 if (label.startsWith("mystical-")) {
                     MysticalFixture.place(level, pos, p, (net.minecraft.world.level.block.Block) block, label,
                             (net.minecraft.world.item.Item) registryValue("ITEM", MysticalFixture.PICK));
@@ -3775,6 +3781,10 @@ public final class InWorldGameplayHarness {
                 check(label + "-tray", menu.slots.size() == 45 && menu.slots.stream().allMatch(slot ->
                         com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(
                                 menu, slot, mc.player.getInventory()) == (slot.index >= 9)));
+            }
+            if (label.startsWith("quarry-")) {
+                check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
+                check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
             if (label.startsWith("mystical-")) {
                 var menu = currentSession().menu();
@@ -5904,6 +5914,11 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("villagers")) {
             for (var block : EasyVillagerFixture.blocks(VersionInfo.MINECRAFT_VERSION))
                 addContainer("villager-" + block, EasyVillagerFixture.blockId(block), 0, EasyVillagerFixture.menu(block));
+            return;
+        }
+        if (SCENARIO.equals("quarry")) {
+            for (var name : QuarryFixture.ROUTES)
+                addContainer("quarry-" + name, QuarryFixture.block(name), 0, "quarryplus:gui_" + name);
             return;
         }
         if (SCENARIO.equals("mystical")) {
