@@ -22,7 +22,7 @@ import org.spongepowered.asm.mixin.Shadow;
         "me.almana.logisticsnetworks.menu.ClipboardMenu"
 }, remap = false)
 public abstract class LogisticsSourceMixin implements DesktopNativeItemSource {
-    @Shadow @Final private InteractionHand hand;
+    @Shadow(remap = false) @Final private InteractionHand hand;
 
     @Override public ItemStack desktopSourceItem(ServerPlayer owner) {
         Object menu = this;

@@ -198,13 +198,21 @@ public record DynamicsFixture(String label, int x, int y, boolean programmer) {
         try {
             var network = (java.util.Optional<?>) menu.getClass().getMethod("getNetwork").invoke(menu);
             var craft = Class.forName("org.cyclops.integratedcrafting.core.CraftingHelpers");
+            // Use the only recipe published by the interface. Some releases have
+            // the card factory but no separate createRecipeDefinition helper.
+            var networkType = Class.forName("org.cyclops.integrateddynamics.api.network.INetwork");
+            var crafting = craft.getMethod("getCraftingNetworkChecked", networkType).invoke(null, network.orElseThrow());
+            var recipes = (com.google.common.collect.Multimap<?, ?>)
+                    Class.forName("org.cyclops.integratedcrafting.api.network.ICraftingNetwork")
+                            .getMethod("getRecipeCraftingInterfaces", int.class).invoke(crafting, 0);
+            if (recipes.keySet().size() != 1) throw new IllegalStateException("Expected exactly one chest recipe");
             var ids = craft.getMethod("getGlobalCraftingJobIdentifier").invoke(null);
             var schedule = craft.getMethod("calculateAndScheduleCraftingJob",
-                    Class.forName("org.cyclops.integrateddynamics.api.network.INetwork"), int.class,
+                    networkType, int.class,
                     Class.forName("org.cyclops.commoncapabilities.api.capability.recipehandler.IRecipeDefinition"),
                     int.class, boolean.class, boolean.class, Class.forName(craft.getName() + "$IIdentifierGenerator"),
                     java.util.UUID.class);
-            return schedule.invoke(null, network.orElseThrow(), 0, chestRecipe(player.level(), "createRecipeDefinition"),
+            return schedule.invoke(null, network.orElseThrow(), 0, recipes.keySet().iterator().next(),
                     1, false, false, ids, player.getUUID()) != null;
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Could not schedule processing job", failure);
@@ -329,18 +337,14 @@ public record DynamicsFixture(String label, int x, int y, boolean programmer) {
         mount(player, pos, Direction.WEST, itemId, items);
     }
 
-    private static Object chestRecipe(Level level, String factory) throws ReflectiveOperationException {
-        var id = BuiltInRegistries.ITEM.getKey(Items.CHEST);
-        var helper = Class.forName("org.cyclops.integratedcrafting.gametest.GameTestHelpersIntegratedCrafting");
-        return helper.getMethod(factory, Level.class, RecipeType.class, id.getClass())
-                .invoke(null, level, RecipeType.CRAFTING, id);
-    }
-
     private static void prepareChestCard(ServerLevel level, BlockPos pos) {
         try {
             // Build the same recipe card as the upstream fixture. The cable,
             // interface and workbench still have to expose it through the network.
-            var card = (ItemStack) chestRecipe(level, "createVariableForRecipe");
+            var id = BuiltInRegistries.ITEM.getKey(Items.CHEST);
+            var helper = Class.forName("org.cyclops.integratedcrafting.gametest.GameTestHelpersIntegratedCrafting");
+            var card = (ItemStack) helper.getMethod("createVariableForRecipe", Level.class, RecipeType.class, id.getClass())
+                    .invoke(null, level, RecipeType.CRAFTING, id);
             var state = partState(level, pos, Direction.NORTH);
             var inventory = state.getClass().getMethod("getInventoryVariables").invoke(state);
             ((Container) inventory).setItem(0, card);
