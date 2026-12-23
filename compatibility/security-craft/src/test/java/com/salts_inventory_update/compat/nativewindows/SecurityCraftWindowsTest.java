@@ -60,6 +60,7 @@ final class SecurityCraftWindowsTest {
         for (int i = 0; i < 10; ++i) cell(scanner, 5 + i * 18, 19);
         for (int i = 0; i < 27; ++i) cell(scanner, 187 + i % 3 * 18, 28 + i / 3 * 18);
         cell(scanner, 158, 88);
+        assertTrue(scanner.placements(new DesktopWindowBounds(15, 103, 54, 4)).isEmpty());
         assertTrue(scanner.placements(new DesktopWindowBounds(14, 114, 18, 18)).isEmpty());
         var trade = layout(SecurityCraftDevice.TRADE, 176, 167);
         cell(trade, 146, 132);

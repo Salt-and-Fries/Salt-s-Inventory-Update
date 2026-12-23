@@ -36,6 +36,7 @@ public final class CompatibilityBootstrap {
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("functionalstorage", "com.salts_inventory_update.compat.drawers.DrawerWindows", "initializeCommon");
         if (DesktopEnvironment.isModLoaded("neoforge")) {
             initialize("industrialforegoing", "com.salts_inventory_update.compat.titanium.TitaniumWindows", "initializeCommon");
+            initialize("sushigocrafting", "com.salts_inventory_update.compat.titanium.TitaniumWindows", "initializeSushi");
             initialize("dysoncubeproject", "com.salts_inventory_update.compat.titanium.TitaniumWindows", "initializeDyson");
         }
         initialize("refinedstorage", "com.salts_inventory_update.compat.refined.RefinedWindows", "initializeCommon");
@@ -53,6 +54,7 @@ public final class CompatibilityBootstrap {
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("integrateddynamics", "com.salts_inventory_update.compat.cyclops.DynamicsMenus", "initializeCommon");
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("immersiveengineering", "com.salts_inventory_update.compat.engineering.EngineeringMenus", "initializeCommon");
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("railcraft", "com.salts_inventory_update.compat.railcraft.RailMenus", "initializeCommon");
+        if (DesktopEnvironment.isModLoaded("neoforge")) initialize("stevescarts", "com.salts_inventory_update.compat.steves.SteveMenus", "initializeCommon");
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("evilcraft", "com.salts_inventory_update.compat.cyclops.EvilMenus", "initializeCommon");
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("modularrouters", "com.salts_inventory_update.compat.modular.RouterMenus", "initializeCommon");
         initialize("toms_trading_network", "com.salts_inventory_update.compat.tomstrading.TomsTradingWindows", "initializeCommon");
@@ -134,6 +136,7 @@ public final class CompatibilityBootstrap {
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("functionalstorage", "com.salts_inventory_update.compat.drawers.DrawerClient", "initializeClient");
         if (DesktopEnvironment.isModLoaded("neoforge")) {
             initialize("industrialforegoing", "com.salts_inventory_update.compat.titanium.IndustrialClient", "initializeClient");
+            initialize("sushigocrafting", "com.salts_inventory_update.compat.titanium.SushiClient", "initializeClient");
             initialize("dysoncubeproject", "com.salts_inventory_update.compat.titanium.DysonClient", "initializeClient");
         }
         if (DesktopEnvironment.isModLoaded("neoforge"))
@@ -157,6 +160,7 @@ public final class CompatibilityBootstrap {
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("integrateddynamics", "com.salts_inventory_update.compat.cyclops.DynamicsClient", "initializeClient");
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("immersiveengineering", "com.salts_inventory_update.compat.engineering.EngineeringClient", "initializeClient");
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("railcraft", "com.salts_inventory_update.compat.railcraft.RailWindows", "initializeClient");
+        if (DesktopEnvironment.isModLoaded("neoforge")) initialize("stevescarts", "com.salts_inventory_update.compat.steves.SteveWindows", "initializeClient");
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("evilcraft", "com.salts_inventory_update.compat.cyclops.EvilClient", "initializeClient");
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("modularrouters", "com.salts_inventory_update.compat.modular.RouterClient", "initializeClient");
         initialize("toms_trading_network", "com.salts_inventory_update.compat.tomstrading.TomsTradingWindows", "initializeClient");

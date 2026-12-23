@@ -1,0 +1,77 @@
+package com.salts_inventory_update.compat.steves;
+
+import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
+import com.salts_inventory_update.compat.nativewindows.CompactNativeTemplate;
+import com.salts_inventory_update.compat.nativewindows.NativeBatchLayouts;
+import com.salts_inventory_update.compat.nativewindows.NativeWindowPolish;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import vswe.stevescarts.containers.ContainerMinecart;
+import vswe.stevescarts.containers.ContainerUpgrade;
+
+public final class SteveWindows extends CompactNativeTemplate<Void> {
+    private final String name;
+
+    private SteveWindows(String name) {
+        super(view -> layout(name));
+        this.name = name;
+    }
+
+    public static void initializeClient() {
+        DesktopClientApi.onClientStarted(client -> SteveMenus.bind());
+        for (String name : SteveMenus.MENUS)
+            NativeWindowPolish.installTemplate(SteveMenus.MOD, SteveMenus.MOD + ":" + name, () -> new SteveWindows(name));
+    }
+
+    @Override public Component title(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+        if (context.model() instanceof ContainerMinecart menu && menu.cart.hasCustomName())
+            return menu.cart.getCustomName();
+        if (context.model() instanceof ContainerUpgrade menu)
+            return menu.getUpgrade().getBlockState().getBlock().getName();
+        return Component.translatable(switch (name) {
+            case "cart_assembler" -> "block.stevescarts.blockcartassembler";
+            case "cargo_manager" -> "block.stevescarts.blockcargomanager";
+            case "cargo_liquid" -> "block.stevescarts.blockliquidmanager";
+            default -> "entity.stevescarts.modular_cart";
+        });
+    }
+
+    @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
+        var body = super.nativeLayout(context);
+        if (context.model() instanceof ContainerUpgrade menu) {
+            body = switch (menu.getUpgrade().getBlockState().getBlock().getDescriptionId()) {
+                case "block.stevescarts.upgrade_module_input" -> panel(62, 23, 130, 58);
+                case "block.stevescarts.upgrade_thermal_engine" -> panel(5, 16, 68, 58);
+                default -> body;
+            };
+        }
+        return NativeBatchLayouts.center(body, context.fontWidth(title(context)) + 72);
+    }
+
+    private static DesktopNativeLayout layout(String name) {
+        return switch (name) {
+            case "cargo_manager" -> panel(5, 14, 295, 112);
+            case "cargo_liquid" -> panel(4, 10, 222, 120);
+            case "upgrade" -> panel(5, 16, 246, 86);
+            // Assembly has controls on both sides of the detachable tray.
+            // Preserve the preview, dropdowns and the two lower progress bars.
+            case "cart_assembler" -> DesktopNativeLayout.builder()
+                    .keep("machine", new DesktopWindowBounds(8, 13, 496, 229), 0, 0)
+                    .hide(new DesktopWindowBounds(175, 173, 162, 76)).build();
+            // Module coordinates and the draggable scrollbar are computed
+            // against the full cart body, independent of installed modules.
+            case "minecart" -> DesktopNativeLayout.builder()
+                    .keep("machine", new DesktopWindowBounds(5, 5, 468, 246), 0, 0)
+                    .hide(new DesktopWindowBounds(158, 173, 162, 76)).build();
+            default -> throw new IllegalArgumentException(name);
+        };
+    }
+
+    private static DesktopNativeLayout panel(int x, int y, int w, int h) {
+        return DesktopNativeLayout.builder().keep("machine", new DesktopWindowBounds(x, y, w, h), 0, 0).build();
+    }
+}

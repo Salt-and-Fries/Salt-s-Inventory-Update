@@ -70,7 +70,9 @@ public record SecurityCraftWindows(SecurityCraftDevice device)
     }
 
     private static DesktopNativeLayout scanner(boolean storage) {
-        var builder = DesktopNativeLayout.builder().keep("editor", box(4, 4, 182, 103), 0, 0);
+        // The inventory caption starts at y=103, beside the bottom of the lens.
+        var builder = DesktopNativeLayout.builder().keep("editor", box(4, 4, 182, 103), 0, 0)
+                .hide(box(4, 102, 154, 5));
         // The 27 real confiscated-item slots sit beside the player inventory.
         if (storage) builder.keep("storage", box(186, 5, 56, 186), 182, 0);
         return builder.build();

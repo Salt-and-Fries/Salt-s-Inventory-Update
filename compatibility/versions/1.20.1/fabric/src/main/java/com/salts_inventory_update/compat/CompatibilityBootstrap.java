@@ -29,6 +29,7 @@ public final class CompatibilityBootstrap {
         if (DesktopEnvironment.isModLoaded("forge")) initialize("functionalstorage", "com.salts_inventory_update.compat.drawers.DrawerWindows", "initializeCommon");
         if (DesktopEnvironment.isModLoaded("forge")) initialize("mekanism", "com.salts_inventory_update.compat.mekanism.MekanismMachines", "initializeCommon");
         if (DesktopEnvironment.isModLoaded("forge")) initialize("industrialforegoing", "com.salts_inventory_update.compat.titanium.TitaniumWindows", "initializeCommon");
+        if (DesktopEnvironment.isModLoaded("forge")) initialize("sushigocrafting", "com.salts_inventory_update.compat.titanium.TitaniumWindows", "initializeSushi");
         if (DesktopEnvironment.isModLoaded("forge")) initialize("refinedstorage", "com.salts_inventory_update.compat.refined.ClassicWindows", "initializeCommon");
         initialize("storagenetwork", "com.salts_inventory_update.compat.ssn.SsnWindows", "initializeCommon");
         initialize("zenith", "com.salts_inventory_update.compat.zenith.ZenithWindows", "initializeCommon");
@@ -51,6 +52,7 @@ public final class CompatibilityBootstrap {
             initialize("integrateddynamics", "com.salts_inventory_update.compat.cyclops.DynamicsMenus", "initializeCommon");
             initialize("immersiveengineering", "com.salts_inventory_update.compat.engineering.EngineeringMenus", "initializeCommon");
             initialize("railcraft", "com.salts_inventory_update.compat.railcraft.RailMenus", "initializeCommon");
+            initialize("stevescarts", "com.salts_inventory_update.compat.steves.SteveMenus", "initializeCommon");
             initialize("evilcraft", "com.salts_inventory_update.compat.cyclops.EvilMenus", "initializeCommon");
         }
         initialize("toms_trading_network", "com.salts_inventory_update.compat.tomstrading.TomsTradingWindows", "initializeCommon");
@@ -117,6 +119,7 @@ public final class CompatibilityBootstrap {
         if (DesktopEnvironment.isModLoaded("forge")) initialize("functionalstorage", "com.salts_inventory_update.compat.drawers.DrawerClient", "initializeClient");
         if (DesktopEnvironment.isModLoaded("forge")) initialize("mekanism", "com.salts_inventory_update.compat.mekanism.MekanismClient", "initializeClient");
         if (DesktopEnvironment.isModLoaded("forge")) initialize("industrialforegoing", "com.salts_inventory_update.compat.titanium.IndustrialClient", "initializeClient");
+        if (DesktopEnvironment.isModLoaded("forge")) initialize("sushigocrafting", "com.salts_inventory_update.compat.titanium.SushiClient", "initializeClient");
         if (DesktopEnvironment.isModLoaded("forge"))
             initialize("hostilenetworks", "com.salts_inventory_update.compat.neural.NeuralWindow", "initializeClient");
         if (DesktopEnvironment.isModLoaded("forge")) initialize("refinedstorage", "com.salts_inventory_update.compat.refined.ClassicClient", "initializeClient");
@@ -143,6 +146,7 @@ public final class CompatibilityBootstrap {
             initialize("integrateddynamics", "com.salts_inventory_update.compat.cyclops.DynamicsClient", "initializeClient");
             initialize("immersiveengineering", "com.salts_inventory_update.compat.engineering.EngineeringClient", "initializeClient");
             initialize("railcraft", "com.salts_inventory_update.compat.railcraft.RailWindows", "initializeClient");
+            initialize("stevescarts", "com.salts_inventory_update.compat.steves.SteveWindows", "initializeClient");
             initialize("evilcraft", "com.salts_inventory_update.compat.cyclops.EvilClient", "initializeClient");
         }
         initialize("toms_trading_network", "com.salts_inventory_update.compat.tomstrading.TomsTradingWindows", "initializeClient");

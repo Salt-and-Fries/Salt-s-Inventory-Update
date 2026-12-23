@@ -3865,7 +3865,7 @@ public final class InWorldGameplayHarness {
                             (net.minecraft.world.item.Item) registryValue("ITEM", TransferLabelFixture.item(label)));
                     return null;
                 }
-                if (label.startsWith("sc-")) {
+                if (blockId.startsWith("securitycraft:")) {
                     OwnedDeviceFixture.place(p, level, pos, blockId, (net.minecraft.world.level.block.Block) block,
                             VersionInfo.MINECRAFT_VERSION, key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
                     return null;

@@ -216,6 +216,9 @@ config="salts_inventory_compat.engineering.mixins.json"
 config="salts_inventory_compat.railcraft.mixins.json"
 
 [[mixins]]
+config="salts_inventory_compat.steves.mixins.json"
+
+[[mixins]]
 config="salts_inventory_compat.circuitry.mixins.json"
 [[mixins]]
 config="salts_inventory_compat.neural.mixins.json"

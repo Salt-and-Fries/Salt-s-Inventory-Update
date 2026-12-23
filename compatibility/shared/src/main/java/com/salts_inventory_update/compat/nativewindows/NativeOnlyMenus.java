@@ -17,6 +17,9 @@ final class NativeOnlyMenus {
         // SFM's IDE layers logs, examples and editors over its one live ManagerContainerMenu.
         // The server resolves program analysis, inspections and log subscriptions through it.
         "sfm:manager",
+        // Steve's Carts exposes no inventory in these two control panels.
+        // The distributor keeps PolyLib's original menu-addressed listeners.
+        "stevescarts:activator", "stevescarts:distributor",
         // Notes use the whole viewport as a canvas around the anchored inventory.
         "little_big_redstone:note_board",
         // Backup cells are snapshots. The preview owns paging, avatar and

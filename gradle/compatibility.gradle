@@ -42,6 +42,19 @@ subprojects { target ->
         }
         target.dependencies.add('compileOnly', "curse.maven:pipez-443900:${pipez}") { transitive = false }
     }
+    if (target.parent.name == '26.1.2' && target.name in ['neoforge', 'fabric']) target.afterEvaluate {
+        target.sourceSets.main.java.srcDir(rootProject.file('compatibility/stellaris/src/modern/java'))
+        target.repositories.maven {
+            url = 'https://www.cursemaven.com'
+            content {
+                includeModule('curse.maven', 'stellaris-1036270')
+                includeModule('curse.maven', 'architectury-api-419699')
+            }
+        }
+        // The common packet classes use identical unobfuscated signatures on both loaders.
+        target.dependencies.add('compileOnly', 'curse.maven:stellaris-1036270:9651292') { transitive = false }
+        target.dependencies.add('compileOnly', 'curse.maven:architectury-api-419699:9793489') { transitive = false }
+    }
     def pen = ['1.20.1': [forge: 5242883, fabric: 5241814],
                '1.21.1': [neoforge: 6102752, fabric: 6124552]][target.parent.name]?.get(target.name)
     if (pen) target.afterEvaluate {
@@ -560,6 +573,15 @@ gradle.projectsEvaluated {
                 content { includeModule('curse.maven', 'immersive-engineering-231951') }
             }
             extension.dependencies.add('compileOnly', "curse.maven:immersive-engineering-231951:${engineering}") { transitive = false }
+        }
+        def stevesCarts = ['1.20.1:forge': 8221630, '1.21.1:neoforge': 7368915][extension.parent.name + ':' + extension.name]
+        if (stevesCarts != null) {
+            extension.sourceSets.main.java.srcDir(root.file('compatibility/steves-carts/src/main/java'))
+            extension.repositories.maven {
+                url = 'https://cursemaven.com'
+                content { includeModule('curse.maven', 'steves-carts-551524') }
+            }
+            extension.dependencies.add('compileOnly', "curse.maven:steves-carts-551524:${stevesCarts}") { transitive = false }
         }
         def railcraft = ['1.20.1:forge': 8044082, '1.21.1:neoforge': 10306477, '26.1.2:neoforge': 10306839][extension.parent.name + ':' + extension.name]
         if (railcraft != null) {
