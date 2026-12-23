@@ -32,6 +32,7 @@ import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.OccultismFixture;
 import org.siu.fixture.OccultNetwork;
+import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.OccultGuide;
 import org.siu.fixture.SpiritFixture;
 import org.siu.fixture.SatchelFixture;
@@ -5480,6 +5481,10 @@ public final class InWorldGameplayHarness {
             if (SCENARIO.equals("corelib")) addItemIntegration("chisel", "rechiseled:chisel");
             return;
         }
+        if (SCENARIO.equals("boats")) {
+            boats();
+            return;
+        }
         if (SCENARIO.equals("spirits")) {
             for (var fixture : SpiritFixture.values()) occultSpirit(fixture);
             for (var book : OccultGuide.values())
@@ -8880,6 +8885,66 @@ public final class InWorldGameplayHarness {
                 && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
                     == (fixture == OccultNetwork.REMOTE);
         }), InWorldGameplayHarness::taskDone, () -> check(label, Boolean.TRUE.equals(task.join())), 8);
+    }
+
+    private static boolean boatOpen(int diamonds, int emeralds) {
+        if (sessions().size() != 1) return false;
+        activeSession = sessions().get(0);
+        activeWindow = windowSession(activeSession.sessionId());
+        return activeWindow != null && currentSession().menu().getType() == registryValue("MENU", "minecraft:generic_9x3")
+            && FireproofBoat.contents(currentSession().menu(), diamonds, emeralds);
+    }
+
+    private static void boats() {
+        var id = new java.util.concurrent.atomic.AtomicInteger(-1);
+        String version = VersionInfo.MINECRAFT_VERSION;
+        add("boats-spawn", () -> server(() -> {
+            id.set(FireproofBoat.spawn(player(), serverLevel(player()), origin, version));
+            return null;
+        }), () -> taskDone() && mc.level.getEntity(id.get()) != null
+            && mc.player.getInventory().getItem(9).is(Items.EMERALD), () -> {}, 10);
+        add("boats-crouch", () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(), () -> {}, 7);
+        add("boats-sneak", () -> FireproofBoat.interact(mc, id.get(), version), () -> boatOpen(11, 0), () -> {
+            mc.options.keyShift.setDown(false);
+            check("boats-route", mc.player.getVehicle() == null && carried() == 0);
+            if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+        }, 10);
+        add("boats-player", () -> {}, () -> windowKind("INVENTORY") != null, () -> capture("boats-sneak"), 6);
+        add("boats-take", () -> accessoryPlayerClick(9, left()), () -> carried() == 7,
+            () -> check("boats-carried", ((ItemStack) field(screen(), "sharedCarried")).is(Items.EMERALD)), 6);
+        add("boats-place", () -> clickSlot(26, left()), () -> carried() == 0 && boatOpen(11, 7)
+            && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+        add("boats-store", () -> server(() -> FireproofBoat.conserved(player(), serverMenu(),
+            serverLevel(player()).getEntity(id.get()), false)), InWorldGameplayHarness::taskDone,
+            () -> check("boats-authority", Boolean.TRUE.equals(task.join())), 6);
+        add("boats-close", InWorldGameplayHarness::closeWindows,
+            () -> sessions().isEmpty() && nativeScreen() == null && !mc.player.isCrouching(), () -> {}, 8);
+        add("boats-mount", () -> FireproofBoat.interact(mc, id.get(), version),
+            () -> mc.player.getVehicle() != null && mc.player.getVehicle().getId() == id.get(), () -> {}, 10);
+        add("boats-riding", () -> check("boats-ridden", InventoryDesktopScreen.openOrToggleRiddenInventory(mc)),
+            () -> boatOpen(11, 7), () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+                capture("boats-riding");
+            }, 9);
+        add("boats-transfer", () -> {
+            setNativeViewShift(true);
+            try { clickSlot(0, left()); }
+            finally { setNativeViewShift(false); }
+        }, () -> carried() == 0 && boatOpen(0, 7) && !DesktopContainerClient.hasPendingSlotMutations(),
+            () -> check("boats-quick", mc.player.getVehicle() != null && mc.player.getVehicle().getId() == id.get()), 8);
+        add("boats-toggle", () -> check("boats-toggle-rider", InventoryDesktopScreen.openOrToggleRiddenInventory(mc)),
+            () -> sessions().isEmpty() && mc.player.getVehicle() != null, () -> {}, 7);
+        add("boats-return", () -> check("boats-reopened", InventoryDesktopScreen.openOrToggleRiddenInventory(mc)),
+            () -> boatOpen(0, 7), () -> capture("boats-return"), 10);
+        add("boats-server", () -> server(() -> FireproofBoat.conserved(player(), serverMenu(),
+            serverLevel(player()).getEntity(id.get()), true)), InWorldGameplayHarness::taskDone,
+            () -> check("boats-balance", Boolean.TRUE.equals(task.join())), 6);
+        add("boats-discard", () -> server(() -> {
+            serverLevel(player()).getEntity(id.get()).discard();
+            return null;
+        }), () -> taskDone() && sessions().isEmpty() && mc.player.getVehicle() == null && mc.level.getEntity(id.get()) == null,
+            () -> check("boats-removed", carried() == 0 && mc.player.containerMenu == mc.player.inventoryMenu), 9);
+        add("boats-finish", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
     }
 
     private static void occultGuide(OccultGuide book) {

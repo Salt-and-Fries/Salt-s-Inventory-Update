@@ -43,6 +43,7 @@ import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.OccultismFixture;
 import org.siu.fixture.OccultNetwork;
+import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.OccultGuide;
 import org.siu.fixture.SpiritFixture;
 import org.siu.fixture.SatchelFixture;
@@ -139,6 +140,7 @@ final class NativeReference {
         if (plan.scenario.equals("sections")) creativeSections();
         if (plan.scenario.equals("categories")) creativeCategories();
         if (plan.scenario.equals("mahou")) mahou();
+        if (plan.scenario.equals("boats")) boats();
         if (plan.scenario.equals("spirits")) {
             spirits(SpiritFixture.FOLIOT);
             spirits(SpiritFixture.TRANSPORTER);
@@ -561,6 +563,49 @@ final class NativeReference {
         close("lights-creative", false);
         steps.add(new Step("lights-survival", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
             () -> !mc.player.isCreative(), 8, () -> {}));
+    }
+
+    private void boats() {
+        var id = new java.util.concurrent.atomic.AtomicInteger(-1);
+        steps.add(new Step("boats-spawn", () -> server(player -> id.set(FireproofBoat.spawn(
+            player, Client.level(player), origin, plan.minecraft))),
+            () -> mc.level.getEntity(id.get()) != null && mc.player.getInventory().getItem(9).is(Items.EMERALD), 10, () -> {}));
+        steps.add(new Step("boats-crouch", () -> mc.options.keyShift.setDown(true),
+            () -> mc.player.isCrouching(), 7, () -> {}));
+        steps.add(new Step("boats-sneak", () -> FireproofBoat.interact(mc, id.get(), plan.minecraft),
+            () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && FireproofBoat.contents(mc.player.containerMenu, 11, 0),
+            10, () -> {
+                mc.options.keyShift.setDown(false);
+                capture("boats-sneak", "");
+            }));
+        steps.add(new Step("boats-deposit", () -> {
+            Client.click(containerScreen(), mc.player.containerMenu.getSlot(27));
+            Client.click(containerScreen(), mc.player.containerMenu.getSlot(26));
+        }, () -> FireproofBoat.contents(mc.player.containerMenu, 11, 7), 8, () -> server(player ->
+            require(FireproofBoat.conserved(player, player.containerMenu, Client.level(player).getEntity(id.get()), false),
+                "Chest boat deposit lost items"))));
+        close("boats-sneak", false);
+        steps.add(new Step("boats-stand", () -> {}, () -> !mc.player.isCrouching(), 6, () -> {}));
+        steps.add(new Step("boats-mount", () -> FireproofBoat.interact(mc, id.get(), plan.minecraft),
+            () -> mc.player.getVehicle() != null && mc.player.getVehicle().getId() == id.get(), 10, () -> {}));
+        steps.add(new Step("boats-riding", () -> mc.player.sendOpenInventory(),
+            () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && FireproofBoat.contents(mc.player.containerMenu, 11, 7),
+            8, () -> capture("boats-riding", "")));
+        steps.add(new Step("boats-take", () -> {
+            Client.click(containerScreen(), mc.player.containerMenu.getSlot(0));
+            Client.click(containerScreen(), mc.player.containerMenu.getSlot(27));
+        }, () -> FireproofBoat.contents(mc.player.containerMenu, 0, 7), 8, () -> {}));
+        close("boats-riding", false);
+        steps.add(new Step("boats-return", () -> mc.player.sendOpenInventory(),
+            () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && FireproofBoat.contents(mc.player.containerMenu, 0, 7),
+            8, () -> {
+                capture("boats-return", "");
+                server(player -> require(FireproofBoat.conserved(player, player.containerMenu, Client.level(player).getEntity(id.get()), true),
+                    "Chest boat did not persist"));
+            }));
+        close("boats-return", false);
+        steps.add(new Step("boats-remove", () -> server(player -> Client.level(player).getEntity(id.get()).discard()),
+            () -> mc.player.getVehicle() == null && mc.level.getEntity(id.get()) == null, 8, () -> {}));
     }
 
     private void occultGuide(OccultGuide book) {
