@@ -65,6 +65,9 @@ public final class ArsFixture {
 
         public void seed(ServerPlayer player, ServerLevel level, BlockPos pos, Item item, Block table) {
             if (this == GLYPHS) {
+                // Keep both halves away from later fixtures. Replacing one half
+                // with the nexus drops the table into the player's empty hand.
+                pos = pos.north(2);
                 level.setBlock(pos, table.defaultBlockState(), 3);
                 table.setPlacedBy(level, pos, level.getBlockState(pos), player, new ItemStack(table));
             }
@@ -74,6 +77,7 @@ public final class ArsFixture {
         }
 
         public void open(Minecraft mc, BlockPos pos) {
+            if (this == GLYPHS) pos = pos.north(2);
             switch (this) {
                 case BOOK -> press("OPEN_BOOK");
                 case RADIAL -> press("OPEN_RADIAL_HUD");
@@ -227,8 +231,17 @@ public final class ArsFixture {
         }
     }
 
-    /** Both the typed text and the filtered list matter. Amethyst is first even without a filter. */
+    public static boolean listed(Object screen, AbstractContainerMenu menu) {
+        return catalog(menu, 2) && displayed(screen, menu, "", 2);
+    }
+
+    /** Amethyst is first even without a filter. Check the text and the visible list. */
     public static boolean filtered(Object screen, AbstractContainerMenu menu) {
+        return displayed(screen, menu, "amethyst", 1);
+    }
+
+    private static boolean displayed(Object screen, AbstractContainerMenu menu, String query, int size) {
+        if (screen == null) return false;
         try {
             var type = screen.getClass();
             try {
@@ -236,13 +249,13 @@ public final class ArsFixture {
                 sorted.setAccessible(true);
                 var search = type.getDeclaredField("searchField");
                 search.setAccessible(true);
-                return ((List<?>) sorted.get(screen)).size() == 1 &&
-                        ((EditBox) search.get(screen)).getValue().equals("amethyst");
+                return ((List<?>) sorted.get(screen)).size() == size &&
+                        ((EditBox) search.get(screen)).getValue().equals(query);
             } catch (NoSuchFieldException legacy) {
                 var search = type.getSuperclass().getDeclaredField("searchField");
                 search.setAccessible(true);
-                return ((List<?>) menu.getClass().getField("itemListClientSorted").get(menu)).size() == 1 &&
-                        ((EditBox) search.get(screen)).getValue().equals("amethyst");
+                return ((List<?>) menu.getClass().getField("itemListClientSorted").get(menu)).size() == size &&
+                        ((EditBox) search.get(screen)).getValue().equals(query);
             }
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot inspect the lectern filter", failure);

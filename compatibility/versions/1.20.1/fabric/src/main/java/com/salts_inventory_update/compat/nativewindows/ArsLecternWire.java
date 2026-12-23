@@ -100,7 +100,9 @@ final class ArsLecternWire {
         try {
             var tag = buffer.readNbt();
             if (tag == null || buffer.isReadable()) throw new IllegalArgumentException("Invalid terminal update");
-            ForeignMenuAccess.invoke(menu, "receiveClientNBTPacket", new Class<?>[]{CompoundTag.class}, tag);
+            // Match ServerToClientStoragePacket. The screen forwards to its
+            // menu and invalidates the displayed list, even for an empty query.
+            ForeignMenuAccess.invoke(screen, "receive", new Class<?>[]{CompoundTag.class}, tag);
         } finally {
             buffer.release();
         }

@@ -10922,7 +10922,7 @@ public final class InWorldGameplayHarness {
         }), () -> taskDone() && mc.player.getMainHandItem().getItem() == registryValue("ITEM", ArsFixture.INDEX),
                 () -> {}, 12);
         add("ars-index", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
-                () -> sessions().size() == 1 && ArsFixture.catalog(sessions().get(0).menu(), 2), () -> {
+                InWorldGameplayHarness::arsListing, () -> {
                     activeSession = sessions().get(0);
                     activeWindow = windowSession(activeSession.sessionId());
                     check("ars-index-session", activeWindow != null && activeSession.menu().getType() == registryValue("MENU", type));
@@ -10946,7 +10946,7 @@ public final class InWorldGameplayHarness {
                         && ArsFixture.BELT.equipped(mc.player).getItem() == registryValue("ITEM", ArsFixture.INDEX),
                 () -> {}, 8);
         add("ars-worn-index", ArsFixture::openWorn,
-                () -> sessions().size() == 1 && ArsFixture.catalog(sessions().get(0).menu(), 2), () -> {
+                InWorldGameplayHarness::arsListing, () -> {
                     activeSession = sessions().get(0);
                     activeWindow = windowSession(activeSession.sessionId());
                     check("ars-worn-menu", activeWindow != null
@@ -10971,8 +10971,15 @@ public final class InWorldGameplayHarness {
         }), InWorldGameplayHarness::taskDone, () -> check("ars-index-restored", Boolean.TRUE.equals(task.join())), 4);
     }
 
+    private static boolean arsListing() {
+        if (sessions().size() != 1) return false;
+        var session = sessions().get(0);
+        var view = windowSession(session.sessionId());
+        return view != null && ArsFixture.listed(field(field(view, "apiState"), "screen"), session.menu());
+    }
+
     private static void arsTerminal(java.util.function.Supplier<BlockPos> position) {
-        add("ars-contents", () -> {}, () -> ArsFixture.catalog(currentSession().menu(), 2),
+        add("ars-contents", () -> {}, InWorldGameplayHarness::arsListing,
                 () -> capture("ars-listed"), 12);
         add("ars-focus", () -> arsControl(145, 10), () -> true, () -> {}, 4);
         add("ars-search", () -> CreativeInput.type(screen(), "amethyst", true),

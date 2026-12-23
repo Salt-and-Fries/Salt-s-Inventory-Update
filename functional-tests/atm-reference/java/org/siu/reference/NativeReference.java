@@ -832,7 +832,7 @@ final class NativeReference {
                 () -> mc.player.getMainHandItem().is(Client.item(ArsFixture.INDEX)), 12, () -> {}));
         steps.add(new Step("ars-index", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
-                        && view.getMenu() == mc.player.containerMenu && ArsFixture.catalog(mc.player.containerMenu, 2),
+                        && view.getMenu() == mc.player.containerMenu && ArsFixture.listed(view, mc.player.containerMenu),
                 12, () -> {}));
         steps.add(new Step("ars-remote-point", () -> Client.hover(mc, containerScreen(), 21, 29),
                 () -> true, 5, () -> {}));
@@ -848,7 +848,7 @@ final class NativeReference {
                         && ArsFixture.BELT.equipped(mc.player).is(Client.item(ArsFixture.INDEX)), 8, () -> {}));
         steps.add(new Step("ars-worn-index", ArsFixture::openWorn,
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
-                        && view.getMenu() == mc.player.containerMenu && ArsFixture.catalog(mc.player.containerMenu, 2),
+                        && view.getMenu() == mc.player.containerMenu && ArsFixture.listed(view, mc.player.containerMenu),
                 10, () -> capture("ars-worn", block)));
         close("ars-worn", false);
         steps.add(new Step("ars-unwear", () -> server(p -> ArsFixture.BELT.exchange(p)),
@@ -862,7 +862,7 @@ final class NativeReference {
     }
 
     private void arsTerminal(String block) {
-        steps.add(new Step("ars-contents", () -> {}, () -> ArsFixture.catalog(mc.player.containerMenu, 2), 12,
+        steps.add(new Step("ars-contents", () -> {}, () -> ArsFixture.listed(Client.screen(mc), mc.player.containerMenu), 12,
                 () -> capture("ars-listed", block)));
         steps.add(new Step("ars-search", () -> {
             Client.click(containerScreen(), 145, 10);
