@@ -60,6 +60,13 @@ public final class QuarryFixture {
     public record Control(String name, int x, int y, int resetX, int resetY, int delta) {
         public int current(net.minecraft.world.inventory.AbstractContainerMenu menu) {
             return switch (name) {
+                case "quarry-quarry" -> {
+                    var quarry = field(menu, "quarry");
+                    boolean remove = menu.getClass().getSimpleName().equals("QuarryMenu")
+                            ? (boolean) field(field(quarry, "quarryConfig"), "removeFluid")
+                            : (boolean) field(quarry, "shouldRemoveFluid");
+                    yield remove ? 1 : 0;
+                }
                 case "quarry-remote_placer" -> ((BlockPos) field(field(menu, "tile"), "targetPos")).getX();
                 case "quarry-chunk_marker" -> (int) field(field(menu, "entity"), "size");
                 case "quarry-flexible_marker" -> ((BlockPos) field(field(menu, "entity"), "max")).getY();
@@ -81,6 +88,7 @@ public final class QuarryFixture {
             if (name.equals("quarry-adv_quarry") && fabric) return null;
         }
         return switch (name) {
+            case "quarry-quarry" -> new Control(name, 13, 25, 13, 25, 0);
             case "quarry-remote_placer" -> new Control(name, 160, 25, 89, 25, 1);
             case "quarry-chunk_marker" -> new Control(name, 108, 25, 108, 58, 16);
             case "quarry-flexible_marker" -> new Control(name, 118, 22, 98, 22, 1);
@@ -113,6 +121,38 @@ public final class QuarryFixture {
             return (int) method.invoke(accessor);
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Quarry depth", error);
+        }
+    }
+
+    public static void stockList(net.minecraft.world.inventory.AbstractContainerMenu menu) {
+        var storage = field(field(menu, "storage"), "storage");
+        try {
+            var add = storage.getClass().getMethod("addItem", ItemStack.class);
+            int quantity = 0;
+            for (var item : List.of(Items.STONE, Items.COBBLESTONE, Items.IRON_INGOT, Items.GOLD_INGOT,
+                    Items.COAL, Items.DIAMOND, Items.EMERALD, Items.APPLE))
+                add.invoke(storage, new ItemStack(item, ++quantity));
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot supply Debug Storage", error);
+        }
+    }
+
+    public static boolean stocked(Object screen) {
+        var list = (net.minecraft.client.gui.components.events.ContainerEventHandler) field(screen, "itemCountList");
+        return list.children().size() == 8 && list.children().stream()
+                .mapToLong(row -> ((Number) field(row, "count")).longValue()).sum() == 36;
+    }
+
+    public static boolean scrolled(Object screen) {
+        return ((Number) field(field(screen, "itemCountList"), "scrollAmount")).doubleValue() > 0;
+    }
+
+    public static void scrollList(Object screen) {
+        try {
+            var scroll = screen.getClass().getMethod("mouseScrolled", double.class, double.class, double.class, double.class);
+            scroll.invoke(screen, 100.0 + (int) field(screen, "leftPos"), 40.0 + (int) field(screen, "topPos"), 0d, -6d);
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot scroll Debug Storage", error);
         }
     }
 

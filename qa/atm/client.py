@@ -430,6 +430,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if "quarry-mover" in menus:
             frames.update(("quarry-mover-ready", "quarry-mover-moved"))
             required.add("quarry-mover-moved-server")
+        if "quarry-debug_storage" in menus:
+            frames.update(("quarry-debug_storage-refresh", "quarry-debug_storage-scroll"))
+            required.update(f"quarry-{control}-controls-{scale}"
+                            for control in ("flexible_marker", "adv_quarry") for scale in (3, 2))
         pages = quarry.module_pages(mc, loader)
         frames.update(pages)
         required.update(page + suffix for page in pages for suffix in ("-replaced", "-authority"))

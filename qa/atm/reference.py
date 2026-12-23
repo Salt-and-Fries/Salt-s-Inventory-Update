@@ -435,6 +435,9 @@ def verify(plan, expected, output):
         required.update({"quarry-" + name: screen for name, screen in quarry.screens(mc, port).items()})
         required.update(quarry.changes(mc, port))
         required.update(quarry.module_pages(mc, port))
+        if "quarry-debug_storage" in required:
+            for suffix in ("refresh", "scroll"):
+                required["quarry-debug_storage-" + suffix] = required["quarry-debug_storage"]
         if "quarry-mover" in required:
             for suffix in ("ready", "moved"):
                 required["quarry-mover-" + suffix] = required["quarry-mover"]

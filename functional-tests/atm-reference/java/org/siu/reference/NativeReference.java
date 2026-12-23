@@ -1735,6 +1735,13 @@ final class NativeReference {
     }
 
     private void quarryControls(String name, String id) {
+        if (name.equals("quarry-debug_storage")) {
+            steps.add(new Step(name + "-refresh", () -> server(p -> QuarryFixture.stockList(p.containerMenu)),
+                    () -> QuarryFixture.stocked(containerScreen()), 8, () -> capture(name + "-refresh", id)));
+            steps.add(new Step(name + "-scroll", () -> QuarryFixture.scrollList(containerScreen()),
+                    () -> QuarryFixture.scrolled(containerScreen()), 8, () -> capture(name + "-scroll", id)));
+            return;
+        }
         if (name.equals(QuarryFixture.MOVER)) {
             boolean classic = plan.minecraft.equals("1.20.1");
             for (int i = 0; i < 2; i++) {

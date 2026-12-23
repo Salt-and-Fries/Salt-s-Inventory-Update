@@ -7094,6 +7094,30 @@ public final class InWorldGameplayHarness {
     }
 
     private static void addQuarryControls(String name) {
+        java.util.function.Supplier<Object> owner = () -> field(field(activeWindow, "apiState"), "screen");
+        if (name.equals("quarry-debug_storage")) {
+            add(name + "-refresh", () -> server(() -> {
+                QuarryFixture.stockList(serverMenu());
+                return null;
+            }), () -> taskDone() && QuarryFixture.stocked(owner.get()), () -> capture(name + "-refresh"), 8);
+            add(name + "-scroll", () -> {
+                var point = projectedPoint(new DesktopWindowBounds(100, 40, 1, 1), -1);
+                scroll(point[0], point[1], -6.0);
+            }, () -> QuarryFixture.scrolled(owner.get()), () -> capture(name + "-scroll"), 8);
+            return;
+        }
+        if (name.equals("quarry-flexible_marker") || name.equals("quarry-adv_quarry") && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
+            java.util.function.IntSupplier buttons = () -> ((net.minecraft.client.gui.screens.Screen) owner.get()).children().size();
+            int[] before = new int[1];
+            for (int scale : new int[]{3, 2}) add(name + "-resize-" + scale, () -> {
+                if (scale == 3) before[0] = buttons.getAsInt();
+                mc.options.guiScale().set(scale);
+                resizeHudGui();
+            }, () -> mc.getWindow().getGuiScale() == scale && windowSession(activeSession.sessionId()) != null, () -> {
+                activeWindow = windowSession(activeSession.sessionId());
+                check(name + "-controls-" + scale, before[0] > 0 && buttons.getAsInt() == before[0]);
+            }, 8);
+        }
         if (name.equals(QuarryFixture.MOVER)) {
             boolean classic = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
             add(name + "-inventory", () -> {
