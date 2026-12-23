@@ -59,7 +59,7 @@ final class DesktopApiContractTest {
         com.salts_inventory_update.functionaltest.HeadlessItemDefaults.bindStackCapacity();
     }
 
-    @Test void resultSnapshotsRequireAnExactRegistrationAndPreserveTheSlot() {
+    @Test void resultSnapshotsRequireAnExactRegistrationAndPreserveTheSlot() throws Exception {
         class Output extends Slot {
             Output(net.minecraft.world.Container container) { super(container, 0, 0, 0); }
             @Override public void set(ItemStack value) { /* upstream uses a separate result packet */ }
