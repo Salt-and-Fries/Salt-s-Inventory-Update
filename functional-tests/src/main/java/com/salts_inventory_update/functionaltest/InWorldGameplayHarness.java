@@ -5834,6 +5834,7 @@ public final class InWorldGameplayHarness {
                 for (var upgrade : RefinedFixture.UPGRADES)
                     player().getInventory().setItem(upgrade.source(), new ItemStack(
                             (net.minecraft.world.item.Item) registryValue("ITEM", upgrade.id())));
+                player().getInventory().setItem(15, new ItemStack(Items.IRON_INGOT, 9));
                 player().inventoryMenu.broadcastChanges();
             }
             return null;
@@ -5889,8 +5890,10 @@ public final class InWorldGameplayHarness {
                     && serverMenu().getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
                     () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 4);
         }
-        if (label.equals(RefinedFixture.CRAFTING))
+        if (label.equals(RefinedFixture.CRAFTING)) {
             for (var upgrade : RefinedFixture.UPGRADES) addRefinedUpgrade(upgrade);
+            addRefinedRecipe(false);
+        }
         add(label + "-session-closed", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 5);
         if (equipped) add(label + "-unequip", () -> server(() -> {
             if (gearLocked(player(), RefinedGear.INDEX)) return false;
@@ -6041,6 +6044,63 @@ public final class InWorldGameplayHarness {
                             && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
                     () -> check(name + "-server", Boolean.TRUE.equals(task.join()) && carried() == 0), 3);
         }
+        if (SCENARIO.equals("rsaddons")) addRefinedRecipe(true);
+    }
+
+    private static boolean refinedIngredients(AbstractContainerMenu menu, boolean pattern, boolean filled) {
+        List<?> inputs = pattern ? menu.slots.subList(42, 51) : (List<?>) call(menu, "getCraftingMatrixSlots");
+        if (inputs.size() != 9) return false;
+        for (var input : inputs) {
+            var stack = ((net.minecraft.world.inventory.Slot) input).getItem();
+            if (filled ? !stack.is(Items.IRON_INGOT) || stack.getCount() != 1 : !stack.isEmpty()) return false;
+        }
+        return true;
+    }
+
+    private static void addRefinedRecipe(boolean pattern) {
+        String label = pattern ? "rs-jei-pattern" : "rs-jei-crafting";
+        var point = new double[2];
+        add(label + "-open", () -> {
+            if (windowKind("JEI") == null) InventoryDesktopScreen.openOrToggleJei(mc);
+            var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
+            access.setFilterText("");
+            call(screen(), "enterJeiRecipeView", windowKind("JEI"), access.entryForItemStack(new ItemStack(Items.IRON_BLOCK)),
+                    com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode.RECIPES);
+        }, () -> windowKind("JEI") != null && !DesktopContainerClient.hasPendingSlotMutations()
+                && refinedIngredients(currentSession().menu(), pattern, false)
+                && mc.player.getInventory().countItem(Items.IRON_INGOT) == (pattern ? 0 : 9), () -> {}, 10);
+        add(label + "-hover", () -> {
+            var window = windowKind("JEI");
+            var category = call(screen(), "selectedRecipeBrowserCategory", window);
+            var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
+            for (var placement : (List<?>) call(screen(), "visibleJeiRecipePlacements", window, category)) {
+                var recipe = (com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserRecipe) call(placement, "recipe");
+                var plan = access.recipeTransferPlan(recipe, currentSession().menu());
+                if (plan == null || plan.nativeAction() == null || !plan.nativeAction().enabled()) continue;
+                var rect = call(screen(), "jeiRecipeTransferButtonRect", placement, plan);
+                double x = number(rect, "x") + number(rect, "width") / 2.0;
+                double y = number(rect, "y") + number(rect, "height") / 2.0;
+                var hit = call(screen(), "jeiRecipeTransferButtonAt", window, x, y);
+                if (hit == null || !(boolean) call(call(hit, "availability"), "craftable")) continue;
+                check(label + "-target", call(call(hit, "target"), "menu") == currentSession().menu()
+                        && call(screen(), "windowAt", x, y) == window && !plan.nativeAction().tooltip().get().isEmpty());
+                point[0] = x;
+                point[1] = y;
+                hudPointerAt(x, y);
+                call(screen(), "mouseMoved", x, y);
+                return;
+            }
+            throw new IllegalStateException("No Refined Storage JEI transfer button on " + currentSession().menu());
+        }, () -> refinedIngredients(currentSession().menu(), pattern, false), () -> capture(label + "-hover"), 8);
+        add(label + "-transfer", () -> clickAt(point[0], point[1]), () -> !DesktopContainerClient.hasPendingSlotMutations()
+                && refinedIngredients(currentSession().menu(), pattern, true), () -> {}, 12);
+        add(label + "-close", () -> InventoryDesktopScreen.openOrToggleJei(mc),
+                () -> windowKind("JEI") == null, () -> capture(label), 6);
+        add(label + "-authority", () -> server(() -> refinedIngredients(serverMenu(), pattern, true)
+                        && player().getInventory().countItem(Items.IRON_INGOT) == 0 && player().inventoryMenu.getCarried().isEmpty()
+                        && (pattern || com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player()))),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())
+                        && mc.player.getInventory().countItem(Items.IRON_INGOT) == 0 && carried() == 0), 4);
     }
 
     private static void addRefinedPriority(boolean classic) {

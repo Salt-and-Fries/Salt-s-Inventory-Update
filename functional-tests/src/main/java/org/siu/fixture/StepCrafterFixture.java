@@ -129,7 +129,16 @@ public final class StepCrafterFixture {
         try {
             var method = machine.getClass().getDeclaredMethod("getPatternResourceContainer");
             method.setAccessible(true);
-            ((net.minecraft.world.Container) method.invoke(machine)).setItem(0, RefinedFixture.oakPattern());
+            var patterns = method.invoke(machine);
+            // PatternResourceSlot.set notifies the machine after storing the
+            // resource. Container.setItem alone leaves its network node empty.
+            var type = Class.forName(BASE + "support.patternresource.PatternResourceSlot");
+            var slot = (net.minecraft.world.inventory.Slot) type.getConstructor(patterns.getClass(), int.class,
+                            Component.class, int.class, int.class, net.minecraft.world.level.Level.class, boolean.class)
+                    .newInstance(patterns, 0, Component.empty(), 0, 0, level, false);
+            var pattern = RefinedFixture.oakPattern();
+            if (!slot.mayPlace(pattern)) throw new IllegalStateException("Step machine rejected the encoded pattern");
+            slot.set(pattern);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot seed Step pattern", failure);
         }
