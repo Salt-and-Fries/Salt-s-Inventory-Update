@@ -32,6 +32,8 @@ public final class ReviewedNativeWindows {
             DesktopServerApi.registerPayload(MenuType.CRAFTING, Identifier.fromNamespaceAndPath("salts_inventory_compat", "craftingtweaks/table"), CraftingGridActions.bind(net.minecraft.server.level.ServerPlayer.class)));
         CompatibilityRegistrations.register("energizedpower", EnergizedPowerSources::initialize);
         CompatibilityRegistrations.register("toolbelt", ToolBeltSources::initialize);
+        if (DesktopEnvironment.isModLoaded(MagnetControls.MOD))
+            DesktopEnvironment.onServerStarting(server -> bindMagnets());
         if (DesktopEnvironment.isModLoaded(FurnitureAppliance.MOD))
             DesktopEnvironment.onServerStarting(server -> bindAppliances());
         CompatibilityRegistrations.register("energizedpower", EnergizedPowerActions::initialize);
@@ -77,6 +79,11 @@ public final class ReviewedNativeWindows {
             DesktopServerApi.registerNativePayload(type, Identifier.fromNamespaceAndPath("salts_inventory_compat", "refurbished_furniture/machine"), action)));
     }
 
+    private static void bindMagnets() {
+        CompatibilityRegistrations.register(MagnetControls.MOD, () -> MagnetControls.bind((type, action) ->
+            DesktopServerApi.registerNativePayload(type, Identifier.fromNamespaceAndPath(MagnetControls.MOD, "main"), action)));
+    }
+
     public static void initializeClient() {
         if (DesktopEnvironment.isModLoaded(FurnitureAppliance.MOD)) CompatibilityRegistrations.register(FurnitureAppliance.MOD, () -> {
             DesktopClientApi.onClientStarted(client -> bindAppliances());
@@ -114,6 +121,10 @@ public final class ReviewedNativeWindows {
             CraftingControls.install(Identifier.fromNamespaceAndPath("salts_inventory_compat", "craftingtweaks/table"),
                 Identifier.fromNamespaceAndPath("craftingtweaks", "gui.png"), net.minecraft.client.input.KeyEvent::scancode));
         CompatibilityRegistrations.register("toolbelt", ToolBeltWindows::install);
+        if (DesktopEnvironment.isModLoaded(MagnetControls.MOD)) {
+            DesktopClientApi.onClientStarted(client -> bindMagnets());
+            MagnetWindow.install();
+        }
         CompatibilityRegistrations.register("computercraft", ComputerCraftWindows::install);
         if (DesktopEnvironment.isModLoaded("energizedpower"))
             DesktopClientApi.onClientStarted(client -> CompatibilityRegistrations.register(

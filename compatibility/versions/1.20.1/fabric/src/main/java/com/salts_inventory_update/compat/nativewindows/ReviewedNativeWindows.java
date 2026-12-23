@@ -38,6 +38,8 @@ public final class ReviewedNativeWindows {
             DesktopServerApi.registerPayload(MenuType.CRAFTING, ResourceIds.of("salts_inventory_compat", "craftingtweaks/table"), CraftingGridActions.bind(null)));
         CompatibilityRegistrations.register("energizedpower", EnergizedPowerSources::initialize);
         CompatibilityRegistrations.register("toolbelt", ToolBeltSources::initialize);
+        if (DesktopEnvironment.isModLoaded(MagnetControls.MOD))
+            DesktopEnvironment.onServerStarting(server -> bindMagnets());
         if (DesktopEnvironment.isModLoaded(FurnitureAppliance.MOD))
             DesktopEnvironment.onServerStarting(server -> bindAppliances());
         CompatibilityRegistrations.register(MysticCodeSources.MOD, MysticCodeSources::initialize);
@@ -88,6 +90,11 @@ public final class ReviewedNativeWindows {
     private static void bindAppliances() {
         CompatibilityRegistrations.register(FurnitureAppliance.MOD, () -> FurnitureAppliance.bind((type, action) ->
             DesktopServerApi.registerNativePayload(type, ResourceIds.of("salts_inventory_compat", "refurbished_furniture/machine"), action)));
+    }
+
+    private static void bindMagnets() {
+        CompatibilityRegistrations.register(MagnetControls.MOD, () -> MagnetControls.bind((type, action) ->
+            DesktopServerApi.registerNativePayload(type, ResourceIds.of(MagnetControls.MOD, "main"), action)));
     }
 
     public static void initializeClient() {
@@ -145,6 +152,10 @@ public final class ReviewedNativeWindows {
             CraftingControls.install(ResourceIds.of("salts_inventory_compat", "craftingtweaks/table"),
                 ResourceIds.of("craftingtweaks", "gui.png"), false));
         CompatibilityRegistrations.register("toolbelt", ToolBeltWindows::install);
+        if (DesktopEnvironment.isModLoaded(MagnetControls.MOD)) {
+            DesktopClientApi.onClientStarted(client -> bindMagnets());
+            MagnetWindow.install();
+        }
         if (DesktopEnvironment.isModLoaded(MysticCodeSources.MOD)) {
             DesktopClientApi.onClientStarted(client -> DesktopEnvironment.registerIntegration(
                 MysticCodeSources.MOD, MysticCodeSources::install));

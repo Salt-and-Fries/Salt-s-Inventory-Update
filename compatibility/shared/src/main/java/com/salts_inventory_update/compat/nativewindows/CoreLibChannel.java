@@ -1,0 +1,84 @@
+package com.salts_inventory_update.compat.nativewindows;
+
+import java.lang.reflect.Method;
+import java.nio.ByteBuffer;
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.network.Connection;
+import net.minecraft.server.level.ServerPlayer;
+
+/** SuperMartijn642's Core Lib uses one channel per mod, with the discriminator
+ * assigned at registration. Resolve that table once. Callers select exactly
+ * which classes and arguments are valid for the owning menu before dispatch. */
+final class CoreLibChannel {
+    private static final String NETWORK = "com.supermartijn642.core.network.";
+    private final Map<Class<?>, Integer> indices;
+    private final boolean legacyForge;
+    private final ContextFactory context;
+    private final Method verify;
+    private final Method handle;
+
+    private interface ContextFactory {
+        Object create(ServerPlayer player) throws ReflectiveOperationException;
+    }
+
+    CoreLibChannel(String modClass) throws ReflectiveOperationException {
+        var channel = Class.forName(modClass).getField("CHANNEL").get(null);
+        var table = channel.getClass().getDeclaredField("packetsByClass");
+        table.setAccessible(true);
+        var mapping = new HashMap<Class<?>, Integer>();
+        for (var entry : ((Map<?, ?>) table.get(channel)).entrySet()) {
+            mapping.put((Class<?>) entry.getKey(), (Integer) ForeignMenuAccess.invoke(entry.getValue(), "index"));
+        }
+        indices = Map.copyOf(mapping);
+        var packet = Class.forName(NETWORK + "BasePacket");
+        var type = Class.forName(NETWORK + "PacketContext");
+        verify = packet.getMethod("verify", type);
+        handle = packet.getMethod("handle", type);
+        var constructors = type.getConstructors();
+        if (constructors.length != 1) throw new NoSuchMethodException("Unexpected Core Lib context constructors");
+        var receiver = constructors[0];
+        var parameters = receiver.getParameterTypes();
+        legacyForge = parameters[0].getName().equals("net.minecraftforge.network.NetworkEvent$Context");
+        if (legacyForge) {
+            var direction = Class.forName("net.minecraftforge.network.NetworkDirection");
+            var inbound = direction.getField("PLAY_TO_SERVER").get(null);
+            var event = parameters[0].getDeclaredConstructor(Connection.class, direction, int.class);
+            event.setAccessible(true);
+            // Forge exposes the connection publicly. Resolve its type across
+            // named and production mappings rather than matching its field name.
+            var connection = java.util.Arrays.stream(net.minecraft.server.network.ServerGamePacketListenerImpl.class.getFields())
+                    .filter(field -> field.getType() == Connection.class).findFirst()
+                    .orElseThrow(() -> new NoSuchFieldException("Forge server connection"));
+            context = player -> receiver.newInstance(event.newInstance(connection.get(player.connection), inbound, 0));
+        } else if (parameters.length == 3 && parameters[0].getName().equals("com.supermartijn642.core.CoreSide")) {
+            var side = parameters[0].getField("SERVER").get(null);
+            context = player -> receiver.newInstance(side, player, player.level().getServer());
+        } else {
+            var name = channel.getClass().getDeclaredField("channelName");
+            name.setAccessible(true);
+            var id = name.get(channel);
+            var neo = Class.forName("net.neoforged.neoforge.network.handling.ServerPayloadContext");
+            var source = java.util.Arrays.stream(neo.getConstructors())
+                    .filter(ctor -> ctor.getParameterCount() == 2 && ctor.getParameterTypes()[1] == name.getType())
+                    .findFirst().orElseThrow(() -> new NoSuchMethodException("NeoForge server payload context"));
+            context = player -> receiver.newInstance(source.newInstance(player.connection, id));
+        }
+    }
+
+    int readIndex(ByteBuffer data) {
+        if (legacyForge) return data.hasRemaining() ? Byte.toUnsignedInt(data.get()) : -1;
+        return data.remaining() >= Integer.BYTES ? data.getInt() : -1;
+    }
+
+    int index(Class<?> packet) {
+        var id = indices.get(packet);
+        if (id == null) throw new IllegalStateException("Unregistered Core Lib action " + packet.getName());
+        return id;
+    }
+
+    void receive(Object packet, ServerPlayer player) throws ReflectiveOperationException {
+        var source = context.create(player);
+        if ((boolean) verify.invoke(packet, source)) handle.invoke(packet, source);
+    }
+}

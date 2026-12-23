@@ -42,10 +42,7 @@ enum MagnetControls {
     static synchronized void bind(BiConsumer<MenuType<AbstractContainerMenu>,
             DesktopServerPayloadHandler.Ordered<AbstractContainerMenu>> register) {
         try {
-            var channel = Class.forName(ROOT + "SimpleMagnets").getField("CHANNEL").get(null);
-            var table = channel.getClass().getDeclaredField("packetsByClass");
-            table.setAccessible(true);
-            var mappings = (Map<?, ?>) table.get(channel);
+            var channel = new CoreLibChannel(ROOT + "SimpleMagnets");
             for (var panel : values()) {
                 var type = NativeMenuSupport.type(panel.id);
                 if (type == null || !REGISTERED.add(type)) continue;
@@ -53,8 +50,8 @@ enum MagnetControls {
                 // bulk transfer nor a storage sort may rearrange its contents.
                 DesktopMenuBindings.registerStorage(type, (menu, slot) -> false);
                 if (panel == HELD) bindItem(type);
-                var actions = panel.actions(mappings);
-                register.accept(type, context -> panel.handle(context, actions));
+                var actions = panel.actions(channel);
+                register.accept(type, context -> panel.handle(context, channel, actions));
             }
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Cannot read Simple Magnets controls", error);
@@ -78,35 +75,31 @@ enum MagnetControls {
         });
     }
 
-    // Resolve the actual registration order. Unrelated keybinds and client
-    // messages on this channel must never be replayed as a menu command.
-    private Map<Integer, Constructor<?>> actions(Map<?, ?> mappings) throws ReflectiveOperationException {
+    private Map<Integer, Constructor<?>> actions(CoreLibChannel channel) throws ReflectiveOperationException {
         var prefix = ROOT + "packets." + (this == HELD ? "magnet" : "demagnetization_coil") + ".Packet";
         var actions = new HashMap<Integer, Constructor<?>>();
-        for (var entry : mappings.entrySet()) {
-            var message = (Class<?>) entry.getKey();
-            if (!message.getName().startsWith(prefix)) continue;
-            String name = message.getName().substring(prefix.length());
-            boolean allowed = this == HELD ? ITEM_ACTIONS.contains(name) : COIL_ACTIONS.contains(name)
-                    || this == FILTERED && (name.equals("ToggleWhitelist") || name.equals("ToggleDurability"));
-            if (!allowed) continue;
-            int index = (int) ForeignMenuAccess.invoke(entry.getValue(), "index");
-            actions.put(index, this == HELD ? message.getConstructor() : message.getConstructor(BlockPos.class));
+        var names = new java.util.HashSet<>(this == HELD ? ITEM_ACTIONS : COIL_ACTIONS);
+        if (this == FILTERED) {
+            names.add("ToggleWhitelist");
+            names.add("ToggleDurability");
         }
-        int expected = this == HELD ? ITEM_ACTIONS.size() : COIL_ACTIONS.size() + (this == FILTERED ? 2 : 0);
-        if (actions.size() != expected) throw new IllegalStateException("Incomplete control map for " + id);
+        for (String name : names) {
+            var message = Class.forName(prefix + name);
+            actions.put(channel.index(message), this == HELD ? message.getConstructor() : message.getConstructor(BlockPos.class));
+        }
         return Map.copyOf(actions);
     }
 
-    private void handle(DesktopServerPayloadContext<AbstractContainerMenu> context, Map<Integer, Constructor<?>> actions) {
+    private void handle(DesktopServerPayloadContext<AbstractContainerMenu> context, CoreLibChannel channel,
+                        Map<Integer, Constructor<?>> actions) {
         var player = context.player();
         var menu = context.menu();
         var data = context.data();
         if (!context.visible() || player.isSpectator() || !menu.getClass().getName().equals(menuClass)
-                || !menu.stillValid(player) || data.length != (this == HELD ? 4 : 13)) return;
+                || !menu.stillValid(player)) return;
         var buffer = ByteBuffer.wrap(data);
-        var action = actions.get(buffer.getInt());
-        if (action == null) return;
+        var action = actions.get(channel.readIndex(buffer));
+        if (action == null || buffer.remaining() != (this == HELD ? 0 : 9)) return;
         // Coil buttons use an undimensioned block position in the player's world.
         var pos = this == HELD ? null : (BlockPos) ForeignMenuAccess.invoke(menu, "getBlockEntityPos");
         if (this != HELD && (pos == null || buffer.getLong() != pos.asLong() || buffer.get() != 0
@@ -114,20 +107,7 @@ enum MagnetControls {
         DesktopSessions.withSessionTransition(player, context.sessionId(), () -> {
             try {
                 var message = pos == null ? action.newInstance() : action.newInstance(pos);
-                var packetContext = Class.forName("com.supermartijn642.core.network.PacketContext");
-                var receiver = packetContext.getConstructors()[0];
-                Object source;
-                if (receiver.getParameterCount() == 3) {
-                    var side = receiver.getParameterTypes()[0].getField("SERVER").get(null);
-                    source = receiver.newInstance(side, player, player.level().getServer());
-                } else {
-                    var neo = Class.forName("net.neoforged.neoforge.network.handling.ServerPayloadContext");
-                    var channel = Class.forName(ROOT + "SimpleMagnets").getField("CHANNEL").get(null);
-                    var name = channel.getClass().getDeclaredField("channelName");
-                    name.setAccessible(true);
-                    source = receiver.newInstance(neo.getConstructors()[0].newInstance(player.connection, name.get(channel)));
-                }
-                action.getDeclaringClass().getMethod("handle", packetContext).invoke(message, source);
+                channel.receive(message, player);
             } catch (ReflectiveOperationException error) {
                 throw new IllegalStateException("Cannot apply magnet control", error);
             }
