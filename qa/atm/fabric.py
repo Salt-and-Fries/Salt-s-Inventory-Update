@@ -20,6 +20,20 @@ CONFIG_PORT = {
     "1.21.1": ("N5qzq0XV", "ForgeConfigAPIPort-v21.1.6-1.21.1-Fabric.jar",
                "cd9296e78ba969f7aed6e3692aa25eb61c102c79c55ca5f9592576bacaa26feab5d5d48fa30cf07ca852e0f1d42afc4d4558feff69a67b225183d2bc15898cf9"),
 }
+# RFTools carries McJtyLib's energy API, but needs a separate config port.
+# Its minimum Fabric API versions exceed two of the ordinary QA runtimes.
+MCJTY_API = {"26.1.2": "0.155.3+26.1.2", "26.2": "0.161.0+26.2", "26.3": "0.164.0+26.3"}
+MCJTY_CONFIG = {
+    "26.1.2": ("jUe0ucoE", "ForgeConfigAPIPort-v26.1.5-mc26.1.x-Fabric.jar",
+               "44951fd147de9282c7a483eec0863e0838e98f68579b4d5852e4aaf038b82f03"
+               "558c9dfd05fa3a4e5aa60ce5ede15cbbac59d4527d379494619804740f9a184f"),
+    "26.2": ("rSd3GiG8", "ForgeConfigAPIPort-v26.2.1-mc26.2.x-Fabric.jar",
+             "948b8d83de61a11aad2fc0bb0744a8b4848c9b2f0663c9aa015389d9560b3fa7"
+             "8518e609c44ec90278de0e159a92ebd721ccbdebb453aa455c353e5cd19413bf"),
+    "26.3": ("JpKvrr9J", "ForgeConfigAPIPort-v26.3.1-mc26.3.x-Fabric.jar",
+             "b9339c21e14beec2eae0ca215317284bcaacef72e1d1dee8b3dfbe2de0eefaa7"
+             "58a172446df85419b6534557c479abe972d7d21f4ec194f2d436f9ed4329cb9f"),
+}
 REFINED = {
     "1.21.1": ("PMoDGaFz", "refinedstorage-fabric-2.0.9.jar",
                "d19c3091c71b1ac5d987d6c6b68b7081ebd145f40c10e25b7054d528f8fc2b3a"
@@ -115,6 +129,7 @@ PROFILES += tuple(f"{scenario}-{mc}-fabric" for scenario in ("quarry", "farming"
                   for mc in ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3"))
 PROFILES += tuple(f"corelib-{mc}-fabric" for mc in ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3"))
 PROFILES += ("aefabric-1.20.1-fabric", "aenet-1.20.1-fabric", "powah-1.20.1-fabric")
+PROFILES += tuple(f"rftools-{mc}-fabric" for mc in MCJTY_API)
 PROFILES += tuple(f"aether-{mc}-fabric" for mc in aether.FABRIC)
 
 OWO = {"project_id": "ccKDOlHs", "version_id": "JB1fLQnc",
@@ -238,10 +253,15 @@ def selection(mc, scenario):
             project, config, filename, digest = next(pin for pin in REFINED_ADDONS[mc] if pin[0] == "9s6osm5g")
             files.append({"project_id": project, "version_id": config, "filename": filename, "sha512": digest})
         elif mc == "26.1.2":
-            files.append({"project_id": "ohNO6lps", "version_id": "jUe0ucoE",
-                          "filename": "ForgeConfigAPIPort-v26.1.5-mc26.1.x-Fabric.jar",
-                          "sha512": "44951fd147de9282c7a483eec0863e0838e98f68579b4d5852e4aaf038b82f03"
-                                    "558c9dfd05fa3a4e5aa60ce5ede15cbbac59d4527d379494619804740f9a184f"})
+            release, filename, digest = MCJTY_CONFIG[mc]
+            files.append({"project_id": "ohNO6lps", "version_id": release, "filename": filename, "sha512": digest})
+    elif scenario == "rftools":
+        pins = json.loads(Path(__file__).with_name("rftools.json").read_bytes())[mc + "-fabric"]["files"]
+        files = [{"project_id": str(p["project"]), "version_id": str(p["file"]), "filename": Path(p["path"]).name,
+                  "size": p["size"], "sha512": p["sha512"], "curseforge": True} for p in pins]
+        release, filename, digest = MCJTY_CONFIG[mc]
+        files.append({"project_id": "ohNO6lps", "version_id": release, "filename": filename, "sha512": digest})
+        target["qa_runtime"]["fabric_api"] = MCJTY_API[mc]
     elif scenario == "reborn":
         pins = json.loads(Path(__file__).with_name("carving.json").read_bytes())["reborn"][mc]["fabric"]
         files = [{"project_id": str(p["project"]), "version_id": str(p["file"]), "filename": Path(p["path"]).name,

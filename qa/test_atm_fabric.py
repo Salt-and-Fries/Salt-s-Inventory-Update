@@ -123,6 +123,14 @@ class FabricFixtureTests(unittest.TestCase):
                 elif profile.startswith("reborn-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "chisel", "cryonicconfig", "architectury"})
                     self.assertTrue(all(entry["coordinate"].startswith("curseforge:") for entry in data["artifacts"]))
+                elif profile.startswith("rftools-"):
+                    self.assertEqual(set(expected), {"rftoolsbase", "rftoolspower", "rftoolsstorage",
+                                                     "rftoolsutility", "rftoolsbuilder", "xnet", "mcjtylib",
+                                                     "fabric-api", "fabricloader", "forgeconfigapiport"})
+                    self.assertEqual(expected["fabric-api"], fabric.MCJTY_API[mc])
+                    routes = reference.capture_plan("rftools", mc, "fabric")
+                    self.assertEqual(routes["blocks"]["rf-advanced_connector"], "xnet:advanced_connector")
+                    self.assertEqual(routes["blocks"]["rf-screen"], "rftoolsutility:screen")
                 elif profile.startswith("quarry-"):
                     required = {"quarryplus", "fabric-api", "fabricloader", "kotori_scala", "kotori316_version_checker"}
                     if mc == "1.20.1":
