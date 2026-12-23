@@ -14109,7 +14109,15 @@ public final class InWorldGameplayHarness {
             capture("mek-portable-crafting");
         }, 8);
         var point = nativeCraftingButton("mek-portable-jei", Items.EMERALD_BLOCK, true, transfer);
-        add("mek-portable-fill", () -> clickAt(point[0], point[1]), () -> !DesktopContainerClient.hasPendingSlotMutations()
+        add("mek-portable-fill", () -> {
+            var browser = call(screen(), "visibleWindowBounds", windowKind("JEI"));
+            var viewer = call(screen(), "visibleWindowBounds", windowSession(currentSession().sessionId()));
+            var player = call(screen(), "visibleWindowBounds", windowKind("INVENTORY"));
+            check("mek-portable-clearance", number(viewer, "x") + number(viewer, "width") <= number(browser, "x")
+                    && number(player, "x") + number(player, "width") <= number(browser, "x")
+                    && number(viewer, "y") + number(viewer, "height") <= number(player, "y"));
+            clickAt(point[0], point[1]);
+        }, () -> !DesktopContainerClient.hasPendingSlotMutations()
                 && MekanismDevices.gridMatches(currentSession().menu(), false), () -> capture("mek-portable-filled"), 10);
         add("mek-portable-confirm", () -> server(() -> MekanismDevices.conserved(player(), serverMenu(), false)),
                 InWorldGameplayHarness::taskDone, () -> check("mek-portable-filled-server", Boolean.TRUE.equals(task.join())), 5);

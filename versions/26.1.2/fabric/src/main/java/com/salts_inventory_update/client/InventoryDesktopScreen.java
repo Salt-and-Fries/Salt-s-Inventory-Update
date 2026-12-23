@@ -8533,7 +8533,13 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
     private DesktopWindowBounds recipePlacementBounds(InventoryWindow window) {
         var bounds = this.visibleWindowBounds(window);
-        return new DesktopWindowBounds(bounds.x(), bounds.y(), bounds.width(), bounds.height());
+        int left = bounds.x();
+        // Reserve the side tabs even when the browser opens in ingredient mode.
+        // No later search, recipe selection or focus change should move another window.
+        if (window.kind == WindowKind.JEI) {
+            left = Math.min(left, Math.min(jeiRecipeStationTabsX(window), jeiRecipeOptionButtonBackgroundRect(window).x()));
+        }
+        return new DesktopWindowBounds(left, bounds.y(), bounds.width() + bounds.x() - left, bounds.height());
     }
 
     private void fitNewInventory(InventoryWindow inventory, @Nullable InventoryWindow pendingContainer) {
@@ -8560,11 +8566,23 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         inventory.y += after.y() - before.y();
     }
 
+    private @Nullable InventoryWindow recipePlacementTarget() {
+        // A tab can enable crafting after focus was assigned. Follow the same
+        // remembered-target and descending z-order fallback as recipe transfer.
+        var remembered = this.lastFocusedJeiTransferTargetWindow;
+        if (this.windows.contains(remembered) && this.isJeiTransferTargetCandidateWindow(remembered)) return remembered;
+        for (int i = this.windows.size() - 1; i >= 0; i--) {
+            var candidate = this.windows.get(i);
+            if (candidate != remembered && this.isJeiTransferTargetCandidateWindow(candidate)) return candidate;
+        }
+        return null;
+    }
+
     private void fitNewRecipePair(InventoryWindow opened) {
-        InventoryWindow target = opened.kind == WindowKind.JEI ? this.lastFocusedJeiTransferTargetWindow : opened;
+        InventoryWindow target = opened.kind == WindowKind.JEI ? this.recipePlacementTarget() : opened;
         if (target == null || target.kind != WindowKind.CONTAINER || !target.allowRecipePlacement
-            || target.pinMode != PinMode.UNPINNED || !this.windows.contains(target)
-            || this.externallyPresented() || !this.isJeiTransferTargetCandidateWindow(target)) return;
+            || target.pinMode != PinMode.UNPINNED || !this.windows.contains(target) || target.companionHidden || target.apiDisposed
+            || this.externallyPresented() || (target == opened && !this.isJeiTransferTargetCandidateWindow(target))) return;
         InventoryWindow browser = opened.kind == WindowKind.JEI ? opened : this.windowForStateKey("local:jei");
         if (browser == null || browser.persistentHidden || !browser.allowRecipePlacement
             || browser.pinMode != PinMode.UNPINNED || browser.x != this.desktopWidth() - browser.width - WINDOW_PLACEMENT_MARGIN
@@ -8572,22 +8590,23 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             || !this.apiOptions(target).movable() || this.attachmentOwner(target) != null || this.attachedChild(target) != null
             || this.movingWindow != null || this.resizingWindow != null) return;
 
-        // Reserve the recipe tabs even when the browser opens in ingredient mode.
-        // No later search, recipe selection or focus change should move the target.
         target.allowRecipePlacement = false;
-        var footprint = this.recipePlacementBounds(browser);
-        int left = Math.min(footprint.x(), Math.min(jeiRecipeStationTabsX(browser), jeiRecipeOptionButtonBackgroundRect(browser).x()));
-        var reserved = new DesktopWindowBounds(left, footprint.y(), footprint.width() + footprint.x() - left, footprint.height());
+        var reserved = this.recipePlacementBounds(browser);
         var neighbors = List.copyOf(this.windows).stream()
             .filter(other -> other != browser && other != target && !other.persistentHidden && !other.companionHidden)
             .map(this::recipePlacementBounds);
         int offset = com.salts_inventory_update.layout.RecipeTargetPlacement.offset(
             this.recipePlacementBounds(target), reserved, WINDOW_PLACEMENT_MARGIN, WINDOW_PLACEMENT_GAP, neighbors);
-        if (offset == 0) return;
-        target.x += offset;
-        this.apiMoved(target);
-        this.commitApiSurface(target);
-        this.notifyApiWindowState(target);
+        if (offset != 0) {
+            target.x += offset;
+            this.apiMoved(target);
+            this.commitApiSurface(target);
+            this.notifyApiWindowState(target);
+        }
+        if (opened == browser) {
+            var inventory = this.windowForStateKey("local:inventory");
+            if (inventory != null && !inventory.companionHidden && !inventory.apiDisposed) this.fitNewInventory(inventory, null);
+        }
     }
 
     private void handleWindowOpened(InventoryWindow window, String reason) {

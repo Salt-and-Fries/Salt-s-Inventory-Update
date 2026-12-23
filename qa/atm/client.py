@@ -292,7 +292,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(mekanism.DEVICE_PAGES)
         frames.update({mekanism.CRAFTING, "mek-portable-jei", "mek-portable-filled"})
         required.update({"mek-portable-grid-closed", "mek-portable-grid-selected", "mek-portable-jei-target",
-                         "mek-portable-filled-server", "mek-portable-result", "mek-portable-conserved"})
+                         "mek-portable-clearance", "mek-portable-filled-server", "mek-portable-result", "mek-portable-conserved"})
         required.update(name + suffix for name in menus for suffix in (
             "-menu-type", "-client-lock", "-server-lock", "-released"))
         required.update(name + suffix for name in mekanism.DEVICE_PAGES for suffix in (

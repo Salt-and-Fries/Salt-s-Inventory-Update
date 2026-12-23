@@ -17,6 +17,20 @@ class RecipeTargetPlacementTest {
         assertEquals(0, RecipeTargetPlacement.offset(placed, BROWSER, 8, 8, Stream.empty()));
     }
 
+    @Test void openingBrowserForAnActiveSubgridClearsItsRailAndTheInventoryTitle() {
+        // Portable QIO with the player below the viewer. The browser's tabs
+        // obscure both the right-hand viewer controls and the player's close box.
+        var viewer = new DesktopWindowBounds(203, 8, 234, 166);
+        var player = new DesktopWindowBounds(231, 182, 178, 86);
+        int offset = RecipeTargetPlacement.offset(viewer, BROWSER, 8, 8, Stream.of(player));
+        assertEquals(-49, offset);
+        var moved = new DesktopWindowBounds(viewer.x() + offset, viewer.y(), viewer.width(), viewer.height());
+        var neighbors = java.util.List.of(moved, BROWSER);
+        var clear = InventoryPlacement.fit(player, 640, 450, 8, 8, neighbors, java.util.List.of());
+        assertEquals(new DesktopWindowBounds(210, 182, 178, 86), clear);
+        assertEquals(clear, InventoryPlacement.fit(clear, 640, 450, 8, 8, neighbors, java.util.List.of()));
+    }
+
     @Test void keepsOriginalGeometryOnSmallDisplaysOrWhenAnotherWindowWouldBeCovered() {
         var narrow = new DesktopWindowBounds(132, 8, 236, 219);
         assertEquals(0, RecipeTargetPlacement.offset(TERMINAL, narrow, 8, 8, Stream.empty()));
