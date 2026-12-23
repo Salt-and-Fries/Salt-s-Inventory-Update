@@ -65,6 +65,7 @@ import org.siu.fixture.MekanismStructures;
 import org.siu.fixture.MoreMachineFixture;
 import org.siu.fixture.AetherFixture;
 import org.siu.fixture.AutomationFixture;
+import org.siu.fixture.FieldNetworkFixture;
 import org.siu.fixture.DynamicsFixture;
 import org.siu.fixture.CyclopsRecipe;
 import org.siu.fixture.EvilFixture;
@@ -81,6 +82,7 @@ import org.siu.fixture.LaserFixture;
 import org.siu.fixture.ClassicPipeFixture;
 import org.siu.fixture.TransferLabelFixture;
 import org.siu.fixture.LogisticsFixture;
+import org.siu.fixture.PneumaticFixture;
 import org.siu.fixture.DireFixture;
 import org.siu.fixture.McJtyFixture;
 import org.siu.fixture.QuarryFixture;
@@ -3625,6 +3627,10 @@ public final class InWorldGameplayHarness {
                     ForbiddenProbe.place(blockId);
                     return null;
                 }
+                if (SCENARIO.equals("fieldnet")) {
+                    FieldNetworkFixture.place(p, level, pos, label, (net.minecraft.world.level.block.Block) block);
+                    return null;
+                }
                 if (SCENARIO.equals("automation")) {
                     AutomationFixture.place(p, level, pos, label, (net.minecraft.world.level.block.Block) block,
                             id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
@@ -3745,6 +3751,11 @@ public final class InWorldGameplayHarness {
                 if (label.startsWith("gadget-")) {
                     GadgetFixture.place(level, pos, p, (net.minecraft.world.level.block.Block) block, label,
                             item -> (net.minecraft.world.item.Item) registryValue("ITEM", item));
+                    return null;
+                }
+                if (label.startsWith("pnc-")) {
+                    PneumaticFixture.place(p, level, pos, blockId,
+                            id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
                     return null;
                 }
                 if (label.equals(LogisticsFixture.NODE)) {
@@ -3872,7 +3883,7 @@ public final class InWorldGameplayHarness {
             add(label + "-attach", () -> PipeFixture.mount(mc, position.get()),
                     () -> mc.player.getMainHandItem().isEmpty() && nativeScreen() == null, () -> {}, 9);
         }
-        if (label.startsWith("drawer-") || label.startsWith("idnet-") || label.startsWith("xy-") || label.startsWith("pipe-")) add(label + "-aim",
+        if (label.startsWith("bbl-") || label.startsWith("drawer-") || label.startsWith("idnet-") || label.startsWith("xy-") || label.startsWith("pipe-")) add(label + "-aim",
                 () -> HostedInput.aim(mc, label.startsWith("pipe-") ? PipeFixture.hit(position.get()).getLocation()
                         : net.minecraft.world.phys.Vec3.atCenterOf(position.get())),
                 () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId), () -> {}, 7);
@@ -3921,7 +3932,7 @@ public final class InWorldGameplayHarness {
                         net.minecraft.world.level.ClipContext.Fluid.NONE, mc.player))
                         : label.startsWith("tl-") ? TransferLabelFixture.hit(origin, label)
                         : label.startsWith("pipe-") ? PipeFixture.hit(pos)
-                        : label.startsWith("drawer-") || label.startsWith("idnet-") || label.startsWith("xy-") ? HostedInput.hit(mc, pos)
+                        : label.startsWith("bbl-") || label.startsWith("drawer-") || label.startsWith("idnet-") || label.startsWith("xy-") ? HostedInput.hit(mc, pos)
                         : TransportFixture.matches(label) ? TransportFixture.hit(mc, pos, label)
                         : label.equals(KitchenFixture.FRUIT_BASKET.label) ? KitchenFixture.basketHit(mc, pos)
                         : label.startsWith("rs-") ? RefinedFixture.blockHit(label, pos)
@@ -3961,7 +3972,7 @@ public final class InWorldGameplayHarness {
             }
             if (label.startsWith("mek-") || label.startsWith("aether-") || label.startsWith("magnet-")
                     || label.startsWith("id-") || label.startsWith("idnet-") || label.startsWith("evil-")
-                    || SCENARIO.equals("automation")
+                    || SCENARIO.equals("automation") || SCENARIO.equals("fieldnet")
                     || label.equals("carving-auto")) {
                 check(label + "-menu-type", currentSession().menu().getType()
                         == registryValue("MENU", Objects.requireNonNull(expectedMenu, label)));
@@ -4024,7 +4035,7 @@ public final class InWorldGameplayHarness {
             }
             if (label.startsWith("quarry-") || label.startsWith("gadget-") || label.equals("laser-node")
                     || label.startsWith("dire-") || label.startsWith("classic-") || label.startsWith("tl-")
-                    || label.startsWith("ln-")) {
+                    || label.startsWith("ln-") || label.startsWith("pnc-")) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
@@ -4832,6 +4843,16 @@ public final class InWorldGameplayHarness {
         }
 
         static void card() {
+            add("ap-map", () -> server(() -> {
+                var menu = serverMenu();
+                if (menu.slots.size() != 37) return false;
+                for (var cell : menu.slots) {
+                    boolean personal = com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(
+                            menu, cell, player().getInventory());
+                    if (personal != (cell.index < 36)) return false;
+                }
+                return true;
+            }), InWorldGameplayHarness::taskDone, () -> check("ap-owners", Boolean.TRUE.equals(task.join())), 3);
             addTankInventory("ap-inventory");
             Runnable fromPlayer = () -> {
                 var point = slotPoint(0, 9, windowKind("INVENTORY"));
@@ -6525,7 +6546,7 @@ public final class InWorldGameplayHarness {
             FactoryProbe.schedule();
             return;
         }
-        if (SCENARIO.equals("dynamics") || SCENARIO.equals("idnet") || SCENARIO.equals("evil")) {
+        if (SCENARIO.equals("dynamics") || SCENARIO.equals("idnet") || SCENARIO.equals("evil") || SCENARIO.equals("fieldnet")) {
             for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 String[] route = entry.split("=", 3);
                 if (route[0].startsWith("evil-item-") || route[0].startsWith("idnet-tool-") ||
@@ -7027,6 +7048,13 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("villagers")) {
             for (var block : EasyVillagerFixture.blocks(VersionInfo.MINECRAFT_VERSION))
                 addContainer("villager-" + block, EasyVillagerFixture.blockId(block), 0, EasyVillagerFixture.menu(block));
+            return;
+        }
+        if (SCENARIO.equals("pnc")) {
+            for (var route : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
+                var entry = route.split("=", 3);
+                addContainer(entry[0], entry[1], 0, entry[2]);
+            }
             return;
         }
         if (SCENARIO.equals("logistics")) {
@@ -12372,7 +12400,7 @@ public final class InWorldGameplayHarness {
         }
 
         private static void machine(String name, String block, String menu, int slots) {
-            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1") && switch (name) {
+            if (switch (name) {
                 case "de-generator", "de-energy_transfuser", "de-disenchanter", "de-flux_gate", "de-fluid_gate" -> true;
                 default -> false;
             }) {

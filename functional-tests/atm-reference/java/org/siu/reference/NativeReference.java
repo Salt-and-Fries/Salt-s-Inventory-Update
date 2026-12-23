@@ -76,6 +76,7 @@ import org.siu.fixture.MekanismStructures;
 import org.siu.fixture.MoreMachineFixture;
 import org.siu.fixture.AetherFixture;
 import org.siu.fixture.AutomationFixture;
+import org.siu.fixture.FieldNetworkFixture;
 import org.siu.fixture.DynamicsFixture;
 import org.siu.fixture.CyclopsRecipe;
 import org.siu.fixture.EvilFixture;
@@ -92,6 +93,7 @@ import org.siu.fixture.LaserFixture;
 import org.siu.fixture.ClassicPipeFixture;
 import org.siu.fixture.TransferLabelFixture;
 import org.siu.fixture.LogisticsFixture;
+import org.siu.fixture.PneumaticFixture;
 import org.siu.fixture.DireFixture;
 import org.siu.fixture.McJtyFixture;
 import org.siu.fixture.QuarryFixture;
@@ -3664,6 +3666,10 @@ final class NativeReference {
                     ForbiddenFixture.insert(Client.level(p), origin, plan.minecraft, 2);
                 return;
             }
+            if (plan.scenario.equals("fieldnet")) {
+                FieldNetworkFixture.place(p, Client.level(p), origin, name, Client.block(id));
+                return;
+            }
             if (plan.scenario.equals("automation")) {
                 AutomationFixture.place(p, Client.level(p), origin, name, Client.block(id), Client::item);
                 return;
@@ -3686,6 +3692,10 @@ final class NativeReference {
             }
             if (id.equals(AeRequesterFixture.BLOCK)) {
                 AeRequesterFixture.prepare(mc.getSingleplayerServer(), p, origin);
+                return;
+            }
+            if (name.startsWith("pnc-")) {
+                PneumaticFixture.place(p, Client.level(p), origin, id, Client::block);
                 return;
             }
             if (name.equals(LogisticsFixture.NODE)) {
@@ -3880,7 +3890,7 @@ final class NativeReference {
             steps.add(new Step(name + "-attach", () -> PipeFixture.mount(mc, origin),
                     () -> mc.player.getMainHandItem().isEmpty() && Client.screen(mc) == null, 9, () -> {}));
         }
-        if (name.startsWith("drawer-") || name.startsWith("idnet-") || name.startsWith("xy-") || name.startsWith("pipe-")) steps.add(new Step(name + "-aim",
+        if (name.startsWith("bbl-") || name.startsWith("drawer-") || name.startsWith("idnet-") || name.startsWith("xy-") || name.startsWith("pipe-")) steps.add(new Step(name + "-aim",
                 () -> HostedInput.aim(mc, name.startsWith("pipe-") ? PipeFixture.hit(origin).getLocation()
                         : Vec3.atCenterOf(origin)), () -> true, 7, () -> {}));
         boolean crouch = id.equals(ArsFixture.JAR) || name.equals("ars-nexus") || McJtyFixture.screen(name) || name.equals("rs-storage_monitor") || name.equals("rs-classic-storage_monitor")
@@ -3926,7 +3936,7 @@ final class NativeReference {
                     Vec3.atCenterOf(origin).add(0, 0, 0.25), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player))
                     : name.startsWith("tl-") ? TransferLabelFixture.hit(origin, name)
                     : name.startsWith("pipe-") ? PipeFixture.hit(origin)
-                    : name.startsWith("drawer-") || name.startsWith("idnet-") || name.startsWith("xy-") ? HostedInput.hit(mc, origin)
+                    : name.startsWith("bbl-") || name.startsWith("drawer-") || name.startsWith("idnet-") || name.startsWith("xy-") ? HostedInput.hit(mc, origin)
                     : TransportFixture.matches(name) ? TransportFixture.hit(mc, origin, name)
                     : name.equals(KitchenFixture.FRUIT_BASKET.label) ? KitchenFixture.basketHit(mc, origin)
                     : name.startsWith("rs-") ? RefinedFixture.blockHit(name, origin)
