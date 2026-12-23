@@ -32,7 +32,7 @@ public record SecurityCraftWindows(SecurityCraftDevice device)
                     .orElseGet(() -> NativeWindowPolish.machine(view));
             case REINFORCER -> face(4, 16, 168, 76);
             case FURNACE, SMOKER, BLAST -> face(45, 14, 96, 58);
-            case MODULES, ENTITY -> face(3, 14, 170, 58);
+            case MODULES, ENTITY -> modules(view);
             case DISGUISE, PROJECTOR -> selector(device == SecurityCraftDevice.PROJECTOR);
             case TRADE -> face(4, 15, 168, firstPlayerRow(view) - 26);
             case LASER -> titled(176, 161);
@@ -47,6 +47,17 @@ public record SecurityCraftWindows(SecurityCraftDevice device)
                             .hide(box(4, 4, 118, 13)).build()
                     : face(6, 18, 164, 172);
         };
+    }
+
+    private static DesktopNativeLayout modules(DesktopNativeView view) {
+        // Device and entity options are native buttons and sliders placed outside
+        // the texture. Preserve their real spacing and stop before the player rows.
+        var builder = DesktopNativeLayout.builder().keep("editor", box(3, 15, 170, 66), 0, 0)
+                .hide(box(3, 71, 120, 10));
+        var controls = view.widgets().stream().filter(DesktopNativeView.Widget::visible)
+                .map(DesktopNativeView.Widget::bounds).filter(b -> b.x() >= view.imageBounds().width()).toList();
+        DesktopNativeView.union(controls).ifPresent(bounds -> builder.keep("options", bounds, 175, 0));
+        return builder.build();
     }
 
     // Foreground state controls can extend 190 pixels beyond getGuiLeft().

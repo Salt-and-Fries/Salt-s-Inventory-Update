@@ -39,6 +39,7 @@ public final class OwnedDeviceFixture {
 
     public static Transfer transfer(String id, Function<String, Item> items) {
         return switch (id) {
+            case "securitycraft:alarm" -> new Transfer(36, items.apply("securitycraft:smart_module"), 1);
             case "securitycraft:inventory_scanner" -> new Transfer(0, Items.DIAMOND, 3);
             case "securitycraft:projector" -> new Transfer(0, Items.OAK_STAIRS, 1);
             case "securitycraft:security_camera" -> new Transfer(0, items.apply("securitycraft:lens"), 1);
@@ -95,6 +96,10 @@ public final class OwnedDeviceFixture {
             state = state.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST);
         }
         install(player, level, pos, state);
+        if (id.equals("securitycraft:alarm")) {
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
+                    new ItemStack(items.apply("securitycraft:universal_block_modifier")));
+        }
         var transfer = transfer(id, items);
         if (transfer != null) {
             var stack = new ItemStack(transfer.item(), transfer.count());

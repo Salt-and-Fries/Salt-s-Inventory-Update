@@ -45,6 +45,8 @@ final class NativeOnlyMenus {
         "neovitae:alternator", "neovitae:dungeon_seal", "neovitae:experience_tome", "neovitae:trainer",
         "neovitae:ritual_diviner", "neovitae:ritual_ledger", "neovitae:ritual_configurator",
         "aether_ii:guidebook", "exposure:album", "exposure:lectern_album",
+        // The reinforced lectern inherits vanilla page navigation and has no player grid.
+        "securitycraft:reinforced_lectern",
         "waystones:waystone_selection", "waystones:sharestone_selection",
         "waystones:warp_scroll_selection", "waystones:portal_scroll_selection",
         "waystones:warp_stone_selection", "waystones:portstone_selection",

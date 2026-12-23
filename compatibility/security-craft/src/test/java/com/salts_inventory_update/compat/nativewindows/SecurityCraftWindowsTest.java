@@ -31,6 +31,21 @@ final class SecurityCraftWindowsTest {
                 java.util.Arrays.stream(SecurityCraftDevice.values()).filter(SecurityCraftDevice::handContainer).toList());
     }
 
+    @Test void modifierKeepsEveryOptionBesideTheSocketGrid() {
+        var image = new DesktopWindowBounds(0, 0, 176, 166);
+        var widgets = List.of(new DesktopNativeView.Widget("first", "option", null,
+                        new DesktopWindowBounds(178, 10, 120, 20), true, true),
+                new DesktopNativeView.Widget("disabled", "slider", null,
+                        new DesktopWindowBounds(178, 85, 120, 20), true, false));
+        var view = new DesktopNativeView("modifier", image, image, List.of(), widgets);
+        for (var device : List.of(SecurityCraftDevice.MODULES, SecurityCraftDevice.ENTITY)) {
+            var layout = new SecurityCraftWindows(device).layout(view);
+            for (var button : widgets) assertEquals(1, layout.placements(button.bounds()).size());
+            cell(layout, 79, 19);
+            assertTrue(layout.placements(new DesktopWindowBounds(7, 83, 18, 18)).isEmpty());
+        }
+    }
+
     @Test void fullSelectorAndPageControlsSurviveTheOriginalInventoryBoundary() {
         for (var device : List.of(SecurityCraftDevice.PROJECTOR, SecurityCraftDevice.DISGUISE)) {
             var layout = layout(device, 176, device == SecurityCraftDevice.PROJECTOR ? 153 : 84);

@@ -20,8 +20,8 @@ PINS = {
 }
 BLOCKS = {"sc-" + path: "securitycraft:" + path for path in (
     "block_change_detector", "block_pocket_manager", "projector", "keycard_reader", "trophy_system",
-    "secure_trading_station", "security_camera", "laser_block", "inventory_scanner")}
-TRANSFERS = ("sc-security_camera", "sc-keycard_reader", "sc-inventory_scanner", "sc-projector")
+    "secure_trading_station", "security_camera", "laser_block", "inventory_scanner", "alarm")}
+TRANSFERS = ("sc-security_camera", "sc-keycard_reader", "sc-inventory_scanner", "sc-projector", "sc-alarm")
 ACTIVE = (*TRANSFERS, "sc-laser_block")
 ITEMS = {"sc-held-" + path: "securitycraft:" + path for path in (
     "keycard_holder", "universal_block_reinforcer_lvl3", "disguise_module")}
@@ -30,6 +30,7 @@ ITEMS = {"sc-held-" + path: "securitycraft:" + path for path in (
 def menu(source):
     return {"securitycraft:security_camera": "securitycraft:single_lens",
             "securitycraft:universal_block_reinforcer_lvl3": "securitycraft:block_reinforcer",
+            "securitycraft:alarm": "securitycraft:customize_block",
             "securitycraft:keycard_reader": "securitycraft:keycard_setup"}.get(source, source)
 
 
