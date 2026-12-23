@@ -1,0 +1,27 @@
+# Redstone Pen and Little Big Redstone
+
+The `circuitry` clients compare real controls in the publisher screens and SIU at 1280 × 900, GUI scale two. `qa/atm/circuitry.py` pins separate releases by loader. The NeoForge clients use the pack files and dependencies for each mod. The other profiles exercise separately published Redstone Pen builds.
+
+| Target | Redstone Pen | Little Big Redstone | Original | SIU | Checks / frames in SIU |
+|---|---|---|---|---|---|
+| 1.20.1 Forge | 1.3.33 | — | [51328864489](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51328864489) | [51335821392](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51335821392) | 31 / 6 |
+| 1.20.1 Fabric | 1.5.31 | — | [51329358377](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51329358377) | [51335815126](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51335815126) | 31 / 6 |
+| 1.21.1 Fabric | 1.11.43 | — | [51329365154](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51329365154) | [51335827722](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51335827722) | 31 / 6 |
+| 1.21.1 NeoForge | 1.11.42 | 1.9.15 | [51332810323](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51332810323) | [51335807360](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51335807360) | 90 / 14 |
+| 26.1.2 NeoForge | — | 1.9.13 | [51332817657](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51332817657) | [51332802229](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51332802229) | 71 / 10 |
+
+The SIU checks used `87a4d5a7` except 26.1.2, which used `12b22ecd`. Reviewed the [ATM10 pairs](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/[51336799241](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51336799241)) and [ATM11 pairs](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/[51336804972](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51336804972)) assembled at `7075ef7f`. The pairs carry both source hashes and exact loaded versions in `sources.json`. Inspect the full frames for small labels. The thumbnails lose thin horizontal strokes at GUI scale two.
+
+## Redstone Pen
+
+The control box uses a multiline editor above the player's hotbar. SIU keeps the full editing region, tab strip, run control and live port readouts together. Only the duplicate hotbar is removed. The input probe types `r=7` into the native editor, starts the program and pauses it. The server must see the exact program and enabled state after each change. Compare `pen-code`, `pen-run` and `pen-pause` for focus, the right port changing to 07 and the return to zero.
+
+The lower edge of the editor initially lost focus in the hosted frame. Another failure, [51334662828](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51334662828), showed that valid edits could be refused when the menu was looked up before Redstone Pen finished registering it. Registration now runs after registry setup on each logical side. Session-bound ordered edits validate the source player, menu, distance, active block and program size. The hosted view receives changed values from that box. An ordinary native box keeps its standard polling path.
+
+## Little Big Redstone
+
+* The microchip frame keeps the circuit board at its native size. The thermometer moves from below the board to its right so the player inventory can open separately. The optional logic array stays attached to the board. The probes place a NOT gate on the board and check the server. Publisher updates are scoped to viewers of that same chip and position.
+* The separate Logic Array retains the original seven-column grid. The loaded frame shows the gate in the first cell. The Sequencer frame preserves the preview beside its controls and both action buttons. The probes check the held source on both sides, save Strong mode, reopen the editor and verify that the new value persisted.
+* The Note Board opens as the publisher's full-screen overlay. Its notes and anchored inventory share one screen-wide coordinate system. Both paired captures show the same bottom inventory. The probe opens the actual note menu, confirms native ownership on the client and server and closes it.
+
+These are isolated integrated-server checks. Forge uses development mappings. The profiles do not cover competing editors, every wire or gate, sticky note creation and dragging, every alternate GUI scale, or the full packs.
