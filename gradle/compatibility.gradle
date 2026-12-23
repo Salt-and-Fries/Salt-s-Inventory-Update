@@ -408,6 +408,8 @@ gradle.projectsEvaluated {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/modular-bees/src/main/java'))
         def coreLibRenderer = extension.parent.name in ['1.20.1', '1.21.1'] ? 'legacy' : 'modern'
         extension.sourceSets.main.java.srcDir(root.file("compatibility/corelib/${coreLibRenderer}/src/main/java"))
+        if (extension.parent.name in ['1.20.1', '1.21.1'])
+            extension.sourceSets.main.java.srcDir(root.file('compatibility/mob-grinding-utils/src/main/java'))
         def neural = extension.name == 'neoforge' ? ['1.21.1': [9712530, 9153039], '26.1.2': [9921384, 8502256]][extension.parent.name] : null
         if ((extension.name == 'neoforge' && extension.parent.name in ['1.21.1', '26.1.2'])
                 || (extension.name == 'forge' && extension.parent.name == '1.20.1')) {

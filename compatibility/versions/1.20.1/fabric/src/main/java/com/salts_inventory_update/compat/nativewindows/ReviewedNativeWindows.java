@@ -30,6 +30,7 @@ public final class ReviewedNativeWindows {
 
     public static void initializeCommon() {
         ProductiveMenus.initialize();
+        MobGrindingMenus.initialize(true);
         SilentGearMenus.initialize(SilentGearMenus.WorkChannel.FORGE);
         ReliquaryMenus.initialize(true);
         McJtyMenus.initializeCommon();
@@ -163,6 +164,7 @@ public final class ReviewedNativeWindows {
 
     public static void initializeClient() {
         ProductiveWindow.install();
+        MobGrindingWindow.install(true);
         SilentGearWindow.install();
         if (DesktopEnvironment.isModLoaded(UncraftingControls.MOD)) {
             DesktopClientApi.onClientStarted(client -> bindUncrafting());

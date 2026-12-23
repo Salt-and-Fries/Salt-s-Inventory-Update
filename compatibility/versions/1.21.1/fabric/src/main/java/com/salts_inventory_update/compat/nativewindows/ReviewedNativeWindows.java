@@ -29,6 +29,7 @@ public final class ReviewedNativeWindows {
 
     public static void initializeCommon() {
         ProductiveMenus.initialize();
+        MobGrindingMenus.initialize(false);
         ModularBeeMenus.initialize();
         SilentGearMenus.initialize(SilentGearMenus.WorkChannel.WORK_MODE);
         ArsenalMenus.initialize();
@@ -169,6 +170,7 @@ public final class ReviewedNativeWindows {
 
     public static void initializeClient() {
         ProductiveWindow.install();
+        MobGrindingWindow.install(false);
         ModularBeeWindow.install();
         SilentGearWindow.install();
         ArsenalWindows.install();
