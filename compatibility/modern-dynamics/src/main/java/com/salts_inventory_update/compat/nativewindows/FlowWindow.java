@@ -4,12 +4,11 @@ import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.desktop.DesktopInsets;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
-import com.salts_inventory_update.api.client.desktop.DesktopNativeTemplate;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import java.util.List;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
-public final class FlowWindow implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
+public final class FlowWindow implements FlowReceiver {
     public static void initializeClient() {
         DesktopClientApi.onClientStarted(client -> FlowMenus.install());
         for (String id : List.of(FlowMenus.ITEM, FlowMenus.FLUID))

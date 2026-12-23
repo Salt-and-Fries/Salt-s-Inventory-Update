@@ -5,6 +5,8 @@ import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadContext;
 import com.salts_inventory_update.api.server.desktop.DesktopServerWindowHandler;
+import com.salts_inventory_update.api.server.desktop.DesktopServerSessionContext;
+import dev.technici4n.moderndynamics.gui.menu.FluidAttachedIoMenu;
 import com.salts_inventory_update.compat.RegistrationSet;
 import dev.technici4n.moderndynamics.attachment.Setting;
 import dev.technici4n.moderndynamics.attachment.settings.*;
@@ -45,7 +47,33 @@ public final class FlowMenus {
         var type = NativeMenuSupport.type(id);
         if (type == null || !BOUND.add(type)) return;
         NativeMenuSupport.bindNative(type, true);
-        DesktopServerApi.registerWindow(type, new DesktopServerWindowHandler<AbstractContainerMenu, Void>() {
+        DesktopServerApi.registerWindow(type, new DesktopServerWindowHandler<AbstractContainerMenu, Object[]>() {
+            // Ghost slots read from the attachment, not the container. A slot
+            // snapshot cannot set a filter and fluid samples have no item at all.
+            // The native opener sends the initial attachment. Mirror only changes.
+            @Override public Object[] createState(DesktopServerSessionContext<AbstractContainerMenu, Object[]> context) {
+                Object[] filters = new Object[15];
+                for (int i = 0; i < filters.length; ++i) filters[i] = sample(context.menu(), i);
+                return filters;
+            }
+
+            @Override public void tick(DesktopServerSessionContext<AbstractContainerMenu, Object[]> context) {
+                if (!context.visible()) return;
+                Object[] filters = context.state();
+                for (int i = 0; i < filters.length; ++i) {
+                    var next = sample(context.menu(), i);
+                    if (!next.equals(filters[i])) {
+                        FlowSamples.send(context, i);
+                        filters[i] = next;
+                    }
+                }
+            }
+
+            private Object sample(AbstractContainerMenu menu, int index) {
+                if (menu instanceof ItemAttachedIoMenu items) return items.attachment.getFilter(index);
+                return ((FluidAttachedIoMenu) menu).attachment.getFilter(index);
+            }
+
             @Override public boolean usesNativeOpening() { return true; }
 
             @Override public boolean supports(net.minecraft.server.level.ServerPlayer player, AbstractContainerMenu menu) {

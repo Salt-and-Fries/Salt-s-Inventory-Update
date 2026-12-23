@@ -5,6 +5,7 @@ import dev.technici4n.moderndynamics.gui.menu.ItemAttachedIoMenu;
 import dev.technici4n.moderndynamics.packets.SetFluidResource;
 import dev.technici4n.moderndynamics.packets.SetItemResource;
 import net.minecraft.resources.Identifier;
+import com.salts_inventory_update.api.server.desktop.DesktopServerSessionContext;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 
@@ -13,6 +14,19 @@ final class FlowSamples {
 
     static Identifier channel(String path) {
         return Identifier.fromNamespaceAndPath(FlowMenus.MOD, path);
+    }
+
+    static void send(DesktopServerSessionContext<AbstractContainerMenu, Object[]> context, int index) {
+        if (context.menu() instanceof ItemAttachedIoMenu menu) {
+            context.sendToClient(SetItemResource.TYPE.id(),
+                    new SetItemResource(menu.containerId, index, menu.attachment.getFilter(index)),
+                    SetItemResource.STREAM_CODEC);
+        } else {
+            var menu = (FluidAttachedIoMenu) context.menu();
+            context.sendToClient(SetFluidResource.TYPE.id(),
+                    new SetFluidResource(menu.containerId, index, menu.attachment.getFilter(index)),
+                    SetFluidResource.STREAM_CODEC);
+        }
     }
 
     static void register(MenuType<AbstractContainerMenu> type, boolean item) {
