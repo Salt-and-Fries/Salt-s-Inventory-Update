@@ -99,6 +99,7 @@
     "TravelersWrapperUpdateMixin",
     "TravelersPacketSenderMixin",
     "NativeHoverAccess",
+    "NativeScreenGeometryAccess",
     "SculptorButtonStateMixin",
     "ModernHandledScreenMixin",
     "ModernMachineScreenMixin",

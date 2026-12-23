@@ -103,6 +103,9 @@ screen stack. [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/
 at 602b91fd passed 77 and 84 checks respectively. Both clicked the
 introduction node, entered the double-page reader, returned to the overview
 and used Escape before reopening the desktop. Neither retained a hosted menu.
+The originals at c570556e also completed the introduction, back and Escape
+sequence on [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51253331353)
+and [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51253336652).
 The desktop filters include the final text deletion in the classic editor
 and a real filter item on the modern transporter.
 

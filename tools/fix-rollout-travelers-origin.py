@@ -2,11 +2,9 @@
 from pathlib import Path
 import json
 ROOT=Path(__file__).resolve().parents[1]
-template=(ROOT/'tools/rollout-templates/NativeScreenGeometryAccess.java').read_text()
 for version in ['1.21.1','1.21.11','26.1.2','26.2','26.3']:
     base=ROOT/'compatibility/versions'/version
     src=base/'fabric/src/main/java/com/salts_inventory_update/compat'
-    (src/'nativewindows/mixin/NativeScreenGeometryAccess.java').write_text(template)
     path=src/'travelersbackpack/TravelersWindows.java'
     path.write_text(path.read_text().replace('number(s,"getGuiLeft")','left(s)').replace('number(s,"getGuiTop")','top(s)'))
     path=src/'travelersbackpack/TravelersAccess.java';text=path.read_text()

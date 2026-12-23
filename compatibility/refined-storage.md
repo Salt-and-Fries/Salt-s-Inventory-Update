@@ -405,6 +405,30 @@ creative transmitter. Redstone transitions apply to the newer add-on.
 | NeoForge | [51240890951](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51240890951) | [51240895348](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51240895348) | 392 | 47 |
 | Fabric | [51240900216](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51240900216) | [51240905102](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51240905102) | 302 | 37 |
 
+## Step Crafter and player inventory placement
+
+The initial NeoForge runs [51253790906](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51253790906) and [51253796078](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51253796078)
+reproduced a player inventory covering the middle of a populated Crafting Grid.
+The default drag lock had kept the new inventory out of position selection.
+An unpinned inventory can now use free space beside the grid when first added,
+including the case where the new container itself opens the inventory.
+The fit uses visible rectangles including attachments, the detached hotbar
+and offhand transforms. It keeps the ordinary centered inventory when there
+is no collision or no complete alternative position. It never moves an
+already visible inventory to accommodate a new grid. Explicit pinning,
+moving and locking still override automatic placement.
+
+The [placement tests](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51253786087) on `e0f26198`
+cover edge clearance, transformed HUD, competing attachments, no-space
+fallback and the ordinary centered inventory. The checks run in real
+clients are what caught the default lock outside that geometry helper.
+Revision `f4d0a3790bf72ccf33dc640e38b7f4a94eacf39d` passed
+[1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51255026209) and
+[26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51255031768), each with 151 checks
+and 32 captures. The `rs-step-delivered` frames show all crafting
+cells, the left toolbar, the order tooltip and four oak planks in the
+separate inventory. Both clients leave eight GUI pixels between windows.
+
 ## Limits
 
 These profiles isolate the menu and its direct dependencies. They do not
