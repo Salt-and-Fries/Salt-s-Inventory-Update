@@ -386,6 +386,8 @@ def verify(plan, expected, output):
     if plan["scenario"] == "infinity":
         item_screens.update(dict.fromkeys(industrial.INFINITY.values(), drawers.ADDON))
         required.update(dict.fromkeys(industrial.PORTABLE_FRAMES, drawers.ADDON))
+        if plan["minecraft"] != "1.20.1":
+            required.update(dict.fromkeys(industrial.PLACED, drawers.ADDON))
         for name, block in (industrial.TRANSPORT | industrial.TRANSPORT_CONTROLS).items():
             required[name] = industrial.transport_screen(block)
     if plan["scenario"] == "dank":
@@ -639,6 +641,8 @@ def verify(plan, expected, output):
         transport = industrial.TRANSPORT.get(label) or industrial.TRANSPORT_CONTROLS.get(label)
         if transport and (frame["block"], frame["menu"]) != (transport, transport):
             raise RuntimeError("Wrong Industrial Foregoing upgrade menu for " + label)
+        if label in industrial.PLACED and (frame["block"], frame["menu"]) != (industrial.PLACED[label], drawers.TITANIUM):
+            raise RuntimeError("Wrong placed Infinity Backpack menu for " + label)
         if label in industrial.INFINITY or label in industrial.PORTABLE_FRAMES:
             item = industrial.PORTABLE_FRAMES.get(label, item)
             expected_item_menu = drawers.TITANIUM

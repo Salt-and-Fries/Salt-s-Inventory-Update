@@ -22,6 +22,7 @@ public final class TitaniumWindows {
     static final List<String> TRANSPORT = List.of("industrialforegoing:conveyor", "industrialforegoing:transporter");
     private static final String STORAGE = "com.buuz135.industrial.block.transportstorage.tile.";
     static final String CONTROLLER = STORAGE + "BlackHoleControllerTile";
+    static final String PLACED_BAG = "com.buuz135.industrial.block.tool.tile.InfinityBackpackTile";
 
     private TitaniumWindows() {}
 
@@ -44,7 +45,7 @@ public final class TitaniumWindows {
         // Forge's original Black Hole family inherits ActiveTile directly.
         // Its unit and tank use virtual cells instead of an upper inventory.
         if (!(provider instanceof MachineTile<?> || provider instanceof GeneratorTile<?>))
-            return name.equals(CONTROLLER) || name.equals(STORAGE + "BlackHoleUnitTile")
+            return name.equals(PLACED_BAG) || name.equals(CONTROLLER) || name.equals(STORAGE + "BlackHoleUnitTile")
                     || name.equals(STORAGE + "BlackHoleTankTile");
         return name.startsWith("com.buuz135.industrial.block.")
                 || name.equals("com.buuz135.industrialforegoingsouls.block.tile.SoulLaserBaseBlockEntity");

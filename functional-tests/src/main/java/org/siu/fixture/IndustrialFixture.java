@@ -2,14 +2,20 @@ package org.siu.fixture;
 
 import java.util.List;
 import java.util.Map;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 /** Observe real Titanium controls through the tile, independently of the host screen. */
 public final class IndustrialFixture {
@@ -17,6 +23,8 @@ public final class IndustrialFixture {
     public static final String UNIT = "industrial-simple_black_hole_unit";
     public static final String DRILL = "infinity-drill";
     public static final String BAG = "infinity-backpack";
+    public static final String PLACED = "infinity-placed";
+    public static final String PLACED_BLOCK = "industrialforegoing:infinity_backpack_block";
 
     private IndustrialFixture() {}
 
@@ -53,6 +61,28 @@ public final class IndustrialFixture {
 
     public static boolean sample(ItemStack stack) {
         return stack.is(Items.STONE) && stack.getCount() == 13;
+    }
+
+    public static void prepareFloor(Level level, BlockPos pos) {
+        level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
+    }
+
+    public static void useBag(Minecraft mc, BlockPos pos, boolean placing) {
+        var target = placing ? pos.below() : pos;
+        var point = Vec3.atCenterOf(target).add(0, placing ? 0.49 : -0.25, 0);
+        var hit = mc.level.clip(new ClipContext(mc.player.getEyePosition(), point, ClipContext.Block.OUTLINE,
+                ClipContext.Fluid.NONE, mc.player));
+        if (hit.getType() != HitResult.Type.BLOCK || !target.equals(hit.getBlockPos()))
+            throw new IllegalStateException("Missed Infinity Backpack " + (placing ? "placement" : "opening"));
+        mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
+    }
+
+    public static boolean placed(AbstractContainerMenu menu, Level level, BlockPos pos, boolean charging) {
+        var tile = level.getBlockEntity(pos);
+        if (tile == null || read(menu, "getProvider") != tile) return false;
+        var stack = (ItemStack) read(tile, "getBackpack");
+        return !stack.isEmpty() && charging(stack) == charging;
     }
 
     public static boolean charging(ItemStack stack) {

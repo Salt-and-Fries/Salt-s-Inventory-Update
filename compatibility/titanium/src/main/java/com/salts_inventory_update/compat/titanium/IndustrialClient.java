@@ -23,6 +23,8 @@ public final class IndustrialClient {
                         var stack = TitaniumWindows.infinity(lookup.menu());
                         if (!stack.isEmpty()) return new Fixed(IndustrialLayout.infinity(TitaniumWindows.backpack(stack)));
                         var owner = ((BasicAddonContainer) lookup.menu()).getProvider();
+                        if (owner.getClass().getName().equals(TitaniumWindows.PLACED_BAG))
+                            return new Fixed(IndustrialLayout.infinity(true));
                         if (owner.getClass().getName().equals(TitaniumWindows.CONTROLLER))
                             return new Fixed(IndustrialLayout.blackHoleController(client.font.width(lookup.title())));
                         return new Machine();

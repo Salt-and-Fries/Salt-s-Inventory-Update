@@ -10,6 +10,8 @@ INFINITY = {"infinity-" + tool: MOD + ":infinity_" + tool
 CHARGING = {label + suffix: INFINITY[label] for label in ("infinity-drill", "infinity-backpack")
             for suffix in ("-paused", "-restored")}
 PORTABLE_FRAMES = CHARGING | {"infinity-backpack-filled": INFINITY["infinity-backpack"]}
+PLACED = dict.fromkeys(("infinity-placed", "infinity-placed-paused", "infinity-placed-restored"),
+                       MOD + ":infinity_backpack_block")
 TRANSPORT = {f"{family}-{part}": MOD + ":" + family for family, parts in (
     ("conveyor", ("splitting", "extraction", "insertion", "detector", "bouncing", "dropping", "blinking")),
     ("transporter", ("item", "fluid", "world")),

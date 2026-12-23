@@ -1541,6 +1541,7 @@ final class NativeReference {
         if (id.equals(NeuralFixture.LEARNER)) learnerHands(id);
         if (id.equals(NeuralFixture.LEARNER) && !plan.minecraft.equals("1.20.1")) wornLearner(name + "-worn", id);
         if (id.equals(DankFixture.ITEM)) dankDock();
+        if (name.equals(IndustrialFixture.BAG) && !plan.minecraft.equals("1.20.1")) placedBackpack();
         if (id.equals(AeRequesterFixture.WIRELESS)) removeRequester();
     }
 
@@ -2124,17 +2125,38 @@ final class NativeReference {
                 8, () -> capture(capture, id)));
     }
 
+    private void placedBackpack() {
+        String name = IndustrialFixture.PLACED;
+        String id = IndustrialFixture.PLACED_BLOCK;
+        steps.add(new Step(name + "-floor", () -> server(p -> IndustrialFixture.prepareFloor(Client.level(p), origin)),
+                () -> mc.level.isEmptyBlock(origin), 4, () -> {}));
+        steps.add(new Step(name + "-crouch", () -> mc.options.keyShift.setDown(true),
+                () -> mc.player.isShiftKeyDown(), 6, () -> {}));
+        steps.add(new Step(name + "-put", () -> IndustrialFixture.useBag(mc, origin, true),
+                () -> mc.player.getMainHandItem().isEmpty() && mc.level.getBlockState(origin).getBlock() == Client.block(id),
+                9, () -> mc.options.keyShift.setDown(false)));
+        steps.add(new Step(name + "-release", () -> {}, () -> !mc.player.isShiftKeyDown(), 5, () -> {}));
+        steps.add(new Step("open-" + name, () -> IndustrialFixture.useBag(mc, origin, false),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && view.getMenu() == mc.player.containerMenu
+                        && IndustrialFixture.placed(view.getMenu(), mc.level, origin, true), 10, () -> capture(name, id)));
+        infinity(name, id);
+        close(name, false);
+    }
+
     private void infinity(String name, String id) {
-        boolean bag = name.equals(IndustrialFixture.BAG);
+        boolean placed = name.equals(IndustrialFixture.PLACED);
+        boolean bag = placed || name.equals(IndustrialFixture.BAG);
         for (boolean enabled : List.of(false, true)) {
             var state = name + (enabled ? "-restored" : "-paused");
             steps.add(new Step(state, () -> Client.click(containerScreen(), bag ? 188 : 61, bag ? 61 : 43),
-                    () -> IndustrialFixture.charging(mc.player.getMainHandItem()) == enabled, 10, () -> capture(state, id)));
+                    () -> placed ? IndustrialFixture.placed(mc.player.containerMenu, mc.level, origin, enabled)
+                            : IndustrialFixture.charging(mc.player.getMainHandItem()) == enabled, 10, () -> capture(state, id)));
             steps.add(new Step(state + "-server", () -> server(p -> require(
-                    IndustrialFixture.charging(p.getMainHandItem()) == enabled, "Wrong charging setting")),
+                    placed ? IndustrialFixture.placed(p.containerMenu, Client.level(p), origin, enabled)
+                            : IndustrialFixture.charging(p.getMainHandItem()) == enabled, "Wrong charging setting")),
                     () -> true, 3, () -> {}));
         }
-        if (!bag) return;
+        if (!bag || placed) return;
         steps.add(new Step(name + "-pickup", () -> Client.click(containerScreen(), playerSource(9)),
                 () -> IndustrialFixture.sample(mc.player.containerMenu.getCarried()), 6, () -> {}));
         steps.add(new Step(name + "-insert", () -> Client.click(containerScreen(), 25, 30),

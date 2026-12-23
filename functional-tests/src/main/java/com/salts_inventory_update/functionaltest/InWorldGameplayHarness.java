@@ -6116,17 +6116,45 @@ public final class InWorldGameplayHarness {
                 "locked", player, RefinedGear.GROUP, slot);
     }
 
+    private static void addPlacedBackpack() {
+        String label = IndustrialFixture.PLACED;
+        add(label + "-floor", () -> server(() -> {
+            IndustrialFixture.prepareFloor(serverLevel(), origin);
+            return null;
+        }), () -> taskDone() && mc.level.isEmptyBlock(origin), () -> {}, 4);
+        add(label + "-crouch", () -> mc.options.keyShift.setDown(true), () -> mc.player.isShiftKeyDown(), () -> {}, 6);
+        add(label + "-put", () -> IndustrialFixture.useBag(mc, origin, true),
+                () -> mc.player.getMainHandItem().isEmpty()
+                        && mc.level.getBlockState(origin).getBlock() == registryValue("BLOCK", IndustrialFixture.PLACED_BLOCK),
+                () -> mc.options.keyShift.setDown(false), 9);
+        add(label + "-release", () -> {}, () -> !mc.player.isShiftKeyDown(), () -> {}, 5);
+        add("open-" + label, () -> IndustrialFixture.useBag(mc, origin, false),
+                () -> sessions().size() == 1 && windowSession(sessions().get(0).sessionId()) != null, () -> {
+            activeSession = sessions().get(0);
+            activeWindow = windowSession(activeSession.sessionId());
+            check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", DrawerFixture.ADDON));
+            check(label + "-source", IndustrialFixture.placed(currentSession().menu(), mc.level, origin, true)
+                    && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
+            capture(label);
+        }, 12);
+        infinityActions(label);
+        add("close-" + label, InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 5);
+    }
+
     private static void infinityActions(String label) {
-        boolean bag = label.equals(IndustrialFixture.BAG);
+        boolean placed = label.equals(IndustrialFixture.PLACED);
+        boolean bag = placed || label.equals(IndustrialFixture.BAG);
         var charge = new DesktopWindowBounds(bag ? 181 : 54, bag ? 54 : 36, 14, 14);
         for (boolean enabled : List.of(false, true)) {
             var state = label + (enabled ? "-restored" : "-paused");
             add(state, () -> clickProjected(charge, -1),
-                    () -> IndustrialFixture.charging(mc.player.getMainHandItem()) == enabled, () -> capture(state), 10);
-            add(state + "-authority", () -> server(() -> IndustrialFixture.charging(player().getMainHandItem()) == enabled),
+                    () -> placed ? IndustrialFixture.placed(currentSession().menu(), mc.level, origin, enabled)
+                            : IndustrialFixture.charging(mc.player.getMainHandItem()) == enabled, () -> capture(state), 10);
+            add(state + "-authority", () -> server(() -> placed ? IndustrialFixture.placed(serverMenu(), serverLevel(), origin, enabled)
+                            : IndustrialFixture.charging(player().getMainHandItem()) == enabled),
                     InWorldGameplayHarness::taskDone, () -> check(state + "-server", Boolean.TRUE.equals(task.join())), 3);
         }
-        if (!bag) return;
+        if (!bag || placed) return;
         add(label + "-inventory", () -> {
             if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
         }, () -> windowKind("INVENTORY") != null && carried() == 0, () -> {}, 5);
@@ -14000,6 +14028,7 @@ public final class InWorldGameplayHarness {
             if (protect) check(label + "-released", ready.getAsBoolean() && carried() == 0
                     && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
         },5);
+        if (label.equals(IndustrialFixture.BAG) && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) addPlacedBackpack();
     }
     private static void addSophisticatedUpgrade(){
         add("backpack-crafting-upgrade-seed",()->server(()->{

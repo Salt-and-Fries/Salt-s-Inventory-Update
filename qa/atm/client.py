@@ -317,6 +317,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set(industrial.INFINITY)
         frames.update(industrial.PORTABLE_FRAMES)
         required.update(key + "-server" for key in industrial.CHARGING)
+        if mc != "1.20.1":
+            frames.update(industrial.PLACED)
+            required.update({"infinity-placed-menu-type", "infinity-placed-source", "infinity-placed-paused-server",
+                             "infinity-placed-restored-server", "close-infinity-placed"})
         required.update("infinity-backpack-" + action for action in (
             "pickup", "insert", "stored", "extract", "return", "restocked"))
         required.update(name + suffix for name in menus for suffix in (
