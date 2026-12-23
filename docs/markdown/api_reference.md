@@ -1225,6 +1225,21 @@ public interface DesktopNativeWidgetInput {
 }
 ```
 
+## DesktopRecipeBookButtons
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopRecipeBookButtons.java).
+
+```java
+import com.salts_inventory_update.api.integration.DesktopSubscription;
+import java.util.Objects;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BooleanSupplier;
+public final class DesktopRecipeBookButtons {
+    public static DesktopSubscription suppressWhile(BooleanSupplier condition);
+    public static boolean suppressed();
+}
+```
+
 ## DesktopRecipeGhost
 
 `com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopRecipeGhost.java).

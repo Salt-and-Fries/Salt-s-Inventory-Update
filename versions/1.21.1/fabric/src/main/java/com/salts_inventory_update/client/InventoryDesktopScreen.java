@@ -10013,12 +10013,13 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     }
 
     private @Nullable RecipeBookButtonRect recipeBookButtonRect(InventoryWindow window) {
+        if (this.contextualRecipePresentation && this.externallyPresented()) return null;
+        if (com.salts_inventory_update.api.client.desktop.DesktopRecipeBookButtons.suppressed()) return null;
         if (window.builtinAttachments.stream().anyMatch(DesktopBuiltinAttachment::isolatesContent)) return null;
         if (window.kind == WindowKind.CHARACTER) for (var attachment : this.builtinAttachments(window)) {
             var bounds = attachment.recipeBookButtonBounds(this.apiContext(window, null, Integer.MIN_VALUE, Integer.MIN_VALUE));
             if (bounds.isPresent()) { var rect = (DesktopWindowBounds) bounds.get(); return new RecipeBookButtonRect(rect.x(), rect.y()); }
         }
-        if (this.contextualRecipePresentation && this.externallyPresented()) return null;
         // Native hosts paint and route their own controls. A built-in toggle at
         // vanilla coordinates can otherwise steal clicks from a moved output.
         if (window.apiDefinition instanceof com.salts_inventory_update.client.automatic.AutomaticNativeWindow) return null;
@@ -15120,7 +15121,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             );
         }
 
-        this.renderRecipeBookButton(graphics, window, contentX + FURNACE_RECIPE_BUTTON_X, contentY + FURNACE_RECIPE_BUTTON_Y, mouseX, mouseY);
+        this.renderRecipeBookButton(graphics, window, mouseX, mouseY);
     }
 
     private void renderFurnaceSlotIfPresent(GuiGraphicsExtractor graphics, List<Slot> slots, int containerSlot, int x, int y, int mouseX, int mouseY) {
@@ -15234,7 +15235,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         if (resultSlot != null) {
             this.renderSlot(graphics, resultSlot, contentX + CRAFTING_TABLE_RESULT_X, contentY + CRAFTING_TABLE_RESULT_Y, mouseX, mouseY);
         }
-        this.renderRecipeBookButton(graphics, window, contentX + CRAFTING_TABLE_RECIPE_BUTTON_X, contentY + CRAFTING_TABLE_RECIPE_BUTTON_Y, mouseX, mouseY);
+        this.renderRecipeBookButton(graphics, window, mouseX, mouseY);
     }
 
     private @Nullable SlotHit craftingTableSlotAt(InventoryWindow window, CraftingMenu menu, double mouseX, double mouseY) {
@@ -17639,8 +17640,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         com.salts_inventory_update.api.client.desktop.DesktopRenderContext<AbstractContainerMenu, Void> builtinContext = this.apiContext(window, graphics, mouseX, mouseY);
         for (var attachment : this.builtinAttachments(window)) if (attachment.replacesContent(builtinContext)) {
             attachment.renderContent(builtinContext);
-            var guide = this.recipeBookButtonRect(window);
-            if (guide != null) this.renderRecipeBookButton(graphics, window, guide.x(), guide.y(), mouseX, mouseY);
+            this.renderRecipeBookButton(graphics, window, mouseX, mouseY);
             this.renderCharacterEffects(graphics, window);
             return;
         }
@@ -17746,12 +17746,13 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             CHARACTER_CRAFT_ARROW_SIZE
         );
         this.renderSlotIfPresent(graphics, menu, 0, contentX + CHARACTER_CRAFT_RESULT_X, contentY + CHARACTER_CRAFT_RESULT_Y, mouseX, mouseY);
-        var guide = this.recipeBookButtonRect(window);
-        if (guide != null) this.renderRecipeBookButton(graphics, window, guide.x(), guide.y(), mouseX, mouseY);
+        this.renderRecipeBookButton(graphics, window, mouseX, mouseY);
     }
 
-    private void renderRecipeBookButton(GuiGraphicsExtractor graphics, InventoryWindow window, int x, int y, int mouseX, int mouseY) {
-        if (this.contextualRecipePresentation && this.externallyPresented()) return;
+    private void renderRecipeBookButton(GuiGraphicsExtractor graphics, InventoryWindow window, int mouseX, int mouseY) {
+        var button = this.recipeBookButtonRect(window);
+        if (button == null) return;
+        int x = button.x(), y = button.y();
         boolean hovered = contains(mouseX, mouseY, x, y, RECIPE_BOOK_BUTTON_WIDTH, RECIPE_BOOK_BUTTON_HEIGHT);
         RecipeBookComponent recipeBook = window.recipeBook;
         boolean active = recipeBook != null && recipeBook.isVisible();

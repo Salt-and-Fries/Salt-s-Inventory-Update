@@ -15,6 +15,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.desktop.DesktopMenuFactories;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeTemplate;
+import com.salts_inventory_update.api.client.desktop.DesktopRecipeBookButtons;
 import com.salts_inventory_update.api.client.desktop.DesktopSlotHit;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowDefinition;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowLookupContext;
@@ -55,6 +56,31 @@ final class DesktopApiContractTest {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
         com.salts_inventory_update.functionaltest.HeadlessItemDefaults.bindStackCapacity();
+    }
+
+    @Test void standardRecipeButtonSuppressionFollowsConfigurationAndOwnerLifetime() {
+        assertFalse(DesktopRecipeBookButtons.suppressed());
+        assertThrows(NullPointerException.class, () -> DesktopRecipeBookButtons.suppressWhile(null));
+        var setting = new AtomicBoolean();
+        try (var first = DesktopRecipeBookButtons.suppressWhile(setting::get)) {
+            assertFalse(DesktopRecipeBookButtons.suppressed());
+            setting.set(true);
+            assertTrue(DesktopRecipeBookButtons.suppressed());
+            var second = DesktopRecipeBookButtons.suppressWhile(() -> true);
+            setting.set(false);
+            assertTrue(DesktopRecipeBookButtons.suppressed());
+            second.close();
+            second.close();
+            assertFalse(DesktopRecipeBookButtons.suppressed());
+            setting.set(true);
+        }
+        assertFalse(DesktopRecipeBookButtons.suppressed());
+        assertThrows(IllegalStateException.class, () ->
+            com.salts_inventory_update.api.integration.DesktopEnvironment.registerIntegration("recipe-buttons", () -> {
+                DesktopRecipeBookButtons.suppressWhile(() -> true);
+                throw new IllegalStateException("Abort registration");
+            }));
+        assertFalse(DesktopRecipeBookButtons.suppressed());
     }
 
     @Test void inspectionUsesTheServerCursorAndAuthorizedMenuWithoutExposingMutableStacks() throws Exception {
