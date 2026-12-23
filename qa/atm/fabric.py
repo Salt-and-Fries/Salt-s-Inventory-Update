@@ -306,7 +306,7 @@ def verify(staged, game, report):
         path = Path(unquote(source.path))
         if source.scheme != "file" or source.netloc or path.resolve() != path or path.suffix != ".jar":
             raise RuntimeError(f"Unexpected Fabric code source for {mod}: {path}")
-        if report.get("minecraft") == "26.1.2":
+        if report.get("minecraft", "").startswith("26."):
             # Published modern JARs already use the runtime namespace.
             if path != mods / entry["filename"] or metadata(path)[0] != mod:
                 raise RuntimeError(f"Unexpected unmapped code source for {mod}: {path}")

@@ -167,3 +167,13 @@ class FabricFixtureTests(unittest.TestCase):
                 fabric.verify(staged, game, report)
             report["coreCodeSource"] = (game / "mods/core.jar").as_uri()
             self.assertEqual(fabric.verify(staged, game, report)["core"]["loadedSha256"], staged[0]["sha256"])
+            for version in ("26.2", "26.3"):
+                with self.subTest(version=version):
+                    report["minecraft"] = version
+                    sources = fabric.verify(staged, game, report)
+                    for entry in staged:
+                        self.assertEqual(sources[entry["family"]]["loadedSha256"], entry["sha256"])
+                    report["compatibilityCodeSource"] = mapped.as_uri()
+                    with self.assertRaisesRegex(RuntimeError, "Unexpected unmapped code source"):
+                        fabric.verify(staged, game, report)
+                    report["compatibilityCodeSource"] = archive.as_uri()
