@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.mekanism;
 
+import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
 import com.salts_inventory_update.api.server.desktop.DesktopServerWindowHandler;
@@ -16,6 +17,7 @@ import mekanism.common.network.to_server.button.PacketItemButtonPress.ClickedIte
 import mekanism.common.network.to_server.frequency.PacketSetItemFrequency;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.neoforged.neoforge.network.handling.ServerPayloadContext;
@@ -40,6 +42,19 @@ final class HeldDevices {
     }
 
     static void bind(MenuType<AbstractContainerMenu> type, String path) {
+        DesktopItemSources.register(type, (player, menu) -> {
+            var hand = hand(menu);
+            int slot = hand == InteractionHand.MAIN_HAND ? player.getInventory().selected : Inventory.SLOT_OFFHAND;
+            var source = menu instanceof PortableQIODashboardContainer dashboard ? dashboard.getStack()
+                    : ((HeldMenuAccess) menu).siu$item();
+            boolean server = player instanceof ServerPlayer;
+            if (source.isEmpty() || server && player.getItemInHand(hand) != source)
+                throw new IllegalStateException("No backing item for Mekanism device");
+            // The publisher decodes a stack copy on the client. On the server, a second
+            // copy of the same tool cannot take over the original device's session.
+            return new DesktopItemSources.Source(slot, "mekanism:device/" + slot, source,
+                    current -> server ? current == source : current.is(source.getItem()));
+        });
         boolean portable = path.equals("portable_qio_dashboard");
         boolean selector = path.equals("qio_frequency_select_item");
         if (portable) QioDashboard.bind(type);
