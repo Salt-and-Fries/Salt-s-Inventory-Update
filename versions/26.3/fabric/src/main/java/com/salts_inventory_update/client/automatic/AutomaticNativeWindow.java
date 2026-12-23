@@ -27,6 +27,7 @@ public class AutomaticNativeWindow implements DesktopWindowDefinition<AbstractCo
         public net.minecraft.client.gui.Font tooltipFont;
         public List<net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent> tooltip;
         public net.minecraft.resources.Identifier tooltipTexture;
+        public boolean tooltipSeparateTitle;
         public GuiEventListener recipeButton;
         public net.minecraft.client.gui.screens.recipebook.RecipeBookComponent<?> recipeComponent;
         public boolean recipeManaged;
@@ -208,7 +209,7 @@ public class AutomaticNativeWindow implements DesktopWindowDefinition<AbstractCo
     }
     @Override public boolean appendTooltip(DesktopRenderContext<AbstractContainerMenu, State> c, int x, int y) {
         State s = c.state(); if (s.tooltip == null || s.tooltip.isEmpty()) return false;
-        c.nativeGraphics().tooltip(s.tooltipFont,s.tooltip,x,y,net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner.INSTANCE,s.tooltipTexture,false);
+        c.nativeGraphics().tooltip(s.tooltipFont,s.tooltip,x,y,net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner.INSTANCE,s.tooltipTexture,s.tooltipSeparateTitle);
         return true;
     }
     @Override public net.minecraft.client.gui.screens.recipebook.RecipeBookComponent createRecipeBook(DesktopWindowContext<AbstractContainerMenu, State> c) {

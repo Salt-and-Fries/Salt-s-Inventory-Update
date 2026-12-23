@@ -69,6 +69,9 @@ SCREEN_PACKAGES = {
     "mekmm": "com.jerry.mek",
     "refinedstorage": "com.refinedmods.refinedstorage.common.",
     "refinedstorage_mekanism_integration": "com.refinedmods.refinedstorage.common.",
+    "creativewirelesstransmitter": "com.ultramega.creativewirelesstransmitter.gui.CreativeWirelessTransmitterScreen",
+    "interdimensionalwirelesstransmitter": ("com.ultramega.interdimensionalwirelesstransmitter.common."
+                                             "interdimensionalwirelesstransmitter.InterdimensionalWirelessTransmitterScreen"),
     "extradisks": "com.refinedmods.refinedstorage.common.",
     "extrastorage": "edivad.extrastorage.",
     "cabletiers": "com.ultramega.cabletiers.common.",

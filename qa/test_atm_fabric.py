@@ -36,6 +36,11 @@ class FabricFixtureTests(unittest.TestCase):
             self.assertEqual(refined.native_tier_menu(normal, refined.TIERED_CABLES[normal]),
                              f"cabletiers:{tier}_interface")
 
+    def test_every_tiered_capture_has_an_original_screen_owner(self):
+        for loader in ("forge", "neoforge", "fabric"):
+            for block in refined.tier_blocks(loader).values():
+                self.assertIn(block.split(":")[0], reference.SCREEN_PACKAGES, block)
+
     def test_refined_fabric_targets_have_pack_equivalent_releases(self):
         for scenario in ("refined", "rsroutes", "rsaddons", "rstiers", "steps"):
             self.assertEqual({p for p in fabric.PROFILES if p.startswith(scenario + "-")},

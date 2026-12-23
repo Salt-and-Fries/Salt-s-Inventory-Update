@@ -17,10 +17,32 @@ public abstract class AutomaticGuiGraphicsMixin {
     }
     @Inject(method="innerBlit(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIIFFFFI)V",at=@At("TAIL"))
     private void salts_inventory_update$restoreClip(CallbackInfo ci){AutomaticNativeScope.finishTextureClip(AutomaticNativeScope.current(),(GuiGraphicsExtractor)(Object)this);}
-    @Inject(method="setTooltipForNextFrameInternal(Lnet/minecraft/client/gui/Font;Ljava/util/List;IILnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;Lnet/minecraft/resources/Identifier;Z)V",at=@At("HEAD"),cancellable=true)
-    private void salts_inventory_update$tooltip(Font font,List<ClientTooltipComponent> lines,int x,int y,ClientTooltipPositioner positioner,Identifier texture,boolean flag,CallbackInfo ci) {
-        var f=AutomaticNativeScope.current();if(f==null||f.rendering()==null)return;
-        f.owner().tooltipFont=font;f.owner().tooltip=List.copyOf(lines);f.owner().tooltipTexture=texture;ci.cancel();
+    // Retain the original components outside the captured texture. Queued
+    // tooltips are intercepted before the deferred draw can be scheduled.
+    @Inject(method = "setTooltipForNextFrameInternal(Lnet/minecraft/client/gui/Font;Ljava/util/List;IILnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;Lnet/minecraft/resources/Identifier;Z)V", at = @At("HEAD"), cancellable = true)
+    private void salts_inventory_update$queueTooltip(Font font, List<ClientTooltipComponent> lines, int x, int y,
+            ClientTooltipPositioner positioner, Identifier texture, boolean replace, CallbackInfo ci) {
+        salts_inventory_update$saveTooltip(font, lines, texture, replace, ci);
+    }
+
+    @Inject(method = "tooltip(Lnet/minecraft/client/gui/Font;Ljava/util/List;IILnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;Lnet/minecraft/resources/Identifier;)V", at = @At("HEAD"), cancellable = true)
+    private void salts_inventory_update$immediateTooltip(Font font, List<ClientTooltipComponent> lines, int x, int y,
+            ClientTooltipPositioner positioner, Identifier texture, CallbackInfo ci) {
+        salts_inventory_update$saveTooltip(font, lines, texture, true, ci);
+    }
+
+    @org.spongepowered.asm.mixin.Unique
+    private static void salts_inventory_update$saveTooltip(Font font, List<ClientTooltipComponent> lines,
+            Identifier texture, boolean replace, CallbackInfo ci) {
+        var frame = AutomaticNativeScope.current();
+        if (frame == null || frame.rendering() == null) return;
+        var owner = frame.owner();
+        if (!lines.isEmpty() && (replace || owner.tooltip == null)) {
+            owner.tooltipFont = font;
+            owner.tooltip = List.copyOf(lines);
+            owner.tooltipTexture = texture;
+        }
+        ci.cancel();
     }
 
 }
