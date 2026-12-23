@@ -29,6 +29,7 @@ import org.siu.fixture.CreativeCategoriesFixture;
 import org.siu.fixture.StarlightFixture;
 import org.siu.fixture.MahouFixture;
 import org.siu.fixture.ApplianceFixture;
+import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.TransmogFixture;
 import org.siu.fixture.RelicsFixture;
 import org.siu.fixture.CreativeInput;
@@ -3509,6 +3510,10 @@ public final class InWorldGameplayHarness {
                             registryValue("BLOCK", id));
                     return null;
                 }
+                if (label.startsWith("workshop-")) {
+                    WorkshopFixture.place(p, level, pos, blockId, WorkshopProbe::block);
+                    return null;
+                }
                 if (label.startsWith("appliance-")) {
                     ApplianceFixture.find(blockId).place(p, level, pos, (net.minecraft.world.level.block.Block) block);
                     return null;
@@ -3558,7 +3563,8 @@ public final class InWorldGameplayHarness {
                 }
                 return null;
             });
-        }, () -> taskDone() && (!reactor || mc.player.getMainHandItem().getCount() == 36 && mc.level.isEmptyBlock(origin))
+        }, () -> taskDone() && (!blockId.equals(WorkshopFixture.TABLE) || WorkshopFixture.powered(mc.level, position.get(), WorkshopProbe.block(blockId)))
+                && (!reactor || mc.player.getMainHandItem().getCount() == 36 && mc.level.isEmptyBlock(origin))
                 && (!SCENARIO.equals("tanks") || mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId)
                         && mc.level.getBlockEntity(position.get()) != null && mc.player.getMainHandItem().isEmpty()),
                 () -> {}, label.equals("toms-inventory_cable_connector")?100:8);
@@ -3755,6 +3761,7 @@ public final class InWorldGameplayHarness {
         if (powah) for (var action : PowahFixture.actions(label)) addPowahInteraction(action);
         if(label.startsWith("cc-")) ComputerCraftProbe.media(label);
         if(label.equals("ftb-machine")) FtbProbe.machineOnly();
+        if (label.startsWith("workshop-")) WorkshopProbe.controls(label, blockId.equals(WorkshopFixture.TABLE));
         if (label.startsWith("appliance-")) ApplianceProbe.controls(ApplianceFixture.find(blockId));
         if (label.startsWith("starlight-")) starlightChecks(StarlightFixture.find(blockId));
         if(label.equals("toms-storage_terminal") || TOMS_PICKUP_ONLY && label.equals("toms-crafting_terminal"))
@@ -5359,6 +5366,10 @@ public final class InWorldGameplayHarness {
             addContainer("magnet-basic", "simplemagnets:basic_demagnetization_coil", 0, "simplemagnets:demagnetization_coil_container");
             addContainer("magnet-advanced", "simplemagnets:advanced_demagnetization_coil", 0, "simplemagnets:filtered_demagnetization_coil_container");
             addItemIntegration("magnet-held", MagnetFixture.ITEM);
+            return;
+        }
+        if (SCENARIO.equals("workshop")) {
+            WorkshopProbe.schedule();
             return;
         }
         if (SCENARIO.equals("appliances")) {
@@ -7729,7 +7740,131 @@ public final class InWorldGameplayHarness {
                     || (int) call(target, "slotId") != slot)
                 throw new IllegalStateException("Native slot " + slot + " not hittable at " + x + "," + y);
         }
-        clickAt(x, y);
+        return new double[]{x, y};
+    }
+
+    private static final class WorkshopProbe {
+        private static net.minecraft.world.level.block.Block block(String id) {
+            return (net.minecraft.world.level.block.Block) registryValue("BLOCK", id);
+        }
+
+        private static Object view() {
+            return field(field(activeWindow, "apiState"), "screen");
+        }
+
+        static void schedule() {
+            for (boolean mat : new boolean[]{true, false}) {
+                String id = mat ? WorkshopFixture.MAT : WorkshopFixture.COMPUTER;
+                String label = mat ? "workshop-mat" : "workshop-computer";
+                var type = WorkshopFixture.SCREEN + (mat ? "DoorMatScreen" : "ComputerScreen");
+                add(label + "-fixture", () -> server(() -> {
+                    WorkshopFixture.place(player(), serverLevel(), origin, id, WorkshopProbe::block);
+                    return null;
+                }), () -> taskDone() && (mat ? mc.player.getMainHandItem().is(block(id).asItem())
+                    : WorkshopFixture.powered(mc.level, origin, block(id))), () -> {}, 10);
+                add(label + "-use", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    WorkshopFixture.hit(origin, mat)), () -> nativeScreen() != null
+                    && nativeScreen().getClass().getName().equals(type), () -> {
+                        check(label + "-standalone", sessions().isEmpty() && mc.player.containerMenu.slots.isEmpty()
+                            && mc.player.containerMenu.getType() == registryValue("MENU", id));
+                        capture(label);
+                    }, 14);
+                add(label + "-server", () -> server(() -> player().containerMenu.getType() == registryValue("MENU", id)
+                    && player().containerMenu.slots.isEmpty()), InWorldGameplayHarness::taskDone,
+                    () -> check(label + "-owner", Boolean.TRUE.equals(task.join())), 4);
+                add(label + "-close", () -> call(nativeScreen(), "onClose"),
+                    () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu, () -> {}, 8);
+            }
+            add("workshop-create", () -> server(() -> {
+                WorkshopFixture.place(player(), serverLevel(), WorkshopFixture.mailbox(origin),
+                    WorkshopFixture.MOD + "oak_mail_box", WorkshopProbe::block);
+                return null;
+            }), () -> taskDone() && nativeScreen() != null
+                && nativeScreen().getClass().getName().equals(WorkshopFixture.SCREEN + "TextInputScreen"),
+                () -> capture("workshop-name"), 8);
+            add("workshop-accept", () -> {
+                var panel = nativeScreen();
+                var button = WorkshopFixture.nameMailbox(panel);
+                for (var event : List.of("mouseClicked", "mouseReleased"))
+                    mouseOn(panel, event, button.getX() + 5, button.getY() + 5, left(), 0, 0);
+            }, () -> nativeScreen() == null, () -> check("workshop-naming", sessions().isEmpty()), 8);
+            addContainer("workshop-workbench", WorkshopFixture.TABLE, 0);
+            addContainer("workshop-post_box", WorkshopFixture.POST, 0);
+        }
+
+        static void controls(String name, boolean bench) {
+            add(name + "-ready", () -> {}, () -> activeWindow != null, () -> {
+                var session = currentSession();
+                var id = bench ? WorkshopFixture.TABLE : WorkshopFixture.POST;
+                int slots = bench ? 13 : 6;
+                var plan = (DesktopNativeLayout) call(field(activeWindow, "apiDefinition"), "layout");
+                check(name + "-route", session.specialKind() == DesktopPackets.SPECIAL_AUTOMATIC_NATIVE
+                    && session.menu().getType() == registryValue("MENU", id) && session.menu().slots.size() == slots + 36
+                    && plan.regions().stream().anyMatch(region -> region.id().equals(bench ? "workbench" : "parcel")));
+                for (int i = 0; i < slots; i++) {
+                    var point = slotPoint(i);
+                    var hit = call(screen(), "slotAt", point[0], point[1]);
+                    if (hit == null || (int) call(hit, "sessionId") != session.sessionId() || (int) call(hit, "slotId") != i)
+                        throw new IllegalStateException(name + " lost native slot " + i);
+                }
+            }, 5);
+            if (bench) workbench();
+            else post();
+        }
+
+        private static void click(int x, int y) {
+            clickProjected(new DesktopWindowBounds(x, y, 1, 1), -1);
+        }
+
+        private static void workbench() {
+            boolean[] initial = new boolean[1];
+            add("workshop-toggle", () -> {
+                initial[0] = (boolean) WorkshopFixture.read(currentSession().menu(), "shouldSearchNeighbours");
+                click(197, 70);
+            }, () -> initial[0] != (boolean) WorkshopFixture.read(currentSession().menu(), "shouldSearchNeighbours"),
+                () -> capture("workshop-search"), 10);
+            add("workshop-occupied", () -> server(() ->
+                initial[0] != (boolean) WorkshopFixture.read(serverMenu(), "shouldSearchNeighbours")
+                    && WorkshopFixture.read(serverLevel().getBlockEntity(origin), "getUser") == player()),
+                InWorldGameplayHarness::taskDone, () -> check("workshop-neighbors", Boolean.TRUE.equals(task.join())), 5);
+            add("workshop-filter", () -> {
+                if (!(boolean) WorkshopFixture.member(view(), "craftableOnly")) click(197, 52);
+                var point = projectedPoint(new DesktopWindowBounds(56, 28, 1, 1), -1);
+                hudPointerAt(point[0], point[1]);
+            }, () -> (int) WorkshopFixture.member(view(), "hoveredIndex") >= 0, () -> {}, 10);
+            add("workshop-make", () -> click(56, 28), () -> currentSession().menu().getSlot(12).hasItem(), () -> {
+                hudPointerAt(5, 5);
+                check("workshop-recipe", (int) WorkshopFixture.read(currentSession().menu(), "getSelectedRecipeIndex") >= 0);
+                capture("workshop-crafted");
+            }, 10);
+            add("workshop-pickup", () -> clickSlot(12, left()),
+                () -> carried() > 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 7);
+            add("workshop-consume", () -> server(() -> serverMenu().getSlot(0).getItem().getCount() < 64
+                    && !player().inventoryMenu.getCarried().isEmpty()),
+                InWorldGameplayHarness::taskDone, () -> check("workshop-take", Boolean.TRUE.equals(task.join())), 6);
+            add("workshop-store", () -> clickSlot(1, left()), () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(),
+                () -> {}, 8);
+        }
+
+        private static void post() {
+            add("workshop-address", () -> {
+                check("workshop-mailbox", WorkshopFixture.addressed(currentSession().menu()));
+                click(30, 41);
+                WorkshopFixture.writeMessage(view());
+            }, () -> WorkshopFixture.member(view(), "selected") != null, () -> {
+                check("workshop-selected", WorkshopFixture.NOTE.equals(WorkshopFixture.member(view(), "message")));
+                capture("workshop-letter");
+            }, 8);
+            add("workshop-send", () -> click(293, 31), () -> (boolean) WorkshopFixture.member(view(), "responseSuccess")
+                && !currentSession().menu().getSlot(0).hasItem(), () -> {
+                    var plan = (DesktopNativeLayout) call(field(activeWindow, "apiDefinition"), "layout");
+                    check("workshop-reply", "".equals(WorkshopFixture.member(view(), "message"))
+                        && plan.regions().stream().anyMatch(region -> region.id().equals("reply")));
+                    capture("workshop-sent");
+                }, 12);
+            add("workshop-delivery", () -> server(() -> WorkshopFixture.delivered(serverLevel(), origin)),
+                InWorldGameplayHarness::taskDone, () -> check("workshop-package", Boolean.TRUE.equals(task.join())), 6);
+        }
     }
 
     private static final class ApplianceProbe {
