@@ -1,4 +1,6 @@
 package com.salts_inventory_update.compat;
+import com.salts_inventory_update.compat.nativewindows.WrappedInventorySlots;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
@@ -7,6 +9,12 @@ public final class SaltsInventoryCompatibilityNeoForge {
     public SaltsInventoryCompatibilityNeoForge(IEventBus bus) {
         com.salts_inventory_update.compat.platform.LoaderMenus.initialize(bus);
         CompatibilityBootstrap.initializeCommon();
+        bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
+            if (com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("mffs")) {
+                CompatibilityRegistrations.register("mffs", () ->
+                        com.salts_inventory_update.compat.fieldnet.FieldMenus.bind(new WrappedInventorySlots(slot -> slot.container)));
+            }
+        }));
         bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(CompatibilityBootstrap::initializeClient));
         com.salts_inventory_update.compat.sophisticated.SophisticatedCompatBootstrap.initialize(bus);
         com.salts_inventory_update.compat.curios.CuriosCompatBootstrap.initialize(bus);

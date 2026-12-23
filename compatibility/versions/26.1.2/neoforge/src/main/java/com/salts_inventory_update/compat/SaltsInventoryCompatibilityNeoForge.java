@@ -15,6 +15,12 @@ public final class SaltsInventoryCompatibilityNeoForge {
     public SaltsInventoryCompatibilityNeoForge(IEventBus bus) {
         com.salts_inventory_update.compat.platform.LoaderMenus.initialize(bus);
         CompatibilityBootstrap.initializeCommon();
+        bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
+            if (com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("mffs")) {
+                CompatibilityRegistrations.register("mffs", () ->
+                        com.salts_inventory_update.compat.fieldnet.FieldMenus.bind(ITEM_SLOTS));
+            }
+        }));
         // Resolve the optional scanner only after deferred item registration has completed.
         bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() ->
             CompatibilityRegistrations.initialize("thaumaturge", "com.salts_inventory_update.compat.thaumaturge.Thaumometer",

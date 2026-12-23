@@ -425,7 +425,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                         ("captured-session", "window-size-positive", "merchant", "session-closed"))
     elif scenario == "pnc":
         menus = set(pnc.BLOCKS)
-        required.update(name + "-menu-type" for name in menus)
+        frames.update(pnc.FRAMES)
+        required.add(pnc.STATION + "-server")
+        required.update(name + "-" + suffix for name in menus for suffix in ("menu-type", "api-definition"))
     elif scenario == "logistics":
         native = (set(logistics.BLOCKS) - {logistics.NODE}) | {"ln-mass_placement"}
         frames.update(logistics.FRAMES)
@@ -664,6 +666,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "fieldnet":
         menus = set(fieldnet.blocks(mc))
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition", "-layout"))
+        required.update("mffs-" + name + "-personal" for name in fieldnet.MACHINES)
+        required.update(("mffs-enabled-server", "mffs-disabled-server"))
+        frames.update(("mffs-enabled", "mffs-disabled"))
     elif scenario == "automation":
         menus = set(automation.blocks(mc)) - {"sfm-manager", "sfm-tunnel"}
         frames.update(("sfm-manager", "sfm-tunnel", "sfm-take", "sfm-label", *automation.PAGES))

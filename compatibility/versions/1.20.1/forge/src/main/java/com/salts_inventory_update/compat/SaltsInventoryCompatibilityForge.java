@@ -18,6 +18,12 @@ public final class SaltsInventoryCompatibilityForge {
         com.salts_inventory_update.compat.platform.LoaderMenus.initialize(bus);
         CompatibilityBootstrap.initializeCommon();
         bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
+            if (com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("mffs")) {
+                CompatibilityRegistrations.register("mffs", () ->
+                        com.salts_inventory_update.compat.fieldnet.FieldMenus.bind(ITEM_SLOTS));
+            }
+        }));
+        bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
             com.salts_inventory_update.compat.nativewindows.PylonSlots.bind(ITEM_SLOTS);
             ITEM_SLOTS.bind("advancedperipherals", "memory_card_container");
         }));

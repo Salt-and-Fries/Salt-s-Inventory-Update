@@ -4231,6 +4231,7 @@ public final class InWorldGameplayHarness {
         if (label.equals(ClassicPipeFixture.REQUEST)) classicRequest();
         if (label.equals(ClassicPipeFixture.PROVIDER)) classicProvider();
         if (label.startsWith("tl-") && TransferLabelFixture.edits(label)) transferLabelControls(label);
+        if (label.equals(PneumaticFixture.STATION)) pneumaticControls(label);
         if (label.equals(LogisticsFixture.NODE)) logisticsNode(label);
         if (label.startsWith("dire-")) direControls(label);
         if (label.startsWith("quarry-")) addQuarryControls(label);
@@ -4401,6 +4402,7 @@ public final class InWorldGameplayHarness {
         if (label.equals("rs-pattern_grid")) addRefinedPatterns();
         if (powah) for (var action : PowahFixture.actions(label)) addPowahInteraction(action);
         if(label.startsWith("cc-")) ComputerCraftProbe.media(label);
+        if (label.startsWith("mffs-")) FieldProbe.opened(label);
         if(label.equals("ap-inventory")) PeripheralProbe.card();
         if(label.equals("ftb-machine")) FtbProbe.machineOnly();
         if (label.startsWith("occult-")) occultism(OccultismFixture.find(blockId));
@@ -4847,6 +4849,27 @@ public final class InWorldGameplayHarness {
             add("sfm-label-server", () -> server(() -> AutomationFixture.labelled(player().getMainHandItem())),
                     InWorldGameplayHarness::taskDone, () -> check("sfm-labelled", sessions().isEmpty()
                             && Boolean.TRUE.equals(task.join())), 4);
+        }
+    }
+
+    private static final class FieldProbe {
+        static void opened(String label) {
+            add(label + "-slots", () -> server(() -> {
+                var menu = serverMenu();
+                var inventory = player().getInventory();
+                return menu.slots.stream().filter(slot ->
+                        com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(
+                                menu, slot, inventory)).count() == 36;
+            }), InWorldGameplayHarness::taskDone, () -> check(label + "-personal", Boolean.TRUE.equals(task.join())), 3);
+            if (!label.equals("mffs-coercion_deriver")) return;
+            for (boolean active : new boolean[] {true, false}) {
+                String mode = active ? "mffs-enabled" : "mffs-disabled";
+                add(mode, () -> clickProjected(new DesktopWindowBounds(14, 12, 2, 2), -1),
+                        () -> call(field(activeSession.menu(), "blockEntity"), "isActive").equals(active),
+                        () -> capture(mode), 7);
+                add(mode + "-read", () -> server(() -> call(field(serverMenu(), "blockEntity"), "isActive")),
+                        InWorldGameplayHarness::taskDone, () -> check(mode + "-server", task.join().equals(active)), 3);
+            }
         }
     }
 
@@ -8278,6 +8301,30 @@ public final class InWorldGameplayHarness {
         add("dire-sensor-dismiss", () -> clickSlot(0, right()),
                 () -> DireFixture.state(owner.get(), "showBlockStates", false), () -> {}, 6);
         addCatalogSample();
+    }
+
+    private static void pneumaticControls(String name) {
+        String version = VersionInfo.MINECRAFT_VERSION;
+        add(name + "-upgrades", () -> clickProjected(new DesktopWindowBounds(129, 80, 14, 14), -1),
+                () -> PneumaticFixture.configured(currentSession().menu(), version, 0),
+                () -> capture(name + "-upgrades"), 6);
+        var tab = new DesktopWindowBounds(-8, 33, 1, 1);
+        add(name + "-tab-hover", () -> {
+            var point = projectedPoint(tab, -1);
+            hudPointerAt(point[0], point[1]);
+        }, () -> true, () -> {}, 6);
+        add(name + "-tab", () -> clickProjected(tab, -1),
+                () -> PneumaticFixture.expanded(field(field(activeWindow, "apiState"), "screen")), () -> {}, 7);
+        var mode = new DesktopWindowBounds(-59, 59, 1, 1);
+        add(name + "-mode-hover", () -> {
+            var point = projectedPoint(mode, -1);
+            hudPointerAt(point[0], point[1]);
+        }, () -> true, () -> {}, 6);
+        add(name + "-redstone", () -> clickProjected(mode, -1),
+                () -> PneumaticFixture.configured(currentSession().menu(), version, 1),
+                () -> capture(name + "-redstone"), 8);
+        add(name + "-verify", () -> server(() -> PneumaticFixture.configured(serverMenu(), version, 1)),
+                InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 5);
     }
 
     private static Object logisticsScreen() { return field(field(activeWindow, "apiState"), "screen"); }
