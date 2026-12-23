@@ -132,7 +132,7 @@ PROFILES += tuple(f"amendments-{mc}-fabric" for mc in amendments.PROFILES)
 PROFILES += ("flow-1.20.1-fabric",)
 PROFILES += tuple(f"uncraft-{mc}-fabric" for mc in uncraft.FABRIC)
 PROFILES += tuple(f"classicpipes-{mc}-fabric" for mc in classicpipes.FABRIC)
-PROFILES += tuple(f"corelib-{mc}-fabric" for mc in ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3"))
+PROFILES += tuple(f"{profile}-{mc}-fabric" for profile in ("corelib", "disposal") for mc in ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3"))
 PROFILES += ("aefabric-1.20.1-fabric", "aenet-1.20.1-fabric", "powah-1.20.1-fabric")
 PROFILES += tuple(f"rftools-{mc}-fabric" for mc in MCJTY_API)
 PROFILES += tuple(f"aether-{mc}-fabric" for mc in aether.FABRIC)
@@ -314,6 +314,9 @@ def selection(mc, scenario):
         files = farming.pins(mc, "fabric")
     elif scenario in ("cookbook", "kitchen"):
         files = json.loads(Path(__file__).with_name("kitchen.json").read_bytes())[mc]["fabric"]
+    elif scenario == "disposal":
+        from . import disposal
+        files = disposal.pins(mc, "fabric")
     elif scenario == "corelib":
         files = json.loads(Path(__file__).with_name("corelib.json").read_bytes())[mc]["fabric"]
     elif scenario in ("aefabric", "aenet", "powah"):

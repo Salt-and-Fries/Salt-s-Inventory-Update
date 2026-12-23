@@ -207,6 +207,7 @@ final class NativeReference {
         if (plan.scenario.equals("fts")) filters();
         if (plan.scenario.equals("draconic")) draconicGear();
         if (plan.scenario.equals("actual")) additionsBooklet();
+        if (plan.scenario.equals("disposal")) wirelessChargers();
         if (plan.scenario.equals("magica")) magicaRift();
         if (plan.scenario.equals("ars")) for (var page : ArsFixture.Page.values()) arsPage(page);
         if (plan.scenario.equals("spirits")) {
@@ -981,6 +982,26 @@ final class NativeReference {
         steps.add(new Step(name + "-put-back", () -> Client.click(containerScreen(), playerSource(9)),
                 () -> mc.player.containerMenu.getCarried().isEmpty() && AstralFixture.three(mc.player.getInventory().getItem(9)),
                 6, () -> {}));
+    }
+
+    private void wirelessChargers() {
+        for (String tier : List.of("basic", "advanced")) for (String target : List.of("block", "player")) {
+            String id = "wirelesschargers:" + tier + "_wireless_" + target + "_charger";
+            String label = "charger-" + tier + "-" + target;
+            steps.add(new Step(label + "-place", () -> server(p -> {
+                p.getInventory().clearContent();
+                p.inventoryMenu.broadcastFullState();
+                Client.level(p).setBlock(origin, Client.block(id).defaultBlockState(), 3);
+            }), () -> mc.level.getBlockState(origin).is(Client.block(id)) && mc.level.getBlockEntity(origin) != null,
+                    8, () -> {}));
+            steps.add(new Step(label + "-open", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(origin), Direction.UP, origin, false)),
+                    () -> Client.screen(mc) != null && Client.screen(mc).getClass().getName()
+                            .equals("com.supermartijn642.core.gui.WidgetScreen"), 10,
+                    () -> captureStandalone(label, id)));
+            steps.add(new Step(label + "-close", () -> Client.screen(mc).onClose(),
+                    () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 5, () -> {}));
+        }
     }
 
     private void additionsBooklet() {

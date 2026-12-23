@@ -1,0 +1,62 @@
+{
+  "1.20.1": {
+    "fabric": [
+      {"project_id": "4QrnfueM", "version_id": "2FZ92Mt2", "filename": "trashcans-1.1.3-fabric-mc1.20.4.jar", "sha512": "c235a50666fa5426bf8658031cf43ccdf0b420eabfe2aec9979e98f8643da725a02c5b4475e637ca6b11ed256dd0923831e2c0b38044cd3ac7f57c2fa6ccd3f7"},
+      {"project_id": "nCk7Sfz8", "version_id": "8CjPmyNJ", "filename": "wirelesschargers-1.1.0-fabric-mc1.20.4.jar", "sha512": "b72f185ed99cb609116556c7187e5a412b51d8902676d4fc35ac52b77ac807c6ff27add4526b71123d6d6145eac846a91f0919b9156ff9c010cfec97d4ac61c0"}
+    ],
+    "forge": [
+      {"project_id": "4QrnfueM", "version_id": "XgFqNjeU", "filename": "trashcans-1.1.3.1-forge-mc1.20.4.jar", "sha512": "dba5f39e3a244dce07cd081b0a67286e00fc08aaf294877714437c8e496401c527bb581333283bc604c0c6a7780304afb00dd6ba12a190d916d368ae51a0318a"},
+      {"project_id": "nCk7Sfz8", "version_id": "21fwUHFs", "filename": "wirelesschargers-1.1.0-forge-mc1.20.4.jar", "sha512": "c91740b95fdbe4fa59d4780b2f9ee6cd245aa84972655b6715b8ea8d2fe4159c15b835a71f03e99bff3fc67657053c12bbd766380191dba53302a5c649b59040"}
+    ]
+  },
+  "1.21.1": {
+    "fabric": [
+      {"project_id": "4QrnfueM", "version_id": "y6jZIAXO", "filename": "trashcans-1.1.3-fabric-mc1.21.jar", "sha512": "f948bae13cc83d09c2ce63f6008a4064558ec10ce92d0ecb2b47949bc31d96b89db4cd141ee2672e4fa8173d7750c57643e68b588e11f30ac293b756fee696cb"},
+      {"project_id": "nCk7Sfz8", "version_id": "uKj0CqBh", "filename": "wirelesschargers-1.1.0-fabric-mc1.21.jar", "sha512": "cb329f8185ef670651f67029e99f11dbb424923670fb764252af7b74cd7856884a3cee00bad6529d7643d8a90bfa09fc54224b34b5c503bd37d5efcf6fd65d4d"}
+    ],
+    "neoforge": [
+      {"project_id": "4QrnfueM", "version_id": "IxjpMV65", "filename": "trashcans-1.1.3-neoforge-mc1.21.jar", "sha512": "77a3e59ae187093c4b61449ea9f7dd7408f477a7d351388d571a4b658bd6b4613acae66601e9e31f5c42692d3f285344ed8de67b2e950ef6e97ec84aee50d75f"},
+      {"project_id": "nCk7Sfz8", "version_id": "WXZ06Rhq", "filename": "wirelesschargers-1.0.9a-neoforge-mc1.21.jar", "sha512": "00d14ed0e63c18ea5566cc691efe2a49f9eb024701251f212a78541b545926a72d3d6f85ef0c578117150a445f9b95944569094e899110daa8e5aac3d6dddffb"}
+    ]
+  },
+  "1.21.11": {
+    "fabric": [
+      {"project_id": "4QrnfueM", "version_id": "xqOtsApC", "filename": "trashcans-1.1.3-fabric-mc1.21.11.jar", "sha512": "de985d55a1c32899cabcbc197a111cfe98257950597af57bd0a3fe4295c8232540f2107ea867910f98a60cae6afabf2569468f20e3c97103f833467dfd5c8b9e"},
+      {"project_id": "nCk7Sfz8", "version_id": "A5dic4rX", "filename": "wirelesschargers-1.1.0-fabric-mc1.21.11.jar", "sha512": "6f6577c78e52104eef819cf25c7a376e2772019454b37817a8074aa9c720e0f30717fb595fb7c8d1288e61cadb9effd69164c9a2c2b417f1461180b44d911725"}
+    ],
+    "neoforge": [
+      {"project_id": "4QrnfueM", "version_id": "TzaeXKEI", "filename": "trashcans-1.1.3-neoforge-mc1.21.11.jar", "sha512": "19043858d02205a3da3b451af5b421ae26e1f5ade96692ede59e45e9b5f7782a23dfc32fab7abc0eba32646e012be143cf0a6c059529ad9f27b9ec8619a7d01d"},
+      {"project_id": "nCk7Sfz8", "version_id": "V17RPZ79", "filename": "wirelesschargers-1.1.0-neoforge-mc1.21.11.jar", "sha512": "ce0cc8ae36702c55e349c0a20fe7a4b8d411456dd987ca0b3bbc40c9addce8ae4089b4d8b8f2f74b736c3f540142e6a7efbf4412f0286b6c7199579bf90d7349"}
+    ]
+  },
+  "26.1.2": {
+    "fabric": [
+      {"project_id": "4QrnfueM", "version_id": "3ICOsUHr", "filename": "trashcans-1.1.3-fabric-mc26.1.jar", "sha512": "8ec0abc243d488be0e5b7308b337cd951266beb7a7114dde97b5678aca11d11f9a665af0e4ad7ddd6820dc9737f99b9232e433cea5f06e56744be851a20ab6b3"},
+      {"project_id": "nCk7Sfz8", "version_id": "asu0FZkH", "filename": "wirelesschargers-1.1.0-fabric-mc26.1.jar", "sha512": "1ed978f36461cb14e3e2d04298530455a69470578f8c47482f03657677332d1bc4f41d040406417b0f6b2965d123addb63b6d8e3da3b10934b15f7c3221f4ce6"}
+    ],
+    "neoforge": [
+      {"project_id": "4QrnfueM", "version_id": "TPSGCoUr", "filename": "trashcans-1.1.3-neoforge-mc26.1.jar", "sha512": "d00f40539779125a5ffd7e2b30a1022eb3def0c17f3efc64380a05e80152a3deab69338bc19eaf4a398eeb15ddc094846c4175f052a5d4f9f7dafa1a31ae35c5"},
+      {"project_id": "nCk7Sfz8", "version_id": "9jfgboR0", "filename": "wirelesschargers-1.1.0-neoforge-mc26.1.jar", "sha512": "dc3288e726bc3143fe5a6d1dc303cfd5e06c342a0c2ce8d624a5b4dedfb01028a617651f37bbdb0a03e8d897631a3d465da1624368f8ad30ea2c4293b8238036"}
+    ]
+  },
+  "26.2": {
+    "fabric": [
+      {"project_id": "4QrnfueM", "version_id": "bRmFzJLq", "filename": "trashcans-1.1.3-fabric-mc26.2.jar", "sha512": "be7aec5870d9470c3eb4cfc302535ffa235d81c4b0f2f893ef9a0763cbfd882e6de9637c25ab6b09828f039bf574de086863cd9fa4c10dbe9b89fa6e0de85089"},
+      {"project_id": "nCk7Sfz8", "version_id": "6p3JSfoL", "filename": "wirelesschargers-1.1.0-fabric-mc26.2.jar", "sha512": "aeae8f5ea93bcd3104c814e49b817cbabb29f6954bd46810db8f01c863c37afcaafc6667b01d21cb5ea91289237995db1867ae37d9205e97bf0982ef44334dae"}
+    ],
+    "neoforge": [
+      {"project_id": "4QrnfueM", "version_id": "RYfYY4mj", "filename": "trashcans-1.1.3-neoforge-mc26.2.jar", "sha512": "087d773c6b4bb4af20b64fa985b80e8bde08257a36ce628c66995792d7e642528d202fd250427ba03577eb49f23378a5780e7866326516da552c229b41dcad0c"},
+      {"project_id": "nCk7Sfz8", "version_id": "EwcLBPdF", "filename": "wirelesschargers-1.1.0-neoforge-mc26.2.jar", "sha512": "58480d1a63dce20903764230599c5816bf91f71bafaaa25a41c900abf7b306568cb2f6f1944f6466fbc9c6583b47b29f563ae82e0803b4862f64674d006fa269"}
+    ]
+  },
+  "26.3": {
+    "fabric": [
+      {"project_id": "4QrnfueM", "version_id": "CHN9ggvM", "filename": "trashcans-1.1.3-fabric-mc26.3.jar", "sha512": "ac813cf331ab3dca571bf4b152dad54c13782b64220c13cd593e7c82417fd0a677bae7a6c4f9952e26e3557f7850242188be476169a5a3c2740567a59c5c8743"},
+      {"project_id": "nCk7Sfz8", "version_id": "bkbnaZeb", "filename": "wirelesschargers-1.1.0-fabric-mc26.3.jar", "sha512": "c46fdddde9347b8a1bdfdc3b749e68a7a1bccec4ab6e278326399d346f0381c1881a1396b379f851c5f27b9bc71f3ea04a02b4f244f0f727f435a500b72827c1"}
+    ],
+    "neoforge": [
+      {"project_id": "4QrnfueM", "version_id": "ZfVysfep", "filename": "trashcans-1.1.3-neoforge-mc26.3.jar", "sha512": "33d076754fe79c9f748d626dd9c2247ab64ee23a45f93b5e08f7e26e2de605ab594e0b4210ed8c0d2db28489a625577e38e48c1991a767b69dad60f013387a10"},
+      {"project_id": "nCk7Sfz8", "version_id": "uK8aKV24", "filename": "wirelesschargers-1.1.0-neoforge-mc26.3.jar", "sha512": "8d4d8759e824a5eb96709b5f1bb84f505b50c5afb75679cf6cebec0af596741608829e4e6b799dc1c3aea2ad487c6eaff045d5f6ad20b2d072f12e5359d3d9de"}
+    ]
+  }
+}
