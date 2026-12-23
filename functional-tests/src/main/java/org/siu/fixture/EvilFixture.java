@@ -7,7 +7,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
@@ -25,12 +24,8 @@ public final class EvilFixture {
         }
     }
 
-    public static boolean planks(ItemStack stack) {
-        return stack.is(Items.OAK_PLANKS) && stack.getCount() == 4;
-    }
-
     public static boolean crafted(ServerPlayer player, AbstractContainerMenu menu, boolean original) {
-        return original != returnToCrafter(menu) && planks(player.getInventory().getItem(9))
+        return original != returnToCrafter(menu) && CyclopsRecipe.planks(player.getInventory().getItem(9))
                 && !menu.getSlot(0).hasItem() && !menu.getSlot(9).hasItem() && menu.getCarried().isEmpty();
     }
 

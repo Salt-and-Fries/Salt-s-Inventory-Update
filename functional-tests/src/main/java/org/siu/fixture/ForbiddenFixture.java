@@ -2,6 +2,10 @@ package org.siu.fixture;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -54,6 +58,17 @@ public final class ForbiddenFixture {
         Block block = registry.apply(id);
         world.setBlock(origin, block.defaultBlockState(), 3);
         block.setPlacedBy(world, origin, world.getBlockState(origin), player, new ItemStack(block.asItem()));
+    }
+
+    public static void click(Minecraft mc, BlockPos origin) {
+        mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(origin), Direction.UP, origin, false));
+    }
+
+    public static boolean activated(Minecraft mc, BlockPos origin) {
+        var state = mc.level.getBlockState(origin);
+        return state.getValues().entrySet().stream().anyMatch(entry ->
+                entry.getKey().getName().equals("activated") && Boolean.TRUE.equals(entry.getValue()));
     }
 
     private static Block part(Function<String, Block> registry, String id) {

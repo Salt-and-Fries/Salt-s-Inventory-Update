@@ -61,6 +61,7 @@ import org.siu.fixture.MekanismStructures;
 import org.siu.fixture.MoreMachineFixture;
 import org.siu.fixture.AetherFixture;
 import org.siu.fixture.DynamicsFixture;
+import org.siu.fixture.CyclopsRecipe;
 import org.siu.fixture.EvilFixture;
 import org.siu.fixture.RouterFixture;
 import org.siu.fixture.MekanismDevices;
@@ -5544,6 +5545,15 @@ public final class InWorldGameplayHarness {
             add("idnet-crafting-owner", () -> server(() -> DynamicsFixture.crafting(serverMenu())),
                     InWorldGameplayHarness::taskDone,
                     () -> check("idnet-crafting-server", Boolean.TRUE.equals(task.join())), 5);
+            for (var scale : DynamicsFixture.SCALES) {
+                add(scale.label(), () -> clickProjected(new DesktopWindowBounds(8, 118, 2, 2), -1),
+                        () -> scale.matches(field(field(activeWindow, "apiState"), "screen")),
+                        () -> terminalSlots(scale.label(), 10), 8);
+            }
+            cyclopsRecipe(CyclopsRecipe.TERMINAL);
+            add("idnet-result-owner", () -> server(() -> DynamicsFixture.crafted(player(), serverMenu())),
+                    InWorldGameplayHarness::taskDone,
+                    () -> check("idnet-result-server", Boolean.TRUE.equals(task.join())), 5);
         }
         if (label.equals("idnet-disk")) {
             add("idnet-created", () -> clickProjected(new DesktopWindowBounds(39, 225, 2, 2), -1),
@@ -5560,21 +5570,31 @@ public final class InWorldGameplayHarness {
             original[0] = EvilFixture.returnToCrafter(currentSession().menu());
             clickProjected(new DesktopWindowBounds(55, 75, 2, 2), -1);
         }, () -> EvilFixture.returnToCrafter(currentSession().menu()) != original[0], () -> capture("evil-toggle"), 6);
-        addTankInventory("evil");
+        cyclopsRecipe(CyclopsRecipe.CRAFTER);
+        add("evil-check", () -> server(() -> EvilFixture.crafted(player(), serverMenu(), original[0])),
+                InWorldGameplayHarness::taskDone, () -> check("evil-result-server", Boolean.TRUE.equals(task.join())), 4);
+    }
+
+    private static void cyclopsRecipe(CyclopsRecipe grid) {
+        String prefix = grid.prefix;
+        addTankInventory(prefix);
+        add(prefix + "-clear", () -> {}, InWorldGameplayHarness::inventoryClearOfActiveWindow, () -> {}, 3);
         Runnable source = () -> {
             var point = slotPoint(0, 9, windowKind("INVENTORY"));
             clickAt(point[0], point[1]);
         };
-        add("evil-pick", source, () -> carried() == 1 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
-        add("evil-recipe", () -> clickProjected(new DesktopWindowBounds(29, 16, 18, 18), 0),
-                () -> carried() == 0 && EvilFixture.planks(currentSession().menu().getSlot(9).getItem()),
-                () -> capture("evil-recipe"), 8);
-        add("evil-result", () -> clickProjected(new DesktopWindowBounds(123, 34, 18, 18), 9),
-                () -> EvilFixture.planks((ItemStack) field(screen(), "sharedCarried")),
-                () -> capture("evil-result"), 6);
-        add("evil-store", source, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
-        add("evil-check", () -> server(() -> EvilFixture.crafted(player(), serverMenu(), original[0])),
-                InWorldGameplayHarness::taskDone, () -> check("evil-result-server", Boolean.TRUE.equals(task.join())), 4);
+        java.util.function.Consumer<Slot> click = slot -> clickProjected(
+                new DesktopWindowBounds(slot.x - 1, slot.y - 1, 18, 18), slot.index);
+        add(prefix + "-pick", source, () -> carried() == 1 && ((ItemStack) field(screen(), "sharedCarried")).is(Items.OAK_LOG)
+                && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+        add(prefix + "-recipe", () -> click.accept(grid.input(currentSession().menu())),
+                () -> carried() == 0 && CyclopsRecipe.planks(grid.output(currentSession().menu()).getItem()),
+                () -> capture(prefix + "-recipe"), 8);
+        add(prefix + "-result", () -> click.accept(grid.output(currentSession().menu())),
+                () -> CyclopsRecipe.planks((ItemStack) field(screen(), "sharedCarried")),
+                () -> capture(prefix + "-result"), 6);
+        add(prefix + "-store", source,
+                () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
     }
 
     private static void dynamicsActions(String label) {

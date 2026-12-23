@@ -646,8 +646,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.add("idnet-tool-linked")
         frames.update(idnet.PAGES)
         frames.update(idnet.interactions(mc))
-        required.update({"idnet-extracted-server", "idnet-crafting-server",
-                         "idnet-selected-slots", "idnet-crafting-slots"})
+        required.update({"idnet-extracted-server", "idnet-crafting-server", "idnet-result-server",
+                         "idnet-selected-slots", "idnet-crafting-slots", "idnet-scaley-slots",
+                         "idnet-scalex-slots", "idnet-compact-slots", "idnet-clear"})
         if mc == "1.21.1":
             required.add("idnet-created-server")
         required.update(name + suffix for name in idnet.PAGES for suffix in ("-replaced", "-authority"))
@@ -989,8 +990,8 @@ def run_client(command, log):
             raise
         output = log.read_text(encoding="utf-8", errors="replace")
         if ("> Task " in output or "A problem occurred configuring project" not in output or
-                not re.search(r"Could not (?:GET|HEAD) 'https://maven\.fabricmc\.net/[^'\n]+'. "
-                              r"Received status code (?:502|503|504)\b", output)):
+                not re.search(r"Could not (?:GET|HEAD) 'https://maven\.fabricmc\.net/[^'\n]+'"
+                              r"\.(?: Received status code (?:502|503|504)\b|\n[ \t]*> Read timed out\b)", output)):
             raise
         print("Fabric Maven unavailable during Gradle configuration. Retrying once in 15 seconds.", flush=True)
         log.rename(log.with_name("configuration.log"))

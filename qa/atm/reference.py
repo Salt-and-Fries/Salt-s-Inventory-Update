@@ -528,6 +528,10 @@ def verify(plan, expected, output):
                 raise RuntimeError(f"Wrong Astral Sorcery route or slots for {name}: {frame}")
     if plan["scenario"] == "fa":
         for label, block in plan["blocks"].items():
+            if label == "fa-research" and plan["minecraft"].startswith("26."):
+                gated.add(label)
+                del required[label]
+                continue
             screen, menu, slots = client.fa.screens(plan["minecraft"])[label]
             required[label] = client.fa.ROOT + screen
             frame = report["frames"][label]

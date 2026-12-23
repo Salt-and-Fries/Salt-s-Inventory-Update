@@ -73,6 +73,7 @@ import org.siu.fixture.MekanismStructures;
 import org.siu.fixture.MoreMachineFixture;
 import org.siu.fixture.AetherFixture;
 import org.siu.fixture.DynamicsFixture;
+import org.siu.fixture.CyclopsRecipe;
 import org.siu.fixture.EvilFixture;
 import org.siu.fixture.RouterFixture;
 import org.siu.fixture.MekanismDevices;
@@ -2229,15 +2230,24 @@ final class NativeReference {
             original[0] = EvilFixture.returnToCrafter(mc.player.containerMenu);
             Client.click(containerScreen(), 56, 76);
         }, () -> EvilFixture.returnToCrafter(mc.player.containerMenu) != original[0], 6, () -> capture("evil-toggle", id)));
-        Runnable source = () -> Client.click(containerScreen(), playerSource(9));
-        steps.add(new Step("evil-pick", source, () -> mc.player.containerMenu.getCarried().is(Items.OAK_LOG), 5, () -> {}));
-        steps.add(new Step("evil-recipe", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
-                () -> EvilFixture.planks(mc.player.containerMenu.getSlot(9).getItem()), 8, () -> capture("evil-recipe", id)));
-        steps.add(new Step("evil-result", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(9)),
-                () -> EvilFixture.planks(mc.player.containerMenu.getCarried()), 6, () -> capture("evil-result", id)));
-        steps.add(new Step("evil-store", source, () -> EvilFixture.planks(playerSource(9).getItem()), 6, () -> {}));
+        cyclopsRecipe(id, CyclopsRecipe.CRAFTER);
         steps.add(new Step("evil-result-server", () -> server(p -> require(EvilFixture.crafted(p, p.containerMenu,
                 original[0]), "Crafter did not retain state and produce four planks")), () -> true, 4, () -> {}));
+    }
+
+    private void cyclopsRecipe(String id, CyclopsRecipe grid) {
+        Runnable source = () -> Client.click(containerScreen(), playerSource(9));
+        String prefix = grid.prefix;
+        steps.add(new Step(prefix + "-pick", source,
+                () -> mc.player.containerMenu.getCarried().is(Items.OAK_LOG), 5, () -> {}));
+        steps.add(new Step(prefix + "-recipe", () -> Client.click(containerScreen(), grid.input(mc.player.containerMenu)),
+                () -> CyclopsRecipe.planks(grid.output(mc.player.containerMenu).getItem()), 8,
+                () -> capture(prefix + "-recipe", id)));
+        steps.add(new Step(prefix + "-result", () -> Client.click(containerScreen(), grid.output(mc.player.containerMenu)),
+                () -> CyclopsRecipe.planks(mc.player.containerMenu.getCarried()), 6,
+                () -> capture(prefix + "-result", id)));
+        steps.add(new Step(prefix + "-store", source,
+                () -> CyclopsRecipe.planks(playerSource(9).getItem()), 6, () -> {}));
     }
 
     private void ghostFilter(String name, String id) {
@@ -3591,6 +3601,23 @@ final class NativeReference {
         if (reactor) steps.add(new Step("powah-reactor-assembled", () -> PowahFixture.placeReactor(mc, origin),
                 () -> PowahFixture.built(mc.level, origin, mc.player), 8, () -> server(p ->
                         require(PowahFixture.built(Client.level(p), origin, p), "Incomplete server reactor"))));
+        if (name.equals("fa-forge") && plan.minecraft.equals("1.21.1")) {
+            // This release activates a newly built pattern on first use and
+            // checks the previous state before opening the menu.
+            steps.add(new Step(name + "-activate", () -> ForbiddenFixture.click(mc, origin),
+                    () -> ForbiddenFixture.activated(mc, origin) && Client.screen(mc) == null, 8, () -> {}));
+        }
+        if (name.equals("fa-research") && plan.minecraft.startsWith("26.")) {
+            // In F&A 2.8.0 the desk's createMenu explicitly returns null.
+            steps.add(new Step(name + "-unavailable", () -> ForbiddenFixture.click(mc, origin),
+                    () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 12,
+                    () -> {
+                        server(p -> require(p.containerMenu == p.inventoryMenu
+                                && Client.level(p).getBlockState(origin).is(Client.block(id)), "Unexpected research menu"));
+                        gated.add(name);
+                    }));
+            return;
+        }
         if (XyFixture.experimental(name)) {
             steps.add(new Step("feature-gate-" + name, () -> XyFixture.use(mc, HostedInput.hit(mc, origin), true),
                     () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 12,
@@ -3895,6 +3922,14 @@ final class NativeReference {
                         () -> DynamicsFixture.crafting(mc.player.containerMenu), 9, () -> capture("idnet-crafting", id)));
                 steps.add(new Step("idnet-crafting-server", () -> server(p ->
                         require(DynamicsFixture.crafting(p.containerMenu), "Server did not select crafting tab")),
+                        () -> true, 4, () -> {}));
+                for (var scale : DynamicsFixture.SCALES) {
+                    steps.add(new Step(scale.label(), () -> Client.click(containerScreen(), 9, 119),
+                            () -> scale.matches(containerScreen()), 8, () -> capture(scale.label(), id)));
+                }
+                cyclopsRecipe(id, CyclopsRecipe.TERMINAL);
+                steps.add(new Step("idnet-result-server", () -> server(p ->
+                        require(DynamicsFixture.crafted(p, p.containerMenu), "Storage terminal crafting mismatch")),
                         () -> true, 4, () -> {}));
             }
             if (name.equals("idnet-disk")) {

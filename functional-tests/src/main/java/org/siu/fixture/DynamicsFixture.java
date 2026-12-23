@@ -10,6 +10,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -111,6 +112,46 @@ public record DynamicsFixture(String label, int x, int y, boolean programmer) {
         }
     }
 
+    /** The native scale button cycles from XY to Y, X and SMALL. */
+    public record Scale(String label, boolean narrow, boolean shortGrid) {
+        public boolean matches(Object screen) {
+            try {
+                var type = screen.getClass();
+                int width = (int) type.getMethod("getGridXSize").invoke(screen);
+                int height = (int) type.getMethod("getGridYSize").invoke(screen);
+                return (narrow ? width == 9 * 18 : width > 9 * 18)
+                        && (shortGrid ? height == 5 * 18 : height > 5 * 18);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Missing terminal grid dimensions", failure);
+            }
+        }
+    }
+
+    public static final List<Scale> SCALES = List.of(new Scale("idnet-scaley", true, false),
+            new Scale("idnet-scalex", false, true), new Scale("idnet-compact", true, true));
+
+    public static Slot craftingCell(AbstractContainerMenu menu, int index) {
+        try {
+            var type = menu.getClass();
+            String name = (String) type.getMethod("getSelectedTab").invoke(menu);
+            var cells = (List<?>) type.getMethod("getTabSlots", String.class).invoke(menu, name);
+            // Publisher pairs hold a Slot and its callback. Entry zero is the
+            // output, followed by the nine ingredients in row-major order.
+            if (cells.size() != 10) throw new IllegalStateException("Unexpected recipe slots " + cells.size());
+            return (Slot) ((java.util.Map.Entry<?, ?>) cells.get(index)).getKey();
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing terminal crafting tab", failure);
+        }
+    }
+
+    public static boolean crafted(ServerPlayer player, AbstractContainerMenu menu) {
+        return crafting(menu) && player.getInventory().countItem(Items.DIAMOND) == 13
+                && player.getInventory().countItem(Items.OAK_LOG) == 0
+                && player.getInventory().countItem(Items.OAK_PLANKS) == 4
+                && !craftingCell(menu, 0).hasItem() && !craftingCell(menu, 1).hasItem()
+                && menu.getCarried().isEmpty() && player.inventoryMenu.getCarried().isEmpty();
+    }
+
     public static boolean extracted(ServerPlayer player, ServerLevel level, BlockPos pos) {
         return level.getBlockEntity(pos.east()) instanceof Container chest && chest.isEmpty()
                 && player.getInventory().countItem(Items.DIAMOND) == 13 && player.inventoryMenu.getCarried().isEmpty();
@@ -152,6 +193,7 @@ public record DynamicsFixture(String label, int x, int y, boolean programmer) {
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         String itemId = switch (label) {
             case "idnet-stocked" -> {
+                player.getInventory().setItem(9, new ItemStack(Items.OAK_LOG));
                 setBlock(player, level, pos.east(), Blocks.CHEST);
                 ((Container) level.getBlockEntity(pos.east())).setItem(0, new ItemStack(Items.DIAMOND, 13));
                 yield "integratedterminals:part_terminal_storage";

@@ -62,7 +62,9 @@ def routes(mc):
 
 
 def interactions(mc):
-    result = dict.fromkeys(("idnet-selected", "idnet-extracted", "idnet-crafting"), "idnet-stocked")
+    result = dict.fromkeys(("idnet-selected", "idnet-extracted", "idnet-crafting",
+                            "idnet-scaley", "idnet-scalex", "idnet-compact",
+                            "idnet-recipe", "idnet-result"), "idnet-stocked")
     if mc == "1.21.1":
         result["idnet-created"] = "idnet-disk"
     return result

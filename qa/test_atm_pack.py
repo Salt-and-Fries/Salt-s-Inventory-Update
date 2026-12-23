@@ -40,6 +40,17 @@ class ClientPreparation(unittest.TestCase):
             self.assertEqual(2, run.call_count)
             self.assertEqual(self.GATEWAY, log.with_name("configuration.log").read_text())
 
+    def test_fabric_pom_read_timeout_before_task_execution(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(client, "_run_gradle") as run, \
+                patch.object(client.time, "sleep"):
+            log = Path(directory) / "launch.log"
+            timeout = self.GATEWAY.split(". Received")[0] + ".\n               > Read timed out\n"
+            log.write_text(timeout)
+            run.side_effect = [subprocess.CalledProcessError(1, ["gradlew"]), None]
+            client.run_client(["gradlew"], log)
+            self.assertEqual(2, run.call_count)
+            self.assertEqual(timeout, log.with_name("configuration.log").read_text())
+
     def test_no_retry_after_task_start_or_on_missing_artifacts(self):
         for text in ("> Task :runClient\n" + self.GATEWAY, self.GATEWAY.replace("502", "404"),
                      self.GATEWAY.replace("fabricmc.net", "other.example")):
