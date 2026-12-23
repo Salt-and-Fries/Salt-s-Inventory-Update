@@ -11223,6 +11223,28 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class AuraProbe {
+        private static void cacheCapture(String label, boolean overlaps) {
+            int width = mc.getWindow().getGuiScaledWidth();
+            int start = width / 2 - (overlaps ? 202 : 173);
+            CAPTURE_CHECKS.put(label, path -> {
+                try {
+                    var image = javax.imageio.ImageIO.read(path.toFile());
+                    double scale = image.getWidth() / (double) width;
+                    int y = image.getHeight() - (int) (5 * scale);
+                    int bar = 0;
+                    for (int x = start + 2; x < start + 77; x++) {
+                        int pixel = image.getRGB((int) ((x + 0.5) * scale), y);
+                        int r = (pixel >>> 16) & 255, g = (pixel >>> 8) & 255, b = pixel & 255;
+                        if (g > r + 25 && b >= g && b > r + 30) bar++;
+                    }
+                    check(label + "-cache-clear", bar >= 70);
+                } catch (java.io.IOException error) {
+                    throw new IllegalStateException("Cannot verify Aura Cache HUD", error);
+                }
+            });
+            capture(label);
+        }
+
         private static net.minecraft.world.item.Item item(String id) {
             return (net.minecraft.world.item.Item) registryValue("ITEM", id);
         }
@@ -11255,10 +11277,18 @@ public final class InWorldGameplayHarness {
                         activeWindow = windowSession(activeSession.sessionId());
                         check("aura-eye-source", source(mc.player) && activeSession.menu().slots.size() == 63
                                 && activeSession.menu().getType() == registryValue("MENU", AuraFixture.EYE));
-                        capture("aura-eye");
+                        cacheCapture("aura-eye", true);
                     }, 12);
             add("aura-charge-check", () -> server(() -> source(player()) && AuraFixture.paid(player(), item(AuraFixture.CACHE))),
                     InWorldGameplayHarness::taskDone, () -> check("aura-charge", Boolean.TRUE.equals(task.join())), 6);
+            var registration = new java.util.concurrent.atomic.AtomicReference<com.salts_inventory_update.api.integration.DesktopSubscription>();
+            add("aura-clearance", () -> registration.set(DesktopHudApi.register("qa:aura_clearance", 100,
+                    (viewport, layout) -> layout.mapSlots(slot -> slot.kind() == DesktopHudSlot.Kind.OFFHAND
+                            ? slot.transformed(new DesktopTransform(0, -48, 1)) : slot))),
+                    () -> true, () -> {
+                        try { cacheCapture("aura-raised", false); }
+                        finally { registration.getAndSet(null).close(); }
+                    }, 10);
             addTankInventory("aura-eye");
             add("aura-withdraw", () -> clickSlot(0, left()), () -> carried() == 3
                     && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);

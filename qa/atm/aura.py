@@ -9,9 +9,9 @@ EYE = MOD + ":ender_access"
 GUIDE = "vazkii.patchouli.client.book.gui.GuiBookLanding"
 SCREEN = "de.ellpeck.naturesaura.gui.GuiEnderCrate"
 MENUS = {"aura-crate": CRATE, "aura-stock": CRATE, "aura-eye": EYE, "aura-emptied": EYE}
-FRAMES = set(MENUS) | {"aura-book"}
+FRAMES = set(MENUS) | {"aura-book", "aura-raised"}
 CHECKS = {"aura-crate-captured-session", "aura-crate-menu-type", "aura-stock-server", "aura-crate-session-closed",
-          "aura-eye-source", "aura-charge", "aura-emptied-server", "aura-released", "aura-book-native", "aura-return"}
+          "aura-eye-source", "aura-charge", "aura-eye-cache-clear", "aura-raised-cache-clear", "aura-emptied-server", "aura-released", "aura-book-native", "aura-return"}
 FORGE = (306626, 4963590, "NaturesAura-39.4.jar", 1435571,
          "db075a28ff6e6c7775f3a9dcc62fb781b699965cdfb2ef9586b19c652df800fe"
          "af4e6e841c1aa574f9d593f402a790018534c220e6564a05dd56716315ae8075")

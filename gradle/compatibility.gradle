@@ -497,6 +497,7 @@ gradle.projectsEvaluated {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/spellbooks/src/main/java'))
             extension.sourceSets.main.java.srcDir(root.file('compatibility/ars/src/main/java'))
             extension.sourceSets.main.java.srcDir(root.file('compatibility/natures-aura/src/main/java'))
+            extension.sourceSets.test.java.srcDir(root.file('compatibility/natures-aura/src/test/java'))
         }
         if (extension.parent.name in ['1.20.1', '26.1.2'])
             extension.sourceSets.main.java.srcDir(root.file('compatibility/magica/src/main/java'))

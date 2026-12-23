@@ -82,6 +82,7 @@
     "GallerySourceMixin"
   ],
   "client": [
+    "AuraCacheMixin",
     "ArsLecternMenuMixin",
     "ArsLecternScreenMixin",
     "ArsJarFilterMixin",
