@@ -4263,6 +4263,7 @@ public final class InWorldGameplayHarness {
         if (label.startsWith("mek-mm-wireless_")) moreMachine(label, position);
         if (label.equals("mek-qio-linked")) qioTransfers();
         if (PipeFixture.EXTRACTOR.equals(label)) {
+            addTransferFocus("pipe-md");
             add("pipe-md-upgrade", () -> {
                 var point = slotPoint(0, 9, windowKind("INVENTORY"));
                 HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
