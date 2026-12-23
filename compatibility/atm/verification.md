@@ -1648,3 +1648,35 @@ interaction coverage, dedicated-server behavior or performance parity.
   the desktop routes. Neither registration nor these original-only
   captures count as desktop acceptance.
 
+
+### Cable parts, projection and item ownership
+
+* The [1.21.1 scanner rerun](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51290107615) at `6b4746c0` passed the
+  RGB axis assertion, and the captures show the complete orange output
+  border and four projector panels. [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51290114212) could not load
+  the synthetic argument class. `b27f524b` uses a direct render redirect
+  for both legacy clients and removes the bottom line from the control
+  bank. The [tablet owner unit](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51291294900) covers distinct cards.
+  [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51291301860) and [26.1.2 Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51291308084) showed normal
+  use of a creative screen does not open it. `2b410c98` uses the same
+  sneak action as the regular screen. The [26.1.2 NeoForge trace](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51290101321)
+  confirms the old shield **and** its live block entity remained client
+  side. Inspect the prediction before testing a fix.
+* [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51291314506) passed on `a732aac5` using an equipped Warp
+  Index with the [same native shortcut](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51291327251). The
+  [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51290133639) and [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51290120643) router reruns include
+  full help and nested editors. [26.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51288707602) progressed past the
+  missing event and then called an obsolete numeric field API.
+  The [Gadgets Forge original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51289354465) and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51289347424)
+  exercised the simplified native filter route.
+* The original installed cable parts opened on [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51291507492)
+  and [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51291514371) at `ba7b5dbd`. `3bacb35b` includes the
+  writer shared by Tunnels and Crafting and the addon terminal layouts.
+  Test nested settings, configured networks and actual transfers before
+  acceptance. [Utility Vest original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51292691125) and
+  [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51292682978) need a fresh check of the inventory banks.
+* A [configuration failure](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51291990926) at `ed32b19b` prevented
+  launching the LaserIO and RFTools batch on every loader. The
+  `a66b9976` correction declares the required Legacy Forge refmap.
+  Those earlier jobs provide no gameplay evidence.
+
