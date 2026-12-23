@@ -978,6 +978,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(miaddons.checks(mc))
         if mc == "1.21.1":
             frames.update(label + "-adjusted" for label in miaddons.HATCHES)
+            for name in ("mi-item-input", "mi-fluid-input"):
+                frames.add(name + "-configured")
+                required.update((name + "-sized", name + "-cleared"))
             required.update(label + suffix for label in miaddons.HATCHES for suffix in ("-priority", "-server"))
     elif scenario in PANELS:
         menus = set()

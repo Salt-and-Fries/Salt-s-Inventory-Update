@@ -6934,6 +6934,51 @@ public final class InWorldGameplayHarness {
                         && (!input || !(boolean) call(entity, "isSmartPull"))
                         && player().containerMenu == player().inventoryMenu;
             }), InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 6);
+            if (label.equals("mi-item-input") || label.equals("mi-fluid-input")) channel(label, label.equals("mi-fluid-input"));
+        }
+
+        private static net.minecraft.world.inventory.Slot firstChannel(boolean fluid) {
+            return currentSession().menu().slots.stream().filter(slot ->
+                    slot.getClass().getSimpleName().equals("MEHatchConfigSlot") && (boolean) call(slot, "isFluid") == fluid
+                            && (int) call(slot, "getChannel") == 0).findFirst().orElseThrow();
+        }
+
+        private static long amount(Object config) {
+            return config == null ? 0L : (long) call(config, "amount");
+        }
+
+        private static void channel(String label, boolean fluid) {
+            var item = fluid ? Items.WATER_BUCKET : Items.IRON_INGOT;
+            int count = fluid ? 1 : 3;
+            long initial = fluid ? 1000 : count;
+            long increased = initial + (fluid ? 1000 : 1);
+            addTankInventory(label);
+            add(label + "-supply", () -> server(() -> {
+                player().getInventory().setItem(9, new ItemStack(item, count));
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(9).is(item), () -> {}, 5);
+            add(label + "-take", () -> pickPlayer(9), () -> carried() == count, () -> {}, 6);
+            add(label + "-assign", () -> clickSlot(firstChannel(fluid).index, left()),
+                    () -> amount(call(firstChannel(fluid), "displayedConfig")) == initial && carried() == count,
+                    () -> capture(label + "-configured"), 7);
+            add(label + "-return", () -> pickPlayer(9),
+                    () -> carried() == 0 && mc.player.getInventory().getItem(9).getCount() == count, () -> {}, 6);
+            add(label + "-quantity", () -> {
+                double[] point = slotPoint(firstChannel(fluid).index);
+                scroll(point[0], point[1], 1);
+            }, () -> amount(call(firstChannel(fluid), "displayedConfig")) == increased, () -> {}, 7);
+            for (boolean clear : new boolean[]{false, true}) {
+                if (clear) add(label + "-clear", () -> clickSlot(firstChannel(fluid).index, right()),
+                        () -> call(firstChannel(fluid), "displayedConfig") == null, () -> {}, 7);
+                String checkName = label + (clear ? "-cleared" : "-sized");
+                add(checkName + "-authority", () -> server(() -> {
+                    var source = player().getInventory().getItem(9);
+                    Object config = call(field(serverMenu(), "blockEntity"), "getConfig", fluid, 0);
+                    return source.is(item) && source.getCount() == count && player().inventoryMenu.getCarried().isEmpty()
+                            && (clear ? config == null : amount(config) == increased);
+                }), InWorldGameplayHarness::taskDone, () -> check(checkName, Boolean.TRUE.equals(task.join())), 5);
+            }
         }
     }
 

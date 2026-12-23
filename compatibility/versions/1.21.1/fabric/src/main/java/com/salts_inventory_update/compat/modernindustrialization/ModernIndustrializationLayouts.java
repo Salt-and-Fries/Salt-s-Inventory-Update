@@ -28,7 +28,7 @@ public final class ModernIndustrializationLayouts {
                 top=Math.max(4,content.y()-6);bottom=Math.max(content.y()+content.height(),Math.min(playerTop-1,content.y()+content.height()+6));
             }else{bodyLeft=imageWidth/2-16;bodyRight=bodyLeft+32;top=24;bottom=40;}
         }
-        int bodyWidth=bodyRight-bodyLeft,canvasWidth=machine?Math.max(bodyWidth,Math.min(128,titleWidth+30)):Math.max(bodyWidth,titleWidth+30),dx=(canvasWidth-bodyWidth)/2;
+        int bodyWidth=bodyRight-bodyLeft,canvasWidth=machine?Math.max(bodyWidth,Math.min(imageWidth-8,titleWidth+30)):Math.max(bodyWidth,titleWidth+30),dx=(canvasWidth-bodyWidth)/2;
         var header=view.widgets().stream().filter(ModernIndustrializationLayouts::machineWidget).filter(w->w.visible()&&w.bounds().width()==20&&w.bounds().height()==20
             &&w.bounds().x()>=0&&w.bounds().x()<imageWidth&&w.bounds().y()<=4).sorted(Comparator.comparingInt(w->w.bounds().x())).toList();
         int utility=machine&&!header.isEmpty()?23:0,warning=itemPipe?15:0;
