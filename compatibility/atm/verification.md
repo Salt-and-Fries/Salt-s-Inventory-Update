@@ -1901,3 +1901,29 @@ interaction coverage, dedicated-server behavior or performance parity.
   Recheck the subsequent functional extensions. Draconic's [reference](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51315378458)
   and [native baseline with SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51315373244) both predate the desktop pilot.
 
+
+### Follow-up interaction checks
+
+* The [Twilight Forest desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51318182785) and [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51318189644) on 1.21.1
+  exercise all six selectors. Each desktop click changes the corresponding field
+  on the real server menu. No successful craft or spent experience is implied.
+* [FramedBlocks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51318636645) and [its original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51318643556) exercise two
+  recipe choices. [The AE2 variant](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51318623269) changed modes correctly but
+  showed the encode arrow in the initial crafting frame. The [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51318630168)
+  sets its visibility after the screen has attached. Replaying the current state
+  when attaching the native listener fixes the ordering without changing the
+  block state. Verify the new initial, pattern and return assertions separately.
+* Logistics Networks ran on [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51317596131), [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51317565429) and
+  [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51317581310) with [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51317603493), [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51317573060)
+  and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51317588701) originals and a [window test](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51317557418).
+  These cover the node modal and channel choice before the filter snapshot changes.
+* Integrated Dynamics passed the changed book and machine checks on
+  [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51318650560), [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51316189308) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51317341147).
+  EvilCraft passed [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51318656771), [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51316195104) and
+  [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51317347973). The network [26.3 desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51317329205) and
+  [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51317334473) include crafting plan and cancellation.
+* [26.1.2 Factory Manager](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51318203718) covers the IDE. Advanced Peripherals
+  duplicated all player slots in the older [1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51318210043) and
+  [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51318197021) runs. Reuse the loader's inventory owner resolver
+  and require 36 player slots and a separate card socket on the server.
+
