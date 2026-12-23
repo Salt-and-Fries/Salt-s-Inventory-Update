@@ -328,6 +328,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                         "-menu-type", "-client-lock", "-server-lock", "-released"))
         menus.update(industrial.TRANSPORT)
         required.update(name + suffix for name in industrial.TRANSPORT for suffix in ("-menu-type", "-selected"))
+        if mc == "26.1.2":
+            required.update({"transporter-item-replaced", "transporter-item-removed"})
         frames.update(industrial.TRANSPORT_CONTROLS)
         required.update(name + "-server" for name in industrial.TRANSPORT_CONTROLS)
     elif scenario == "industrial":

@@ -166,6 +166,35 @@ public final class TransportFixture {
         return parts.size() == 1 && correctPart(parts.values().iterator().next(), name);
     }
 
+    public static void changeParts(Level level, BlockPos pos, boolean replace) {
+        try {
+            var module = Class.forName("com.buuz135.industrial.module.ModuleTransportStorage");
+            var tile = level.getBlockEntity(pos);
+            var add = tile.getClass().getMethod("addUpgrade", Direction.class, Object.class);
+            var remove = tile.getClass().getMethod("removeUpgrade", Direction.class, boolean.class);
+            if (replace) {
+                // Keep a second connector in place. Removing the last part
+                // would destroy the block and bypass its live update path.
+                level.setBlockAndUpdate(pos.south(), Blocks.CHEST.defaultBlockState());
+                add.invoke(tile, Direction.SOUTH, module.getField("ITEM_TRANSPORTER").get(null));
+                remove.invoke(tile, Direction.EAST, false);
+                add.invoke(tile, Direction.EAST, module.getField("FLUID_TRANSPORTER").get(null));
+            } else {
+                remove.invoke(tile, Direction.SOUTH, false);
+                level.setBlockAndUpdate(pos.south(), Blocks.AIR.defaultBlockState());
+            }
+            if (!partsChanged(level, pos, replace)) throw new IllegalStateException("Server connector change failed");
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot update live connector", failure);
+        }
+    }
+
+    public static boolean partsChanged(Level level, BlockPos pos, boolean extra) {
+        var parts = attachments(level, pos, "transporter-item");
+        return parts.size() == (extra ? 2 : 1) && correctPart(parts.get(Direction.EAST), "transporter-fluid")
+                && (!extra || correctPart(parts.get(Direction.SOUTH), "transporter-item"));
+    }
+
     public static BlockHitResult hit(Minecraft mc, BlockPos pos, String name) {
         var part = attachments(mc.level, pos, name).values().iterator().next();
         var shape = (VoxelShape) read(part, conveyor(name) ? "getBoundingBox" : "getBorderBoundingBox");

@@ -4017,6 +4017,14 @@ public final class InWorldGameplayHarness {
         }
         if(!label.equals("chest") && !(label.startsWith("native-") && "true".equalsIgnoreCase(System.getenv("SIU_QA_NATIVE_VIEW")) )) add("close-"+label, InWorldGameplayHarness::closeWindows,
             () -> sessions().isEmpty(), () -> check(label+"-session-closed",sessions().isEmpty()), 5);
+        if (label.equals("transporter-item") && VersionInfo.MINECRAFT_VERSION.equals("26.1.2")) {
+            for (boolean replace : List.of(true, false)) {
+                add(label + (replace ? "-replaced" : "-removed"), () -> server(() -> {
+                    TransportFixture.changeParts(serverLevel(), position.get(), replace);
+                    return null;
+                }), () -> taskDone() && TransportFixture.partsChanged(mc.level, position.get(), replace), () -> {}, 8);
+            }
+        }
         if (structure != null) add(label + "-dismantle", () -> server(() -> {
             structure.restore(serverLevel());
             return null;
