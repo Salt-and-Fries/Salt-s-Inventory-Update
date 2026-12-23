@@ -29,6 +29,7 @@
     "UniversalGravesMenuMixin"
   ],
   "client": [
+    "RebornChiselScreenMixin",
     "CoreLibPictureMixin",
     "FurnitureWorkshopInput",
     "EasyAnvilsRenameMixin",

@@ -1182,6 +1182,12 @@ final class NativeReference {
             steps.add(new Step("carving-loaded", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(input)),
                     () -> mc.player.containerMenu.getSlot(input).getItem().getCount() == 13
                             && mc.player.containerMenu.getCarried().isEmpty(), 12, () -> capture("carving-loaded", id)));
+            steps.add(new Step("carving-select", () -> Client.click(containerScreen(),
+                    mc.player.containerMenu.getSlot(input == 0 ? 2 : 1)),
+                    () -> input == 0 ? mc.player.containerMenu.getCarried().getCount() == 13
+                            : mc.player.containerMenu.getSlot(input).getItem().getCount() == 13
+                            && !mc.player.containerMenu.getSlot(input).getItem().is(Client.item("minecraft:stone")),
+                    10, () -> capture("carving-selected", id)));
         }
         if (id.equals(MagnetFixture.ITEM)) {
             magnet(name, id, true);

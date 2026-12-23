@@ -36,6 +36,8 @@ public final class ReviewedNativeWindows {
         CompatibilityRegistrations.register("toolbelt", ToolBeltSources::initialize);
         if (DesktopEnvironment.isModLoaded(MagnetControls.MOD))
             DesktopEnvironment.onServerStarting(server -> bindMagnets());
+        if (DesktopEnvironment.isModLoaded(CarvingControls.MOD))
+            DesktopEnvironment.onServerStarting(server -> bindCarving());
         if (DesktopEnvironment.isModLoaded(ChiselControls.MOD))
             DesktopEnvironment.onServerStarting(server -> bindChisels());
         CompatibilityRegistrations.register("energizedpower", EnergizedPowerActions::initialize);
@@ -75,6 +77,14 @@ public final class ReviewedNativeWindows {
             }
         });
     }
+    private static void bindCarving() {
+        CompatibilityRegistrations.register(CarvingControls.MOD, () -> {
+            CarvingControls.bindReborn();
+            TeamChisel.install((type, channel, action) -> DesktopServerApi.registerNativePayload(type,
+                    Identifier.fromNamespaceAndPath(CarvingControls.MOD, channel), action));
+        });
+    }
+
     private static void bindChisels() {
         CompatibilityRegistrations.register(ChiselControls.MOD, () -> ChiselControls.bind((type, action) ->
             DesktopServerApi.registerNativePayload(type, Identifier.fromNamespaceAndPath(ChiselControls.MOD, "main"), action)));
@@ -114,6 +124,26 @@ public final class ReviewedNativeWindows {
             CraftingControls.install(Identifier.fromNamespaceAndPath("salts_inventory_compat", "craftingtweaks/table"),
                 Identifier.fromNamespaceAndPath("craftingtweaks", "gui.png"), net.minecraft.client.input.KeyEvent::keycode));
         CompatibilityRegistrations.register("toolbelt", ToolBeltWindows::install);
+        if (DesktopEnvironment.isModLoaded(CarvingControls.MOD)) {
+            DesktopClientApi.onClientStarted(client -> bindCarving());
+            NativeWindowPolish.installTemplate(CarvingControls.MOD, CarvingControls.REBORN,
+                    () -> new CarvingWindow(CarvingControls.REBORN));
+            var selection = Identifier.fromNamespaceAndPath(CarvingControls.MOD, "selection");
+            NativeWindowPolish.installTemplate(CarvingControls.MOD, CarvingControls.TEAM,
+                    () -> new CarvingWindow(CarvingControls.TEAM) {
+                        @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu, Void> context,
+                                MouseButtonEvent event, boolean twice) {
+                            int choice = variantAt(context, event.x(), event.y());
+                            if (choice < 0) return false;
+                            // The selection index is a one-byte VarInt for every visible cell.
+                            if (event.button() == 0 && context.model().getSlot(choice).hasItem())
+                                context.sendPayload(selection, new byte[] {(byte) choice, (byte) (context.shiftDown() ? 1 : 0)});
+                            return true;
+                        }
+                    });
+            NativeWindowPolish.installTemplate(CarvingControls.MOD, CarvingControls.AUTO,
+                    () -> new CarvingWindow(CarvingControls.AUTO));
+        }
         if (DesktopEnvironment.isModLoaded(ChiselControls.MOD)) {
             DesktopClientApi.onClientStarted(client -> bindChisels());
             NativeWindowPolish.installTemplate(ChiselControls.MOD, ChiselControls.MENU, ChiselWindow::new);

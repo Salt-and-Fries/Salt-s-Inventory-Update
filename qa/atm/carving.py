@@ -7,7 +7,7 @@ ITEMS = {"1.21.1": "chisel:chisel", "26.1.2": "chisel:chisel_iron"}
 MENUS = {"1.21.1": "chisel:chisel_screen_handler", "26.1.2": "chisel:chisel"}
 SCREENS = {"1.21.1": "com.periut.chisel.gui.ChiselScreen", "26.1.2": "io.github.chiselteam.chisel.client.gui.ChiselScreen"}
 AUTO = {"carving-auto": "chisel:auto_chisel"}
-FRAMES = {"carving-tool", "carving-loaded"}
+FRAMES = {"carving-tool", "carving-loaded", "carving-selected"}
 CHECKS = {"carving-tool-" + action for action in ("captured-session", "menu-type", "server-lock", "client-lock", "released")}
 CHECKS.add("carving-server")
 

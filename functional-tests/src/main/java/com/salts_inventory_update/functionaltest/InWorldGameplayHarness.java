@@ -3645,7 +3645,7 @@ public final class InWorldGameplayHarness {
                     .findFirst().orElseThrow() : sessions().get(sessions().size()-1);
             activeWindow=windowSession(activeSession.sessionId());
             check(label+"-captured-session",activeWindow!=null && currentSession().menu()!=null);
-            if (label.startsWith("mek-") || label.startsWith("magnet-")) {
+            if (label.startsWith("mek-") || label.startsWith("magnet-") || label.equals("carving-auto")) {
                 check(label + "-menu-type", currentSession().menu().getType()
                         == registryValue("MENU", Objects.requireNonNull(expectedMenu, label)));
                 var definition = field(activeWindow, "apiDefinition");
@@ -5402,6 +5402,12 @@ public final class InWorldGameplayHarness {
             FuelProbe.schedule();
             return;
         }
+        if (SCENARIO.equals("carving")) {
+            boolean team = VersionInfo.MINECRAFT_VERSION.equals("26.1.2");
+            addItemIntegration("carving-tool", team ? "chisel:chisel_iron" : "chisel:chisel");
+            if (team) addContainer("carving-auto", "chisel:auto_chisel", 0, "chisel:auto_chisel");
+            return;
+        }
         if (SCENARIO.equals("chisel")) {
             addItemIntegration("chisel", "rechiseled:chisel");
             return;
@@ -6363,6 +6369,11 @@ public final class InWorldGameplayHarness {
             var point = projectedPoint(cell, -1);
             hudPointerAt(point[0], point[1]);
         }, () -> true, () -> {}, 6);
+        add("rs-step-trial", () -> StepCrafterFixture.request(() -> clickProjected(cell, -1)),
+                () -> StepCrafterFixture.preview(nativeScreen()), () -> {}, 5);
+        add("rs-step-dismiss", () -> StepCrafterFixture.dismiss((net.minecraft.client.gui.screens.Screen) nativeScreen(),
+                InWorldGameplayHarness::stepDialogClick), InWorldGameplayHarness::stepGridRestored, () -> {}, 8);
+        addStepQueueCheck("rs-step-dismiss", false);
         add("rs-step-request", () -> StepCrafterFixture.request(() -> clickProjected(cell, -1)),
                 () -> StepCrafterFixture.preview(nativeScreen()),
                 () -> check("rs-step-grid-owned", mc.player.containerMenu == activeSession.menu()), 5);
@@ -6371,9 +6382,13 @@ public final class InWorldGameplayHarness {
                 () -> StepCrafterFixture.preview(nativeScreen()), () -> capture("rs-step-preview"), 5);
         add("rs-step-start", () -> StepCrafterFixture.start((net.minecraft.client.gui.screens.Screen) nativeScreen(),
                         InWorldGameplayHarness::stepDialogClick),
-                () -> nativeScreen() == screen() && mc.player.containerMenu == mc.player.inventoryMenu
-                        && sessions().size() == 1 && refinedGridActive(true), () -> {}, 12);
+                InWorldGameplayHarness::stepGridRestored, () -> {}, 12);
         addStepQueueCheck("rs-step-queued", true);
+    }
+
+    private static boolean stepGridRestored() {
+        return nativeScreen() == screen() && mc.player.containerMenu == mc.player.inventoryMenu
+                && sessions().size() == 1 && refinedGridActive(true);
     }
 
     private static void addStepQueueCheck(String label, boolean pending) {
@@ -11904,6 +11919,33 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check("mek-upgrade-untracked", Boolean.TRUE.equals(task.join())), 4);
     }
 
+    private static void carvingActions(boolean team) {
+        int input = team ? 54 : 0, variant = team ? 1 : 2;
+        add("carving-inventory", () -> {
+            if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+        }, () -> windowKind("INVENTORY") != null, () -> {}, 5);
+        add("carving-take", () -> {
+            var point = slotPoint(0, 9, windowKind("INVENTORY"));
+            clickAt(point[0], point[1]);
+        }, () -> carried() == 13, () -> {}, 6);
+        add("carving-loaded", () -> clickSlot(input, 0), () -> carried() == 0
+                && currentSession().menu().getSlot(input).getItem().getCount() == 13
+                && currentSession().menu().getSlot(variant).hasItem(), () -> capture("carving-loaded"), 12);
+        var selected = new ItemStack[1];
+        add("carving-select", () -> {
+            selected[0] = currentSession().menu().getSlot(variant).getItem().copy();
+            clickSlot(variant, 0);
+        }, () -> team ? currentSession().menu().getSlot(input).getItem().is(selected[0].getItem())
+                      : carried() == 13, () -> capture("carving-selected"), 10);
+        if (!team) add("carving-store", InWorldGameplayHarness::storeInPlayer, () -> carried() == 0, () -> {}, 6);
+        add("carving-verify", () -> server(() -> {
+            var in = serverMenu().getSlot(input).getItem();
+            var result = team ? in : player().getInventory().getItem(9);
+            return result.getCount() == 13 && result.is(selected[0].getItem()) && !result.is(Items.STONE)
+                    && (team || in.isEmpty()) && player().getInventory().getItem(10).getCount() == 5;
+        }), InWorldGameplayHarness::taskDone, () -> check("carving-server", Boolean.TRUE.equals(task.join())), 5);
+    }
+
     private static void chiselActions() {
         add("chisel-inventory", () -> {
             if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
@@ -12076,7 +12118,8 @@ public final class InWorldGameplayHarness {
         boolean device = SCENARIO.equals("mekdevices");
         boolean magnet = itemId.equals(MagnetFixture.ITEM);
         boolean chisel = itemId.equals("rechiseled:chisel");
-        boolean protect = energy || filter || device || magnet || chisel;
+        boolean carving = label.equals("carving-tool");
+        boolean protect = energy || filter || device || magnet || chisel || carving;
         boolean sneak = magnet || filter || itemId.equals(EnergizedFixture.TELEPORTER) || itemId.equals(MekanismDevices.DICTIONARY);
         boolean aeTool = AE_ADDONS;
         boolean mounted = aeTool && (label.startsWith("ae2-part-") || itemId.equals(AeKeyFixture.SOULS));
@@ -12110,7 +12153,7 @@ public final class InWorldGameplayHarness {
                             (net.minecraft.world.level.block.Block) registryValue("BLOCK", "mekanism:seismic_vibrator"));
                 if (filter && EnderIoFixture.edit(itemId) != null)
                     p.getInventory().setItem(9, EnderIoFixture.edit(itemId).sample());
-                if (chisel) {
+                if (chisel || carving) {
                     p.getInventory().setItem(9, new ItemStack(Items.STONE, 13));
                     p.getInventory().setItem(10, new ItemStack(Items.STONE, 5));
                 }
@@ -12156,6 +12199,7 @@ public final class InWorldGameplayHarness {
                 check(label + "-captured-session", activeWindow != null && currentSession().menu() != null);
                 String menu = SCENARIO.equals("aekeys") ? AeKeyFixture.menu(itemId)
                         : SCENARIO.equals("aearcane") ? AeKeyFixture.arcaneMenu(itemId)
+                        : carving ? (itemId.equals("chisel:chisel") ? "chisel:chisel_screen_handler" : "chisel:chisel")
                         : chisel ? "rechiseled:chisel_container"
                         : magnet ? "simplemagnets:container"
                         : device ? MekanismDevices.menu(itemId)
@@ -12181,6 +12225,7 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server-lock", Boolean.TRUE.equals(task.join())), 4);
         if (filter && EnderIoFixture.edit(itemId) != null)
             editEnderFilter(label, EnderIoFixture.edit(itemId));
+        if (carving) carvingActions(itemId.equals("chisel:chisel_iron"));
         if (chisel) chiselActions();
         if (magnet) {
             magnetActions(label, true);

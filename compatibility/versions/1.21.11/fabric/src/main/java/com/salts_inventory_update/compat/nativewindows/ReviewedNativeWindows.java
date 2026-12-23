@@ -34,6 +34,8 @@ public final class ReviewedNativeWindows {
         CompatibilityRegistrations.register("toolbelt", ToolBeltSources::initialize);
         if (DesktopEnvironment.isModLoaded(MagnetControls.MOD))
             DesktopEnvironment.onServerStarting(server -> bindMagnets());
+        if (DesktopEnvironment.isModLoaded(CarvingControls.MOD))
+            DesktopEnvironment.onServerStarting(server -> bindCarving());
         if (DesktopEnvironment.isModLoaded(ChiselControls.MOD))
             DesktopEnvironment.onServerStarting(server -> bindChisels());
         if (DesktopEnvironment.isModLoaded(FurnitureAppliance.MOD))
@@ -83,6 +85,12 @@ public final class ReviewedNativeWindows {
             WorkshopActions.bind((type, action) -> DesktopServerApi.registerNativePayload(type, channel, action),
                 (player, session, data) -> com.salts_inventory_update.api.server.desktop.DesktopSessions
                     .sendSessionPayload(player, session, channel, data));
+        });
+    }
+
+    private static void bindCarving() {
+        CompatibilityRegistrations.register(CarvingControls.MOD, () -> {
+            CarvingControls.bindReborn();
         });
     }
 
@@ -141,6 +149,11 @@ public final class ReviewedNativeWindows {
             CraftingControls.install(Identifier.fromNamespaceAndPath("salts_inventory_compat", "craftingtweaks/table"),
                 Identifier.fromNamespaceAndPath("craftingtweaks", "gui.png"), net.minecraft.client.input.KeyEvent::scancode));
         CompatibilityRegistrations.register("toolbelt", ToolBeltWindows::install);
+        if (DesktopEnvironment.isModLoaded(CarvingControls.MOD)) {
+            DesktopClientApi.onClientStarted(client -> bindCarving());
+            NativeWindowPolish.installTemplate(CarvingControls.MOD, CarvingControls.REBORN,
+                    () -> new CarvingWindow(CarvingControls.REBORN));
+        }
         if (DesktopEnvironment.isModLoaded(ChiselControls.MOD)) {
             DesktopClientApi.onClientStarted(client -> bindChisels());
             NativeWindowPolish.installTemplate(ChiselControls.MOD, ChiselControls.MENU, ChiselWindow::new);
