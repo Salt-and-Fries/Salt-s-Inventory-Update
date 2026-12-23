@@ -22,8 +22,14 @@ final class NetworkLayouts {
             case "integrateddynamics:part_display" -> body(4, 11, 168, firstPlayer - 1).build();
             case "integratedcrafting:part_interface_crafting" ->
                     body(4, 19, 168, 42)
-                        .exterior("recipes", new DesktopWindowBounds(154, 0, 22, 19), 180, 20)
+                        .exterior("settings", new DesktopWindowBounds(154, 0, 22, 19), 180, 20)
                         .build();
+            case "integrateddynamics:aspect_settings" ->
+                    body(4, 16, image.width() - 8, firstPlayer - 1)
+                        .exterior("back", new DesktopWindowBounds(7, 5, 12, 10), -13, 20).build();
+            case "integrateddynamics:part_settings", "integrateddynamics:part_offset",
+                    "integratedcrafting:part_interface_crafting_settings" ->
+                    body(4, 4, Math.max(206, image.width() - 8), firstPlayer - 1).build();
             case "integratedterminals:part_terminal_crafting_jobs" ->
                     body(4, 16, 248, 218).build();
             case "integratedterminals:part_terminal_storage_part" -> {

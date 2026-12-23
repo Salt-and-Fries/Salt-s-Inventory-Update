@@ -4,15 +4,10 @@ import static com.salts_inventory_update.compat.cyclops.CyclopsMenus.route;
 
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.compat.CompatibilityRegistrations;
-import com.salts_inventory_update.compat.cyclops.mixin.ValueFields;
 import java.util.List;
-import net.minecraft.nbt.IntTag;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
-import org.cyclops.cyclopscore.helper.ValueNotifierHelpers;
 import org.cyclops.cyclopscore.network.packet.ValueNotifyPacket;
-import org.cyclops.integrateddynamics.block.BlockDelayConfig;
-import org.cyclops.integrateddynamics.inventory.container.ContainerDelay;
 import org.cyclops.integrateddynamics.network.packet.ItemStackRenamePacket;
 import org.cyclops.integrateddynamics.network.packet.LogicProgrammerActivateElementPacket;
 import org.cyclops.integrateddynamics.network.packet.LogicProgrammerDecodeValueChangedPacket;
@@ -34,7 +29,9 @@ public final class DynamicsMenus {
             "materializer", "delay", "proxy", "variablestore", "logic_programmer");
     static final List<String> ITEMS = List.of("labeller", "logic_programmer_portable", "on_the_dynamics_of_integration");
     static final List<String> PARTS = List.of("integrateddynamics:part_reader", "integrateddynamics:part_writer",
-            "integrateddynamics:part_display", "integratedcrafting:part_interface_crafting",
+            "integrateddynamics:part_display", "integrateddynamics:part_settings", "integrateddynamics:part_offset",
+            "integrateddynamics:aspect_settings", "integratedcrafting:part_interface_crafting",
+            "integratedcrafting:part_interface_crafting_settings",
             "integratedterminals:part_terminal_storage_part", "integratedterminals:part_terminal_crafting_jobs",
             "integratedscripting:part_terminal_scripting");
     static final String DRIVE = "integratedscripting:scripting_drive";
@@ -58,7 +55,9 @@ public final class DynamicsMenus {
 
     private static void controls(MenuType<AbstractContainerMenu> type, String name) {
         switch (name) {
-            case "delay" -> route(type, ValueNotifyPacket.TYPE, ValueNotifyPacket.CODEC, DynamicsMenus::validDelay);
+            case "delay", "integrateddynamics:part_settings", "integrateddynamics:part_offset",
+                    "integrateddynamics:aspect_settings", "integratedcrafting:part_interface_crafting_settings" ->
+                    route(type, ValueNotifyPacket.TYPE, ValueNotifyPacket.CODEC, PartValues::allows);
             case "labeller" -> route(type, ItemStackRenamePacket.ID, ItemStackRenamePacket.CODEC);
             case "materializer" -> route(type, MaterializerEncodeValuePacket.ID, MaterializerEncodeValuePacket.CODEC);
             case "logic_programmer", "logic_programmer_portable" -> {
@@ -76,16 +75,5 @@ public final class DynamicsMenus {
                 route(type, LogicProgrammerValueTypeStringValueChangedPacket.ID, LogicProgrammerValueTypeStringValueChangedPacket.CODEC);
             }
         }
-    }
-
-    private static boolean validDelay(AbstractContainerMenu menu, ValueNotifyPacket packet) {
-        if (!(menu instanceof ContainerDelay delay)) return false;
-        var fields = (ValueFields) packet;
-        var data = fields.siu$value();
-        if (data.size() != 1 || !(data.get(ValueNotifierHelpers.KEY) instanceof IntTag tag)) return false;
-        int value = CyclopsInt.get(tag);
-        if (fields.siu$valueId() == delay.getLastUpdateValueId()) return value >= 0;
-        return fields.siu$valueId() == delay.getLastCapacityValueId() && value >= 1
-                && value <= BlockDelayConfig.maxHistoryCapacity;
     }
 }
