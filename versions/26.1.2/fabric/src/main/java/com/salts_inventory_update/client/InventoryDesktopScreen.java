@@ -10993,7 +10993,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     private boolean apiKeyPressed(KeyEvent event) {
         InventoryWindow window = this.apiKeyOwner();
         if (window == null || !this.windows.contains(window) || window.persistentHidden || window.companionHidden) return false;
-        for (var attachment : this.builtinAttachments(window)) if (attachment.keyPressed(this.apiContext(window, null, Integer.MIN_VALUE, Integer.MIN_VALUE), event)) return true;
+        for (var attachment : window.builtinAttachments) if (attachment.keyPressed(this.apiContext(window, null, Integer.MIN_VALUE, Integer.MIN_VALUE), event)) return true;
         if (window.apiDefinition == null) return false;
         try {
             if (event != null && event.isEscape() && this.dismissApiEscape(window)) return true;
@@ -11029,7 +11029,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     private boolean apiKeyReleased(KeyEvent event) {
         InventoryWindow window = this.apiKeyOwner();
         if (window == null || !this.windows.contains(window) || window.persistentHidden || window.companionHidden) return false;
-        for (var attachment : this.builtinAttachments(window)) if (attachment.keyReleased(this.apiContext(window, null, Integer.MIN_VALUE, Integer.MIN_VALUE), event)) return true;
+        for (var attachment : window.builtinAttachments) if (attachment.keyReleased(this.apiContext(window, null, Integer.MIN_VALUE, Integer.MIN_VALUE), event)) return true;
         if (window.apiDefinition == null) return false;
         try {
             boolean handled = ((DesktopWindowDefinition) window.apiDefinition).keyReleased(this.apiContext(window, null, Integer.MIN_VALUE, Integer.MIN_VALUE), event);
