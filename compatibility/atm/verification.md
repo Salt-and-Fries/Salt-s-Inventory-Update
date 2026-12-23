@@ -1369,3 +1369,56 @@ interaction coverage, dedicated-server behavior or performance parity.
   Industrial [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51260595598) and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51260590378)
   passed the machine profile at `56cbba75`. This excludes the
   separate Infinity and transport profile.
+
+### Item sources and original input paths
+
+* **Pocket Storage**. The original [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51259368811) and
+  [NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51259363124) runs opened each tier, paged through the largest
+  inventory and returned a single item from a split. The first desktop runs
+  on [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51260565113) and [NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51260559746) transferred to the
+  hotbar because the player inventory had focus. After focusing the intended
+  target, [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51261910076) and [NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51263321466) passed, including
+  the server count. See [Pocket Storage](../pocket-storage.md).
+* **Pipez**. [1.21.11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51260905098) still requires the modifiers argument
+  on character events. The driver now constructs the correct input record.
+  Desktop [1.21.11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51262303407), [26.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51260909578) and
+  [26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51262309004) passed filter entry, verification and return.
+* **Baubley Heart Canisters**. [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51260570313) includes the second
+  hand and source checks. The [26.3 compilation](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51260585352) caught the
+  changed swing signature. [Animating the bow](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51261887162) still did not
+  send an attack to the server. Pressing the attack key through Minecraft
+  restored the opening in both [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51264275102) and
+  [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51264281170) at `f5a6e6c7`.
+* **Balm catalogs**. Eagerly resolving a non-pack launcher pin prevented
+  [Farming](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51260987840) and [unrelated Jewelry](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51260997830) jobs from
+  starting. Resolve dependencies only for the requested loader and use
+  the pack archive when available. The expanded market search, clear,
+  purchase and delivery references passed on [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51264264229),
+  [ATM10 version](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51264269626) and [ATM11 version](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51263288472).
+  [Market layout tests](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51264252221) and the [26.1.2 desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51264718466)
+  also passed. Check pack-specific offers and client scaling separately.
+* **Iron's Jewelry and Artifice**. [NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51261892801) and
+  [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51261898668) could not resolve Jewelry before the exact
+  CurseMaven modules were added to the repository filter. The
+  [original 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51261279901) and [original 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51261284520) station
+  and guide paths passed on the [first](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51262975679) and
+  [second](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51262981583) desktops at `1f241eed`. The preview lost its
+  bottom border in the 1.21.1 capture. Recheck both after the height fix.
+  Artifice's flintlock and musket share a 41-slot gun menu. Earlier checks
+  wrongly expected the item ID as the menu ID. Corrected original runs on
+  [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51264706437), [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51264700633) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51264711786).
+* **Industrial Foregoing**. The Forge archive now includes the Titanium
+  mixins ([577 checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51260918992)). The base [1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51264308435)
+  and [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51264302981) profiles check MIFA as well as the Mycelial
+  generator tint after a white rectangle was observed only on the desktop.
+  [1.21.1 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51264286740) passed the placed backpack and ghost actions.
+  In the 26.1.2 beta the [original client](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51264292068) remained stale
+  after copying a transporter filter. The [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51264297648) requires
+  live updates including replacement and removal.
+* **Evidence collection**. Fabric Maven returned HTTP 502 while Gradle
+  configured unrelated projects, including [this 26.1.2 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51263277684).
+  A single retry now retains the first configuration log and only applies
+  to transient Fabric Maven gateway failures before Gradle starts a task.
+  [Hosted staging and retry tests](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51264246252) cover retry exhaustion,
+  missing artifacts and rejection after task execution.
+

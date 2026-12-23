@@ -101,6 +101,21 @@ The 1.20.1 captures exposed an untranslated cooking table key. The
 desktop now falls back to the mod's translated block name only for
 that missing container title. The runs above predate this text fix.
 
+## Active oven follow-up
+
+| Fixture | Original | Desktop at `a933f897` | Desktop checks and captures |
+| --- | --- | --- | --- |
+| ATM10 appliances | [51258212725](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51258212725) | [51258222396](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51258222396) | 119 and 19 |
+| ATM11 appliances | [51260041950](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51260041950) | [51258227300](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51258227300) | 147 and 23 |
+
+The observer put potatoes and coal into the real oven, waited for active
+burning and checked baked output against the server. Both hosted windows
+kept the lit flame beside the fuel, the three output wells on the right
+and the utensil rail outside the left edge. The first ATM11 original run
+[51258217455](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51258217455) timed out opening a fruit basket. The retry at
+`7a3ff93f` uses a ray hit on the shallow tray and removes loose items
+from the previous appliance before the next empty-hand interaction.
+
 ## Acceptance limits
 
 This is isolated coverage. Keep the two pack sessions, offhand and equal
