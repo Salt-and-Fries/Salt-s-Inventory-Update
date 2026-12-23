@@ -6751,10 +6751,12 @@ public final class InWorldGameplayHarness {
             return;
         }
         if (SCENARIO.equals("logistics")) {
-            for (String path : List.of("computer", "server_rack"))
-                addContainer("ln-" + path, LogisticsFixture.PREFIX + path, 0, LogisticsFixture.menu(path));
-            for (String path : LogisticsFixture.HELD)
-                addItemIntegration("ln-" + path, LogisticsFixture.item(path), LogisticsFixture.menu(path));
+            addLogisticsMonitor("computer", "ComputerScreen");
+            addLogisticsMonitor("server_rack", "ServerRackScreen");
+            for (String path : LogisticsFixture.HELD) {
+                if (path.equals("mass_placement")) addLogisticsMonitor(path, "MassPlacementScreen");
+                else addItemIntegration("ln-" + path, LogisticsFixture.item(path), LogisticsFixture.menu(path));
+            }
             return;
         }
         if (SCENARIO.equals("labels")) {
@@ -16938,6 +16940,48 @@ public final class InWorldGameplayHarness {
             return null;
         }), () -> taskDone() && sessions().isEmpty() && mc.level.getEntity(entity.get()) == null,
                 () -> check(label + "-session-closed", mc.player.containerMenu == mc.player.inventoryMenu), 7);
+    }
+
+    private static void addLogisticsMonitor(String path, String expectedScreen) {
+        String label = "ln-" + path;
+        String expectedMenu = LogisticsFixture.menu(path);
+        boolean area = path.equals("mass_placement");
+        int slots = path.equals("computer") ? 1 : 0;
+        add("seed-" + label, () -> {
+            closeWindows();
+            server(() -> {
+                var p = player();
+                if (area) {
+                    var wrench = new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", LogisticsFixture.item(path)));
+                    LogisticsFixture.configure(label, wrench);
+                    p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, wrench);
+                } else {
+                    p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                    var block = (net.minecraft.world.level.block.Block) registryValue("BLOCK", LogisticsFixture.PREFIX + path);
+                    serverLevel(p).setBlockAndUpdate(origin, block.defaultBlockState());
+                }
+                p.inventoryMenu.broadcastFullState();
+                return null;
+            });
+        }, () -> taskDone() && (area ? mc.player.getMainHandItem().getItem() == registryValue("ITEM", LogisticsFixture.item(path))
+                : mc.level.getBlockState(origin).getBlock() == registryValue("BLOCK", LogisticsFixture.PREFIX + path)),
+                () -> {}, 8);
+        add("open-" + label, () -> {
+            if (area) mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
+            else mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(origin),
+                            net.minecraft.core.Direction.UP, origin, false));
+        }, () -> nativeScreen() != null && nativeScreen().getClass().getName().equals(
+                "me.almana.logisticsnetworks.client.screen." + expectedScreen), () -> {
+            check(label + "-menu-type", mc.player.containerMenu.getType() == registryValue("MENU", expectedMenu)
+                    && mc.player.containerMenu.slots.size() == slots && sessions().isEmpty());
+            capture(label);
+        }, 12);
+        add(label + "-owner", () -> server(() -> player().containerMenu.getType() == registryValue("MENU", expectedMenu)),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 3);
+        add("close-" + label, () -> call(nativeScreen(), "onClose"),
+                () -> mc.player.containerMenu == mc.player.inventoryMenu && nativeScreen() == null,
+                () -> check(label + "-released", sessions().isEmpty()), 6);
     }
 
     private static void addItemIntegration(String label,String itemId){

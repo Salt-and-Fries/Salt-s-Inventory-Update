@@ -36,6 +36,8 @@ afterEvaluate {
         mixin.javaClass.getMethod("config", String::class.java)
             .invoke(mixin, "salts_inventory_compat.neural.mixins.json")
         mixin.javaClass.getMethod("config", String::class.java)
+            .invoke(mixin, "salts_inventory_compat.logistics.mixins.json")
+        mixin.javaClass.getMethod("config", String::class.java)
             .invoke(mixin, "salts_inventory_compat.dire.mixins.json")
         mixin.javaClass.getMethod("config", String::class.java)
             .invoke(mixin, "salts_inventory_compat.pocket.mixins.json")

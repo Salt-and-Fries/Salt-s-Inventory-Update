@@ -424,10 +424,12 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(villagers.TRADER + "-" + suffix for suffix in
                         ("captured-session", "window-size-positive", "merchant", "session-closed"))
     elif scenario == "logistics":
-        menus = set(logistics.BLOCKS) | set(logistics.ITEMS)
-        required.update(name + "-menu-type" for name in menus)
-        required.update(name + "-" + suffix for name in logistics.ITEMS
-                        for suffix in ("layout", "client-lock", "server-lock", "released"))
+        native = set(logistics.BLOCKS) | {"ln-mass_placement"}
+        menus = set(logistics.ITEMS) - native
+        frames.update(native)
+        required.update(name + "-" + suffix for name in menus
+                        for suffix in ("menu-type", "layout", "client-lock", "server-lock", "released"))
+        required.update(name + "-" + suffix for name in native for suffix in ("menu-type", "server", "released"))
     elif scenario == "labels":
         menus = set(labels.BLOCKS)
         frames.update(labels.FRAMES)

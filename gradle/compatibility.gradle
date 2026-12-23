@@ -150,6 +150,19 @@ subprojects { target ->
         }
         target.dependencies.add('modCompileOnly', 'curse.maven:modern-dynamics-552758:4760048') { transitive = false }
     }
+    def logistics = ['1.20.1': [forge: 9642903], '1.21.1': [neoforge: 9806879],
+                     '26.1.2': [neoforge: 9613294]][target.parent.name]?.get(target.name)
+    if (logistics != null) target.afterEvaluate {
+        ['main', target.name].each { part ->
+            target.sourceSets.main.java.srcDir(rootProject.file("compatibility/logistics/src/${part}/java"))
+        }
+        target.sourceSets.test.java.srcDir(rootProject.file('compatibility/logistics/src/test/java'))
+        target.repositories.maven {
+            url = 'https://www.cursemaven.com'
+            content { includeModule('curse.maven', 'logistics-network-1448257') }
+        }
+        target.dependencies.add('compileOnly', "curse.maven:logistics-network-1448257:${logistics}") { transitive = false }
+    }
     def classicPipes = ['1.20.1': [forge: 'MhGVgiLz', fabric: 'UzIGU4f2'],
                         '1.21.1': [neoforge: 'MEmqHmJZ', fabric: 'mt4oCrx2'],
                         '1.21.11': [neoforge: 'bbqkGqXV', fabric: 'tt616jOB'],
