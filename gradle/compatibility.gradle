@@ -104,6 +104,8 @@ gradle.projectsEvaluated {
         extension.sourceSets.main.java.srcDir(root.file('compatibility/shared/src/main/java'))
         if (extension.parent.name in ['1.21.1', '26.1.2', '26.2', '26.3'])
             extension.sourceSets.main.java.srcDir(root.file('compatibility/carving/src/main/java'))
+        if (extension.parent.name in ['26.1.2', '26.2', '26.3'])
+            extension.sourceSets.main.java.srcDir(root.file('compatibility/carving/src/modern/java'))
         def coreLibRenderer = extension.parent.name in ['1.20.1', '1.21.1'] ? 'legacy' : 'modern'
         extension.sourceSets.main.java.srcDir(root.file("compatibility/corelib/${coreLibRenderer}/src/main/java"))
         def craftingStations = extension.parent.name in ['1.20.1', '1.21.1', '26.1.2', '26.3']

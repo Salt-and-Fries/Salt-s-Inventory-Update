@@ -38,6 +38,7 @@
     "OccultReplyMixin",
     "RebornChiselScreenMixin",
     "CoreLibPictureMixin",
+    "CarvingPictureMixin",
     "JadeCatalogMixin",
     "StationRepliesMixin",
     "StationRequestsMixin",
