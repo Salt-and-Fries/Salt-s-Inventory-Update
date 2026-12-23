@@ -3929,7 +3929,8 @@ public final class InWorldGameplayHarness {
                         container.setItem(1, ComputerCraftProbe.stack("paper"));
                     } else if (label.equals("cc-disk")) {
                         container.setItem(0, ComputerCraftProbe.stack("music_disc_13"));
-                    } else if (!blockId.startsWith("aether_ii:") && !blockId.startsWith("enderio:") && !blockId.startsWith("energizedpower:") && container.getContainerSize() > 0) container.setItem(0, FurnitureFixture.sample(blockId));
+                    } else if (!blockId.startsWith("aether_ii:") && !blockId.startsWith("enderio:") && !blockId.startsWith("energizedpower:")
+                            && !blockId.equals(DisenchantProbe.TABLE) && container.getContainerSize() > 0) container.setItem(0, FurnitureFixture.sample(blockId));
                 }
                 if (label.equals("ae2-sky_stone_chest")) {
                     call(call(entity,"getInternalInventory"),"setItemDirect",0,new ItemStack(Items.DIRT,32));
@@ -13315,7 +13316,8 @@ public final class InWorldGameplayHarness {
             }
             check(label + "-route", menu.getType() == registryValue("MENU", expected)
                     && plan.regions().size() == 1 && plan.regions().get(0).id().equals("machine")
-                    && plan.regions().get(0).source().height() == 83);
+                    && plan.regions().get(0).source().height() == 83
+                    && !menu.getSlot(0).hasItem() && !menu.getSlot(1).hasItem() && !menu.getSlot(2).hasItem());
         }
 
         static void controls(String name) {
