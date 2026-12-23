@@ -4164,7 +4164,7 @@ public final class InWorldGameplayHarness {
             if (label.startsWith("quarry-") || label.startsWith("gadget-") || label.equals("laser-node")
                     || label.startsWith("dire-") || label.startsWith("classic-") || label.startsWith("tl-")
                     || label.startsWith("ln-") || label.startsWith("pnc-") || label.startsWith("silent-")
-                    || SCENARIO.equals("productive") || SCENARIO.equals("modbees")) {
+                    || SCENARIO.equals("productive") || SCENARIO.equals("modbees") || SCENARIO.equals("mgu")) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
@@ -5101,13 +5101,17 @@ public final class InWorldGameplayHarness {
 
         private static void transfer(String kind, net.minecraft.world.item.Item output) {
             String name = "colony-jei-" + kind;
+            // JEI 15 calls its smelting category minecraft:furnace. JEI 19
+            // uses the vanilla recipe type ID instead.
+            String key = VersionInfo.MINECRAFT_VERSION.equals("1.20.1") && kind.equals("smelting")
+                    ? "minecraft:furnace" : "minecraft:" + kind;
             var action = new com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[1];
             var point = nativeCraftingButton(name, output, true, action, () ->
                     add(name + "-category", () -> {
                         var window = windowKind("JEI");
                         var categories = (List<?>) field(window, "jeiRecipeCategories");
-                        var category = categories.stream().filter(c -> ("minecraft:" + kind).equals(call(c, "uid")))
-                                .findFirst().orElseThrow();
+                        var category = categories.stream().filter(c -> key.equals(call(c, "uid")))
+                                .findFirst().orElseThrow(() -> new IllegalStateException("Missing colony recipe tab " + key));
                         call(screen(), "selectRecipeBrowserCategory", window, category);
                     }, () -> true, () -> {}, 4));
             add(name + "-fill", () -> clickAt(point[0], point[1]),
@@ -7633,7 +7637,7 @@ public final class InWorldGameplayHarness {
             return;
         }
         if (SCENARIO.equals("pnc") || SCENARIO.equals("pnctools") || SCENARIO.equals("silent")
-                || SCENARIO.equals("productive") || SCENARIO.equals("modbees")) {
+                || SCENARIO.equals("productive") || SCENARIO.equals("modbees") || SCENARIO.equals("mgu")) {
             for (var route : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 var entry = route.split("=", 3);
                 if (entry[0].startsWith("pnc-held-") || entry[0].startsWith("silent-held-"))

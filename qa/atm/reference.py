@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, villagers, mystical, quarry, farming, kitchen, pocket, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "pncwork-", "silent-", "productive-", "modbees-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "evil-", "fieldnet-", "fieldchem-", "colony-", "engineering-", "circuitry-", "automation-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "actual-", "disposal-", "disenchant-", "amendments-", "fts-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "shell-", "epitaphs-", "crashui-", "arsenal-", "arsenalnext-", "vitae-", "flow-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "pncwork-", "silent-", "productive-", "modbees-", "mgu-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "evil-", "fieldnet-", "fieldchem-", "colony-", "engineering-", "circuitry-", "automation-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "actual-", "disposal-", "disenchant-", "amendments-", "fts-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "shell-", "epitaphs-", "crashui-", "arsenal-", "arsenalnext-", "vitae-", "flow-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -61,6 +61,7 @@ SCREEN_PACKAGES = {
     "silentgear": client.silent.ROOT,
     **client.productive.SCREEN_PACKAGES,
     client.modbees.MOD: client.modbees.ROOT,
+    client.mgu.MOD: client.mgu.ROOT,
     "laserio": client.laserio.PACKAGE + "LaserNodeScreen",
     quarry.MOD: quarry.PACKAGE,
     villagers.MOD: villagers.PACKAGE,
@@ -298,6 +299,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return client.logistics.BLOCKS
     if scenario == "pnc":
         return client.pnc.BLOCKS
+    if scenario == "mgu":
+        return client.mgu.blocks(minecraft)
     if scenario == "modbees":
         return client.modbees.blocks(minecraft)
     if scenario == "productive":
@@ -811,6 +814,8 @@ def verify(plan, expected, output):
         for label in plan["blocks"]:
             required[label] = villagers.screen(label)
             required.update(dict.fromkeys(villagers.frames(label), villagers.screen(label)))
+    if plan["scenario"] == "mgu":
+        required.update({label: client.mgu.screen(block) for label, block in plan["blocks"].items()})
     if plan["scenario"] == "modbees":
         required.update({label: client.modbees.screen(block) for label, block in plan["blocks"].items()})
         required["mb-sample"] = required[client.modbees.FILTER]
@@ -1289,6 +1294,11 @@ def verify(plan, expected, output):
             expected_item_menu = quarry.FILTER_MENU
             if frame["slots"] != (72 if label.startswith("expanded-") else 54):
                 raise RuntimeError("Wrong filter size")
+        if label.startswith("mgu-"):
+            block = plan["blocks"][label]
+            if (frame["block"], frame["menu"], frame["screen"]) != (
+                    block, client.mgu.menu(block), client.mgu.screen(block)):
+                raise RuntimeError(f"Wrong Mob Grinding Utils machine {label}: {frame}")
         if label.startswith("mb-"):
             block = plan["blocks"][client.modbees.FILTER if label == "mb-sample" else label]
             if (frame["block"], frame["menu"], frame["screen"]) != (

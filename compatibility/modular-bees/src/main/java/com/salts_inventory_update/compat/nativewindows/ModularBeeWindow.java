@@ -6,6 +6,8 @@ import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativePayload;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeTemplate;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowSetupContext;
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import io.netty.buffer.Unpooled;
@@ -16,13 +18,15 @@ import java.util.Objects;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
 
 /** Publisher textures, gauges, animation and ME controls all share the same transform. */
-public record ModularBeeWindow(String name) implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
+public record ModularBeeWindow(String name) implements DesktopNativeTemplate<AbstractContainerMenu, Component> {
     private static final List<MenuType<?>> TYPES = new ArrayList<>();
 
     static void install() {
@@ -39,8 +43,21 @@ public record ModularBeeWindow(String name) implements DesktopNativeTemplate<Abs
 
     @Override public boolean supportsGhostIngredients() { return ModularBeeMenus.filter(name); }
 
-    @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
-        return NativeBatchLayouts.center(layout(name), context.fontWidth(context.originalTitle()) + 74);
+    // The opening title is empty. MBBaseGui draws its own heading at y=6,
+    // outside the machine face. Preserve that name in the desktop title bar.
+    @Override public Component createState(DesktopWindowSetupContext<AbstractContainerMenu> context) {
+        var host = (BlockEntity) ForeignMenuAccess.invoke(context.model(), "getHost");
+        if (supportsGhostIngredients() || name.equals("modular_overclocker"))
+            return (Component) ForeignMenuAccess.invoke(host, "getDisplayName");
+        return host.getBlockState().getBlock().getName();
+    }
+
+    @Override public Component title(DesktopWindowContext<AbstractContainerMenu, Component> context) {
+        return context.state();
+    }
+
+    @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Component> context) {
+        return NativeBatchLayouts.center(layout(name), context.fontWidth(title(context)) + 100);
     }
 
     static DesktopNativeLayout layout(String name) {
