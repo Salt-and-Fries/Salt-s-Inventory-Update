@@ -28,6 +28,7 @@ public final class ReviewedNativeWindows {
 
     public static void initializeCommon() {
         SilentGearMenus.initialize(SilentGearMenus.WorkChannel.WORK_MODE);
+        TheurgyMenus.initialize(TheurgyMenus.MODERN);
         ReliquaryMenus.initialize(false);
         McJtyMenus.initializeCommon();
         if (DesktopEnvironment.isModLoaded(UncraftingControls.MOD))
@@ -124,6 +125,7 @@ public final class ReviewedNativeWindows {
 
     public static void initializeClient() {
         SilentGearWindow.install();
+        TheurgyWindow.install(TheurgyMenus.MODERN);
         if (DesktopEnvironment.isModLoaded(UncraftingControls.MOD)) {
             DesktopClientApi.onClientStarted(client -> bindUncrafting());
             UncraftingWindow.install();

@@ -31,6 +31,7 @@ public final class ReviewedNativeWindows {
         ProductiveMenus.initialize();
         ModularBeeMenus.initialize();
         SilentGearMenus.initialize(SilentGearMenus.WorkChannel.WORK_MODE);
+        TheurgyMenus.initialize(TheurgyMenus.MODERN);
         ArsenalMenus.initialize();
         ReliquaryMenus.initialize(false);
         McJtyMenus.initializeCommon();
@@ -159,6 +160,7 @@ public final class ReviewedNativeWindows {
         ProductiveWindow.install();
         ModularBeeWindow.install();
         SilentGearWindow.install();
+        TheurgyWindow.install(TheurgyMenus.MODERN);
         ArsenalWindows.install();
         if (DesktopEnvironment.isModLoaded(UncraftingControls.MOD)) {
             DesktopClientApi.onClientStarted(client -> bindUncrafting());

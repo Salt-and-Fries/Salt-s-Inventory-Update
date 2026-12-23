@@ -32,6 +32,7 @@ public final class ReviewedNativeWindows {
         MobGrindingMenus.initialize(false);
         ModularBeeMenus.initialize();
         SilentGearMenus.initialize(SilentGearMenus.WorkChannel.WORK_MODE);
+        TheurgyMenus.initialize(TheurgyMenus.LEGACY);
         ArsenalMenus.initialize();
         ReliquaryMenus.initialize(true);
         ActuallyMenus.initialize();
@@ -173,6 +174,7 @@ public final class ReviewedNativeWindows {
         MobGrindingWindow.install(false);
         ModularBeeWindow.install();
         SilentGearWindow.install();
+        TheurgyWindow.install(TheurgyMenus.LEGACY);
         ArsenalWindows.install();
         ActuallyWindow.install();
         if (DesktopEnvironment.isModLoaded(UncraftingControls.MOD)) {
