@@ -32,4 +32,13 @@ class RecipeTargetPlacementTest {
         var exact = new DesktopWindowBounds(248, 8, 236, 219);
         assertEquals(-188, RecipeTargetPlacement.offset(TERMINAL, exact, 8, 8, Stream.empty()));
     }
+
+    @Test void mayUncoverExistingInventoryButNeverHideMorePixelsOrSlideTitleControlsUnderIt() {
+        var inventory = new DesktopWindowBounds(232, 90, 178, 88);
+        assertEquals(-40, RecipeTargetPlacement.offset(TERMINAL, BROWSER, 8, 8, Stream.of(inventory)));
+        var partlyVisibleLeft = new DesktopWindowBounds(195, 90, 178, 88);
+        assertEquals(0, RecipeTargetPlacement.offset(TERMINAL, BROWSER, 8, 8, Stream.of(partlyVisibleLeft)));
+        var overTitle = new DesktopWindowBounds(232, 31, 178, 88);
+        assertEquals(0, RecipeTargetPlacement.offset(TERMINAL, BROWSER, 8, 8, Stream.of(overTitle)));
+    }
 }

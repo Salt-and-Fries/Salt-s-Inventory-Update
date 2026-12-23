@@ -356,7 +356,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.add("rs-magnet-toggle-hit")
         frames.update(refined.UPGRADE_MENUS)
         for action in ("rs-jei-pattern", "rs-jei-crafting"):
-            required.update((action + "-target", action + "-server"))
+            required.update((action + "-target", action + "-server", action + "-clearance"))
             frames.update((action + "-hover", action))
     elif scenario == "rsclassic":
         menus = set(refined.CLASSIC) | set(refined.CLASSIC_ITEMS)

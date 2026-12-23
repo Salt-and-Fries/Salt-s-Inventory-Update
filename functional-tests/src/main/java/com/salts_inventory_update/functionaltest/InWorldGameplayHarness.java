@@ -6130,6 +6130,13 @@ public final class InWorldGameplayHarness {
                 && mc.player.getInventory().countItem(Items.IRON_INGOT) == (pattern ? 0 : 9), () -> {}, 10);
         add(label + "-hover", () -> {
             var window = windowKind("JEI");
+            var terminal = call(screen(), "visibleWindowBounds", activeWindow);
+            var browser = call(screen(), "visibleWindowBounds", window);
+            record(label + "-clearance", Boolean.FALSE.equals(call(terminal, "intersectsWithGap", browser, 0))
+                    ? "PASS" : "FAIL", "terminal=" + terminal + ", browser=" + browser
+                    + ", default=" + field(activeWindow, "allowRecipePlacement") + "/" + field(window, "allowRecipePlacement")
+                    + ", remembered=" + (field(screen(), "lastFocusedJeiTransferTargetWindow") == activeWindow)
+                    + ", windows=" + ((List<?>) field(screen(), "windows")).size());
             var category = call(screen(), "selectedRecipeBrowserCategory", window);
             var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
             for (var placement : (List<?>) call(screen(), "visibleJeiRecipePlacements", window, category)) {
