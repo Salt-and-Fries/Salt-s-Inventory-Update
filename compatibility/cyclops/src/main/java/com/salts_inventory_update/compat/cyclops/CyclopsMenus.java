@@ -34,7 +34,7 @@ public final class CyclopsMenus {
                 // Books and settings can have no machine slots. Readers, writers
                 // and terminals also reposition their cells as the page changes.
                 return menu instanceof ContainerExtended && switch (id) {
-                    case "integrateddynamics:on_the_dynamics_of_integration",
+                    case "evilcraft:origins_of_darkness", "integrateddynamics:on_the_dynamics_of_integration",
                          "integrateddynamics:part_reader", "integrateddynamics:part_writer",
                          "integrateddynamics:part_settings", "integrateddynamics:part_offset",
                          "integrateddynamics:aspect_settings", "integratedcrafting:part_interface_crafting_settings",
