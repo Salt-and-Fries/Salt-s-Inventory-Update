@@ -32,15 +32,7 @@ public final class AeFluxFixture {
     }
 
     public static Slot upgrade(AbstractContainerMenu menu) {
-        try {
-            var semantics = Class.forName("appeng.menu.SlotSemantics");
-            var upgrade = semantics.getField("UPGRADE").get(null);
-            var getter = menu.getClass().getMethod("getSlotSemantic", Slot.class);
-            for (var slot : menu.slots) if (upgrade.equals(getter.invoke(menu, slot))) return slot;
-            throw new IllegalStateException("Pattern Provider has no upgrade rail");
-        } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Cannot inspect Pattern Provider slots", failure);
-        }
+        return AePartFixture.firstSlot(menu, "UPGRADE");
     }
 
     public static Object energy() throws ReflectiveOperationException {

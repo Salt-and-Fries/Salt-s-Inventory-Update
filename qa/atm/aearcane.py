@@ -30,7 +30,12 @@ SCREENS = {CELL: aekeys.TERMINAL, NS + "arcane_terminal": CLIENT + "ArcaneTermSc
            NS + "essentia_terminal": aekeys.TERMINAL}
 CHECKS = {key + "-item-menu" for key in ITEMS} | {"ae2-essentia-key", "ae2-essentia-authority"}
 CHECKS.update({"ae2-arcane-interrupted", "ae2-arcane-virtual", "ae2-arcane-scan-authority"})
+CHECKS.update({"ae2-arcane-craft-authority", "ae2-arcane-substitutions-authority", "ae2-essentia-threshold-authority"})
+CHECKS.update(f"{label}-{probe}" for label in {*ITEMS, *BLOCKS} for probe in ("full-title", "title-clearance"))
 SCANS = {"ae2-arcane-scan", "ae2-arcane-learned"}
+ACTIONS = {"ae2-arcane-recipe": ITEMS["ae2-part-arcane_terminal"], "ae2-arcane-result": ITEMS["ae2-part-arcane_terminal"],
+           "ae2-arcane-substitutions": ITEMS["ae2-part-arcane_inscriber"],
+           "ae2-essentia-threshold": ITEMS["ae2-part-essentia_level_emitter"]}
 
 
 def stage(version, game):

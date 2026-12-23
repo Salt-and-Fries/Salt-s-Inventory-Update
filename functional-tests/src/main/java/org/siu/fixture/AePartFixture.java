@@ -14,6 +14,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -25,6 +27,18 @@ public final class AePartFixture {
     public static final String FLOW_TERMINAL = "appliedflowanalytics:flow_terminal";
 
     private AePartFixture() {}
+
+    public static Slot firstSlot(AbstractContainerMenu menu, String semantic) {
+        try {
+            var semantics = Class.forName("appeng.menu.SlotSemantics");
+            var role = semantics.getField(semantic).get(null);
+            var getter = menu.getClass().getMethod("getSlotSemantic", Slot.class);
+            for (var slot : menu.slots) if (role.equals(getter.invoke(menu, slot))) return slot;
+            throw new IllegalStateException(menu.getClass() + " has no " + semantic + " slot");
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect " + semantic + " slots", failure);
+        }
+    }
 
     public static boolean receivedFlowSnapshot(Object screen) {
         try {
@@ -216,6 +230,7 @@ public final class AePartFixture {
     public static void mount(MinecraftServer server, ServerPlayer player, BlockPos pos, String id,
                              Function<String, Item> lookup) {
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        if (id.equals(AeArcaneFixture.TERMINAL)) AeArcaneFixture.prepare(player);
         player.inventoryMenu.broadcastFullState();
         try {
             var level = server.overworld();

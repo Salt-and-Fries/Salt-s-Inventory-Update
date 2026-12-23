@@ -26,6 +26,10 @@ class AeNetworkFixtures(unittest.TestCase):
                 self.assertEqual(set(aearcane.SCREENS), set(aearcane.ITEMS.values()))
                 self.assertEqual(aearcane.MENUS[aearcane.NS + "essentia_storage_bus"], "ae2:storagebus")
                 self.assertEqual(reference.blocks("aearcane", version), aearcane.BLOCKS)
+                self.assertEqual(set(aearcane.ACTIONS.values()), {aearcane.NS + part for part in
+                                 ("arcane_terminal", "arcane_inscriber", "essentia_level_emitter")})
+                self.assertTrue({"ae2-arcane-craft-authority", "ae2-arcane-substitutions-authority",
+                                 "ae2-essentia-threshold-authority"} <= aearcane.CHECKS)
 
     def test_legacy_mixins_follow_official_qa_names_only_on_the_reviewed_release(self):
         spec = importlib.util.spec_from_file_location(

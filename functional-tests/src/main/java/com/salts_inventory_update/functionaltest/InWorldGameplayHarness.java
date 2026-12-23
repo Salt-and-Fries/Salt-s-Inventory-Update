@@ -56,6 +56,7 @@ import org.siu.fixture.AePartFixture;
 import org.siu.fixture.AeNetworkFixture;
 import org.siu.fixture.AeFluxFixture;
 import org.siu.fixture.AeKeyFixture;
+import org.siu.fixture.AeArcaneFixture;
 import org.siu.fixture.AePatternNameFixture;
 import org.siu.fixture.AeArmorFixture;
 import org.siu.fixture.ReactionChamberFixture;
@@ -4478,6 +4479,41 @@ public final class InWorldGameplayHarness {
                     && WirelessTerminalFixture.transferState(wirelessCell(), (ItemStack) field(screen(), "sharedCarried"), withdrawn);
         }
 
+        private static void arcaneClick(Slot slot) {
+            clickAt((int) call(content(), "getGuiLeft") + slot.x + 8,
+                    (int) call(content(), "getGuiTop") + slot.y + 8);
+        }
+
+        static void arcaneActions(String id) {
+            if (id.equals(AeArcaneFixture.TERMINAL)) {
+                addTankInventory("ae2-arcane-recipe");
+                Runnable inventory = () -> {
+                    var point = slotPoint(0, AeArcaneFixture.PLAYER_SLOT, windowKind("INVENTORY"));
+                    clickAt(point[0], point[1]);
+                };
+                add("ae2-arcane-pick", inventory, () -> carried() == 1
+                        && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+                add("ae2-arcane-recipe", () -> arcaneClick(AeArcaneFixture.grid(currentSession().menu())),
+                        () -> AeArcaneFixture.craftable(currentSession().menu()) && carried() == 0,
+                        () -> capture("ae2-arcane-recipe"), 8);
+                add("ae2-arcane-result", () -> arcaneClick(AeArcaneFixture.result(currentSession().menu())),
+                        () -> AeArcaneFixture.planks((ItemStack) field(screen(), "sharedCarried")),
+                        () -> capture("ae2-arcane-result"), 8);
+                add("ae2-arcane-deposit", inventory, () -> carried() == 0
+                        && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+                add("ae2-arcane-server", () -> server(() -> AeArcaneFixture.crafted(player(), serverMenu())),
+                        InWorldGameplayHarness::taskDone, () -> check("ae2-arcane-craft-authority", Boolean.TRUE.equals(task.join())), 4);
+            }
+            if (id.equals(AeArcaneFixture.INSCRIBER) || id.equals(AeArcaneFixture.EMITTER)) {
+                var edit = new AeArcaneFixture.Edit(id);
+                add(edit.label, () -> edit.press((net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>)
+                        content(), InWorldGameplayHarness::clickAt), () -> edit.changed(currentSession().menu()),
+                        () -> capture(edit.label), 8);
+                add(edit.label + "-server", () -> server(() -> edit.changed(serverMenu())), InWorldGameplayHarness::taskDone,
+                        () -> check(edit.label + "-authority", Boolean.TRUE.equals(task.join())), 4);
+            }
+        }
+
         static void keyCatalog(String label, String item) {
             add(label + "-stock", () -> {}, () -> AeKeyFixture.listed(wirelessCell(), item),
                     () -> {
@@ -4540,7 +4576,11 @@ public final class InWorldGameplayHarness {
 
         static void checkHeader(String label) {
             switch (label) {
-                case "ae2-adv_pattern_provider", "ae2-small_adv_pattern_provider", "ae2-ex_interface",
+                case "ae2-arcane_assembler", "ae2-wireless_arcane_terminal", "ae2-wireless_essentia_terminal",
+                     "ae2-essentia", "ae2-part-arcane_terminal", "ae2-part-arcane_inscriber",
+                     "ae2-part-essentia_import_bus", "ae2-part-essentia_export_bus", "ae2-part-essentia_storage_bus",
+                     "ae2-part-essentia_level_emitter", "ae2-part-essentia_terminal",
+                     "ae2-adv_pattern_provider", "ae2-small_adv_pattern_provider", "ae2-ex_interface",
                      "ae2-exp_pattern_provider", "ae2-mega_pattern_provider", "ae2-giga_pattern_provider", "ae2-portable_cell_workbench",
                      "ae2-work-area", "ae2-adv_pattern_encoder", "ae2-wireless_quantum_crafter_terminal",
                      "ae2-void_cell", "ae2-quantum_armor_config", "ae2-quantum_armor_style_config",
@@ -10820,6 +10860,7 @@ public final class InWorldGameplayHarness {
         if (aeTool) AdvancedAeProbe.checkHeader(label);
         if (SCENARIO.equals("aekeys") || itemId.equals(AeKeyFixture.ESSENTIA)) AdvancedAeProbe.keyCatalog(label, itemId);
         if (itemId.equals(AeKeyFixture.ARCANE_WT)) ScansProbe.arcane();
+        if (SCENARIO.equals("aearcane")) AdvancedAeProbe.arcaneActions(itemId);
         if (aeTool) AdvancedAeProbe.wirelessActions(label, itemId);
         if(label.equals("sophisticated-backpack")){
             addDrag("backpack-left-drag",left(),30,List.of(10,10,10));

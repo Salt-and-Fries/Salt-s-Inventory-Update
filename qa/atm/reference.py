@@ -190,6 +190,7 @@ def verify(plan, expected, output):
         required.update(dict.fromkeys(ae2.FORGE_PAGES, item_screens["extendedae:pattern_modifier"]))
     if plan["scenario"] == "aearcane":
         item_screens.update(aearcane.SCREENS)
+        required.update({label: aearcane.SCREENS[item] for label, item in aearcane.ACTIONS.items()})
         required.update(dict.fromkeys(aearcane.SCANS, aearcane.WIRELESS + "ArcaneWTScreen"))
         required["ae2-essentia-hover"] = aekeys.TERMINAL
         required.update(dict.fromkeys(("ae2-arcane-primal", "ae2-arcane-available"),
@@ -354,6 +355,8 @@ def verify(plan, expected, output):
                 item = aearcane.CELL
             if label in aearcane.SCANS:
                 item = aearcane.ITEMS["ae2-wireless_arcane_terminal"]
+            if label in aearcane.ACTIONS:
+                item = aearcane.ACTIONS[label]
             expected_item_menu = aearcane.MENUS.get(item, item)
         if item == aeflux.PORTABLE:
             expected_item_menu = "ae2:portable_fe_cell" if plan["minecraft"] == "1.20.1" else "appflux:portable_fe_cell"

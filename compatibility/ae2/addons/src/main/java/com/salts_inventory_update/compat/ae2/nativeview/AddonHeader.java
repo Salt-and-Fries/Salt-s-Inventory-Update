@@ -10,11 +10,25 @@ final class AddonHeader {
     private AddonHeader() { }
 
     static Component title(appeng.menu.AEBaseMenu menu, Component title) {
+        var target = menu.getTarget();
         // Ars Énergistique reuses AE2's fluid menu, but its cells store Source.
         // Keep the actual item's localized tier or a player-provided name.
-        if (menu.getTarget() instanceof appeng.api.implementations.menuobjects.ItemMenuHost host
+        if (menu instanceof appeng.menu.me.common.MEStorageMenu
+                && target instanceof appeng.api.implementations.menuobjects.ItemMenuHost host
                 && host.getItemStack().getItem().getClass().getName().equals("gripe._90.arseng.item.PortableSourceCellItem")) {
             return host.getItemStack().getHoverName();
+        }
+        // Two Essentia parts reuse the exact base AE2 menu IDs. Identify the
+        // owner before relabeling an unnamed menu and keep custom names intact.
+        if (target != null && title.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents text
+                && title.getSiblings().isEmpty()) {
+            String type = target.getClass().getName();
+            if (type.equals("com.traverse.appliedthaumaturge.part.EssentiaTerminalPart")
+                    && text.getKey().equals("gui.ae2.DesktopWindow.item_terminal"))
+                return Component.translatable("gui.ae2.DesktopWindow.essentia_terminal");
+            if (type.equals("com.traverse.appliedthaumaturge.part.EssentiaStorageBusPart")
+                    && text.getKey().equals("gui.ae2.DesktopWindow.storagebus"))
+                return Component.translatable("gui.ae2.DesktopWindow.essentia_storage_bus");
         }
         return title;
     }

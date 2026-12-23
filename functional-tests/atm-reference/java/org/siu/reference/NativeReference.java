@@ -67,6 +67,7 @@ import org.siu.fixture.AePartFixture;
 import org.siu.fixture.AeNetworkFixture;
 import org.siu.fixture.AeFluxFixture;
 import org.siu.fixture.AeKeyFixture;
+import org.siu.fixture.AeArcaneFixture;
 import org.siu.fixture.AePatternNameFixture;
 import org.siu.fixture.AeArmorFixture;
 import org.siu.fixture.ReactionChamberFixture;
@@ -751,6 +752,28 @@ final class NativeReference {
                             && mc.player.containerMenu != mc.player.inventoryMenu && view.getMenu() == mc.player.containerMenu
                             && (!AePartFixture.FLOW_TERMINAL.equals(id) || AePartFixture.receivedFlowSnapshot(view)),
                     15, () -> capture(name, id)));
+            if (id.equals(AeArcaneFixture.TERMINAL)) {
+                Runnable inventory = () -> Client.click(containerScreen(), playerSource(AeArcaneFixture.PLAYER_SLOT));
+                steps.add(new Step("ae2-arcane-pick", inventory,
+                        () -> mc.player.containerMenu.getCarried().is(Items.OAK_LOG), 6, () -> {}));
+                steps.add(new Step("ae2-arcane-recipe", () -> Client.click(containerScreen(),
+                        AeArcaneFixture.grid(mc.player.containerMenu)), () -> AeArcaneFixture.craftable(mc.player.containerMenu),
+                        8, () -> capture("ae2-arcane-recipe", id)));
+                steps.add(new Step("ae2-arcane-result", () -> Client.click(containerScreen(),
+                        AeArcaneFixture.result(mc.player.containerMenu)), () -> AeArcaneFixture.planks(mc.player.containerMenu.getCarried()),
+                        8, () -> capture("ae2-arcane-result", id)));
+                steps.add(new Step("ae2-arcane-deposit", inventory, () -> mc.player.containerMenu.getCarried().isEmpty(), 6, () -> {}));
+                steps.add(new Step("ae2-arcane-authority", () -> server(p -> require(AeArcaneFixture.crafted(p, p.containerMenu),
+                        "Expected four crafted planks and an empty grid")), () -> true, 4, () -> {}));
+            }
+            if (id.equals(AeArcaneFixture.INSCRIBER) || id.equals(AeArcaneFixture.EMITTER)) {
+                var edit = new AeArcaneFixture.Edit(id);
+                steps.add(new Step(edit.label, () -> edit.press(containerScreen(), (x, y) ->
+                        Client.clickAbsolute(containerScreen(), x, y)), () -> edit.changed(mc.player.containerMenu),
+                        8, () -> capture(edit.label, id)));
+                steps.add(new Step(edit.label + "-server", () -> server(p -> require(edit.changed(p.containerMenu),
+                        "Server did not retain " + edit.label)), () -> true, 4, () -> {}));
+            }
             for (var edit : AePartFixture.flowEdits(id)) {
                 steps.add(new Step(edit.label, () -> edit.press(containerScreen(), (x, y) ->
                         Client.clickAbsolute(containerScreen(), x, y)), () -> edit.changed(mc.player.containerMenu),
