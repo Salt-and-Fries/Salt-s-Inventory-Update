@@ -31,10 +31,20 @@ final class SilentGearMenus {
 
     private SilentGearMenus() {}
 
-    static void initialize(boolean legacy) {
+    enum WorkChannel {
+        FORGE("network"), ALLOY_UPDATE("alloy_maker_update"), WORK_MODE("toggle_work_mode");
+
+        final String path;
+
+        WorkChannel(String path) {
+            this.path = path;
+        }
+    }
+
+    static void initialize(WorkChannel channel) {
         if (DesktopEnvironment.isModLoaded(MOD))
-            DesktopEnvironment.onServerStarting(server -> CompatibilityRegistrations.register(MOD, () -> bind(legacy)));
-        if (legacy && DesktopEnvironment.isModLoaded(GEMS))
+            DesktopEnvironment.onServerStarting(server -> CompatibilityRegistrations.register(MOD, () -> bind(channel)));
+        if (channel == WorkChannel.FORGE && DesktopEnvironment.isModLoaded(GEMS))
             DesktopEnvironment.onServerStarting(server -> CompatibilityRegistrations.register(GEMS, () -> {
                 for (var name : BAGS) {
                     var type = NativeMenuSupport.type(GEMS + ":" + name);
@@ -45,7 +55,8 @@ final class SilentGearMenus {
             }));
     }
 
-    private static void bind(boolean legacy) {
+    private static void bind(WorkChannel work) {
+        boolean legacy = work == WorkChannel.FORGE;
         for (var name : MACHINES) {
             var type = NativeMenuSupport.type(MOD + ":" + name);
             NativeMenuSupport.bindNative(type, name.equals("starlight_charger") || name.equals("metal_press"));
@@ -58,7 +69,7 @@ final class SilentGearMenus {
             String owner = legacy ? "net.silentchaos512.gear.block.compounder.CompounderContainer"
                     : paint ? "net.silentchaos512.gear.block.paintmixer.PaintMixerMenu" : ALLOY;
             var channel = Objects.requireNonNull(BuiltInRegistries.MENU.getKey(type))
-                    .withPath(legacy ? "network" : "toggle_work_mode");
+                    .withPath(work.path);
             DesktopServerApi.registerNativePayload(type, channel,
                     (DesktopServerPayloadHandler.Ordered<AbstractContainerMenu>) context -> {
                 var menu = context.menu();

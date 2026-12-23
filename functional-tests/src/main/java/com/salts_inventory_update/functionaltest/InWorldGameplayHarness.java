@@ -8792,10 +8792,12 @@ public final class InWorldGameplayHarness {
             try {
                 var image = javax.imageio.ImageIO.read(path.toFile());
                 double scale = image.getWidth() / (double) width;
+                // 1.21.11's text shader quantizes the publisher's 0x404040 to 0x3f3f3f.
+                int caption = VersionInfo.MINECRAFT_VERSION.equals("1.21.11") ? 0x3f3f3f : 0x404040;
                 int x0 = (int) anchor[0], y0 = (int) anchor[1], ink = 0;
                 for (int y = (int) (y0 * scale); y < (y0 + 9) * scale; y++)
                     for (int x = (int) (x0 * scale); x < (x0 + 90) * scale; x++)
-                        if ((image.getRGB(x, y) & 0xffffff) == 0x404040) ink++;
+                        if ((image.getRGB(x, y) & 0xffffff) == caption) ink++;
                 record(label + "-structure", ink >= 40 * scale * scale ? "PASS" : "FAIL", ink + " label pixels");
             } catch (java.io.IOException failure) {
                 throw new IllegalStateException("Cannot inspect structure caption", failure);

@@ -27,7 +27,7 @@ public final class ReviewedNativeWindows {
     private ReviewedNativeWindows() { }
 
     public static void initializeCommon() {
-        SilentGearMenus.initialize(false);
+        SilentGearMenus.initialize(SilentGearMenus.WorkChannel.ALLOY_UPDATE);
         ReliquaryMenus.initialize(false);
         CompatibilityRegistrations.register("transmog", TransmogOpening::initialize);
         if (DesktopEnvironment.isModLoaded("craftingtweaks")) CompatibilityRegistrations.register("craftingtweaks", () ->

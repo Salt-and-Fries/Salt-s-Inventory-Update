@@ -28,7 +28,7 @@ public final class ReviewedNativeWindows {
     private ReviewedNativeWindows() { }
 
     public static void initializeCommon() {
-        SilentGearMenus.initialize(false);
+        SilentGearMenus.initialize(SilentGearMenus.WorkChannel.WORK_MODE);
         ReliquaryMenus.initialize(true);
         McJtyMenus.initializeCommon();
         if (DesktopEnvironment.isModLoaded(UncraftingControls.MOD))

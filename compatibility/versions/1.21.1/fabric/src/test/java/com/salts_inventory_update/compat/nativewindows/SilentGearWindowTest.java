@@ -8,6 +8,12 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SilentGearWindowTest {
+    @Test void publisherChannelNamesDistinguishThe12111AlloyPacket() {
+        assertEquals("alloy_maker_update", SilentGearMenus.WorkChannel.ALLOY_UPDATE.path);
+        assertEquals("toggle_work_mode", SilentGearMenus.WorkChannel.WORK_MODE.path);
+        assertEquals("network", SilentGearMenus.WorkChannel.FORGE.path);
+    }
+
     @Test void workModePacketsUseOnlyTheOriginalTwoForms() {
         for (byte mode = 0; mode < 2; mode++) {
             assertEquals(mode, SilentGearMenus.workMode(new byte[]{mode}, false));
