@@ -4080,7 +4080,7 @@ public final class InWorldGameplayHarness {
                 check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu)
                         && menu.slots.size() == AstralFixture.slots(label));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null
-                        && AstralProbe.title("block.astralsorcery.altar_" + label.substring("astral-".length())));
+                        && translatedTitle("block.astralsorcery.altar_" + label.substring("astral-".length())));
             }
             if (label.startsWith("ars-"))
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
@@ -4184,6 +4184,9 @@ public final class InWorldGameplayHarness {
             if (label.startsWith("de-")) DraconicProbe.layout(label, expectedMenu);
             if (label.startsWith("fa-")) ForbiddenProbe.layout(label, expectedMenu);
             // Flow draws only a dark backdrop while waiting on its first snapshot.
+            if ((label.equals("silent-material_grader") || label.equals("silent-salvager"))
+                    && VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
+                check(label + "-title", translatedTitle("block.silentgear." + label.substring("silent-".length())));
             if (label.equals("silent-starlight_charger") && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
                 silentStructureCheck(label);
             if (!label.equals("rs-flow_grid")) capture(label);
@@ -12757,11 +12760,12 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static boolean translatedTitle(String key) {
+        return call(screen(), "apiTitle", activeWindow) instanceof net.minecraft.network.chat.Component component
+                && component.getString().equals(net.minecraft.network.chat.Component.translatable(key).getString());
+    }
+
     private static final class AstralProbe {
-        static boolean title(String key) {
-            return call(screen(), "apiTitle", activeWindow) instanceof net.minecraft.network.chat.Component component
-                    && component.getString().equals(net.minecraft.network.chat.Component.translatable(key).getString());
-        }
 
         private static net.minecraft.world.item.Item item(String id) {
             return (net.minecraft.world.item.Item) registryValue("ITEM", id);
@@ -12783,7 +12787,7 @@ public final class InWorldGameplayHarness {
                         activeWindow = windowSession(activeSession.sessionId());
                         var menu = currentSession().menu();
                         check("astral-pages-source", menu.getType() == registryValue("MENU", AstralFixture.PAGES)
-                                && title("item.astralsorcery.constellation_paper")
+                                && translatedTitle("item.astralsorcery.constellation_paper")
                                 && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)
                                 && com.salts_inventory_update.api.desktop.DesktopMenuBindings.isVirtualSlot(
                                         menu, menu.getSlot(AstralFixture.FIRST)));

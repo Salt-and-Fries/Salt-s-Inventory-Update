@@ -2,27 +2,41 @@ package com.salts_inventory_update.compat.nativewindows;
 
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.desktop.DesktopMenuFactories;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeTemplate;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import io.netty.buffer.Unpooled;
 import java.util.Collection;
 import java.util.List;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 
-final class SilentGearWindow {
-    private SilentGearWindow() {}
+record SilentGearWindow(String name) implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
+    @Override public Component title(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+        // Forge 3.x draws the translated block name over an untranslated container key.
+        Component title = context.originalTitle();
+        return (name.equals("material_grader") || name.equals("salvager"))
+                && title.getString().equals("container.silentgear." + name)
+                ? Component.translatable("block.silentgear." + name) : title;
+    }
+
+    @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
+        return machine(context.nativeView());
+    }
 
     static void install() {
         String gear = SilentGearMenus.MOD;
         if (DesktopEnvironment.isModLoaded(gear)) {
             for (var name : SilentGearMenus.MACHINES)
-                NativeWindowPolish.install(gear, gear + ":" + name, SilentGearWindow::machine);
+                NativeWindowPolish.installTemplate(gear, gear + ":" + name, () -> new SilentGearWindow(name));
             for (var name : SilentGearMenus.MIXERS)
                 NativeWindowPolish.install(gear, gear + ":" + name, SilentGearWindow::machine);
             NativeWindowPolish.install(gear, gear + ":" + SilentGearMenus.BOOK, SilentGearWindow::grid);

@@ -434,6 +434,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.add(silent.BOOK + "-selected-server")
         if mc != "1.20.1":
             required.add("silent-starlight_charger-structure")
+        else:
+            required.update(("silent-material_grader-title", "silent-salvager-title"))
         required.update(label + "-" + action + "-authority" for label in silent.controls(mc)
                         for action in ("off", "restore"))
         required.update(label + "-menu-type" for label in menus)
