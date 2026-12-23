@@ -31,6 +31,8 @@ public final class ReviewedNativeWindows {
     public static void initializeCommon() {
         ReliquaryMenus.initialize(true);
         McJtyMenus.initializeCommon();
+        if (DesktopEnvironment.isModLoaded(UncraftingControls.MOD))
+            DesktopEnvironment.onServerStarting(server -> bindUncrafting());
         CompatibilityRegistrations.register(OccultStorage.MOD, () -> {
             OccultStorage.initialize();
             LegacySpiritFilters.initialize();
@@ -136,7 +138,17 @@ public final class ReviewedNativeWindows {
             DesktopServerApi.registerNativePayload(type, ResourceIds.of(MagnetControls.MOD, "main"), action)));
     }
 
+    private static void bindUncrafting() {
+        CompatibilityRegistrations.register(UncraftingControls.MOD, () -> UncraftingControls.bind(true, (type, action) ->
+                DesktopServerApi.registerNativePayload(type,
+                        ResourceIds.of(UncraftingControls.MOD, "channel"), action)));
+    }
+
     public static void initializeClient() {
+        if (DesktopEnvironment.isModLoaded(UncraftingControls.MOD)) {
+            DesktopClientApi.onClientStarted(client -> bindUncrafting());
+            UncraftingWindow.install();
+        }
         McJtyWindows.initializeClient(128);
         PylonWindow.install();
         if (DesktopEnvironment.isModLoaded(MeterControls.MOD)) {

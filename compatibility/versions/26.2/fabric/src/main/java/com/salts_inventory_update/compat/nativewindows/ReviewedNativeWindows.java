@@ -29,6 +29,8 @@ public final class ReviewedNativeWindows {
     public static void initializeCommon() {
         ReliquaryMenus.initialize(false);
         McJtyMenus.initializeCommon();
+        if (DesktopEnvironment.isModLoaded(UncraftingControls.MOD))
+            DesktopEnvironment.onServerStarting(server -> bindUncrafting());
         CompatibilityRegistrations.register(OccultStorage.MOD, OccultStorage::initialize);
         CompatibilityRegistrations.register("transmog", TransmogOpening::initialize);
         if (DesktopEnvironment.isModLoaded("craftingtweaks")) CompatibilityRegistrations.register("craftingtweaks", () ->
@@ -108,7 +110,17 @@ public final class ReviewedNativeWindows {
             DesktopServerApi.registerNativePayload(type, Identifier.fromNamespaceAndPath(MagnetControls.MOD, "main"), action)));
     }
 
+    private static void bindUncrafting() {
+        CompatibilityRegistrations.register(UncraftingControls.MOD, () -> UncraftingControls.bind(false, (type, action) ->
+                DesktopServerApi.registerNativePayload(type,
+                        Identifier.fromNamespaceAndPath(UncraftingControls.MOD, "switch_uncrafting_operation"), action)));
+    }
+
     public static void initializeClient() {
+        if (DesktopEnvironment.isModLoaded(UncraftingControls.MOD)) {
+            DesktopClientApi.onClientStarted(client -> bindUncrafting());
+            UncraftingWindow.install();
+        }
         McJtyWindows.initializeClient(150);
         OccultismWindow.install();
         HeartCanisterWindow.install(false);

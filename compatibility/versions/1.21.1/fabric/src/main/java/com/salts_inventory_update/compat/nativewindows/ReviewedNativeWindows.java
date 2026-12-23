@@ -30,6 +30,8 @@ public final class ReviewedNativeWindows {
     public static void initializeCommon() {
         ReliquaryMenus.initialize(true);
         McJtyMenus.initializeCommon();
+        if (DesktopEnvironment.isModLoaded(UncraftingControls.MOD))
+            DesktopEnvironment.onServerStarting(server -> bindUncrafting());
         CompatibilityRegistrations.register(OccultStorage.MOD, () -> {
             OccultStorage.initialize();
             LegacySpiritFilters.initialize();
@@ -139,7 +141,17 @@ public final class ReviewedNativeWindows {
             DesktopServerApi.registerNativePayload(type, ResourceLocation.fromNamespaceAndPath(MagnetControls.MOD, "main"), action)));
     }
 
+    private static void bindUncrafting() {
+        CompatibilityRegistrations.register(UncraftingControls.MOD, () -> UncraftingControls.bind(false, (type, action) ->
+                DesktopServerApi.registerNativePayload(type,
+                        ResourceLocation.fromNamespaceAndPath(UncraftingControls.MOD, "switch_uncrafting_operation"), action)));
+    }
+
     public static void initializeClient() {
+        if (DesktopEnvironment.isModLoaded(UncraftingControls.MOD)) {
+            DesktopClientApi.onClientStarted(client -> bindUncrafting());
+            UncraftingWindow.install();
+        }
         McJtyWindows.initializeClient(128);
         NativeWindowPolish.installTemplate("torchmaster", "torchmaster:feral_flare_lantern", LanternWindow::new);
         PylonWindow.install();
