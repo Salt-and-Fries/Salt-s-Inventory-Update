@@ -12,6 +12,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
 public final class ReferenceLoader implements ClientModInitializer {
+    static final boolean FABRIC = true;
     private int previousContainer = -1;
 
     @Override public void onInitializeClient() {

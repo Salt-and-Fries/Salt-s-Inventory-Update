@@ -9,6 +9,7 @@ import net.neoforged.neoforge.common.NeoForge;
 
 @Mod("atm_ui_reference")
 public final class ReferenceLoader {
+    static final boolean FABRIC = false;
     public ReferenceLoader() throws IOException {
         var reference = new NativeReference();
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> reference.tick());

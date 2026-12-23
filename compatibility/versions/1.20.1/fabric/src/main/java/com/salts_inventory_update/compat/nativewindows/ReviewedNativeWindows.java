@@ -35,6 +35,7 @@ public final class ReviewedNativeWindows {
         MobGrindingMenus.initialize(true);
         ForceCraftMenus.initialize(ForceCardMessages::bind);
         AgritechMenus.initialize();
+        EquipmentMenus.initialize();
         SilentGearMenus.initialize(SilentGearMenus.WorkChannel.FORGE);
         ReliquaryMenus.initialize(true);
         McJtyMenus.initializeCommon();
@@ -173,6 +174,7 @@ public final class ReviewedNativeWindows {
         MobGrindingWindow.install(true);
         ForceCraftWindow.install(ForceCardMessages::bind);
         AgritechWindow.install();
+        EquipmentWindow.install();
         SilentGearWindow.install();
         if (DesktopEnvironment.isModLoaded(UncraftingControls.MOD)) {
             DesktopClientApi.onClientStarted(client -> bindUncrafting());

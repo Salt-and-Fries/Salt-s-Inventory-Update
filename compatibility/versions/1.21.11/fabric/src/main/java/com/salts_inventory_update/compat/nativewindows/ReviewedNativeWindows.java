@@ -27,6 +27,7 @@ public final class ReviewedNativeWindows {
     private ReviewedNativeWindows() { }
 
     public static void initializeCommon() {
+        EquipmentMenus.initialize();
         SilentGearMenus.initialize(SilentGearMenus.WorkChannel.ALLOY_UPDATE);
         ReliquaryMenus.initialize(false);
         CompatibilityRegistrations.register("transmog", TransmogOpening::initialize);
@@ -115,6 +116,7 @@ public final class ReviewedNativeWindows {
     }
 
     public static void initializeClient() {
+        EquipmentWindow.install();
         SilentGearWindow.install();
         HeartCanisterWindow.install(false);
         ReliquaryWindow.install(false);

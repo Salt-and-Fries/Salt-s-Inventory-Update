@@ -30,6 +30,7 @@ public final class ReviewedNativeWindows {
         FishingMenus.initialize();
         ForceCraftMenus.initialize(null);
         AgritechMenus.initialize();
+        EquipmentMenus.initialize();
         SilentGearMenus.initialize(SilentGearMenus.WorkChannel.WORK_MODE);
         TheurgyMenus.initialize(TheurgyMenus.MODERN);
         ReliquaryMenus.initialize(false);
@@ -130,6 +131,7 @@ public final class ReviewedNativeWindows {
         FishingWindows.install();
         ForceCraftWindow.install(null);
         AgritechWindow.install();
+        EquipmentWindow.install();
         SilentGearWindow.install();
         TheurgyWindow.install(TheurgyMenus.MODERN);
         if (DesktopEnvironment.isModLoaded(UncraftingControls.MOD)) {

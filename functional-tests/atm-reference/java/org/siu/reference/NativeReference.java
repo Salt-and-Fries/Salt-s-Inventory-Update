@@ -6221,6 +6221,10 @@ final class NativeReference {
             Client.click(containerScreen(), source[0]);
         }, () -> mc.player.containerMenu.getCarried().is(Items.IRON_HELMET), 6, () -> {}));
         for (boolean equip : List.of(true, false)) {
+            if (!equip && ReferenceLoader.FABRIC && plan.minecraft.equals("1.21.1")) {
+                oritechFabricRemoval();
+                return;
+            }
             String name = equip ? "ori-equipped" : "ori-removed";
             steps.add(new Step(name, () -> Client.click(containerScreen(), OritechFixture.helmet(mc.player.containerMenu)),
                     () -> mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(Items.IRON_HELMET) == equip
@@ -6233,6 +6237,43 @@ final class NativeReference {
         }
         steps.add(new Step("ori-helmet-return", () -> Client.click(containerScreen(), source[0]),
                 () -> mc.player.containerMenu.getCarried().isEmpty() && source[0].getItem().is(Items.IRON_HELMET), 6, () -> {}));
+    }
+
+    private void oritechFabricRemoval() {
+        // Vanilla 1.21.1 marks the negative-X rail as outside, chooses
+        // THROW, then restores the real slot ID. First use hotbar 8 to
+        // prove the safe native path, then reproduce that mouse action.
+        steps.add(new Step("ori-rail-hover", () -> {
+            var cell = OritechFixture.helmet(mc.player.containerMenu);
+            Client.hover(mc, containerScreen(), cell.x + 8, cell.y + 8);
+        }, () -> mc.player.getInventory().getItem(7).isEmpty(), 6, () -> {}));
+        for (boolean equip : List.of(false, true)) {
+            String swap = equip ? "ori-rail-equip" : "ori-rail-withdraw";
+            steps.add(new Step(swap, () -> {
+                try {
+                    CreativeInput.key(containerScreen(), 56, true);
+                } catch (ReflectiveOperationException error) {
+                    throw new IllegalStateException("Cannot press hotbar 8", error);
+                }
+            }, () -> mc.player.containerMenu.getCarried().isEmpty()
+                    && OritechFixture.helmet(mc.player.containerMenu).getItem().is(Items.IRON_HELMET) == equip
+                    && mc.player.getInventory().getItem(7).is(Items.IRON_HELMET) != equip, 6,
+                    () -> server(p -> require(p.containerMenu.getCarried().isEmpty()
+                            && p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(Items.IRON_HELMET) == equip
+                            && p.getInventory().getItem(7).is(Items.IRON_HELMET) != equip, swap))));
+        }
+        steps.add(new Step("ori-native-rail-drop", () ->
+                Client.click(containerScreen(), OritechFixture.helmet(mc.player.containerMenu)),
+                () -> mc.player.containerMenu.getCarried().isEmpty()
+                        && mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty(), 4,
+                () -> server(p -> {
+                    var drops = Client.level(p).getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                            p.getBoundingBox().inflate(8), item -> item.getItem().is(Items.IRON_HELMET));
+                    require(p.containerMenu.getCarried().isEmpty() && p.getInventory().countItem(Items.IRON_HELMET) == 0
+                            && p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty()
+                            && drops.size() == 1 && drops.get(0).getItem().getCount() == 1,
+                            "Expected exactly one dropped helmet from the original Fabric equipment rail");
+                })));
     }
 
     private void oritechFilter(String id) {

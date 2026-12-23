@@ -9,6 +9,7 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod("atm_ui_reference")
 public final class ReferenceLoader {
+    static final boolean FABRIC = false;
     public ReferenceLoader() throws IOException {
         var reference = new NativeReference();
         MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> {
