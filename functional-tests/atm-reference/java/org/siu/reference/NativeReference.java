@@ -52,6 +52,7 @@ import org.siu.fixture.ScanFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.MekanismStructures;
 import org.siu.fixture.MekanismDevices;
+import org.siu.fixture.MagnetFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
 import org.siu.fixture.EnergizedFixture;
@@ -683,6 +684,21 @@ final class NativeReference {
             () -> !mc.player.isCreative(), 8, () -> {}));
     }
 
+    private void magnet(String label, String id, boolean held) {
+        int[] before = new int[1];
+        for (boolean restore : new boolean[]{false, true}) {
+            String action = label + (restore ? "-restore" : "-changed");
+            steps.add(new Step(action, () -> {
+                if (!restore) before[0] = MagnetFixture.value(mc.level, origin, mc.player, held);
+                Client.click(containerScreen(), MagnetFixture.x(held), MagnetFixture.y(held, restore));
+            }, () -> (MagnetFixture.value(mc.level, origin, mc.player, held) == before[0]) == restore, 9, () -> {
+                if (!restore) capture(action, id);
+                int value = MagnetFixture.value(mc.level, origin, mc.player, held);
+                server(p -> require(MagnetFixture.value(Client.level(p), origin, p, held) == value, action));
+            }));
+        }
+    }
+
     private void moduleTweaker() {
         steps.add(new Step("mek-equip", () -> server(p -> MekanismDevices.equip(p, Client.item("mekanism:meka_tool"),
                 Client.item("mekanism:mekasuit_helmet"))), () -> Client.screen(mc) == null &&
@@ -953,7 +969,7 @@ final class NativeReference {
         if (plan.scenario.equals("mekdevices") && MekanismDevices.claim(id))
             steps.add(new Step("claim-" + name, () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
                     () -> mc.player.containerMenu == mc.player.inventoryMenu, 10, () -> {}));
-        boolean sneak = id.equals(EnergizedFixture.TELEPORTER) || plan.scenario.equals("endfilter")
+        boolean sneak = id.equals(MagnetFixture.ITEM) || id.equals(EnergizedFixture.TELEPORTER) || plan.scenario.equals("endfilter")
                 || id.equals(MekanismDevices.DICTIONARY);
         if (sneak) steps.add(new Step("sneak-" + name,
                 () -> mc.options.keyShift.setDown(true), () -> mc.player.isShiftKeyDown(), 6, () -> {}));
@@ -965,6 +981,7 @@ final class NativeReference {
                     require(mc.player.getMainHandItem().is(Client.item(id)), "Held item changed at " + name);
                     capture(name, id);
                 }));
+        if (id.equals(MagnetFixture.ITEM)) magnet(name, id, true);
         if (id.equals(MekanismDevices.DASHBOARD)) {
             machinePage("mek-portable-frequency", id, -13, 15, "mekanism:qio_frequency_select_item");
             machinePage("mek-portable-return", id, 13, 13, "mekanism:portable_qio_dashboard");
@@ -1545,6 +1562,7 @@ final class NativeReference {
                 server(p -> require(MekanismStructures.logicSelected(Client.level(p), origin, fusion), name));
             }));
         }
+        if (name.startsWith("magnet-")) magnet(name, id, false);
         for (var page : MekanismStructures.pages(name)) {
             machinePage(page.label(), id, page.x(), page.y(), page.menu());
         }

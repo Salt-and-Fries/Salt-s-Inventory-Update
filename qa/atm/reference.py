@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aearcane, aeflux, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "magnets-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -60,6 +60,7 @@ SCREEN_PACKAGES = {
     "megacells": "appeng.client.",
     "sophisticatedstorage": "net.p3pp3rf1y.",
     "powah": "owmii.powah.",
+    "simplemagnets": "com.supermartijn642.core.gui.WidgetContainerScreen",
     "mekanism": "mekanism.client.gui.",
     "mekanismgenerators": "mekanism.generators.client.gui.",
     "mekmm": "com.jerry.mek",
@@ -113,7 +114,7 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return {"sophisticated-netherite-tank": "sophisticatedstorage:netherite_tank"}
     if scenario == "stations":
         return client.PANELS["stations"].BLOCKS
-    if scenario in ("starlight", "appliances"):
+    if scenario in ("starlight", "appliances", "magnets"):
         return client.PANELS[scenario].BLOCKS
     if scenario == "fastbench":
         return {"fastbench-crafting": "minecraft:crafting_table", "fastbench-furnace": "minecraft:furnace"}
@@ -213,6 +214,10 @@ def verify(plan, expected, output):
         required.update({name: ae2.FABRIC_PREFIX + "client.gui." for name, block in plan["blocks"].items()
                          if block.startswith("extendedae:")})
         required.update(dict.fromkeys(ae2.FORGE_PAGES, item_screens["extendedae:pattern_modifier"]))
+    if plan["scenario"] == "magnets":
+        fixture = client.PANELS["magnets"]
+        item_screens.update(dict.fromkeys(fixture.ITEMS.values(), SCREEN_PACKAGES["simplemagnets"]))
+        required.update(dict.fromkeys(fixture.FRAMES, SCREEN_PACKAGES["simplemagnets"]))
     if plan["scenario"] == "mekdevices":
         item_screens.update(mekanism.DEVICE_SCREENS)
         required.update(dict.fromkeys(("mek-module", "mek-options"), "mekanism.client.gui.GuiModuleTweaker"))
@@ -396,6 +401,12 @@ def verify(plan, expected, output):
         if label == "ae2-requester":
             item = ae2.REQUESTER
         expected_item_menu = ae2.ITEM_MENUS.get(item, sticks.MENUS.get(item, item))
+        if plan["scenario"] == "magnets" and label in client.PANELS["magnets"].FRAMES:
+            fixture = client.PANELS["magnets"]
+            key = label.removesuffix("-changed")
+            expected_item_menu = fixture.MENUS[key]
+            if (frame["block"], frame["menu"]) != (fixture.BLOCKS.get(key) or fixture.ITEMS[key], expected_item_menu):
+                raise RuntimeError(f"Wrong magnet control for {label}")
         if plan["scenario"] == "mekdevices":
             if label in ("mek-module", "mek-options") and frame["menu"] != "mekanism:module_tweaker":
                 raise RuntimeError(f"Wrong module selector for {label}")
@@ -623,6 +634,7 @@ def launch(profile, cable_boundary=False):
                      refined.ADDON_ITEMS if scenario == "rsaddons" else
                      refined.CLASSIC_ITEMS if scenario == "rsclassic" else
                      refined.ITEMS if scenario == "rsroutes" else
+                     client.PANELS["magnets"].ITEMS if scenario == "magnets" else
                      sticks.ITEMS if scenario == "sticks" else
                      mekanism.DEVICES if scenario == "mekdevices" else
                      energized.ITEMS if scenario == "energized" else {}}

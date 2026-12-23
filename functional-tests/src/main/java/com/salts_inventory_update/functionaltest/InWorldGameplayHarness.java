@@ -41,6 +41,7 @@ import org.siu.fixture.ScanFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.MekanismStructures;
 import org.siu.fixture.MekanismDevices;
+import org.siu.fixture.MagnetFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
 import org.siu.fixture.EnergizedFixture;
@@ -3622,7 +3623,7 @@ public final class InWorldGameplayHarness {
                     .findFirst().orElseThrow() : sessions().get(sessions().size()-1);
             activeWindow=windowSession(activeSession.sessionId());
             check(label+"-captured-session",activeWindow!=null && currentSession().menu()!=null);
-            if (label.startsWith("mek-")) {
+            if (label.startsWith("mek-") || label.startsWith("magnet-")) {
                 check(label + "-menu-type", currentSession().menu().getType()
                         == registryValue("MENU", Objects.requireNonNull(expectedMenu, label)));
                 var definition = field(activeWindow, "apiDefinition");
@@ -3727,6 +3728,7 @@ public final class InWorldGameplayHarness {
         if (label.equals("rs-detector")) addRefinedDetector();
         if (label.equals("rs-1k_storage_block") || label.equals("rs-classic-1k_storage_block"))
             addRefinedPriority(label.startsWith("rs-classic-"));
+        if (label.startsWith("magnet-")) magnetActions(label, false);
         if (label.equals("mek-energized_smelter")) mekanismSmelter();
         if (label.equals("mek-electrolytic_separator")) mekanismSeparator();
         if (label.equals("mek-qio_dashboard")) mekanismSort();
@@ -3912,7 +3914,7 @@ public final class InWorldGameplayHarness {
             || SCENARIO.equals("mobile") || SCENARIO.equals("backpack") || SCENARIO.equals("wornpack") || SCENARIO.equals("stash") || SCENARIO.equals("decoration")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
             || SCENARIO.equals("energized") || SCENARIO.equals("enderio") || SCENARIO.equals("endfilter") || SCENARIO.equals("tweaks") || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii")
-            || SCENARIO.equals("refoxed") || SCENARIO.equals("fuel") || SCENARIO.equals("essentials") || SCENARIO.equals("transmog") || SCENARIO.equals("relics") || SCENARIO.equals("scans") || SCENARIO.equals("lights") || SCENARIO.equals("witchery") || SCENARIO.equals("lootr") || SCENARIO.equals("fastbench") || SCENARIO.equals("stations") || SCENARIO.equals("tooltips") || SCENARIO.equals("patchouli") || SCENARIO.equals("overlays") || SCENARIO.equals("sections") || SCENARIO.equals("categories") || SCENARIO.equals("starlight") || SCENARIO.equals("mahou") || SCENARIO.equals("appliances")
+            || SCENARIO.equals("refoxed") || SCENARIO.equals("fuel") || SCENARIO.equals("essentials") || SCENARIO.equals("transmog") || SCENARIO.equals("relics") || SCENARIO.equals("scans") || SCENARIO.equals("lights") || SCENARIO.equals("witchery") || SCENARIO.equals("lootr") || SCENARIO.equals("fastbench") || SCENARIO.equals("stations") || SCENARIO.equals("tooltips") || SCENARIO.equals("patchouli") || SCENARIO.equals("overlays") || SCENARIO.equals("sections") || SCENARIO.equals("categories") || SCENARIO.equals("starlight") || SCENARIO.equals("mahou") || SCENARIO.equals("appliances") || SCENARIO.equals("magnets")
             || SCENARIO.equals("toolbelt") || SCENARIO.equals("beltslot")
             || SCENARIO.equals("darkmode") || SCENARIO.equals("attributes") || SCENARIO.equals("trashslot");
     }
@@ -5336,6 +5338,12 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("fuel")) {
             FuelProbe.schedule();
+            return;
+        }
+        if (SCENARIO.equals("magnets")) {
+            addContainer("magnet-basic", "simplemagnets:basic_demagnetization_coil", 0, "simplemagnets:demagnetization_coil_container");
+            addContainer("magnet-advanced", "simplemagnets:advanced_demagnetization_coil", 0, "simplemagnets:filtered_demagnetization_coil_container");
+            addItemIntegration("magnet-held", MagnetFixture.ITEM);
             return;
         }
         if (SCENARIO.equals("appliances")) {
@@ -11110,6 +11118,23 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check("mek-upgrade-untracked", Boolean.TRUE.equals(task.join())), 4);
     }
 
+    private static void magnetActions(String label, boolean held) {
+        int[] before = new int[1];
+        for (boolean restore : new boolean[]{false, true}) {
+            String action = restore ? "restore" : "change";
+            add(label + "-" + action, () -> {
+                if (!restore) before[0] = MagnetFixture.value(mc.level, origin, mc.player, held);
+                machineClick(MagnetFixture.x(held), MagnetFixture.y(held, restore));
+            }, () -> (MagnetFixture.value(mc.level, origin, mc.player, held) == before[0]) == restore, () -> {
+                if (!restore) capture(label + "-changed");
+            }, 9);
+            add(label + "-sync-" + action, () -> server(() -> MagnetFixture.value(serverLevel(), origin, player(), held)),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-server-" + action,
+                            task.join().equals(MagnetFixture.value(mc.level, origin, mc.player, held))
+                                    && (task.join().equals(before[0]) == restore) && carried() == 0), 5);
+        }
+    }
+
     private static void addModuleTweaker() {
         var tool = (net.minecraft.world.item.Item) registryValue("ITEM", "mekanism:meka_tool");
         var helmet = (net.minecraft.world.item.Item) registryValue("ITEM", "mekanism:mekasuit_helmet");
@@ -11205,8 +11230,9 @@ public final class InWorldGameplayHarness {
         boolean energy = SCENARIO.equals("energized");
         boolean filter = SCENARIO.equals("endfilter");
         boolean device = SCENARIO.equals("mekdevices");
-        boolean protect = energy || filter || device;
-        boolean sneak = filter || itemId.equals(EnergizedFixture.TELEPORTER) || itemId.equals(MekanismDevices.DICTIONARY);
+        boolean magnet = itemId.equals(MagnetFixture.ITEM);
+        boolean protect = energy || filter || device || magnet;
+        boolean sneak = magnet || filter || itemId.equals(EnergizedFixture.TELEPORTER) || itemId.equals(MekanismDevices.DICTIONARY);
         boolean aeTool = AE_ADDONS;
         boolean mounted = aeTool && (label.startsWith("ae2-part-") || itemId.equals(AeKeyFixture.SOULS));
         BooleanSupplier ready = () -> {
@@ -11281,6 +11307,7 @@ public final class InWorldGameplayHarness {
                 check(label + "-captured-session", activeWindow != null && currentSession().menu() != null);
                 String menu = SCENARIO.equals("aekeys") ? AeKeyFixture.menu(itemId)
                         : SCENARIO.equals("aearcane") ? AeKeyFixture.arcaneMenu(itemId)
+                        : magnet ? "simplemagnets:container"
                         : device ? MekanismDevices.menu(itemId)
                         : filter ? EnderIoFixture.filterMenu(itemId) : energy ? itemId : mounted ? AePartFixture.menu(itemId, VersionInfo.MINECRAFT_VERSION)
                         : WirelessTerminalFixture.menu(itemId, VersionInfo.MINECRAFT_VERSION);
@@ -11304,6 +11331,7 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server-lock", Boolean.TRUE.equals(task.join())), 4);
         if (filter && EnderIoFixture.edit(itemId) != null)
             editEnderFilter(label, EnderIoFixture.edit(itemId));
+        if (magnet) magnetActions(label, true);
         if (filter) for (var signal : EnderIoFixture.signals(label)) {
             add(signal.label, () -> {
                 var menu = currentSession().menu();

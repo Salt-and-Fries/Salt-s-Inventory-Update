@@ -1,0 +1,25 @@
+"""Simple Magnets with both coils and an advanced handheld magnet."""
+from . import pack
+
+PROFILES = {"1.21.1": "atm10", "26.1.2": "atm11"}
+BLOCKS = {"magnet-" + prefix: "simplemagnets:" + prefix + "_demagnetization_coil"
+          for prefix in ("basic", "advanced")}
+ITEMS = {"magnet-held": "simplemagnets:advancedmagnet"}
+MENUS = {"magnet-basic": "simplemagnets:demagnetization_coil_container",
+         "magnet-advanced": "simplemagnets:filtered_demagnetization_coil_container",
+         "magnet-held": "simplemagnets:container"}
+FRAMES = set(MENUS) | {name + "-changed" for name in MENUS}
+CHECKS = {name + "-" + action for name in MENUS for action in
+          ("captured-session", "menu-type", "server-change", "server-restore")}
+CHECKS.update({"magnet-held-client-lock", "magnet-held-server-lock", "magnet-held-released"})
+
+
+def stage(version, game):
+    lock = pack.read_lock(PROFILES[version])
+    pins = []
+    for project in (394140, 438332, 454372):
+        pin, = [f for f in lock["files"] if f["project"] == project]
+        pack.download(pin, game)
+        pins.append(pin)
+    return lock["neoforge"], {"simplemagnets": "1.1.13", "supermartijn642corelib": "1.1.29"}, {
+        "source": PROFILES[version], "files": pins}
