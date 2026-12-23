@@ -10,6 +10,17 @@ INFINITY = {"infinity-" + tool: MOD + ":infinity_" + tool
 CHARGING = {label + suffix: INFINITY[label] for label in ("infinity-drill", "infinity-backpack")
             for suffix in ("-paused", "-restored")}
 PORTABLE_FRAMES = CHARGING | {"infinity-backpack-filled": INFINITY["infinity-backpack"]}
+TRANSPORT = {f"{family}-{part}": MOD + ":" + family for family, parts in (
+    ("conveyor", ("splitting", "extraction", "insertion", "detector", "bouncing", "dropping", "blinking")),
+    ("transporter", ("item", "fluid", "world")),
+) for part in parts}
+
+
+def transport_screen(block):
+    family = block.split(":")[1]
+    return "com.buuz135.industrial.gui." + family + ".Gui" + family.title()
+
+
 # Lead with distinct panel geometries, including machines without an ordinary
 # inventory. Keep the IF Souls tile in the same run as its parent.
 MACHINES = (

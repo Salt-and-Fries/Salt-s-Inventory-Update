@@ -43,6 +43,7 @@ import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.OccultismFixture;
 import org.siu.fixture.ApothFixture;
+import org.siu.fixture.HeartFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.OccultGuide;
@@ -73,6 +74,7 @@ import org.siu.fixture.MeterFixture;
 import org.siu.fixture.PipeFixture;
 import org.siu.fixture.DrawerFixture;
 import org.siu.fixture.IndustrialFixture;
+import org.siu.fixture.TransportFixture;
 import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.EnderIoFixture;
 import org.siu.fixture.FurnitureFixture;
@@ -1322,6 +1324,8 @@ final class NativeReference {
             if (id.equals(MekanismDevices.READER))
                 MekanismDevices.powerReader(Client.level(p), p, held, Client.block("mekanism:seismic_vibrator"));
             p.setItemInHand(InteractionHand.MAIN_HAND, held);
+            if (plan.scenario.equals("bhearts"))
+                p.getInventory().setItem(9, new ItemStack(Client.item(HeartFixture.INSERT)));
             if (plan.scenario.equals("energized"))
                 p.getInventory().setItem(9, new ItemStack(Client.item(EnergizedFixture.insert(id))));
             if (EnderIoFixture.edit(id) != null) p.getInventory().setItem(9, EnderIoFixture.edit(id).sample());
@@ -1331,10 +1335,13 @@ final class NativeReference {
             steps.add(new Step("claim-" + name, () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
                     () -> mc.player.containerMenu == mc.player.inventoryMenu, 10, () -> {}));
         boolean sneak = id.equals(MagnetFixture.ITEM) || id.equals(EnergizedFixture.TELEPORTER) || plan.scenario.equals("endfilter")
-                || id.equals(MekanismDevices.DICTIONARY) || IndustrialFixture.sneak(id);
+                || id.equals(MekanismDevices.DICTIONARY) || IndustrialFixture.sneak(id) || HeartFixture.sneak(id);
         if (sneak) steps.add(new Step("sneak-" + name,
                 () -> mc.options.keyShift.setDown(true), () -> mc.player.isShiftKeyDown(), 6, () -> {}));
-        steps.add(new Step("open-" + name, () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+        steps.add(new Step("open-" + name, () -> {
+            if (plan.scenario.equals("bhearts")) HeartFixture.open(mc, id);
+            else mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+        },
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                         && mc.player.containerMenu != mc.player.inventoryMenu && view.getMenu() == mc.player.containerMenu,
                 15, () -> {
@@ -1342,6 +1349,21 @@ final class NativeReference {
                     require(mc.player.getMainHandItem().is(Client.item(id)), "Held item changed at " + name);
                     capture(name, id);
                 }));
+        if (plan.scenario.equals("bhearts")) {
+            steps.add(new Step(name + "-take", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().is(Client.item(HeartFixture.INSERT)), 6, () -> {}));
+            steps.add(new Step(name + "-wrong-tier", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(1)),
+                () -> mc.player.containerMenu.getCarried().getCount() == 1 && !mc.player.containerMenu.getSlot(1).hasItem(),
+                6, () -> {}));
+            steps.add(new Step(name + "-place", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                () -> mc.player.containerMenu.getCarried().isEmpty()
+                    && mc.player.containerMenu.getSlot(0).getItem().is(Client.item(HeartFixture.INSERT)),
+                8, () -> capture(name + "-loaded", id)));
+            steps.add(new Step(name + "-authority", () -> server(p -> require(p.containerMenu.getSlot(0).getItem()
+                    .is(Client.item(HeartFixture.INSERT)) && p.getInventory().getItem(9).isEmpty()
+                    && p.containerMenu.getCarried().isEmpty(), "Incorrect canister state for " + name)),
+                () -> true, 6, () -> {}));
+        }
         if (name.equals(IndustrialFixture.DRILL) || name.equals(IndustrialFixture.BAG)) infinity(name, id);
         if (id.equals("rechiseled:chisel")) {
             steps.add(new Step("chisel-take", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(1)),
@@ -2168,6 +2190,11 @@ final class NativeReference {
                 PipeFixture.place(Client.level(p), origin, Client.block(id), Client.item("pipez:ultimate_upgrade"));
                 return;
             }
+            if (TransportFixture.matches(name)) {
+                TransportFixture.place(p, Client.level(p), origin, name, Client.block(id),
+                        Client.block("industrialforegoing:dissolution_chamber"));
+                return;
+            }
             if (name.startsWith("apoth-") || name.startsWith("occult-") || name.startsWith("drawer-") || name.startsWith("industrial-")
                     || name.startsWith("meter-") || name.startsWith("pylon-")) {
                 p.getInventory().clearContent();
@@ -2237,6 +2264,11 @@ final class NativeReference {
         if (name.equals("meter-monitor")) steps.add(new Step(name + "-formed",
                 () -> MeterFixture.form(mc, origin), () -> MeterFixture.formed(mc, origin), 8, () -> {}));
         if (name.startsWith("rs-")) steps.add(new Step(name + "-network", () -> {}, () -> true, 24, () -> {}));
+        if (TransportFixture.matches(name)) {
+            steps.add(new Step(name + "-installed", () -> {}, () -> TransportFixture.ready(mc.level, origin, name), 5, () -> {}));
+            steps.add(new Step(name + "-aim", () -> HostedInput.aim(mc, TransportFixture.hit(mc, origin, name).getLocation()),
+                    () -> true, 7, () -> {}));
+        }
         if (name.startsWith("drawer-") || name.startsWith("pipe-")) steps.add(new Step(name + "-aim",
                 () -> HostedInput.aim(mc, name.startsWith("pipe-") ? PipeFixture.hit(origin).getLocation()
                         : Vec3.atCenterOf(origin)), () -> true, 7, () -> {}));
@@ -2254,6 +2286,7 @@ final class NativeReference {
                     Vec3.atCenterOf(origin).add(0, 0, 0.25), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player))
                     : name.startsWith("pipe-") ? PipeFixture.hit(origin)
                     : name.startsWith("drawer-") ? DrawerFixture.hit(mc, origin)
+                    : TransportFixture.matches(name) ? TransportFixture.hit(mc, origin, name)
                     : name.startsWith("rs-") ? RefinedFixture.blockHit(name, origin)
                     : new BlockHitResult(new Vec3(origin.getX() + 0.5, origin.getY() + 0.5, origin.getZ()),
                             Direction.NORTH, origin, false);
@@ -2265,6 +2298,8 @@ final class NativeReference {
                     if (name.equals("rs-storage_monitor") || name.equals("rs-classic-storage_monitor")
                             || DrawerFixture.controller(name)) mc.options.keyShift.setDown(false);
                     if (name.startsWith("fastbench-")) FastBenchFixture.assertNativeButton(containerScreen(), false);
+                    if (TransportFixture.matches(name)) require(TransportFixture.selected(mc.level, origin,
+                            mc.player.containerMenu, name), "Wrong transport upgrade " + name);
                     capture(name, id);
                 }));
         if (name.startsWith("loot-")) {

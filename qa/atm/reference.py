@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, kitchen, pocket, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -116,7 +116,9 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return drawers.blocks(minecraft)
     if scenario == "industrial":
         return industrial.blocks(minecraft)
-    if scenario in ("aekeys", "dank", "infinity"):
+    if scenario == "infinity":
+        return industrial.TRANSPORT
+    if scenario in ("aekeys", "dank"):
         return {}
     if scenario == "steps":
         return refined.STEP_BLOCKS
@@ -163,6 +165,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return {}
     if scenario == "mekanism":
         return mekanism.BLOCKS
+    if scenario == "bhearts":
+        return {}
     if scenario == "pocket":
         return {}
     if scenario == "cookbook":
@@ -321,6 +325,9 @@ def verify(plan, expected, output):
         required["ae2-essentia-hover"] = aekeys.TERMINAL
         required.update(dict.fromkeys(("ae2-arcane-primal", "ae2-arcane-available"),
                                       SCREEN_PACKAGES["appliedthaumaturge"]))
+    if plan["scenario"] == "bhearts":
+        for name, item in client.bhearts.items(plan["minecraft"]).items():
+            item_screens[item] = required[name + "-loaded"] = client.bhearts.screen(item)
     if plan["scenario"] == "pocket":
         item_screens.update(dict.fromkeys(pocket.ITEMS.values(), pocket.screen(plan["minecraft"])))
     if plan["scenario"] == "cookbook":
@@ -355,6 +362,7 @@ def verify(plan, expected, output):
     if plan["scenario"] == "infinity":
         item_screens.update(dict.fromkeys(industrial.INFINITY.values(), drawers.ADDON))
         required.update(dict.fromkeys(industrial.PORTABLE_FRAMES, drawers.ADDON))
+        required.update({name: industrial.transport_screen(block) for name, block in industrial.TRANSPORT.items()})
     if plan["scenario"] == "dank":
         item_screens.update(dict.fromkeys(dank.ITEMS.values(), "tfar.dankstorage.client.screens."
                                            + dank.SCREENS[plan["minecraft"]]))
@@ -603,9 +611,16 @@ def verify(plan, expected, output):
         if label == "ae2-requester":
             item = ae2.REQUESTER
         expected_item_menu = ae2.ITEM_MENUS.get(item, sticks.MENUS.get(item, item))
+        if label in industrial.TRANSPORT and frame["menu"] != industrial.TRANSPORT[label]:
+            raise RuntimeError("Wrong Industrial Foregoing upgrade menu for " + label)
         if label in industrial.INFINITY or label in industrial.PORTABLE_FRAMES:
             item = industrial.PORTABLE_FRAMES.get(label, item)
             expected_item_menu = drawers.TITANIUM
+        if label.startswith("bhc-"):
+            item = plan["items"][label.removesuffix("-loaded")]
+            expected_item_menu = item + ("_container" if plan["minecraft"] == "1.20.1" else "")
+            if frame["slots"] != (41 if item == "bhc:soul_heart_amulet" else 40):
+                raise RuntimeError("Unexpected heart socket count for " + label)
         if label in pocket.ITEMS:
             expected_item_menu = pocket.MENU
             if frame["slots"] != 36:
@@ -910,6 +925,7 @@ def capture_plan(scenario, mc, loader, cable_boundary=False):
                      dank.ITEMS if scenario == "dank" else
                      industrial.INFINITY if scenario == "infinity" else
                      enderio.filters(mc) if scenario == "endfilter" else
+                     client.bhearts.items(mc) if scenario == "bhearts" else
                      pocket.ITEMS if scenario == "pocket" else
                      kitchen.BOOKS if scenario == "cookbook" else
                      neural.ITEMS if scenario == "neural" else

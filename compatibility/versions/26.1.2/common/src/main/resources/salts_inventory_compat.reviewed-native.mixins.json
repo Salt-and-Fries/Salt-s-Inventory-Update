@@ -10,6 +10,7 @@
     "KitchenBookMixin",
     "KitchenProviderMixin",
     "OccultSatchelMixin",
+    "HeartCanisterSourceMixin",
     "OccultTabletMixin",
     "OccultRemoteMixin",
     "OccultCheckMixin",

@@ -98,6 +98,7 @@ public final class ReviewedNativeWindows {
 
     public static void initializeClient() {
         OccultismWindow.install();
+        HeartCanisterWindow.install(false);
         OccultStorageWindow.install(() -> new OccultStorageWindow() {
             @Override public void customPayload(DesktopWindowContext<AbstractContainerMenu, com.salts_inventory_update.compat.SessionFragments> c,
                                                 Identifier key, byte[] data) {

@@ -11,6 +11,8 @@
     "KitchenProviderMixin",
     "DankGhostMixin",
     "OccultSatchelMixin",
+    "ClassicHeartSourceMixin",
+    "ClassicAmuletHandMixin",
     "OccultRemoteMixin",
     "OccultCheckMixin",
     "OccultUpdateMixin",

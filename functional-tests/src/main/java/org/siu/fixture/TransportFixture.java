@@ -1,0 +1,97 @@
+package org.siu.fixture;
+
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+/** The conveyor opens at a selected upgrade. A transporter opens on the
+ * rim of a connector, while its center changes the transfer direction. */
+public final class TransportFixture {
+    private TransportFixture() {}
+
+    public static boolean matches(String name) {
+        return name.startsWith("conveyor-") || name.startsWith("transporter-");
+    }
+
+    private static boolean conveyor(String name) { return name.startsWith("conveyor-"); }
+
+    public static void place(ServerPlayer player, Level level, BlockPos pos, String name, Block base, Block attached) {
+        player.getInventory().clearContent();
+        player.inventoryMenu.broadcastFullState();
+        level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(pos.east(), attached.defaultBlockState());
+        level.setBlockAndUpdate(pos, base.defaultBlockState());
+        base.setPlacedBy(level, pos, level.getBlockState(pos), player, new ItemStack(base.asItem()));
+        String kind = name.substring(name.indexOf('-') + 1);
+        String key = conveyor(name) ? "upgrade_" + kind : kind.toUpperCase(Locale.ROOT) + "_TRANSPORTER";
+        try {
+            var module = Class.forName("com.buuz135.industrial.module.ModuleTransportStorage");
+            var factory = module.getField(key).get(null);
+            var facings = (Set<?>) read(factory, "getValidFacings");
+            var face = facings.contains(Direction.EAST) ? Direction.EAST : Direction.DOWN;
+            if (!facings.contains(face)) throw new IllegalStateException("Unsupported attachment " + name);
+            var tile = level.getBlockEntity(pos);
+            tile.getClass().getMethod("addUpgrade", Direction.class, Object.class).invoke(tile, face, factory);
+            var installed = attachments(level, pos, name).get(face);
+            if (!(boolean) read(installed, "hasGui")) throw new IllegalStateException("No controls for " + name);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Unable to prepare " + name, failure);
+        }
+    }
+
+    private static Map<?, ?> attachments(Level level, BlockPos pos, String name) {
+        return (Map<?, ?>) read(level.getBlockEntity(pos), conveyor(name) ? "getUpgradeMap" : "getTransporterTypeMap");
+    }
+
+    private static Object read(Object target, String method) {
+        try {
+            return target.getClass().getMethod(method).invoke(target);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect transport " + method, failure);
+        }
+    }
+
+    private static boolean correctPart(Object part, String name) {
+        String kind = name.substring(name.indexOf('-') + 1);
+        String expected = Character.toUpperCase(kind.charAt(0)) + kind.substring(1);
+        return part != null && part.getClass().getSimpleName().equals(conveyor(name)
+                ? "Conveyor" + expected + "Upgrade" : "Transporter" + expected + "Type");
+    }
+
+    public static boolean selected(Level level, BlockPos pos, AbstractContainerMenu menu, String name) {
+        return correctPart(attachments(level, pos, name).get(read(menu, "getFacing")), name);
+    }
+
+    public static boolean ready(Level level, BlockPos pos, String name) {
+        var parts = attachments(level, pos, name);
+        return parts.size() == 1 && correctPart(parts.values().iterator().next(), name);
+    }
+
+    public static BlockHitResult hit(Minecraft mc, BlockPos pos, String name) {
+        var part = attachments(mc.level, pos, name).values().iterator().next();
+        var shape = (VoxelShape) read(part, conveyor(name) ? "getBoundingBox" : "getBorderBoundingBox");
+        var center = conveyor(name) ? null : (VoxelShape) read(part, "getCenterBoundingBox");
+        var from = mc.player.getEyePosition();
+        for (var box : shape.toAabbs()) {
+            var point = Vec3.atLowerCornerOf(pos).add(box.getCenter());
+            var hit = mc.level.clip(new ClipContext(from, point, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player));
+            if (hit.getType() != HitResult.Type.BLOCK || !pos.equals(hit.getBlockPos())) continue;
+            if (center == null || center.clip(from, point, pos) == null) return hit;
+        }
+        throw new IllegalStateException("No unobstructed view of " + name);
+    }
+}

@@ -10,6 +10,7 @@
     "KitchenBookMixin",
     "KitchenProviderMixin",
     "ChargerTickMixin",
+    "HeartCanisterSourceMixin",
     "LootrOpenersMixin",
     "FurnitureOpenersMixin",
     "FurnitureWorkbenchMixin",

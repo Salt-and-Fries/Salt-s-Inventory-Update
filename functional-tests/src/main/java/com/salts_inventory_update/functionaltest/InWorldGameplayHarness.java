@@ -32,6 +32,7 @@ import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.OccultismFixture;
 import org.siu.fixture.ApothFixture;
+import org.siu.fixture.HeartFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.OccultGuide;
@@ -62,6 +63,7 @@ import org.siu.fixture.MeterFixture;
 import org.siu.fixture.PipeFixture;
 import org.siu.fixture.DrawerFixture;
 import org.siu.fixture.IndustrialFixture;
+import org.siu.fixture.TransportFixture;
 import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.EnderIoFixture;
 import org.siu.fixture.FurnitureFixture;
@@ -3537,6 +3539,11 @@ public final class InWorldGameplayHarness {
                             (net.minecraft.world.item.Item) registryValue("ITEM", "pipez:ultimate_upgrade"));
                     return null;
                 }
+                if (TransportFixture.matches(label)) {
+                    TransportFixture.place(p, level, pos, label, (net.minecraft.world.level.block.Block) block,
+                            (net.minecraft.world.level.block.Block) registryValue("BLOCK", "industrialforegoing:dissolution_chamber"));
+                    return null;
+                }
                 if (label.startsWith("apoth-") || label.startsWith("occult-") || label.startsWith("drawer-") || label.startsWith("industrial-")
                         || label.startsWith("meter-") || label.startsWith("pylon-")) {
                     p.getInventory().clearContent();
@@ -3632,6 +3639,11 @@ public final class InWorldGameplayHarness {
         }
         if (label.startsWith("rs-")) add(label + "-network", () -> {},
                 () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId), () -> {}, 24);
+        if (TransportFixture.matches(label)) {
+            add(label + "-installed", () -> {}, () -> TransportFixture.ready(mc.level, position.get(), label), () -> {}, 5);
+            add(label + "-aim", () -> HostedInput.aim(mc, TransportFixture.hit(mc, position.get(), label).getLocation()),
+                    () -> true, () -> {}, 7);
+        }
         if (label.startsWith("drawer-") || label.startsWith("pipe-")) add(label + "-aim",
                 () -> HostedInput.aim(mc, label.startsWith("pipe-") ? PipeFixture.hit(position.get()).getLocation()
                         : net.minecraft.world.phys.Vec3.atCenterOf(position.get())),
@@ -3663,6 +3675,7 @@ public final class InWorldGameplayHarness {
                         net.minecraft.world.level.ClipContext.Fluid.NONE, mc.player))
                         : label.startsWith("pipe-") ? PipeFixture.hit(pos)
                         : label.startsWith("drawer-") ? DrawerFixture.hit(mc, pos)
+                        : TransportFixture.matches(label) ? TransportFixture.hit(mc, pos, label)
                         : label.startsWith("rs-") ? RefinedFixture.blockHit(label, pos)
                         : new net.minecraft.world.phys.BlockHitResult(
                                 new net.minecraft.world.phys.Vec3(pos.getX()+0.5, pos.getY()+0.5, pos.getZ()),
@@ -3703,7 +3716,9 @@ public final class InWorldGameplayHarness {
                         && call(definition, "layout") instanceof com.salts_inventory_update.api.client.desktop.DesktopNativeLayout plan
                         && plan.regions().stream().anyMatch(region -> region.id().equals("machine")));
             }
-            if (label.startsWith("apoth-") || label.startsWith("drawer-") || label.startsWith("industrial-")) {
+            if (TransportFixture.matches(label))
+                check(label + "-selected", TransportFixture.selected(mc.level, position.get(), currentSession().menu(), label));
+            if (label.startsWith("apoth-") || label.startsWith("drawer-") || label.startsWith("industrial-") || TransportFixture.matches(label)) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
@@ -5343,6 +5358,7 @@ public final class InWorldGameplayHarness {
                 var pair = entry.split("=", 3);
                 if (SCENARIO.equals("mekanism")) addContainer(pair[0], pair[1], 0, pair[2]);
                 else if (SCENARIO.equals("industrial")) addContainer(pair[0], pair[1], 0, DrawerFixture.ADDON);
+                else if (TransportFixture.matches(pair[0])) addContainer(pair[0], pair[1], 0, pair[1]);
                 else if (SCENARIO.equals("infinity")) addItemIntegration(pair[0], pair[1]);
                 else if (SCENARIO.equals("endfilter") || SCENARIO.equals("mekdevices")) addItemIntegration(pair[0], pair[1]);
                 else addContainer(pair[0], pair[1], 0);
@@ -5569,6 +5585,13 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("satchels")) {
             for (var fixture : SatchelFixture.values())
                 if (fixture.present(VersionInfo.MINECRAFT_VERSION)) SatchelProbe.schedule(fixture);
+            return;
+        }
+        if (SCENARIO.equals("bhearts")) {
+            for (String item : List.of("heart_amulet", "soul_heart_amulet", "blade_of_vitality", "vigor_bow")) {
+                if (item.equals("vigor_bow") && VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) continue;
+                addItemIntegration("bhc-" + item, "bhc:" + item);
+            }
             return;
         }
         if (SCENARIO.equals("apotheosis")) {
@@ -12738,33 +12761,35 @@ public final class InWorldGameplayHarness {
         },12);
         add("close-mount-"+id,InWorldGameplayHarness::closeWindows,()->sessions().isEmpty(),()->{},5);
     }
-    private static void insertAndReopen(String label, String device, BooleanSupplier ready) {
-        String insert = EnergizedFixture.insert(device);
-        BooleanSupplier stored = () -> currentSession().menu().getSlot(36).getItem().getItem() == registryValue("ITEM", insert)
+    private static void insertAndReopen(String label, String menuId, BooleanSupplier ready, String insert,
+                                       int target, boolean sneak, Runnable open) {
+        BooleanSupplier stored = () -> currentSession().menu().getSlot(target).getItem().getItem() == registryValue("ITEM", insert)
                 && mc.player.getInventory().getItem(9).isEmpty() && carried() == 0 && ready.getAsBoolean();
         addTankInventory(label);
         add(label + "-pickup", () -> {
             var point = slotPoint(0, 9, windowKind("INVENTORY"));
             clickAt(point[0], point[1]);
         }, () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 1, () -> {}, 5);
-        add(label + "-insert", () -> clickSlot(36, left()),
+        if (label.startsWith("bhc-")) add(label + "-reject", () -> clickSlot(1, left()),
+            () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 1,
+            () -> check(label + "-wrong-tier", !currentSession().menu().getSlot(1).hasItem()), 6);
+        add(label + "-insert", () -> clickSlot(target, left()),
                 () -> !DesktopContainerClient.hasPendingSlotMutations() && stored.getAsBoolean(), () -> {}, 8);
         add(label + "-save", InWorldGameplayHarness::closeWindows,
                 () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 8);
-        boolean sneak = device.equals(EnergizedFixture.TELEPORTER);
         if (sneak) add(label + "-resneak", () -> mc.options.keyShift.setDown(true),
                 () -> mc.player.isShiftKeyDown(), () -> {}, 6);
-        add(label + "-reopen", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+        add(label + "-reopen", open,
                 () -> sessions().size() == 1, () -> {
                     if (sneak) mc.options.keyShift.setDown(false);
                     activeSession = sessions().get(0);
                     activeWindow = windowSession(activeSession.sessionId());
                     check(label + "-restored", stored.getAsBoolean() && currentSession().menu().getType()
-                            == registryValue("MENU", device));
+                            == registryValue("MENU", menuId));
                     capture(label + "-loaded");
                 }, 12);
         add(label + "-verify", () -> server(() -> {
-            ItemStack stack = serverMenu().getSlot(36).getItem();
+            ItemStack stack = serverMenu().getSlot(target).getItem();
             return stack.getCount() == 1 && stack.getItem() == registryValue("ITEM", insert)
                     && player().getInventory().getItem(9).isEmpty()
                     && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player());
@@ -13642,9 +13667,10 @@ public final class InWorldGameplayHarness {
         boolean book = label.startsWith("cookbook-");
         boolean learner = itemId.equals(NeuralFixture.LEARNER);
         boolean infinity = SCENARIO.equals("infinity");
-        boolean protect = energy || filter || device || magnet || chisel || carving || learner || book || pocket || infinity;
+        boolean hearts = SCENARIO.equals("bhearts");
+        boolean protect = energy || filter || device || magnet || chisel || carving || learner || book || pocket || infinity || hearts;
         boolean sneak = magnet || filter || itemId.equals(EnergizedFixture.TELEPORTER)
-                || itemId.equals(MekanismDevices.DICTIONARY) || IndustrialFixture.sneak(itemId);
+                || itemId.equals(MekanismDevices.DICTIONARY) || IndustrialFixture.sneak(itemId) || HeartFixture.sneak(itemId);
         boolean aeTool = AE_ADDONS;
         boolean mounted = aeTool && (label.startsWith("ae2-part-") || itemId.equals(AeKeyFixture.SOULS));
         BooleanSupplier ready = () -> {
@@ -13685,6 +13711,8 @@ public final class InWorldGameplayHarness {
                     p.getInventory().setItem(9, new ItemStack(block, 13));
                     p.getInventory().setItem(10, new ItemStack(block, 5));
                 }
+                if (hearts) p.getInventory().setItem(9, new ItemStack(
+                        (net.minecraft.world.item.Item) registryValue("ITEM", HeartFixture.INSERT)));
                 if (energy) p.getInventory().setItem(9, new ItemStack(
                         (net.minecraft.world.item.Item) registryValue("ITEM", EnergizedFixture.insert(itemId))));
                 if(label.equals("sophisticated-backpack")){
@@ -13709,6 +13737,7 @@ public final class InWorldGameplayHarness {
         add("open-"+label,()->{
             if (aeTool || protect) {
                 if (mounted) AePartFixture.use(mc, AeRequesterFixture.part(origin, itemId));
+                else if (hearts) HeartFixture.open(mc, itemId);
                 else mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
                 return;
             }
@@ -13730,6 +13759,7 @@ public final class InWorldGameplayHarness {
                         : SCENARIO.equals("aearcane") ? AeKeyFixture.arcaneMenu(itemId)
                         : carving ? (itemId.equals("chisel:chisel") ? "chisel:chisel_screen_handler" : "chisel:chisel")
                         : chisel ? "rechiseled:chisel_container"
+                        : hearts ? HeartFixture.menu(itemId, VersionInfo.MINECRAFT_VERSION)
                         : pocket ? "pocketstorage:psu_container"
                         : book ? itemId.replace("no_filter_edition", "no_filter_book")
                         : magnet ? "simplemagnets:container"
@@ -13787,7 +13817,20 @@ public final class InWorldGameplayHarness {
         }
         if (book) addCookbookControls(label);
         if (learner) addNeuralControls(label, itemId);
-        if (energy) insertAndReopen(label, itemId, ready);
+        if (energy) insertAndReopen(label, itemId, ready, EnergizedFixture.insert(itemId), 36, sneak,
+            () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND));
+        if (hearts) {
+            add(label + "-sockets", () -> {}, () -> true, () -> {
+                var menu = currentSession().menu();
+                int sockets = HeartFixture.slots(itemId);
+                for (int index = 0; index < sockets; index++) slotPoint(index);
+                var insert = mc.player.getInventory().getItem(9);
+                check(label + "-all-sockets", menu.slots.size() == sockets + 36
+                    && menu.getSlot(0).mayPlace(insert) && !menu.getSlot(1).mayPlace(insert));
+            }, 5);
+            insertAndReopen(label, HeartFixture.menu(itemId, VersionInfo.MINECRAFT_VERSION), ready,
+                HeartFixture.INSERT, 0, sneak, () -> HeartFixture.open(mc, itemId));
+        }
         if (label.equals("ae2-pattern_modifier")) AdvancedAeProbe.patternPages(itemId);
         if (label.equals("ae2-void_cell")) AdvancedAeProbe.voidMode();
         for (var edit : AePartFixture.flowEdits(itemId)) {
