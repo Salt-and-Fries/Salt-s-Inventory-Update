@@ -75,19 +75,41 @@ public final class AeStickFixture {
         }
     }
 
-    public static void open() {
-        try {
-            var keys = Class.forName(CLIENT + "KeybindHandler");
-            var key = (KeyMapping) keys.getField("KEY_OPEN_GUI").get(null);
-            // Construction Sticks consumes the key on the next client tick.
-            AeHostedInput.click(key, () -> {});
-        } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Cannot open stick options", failure);
-        }
-    }
+    public static final class Shortcut {
+        private final boolean hold;
+        private KeyMapping pending;
+        private int ticks;
 
-    public static boolean ready(Object screen) {
-        return screen != null && screen.getClass().getName().equals(CLIENT + "StickScreen");
+        public Shortcut(String version) {
+            hold = version.equals("1.21.1");
+        }
+
+        public void open() {
+            try {
+                var keys = Class.forName(CLIENT + "KeybindHandler");
+                var key = (KeyMapping) keys.getField("KEY_OPEN_GUI").get(null);
+                // 1.5.1 polls isDown() on the next client tick. 3.2.2 consumes a click.
+                if (hold) {
+                    pending = key;
+                    ticks = 2;
+                    key.setDown(true);
+                } else {
+                    AeHostedInput.click(key, () -> {});
+                }
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot open stick options", failure);
+            }
+        }
+
+        public boolean ready(Object screen) {
+            boolean visible = screen != null && screen.getClass().getName().equals(CLIENT + "StickScreen");
+            // Release the in-game mapping even if the screen never opens.
+            if (pending != null && (visible || ticks-- == 0)) {
+                pending.setDown(false);
+                pending = null;
+            }
+            return visible;
+        }
     }
 
     public static void change(Object view, BiConsumer<Integer, Integer> click) {

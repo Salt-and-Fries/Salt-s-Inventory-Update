@@ -1528,9 +1528,10 @@ final class NativeReference {
     }
 
     private void stickOptions() {
+        var shortcut = new AeStickFixture.Shortcut(plan.minecraft);
         steps.add(new Step("ae2-stick-equip", () -> server(p -> AeStickFixture.equip(p, plan.minecraft.equals("1.21.1"))),
                 () -> AeStickFixture.linked(mc.player.getMainHandItem(), origin), 6, () -> {}));
-        steps.add(new Step("ae2-stick-options", AeStickFixture::open, () -> AeStickFixture.ready(Client.screen(mc)),
+        steps.add(new Step("ae2-stick-options", shortcut::open, () -> shortcut.ready(Client.screen(mc)),
                 6, () -> stickFrame("ae2-stick-options")));
         steps.add(new Step("ae2-stick-horizontal", () -> AeStickFixture.change(Client.screen(mc),
                 (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)),
@@ -1538,7 +1539,7 @@ final class NativeReference {
         steps.add(new Step("ae2-stick-close", () -> Client.screen(mc).onClose(), () -> Client.screen(mc) == null, 5, () -> {}));
         steps.add(new Step("ae2-stick-server", () -> server(p -> require(AeStickFixture.linked(p.getMainHandItem(), origin)
                 && AeStickFixture.horizontal(p.getMainHandItem()), "Stick lost its link or option")), () -> true, 3, () -> {}));
-        steps.add(new Step("ae2-stick-reopen", AeStickFixture::open, () -> AeStickFixture.ready(Client.screen(mc))
+        steps.add(new Step("ae2-stick-reopen", shortcut::open, () -> shortcut.ready(Client.screen(mc))
                 && AeStickFixture.horizontal(mc.player.getMainHandItem()), 6, () -> stickFrame("ae2-stick-reopen")));
         steps.add(new Step("ae2-stick-end", () -> Client.screen(mc).onClose(), () -> Client.screen(mc) == null, 5, () -> {}));
     }

@@ -4062,6 +4062,7 @@ public final class InWorldGameplayHarness {
         }
 
         static void stickOptions() {
+            var shortcut = new AeStickFixture.Shortcut(VersionInfo.MINECRAFT_VERSION);
             boolean fuzzy = VersionInfo.MINECRAFT_VERSION.equals("1.21.1");
             add("ae2-stick-equip", () -> server(() -> {
                 AeStickFixture.equip(player(), fuzzy);
@@ -4069,7 +4070,7 @@ public final class InWorldGameplayHarness {
             }), () -> taskDone() && AeStickFixture.linked(mc.player.getMainHandItem(), origin), () -> {
                 if (fuzzy) check("ae2-stick-fuzzy-search", Boolean.TRUE.equals(task.join()));
             }, 6);
-            add("ae2-stick-options", AeStickFixture::open, () -> AeStickFixture.ready(nativeScreen()), () -> {
+            add("ae2-stick-options", shortcut::open, () -> shortcut.ready(nativeScreen()), () -> {
                 check("ae2-stick-native", sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu);
                 capture("ae2-stick-options");
             }, 6);
@@ -4081,7 +4082,7 @@ public final class InWorldGameplayHarness {
             add("ae2-stick-verify", () -> server(() -> AeStickFixture.linked(player().getMainHandItem(), origin)
                     && AeStickFixture.horizontal(player().getMainHandItem())), InWorldGameplayHarness::taskDone,
                     () -> check("ae2-stick-persisted", Boolean.TRUE.equals(task.join())), 4);
-            add("ae2-stick-reopen", AeStickFixture::open, () -> AeStickFixture.ready(nativeScreen())
+            add("ae2-stick-reopen", shortcut::open, () -> shortcut.ready(nativeScreen())
                     && AeStickFixture.horizontal(mc.player.getMainHandItem()), () -> capture("ae2-stick-reopen"), 6);
             add("ae2-stick-end", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null, () -> {}, 5);
         }
