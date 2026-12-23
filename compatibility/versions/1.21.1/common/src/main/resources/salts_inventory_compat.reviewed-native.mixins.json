@@ -20,6 +20,7 @@
     "ChargerTickMixin",
     "LootrOpenersMixin",
     "FurnitureOpenersMixin",
+    "FurnitureWorkbenchMixin",
     "StarlightCrateAccess",
     "StarlightCrateOpeners",
     "PortableStationOpeningMixin",
@@ -50,6 +51,7 @@
     "GallerySourceMixin"
   ],
   "client": [
+    "FurnitureWorkshopInput",
     "StationRepliesMixin",
     "StationRequestsMixin",
     "StationRecipeFillMixin",

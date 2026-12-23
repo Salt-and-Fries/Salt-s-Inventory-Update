@@ -10,6 +10,7 @@
     "ChargerTickMixin",
     "LootrOpenersMixin",
     "FurnitureOpenersMixin",
+    "FurnitureWorkbenchMixin",
     "LegacyPortableStationOpeningMixin",
     "GeckoLibStackSyncMixin",
     "AdAstraMachinePacketMixin",
@@ -42,6 +43,7 @@
     "GallerySourceMixin"
   ],
   "client": [
+    "FurnitureWorkshopInput",
     "StationRepliesMixin",
     "StationRequestsMixin",
     "StationRecipeFillMixin",

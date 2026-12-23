@@ -85,8 +85,13 @@ public final class ReviewedNativeWindows {
         });
     }
     private static void bindAppliances() {
-        CompatibilityRegistrations.register(FurnitureAppliance.MOD, () -> FurnitureAppliance.bind((type, action) ->
-            DesktopServerApi.registerNativePayload(type, Identifier.fromNamespaceAndPath("salts_inventory_compat", "refurbished_furniture/machine"), action)));
+        CompatibilityRegistrations.register(FurnitureAppliance.MOD, () -> {
+            var channel = Identifier.fromNamespaceAndPath("salts_inventory_compat", "refurbished_furniture/machine");
+            FurnitureAppliance.bind((type, action) -> DesktopServerApi.registerNativePayload(type, channel, action));
+            WorkshopActions.bind((type, action) -> DesktopServerApi.registerNativePayload(type, channel, action),
+                (player, session, data) -> com.salts_inventory_update.api.server.desktop.DesktopSessions
+                    .sendSessionPayload(player, session, channel, data));
+        });
     }
 
     private static void bindMagnets() {
@@ -98,6 +103,14 @@ public final class ReviewedNativeWindows {
         if (DesktopEnvironment.isModLoaded(FurnitureAppliance.MOD)) CompatibilityRegistrations.register(FurnitureAppliance.MOD, () -> {
             DesktopClientApi.onClientStarted(client -> bindAppliances());
             var channel = Identifier.fromNamespaceAndPath("salts_inventory_compat", "refurbished_furniture/machine");
+            for (var id : List.of(WorkshopActions.TABLE, WorkshopActions.POST))
+                NativeWindowPolish.installTemplate(FurnitureAppliance.MOD, id,
+                    () -> new WorkshopWindow((input, bytes) -> input.sendPayload(channel, bytes)) {
+                        @Override public void customPayload(DesktopWindowContext<AbstractContainerMenu, Controls> c,
+                                                            Identifier key, byte[] data) {
+                            if (key.equals(channel)) receive(c, data);
+                        }
+                    });
             for (var appliance : FurnitureAppliance.values())
                 NativeWindowPolish.installTemplate(FurnitureAppliance.MOD, appliance.id, () -> new ApplianceWindow(appliance) {
                     @Override public void render(DesktopRenderContext<AbstractContainerMenu, Void> c) {

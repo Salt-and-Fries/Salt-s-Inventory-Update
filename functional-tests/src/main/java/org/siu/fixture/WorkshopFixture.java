@@ -58,7 +58,7 @@ public final class WorkshopFixture {
     // The upstream electricity ticker immediately turns off a node with no active power source.
     private static void power(Level level, BlockPos pos, Function<String, Block> blocks) {
         var source = pos.south(2);
-        level.setBlock(source, blocks.apply(MOD + "electricity_generator").defaultBlockState(), 3);
+        level.setBlock(source, blocks.apply(MOD + "light_electricity_generator").defaultBlockState(), 3);
         var generator = level.getBlockEntity(source);
         ((Container) generator).setItem(0, new ItemStack(Items.COAL, 8));
         try {

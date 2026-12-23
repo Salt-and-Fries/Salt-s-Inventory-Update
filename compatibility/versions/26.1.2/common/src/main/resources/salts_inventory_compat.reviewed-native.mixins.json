@@ -21,6 +21,7 @@
     "ChargerTickMixin",
     "LootrOpenersMixin",
     "FurnitureOpenersMixin",
+    "FurnitureWorkbenchMixin",
     "PortableStationOpeningMixin",
     "PortableStationStorageMixin",
     "ProminentUpgradeCloseMixin",
@@ -43,6 +44,7 @@
     "UniversalGravesMenuMixin"
   ],
   "client": [
+    "FurnitureWorkshopInput",
     "StationRepliesMixin",
     "StationRequestsMixin",
     "StationRecipeFillMixin",

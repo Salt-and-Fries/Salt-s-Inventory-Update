@@ -8,6 +8,7 @@
     "ChargerTickMixin",
     "LootrOpenersMixin",
     "FurnitureOpenersMixin",
+    "FurnitureWorkbenchMixin",
     "ProminentUpgradeCloseMixin",
     "AircraftOpeningMixin",
     "RedMerchantAccessMixin",
@@ -28,6 +29,7 @@
     "UniversalGravesMenuMixin"
   ],
   "client": [
+    "FurnitureWorkshopInput",
     "EasyAnvilsRenameMixin",
     "EasyAnvilsFormattingArgumentMixin",
     "DoApiTextInputMixin",
