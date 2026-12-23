@@ -26,6 +26,10 @@ def stage(version, game):
     projects = [309927, 361026, 388172, 538392]
     if classic:
         projects.append(661293)
+    else:
+        # Occultism 1.268.1 loads its JEI plugin on client logout, including world creation.
+        projects.extend((238222, 1689768))
+        expected.update(jei="29.54.0.123", mezz_config="0.7.6")
     files = []
     for project in projects:
         pin, = [entry for entry in lock["files"] if entry["project"] == project]
