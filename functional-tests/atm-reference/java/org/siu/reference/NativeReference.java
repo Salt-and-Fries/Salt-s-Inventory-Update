@@ -1607,6 +1607,32 @@ final class NativeReference {
                 restored, 7, () -> {}));
     }
 
+    private void mysticalControls(String name, String id) {
+        var selector = MysticalFixture.selector(name);
+        if (selector != null) for (int value : new int[]{selector.selected(), 0}) {
+            String label = name + (value == 0 ? "-reset" : "-selected");
+            steps.add(new Step(label, () -> Client.click(containerScreen(), selector.x(), selector.y()),
+                    () -> selector.matches(mc.player.containerMenu, value), 6, () -> capture(label, id)));
+            steps.add(new Step(label + "-server", () -> server(p -> require(selector.matches(p.containerMenu, value),
+                    "Wrong machine selection " + label)), () -> true, 4, () -> {}));
+        }
+        int target = MysticalFixture.target(name);
+        if (target < 0) return;
+        steps.add(new Step(name + "-take", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().getCount() == MysticalFixture.initialCount(name), 6, () -> {}));
+        for (boolean filled : new boolean[]{true, false}) {
+            String label = name + (filled ? "-loaded" : "-cleared");
+            steps.add(new Step(label, () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(target)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == MysticalFixture.cursorAfterClick(name, filled)
+                            && MysticalFixture.loaded(name, mc.player.containerMenu, filled), 8, () -> capture(label, id)));
+            if (MysticalFixture.cursorAfterClick(name, filled) > 0) steps.add(new Step(label + "-return", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty(), 6, () -> {}));
+            steps.add(new Step(label + "-server", () -> server(p -> require(
+                    MysticalFixture.authoritative(name, p, p.containerMenu, filled),
+                    "Incorrect machine contents " + label)), () -> true, 4, () -> {}));
+        }
+    }
+
     private void villagerControls(String name, String id) {
         var fixture = new EasyVillagerFixture();
         if (name.equals(EasyVillagerFixture.AUTO)) {
@@ -2509,7 +2535,7 @@ final class NativeReference {
                 return;
             }
             if (name.startsWith("mystical-")) {
-                MysticalFixture.place(Client.level(p), origin, p, Client.block(id));
+                MysticalFixture.place(Client.level(p), origin, p, Client.block(id), name, Client.item(MysticalFixture.PICK));
                 return;
             }
             if (name.startsWith("farm-")) {
@@ -2636,6 +2662,7 @@ final class NativeReference {
         }
         if (name.startsWith("cookbook-")) cookbookControls(name, id);
         if (name.startsWith("villager-")) villagerControls(name, id);
+        if (name.startsWith("mystical-")) mysticalControls(name, id);
         if (name.startsWith("farm-")) farmControls(name, id);
         if (name.equals(KitchenFixture.BOARD)) cuttingBoardControls(name, id);
         if (name.startsWith("kitchen-")) kitchenControls(name, id);

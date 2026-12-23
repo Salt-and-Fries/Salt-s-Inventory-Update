@@ -34,6 +34,16 @@ def blocks(version):
     return {"mystical-" + path: mod + ":" + path for path, mod in routes.items()}
 
 
+def frames(label):
+    name = label.split("-")[1]
+    names = []
+    if name in ("infuser", "enchanternator"):
+        names.extend((label + "-selected", label + "-reset"))
+    if name in ("tinkering_table", "crafter", "infusion_altarnator", "awakening_altarnator", "enchanternator"):
+        names.extend((label + "-loaded", label + "-cleared"))
+    return names
+
+
 def screen(block):
     mod, name = block.split(":")
     if name == "inferium_furnace":

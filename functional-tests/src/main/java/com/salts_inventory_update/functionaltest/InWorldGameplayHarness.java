@@ -3595,7 +3595,8 @@ public final class InWorldGameplayHarness {
                     return null;
                 }
                 if (label.startsWith("mystical-")) {
-                    MysticalFixture.place(level, pos, p, (net.minecraft.world.level.block.Block) block);
+                    MysticalFixture.place(level, pos, p, (net.minecraft.world.level.block.Block) block, label,
+                            (net.minecraft.world.item.Item) registryValue("ITEM", MysticalFixture.PICK));
                     return null;
                 }
                 if (label.startsWith("farm-")) {
@@ -3915,6 +3916,7 @@ public final class InWorldGameplayHarness {
         if (label.equals("rs-step_crafting_monitor")) addStepCancel();
         if (label.equals("rs-cable-elite_importer")) addRefinedTag();
         if (label.startsWith("villager-")) addVillagerControls(label);
+        if (label.startsWith("mystical-")) addMysticalControls(label);
         if (label.startsWith("farm-")) addFarmControls(label);
         if (label.equals(KitchenFixture.BOARD)) addCuttingBoardControls(label);
         if (label.startsWith("cookbook-")) addCookbookControls(label);
@@ -6937,6 +6939,36 @@ public final class InWorldGameplayHarness {
             mouse("mouseClicked", point[0], point[1], right(), 0, 0);
             mouse("mouseReleased", point[0], point[1], right(), 0, 0);
         }, restored, () -> {}, 7);
+    }
+
+    private static void addMysticalControls(String name) {
+        var selector = MysticalFixture.selector(name);
+        if (selector != null) for (int value : new int[]{selector.selected(), 0}) {
+            String label = name + (value == 0 ? "-reset" : "-selected");
+            add(label, () -> clickProjected(new DesktopWindowBounds(selector.x(), selector.y(), 1, 1), -1),
+                    () -> selector.matches(currentSession().menu(), value), () -> capture(label), 6);
+            add(label + "-verify", () -> server(() -> selector.matches(serverMenu(), value)),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+        int target = MysticalFixture.target(name);
+        if (target < 0) return;
+        add(name + "-inventory", () -> {
+            if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+        }, () -> windowKind("INVENTORY") != null && mc.player.getInventory().getItem(9).getCount() > 0, () -> {}, 6);
+        Runnable transfer = () -> {
+            var point = slotPoint(0, 9, windowKind("INVENTORY"));
+            clickAt(point[0], point[1]);
+        };
+        add(name + "-take", transfer, () -> carried() == MysticalFixture.initialCount(name), () -> {}, 6);
+        for (boolean filled : new boolean[]{true, false}) {
+            String label = name + (filled ? "-loaded" : "-cleared");
+            add(label, () -> clickSlot(target, left()),
+                    () -> carried() == MysticalFixture.cursorAfterClick(name, filled)
+                            && MysticalFixture.loaded(name, currentSession().menu(), filled), () -> capture(label), 8);
+            if (MysticalFixture.cursorAfterClick(name, filled) > 0) add(label + "-return", transfer, () -> carried() == 0, () -> {}, 6);
+            add(label + "-verify", () -> server(() -> MysticalFixture.authoritative(name, player(), serverMenu(), filled)),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
+        }
     }
 
     private static void addVillagerControls(String label) {

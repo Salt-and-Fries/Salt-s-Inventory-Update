@@ -418,6 +418,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                         ("captured-session", "window-size-positive", "merchant", "session-closed"))
     elif scenario == "mystical":
         menus = set(mystical.blocks(mc))
+        states = {frame for name in menus for frame in mystical.frames(name)}
+        frames.update(states)
+        required.update(frame + "-server" for frame in states)
         required.update(name + "-menu-type" for name in menus)
         if mystical.LEGACY in menus:
             menus.remove(mystical.LEGACY)

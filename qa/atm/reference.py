@@ -391,6 +391,7 @@ def verify(plan, expected, output):
     if plan["scenario"] == "mystical":
         for label, block in plan["blocks"].items():
             required[label] = mystical.screen(block)
+            required.update(dict.fromkeys(mystical.frames(label), mystical.screen(block)))
     if plan["scenario"] == "farming":
         for label in plan["blocks"]:
             required[label] = farming.screen(label)
