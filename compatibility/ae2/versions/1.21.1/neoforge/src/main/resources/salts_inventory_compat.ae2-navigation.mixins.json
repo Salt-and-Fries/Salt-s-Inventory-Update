@@ -5,6 +5,8 @@
   "plugin": "com.salts_inventory_update.compat.ae2.mixin.AE2MixinPlugin",
   "mixins": ["AddonServerPacketsMixin", "FlowTerminalMenuMixin", "FlowSnapshotServiceMixin"],
   "client": [
+    "CardAmountPickerMixin",
+    "CardUpgradeScreenMixin",
     "CardSelectionForegroundMixin",
     "FlowTerminalScreenMixin",
     "MEStorageScrollAccessor",

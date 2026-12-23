@@ -776,6 +776,11 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
 
     }
 
+    static void armorIcon(DesktopRenderContext<AEBaseMenu, ?> context, net.minecraft.resources.ResourceLocation icon, int x, int y) {
+        var atlas = context.minecraft().getTextureAtlas(net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS);
+        context.nativeGraphics().blit(x, y, 0, 16, 16, atlas.apply(icon));
+    }
+
     @Override
     public void renderOverlay(DesktopRenderContext<AEBaseMenu, State> context) {
         var content = context.state().content;

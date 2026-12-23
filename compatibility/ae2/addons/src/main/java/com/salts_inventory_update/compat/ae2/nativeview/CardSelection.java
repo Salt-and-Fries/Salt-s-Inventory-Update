@@ -164,7 +164,7 @@ final class CardSelection {
             int x = id >= 36 ? left + 2 : origin + id % 9 * 18;
             int y = id >= 36 ? first - 9 + (39 - id) * 18 : id < 9 ? first + 58 : first + (id / 9 - 1) * 18;
             if (id >= 36) {
-                context.sprite(ids.cast(armorSprites.get(ARMOR[id - 36])), x, y, 16, 16);
+                AEWindow.armorIcon(context, ids.cast(armorSprites.get(ARMOR[id - 36])), x, y);
             } else {
                 String text = numbers[id < 9 ? id + 1 : id - 8];
                 context.text(text, x + (16 - font.width(text)) / 2, y + 6, 0xff404040, false);
@@ -208,6 +208,6 @@ final class CardSelection {
 
     private void drawFilter(DesktopRenderContext<AEBaseMenu, ?> context, int index, int x, int y) {
         var number = index < numbers.length ? numbers[index] : Integer.toString(index);
-        context.scaledText(number, x + 16 - Minecraft.getInstance().font.width(number) / 2, y, 0xff00ff00, true, .5f);
+        context.scaledText(number, (x + 16) * 2 - Minecraft.getInstance().font.width(number), y * 2, 0xff00ff00, true, .5f);
     }
 }

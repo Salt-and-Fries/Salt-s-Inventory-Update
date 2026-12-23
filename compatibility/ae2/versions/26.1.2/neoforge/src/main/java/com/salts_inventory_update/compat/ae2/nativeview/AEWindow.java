@@ -750,6 +750,10 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
 
     }
 
+    static void armorIcon(DesktopRenderContext<AEBaseMenu, ?> context, net.minecraft.resources.Identifier icon, int x, int y) {
+        context.sprite(icon, x, y, 16, 16);
+    }
+
     @Override
     public void renderOverlay(DesktopRenderContext<AEBaseMenu, State> context) {
         var content = context.state().content;
