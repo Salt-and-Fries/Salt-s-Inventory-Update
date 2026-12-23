@@ -2288,6 +2288,8 @@ final class NativeReference {
             if (name.startsWith("rf-item-tablet_"))
                 held = McJtyFixture.linkedTablet(name, p, Client.level(p), origin, Client::item);
             if (name.startsWith("idnet-tool-")) DynamicsFixture.prepareTool(p, Client.level(p), origin, held, Client::item);
+            if (name.equals("ie-item-dual")) p.setItemInHand(InteractionHand.OFF_HAND,
+                    new ItemStack(Client.item("immersiveengineering:revolver")));
             if (name.equals("logic-array")) p.getInventory().setItem(9, new ItemStack(Client.item(LogicFixture.GATE)));
             if (id.equals(QuarryFixture.FILTER)) QuarryFixture.seedFilter(Client.level(p), origin, p, held, name);
             if (name.startsWith("pocket-")) PocketFixture.seed(p);

@@ -19905,6 +19905,8 @@ public final class InWorldGameplayHarness {
                 if (pocket) PocketFixture.seed(p);
                 if (book) KitchenFixture.ingredients(p);
                 if (label.equals(IndustrialFixture.BAG)) IndustrialFixture.seedSample(p);
+                if (label.equals("ie-item-dual")) p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND,
+                        new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", "immersiveengineering:revolver")));
                 if (itemId.equals(RouterFixture.PULLER) || itemId.equals(RouterFixture.MOD_FILTER))
                     p.getInventory().setItem(9, new ItemStack(Items.DIAMOND, 5));
                 if (itemId.equals(MekanismDevices.DASHBOARD)) MekanismDevices.craftingIngredients(p);
@@ -20027,6 +20029,15 @@ public final class InWorldGameplayHarness {
         if (protect) add("source-" + label, () -> server(() ->
                 com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server-lock", Boolean.TRUE.equals(task.join())), 4);
+        if (label.equals("ie-item-dual")) add("ie-both-held", () -> server(() ->
+                com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(player())
+                        && serverMenu().slots.size() == 52),
+                InWorldGameplayHarness::taskDone, () -> {
+                    check("ie-cylinders-client", currentSession().menu().slots.size() == 52
+                            && com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(mc.player));
+                    for (int i = 0; i < 16; i++) slotPoint(i);
+                    check("ie-cylinders-server", Boolean.TRUE.equals(task.join()));
+                }, 4);
         if (SCENARIO.equals("theurgy")) editTheurgy(label, heldMenu);
         if (label.startsWith("aa-")) ActuallyProbe.controls(label);
         if (SilentFixture.BOOK.equals(label)) {
@@ -20199,6 +20210,11 @@ public final class InWorldGameplayHarness {
             if (protect) check(label + "-released", ready.getAsBoolean() && carried() == 0
                     && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
         },5);
+        if (label.equals("ie-item-dual")) add("ie-unlock", () -> server(() ->
+                !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
+                        && !com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(player())),
+                InWorldGameplayHarness::taskDone, () -> check("ie-both-released", Boolean.TRUE.equals(task.join())
+                        && !com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(mc.player)), 4);
         if (LaserFixture.edited(label)) add(label + "-authority", () -> server(() -> LaserFixture.saved(label, player())),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-saved", Boolean.TRUE.equals(task.join())), 5);
         if (label.equals(IndustrialFixture.BAG) && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) addPlacedBackpack();

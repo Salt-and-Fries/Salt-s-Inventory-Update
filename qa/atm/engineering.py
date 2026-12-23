@@ -32,6 +32,7 @@ HELD = {
     "ie-item-toolbox": ("toolbox", "toolbox", "ToolboxScreen"),
     "ie-item-kit": ("maintenance_kit", "maintenancekit", "MaintenanceKitScreen"),
     "ie-item-revolver": ("revolver", "revolver", "RevolverScreen"),
+    "ie-item-dual": ("speedloader", "revolver", "RevolverScreen"),
 }
 ITEMS = {label: MOD + ":" + item for label, (item, _, _) in HELD.items()}
 ITEM_MENUS = {label: MOD + ":" + menu for label, (_, menu, _) in HELD.items()}

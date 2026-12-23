@@ -738,6 +738,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "engineering":
         menus = set(engineering.MENUS) | set(engineering.ITEMS)
         required.update(name + suffix for name in engineering.ITEMS for suffix in ("-client-lock", "-server-lock"))
+        required.update(("ie-cylinders-client", "ie-cylinders-server", "ie-both-released"))
         frames.update(engineering.CONTROLS)
         frames.add("ie-charge")
         required.update(("ie-server-settings", "ie-addressed-only"))

@@ -566,8 +566,8 @@ def verify(plan, expected, output):
     if plan["scenario"] == "engineering":
         for label, (item, _, screen) in client.engineering.HELD.items():
             item_screens[client.engineering.MOD + ":" + item] = client.engineering.SCREEN + screen
-            if report["frames"][label]["menu"] != client.engineering.ITEM_MENUS[label]:
-                raise RuntimeError(f"Unexpected held Immersive Engineering menu for {label}")
+        if report["frames"]["ie-item-dual"]["slots"] != 52:
+            raise RuntimeError("Both eight-slot IE cylinders must open together")
         required.update(dict.fromkeys(client.engineering.CONTROLS, client.engineering.SCREEN + "ItemBatcherScreen"))
         required["ie-charge"] = client.engineering.SCREEN + "CircuitTableScreen"
         if plan["minecraft"] == "1.21.1":
@@ -1546,6 +1546,8 @@ def verify(plan, expected, output):
             expected_item_menu = refined.classic_menu(label.removeprefix("rs-classic-"))
         if plan["scenario"] == "rsroutes" and item:
             expected_item_menu = refined.menu(label.removeprefix("rs-"))
+        if plan["scenario"] == "engineering" and item:
+            expected_item_menu = client.engineering.ITEM_MENUS[label]
         if item == ae2.HELMET:
             expected_item_menu = "advanced_ae:" + label.removeprefix("ae2-")
         if item and (frame["block"] != item or frame["menu"] != expected_item_menu):
