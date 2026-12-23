@@ -45,6 +45,8 @@ CHECKS = {label + "-" + suffix for label in BLOCKS
 
 
 CHECKS.update(state + "-server" for state in TIMER_STATES)
+CHECKS.update(label + suffix for label in BLOCKS if label.startswith("rf-shield_block")
+              for suffix in ("-break", "-server-clear"))
 
 
 def menu(block):

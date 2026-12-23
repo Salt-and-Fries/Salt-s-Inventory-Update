@@ -23,7 +23,7 @@ abstract class FilterSync extends CompactNativeTemplate<Void> {
     final void receive(DesktopWindowContext<AbstractContainerMenu, Void> context, byte[] data) {
         var player = context.minecraft().player;
         if (player == null) return;
-        pending = RouterControls.readSync(player.registryAccess(), data);
+        pending = RouterControls.readSync(player.level().registryAccess(), data);
         tick(context);
     }
 

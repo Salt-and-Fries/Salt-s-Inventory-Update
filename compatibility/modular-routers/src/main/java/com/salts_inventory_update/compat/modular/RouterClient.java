@@ -4,8 +4,11 @@ import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
 import com.salts_inventory_update.compat.nativewindows.CompactNativeTemplate;
 import com.salts_inventory_update.compat.nativewindows.NativeWindowPolish;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 
 public final class RouterClient {
     private RouterClient() {}
@@ -15,10 +18,21 @@ public final class RouterClient {
         NativeWindowPolish.installTemplate("modularrouters", RouterMenus.ROUTER,
                 () -> new CompactNativeTemplate<>(RouterClient::router));
         for (String id : RouterMenus.MODULES)
-            NativeWindowPolish.installTemplate(id.substring(0, id.indexOf(':')), id,
-                    () -> new CompactNativeTemplate<>(view -> editor(view, true)));
+            NativeWindowPolish.installTemplate(id.substring(0, id.indexOf(':')), id, ModuleWindow::new);
         for (String id : RouterMenus.FILTERS)
             NativeWindowPolish.installTemplate("modularrouters", id, FilterWindow::new);
+    }
+
+    private static final class ModuleWindow extends CompactNativeTemplate<Void> {
+        ModuleWindow() {
+            super(view -> editor(view, true));
+        }
+
+        @Override public Component title(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+            var title = context.originalTitle();
+            if (RouterMenus.position(context.model()) == null) return title;
+            return title.copy().append(" ").append(Component.translatable("modularrouters.guiText.label.installed"));
+        }
     }
 
     private static DesktopNativeLayout router(DesktopNativeView view) {

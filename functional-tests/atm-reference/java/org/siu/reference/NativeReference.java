@@ -205,6 +205,7 @@ final class NativeReference {
         plan.blocks.forEach((name, id) -> {
             if (!name.equals(BOUNDARY)) container(name, id);
         });
+        if (plan.scenario.equals("rftools")) breakProjectors();
         if (plan.scenario.equals("transmog")) transmogCharacter();
         if (plan.scenario.equals("energized")) for (var cart : EnergizedFixture.Cart.values()) batteryCart(cart);
         if (!infinity) plan.items.forEach(this::heldItem);
@@ -2848,6 +2849,19 @@ final class NativeReference {
                 7, () -> {}));
     }
 
+    private void breakProjectors() {
+        steps.add(new Step("rf-creative", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.CREATIVE)),
+                () -> mc.player.isCreative(), 6, () -> {}));
+        for (String name : McJtyFixture.PROJECTORS) {
+            steps.add(new Step(name + "-break", () -> require(mc.gameMode.startDestroyBlock(
+                    McJtyFixture.position(origin, name), Direction.UP), "Break " + name), () -> true, 8, () -> {}));
+            steps.add(new Step(name + "-clear", () -> server(p -> McJtyFixture.requireCleared(Client.level(p), origin, name)),
+                    () -> McJtyFixture.cleared(mc.level, origin, name), 6, () -> {}));
+        }
+        steps.add(new Step("rf-survival", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
+                () -> !mc.player.isCreative(), 6, () -> {}));
+    }
+
     private void container(String name, String id) {
         var structure = MekanismStructures.matches(name) ? new MekanismStructures() : null;
         boolean placeConnector = plan.minecraft.equals("26.1.2") && name.startsWith("transporter-");
@@ -2856,22 +2870,6 @@ final class NativeReference {
         if (name.startsWith("mek-") && plan.minecraft.equals("1.20.1")) steps.add(new Step(name + "-clear",
                 () -> server(p -> MekanismStructures.clear(Client.level(p), origin)),
                 () -> mc.level.isEmptyBlock(origin) && mc.level.getBlockEntity(origin) == null, 2, () -> {}));
-        // Changing shield tiers in one tick can leave the previous projector
-        // on the client. Observe actual removal before placing the next tier.
-        // Exercise real client prediction and server removal for all four tiers.
-        if (name.startsWith("rf-shield_block") || name.equals("rf-crafter1")) {
-            steps.add(new Step(name + "-creative",
-                    () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.CREATIVE)),
-                    () -> mc.player.isCreative(), 6, () -> {}));
-            steps.add(new Step(name + "-clear", () -> require(
-                    mc.gameMode.startDestroyBlock(origin, net.minecraft.core.Direction.UP), "Break preceding machine"),
-                    () -> mc.level.isEmptyBlock(origin) && mc.level.getBlockEntity(origin) == null, 6, () -> {}));
-            steps.add(new Step(name + "-survival", () -> server(p -> {
-                require(Client.level(p).isEmptyBlock(origin) && Client.level(p).getBlockEntity(origin) == null,
-                        "Server kept " + Client.level(p).getBlockState(origin));
-                p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
-            }), () -> !mc.player.isCreative() && mc.level.isEmptyBlock(origin), 6, () -> {}));
-        }
         if (TransportFixture.matches(name)) steps.add(new Step(name + "-clear",
                 () -> server(p -> TransportFixture.clear(Client.level(p), origin)),
                 () -> mc.level.isEmptyBlock(origin) && mc.level.getBlockEntity(origin) == null, 4, () -> {}));
@@ -2917,10 +2915,11 @@ final class NativeReference {
                 p.inventoryMenu.broadcastFullState();
                 var block = Client.block(id);
                 var level = Client.level(p);
-                level.setBlock(origin, block.defaultBlockState(), 3);
-                block.setPlacedBy(level, origin, level.getBlockState(origin), p, new ItemStack(block.asItem()));
-                if (name.startsWith("rf-")) require(level.getBlockState(origin).getBlock() == block,
-                        "Placed " + id + " but got " + level.getBlockState(origin));
+                var station = McJtyFixture.position(origin, name);
+                level.setBlock(station, block.defaultBlockState(), 3);
+                block.setPlacedBy(level, station, level.getBlockState(station), p, new ItemStack(block.asItem()));
+                if (name.startsWith("rf-")) require(level.getBlockState(station).getBlock() == block,
+                        "Placed " + id + " but got " + level.getBlockState(station));
                 if (name.startsWith("xy-")) {
                     var state = level.getBlockState(origin);
                     require(!state.isAir() && state.getBlock() == block && level.getBlockEntity(origin) != null,
@@ -3004,7 +3003,7 @@ final class NativeReference {
                         : placeConnector ? mc.player.getMainHandItem().is(Client.item(TransportFixture.connector(name)))
                                 && mc.level.isEmptyBlock(origin) && !mc.level.isEmptyBlock(origin.east())
                         : reactor ? mc.player.getMainHandItem().getCount() == 36 && mc.level.isEmptyBlock(origin)
-                        : mc.level.getBlockState(origin).getBlock() == Client.block(id), 8, () -> {}));
+                        : mc.level.getBlockState(McJtyFixture.position(origin, name)).getBlock() == Client.block(id), 8, () -> {}));
         if (structure != null) steps.add(new Step(name + "-formed", () -> {},
                 () -> MekanismStructures.formed(mc.level, origin), 15, () -> server(p ->
                         require(MekanismStructures.formed(Client.level(p), origin), "Unformed " + name))));
@@ -3058,6 +3057,7 @@ final class NativeReference {
                 mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, PowahFixture.reactorHit(origin));
                 return;
             }
+            var station = McJtyFixture.position(origin, name);
             var hit = name.equals(CABLE) ? mc.level.clip(new ClipContext(mc.player.getEyePosition(),
                     Vec3.atCenterOf(origin).add(0, 0, 0.25), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player))
                     : name.startsWith("pipe-") ? PipeFixture.hit(origin)
@@ -3065,9 +3065,9 @@ final class NativeReference {
                     : TransportFixture.matches(name) ? TransportFixture.hit(mc, origin, name)
                     : name.equals(KitchenFixture.FRUIT_BASKET.label) ? KitchenFixture.basketHit(mc, origin)
                     : name.startsWith("rs-") ? RefinedFixture.blockHit(name, origin)
-                    : new BlockHitResult(new Vec3(origin.getX() + 0.5, origin.getY() + 0.5, origin.getZ()),
-                            Direction.NORTH, origin, false);
-            require(hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(origin), "Missed " + name);
+                    : new BlockHitResult(new Vec3(station.getX() + 0.5, station.getY() + 0.5, station.getZ()),
+                            Direction.NORTH, station, false);
+            require(hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(station), "Missed " + name);
             if (name.startsWith("xy-")) XyFixture.use(mc, hit, false);
             else mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
         }, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view

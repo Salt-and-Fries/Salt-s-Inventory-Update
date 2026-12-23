@@ -3514,36 +3514,38 @@ public final class InWorldGameplayHarness {
         addContainer(label, blockId, offset, null);
     }
 
+    private static void breakProjectors() {
+        add("rf-creative", () -> server(() -> {
+            player().setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            return null;
+        }), () -> taskDone() && mc.player.isCreative(), () -> {}, 6);
+        for (String name : McJtyFixture.PROJECTORS) {
+            add(name + "-attack", () -> check(name + "-break", mc.gameMode.startDestroyBlock(
+                    McJtyFixture.position(origin, name), net.minecraft.core.Direction.UP)), () -> true, () -> {}, 8);
+            add(name + "-clear", () -> server(() -> {
+                McJtyFixture.requireCleared(serverLevel(), origin, name);
+                return true;
+            }), () -> taskDone() && McJtyFixture.cleared(mc.level, origin, name),
+                    () -> check(name + "-server-clear", Boolean.TRUE.equals(task.join())), 6);
+        }
+        add("rf-survival", () -> server(() -> {
+            player().setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            return null;
+        }), () -> taskDone() && !mc.player.isCreative(), () -> {}, 6);
+    }
+
     private static void addContainer(String label, String blockId, int offset, String expectedMenu) {
         var structure = MekanismStructures.matches(label) ? new MekanismStructures() : null;
         boolean connectedCable = label.equals("powah-energy_cable");
         boolean powah = SCENARIO.equals("powah");
         boolean reactor = label.equals(PowahFixture.REACTOR);
         java.util.function.Supplier<BlockPos> position = () -> label.equals("sophisticated-netherite-tank")
-                ? origin.south() : origin.offset(offset, 0, 0);
+                ? origin.south() : McJtyFixture.position(origin.offset(offset, 0, 0), label);
         if (label.startsWith("mek-") && VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) add(label + "-clear", () -> server(() -> {
             MekanismStructures.clear(serverLevel(), position.get());
             return null;
         }), () -> taskDone() && mc.level.isEmptyBlock(position.get()) && mc.level.getBlockEntity(position.get()) == null,
                 () -> {}, 2);
-        if (label.startsWith("rf-shield_block") || label.equals("rf-crafter1")) {
-            add(label + "-creative", () -> server(() -> {
-                player().setGameMode(net.minecraft.world.level.GameType.CREATIVE);
-                return null;
-            }),
-                    () -> taskDone() && mc.player.isCreative(), () -> {}, 6);
-            add(label + "-clear", () -> check(label + "-break",
-                    mc.gameMode.startDestroyBlock(position.get(), net.minecraft.core.Direction.UP)),
-                    () -> mc.level.isEmptyBlock(position.get()) && mc.level.getBlockEntity(position.get()) == null,
-                    () -> {}, 6);
-            add(label + "-survival", () -> server(() -> {
-                var pos = position.get();
-                boolean cleared = serverLevel().isEmptyBlock(pos) && serverLevel().getBlockEntity(pos) == null;
-                player().setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
-                return cleared;
-            }), () -> taskDone() && !mc.player.isCreative() && mc.level.isEmptyBlock(position.get()),
-                    () -> check(label + "-server-clear", Boolean.TRUE.equals(task.join())), 6);
-        }
         if (TransportFixture.matches(label)) add(label + "-clear", () -> server(() -> {
             TransportFixture.clear(serverLevel(), position.get());
             return null;
@@ -5379,8 +5381,12 @@ public final class InWorldGameplayHarness {
                     () -> carried() == 0 && RouterFixture.installed(currentSession().menu(), module()),
                     () -> capture("mr-installed"), 7);
             machinePage("mr-child", () -> clickSlot(RouterFixture.MODULE, 2), RouterFixture.BASIC, "editor");
-            machinePage("mr-back", () -> clickProjected(new DesktopWindowBounds(8, 7, 2, 2), -1),
-                    RouterFixture.ROUTER, "router");
+            machinePage("mr-back", () -> {
+                var caption = (net.minecraft.network.chat.Component) call(screen(), "titleBarTitle", activeWindow);
+                check("mr-installed-caption", caption.getString().endsWith(
+                        net.minecraft.network.chat.Component.translatable("modularrouters.guiText.label.installed").getString()));
+                clickProjected(new DesktopWindowBounds(8, 7, 2, 2), -1);
+            }, RouterFixture.ROUTER, "router");
             add("mr-restored", () -> server(() -> RouterFixture.installed(serverMenu(), module())
                             && RouterFixture.eco(serverMenu()) != initial[0] && player().inventoryMenu.getCarried().isEmpty()
                             && player().getInventory().getItem(9).isEmpty()), InWorldGameplayHarness::taskDone,
@@ -5743,6 +5749,7 @@ public final class InWorldGameplayHarness {
                 else if (SCENARIO.equals("endfilter") || SCENARIO.equals("mekdevices")) addItemIntegration(pair[0], pair[1]);
                 else addContainer(pair[0], pair[1], 0);
             }
+            if (SCENARIO.equals("rftools")) breakProjectors();
             if (SCENARIO.equals("mekdevices")) {
                 addModuleTweaker();
                 addRobit();

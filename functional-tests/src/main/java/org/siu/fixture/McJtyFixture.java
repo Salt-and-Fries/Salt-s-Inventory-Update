@@ -7,6 +7,35 @@ import net.minecraft.world.level.Level;
 public final class McJtyFixture {
     private McJtyFixture() {}
 
+    public static final String[] PROJECTORS = {
+            "rf-shield_block1", "rf-shield_block2", "rf-shield_block3", "rf-shield_block4"
+    };
+
+    // Keep each tier present at a distinct position until all menus have closed.
+    // The standard station is two blocks east of the player in both drivers.
+    public static BlockPos position(BlockPos station, String name) {
+        return switch (name) {
+            case "rf-shield_block1" -> station.north(2);
+            case "rf-shield_block2" -> station.south(2);
+            case "rf-shield_block3" -> station.west(2).north(2);
+            case "rf-shield_block4" -> station.west(2).south(2);
+            default -> station;
+        };
+    }
+
+    public static boolean cleared(Level level, BlockPos station, String name) {
+        var pos = position(station, name);
+        return level.isEmptyBlock(pos) && level.getBlockEntity(pos) == null;
+    }
+
+    public static void requireCleared(Level level, BlockPos station, String name) {
+        if (!cleared(level, station, name)) {
+            var pos = position(station, name);
+            throw new IllegalStateException("Server kept " + name + " at " + pos + " state "
+                    + level.getBlockState(pos) + " entity " + level.getBlockEntity(pos));
+        }
+    }
+
     public static boolean pauses(Level level, BlockPos pos, String minecraft) {
         var tile = level.getBlockEntity(pos);
         if (tile == null) throw new IllegalStateException("Missing timer at " + pos);
