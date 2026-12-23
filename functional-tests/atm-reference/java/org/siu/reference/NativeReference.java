@@ -1929,6 +1929,7 @@ final class NativeReference {
             var held = name.equals(IndustrialFixture.DRILL) && plan.minecraft.equals("1.20.1")
                     ? IndustrialFixture.forgeDrill(Client.item(id)) : new ItemStack(Client.item(id));
             if (LaserFixture.FILTER.equals(name)) p.getInventory().setItem(9, new ItemStack(Items.COAL, 3));
+            if (id.equals(DireFixture.TOOL)) DireFixture.secondTool(p, held);
             if (id.equals(GadgetFixture.LASER)) held = GadgetFixture.filter(p, held, Client::item);
             if (name.startsWith("rf-item-tablet_"))
                 held = McJtyFixture.linkedTablet(name, p, Client.level(p), origin, Client::item);
@@ -1996,6 +1997,7 @@ final class NativeReference {
             steps.add(new Step(name + "-toggle", () -> Client.click(containerScreen(), 13, 13),
                     () -> LaserFixture.changed(name, containerScreen()), 6, () -> capture(name + "-toggle", id)));
         }
+        if (id.equals(DireFixture.TOOL)) direTool(id);
         if (id.equals(GadgetFixture.LASER) || LaserFixture.FILTER.equals(name)) ghostFilter(name, id);
         if (id.equals(AetherFixture.BOOK)) readLore();
         if (id.equals(DynamicsFixture.BOOK) || id.equals(EvilFixture.BOOK)) {
@@ -2242,6 +2244,29 @@ final class NativeReference {
                     : GadgetFixture.filterState(p.containerMenu, set))
                     && p.containerMenu.getCarried().getCount() == (set ? 3 : 0), "Wrong sample or cursor")), () -> true, 4, () -> {}));
         }
+    }
+
+    private void direTool(String id) {
+        steps.add(new Step("dire-tool-select", () -> {
+            var slot = playerSource(9);
+            Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+        }, () -> screenField(containerScreen(), "hoveredSlot") == playerSource(9), 7, () -> {}));
+        steps.add(new Step("dire-tool-upgraded", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> DireFixture.state(containerScreen(), "toolSlot", 9) && DireFixture.upgraded(mc.player, true, false),
+                7, () -> capture("dire-tool-upgraded", id)));
+        steps.add(new Step("dire-tool-hover", () -> Client.hover(mc, containerScreen(), 13, 33),
+                () -> screenField(containerScreen(), "hoveredSlot") == null, 5, () -> {}));
+        steps.add(new Step("dire-tool-disabled", () -> Client.click(containerScreen(), 13, 33),
+                () -> DireFixture.upgraded(mc.player, false, false), 7, () -> capture("dire-tool-disabled", id)));
+        steps.add(new Step("dire-tool-options", () -> Client.click(containerScreen(), 13, 33, 1),
+                () -> screenField(containerScreen(), "shownAbilityButton") != null, 6, () -> {}));
+        steps.add(new Step("dire-tool-listen", () -> Client.click(containerScreen(), 156, 15),
+                () -> DireFixture.state(containerScreen(), "bindingEnabled", true), 6, () -> {}));
+        steps.add(new Step("dire-tool-bound", () -> DireFixture.bind(containerScreen(), plan.minecraft),
+                () -> DireFixture.state(containerScreen(), "bindingEnabled", false)
+                        && DireFixture.upgraded(mc.player, false, true), 7, () -> capture("dire-tool-bound", id)));
+        steps.add(new Step("dire-tool-authority", () -> server(p -> require(DireFixture.upgraded(p, false, true),
+                "Wrong tool or missing ability binding")), () -> true, 5, () -> {}));
     }
 
     private void direControls(String name, String id) {

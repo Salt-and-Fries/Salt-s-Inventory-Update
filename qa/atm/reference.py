@@ -995,6 +995,7 @@ def verify(plan, expected, output):
         if label.startswith("dire-"):
             owner = client.dire.FRAMES.get(label, label)
             _, expected_item_menu, count = client.dire.ROUTES[owner]
+            item = plan["items"].get(owner, item)
             expected_source = client.dire.BLOCKS.get(owner, item)
             if (frame["block"], frame["menu"], frame["slots"]) != (expected_source, expected_item_menu, count):
                 raise RuntimeError(f"Wrong Just Dire Things editor {label}: {frame}")

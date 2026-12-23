@@ -31,7 +31,8 @@ ROUTES.update({"dire-" + name.lower(): (PKG + name + "Screen", PREFIX + menu, sl
 
 FRAMES = {"dire-breaker-settings": "dire-blockbreakert2",
           "dire-holder-sent": "dire-inventoryholder", "dire-holder-restored": "dire-inventoryholder",
-          "dire-sensor-states": "dire-sensort2"}
+          "dire-sensor-states": "dire-sensort2",
+          **{"dire-tool-" + state: "dire-toolsetting" for state in ("upgraded", "disabled", "bound")}}
 
 
 def stage(version, game):

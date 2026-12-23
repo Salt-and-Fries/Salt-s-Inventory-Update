@@ -30,6 +30,58 @@ public final class DireFixture {
         player.inventoryMenu.broadcastFullState();
     }
 
+    private static final String ITEMS = "com.direwolf20.justdirethings.common.items.";
+
+    /** Keep the opening pickaxe plain. Install the publisher's actual Ore Miner upgrade
+     * on an otherwise identical pickaxe in the first non-hotbar slot. */
+    public static void secondTool(Player player, ItemStack original) {
+        try {
+            Object ability = Class.forName(ITEMS + "interfaces.Ability").getField("OREMINER").get(null);
+            Object installs = Class.forName(ITEMS + "datacomponents.JustDireDataComponents")
+                    .getField("ABILITY_UPGRADE_INSTALLS").get(null);
+            var component = (java.util.function.Supplier<?>) ((java.util.Map<?, ?>) installs).get(ability);
+            ItemStack upgraded = original.copy();
+            ItemStack.class.getMethod("set", Class.forName("net.minecraft.core.component.DataComponentType"), Object.class)
+                    .invoke(upgraded, component.get(), true);
+            player.getInventory().setItem(9, upgraded);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot install the Ore Miner upgrade", failure);
+        }
+    }
+
+    public static boolean upgraded(Player player, boolean enabled, boolean bound) {
+        try {
+            ItemStack original = player.getMainHandItem();
+            ItemStack upgraded = player.getInventory().getItem(9);
+            if (original.isEmpty() || !upgraded.is(original.getItem()) || original.getCount() != 1 || upgraded.getCount() != 1)
+                return false;
+            Class<?> abilities = Class.forName(ITEMS + "interfaces.Ability");
+            Object ability = abilities.getField("OREMINER").get(null);
+            Class<?> tools = Class.forName(ITEMS + "interfaces.ToggleableTool");
+            var installed = tools.getMethod("hasUpgrade", ItemStack.class, abilities);
+            var setting = tools.getMethod("getSetting", ItemStack.class, String.class);
+            var binding = Class.forName(ITEMS + "interfaces.LeftClickableTool")
+                    .getMethod("getAbilityBinding", ItemStack.class, abilities);
+            if ((boolean) installed.invoke(null, original, ability) || !(boolean) installed.invoke(null, upgraded, ability)
+                    || !(boolean) setting.invoke(null, original, "oreminer")
+                    || (boolean) setting.invoke(null, upgraded, "oreminer") != enabled
+                    || binding.invoke(null, original, ability) != null) return false;
+            Object stored = binding.invoke(null, upgraded, ability);
+            return bound ? stored != null && (int) stored.getClass().getMethod("key").invoke(stored) == 71
+                    && !(boolean) stored.getClass().getMethod("isMouse").invoke(stored) : stored == null;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect the Ore Miner settings", failure);
+        }
+    }
+
+    public static void bind(net.minecraft.client.gui.screens.Screen screen, String version) {
+        try {
+            CreativeInput.key(screen, 71, version.equals("1.21.1")); // G
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot press the tool binding key", failure);
+        }
+    }
+
     public static boolean stairs(ItemStack stack, int count) {
         return stack.is(Items.OAK_STAIRS) && stack.getCount() == count;
     }

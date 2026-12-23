@@ -7633,6 +7633,34 @@ public final class InWorldGameplayHarness {
         capture(frame);
     }
 
+    private static void direToolControls() {
+        java.util.function.Supplier<Object> owner = () -> field(field(activeWindow, "apiState"), "screen");
+        var button = new DesktopWindowBounds(13, 33, 1, 1);
+        add("dire-tool-upgraded", () -> clickSlot(0, left()), () -> DireFixture.state(owner.get(), "toolSlot", 9)
+                && carried() == 0 && DireFixture.upgraded(mc.player, true, false), () -> capture("dire-tool-upgraded"), 7);
+        direToolAuthority("dire-tool-upgraded", true, false);
+        add("dire-tool-disabled", () -> clickProjected(button, -1),
+                () -> DireFixture.upgraded(mc.player, false, false), () -> capture("dire-tool-disabled"), 7);
+        direToolAuthority("dire-tool-disabled", false, false);
+        add("dire-tool-options", () -> {
+            var point = projectedPoint(button, -1);
+            mouse("mouseClicked", point[0], point[1], right(), 0, 0);
+            mouse("mouseReleased", point[0], point[1], right(), 0, 0);
+        }, () -> field(owner.get(), "shownAbilityButton") != null, () -> {}, 6);
+        add("dire-tool-listen", () -> clickProjected(new DesktopWindowBounds(156, 15, 1, 1), -1),
+                () -> DireFixture.state(owner.get(), "bindingEnabled", true), () -> {}, 6);
+        add("dire-tool-bound", () -> DireFixture.bind(screen(), VersionInfo.MINECRAFT_VERSION),
+                () -> DireFixture.state(owner.get(), "bindingEnabled", false)
+                        && DireFixture.upgraded(mc.player, false, true), () -> capture("dire-tool-bound"), 7);
+        direToolAuthority("dire-tool-bound", false, true);
+    }
+
+    private static void direToolAuthority(String label, boolean enabled, boolean bound) {
+        add(label + "-authority", () -> server(() -> DireFixture.upgraded(player(), enabled, bound)
+                        && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
+    }
+
     private static void direControls(String label) {
         java.util.function.Supplier<Object> owner = () -> field(field(activeWindow, "apiState"), "screen");
         if (label.equals(DireFixture.BREAKER)) {
@@ -16353,6 +16381,7 @@ public final class InWorldGameplayHarness {
                             (net.minecraft.world.level.block.Block) registryValue("BLOCK", "mekanism:seismic_vibrator"));
                 if (filter && EnderIoFixture.edit(itemId) != null)
                     p.getInventory().setItem(9, EnderIoFixture.edit(itemId).sample());
+                if (itemId.equals(DireFixture.TOOL)) DireFixture.secondTool(p, stack);
                 if (LaserFixture.FILTER.equals(label)) p.getInventory().setItem(9, new ItemStack(Items.COAL, 3));
                 if (mining) stack = GadgetFixture.filter(p, stack,
                         id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
@@ -16483,6 +16512,7 @@ public final class InWorldGameplayHarness {
                 }, 6);
         if (mining || LaserFixture.FILTER.equals(label)) addGhostFilter(label);
         if (LaserFixture.FILTER.equals(label)) addCatalogSample();
+        if (itemId.equals(DireFixture.TOOL)) direToolControls();
         if (label.startsWith("id-") || itemId.equals(EvilFixture.BOOK)) dynamicsActions(label);
         if (itemId.equals(RouterFixture.PULLER)) RouterProbe.held();
         if (label.equals("mr-flinger_module") && VersionInfo.MINECRAFT_VERSION.equals("26.2")) RouterProbe.flingerSpeed();
