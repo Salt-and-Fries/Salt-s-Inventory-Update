@@ -990,7 +990,7 @@ def launch(profile):
         os.environ["SIU_QA_STATIONS"] = ",".join(
             f"{name}={item}={routes[item][0]}" for name, item in modular.held(mc).items())
     if scenario in ("energized", "enderio", "endfilter", "mekanism", "mekdevices", "industrial", "infinity", "rftools"):
-        stations = (rftools.BLOCKS if scenario == "rftools" else
+        stations = (rftools.BLOCKS | rftools.ITEMS if scenario == "rftools" else
                     mekanism.DEVICES if scenario == "mekdevices" else
                     industrial.blocks(mc) if scenario == "industrial" else
                     industrial.INFINITY | industrial.TRANSPORT if scenario == "infinity" else

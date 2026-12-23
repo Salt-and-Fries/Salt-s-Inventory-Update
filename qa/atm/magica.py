@@ -45,7 +45,7 @@ def stage(version, game):
     return runtime, expected, {"source": "forge" if version == "1.20.1" else PROFILES[version], "files": pins}
 
 
-FRAMES = {"magica-table"}
-CHECKS = {"magica-table-api-definition"}
+FRAMES = {"magica-table", "magica-name"}
+CHECKS = {"magica-table-api-definition", "magica-name-server"}
 ITEM_PHASES = ("captured-session", "client-lock", "server-lock", "released", "menu-type", "api-definition",
                "slots", "restored", "server-restored", "session-closed")

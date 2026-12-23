@@ -2983,8 +2983,7 @@ final class NativeReference {
                 var station = McJtyFixture.position(origin, name);
                 level.setBlock(station, block.defaultBlockState(), 3);
                 block.setPlacedBy(level, station, level.getBlockState(station), p, new ItemStack(block.asItem()));
-                if (name.startsWith("rf-")) require(level.getBlockState(station).getBlock() == block,
-                        "Placed " + id + " but got " + level.getBlockState(station));
+                if (name.startsWith("rf-")) McJtyFixture.placed(p, level, station, block);
                 if (name.startsWith("xy-")) {
                     var state = level.getBlockState(origin);
                     require(!state.isAir() && state.getBlock() == block && level.getBlockEntity(origin) != null,
@@ -3073,7 +3072,8 @@ final class NativeReference {
                         : placeConnector ? mc.player.getMainHandItem().is(Client.item(TransportFixture.connector(name)))
                                 && mc.level.isEmptyBlock(origin) && !mc.level.isEmptyBlock(origin.east())
                         : reactor ? mc.player.getMainHandItem().getCount() == 36 && mc.level.isEmptyBlock(origin)
-                        : mc.level.getBlockState(McJtyFixture.position(origin, name)).getBlock() == Client.block(id), 8, () -> {}));
+                        : name.startsWith("rf-") ? McJtyFixture.ready(mc.level, McJtyFixture.position(origin, name), Client.block(id))
+                        : mc.level.getBlockState(origin).getBlock() == Client.block(id), 8, () -> {}));
         if (structure != null) steps.add(new Step(name + "-formed", () -> {},
                 () -> MekanismStructures.formed(mc.level, origin), 15, () -> server(p ->
                         require(MekanismStructures.formed(Client.level(p), origin), "Unformed " + name))));
@@ -3171,6 +3171,12 @@ final class NativeReference {
         if (name.startsWith("occult-")) occultism(OccultismFixture.find(id));
         if (name.equals("jewelry-station")) jewelcrafting(id);
         if (name.startsWith("spells-")) spellcraft(name, id);
+        if (name.equals("magica-table")) {
+            steps.add(new Step("magica-focus", () -> Client.click(containerScreen(), 90, 99),
+                    () -> true, 5, () -> {}));
+            steps.add(new Step("magica-type", () -> CreativeInput.type(containerScreen(), "Arcana",
+                    plan.minecraft.equals("1.20.1")), () -> true, 8, () -> capture("magica-name", id)));
+        }
         if (name.equals("ars-lectern")) arsTerminal(id);
         if (id.equals(ArsFixture.JAR)) {
             var fixture = ArsFixture.jar(name);
@@ -3443,6 +3449,9 @@ final class NativeReference {
             refinedPriority(id, name.startsWith("rs-classic-"));
         if (powah) for (var action : PowahFixture.actions(name)) powahInteraction(action, id);
         close(name, true);
+        if (name.equals("magica-table")) steps.add(new Step("magica-saved",
+                () -> server(p -> require(MagicaFixture.named(Client.level(p), origin, plan.minecraft),
+                        "Inscription name not retained")), () -> true, 5, () -> {}));
         if (name.equals("ars-lectern")) arsRemote(id);
         if (name.equals("ars-nexus")) {
             steps.add(new Step("ars-reopen", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,

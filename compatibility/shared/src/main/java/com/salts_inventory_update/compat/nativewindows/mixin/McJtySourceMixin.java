@@ -1,6 +1,9 @@
 package com.salts_inventory_update.compat.nativewindows.mixin;
 
 import com.salts_inventory_update.api.desktop.DesktopNativeBlockSource;
+import com.salts_inventory_update.api.desktop.DesktopNativeItemSource;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import com.salts_inventory_update.compat.nativewindows.McJtyMenus;
 import java.util.IdentityHashMap;
 import net.minecraft.core.BlockPos;
@@ -18,7 +21,7 @@ import org.spongepowered.asm.mixin.Shadow;
  * replacement at the same position must not inherit the old window. */
 @Pseudo
 @Mixin(targets = "mcjty.lib.container.GenericContainer", remap = false)
-abstract class McJtySourceMixin implements DesktopNativeBlockSource, McJtyMenus.PlayerSlots {
+abstract class McJtySourceMixin implements DesktopNativeBlockSource, DesktopNativeItemSource, McJtyMenus.PlayerSlots {
     @Shadow public abstract BlockPos getPos();
     @Shadow public abstract Player getPlayer();
     @Shadow public abstract Slot getSlotByInventoryAndIndex(String owner, int index);
@@ -42,6 +45,10 @@ abstract class McJtySourceMixin implements DesktopNativeBlockSource, McJtyMenus.
 
     @Override public @Nullable BlockPos desktopSourcePosition() {
         var menu = (AbstractContainerMenu) (Object) this;
-        return McJtyMenus.hosted(menu.getType()) ? getPos() : null;
+        return McJtyMenus.placed(menu.getType()) ? getPos() : null;
+    }
+
+    @Override public ItemStack desktopSourceItem(ServerPlayer owner) {
+        return McJtyMenus.source(((AbstractContainerMenu) (Object) this).getType(), owner);
     }
 }

@@ -71,6 +71,7 @@
   "client": [
     "ArsLecternMenuMixin",
     "ArsLecternScreenMixin",
+    "MagicaInscriptionMixin",
     "ArsJarFilterMixin",
     "SpellBinderLabelsMixin",
     "KitchenActionMixin",

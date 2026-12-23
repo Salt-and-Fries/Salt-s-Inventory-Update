@@ -39,11 +39,19 @@ SHARED = {**dict.fromkeys(("dimensionalcell_simple", "dimensionalcell_advanced",
           "advanced_connector": "connector"}
 BLOCKS = {"rf-" + block: mod + ":" + block for mod, names in MACHINES.items() for block in names.split()}
 TIMER_STATES = ("rf-timer-paused", "rf-timer-running")
-FRAMES = set(BLOCKS).union(TIMER_STATES)
-CHECKS = {label + "-" + suffix for label in BLOCKS
+ITEM_SCREENS = {
+    "rftoolsbase:crafting_card": "mcjty.rftoolsbase.modules.crafting.client.GuiCraftingCard",
+    "rftoolsbase:filter_module": "mcjty.rftoolsbase.modules.filter.client.GuiFilterModule",
+    "rftoolsbase:tablet": "mcjty.rftoolsbase.modules.tablet.client.GuiTablet",
+    "rftoolsutility:redstone_information": "mcjty.rftoolsutility.modules.logic.client.GuiRedstoneInformation",
+}
+ITEMS = {"rf-item-" + item.split(":")[1]: item for item in ITEM_SCREENS}
+FRAMES = set(BLOCKS).union(TIMER_STATES, ITEMS)
+CHECKS = {label + "-" + suffix for label in (*BLOCKS, *ITEMS)
           for suffix in ("captured-session", "menu-type", "api-definition", "window-size-positive", "separation", "session-closed")}
 
 
+CHECKS.update(label + "-" + suffix for label in ITEMS for suffix in ("client-lock", "server-lock", "released"))
 CHECKS.update(state + "-server" for state in TIMER_STATES)
 CHECKS.update(label + suffix for label in BLOCKS if label.startswith("rf-shield_block")
               for suffix in ("-break", "-server-clear"))

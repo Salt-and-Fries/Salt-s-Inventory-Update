@@ -45,6 +45,23 @@ public final class MagicaFixture {
         block.setPlacedBy(level, pos, state, player, new ItemStack(block.asItem()));
     }
 
+    public static boolean named(ServerLevel level, BlockPos pos, String version) {
+        var table = level.getBlockEntity(pos);
+        if (table == null) return false;
+        try {
+            Object value;
+            if (version.equals("1.20.1")) {
+                value = table.getClass().getMethod("getSpellName").invoke(table);
+            } else {
+                var data = table.getClass().getMethod("getMenuData").invoke(table);
+                value = ((java.util.Optional<?>) data.getClass().getMethod("name").invoke(data)).orElse(null);
+            }
+            return value instanceof net.minecraft.network.chat.Component name && name.getString().equals("Arcana");
+        } catch (ReflectiveOperationException ex) {
+            throw new IllegalStateException("Cannot inspect native inscription", ex);
+        }
+    }
+
     private static void unlock(ServerPlayer player, String version) {
         try {
             if (version.equals("1.20.1")) {

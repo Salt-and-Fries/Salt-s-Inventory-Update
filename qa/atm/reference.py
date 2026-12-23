@@ -379,6 +379,7 @@ def verify(plan, expected, output):
         for label in ("mek-mm-cnc_lathe", "mek-mm-cnc_rolling_mill"):
             required[label] = "mekanism.client.gui.machine.GuiElectricMachine"
     item_screens = {
+        **client.rftools.ITEM_SCREENS,
         **ae2.REQUESTER_SCREENS,
         **sticks.SCREENS,
         **aenet.SCREENS,
@@ -454,8 +455,10 @@ def verify(plan, expected, output):
     if plan["scenario"] == "magica":
         for name, item in client.magica.items(plan["minecraft"]).items():
             item_screens[item] = required[name + "-loaded"] = client.magica.screen(plan["minecraft"], name)
-        for name, owner in client.magica.blocks(plan["minecraft"]).items():
-            required[name] = client.magica.screen(plan["minecraft"], name)
+        machines = client.magica.blocks(plan["minecraft"])
+        for name, owner in {**machines, "magica-name": machines["magica-table"]}.items():
+            role = "magica-table" if name == "magica-name" else name
+            required[name] = client.magica.screen(plan["minecraft"], role)
             frame = report["frames"][name]
             if (frame["block"], frame["menu"], frame["slots"]) != (owner, owner, 37):
                 raise RuntimeError(f"Incorrect Ars Magica block menu {name}: {frame}")
@@ -1157,7 +1160,7 @@ def verify(plan, expected, output):
         if plan["scenario"] == "decoration" and label != "inventory-after-resource-reload":
             if frame["menu"] != "sophisticatedstorage:decoration_table" or frame["block"] != frame["menu"]:
                 raise RuntimeError("Wrong decoration table menu for " + label)
-        if label.startswith("rf-"):
+        if label.startswith("rf-") and label not in client.rftools.ITEMS:
             owner = "rf-timer" if label in client.rftools.TIMER_STATES else label
             block = plan["blocks"][owner]
             if frame["block"] != block or frame["menu"] != client.rftools.menu(block):
@@ -1250,6 +1253,7 @@ def capture_plan(scenario, mc, loader, cable_boundary=False):
                      sticks.ITEMS if scenario == "sticks" else
                      client.aether.ITEMS if scenario == "aether" else
                      client.dynamics.ITEMS if scenario == "dynamics" else
+                     client.rftools.ITEMS if scenario == "rftools" else
                      client.modular.held(mc) if scenario == "modular" else
                      mekanism.DEVICES if scenario == "mekdevices" else
                      energized.ITEMS if scenario == "energized" else {}}

@@ -3515,6 +3515,23 @@ public final class InWorldGameplayHarness {
         addContainer(label, blockId, offset, null);
     }
 
+    private static void checkMcJtyLayout(String label) {
+        var menu = currentSession().menu();
+        var plan = machineLayout();
+        int playerCells = 0;
+        for (var slot : menu.slots) {
+            if (!com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(
+                    menu, slot, mc.player.getInventory())) continue;
+            playerCells++;
+            for (var region : plan.regions()) {
+                if (region.contains(slot.x + 8, slot.y + 8))
+                    throw new IllegalStateException("Repeated player cell " + slot.index + " in " + region.id());
+            }
+        }
+        check(label + "-separation", playerCells == (menu.slots.isEmpty() ? 0 : 36)
+                && plan.regions().stream().anyMatch(r -> r.id().equals("help-style") && r.exterior()));
+    }
+
     private static void breakProjectors() {
         add("rf-creative", () -> server(() -> {
             player().setGameMode(net.minecraft.world.level.GameType.CREATIVE);
@@ -3608,6 +3625,7 @@ public final class InWorldGameplayHarness {
                     var tile = (net.minecraft.world.level.block.Block) block;
                     level.setBlock(pos, tile.defaultBlockState(), 3);
                     tile.setPlacedBy(level, pos, level.getBlockState(pos), p, new ItemStack(tile.asItem()));
+                    if (label.startsWith("rf-")) McJtyFixture.placed(p, level, pos, tile);
                     if (label.startsWith("drawer-")) DrawerFixture.seed(level, pos, p, blockId,
                             (net.minecraft.world.item.Item) registryValue("ITEM", DrawerFixture.COPPER));
                     if (label.equals("ars-lectern")) ArsFixture.connect(p, level, pos);
@@ -3707,7 +3725,9 @@ public final class InWorldGameplayHarness {
                 }
                 return null;
             });
-        }, () -> taskDone() && (!blockId.equals(WorkshopFixture.TABLE) || WorkshopFixture.powered(mc.level, position.get(), WorkshopProbe.block(blockId)))
+        }, () -> taskDone() && (!label.startsWith("rf-") || McJtyFixture.ready(mc.level, position.get(),
+                        (net.minecraft.world.level.block.Block) registryValue("BLOCK", blockId)))
+                && (!blockId.equals(WorkshopFixture.TABLE) || WorkshopFixture.powered(mc.level, position.get(), WorkshopProbe.block(blockId)))
                 && (!reactor || mc.player.getMainHandItem().getCount() == 36 && mc.level.isEmptyBlock(origin))
                 && (!SCENARIO.equals("tanks") || mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId)
                         && mc.level.getBlockEntity(position.get()) != null && mc.player.getMainHandItem().isEmpty()),
@@ -3863,22 +3883,7 @@ public final class InWorldGameplayHarness {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
-            if (label.startsWith("rf-")) {
-                var menu = currentSession().menu();
-                var plan = machineLayout();
-                int playerCells = 0;
-                for (var slot : menu.slots) {
-                    if (!com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(
-                            menu, slot, mc.player.getInventory())) continue;
-                    playerCells++;
-                    for (var region : plan.regions()) {
-                        if (region.contains(slot.x + 8, slot.y + 8))
-                            throw new IllegalStateException("Repeated player cell " + slot.index + " in " + region.id());
-                    }
-                }
-                check(label + "-separation", playerCells == (menu.slots.isEmpty() ? 0 : 36)
-                        && plan.regions().stream().anyMatch(r -> r.id().equals("help-style") && r.exterior()));
-            }
+            if (label.startsWith("rf-")) checkMcJtyLayout(label);
             if (label.startsWith("neural-")) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", blockId));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
@@ -4124,6 +4129,16 @@ public final class InWorldGameplayHarness {
         if(label.equals("ftb-machine")) FtbProbe.machineOnly();
         if (label.startsWith("occult-")) occultism(OccultismFixture.find(blockId));
         if (label.equals("jewelry-station")) jewelcrafting();
+        if (label.equals("magica-table")) {
+            add("magica-focus", () -> {
+                var panel = machineLayout().regions().stream().filter(r -> r.id().equals("panel")).findFirst().orElseThrow();
+                if (!panel.contains(90, 99)) throw new IllegalStateException("Clipped inscription field");
+                var context = call(screen(), "apiContext", activeWindow, null, 0, 0);
+                clickAt((int) call(context, "contentX") + 90, (int) call(context, "contentY") + 99);
+            }, () -> true, () -> {}, 5);
+            add("magica-type", () -> CreativeInput.type(screen(), "Arcana", VersionInfo.MINECRAFT_VERSION.equals("1.20.1")),
+                    () -> true, () -> capture("magica-name"), 8);
+        }
         if (label.startsWith("spells-")) spellcraft(label);
         if (label.equals("ars-lectern")) arsTerminal(position);
         if (label.equals("ars-nexus")) arsNexus();
@@ -4194,6 +4209,9 @@ public final class InWorldGameplayHarness {
         }
         if(!label.equals("chest") && !(label.startsWith("native-") && "true".equalsIgnoreCase(System.getenv("SIU_QA_NATIVE_VIEW")) )) add("close-"+label, InWorldGameplayHarness::closeWindows,
             () -> sessions().isEmpty(), () -> check(label+"-session-closed",sessions().isEmpty()), 5);
+        if (label.equals("magica-table")) add("magica-saved", () -> server(() ->
+                MagicaFixture.named(serverLevel(), position.get(), VersionInfo.MINECRAFT_VERSION)),
+                InWorldGameplayHarness::taskDone, () -> check("magica-name-server", Boolean.TRUE.equals(task.join())), 5);
         if (label.equals("ars-nexus")) {
             add("ars-reopen", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
                         HostedInput.hit(mc, position.get())),
@@ -5800,7 +5818,8 @@ public final class InWorldGameplayHarness {
                 || SCENARIO.equals("infinity")) {
             for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 var pair = entry.split("=", 3);
-                if (SCENARIO.equals("mekanism") || SCENARIO.equals("rftools")) addContainer(pair[0], pair[1], 0, pair[2]);
+                if (pair[0].startsWith("rf-item-")) addItemIntegration(pair[0], pair[1], pair[2]);
+                else if (SCENARIO.equals("mekanism") || SCENARIO.equals("rftools")) addContainer(pair[0], pair[1], 0, pair[2]);
                 else if (SCENARIO.equals("industrial")) addContainer(pair[0], pair[1], 0, DrawerFixture.ADDON);
                 else if (TransportFixture.matches(pair[0])) addContainer(pair[0], pair[1], 0, pair[1]);
                 else if (SCENARIO.equals("infinity")) addItemIntegration(pair[0], pair[1]);
@@ -15558,7 +15577,8 @@ public final class InWorldGameplayHarness {
                 check(label + "-window-size-positive", number(activeWindow, "width") > 0 && number(activeWindow, "height") > 0);
             }
             check(label+"-api-definition",field(activeWindow,"apiDefinition")!=null);
-            if (heldMenu != null) RouterProbe.layout(label, "editor");
+            if (label.startsWith("rf-item-")) checkMcJtyLayout(label);
+            else if (heldMenu != null) RouterProbe.layout(label, "editor");
             if(label.equals("toms-tag_item_filter")) {
                 Object context=call(screen(),"apiContext",activeWindow,null,0,0);
                 check("tag-filter-panels-inside-frame",((Number)call(context,"contentX")).doubleValue()+164<=number(activeWindow,"x")+number(activeWindow,"width")-4

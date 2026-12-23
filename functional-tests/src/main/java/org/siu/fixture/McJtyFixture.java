@@ -1,6 +1,9 @@
 package org.siu.fixture;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.Level;
 
 /** Read the timer's actual state, independently of the checkbox and its local animation. */
@@ -21,6 +24,21 @@ public final class McJtyFixture {
             case "rf-shield_block4" -> station.west(2).south(2);
             default -> station;
         };
+    }
+
+    /** These stations are set up by the integrated server without a placement
+     * packet. Send the same final state that an ordinary use-on request returns
+     * to the placing player before another use tries to open the machine. */
+    public static void placed(ServerPlayer player, Level level, BlockPos pos, Block block) {
+        if (!ready(level, pos, block)) throw new IllegalStateException(
+                "Missing server machine at " + pos + " state " + level.getBlockState(pos));
+        player.connection.send(new ClientboundBlockUpdatePacket(level, pos));
+    }
+
+    public static boolean ready(Level level, BlockPos pos, Block block) {
+        if (level.getBlockState(pos).getBlock() != block) return false;
+        var entity = level.getBlockEntity(pos);
+        return entity != null && !entity.isRemoved() && entity.getBlockState().getBlock() == block;
     }
 
     public static boolean cleared(Level level, BlockPos station, String name) {
