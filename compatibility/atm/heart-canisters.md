@@ -40,6 +40,19 @@ of the original texture. The corrected aperture includes that row plus two
 pixels of margin. The 26.3 desktop capture at 601148c7 shows a complete
 outline and the original bar colors on both items.
 
+## Attacking with the desktop open
+
+Minecraft 26.3 sends the air punch separately from the hand animation.
+In camera mode the original desktop animated the bow but never sent the
+punch that triggers its menu. SIU now invokes the native attack path while
+preserving the attack cooldown. The
+[26.3 NeoForge run at 5a44e03f](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51269486132)
+opened inventory, entered camera mode, held Shift on the hosted display
+and aimed above the terrain. A real desktop click opened the bow, checked
+the owning server session and closed it. The
+[26.3 Fabric controls run at 5d1680bf](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51267747867)
+checked ordinary block breaking, holding, releasing and moving over the UI.
+
 ## Authority and limitations
 
 Each scenario puts a red canister on the cursor, tries the wrong tier, then
