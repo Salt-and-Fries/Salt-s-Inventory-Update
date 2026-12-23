@@ -14,6 +14,7 @@ PEN = "redstonepen:control_box"
 MOD = "little_big_redstone:"
 TABLE = MOD + "white_microchip"
 TOOLS = {MOD + "white_logic_array": MOD + "logic_array", MOD + "sequencer": MOD + "logic_config"}
+MENUS = {PEN: "redstonepen:ct_control_box", TABLE: MOD + "microchip", **TOOLS}
 
 
 def blocks(mc, loader):
@@ -30,7 +31,7 @@ def items(loader):
 
 
 def menu(source):
-    return MOD + "microchip" if source == TABLE else TOOLS.get(source, source)
+    return MENUS[source]
 
 
 def stage(mc, game):

@@ -10,9 +10,9 @@ import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadContext;
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadHandler;
 import com.salts_inventory_update.compat.CompatibilityRegistrations;
-import com.salts_inventory_update.compat.ResourceIds;
 import java.nio.ByteBuffer;
 import java.util.List;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 
@@ -58,8 +58,9 @@ public final class ExtendedCraftingMenus {
     }
 
     private static void registerControls(MenuType<AbstractContainerMenu> type, String name) {
+        var menuId = java.util.Objects.requireNonNull(BuiltInRegistries.MENU.getKey(type));
         if (DesktopEnvironment.isModLoaded("forge")) {
-            DesktopServerApi.registerNativePayload(type, ResourceIds.of(MOD, "main"),
+            DesktopServerApi.registerNativePayload(type, menuId.withPath("main"),
                     (DesktopServerPayloadHandler.Ordered<AbstractContainerMenu>) context -> {
                 byte[] data = context.data();
                 int id = data.length == 0 ? -1 : data[0];
@@ -72,7 +73,7 @@ public final class ExtendedCraftingMenus {
             return;
         }
         for (Control control : Control.values()) {
-            if (control.accepts(name)) DesktopServerApi.registerNativePayload(type, ResourceIds.of(MOD, control.channel),
+            if (control.accepts(name)) DesktopServerApi.registerNativePayload(type, menuId.withPath(control.channel),
                     (DesktopServerPayloadHandler.Ordered<AbstractContainerMenu>)
                             context -> apply(context, control, context.data(), 0));
         }
