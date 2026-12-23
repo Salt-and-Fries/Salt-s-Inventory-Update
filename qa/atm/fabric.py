@@ -5,7 +5,7 @@ from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
 from urllib.request import Request, urlopen
 from zipfile import ZipFile
-from . import aether, amendments, fts, classicpipes, dank, pack
+from . import aether, amendments, fts, classicpipes, dank, pack, uncraft
 
 
 LOCK = Path(__file__).resolve().parents[2] / "compatibility/coverage-targets.json"
@@ -130,6 +130,7 @@ PROFILES += tuple(f"{scenario}-{mc}-fabric" for scenario in ("quarry", "farming"
 PROFILES += tuple(f"fts-{mc}-fabric" for mc in fts.PROFILES)
 PROFILES += tuple(f"amendments-{mc}-fabric" for mc in amendments.PROFILES)
 PROFILES += ("flow-1.20.1-fabric",)
+PROFILES += tuple(f"uncraft-{mc}-fabric" for mc in uncraft.FABRIC)
 PROFILES += tuple(f"classicpipes-{mc}-fabric" for mc in classicpipes.FABRIC)
 PROFILES += tuple(f"corelib-{mc}-fabric" for mc in ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3"))
 PROFILES += ("aefabric-1.20.1-fabric", "aenet-1.20.1-fabric", "powah-1.20.1-fabric")
@@ -280,6 +281,12 @@ def selection(mc, scenario):
             target["qa_runtime"].update(fabric_loader="0.20.1", fabric_api="0.116.6+1.21.1")
         if scenario == "amendments" and mc == "26.1.2":
             target["qa_runtime"]["fabric_api"] = MCJTY_API[mc]
+    elif scenario == "uncraft":
+        release, name, size, digest = uncraft.FABRIC[mc]
+        files = [{"project_id": "227639", "version_id": str(release), "curseforge": True,
+                  "filename": name, "size": size, "sha512": digest}]
+        api = "0.116.14+1.21.1" if mc == "1.21.1" else MCJTY_API[mc]
+        target["qa_runtime"].update(fabric_loader="0.20.1", fabric_api=api)
     elif scenario == "flow":
         files = [{"project_id": "552758", "version_id": "4760048", "curseforge": True,
                   "filename": "Modern-Dynamics-0.7.0-beta.jar", "size": 649304,
