@@ -1957,3 +1957,31 @@ interaction coverage, dedicated-server behavior or performance parity.
   [Forge original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51322379201) and [1.21.1 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51322385977) exercised
   the matching machines. Tool editors and filled upgrade states remain open.
 
+
+### Crafting, machinery and router controls
+
+* Extended Crafting uses the same Cucumber opening data as Mystical Agriculture.
+  [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51326109626), [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51325913550) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51325919729)
+  each opened 15 machines and tables, checking native menu identity, 36 player
+  slots and session cleanup. Pairs for [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51326954783),
+  [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51326947665) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51326940063) precede the gauge
+  centering correction. The 26.1.2 overview shows intact machine colors,
+  charge columns, result plates, memory buttons and separate inventory.
+  Distinguish these checks from a craft or recipe memory transaction.
+  Shared Cucumber regression runs covered [bindings](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51324168371)
+  and Mystical Agriculture on [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51324175342), [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51324181445)
+  and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51324187543).
+* The remaining Twilight Forest cursor checks passed on
+  [26.1.2 Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51322644673), [26.2 NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51325241693) and
+  [26.3 NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51325254394). All eight targets have server cursor
+  checks. These do not establish XP or item conservation.
+* [PneumaticCraft 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51322807532) includes charger actions.
+  [Forge pairs](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51326794860) and [1.21.1 pairs](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51326800972) are available.
+  The [expanded tools run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51326103531) covered the 1.21.1 pickers.
+  [Window tests](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51326789069) cover registration and practice nodes.
+* The first field-network passes were [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51325708986),
+  [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51323213816) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51323229037). Keep the latter
+  two separate from subsequent BBL router title and side changes.
+  [JEI icon resolution](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51326667887) covers the catalyst and short title
+  fallback. A unit test alone cannot establish recipe transfer behavior.
+

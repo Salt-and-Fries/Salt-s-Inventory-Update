@@ -426,6 +426,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "pncwork":
         menus = {pncwork.PUZZLE}
         frames.update(pncwork.PAGES)
+        frames.add(pncwork.ARMOR)
+        required.update(("pnc-helmet-native", "pnc-helmet-released"))
         required.update(name + "-" + suffix for name in pncwork.NATIVE for suffix in ("server", "released"))
         required.update(name + "-menu-type" for name in pncwork.PAGES)
         required.update(("pnc-programmer-returned", "pnc-board-server", "pnc-board-cleared"))

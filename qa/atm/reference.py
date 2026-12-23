@@ -694,6 +694,7 @@ def verify(plan, expected, output):
             required.update(dict.fromkeys(villagers.frames(label), villagers.screen(label)))
     if plan["scenario"] == "pncwork":
         fixture = client.pncwork
+        required[fixture.ARMOR] = client.pnc.PKG + "pneumatic_armor.ArmorMainScreen"
         required.update({name: fixture.page(name, plan["minecraft"])[2] for name in fixture.PAGES})
         item_screens.update(dict.fromkeys(fixture.ITEMS.values(), client.pnc.PKG))
     if plan["scenario"] == "pnctools":
@@ -1135,7 +1136,10 @@ def verify(plan, expected, output):
             expected_item_menu = quarry.FILTER_MENU
             if frame["slots"] != (72 if label.startswith("expanded-") else 54):
                 raise RuntimeError("Wrong filter size")
-        if label.startswith("pnc-") and plan["scenario"] == "pncwork":
+        if label == client.pncwork.ARMOR:
+            if frame["block"] != "pneumaticcraft:pneumatic_helmet" or frame["menu"] or frame["slots"]:
+                raise RuntimeError("Pneumatic armor options acquired a container")
+        elif label.startswith("pnc-") and plan["scenario"] == "pncwork":
             source, expected_item_menu, screen, slots = client.pncwork.page(label, plan["minecraft"])
             if (frame["block"], frame["menu"], frame["screen"]) != (source, expected_item_menu, screen):
                 raise RuntimeError(f"Unexpected PneumaticCraft page {label}: {frame}")

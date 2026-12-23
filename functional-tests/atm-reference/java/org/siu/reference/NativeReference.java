@@ -240,6 +240,7 @@ final class NativeReference {
         if (plan.scenario.equals("transmog")) transmogCharacter();
         if (plan.scenario.equals("energized")) for (var cart : EnergizedFixture.Cart.values()) batteryCart(cart);
         if (!infinity) plan.items.forEach(this::heldItem);
+        if (plan.scenario.equals("pncwork")) pneumaticHelmet();
         if (plan.refinedStick) refinedStick();
         if (plan.scenario.equals("mekdevices")) {
             moduleTweaker();
@@ -2496,6 +2497,18 @@ final class NativeReference {
                 () -> DireFixture.state(containerScreen(), "showBlockStates", true), 8, () -> capture("dire-sensor-states", id)));
         steps.add(new Step("dire-sensor-authority", () -> server(p -> require(DireFixture.sensor(p.containerMenu, p),
                 "Sensor consumed the sample")), () -> true, 5, () -> {}));
+    }
+
+    private void pneumaticHelmet() {
+        steps.add(new Step("pnc-helmet-equip", () -> server(p ->
+                PneumaticWork.equip(p, Client.item(PneumaticWork.HELMET))),
+                () -> PneumaticWork.wearing(mc.player, Client.item(PneumaticWork.HELMET)), 15, () -> {}));
+        steps.add(new Step(PneumaticWork.ARMOR, PneumaticWork::openHelmet, () -> Client.screen(mc) != null
+                && Client.screen(mc).getClass().getName().equals(PneumaticWork.ARMOR_SCREEN),
+                8, () -> captureStandalone(PneumaticWork.ARMOR, PneumaticWork.HELMET)));
+        steps.add(new Step("pnc-helmet-close", () -> Client.screen(mc).onClose(),
+                () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu
+                        && PneumaticWork.wearing(mc.player, Client.item(PneumaticWork.HELMET)), 7, () -> {}));
     }
 
     private void pneumaticPages(String name, String id) {

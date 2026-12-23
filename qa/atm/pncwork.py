@@ -4,6 +4,7 @@ from . import pnc
 PROFILES = pnc.PROFILES
 stage = pnc.stage
 PROGRAMMER = "pnc-native-programmer"
+ARMOR = "pnc-helmet-options"
 PUZZLE = "pnc-puzzle"
 BOARD = "pnc-puzzle-board"
 MARKET = "pnc-native-amadron"

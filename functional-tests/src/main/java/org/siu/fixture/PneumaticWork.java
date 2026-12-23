@@ -13,6 +13,9 @@ import net.minecraft.world.item.ItemStack;
 
 /** Follow the publisher's own canvas and popup controls with the same input on both clients. */
 public final class PneumaticWork {
+    public static final String ARMOR = "pnc-helmet-options";
+    public static final String HELMET = "pneumaticcraft:pneumatic_helmet";
+    public static final String ARMOR_SCREEN = "me.desht.pneumaticcraft.client.gui.pneumatic_armor.ArmorMainScreen";
     public static final String PROGRAMMER = "pnc-native-programmer";
     public static final String EDIT = "pnc-native-edit";
     public static final String MARKET = "pnc-native-amadron";
@@ -44,6 +47,25 @@ public final class PneumaticWork {
             if (!issue.toString().equals("NONE")) throw new IllegalStateException("Unplayable station " + issue);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot prepare practice board", failure);
+        }
+    }
+
+    public static void equip(ServerPlayer player, Item helmet) {
+        player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(helmet));
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    public static boolean wearing(net.minecraft.world.entity.player.Player player, Item helmet) {
+        return player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(helmet);
+    }
+
+    public static void openHelmet() {
+        try {
+            var handler = Class.forName("me.desht.pneumaticcraft.client.KeyHandler");
+            var key = handler.getField("keybindOpenOptions").get(handler.getMethod("getInstance").invoke(null));
+            HostedInput.press((net.minecraft.client.KeyMapping) key);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot press pneumatic armor options key", failure);
         }
     }
 

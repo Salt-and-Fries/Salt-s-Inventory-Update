@@ -7167,6 +7167,7 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("pncwork")) {
             pneumaticWork();
+            pneumaticHelmet();
             return;
         }
         if (SCENARIO.equals("pnc") || SCENARIO.equals("pnctools")) {
@@ -8520,6 +8521,23 @@ public final class InWorldGameplayHarness {
         addContainer(PneumaticWork.PUZZLE, routes.get(PneumaticWork.PUZZLE)[1], 0, routes.get(PneumaticWork.PUZZLE)[2]);
         add("pnc-board-end", () -> server(() -> PneumaticWork.playing(serverLevel().getBlockEntity(origin), false)),
                 InWorldGameplayHarness::taskDone, () -> check("pnc-board-cleared", Boolean.TRUE.equals(task.join())), 6);
+    }
+
+    private static void pneumaticHelmet() {
+        var helmet = (net.minecraft.world.item.Item) registryValue("ITEM", PneumaticWork.HELMET);
+        add("pnc-helmet-equip", () -> server(() -> {
+            PneumaticWork.equip(player(), helmet);
+            return null;
+        }), () -> taskDone() && PneumaticWork.wearing(mc.player, helmet), () -> {}, 15);
+        add(PneumaticWork.ARMOR, PneumaticWork::openHelmet,
+                () -> nativeScreen() != null && nativeScreen().getClass().getName().equals(PneumaticWork.ARMOR_SCREEN),
+                () -> {
+            check("pnc-helmet-native", sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu);
+            capture(PneumaticWork.ARMOR);
+        }, 8);
+        add("pnc-helmet-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null,
+                () -> check("pnc-helmet-released", PneumaticWork.wearing(mc.player, helmet)
+                        && sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu), 7);
     }
 
     private static void pneumaticBoard() {
