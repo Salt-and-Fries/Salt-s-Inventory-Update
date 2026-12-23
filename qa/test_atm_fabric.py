@@ -71,7 +71,7 @@ class FabricFixtureTests(unittest.TestCase):
                 def stage(pin, path):
                     self.assertEqual(len(pin["sha512"]), 128)
                     mod = "forgeconfigapiport" if pin["project_id"] == "ohNO6lps" else path.name.split("-")[0]
-                    names = {**ae, "943925": "ftbfiltersystem", "438495": "ftblibrary",
+                    names = {**ae, "1294777": "exoconfig", "943925": "ftbfiltersystem", "438495": "ftblibrary",
                              "552758": "moderndynamics", "KZO4S4DO": "powah", "lhGA9TYQ": "architectury",
                              "gnwGOmBf": "refinedstorage_quartz_arsenal", "60kmgb0W": "rsinsertexportupgrade",
                              "jhxX1zVW": "quarryplus", "zr0QMQMo": "kotori_scala", "fLArsyMM": "kotori316_version_checker",
@@ -90,6 +90,20 @@ class FabricFixtureTests(unittest.TestCase):
                 self.assertEqual(data["runtime"]["fabric_api"], expected["fabric-api"])
                 if profile.startswith("aefabric-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", *ae.values()})
+                elif profile.startswith("tempad-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "tempad", "resourcefullib",
+                                                     "resourcefulconfig"})
+                    self.assertEqual(reference.blocks("tempad", mc, loader="fabric"), {})
+                elif profile.startswith("stellaris-"):
+                    extras = {"exoconfig"} if mc == "26.1.2" else set()
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "stellaris", "architectury",
+                                                     "sky_aesthetics", "potentials", *extras})
+                    self.assertEqual(reference.blocks("stellaris", mc, loader="fabric")["st-antenna"], "stellaris:antenna")
+                elif profile.startswith("oritech-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "oritech", "athena",
+                                                     "geckolib", "architectury", "forgeconfigapiport"})
+                    routes = reference.capture_plan("oritech", mc, "fabric")
+                    self.assertEqual(routes["blocks"]["ori-fragment_forge_block"], "oritech:fragment_forge_block")
                 elif profile.startswith("circuitry-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "redstonepen"})
                     self.assertTrue(data["artifacts"][0]["coordinate"].startswith("curseforge:461710:"))

@@ -139,6 +139,7 @@ PROFILES += ("aefabric-1.20.1-fabric", "aenet-1.20.1-fabric", "powah-1.20.1-fabr
 PROFILES += tuple(f"rftools-{mc}-fabric" for mc in MCJTY_API)
 PROFILES += tuple(f"aether-{mc}-fabric" for mc in aether.FABRIC)
 PROFILES += tuple(f"circuitry-{mc}-fabric" for mc in circuitry.FABRIC)
+PROFILES += ("oritech-1.21.1-fabric",)
 
 OWO = {"project_id": "ccKDOlHs", "version_id": "JB1fLQnc",
        "filename": "owo-lib-0.12.15.4+1.21.jar",
@@ -238,6 +239,14 @@ def selection(mc, scenario):
                  # The Fabric release includes owo-sentinel, which otherwise
                  # launches an interactive installer before opening the game.
                  OWO]
+    elif scenario == "oritech":
+        from . import oritech
+        if mc != "1.21.1":
+            raise ValueError("Oritech Fabric requires Minecraft 1.21.1")
+        files = [{"project_id": project, "version_id": release, "filename": filename, "sha512": digest}
+                 for project, release, filename, digest in oritech.FABRIC]
+        release, filename, digest = CONFIG_PORT[mc]
+        files.append({"project_id": "ohNO6lps", "version_id": release, "filename": filename, "sha512": digest})
     elif scenario == "circuitry":
         release, version, size, digest = circuitry.FABRIC[mc]
         files = [{"project_id": "461710", "version_id": str(release),

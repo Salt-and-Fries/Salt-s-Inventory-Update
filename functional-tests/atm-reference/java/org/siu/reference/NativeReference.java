@@ -81,6 +81,7 @@ import org.siu.fixture.EngineeringFixture;
 import org.siu.fixture.EngineeringStructure;
 import org.siu.fixture.RailFixture;
 import org.siu.fixture.SteveCartFixture;
+import org.siu.fixture.OritechFixture;
 import org.siu.fixture.ReactorFixture;
 import org.siu.fixture.ColonistFixture;
 import org.siu.fixture.FieldNetworkFixture;
@@ -4362,6 +4363,10 @@ final class NativeReference {
             }
             if (extreme != null) {
                 extreme.build(p, Client.level(p), origin, id, Client::block);
+                return;
+            }
+            if (id.startsWith("oritech:")) {
+                OritechFixture.place(p, Client.level(p), origin, id, Client::block);
                 return;
             }
             if (id.startsWith("stevescarts:")) {
