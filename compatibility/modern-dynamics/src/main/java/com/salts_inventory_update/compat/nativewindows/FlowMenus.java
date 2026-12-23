@@ -6,22 +6,20 @@ import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadHandler;
 import com.salts_inventory_update.compat.RegistrationSet;
-import com.salts_inventory_update.compat.ResourceIds;
 import dev.technici4n.moderndynamics.attachment.Setting;
 import dev.technici4n.moderndynamics.attachment.settings.*;
 import dev.technici4n.moderndynamics.gui.menu.AttachedIoMenu;
 import dev.technici4n.moderndynamics.gui.menu.ItemAttachedIoMenu;
-import dev.technici4n.moderndynamics.packets.SetEnum;
-import dev.technici4n.moderndynamics.packets.SetInt;
+import io.netty.buffer.ByteBuf;
 import java.util.function.BiConsumer;
 import java.util.function.ToIntFunction;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 
-/** The stock handlers look only at player.containerMenu. Use their codecs and
+/** The stock handlers look only at player.containerMenu. Use their wire format and
  * original server setters on the authenticated menu, including its live pipe face. */
 public final class FlowMenus {
     static final String MOD = "moderndynamics";
@@ -76,17 +74,26 @@ public final class FlowMenus {
         limit(type, "set_max_items_extracted", Setting.MAX_ITEMS_EXTRACTED);
     }
 
+    // The publisher's package-private SetInt and SetEnum both write two
+    // VarInts (container id then value or ordinal). Check the ordinal before
+    // dispatch. Sample payloads use the publisher's public resource codecs.
+    private record Value(int syncId, int value) {
+        static final StreamCodec<ByteBuf, Value> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Value::syncId, ByteBufCodecs.VAR_INT, Value::value, Value::new);
+    }
+
     private static <E extends Enum<E>> void choice(MenuType<AbstractContainerMenu> type, String path,
             Class<E> values, Setting required, BiConsumer<AttachedIoMenu<?>, E> apply) {
-        var key = new CustomPacketPayload.Type<SetEnum<E>>(ResourceIds.of(MOD, path));
-        route(type, key, SetEnum.codec(key, values), SetEnum::syncId, (menu, packet) -> {
-            if (required == null || menu.isSettingSupported(required)) apply.accept(menu, packet.value());
+        E[] modes = values.getEnumConstants();
+        route(type, path, Value.CODEC, Value::syncId, (menu, packet) -> {
+            int selected = packet.value();
+            if (selected >= 0 && selected < modes.length && (required == null || menu.isSettingSupported(required)))
+                apply.accept(menu, modes[selected]);
         });
     }
 
     private static void limit(MenuType<AbstractContainerMenu> type, String path, Setting required) {
-        var key = new CustomPacketPayload.Type<SetInt>(ResourceIds.of(MOD, path));
-        route(type, key, SetInt.codec(key), SetInt::syncId, (menu, packet) -> {
+        route(type, path, Value.CODEC, Value::syncId, (menu, packet) -> {
             if (!(menu instanceof ItemAttachedIoMenu items) || !items.isSettingSupported(required)) return;
             // The attachment clamps to its upgrade-dependent maximum.
             if (required == Setting.MAX_ITEMS_EXTRACTED) items.setMaxItemsExtracted(packet.value(), false);
@@ -94,10 +101,10 @@ public final class FlowMenus {
         });
     }
 
-    static <P extends CustomPacketPayload> void route(MenuType<AbstractContainerMenu> type,
-            CustomPacketPayload.Type<P> key, StreamCodec<? super RegistryFriendlyByteBuf, P> codec,
+    static <P> void route(MenuType<AbstractContainerMenu> type,
+            String path, StreamCodec<? super RegistryFriendlyByteBuf, P> codec,
             ToIntFunction<P> owner, BiConsumer<AttachedIoMenu<?>, P> apply) {
-        DesktopServerApi.registerNativePayload(type, key.id(),
+        DesktopServerApi.registerNativePayload(type, FlowSamples.channel(path),
                 (DesktopServerPayloadHandler.Ordered<AbstractContainerMenu>) context -> {
             var player = context.player();
             if (!context.visible() || player.isSpectator() || !(context.menu() instanceof AttachedIoMenu<?> menu)

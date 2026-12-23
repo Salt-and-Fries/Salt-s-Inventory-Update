@@ -69,8 +69,9 @@ public final class ForbiddenFixture {
 
     public static boolean activated(Minecraft mc, BlockPos origin) {
         var state = mc.level.getBlockState(origin);
-        return state.getValues().entrySet().stream().anyMatch(entry ->
-                entry.getKey().getName().equals("activated") && Boolean.TRUE.equals(entry.getValue()));
+        var property = state.getBlock().getStateDefinition().getProperty("activated");
+        return property instanceof net.minecraft.world.level.block.state.properties.BooleanProperty flag
+                && state.getValue(flag);
     }
 
     /** Seed the actual publisher storage, not its client mirror. */
