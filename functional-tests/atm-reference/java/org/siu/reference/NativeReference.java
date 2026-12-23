@@ -6398,6 +6398,7 @@ final class NativeReference {
             VitaeFixture.seal(player, level, origin, Client.item(VitaeFixture.KEY));
             return;
         }
+        if (plan.scenario.equals("fishing")) return;
         if (plan.scenario.equals("vitae")) {
             VitaeFixture.prepare(player, id);
             return;
