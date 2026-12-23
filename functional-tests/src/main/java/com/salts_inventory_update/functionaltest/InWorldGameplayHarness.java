@@ -4071,7 +4071,7 @@ public final class InWorldGameplayHarness {
             }
             if (label.startsWith("quarry-") || label.startsWith("gadget-") || label.equals("laser-node")
                     || label.startsWith("dire-") || label.startsWith("classic-") || label.startsWith("tl-")
-                    || label.startsWith("ln-") || label.startsWith("pnc-")) {
+                    || label.startsWith("ln-") || label.startsWith("pnc-") || label.startsWith("silent-")) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
@@ -7195,10 +7195,11 @@ public final class InWorldGameplayHarness {
             pneumaticHelmet();
             return;
         }
-        if (SCENARIO.equals("pnc") || SCENARIO.equals("pnctools")) {
+        if (SCENARIO.equals("pnc") || SCENARIO.equals("pnctools") || SCENARIO.equals("silent")) {
             for (var route : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 var entry = route.split("=", 3);
-                if (entry[0].startsWith("pnc-held-")) addItemIntegration(entry[0], entry[1], entry[2]);
+                if (entry[0].startsWith("pnc-held-") || entry[0].startsWith("silent-held-"))
+                    addItemIntegration(entry[0], entry[1], entry[2]);
                 else addContainer(entry[0], entry[1], 0, entry[2]);
             }
             return;
