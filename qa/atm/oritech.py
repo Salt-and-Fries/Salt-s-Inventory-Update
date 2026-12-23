@@ -52,12 +52,13 @@ def stage(mc, game):
     source = "atm10" if mc == "1.21.1" else "atm11"
     lock = pack.read_lock(source)
     index = {entry["project"]: entry for entry in lock["files"]}
-    pins = [index[1030830], index[841890]]
+    # 2.0.0-exp17 constructs GeoItem instances despite only declaring Athena.
+    pins = [index[1030830], index[841890], index[388172]]
     if source == "atm10":
-        pins.extend([index[419699], index[388172]])
+        pins.append(index[419699])
         required = {MOD: "1.2.14", "athena": "4.0.6", "architectury": "13.0.12", "geckolib": "4.9.6"}
     else:
-        required = {MOD: "2.0.0-exp17", "athena": "4.7.3"}
+        required = {MOD: "2.0.0-exp17", "athena": "4.7.3", "geckolib": "5.5.3"}
     for pin in pins:
         pack.download(pin, game)
     return lock["neoforge"], required, {"source": source, "files": pins}

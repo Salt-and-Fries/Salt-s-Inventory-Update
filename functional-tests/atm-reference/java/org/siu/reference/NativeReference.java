@@ -4339,7 +4339,8 @@ final class NativeReference {
     }
 
     private void stellarTab(String label, String source, int index, String menu) {
-        steps.add(new Step(label, () -> Client.click(containerScreen(), 188, 48 + 16 * index),
+        int center = menu.equals("laboratory_research") ? 58 : 48 + 16 * index;
+        steps.add(new Step(label, () -> Client.click(containerScreen(), 188, center),
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> screen && screen.getMenu() == mc.player.containerMenu
                         && mc.player.containerMenu != mc.player.inventoryMenu
                         && ("stellaris:" + menu).equals(String.valueOf(BuiltInRegistries.MENU.getKey(screen.getMenu().getType()))),
