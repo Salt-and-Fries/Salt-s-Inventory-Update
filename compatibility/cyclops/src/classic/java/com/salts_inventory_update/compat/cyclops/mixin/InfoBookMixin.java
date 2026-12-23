@@ -38,7 +38,13 @@ abstract class InfoBookMixin extends AbstractContainerScreen<ContainerExtended> 
 
     @Inject(method = {"init", "m_7856_"}, at = @At("TAIL"))
     private void siu$bookOrigin(CallbackInfo ci) {
-        if (siu$hostedBook()) {
+        // Forge builds the initial native view before its session snapshot is
+        // published. Align vanilla's rectangle with the final parchment on
+        // these two books even on first init. Native buttons and all original
+        // painting use the book's own left/top, which remain untouched.
+        String owner = menu.getClass().getName();
+        if (owner.equals("org.cyclops.integrateddynamics.inventory.container.ContainerOnTheDynamicsOfIntegration")
+                || owner.equals("org.cyclops.evilcraft.inventory.container.ContainerOriginsOfDarkness")) {
             leftPos = left;
             topPos = top;
         }

@@ -5,6 +5,11 @@ PROFILES = ("1.20.1", "1.21.1", "26.1.2")
 SFM = "ca.teamdman.sfm.client.screen.ManagerScreen"
 AP = "de.srendi.advancedperipherals."
 MANAGER = "sfm:manager"
+PAGES = {
+    "sfm-logs": "ca.teamdman.sfm.client.screen.LogsScreen",
+    "sfm-examples": "ca.teamdman.sfm.client.screen.ExamplesScreen",
+    "sfm-edit": "ca.teamdman.sfm.client.screen.text_editor.SFMTextEditScreenV",
+}
 INVENTORY = "advancedperipherals:memory_card_container"
 GLASSES = "advancedperipherals:smart_glasses_container"
 

@@ -1739,6 +1739,26 @@ final class NativeReference {
         close(name, false);
     }
 
+    private void managerPages(String id) {
+        var menu = new net.minecraft.world.inventory.AbstractContainerMenu[1];
+        for (var page : AutomationFixture.Page.values()) {
+            steps.add(new Step(page.label(), () -> {
+                menu[0] = mc.player.containerMenu;
+                var screen = containerScreen();
+                page.open(screen, (x, y) -> Client.clickAbsolute(screen, x, y));
+            }, () -> page.showing(Client.screen(mc)) && mc.player.containerMenu == menu[0],
+                    8, () -> captureMenuDialog(page.label(), id)));
+            steps.add(new Step(page.label() + "-return", () -> Client.screen(mc).onClose(),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> owner && owner.getMenu() == menu[0]
+                            && mc.player.containerMenu == menu[0], 8, () -> {}));
+        }
+        steps.add(new Step("sfm-take", () -> Client.click(containerScreen(), menu[0].getSlot(0)),
+                () -> menu[0].getCarried().is(Client.item("sfm:disk")) && !menu[0].getSlot(0).hasItem(),
+                6, () -> capture("sfm-take", id)));
+        steps.add(new Step("sfm-put", () -> Client.click(containerScreen(), menu[0].getSlot(0)),
+                () -> menu[0].getCarried().isEmpty() && menu[0].getSlot(0).hasItem(), 6, () -> {}));
+    }
+
     private void dynamicsActions(String label, String id) {
         for (var action : DynamicsFixture.actions(label)) {
             steps.add(new Step(action.label(), () -> Client.click(containerScreen(), action.x(), action.y()),
@@ -4170,6 +4190,15 @@ final class NativeReference {
         }
         if (id.equals(AeFluxFixture.PROVIDER)) fluxUpgrade(id);
         if (id.equals(AeFluxFixture.ACCESSOR)) fluxSettings(id);
+        for (var control : org.siu.fixture.FramingFixture.actions(name)) {
+            steps.add(new Step(control.name(), () -> Client.click(containerScreen(), control.x(), control.y()),
+                    () -> name.equals("tf-uncraft") || control.applied(mc.player.containerMenu), 8, () -> {
+                        if (!name.equals("tf-uncraft")) capture(control.name(), id);
+                    }));
+            steps.add(new Step(control.name() + "-authority", () -> server(p -> require(
+                    control.applied(p.containerMenu) && p.containerMenu.getCarried().isEmpty(),
+                    "Unconfirmed " + control.name())), () -> true, 5, () -> {}));
+        }
         if (PipeFixture.EXTRACTOR.equals(name)) {
             steps.add(new Step("pipe-md-upgrade", () -> {
                 var owner = containerScreen();
@@ -4283,6 +4312,7 @@ final class NativeReference {
                         require(DynamicsFixture.created(p.containerMenu), "Missing server file")), () -> true, 3, () -> {}));
             }
         }
+        if (name.equals("sfm-manager")) managerPages(id);
         if (name.startsWith("id-")) dynamicsActions(name, id);
         if (name.equals("mr-router")) routerSettings(id);
         if (name.startsWith("mek-mm-wireless_")) moreMachine(name, id);

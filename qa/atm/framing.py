@@ -15,7 +15,9 @@ def checks(labels):
             for suffix in ("menu-type", "api-definition", "captured-session", "session-closed", "slots")}
 
 
-CHECKS = checks(FRAMES)
+STATES = {"fb-pick", "fb-back"}
+CHECKS = checks(FRAMES) | {label + "-authority" for label in STATES}
+FRAMES.update(STATES)
 
 
 def stage(version, game, encoder=False):

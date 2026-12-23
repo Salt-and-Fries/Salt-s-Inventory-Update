@@ -4,7 +4,9 @@ from . import framing
 PROFILES = framing.PROFILES
 BLOCKS = {"fb-encoder": framing.BLOCKS["fb-saw"]}
 FRAMES = set(BLOCKS)
-CHECKS = framing.checks(FRAMES)
+STATES = {"fb-pattern", "fb-craft"}
+CHECKS = framing.checks(FRAMES) | {label + "-authority" for label in STATES}
+FRAMES.update(STATES)
 
 
 def stage(version, game):

@@ -49,6 +49,21 @@ final class ComputerCraftWindowsTest {
         assertEquals(88, titled.sourceAt(42, 13).orElseThrow().x());
     }
 
+    @Test void inventoryManagerKeepsTheOwnerBelowTheCard() {
+        var player = cell(0, 7, 84, true);
+        var card = cell(36, 79, 29, false);
+        var layout = ComputerCraftWindows.manager(new DesktopNativeView("advancedperipherals",
+                new DesktopWindowBounds(0, 0, 174, 165), new DesktopWindowBounds(78, 28, 18, 18),
+                List.of(player, card), List.of()));
+        assertEquals(new DesktopWindowBounds(74, 10, 18, 18), layout.placements(card.bounds()).get(0).bounds());
+        assertTrue(layout.placements(player.bounds()).isEmpty());
+        assertEquals(53, layout.sourceAt(83, 35).orElseThrow().y());
+        assertTrue(layout.sourceAt(83, 54).isEmpty());
+        assertFalse(NativeOnlyMenus.IDS.contains("advancedperipherals:memory_card_container"));
+        assertTrue(NativeOnlyMenus.IDS.contains("advancedperipherals:keyboard_container"));
+        assertTrue(NativeOnlyMenus.IDS.contains("advancedperipherals:smart_glasses_container"));
+    }
+
     @Test void terminalsAndReadersKeepThePlayerMenu() {
         for (String name : List.of("computer", "pocket_computer_no_term", "pocket_computer_lectern", "turtle", "printout"))
             assertTrue(NativeOnlyMenus.IDS.contains("computercraft:" + name));

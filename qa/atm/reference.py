@@ -306,6 +306,8 @@ def verify(plan, expected, output):
             raise RuntimeError(f"Expected {mod} {version}, observed {mods.get(mod)}")
     required = {name: SCREEN_PACKAGES[block.split(":")[0]] for name, block in plan["blocks"].items()}
     gated = set()
+    if plan["scenario"] in ("framing", "framingae"):
+        required.update(dict.fromkeys(client.PANELS[plan["scenario"]].STATES, SCREEN_PACKAGES["framedblocks"]))
     if plan["scenario"] == "flow":
         required.update(dict.fromkeys(client.flow.STATES, required[client.flow.EXTRACTOR]))
     if plan["scenario"] == "rftools":
@@ -483,7 +485,10 @@ def verify(plan, expected, output):
         automation = client.automation
         mc = plan["minecraft"]
         item_screens.update(dict.fromkeys(automation.items(mc).values(), automation.AP + "client.screens.SmartGlassesScreen"))
-        for label, source in (automation.blocks(mc) | automation.items(mc)).items():
+        pages = {**automation.PAGES, "sfm-take": automation.SFM}
+        required.update(pages)
+        sources = automation.blocks(mc) | automation.items(mc) | dict.fromkeys(pages, automation.MANAGER)
+        for label, source in sources.items():
             frame = report["frames"][label]
             if (frame["block"], frame["menu"]) != (source, automation.menu(label)):
                 raise RuntimeError(f"Unexpected automation source or menu for {label}: {frame}")
@@ -1395,7 +1400,9 @@ def verify(plan, expected, output):
         if plan["scenario"] == "lantern" and label in client.lantern.FRAMES:
             if frame["block"] != frame["menu"] or frame["menu"] != client.lantern.BLOCKS["torch-lantern"]:
                 raise RuntimeError("Wrong Feral Flare Lantern owner " + label)
-        if label in ("fb-chest", "fb-double", "fb-secret", "fb-saw", "fb-powered", "fb-encoder", "tf-uncraft"):
+        if plan["scenario"] in ("framing", "framingae", "uncraft") and label.startswith(("fb-", "tf-")):
+            route = ("fb-saw" if label in client.framing.STATES else
+                     "fb-encoder" if label in client.framingae.STATES else label)
             expected_menu, screen, count = {
                 "fb-chest": ("framedblocks:framed_chest", "FramedStorageScreen", 63),
                 "fb-secret": ("framedblocks:framed_chest", "FramedStorageScreen", 63),
@@ -1404,9 +1411,9 @@ def verify(plan, expected, output):
                 "fb-encoder": ("framedblocks:framing_saw", "FramingSawWithEncoderScreen", 43),
                 "fb-powered": ("framedblocks:powered_framing_saw", "PoweredFramingSawScreen", 41),
                 "tf-uncraft": ("twilightforest:uncrafting", "UncraftingScreen", 56),
-            }[label]
+            }[route]
             if (frame["menu"] != expected_menu or frame["slots"] != count or not frame["screen"].endswith("." + screen)
-                    or frame["block"] != plan["blocks"][label]):
+                    or frame["block"] != plan["blocks"][route]):
                 raise RuntimeError(f"Unexpected {label} owner or slot count {frame}")
         if plan["scenario"] == "flow" and label in client.flow.FRAMES:
             owner = client.flow.EXTRACTOR if label in client.flow.STATES else label

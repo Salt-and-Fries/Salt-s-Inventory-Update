@@ -11,6 +11,12 @@ final class NativeOnlyMenus {
         // CC sends terminal updates only to watchers of the actual open ComputerMenu.
         "computercraft:computer", "computercraft:pocket_computer_no_term",
         "computercraft:pocket_computer_lectern", "computercraft:printout", "computercraft:turtle",
+        // Glasses are a ComputerMenu with module slots. The remote keyboard
+        // uses a hidden terminal widget, exclusive mouse capture and Escape.
+        "advancedperipherals:smart_glasses_container", "advancedperipherals:keyboard_container",
+        // SFM's IDE layers logs, examples and editors over its one live ManagerContainerMenu.
+        // The server resolves program analysis, inspections and log subscriptions through it.
+        "sfm:manager",
         "aether_ii:guidebook", "exposure:album", "exposure:lectern_album",
         "waystones:waystone_selection", "waystones:sharestone_selection",
         "waystones:warp_scroll_selection", "waystones:portal_scroll_selection",

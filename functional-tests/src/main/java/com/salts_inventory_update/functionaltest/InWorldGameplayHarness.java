@@ -4306,6 +4306,16 @@ public final class InWorldGameplayHarness {
         if (label.equals("mek-qio_dashboard")) mekanismSort();
         if (label.startsWith("mek-mm-wireless_")) moreMachine(label, position);
         if (label.equals("mek-qio-linked")) qioTransfers();
+        for (var control : org.siu.fixture.FramingFixture.actions(label)) {
+            add(control.name(), () -> clickProjected(new DesktopWindowBounds(
+                    control.x() - 1, control.y() - 1, 2, 2), -1),
+                    () -> label.equals("tf-uncraft") || control.applied(currentSession().menu()), () -> {
+                        if (!label.equals("tf-uncraft")) capture(control.name());
+                    }, 8);
+            add(control.name() + "-server", () -> server(() -> control.applied(serverMenu())),
+                    InWorldGameplayHarness::taskDone, () -> check(control.name() + "-authority",
+                            Boolean.TRUE.equals(task.join()) && carried() == 0), 5);
+        }
         if (PipeFixture.EXTRACTOR.equals(label)) {
             addTransferFocus("pipe-md");
             add("pipe-md-upgrade", () -> {
@@ -4367,6 +4377,7 @@ public final class InWorldGameplayHarness {
         if (label.equals("rs-pattern_grid")) addRefinedPatterns();
         if (powah) for (var action : PowahFixture.actions(label)) addPowahInteraction(action);
         if(label.startsWith("cc-")) ComputerCraftProbe.media(label);
+        if(label.equals("ap-inventory")) PeripheralProbe.card();
         if(label.equals("ftb-machine")) FtbProbe.machineOnly();
         if (label.startsWith("occult-")) occultism(OccultismFixture.find(blockId));
         if (label.equals("jewelry-station")) jewelcrafting();
@@ -4696,6 +4707,225 @@ public final class InWorldGameplayHarness {
             call(screen, "mouseMoved", x, y);
             call(screen, "mouseClicked", x, y, 0);
             call(screen, "mouseReleased", x, y, 0);
+        }
+    }
+
+    private static final class FactoryProbe {
+        private static final String MANAGER = "sfm:manager";
+
+        static void schedule() {
+            add("automation-survival", () -> server(() -> {
+                command("gamemode survival @a");
+                return null;
+            }), () -> taskDone() && !infiniteItems(), () -> {}, 6);
+            manager("sfm-manager", MANAGER);
+            manager("sfm-tunnel", "sfm:tunnelled_manager");
+            labelGun();
+            if (!VersionInfo.MINECRAFT_VERSION.equals("26.1.2")) {
+                addContainer("ap-inventory", "advancedperipherals:inventory_manager", 0,
+                        "advancedperipherals:memory_card_container");
+            }
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+                PeripheralProbe.keyboard();
+                PeripheralProbe.glasses();
+            }
+        }
+
+        private static void manager(String label, String block) {
+            var owner = new AbstractContainerMenu[1];
+            var filled = block.equals(MANAGER);
+            add(label + "-place", () -> {
+                closeWindows();
+                server(() -> {
+                    AutomationFixture.place(player(), serverLevel(player()), origin, label,
+                            (net.minecraft.world.level.block.Block) registryValue("BLOCK", block),
+                            key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
+                    return null;
+                });
+            }, () -> taskDone() && mc.level.getBlockState(origin).getBlock() == registryValue("BLOCK", block), () -> {}, 9);
+            add(label + "-open", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                            HostedInput.hit(mc, origin)),
+                    () -> nativeScreen() != null && nativeScreen().getClass().getSimpleName().equals("ManagerScreen")
+                            && mc.player.containerMenu != mc.player.inventoryMenu, () -> {
+                        var menu = owner[0] = mc.player.containerMenu;
+                        check(label + "-owner", sessions().isEmpty() && menu.getType() == registryValue("MENU", MANAGER)
+                                && menu.getSlot(0).hasItem() == filled);
+                        capture(label);
+                    }, 10);
+            if (filled) {
+                for (var page : AutomationFixture.Page.values()) page(owner, page);
+                add("sfm-disk-out", () -> clickDisk(owner[0]),
+                        () -> owner[0].getCarried().is(PeripheralProbe.stack("sfm:disk").getItem())
+                                && !owner[0].getSlot(0).hasItem(), () -> capture("sfm-take"), 6);
+                add("sfm-disk-in", () -> clickDisk(owner[0]), () -> owner[0].getCarried().isEmpty()
+                        && owner[0].getSlot(0).hasItem(), () -> {}, 6);
+                add("sfm-disk-stored", () -> server(() -> {
+                    var inventory = (Container) serverLevel(player()).getBlockEntity(origin);
+                    return inventory.getItem(0).is(PeripheralProbe.stack("sfm:disk").getItem())
+                            && player().containerMenu.getCarried().isEmpty();
+                }), InWorldGameplayHarness::taskDone, () -> check("sfm-restored", Boolean.TRUE.equals(task.join())), 4);
+            }
+            add(label + "-close", () -> call(nativeScreen(), "onClose"),
+                    () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu,
+                    () -> check(label + "-return", sessions().isEmpty()), 6);
+        }
+
+        private static void clickDisk(AbstractContainerMenu menu) {
+            var screen = nativeScreen();
+            var disk = menu.getSlot(0);
+            click(screen, number(screen, "leftPos") + disk.x + 8, number(screen, "topPos") + disk.y + 8);
+        }
+
+        private static void click(Object screen, int x, int y) {
+            mouseOn(screen, "mouseClicked", x, y, left(), 0, 0);
+            mouseOn(screen, "mouseReleased", x, y, left(), 0, 0);
+        }
+
+        private static void page(AbstractContainerMenu[] owner, AutomationFixture.Page page) {
+            var label = page.label();
+            add(label, () -> {
+                var screen = nativeScreen();
+                page.open(screen, (x, y) -> click(screen, x, y));
+            }, () -> page.showing(nativeScreen()), () -> {
+                check(label + "-owner", sessions().isEmpty() && owner[0] == mc.player.containerMenu);
+                capture(label);
+            }, 8);
+            if (page == AutomationFixture.Page.LOGS) subscription(true);
+            add(label + "-back", () -> call(nativeScreen(), "onClose"),
+                    () -> nativeScreen() != null && nativeScreen().getClass().getSimpleName().equals("ManagerScreen"),
+                    () -> check(label + "-restored", sessions().isEmpty() && mc.player.containerMenu == owner[0]), 8);
+            if (page == AutomationFixture.Page.LOGS) subscription(false);
+        }
+
+        private static void subscription(boolean desired) {
+            String label = desired ? "sfm-subscribed" : "sfm-unsubscribed";
+            add(label, () -> server(() -> AutomationFixture.logs(player().containerMenu) == desired),
+                    InWorldGameplayHarness::taskDone, () -> check(label, Boolean.TRUE.equals(task.join())), 3);
+        }
+
+        private static void labelGun() {
+            boolean classic = !VersionInfo.MINECRAFT_VERSION.startsWith("26.");
+            add("sfm-equip", () -> server(() -> {
+                player().setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, PeripheralProbe.stack(AutomationFixture.GUN));
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getMainHandItem().is(PeripheralProbe.stack(AutomationFixture.GUN).getItem()),
+                    () -> {}, 6);
+            add("sfm-label-open", PeripheralProbe::use,
+                    () -> nativeScreen() != null && nativeScreen().getClass().getSimpleName().equals("LabelGunScreen"),
+                    () -> {}, 6);
+            add("sfm-label-type", () -> CreativeInput.type((net.minecraft.client.gui.screens.Screen) nativeScreen(),
+                            AutomationFixture.NAME, classic),
+                    () -> AutomationFixture.NAME.equals(call(field(nativeScreen(), "labelField"), "getValue")),
+                    () -> capture("sfm-label"), 5);
+            add("sfm-label-confirm", () -> AutomationFixture.confirmLabel((net.minecraft.client.gui.screens.Screen) nativeScreen(), classic),
+                    () -> nativeScreen() == null && AutomationFixture.labelled(mc.player.getMainHandItem()), () -> {}, 8);
+            add("sfm-label-server", () -> server(() -> AutomationFixture.labelled(player().getMainHandItem())),
+                    InWorldGameplayHarness::taskDone, () -> check("sfm-labelled", sessions().isEmpty()
+                            && Boolean.TRUE.equals(task.join())), 4);
+        }
+    }
+
+    private static final class PeripheralProbe {
+        static ItemStack stack(String id) {
+            return new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", id));
+        }
+
+        static void card() {
+            addTankInventory("ap-inventory");
+            Runnable fromPlayer = () -> {
+                var point = slotPoint(0, 9, windowKind("INVENTORY"));
+                clickAt(point[0], point[1]);
+            };
+            int slot = 36;
+            add("ap-pick", fromPlayer, () -> carried() == 1, () -> {}, 6);
+            add("ap-insert", () -> clickSlot(slot, left()), () -> carried() == 0 &&
+                    activeSession.menu().getSlot(slot).getItem().is(stack(AutomationFixture.CARD).getItem()),
+                    () -> capture("ap-insert"), 7);
+            add("ap-card", () -> server(() -> serverMenu().getSlot(slot).getItem().is(stack(AutomationFixture.CARD).getItem())
+                            && player().getInventory().getItem(9).isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check("ap-inserted", Boolean.TRUE.equals(task.join())), 4);
+            add("ap-take", () -> clickSlot(slot, left()), () -> carried() == 1, () -> {}, 6);
+            add("ap-stow", fromPlayer, () -> carried() == 0, () -> {}, 6);
+            add("ap-return", () -> server(() -> !serverMenu().getSlot(slot).hasItem()
+                            && player().getInventory().getItem(9).is(stack(AutomationFixture.CARD).getItem())),
+                    InWorldGameplayHarness::taskDone, () -> check("ap-restored", Boolean.TRUE.equals(task.join())), 4);
+        }
+
+        static void equip(String label, String item) {
+            add(label + "-equip", () -> server(() -> {
+                player().setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack(item));
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getMainHandItem().is(stack(item).getItem()), () -> {}, 6);
+            add(label + "-sneak", () -> mc.options.keyShift.setDown(true),
+                    () -> mc.player.isShiftKeyDown(), () -> {}, 6);
+        }
+
+        static void use() {
+            mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
+        }
+
+        static void tab(String type) {
+            var screen = (net.minecraft.client.gui.screens.Screen) nativeScreen();
+            var controls = screen.children().stream().filter(child ->
+                    child.getClass().getSimpleName().equals("SmartGlassesSettingsSwitch"))
+                    .map(net.minecraft.client.gui.components.AbstractWidget.class::cast)
+                    .sorted(java.util.Comparator.comparingInt(net.minecraft.client.gui.components.AbstractWidget::getY))
+                    .toList();
+            if (controls.size() != 2) throw new IllegalStateException("Expected both smart glasses tabs");
+            var button = controls.get(type.equals("MODULES") ? 1 : 0);
+            double x = button.getX() + button.getWidth() / 2.0;
+            double y = button.getY() + button.getHeight() / 2.0;
+            call(screen, "mouseMoved", x, y);
+            call(screen, "mouseClicked", x, y, 0);
+            call(screen, "mouseReleased", x, y, 0);
+        }
+
+        static void glasses() {
+            equip("ap-glasses", AutomationFixture.GLASSES);
+            add("ap-glasses-open", PeripheralProbe::use,
+                    () -> nativeScreen() != null && nativeScreen().getClass().getSimpleName().equals("SmartGlassesScreen")
+                            && sessions().isEmpty() && ComputerCraftProbe.terminalContains(">"),
+                    () -> mc.options.keyShift.setDown(false), 8);
+            add("ap-glasses-type", () -> {
+                for (char ch : "siuglasses".toCharArray()) call(nativeScreen(), "charTyped", ch, 0);
+            }, () -> ComputerCraftProbe.terminalContains("siuglasses"), () -> {
+                check("ap-glasses-echo", sessions().isEmpty() && (boolean)call(mc.player.containerMenu, "isOn"));
+                capture("ap-glasses");
+            }, 6);
+            for (String type : List.of("MODULES", "PERIPHERALS")) add("ap-" + type, () -> tab(type),
+                    () -> ((Enum<?>) field(nativeScreen(), "currentType")).name().equals(type),
+                    () -> capture("ap-" + type), 6);
+            add("ap-glasses-close", () -> call(nativeScreen(), "onClose"),
+                    () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu,
+                    () -> check("ap-glasses-return", sessions().isEmpty()), 6);
+        }
+
+        static void keyboard() {
+            ComputerCraftProbe.terminal("ap-computer", "computer_normal", "ComputerScreen");
+            equip("ap-keyboard", AutomationFixture.KEYBOARD);
+            add("ap-bind", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    HostedInput.hit(mc, origin)), () -> sessions().isEmpty() && nativeScreen() == null,
+                    () -> mc.options.keyShift.setDown(false), 7);
+            add("ap-release", () -> {}, () -> !mc.player.isShiftKeyDown(), () -> {}, 5);
+            add("ap-keyboard-open", PeripheralProbe::use,
+                    () -> nativeScreen() != null && nativeScreen().getClass().getSimpleName().equals("KeyboardScreen"),
+                    () -> check("ap-keyboard-live", sessions().isEmpty()), 8);
+            add("ap-keyboard-type", () -> {
+                for (char ch : "keys".toCharArray()) call(nativeScreen(), "charTyped", ch, 0);
+            }, () -> true, () -> capture("ap-keyboard"), 8);
+            add("ap-keyboard-escape", () -> call(nativeScreen(), "keyPressed", 256, 1, 0),
+                    () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu,
+                    () -> check("ap-keyboard-return", sessions().isEmpty()), 6);
+            add("ap-review", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    HostedInput.hit(mc, origin)), () -> nativeScreen() != null
+                            && nativeScreen().getClass().getSimpleName().equals("ComputerScreen")
+                            && ComputerCraftProbe.terminalContains("siuqa42keys"),
+                    () -> capture("ap-echo"), 8);
+            add("ap-review-close", () -> call(nativeScreen(), "onClose"),
+                    () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu,
+                    () -> check("ap-echo-return", sessions().isEmpty()), 6);
         }
     }
 
@@ -6291,11 +6521,14 @@ public final class InWorldGameplayHarness {
             PortableStations.schedule();
             return;
         }
-        if (SCENARIO.equals("dynamics") || SCENARIO.equals("idnet") || SCENARIO.equals("evil")
-                || SCENARIO.equals("automation")) {
+        if (SCENARIO.equals("automation")) {
+            FactoryProbe.schedule();
+            return;
+        }
+        if (SCENARIO.equals("dynamics") || SCENARIO.equals("idnet") || SCENARIO.equals("evil")) {
             for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 String[] route = entry.split("=", 3);
-                if (route[1].equals(AutomationFixture.GLASSES) || route[0].startsWith("evil-item-") || route[0].startsWith("idnet-tool-") ||
+                if (route[0].startsWith("evil-item-") || route[0].startsWith("idnet-tool-") ||
                         List.of("id-labeller", "id-portable_logic_programmer", "id-on_the_dynamics_of_integration").contains(route[0]))
                     addItemIntegration(route[0], route[1], route[2]);
                 else addContainer(route[0], route[1], 0, route[2]);
@@ -17237,7 +17470,7 @@ public final class InWorldGameplayHarness {
         boolean protect = heldMenu != null || laser || dire || mining || energy || filter || device || magnet || chisel || carving || learner || book || pocket || module || infinity || hearts || artifice || ars || magica;
         boolean sneak = itemId.equals(DireFixture.TOOL) || mining || magnet || filter || itemId.equals(EnergizedFixture.TELEPORTER)
                 || itemId.equals(MekanismDevices.DICTIONARY) || IndustrialFixture.sneak(itemId) || HeartFixture.sneak(itemId)
-                || MagicaFixture.book(itemId) || itemId.equals(AutomationFixture.GLASSES);
+                || MagicaFixture.book(itemId);
         boolean aeTool = AE_ADDONS;
         boolean mounted = aeTool && (label.startsWith("ae2-part-") || itemId.equals(AeKeyFixture.SOULS));
         BooleanSupplier ready = () -> {

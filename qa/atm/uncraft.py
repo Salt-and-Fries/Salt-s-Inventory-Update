@@ -6,6 +6,8 @@ BLOCKS = {"tf-uncraft": "twilightforest:uncrafting_table"}
 FRAMES = set(BLOCKS)
 CHECKS = {"tf-uncraft-" + suffix for suffix in
           ("menu-type", "api-definition", "captured-session", "session-closed", "slots")}
+CHECKS.update(f"tf-{control}-{direction}-authority" for control in ("disassemble", "part", "assemble")
+              for direction in ("next", "prev"))
 
 
 def stage(version, game):

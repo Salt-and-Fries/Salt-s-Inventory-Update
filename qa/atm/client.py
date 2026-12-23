@@ -659,9 +659,18 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(menus)
         required.update(name + "-menu-type" for name in menus)
     elif scenario == "automation":
-        menus = set(automation.blocks(mc)) | set(automation.items(mc))
-        required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition", "-layout"))
-        required.update(name + suffix for name in automation.items(mc) for suffix in ("-server-lock", "-client-lock"))
+        menus = set(automation.blocks(mc)) - {"sfm-manager", "sfm-tunnel"}
+        frames.update(("sfm-manager", "sfm-tunnel", "sfm-take", "sfm-label", *automation.PAGES))
+        required.update(label + suffix for label in ("sfm-manager", "sfm-tunnel") for suffix in ("-owner", "-return"))
+        required.update(label + suffix for label in automation.PAGES for suffix in ("-owner", "-restored"))
+        required.update(("sfm-subscribed", "sfm-unsubscribed", "sfm-restored", "sfm-labelled"))
+        if "ap-inventory" in menus:
+            frames.add("ap-insert")
+            required.update(("ap-inventory-menu-type", "ap-inventory-layout", "ap-inserted", "ap-restored"))
+        if automation.items(mc):
+            frames.update(("ap-glasses", "ap-MODULES", "ap-PERIPHERALS", "ap-computer", "ap-keyboard", "ap-echo"))
+            required.update(("ap-glasses-echo", "ap-glasses-return", "ap-computer-echo", "ap-computer-return",
+                             "ap-keyboard-live", "ap-keyboard-return", "ap-echo-return"))
     elif scenario == "idnet":
         menus = set(idnet.routes(mc)) | set(idnet.items(mc))
         required.update(name + suffix for name in idnet.items(mc) for suffix in ("-server-lock", "-client-lock"))
@@ -1086,10 +1095,6 @@ def launch(profile):
     receipt = {"sha": os.environ["GITHUB_SHA"], "profile": profile, "status": "started"}
     write(EVIDENCE / "run.json", receipt)
     mc, fixture, expected = prepare(profile, directory)
-    if scenario == "automation":
-        os.environ["SIU_QA_STATIONS"] = ",".join(
-            f"{label}={source}={automation.menu(label)}"
-            for label, source in (automation.blocks(mc) | automation.items(mc)).items())
     if scenario == "idnet":
         stations = [f"{label}={block}={menu}" for label, (block, menu, _) in idnet.routes(mc).items()]
         stations.extend(f"{label}={item}={idnet.TOOLS[item][0]}" for label, item in idnet.items(mc).items())
