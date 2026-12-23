@@ -67,6 +67,7 @@ import org.siu.fixture.AetherFixture;
 import org.siu.fixture.AutomationFixture;
 import org.siu.fixture.FieldNetworkFixture;
 import org.siu.fixture.CircuitFixture;
+import org.siu.fixture.CrashUtilitiesFixture;
 import org.siu.fixture.EpitaphFixture;
 import org.siu.fixture.LogicFixture;
 import org.siu.fixture.DynamicsFixture;
@@ -6933,6 +6934,27 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("lantern")) {
             addContainer("torch-lantern", "torchmaster:feral_flare_lantern", 0, "torchmaster:feral_flare_lantern");
+            return;
+        }
+        if (SCENARIO.equals("crashui")) {
+            add("cu-prepare", () -> server(() -> {
+                CrashUtilitiesFixture.prepare(player());
+                return true;
+            }), () -> taskDone() && CrashUtilitiesFixture.conserved(mc.player), () -> {}, 7);
+            add("cu-dashboard", () -> CrashUtilitiesFixture.open(mc),
+                    () -> nativeScreen() != null && nativeScreen().getClass().getName().equals(CrashUtilitiesFixture.DASHBOARD),
+                    () -> capture("cu-dashboard"), 12);
+            add("cu-player", () -> CrashUtilitiesFixture.request(mc.player),
+                    () -> nativeScreen() != null && nativeScreen().getClass().getName().equals(CrashUtilitiesFixture.VIEWER)
+                            && CrashUtilitiesFixture.inspecting(mc.player), () -> {
+                        check("cu-native", sessions().isEmpty());
+                        capture("cu-player");
+                    }, 12);
+            add("cu-close", () -> call(nativeScreen(), "onClose"),
+                    () -> nativeScreen() == null && CrashUtilitiesFixture.conserved(mc.player), () -> {}, 8);
+            add("cu-verify", () -> server(() -> CrashUtilitiesFixture.conserved(player())),
+                    InWorldGameplayHarness::taskDone, () -> check("cu-conserved", Boolean.TRUE.equals(task.join())
+                            && sessions().isEmpty()), 5);
             return;
         }
         if (SCENARIO.equals("epitaphs")) {

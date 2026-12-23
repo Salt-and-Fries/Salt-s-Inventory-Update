@@ -78,6 +78,7 @@ import org.siu.fixture.AetherFixture;
 import org.siu.fixture.AutomationFixture;
 import org.siu.fixture.FieldNetworkFixture;
 import org.siu.fixture.CircuitFixture;
+import org.siu.fixture.CrashUtilitiesFixture;
 import org.siu.fixture.EpitaphFixture;
 import org.siu.fixture.LogicFixture;
 import org.siu.fixture.DynamicsFixture;
@@ -246,6 +247,28 @@ final class NativeReference {
         if (plan.scenario.equals("energized")) for (var cart : EnergizedFixture.Cart.values()) batteryCart(cart);
         if (!infinity) plan.items.forEach(this::heldItem);
         if (plan.items.containsKey("logic-array")) noteBoard();
+        if (plan.scenario.equals("crashui")) {
+            steps.add(new Step("cu-prepare", () -> server(CrashUtilitiesFixture::prepare),
+                    () -> pending.isDone() && CrashUtilitiesFixture.conserved(mc.player), 7, () -> {}));
+            steps.add(new Step("cu-dashboard", () -> CrashUtilitiesFixture.open(mc),
+                    () -> Client.screen(mc) != null && Client.screen(mc).getClass().getName().equals(CrashUtilitiesFixture.DASHBOARD),
+                    12, () -> {
+                frames.put("cu-dashboard", new Frame("", Client.screen(mc).getClass().getName(), "", 0,
+                        mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+                saveFrame("cu-dashboard");
+            }));
+            steps.add(new Step("cu-player", () -> CrashUtilitiesFixture.request(mc.player),
+                    () -> Client.screen(mc) != null && Client.screen(mc).getClass().getName().equals(CrashUtilitiesFixture.VIEWER)
+                            && CrashUtilitiesFixture.inspecting(mc.player), 12, () -> {
+                // The packet creates an unregistered menu. It has no MenuType to look up.
+                frames.put("cu-player", new Frame("", Client.screen(mc).getClass().getName(), "", mc.player.containerMenu.slots.size(),
+                        mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+                saveFrame("cu-player");
+            }));
+            close("cu-player", false);
+            steps.add(new Step("cu-verify", () -> server(p -> require(CrashUtilitiesFixture.conserved(p),
+                    "Viewer altered inventory")), () -> pending.isDone() && CrashUtilitiesFixture.conserved(mc.player), 6, () -> {}));
+        }
         if (plan.scenario.equals("epitaphs")) {
             var backup = new EpitaphFixture();
             steps.add(new Step("ep-save", () -> server(p -> backup.save(mc.getSingleplayerServer(), p)),
