@@ -773,6 +773,31 @@ final class NativeReference {
                 && mc.player.getMainHandItem().is(Client.item(SpellbookFixture.PAGE)), 7, () -> {}));
     }
 
+    private void arsRemote(String block) {
+        steps.add(new Step("ars-bind", () -> server(p -> ArsFixture.bind(p, Client.level(p), Client.block(block),
+                        Client.item(ArsFixture.INDEX))),
+                () -> mc.player.getMainHandItem().is(Client.item(ArsFixture.INDEX)), 12, () -> {}));
+        steps.add(new Step("ars-index", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                        && view.getMenu() == mc.player.containerMenu && ArsFixture.catalog(mc.player.containerMenu, 2),
+                12, () -> {}));
+        steps.add(new Step("ars-remote-point", () -> Client.hover(mc, containerScreen(), 21, 29),
+                () -> true, 5, () -> {}));
+        steps.add(new Step("ars-remote-pull", () -> Client.click(containerScreen(), 21, 29),
+                () -> mc.player.containerMenu.getCarried().getCount() == 7 && ArsFixture.catalog(mc.player.containerMenu, 1),
+                14, () -> capture("ars-remote", block)));
+        steps.add(new Step("ars-remote-fill", () -> Client.click(containerScreen(), 21, 29),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && ArsFixture.catalog(mc.player.containerMenu, 2),
+                14, () -> {}));
+        close("ars-remote", false);
+        steps.add(new Step("ars-release", () -> server(p -> {
+            var home = Client.level(p);
+            require(ArsFixture.stored(ArsFixture.remote(home), ArsFixture.REMOTE, 7, false),
+                    "Remote lectern stock lost");
+            ArsFixture.release(home);
+        }), () -> true, 5, () -> {}));
+    }
+
     private void arsTerminal(String block) {
         steps.add(new Step("ars-contents", () -> {}, () -> ArsFixture.catalog(mc.player.containerMenu, 2), 12,
                 () -> capture("ars-listed", block)));
@@ -1736,8 +1761,12 @@ final class NativeReference {
     }
 
     private void gadgetControls(String name, String id) {
-        steps.add(new Step(name + "-take", () -> Client.click(containerScreen(), playerSource(9)),
-                () -> mc.player.containerMenu.getCarried().getCount() == 1, 6, () -> {}));
+        boolean table = name.equals(GadgetFixture.TABLE);
+        // The 1.x modification table wraps its 36 player cells in SlotItemHandler.
+        steps.add(new Step(name + "-take", () -> Client.click(containerScreen(),
+                        table ? mc.player.containerMenu.getSlot(1) : playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().is(Client.item(table ? GadgetFixture.LASER : GadgetFixture.COPY)),
+                6, () -> {}));
         steps.add(new Step(name + "-loaded", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
                 () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.containerMenu.getSlot(0).hasItem(),
                 7, () -> capture(name + "-loaded", id)));
@@ -1749,7 +1778,7 @@ final class NativeReference {
             }
             return;
         }
-        steps.add(new Step(name + "-card", () -> Client.click(containerScreen(), playerSource(10)),
+        steps.add(new Step(name + "-card", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(2)),
                 () -> mc.player.containerMenu.getCarried().is(Client.item(GadgetFixture.CARD)), 6, () -> {}));
         steps.add(new Step(name + "-installed", () -> Client.click(containerScreen(), 80, 40),
                 () -> mc.player.containerMenu.getCarried().isEmpty() && GadgetFixture.upgraded(mc.player.containerMenu, true),
@@ -3198,6 +3227,7 @@ final class NativeReference {
             refinedPriority(id, name.startsWith("rs-classic-"));
         if (powah) for (var action : PowahFixture.actions(name)) powahInteraction(action, id);
         close(name, true);
+        if (name.equals("ars-lectern")) arsRemote(id);
         if (name.equals("ars-nexus")) {
             steps.add(new Step("ars-reopen", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
                             HostedInput.hit(mc, origin)),

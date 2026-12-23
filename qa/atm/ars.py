@@ -26,7 +26,7 @@ SCREENS.update({"ars-curio": (HOLDER, "ars_elemental:curio_holder"),
 FRAMES = {"ars-lectern", "ars-repository", "ars-nexus", *JARS}
 CHECKS = {name + "-" + phase for name in FRAMES for phase in
           ("captured-session", "menu-type", "window-size-positive", "session-closed")}
-NETWORK = {"ars-listed", "ars-filter", "ars-withdrawn", "ars-expanded"}
+NETWORK = {"ars-listed", "ars-filter", "ars-withdrawn", "ars-expanded", "ars-remote"}
 OFFHAND = {"ars-curio-offhand", "ars-caster-offhand"}
 FRAMES.update(OFFHAND)
 CHECKS.update(label + "-" + phase for label in OFFHAND for phase in ("server", "client", "released"))
@@ -38,7 +38,7 @@ CHECKS.update({"spirits-filter-rule", "spirits-filter-server", "spirits-filter-r
                "spirits-tag-focus", "spirits-tag-edited"})
 FRAMES.update({"ars-installed", "ars-destination"})
 CHECKS.update({"ars-nexus-rejected", "ars-nexus-server", "ars-destination-native", "ars-destination-return"})
-CHECKS.add("ars-filtered")
+CHECKS.update({"ars-filtered", "ars-index-session", "ars-index-withdrawn", "ars-index-restored"})
 CHECKS.update("ars-" + phase + "-authority" for phase in ("taken", "restored", "full", "grid"))
 FRAMES.update(ITEMS)
 FRAMES.update(label + "-loaded" for label in ITEMS)

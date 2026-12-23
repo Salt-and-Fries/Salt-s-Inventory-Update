@@ -14,12 +14,18 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 /** Item use casts the selected spell. Open the binder through its actual Ars book-key callback. */
 public final class ArsFixture {
+    public static final String INDEX = "ars_additions:stabilized_warp_index";
+    public static final BlockPos REMOTE = new BlockPos(8, 142, 8);
     public static final String JAR = "ars_nouveau:mob_jar";
     public static final String NEXUS = "ars_additions:warp_nexus";
     public static final String DESTINATIONS = "com.github.jarva.arsadditions.client.gui.WarpNexusScreen";
@@ -83,6 +89,48 @@ public final class ArsFixture {
                 && player.getInventory().getItem(9).isEmpty() && player.getInventory().getItem(10).is(scroll)
                 && !menu.getSlot(1).mayPlace(player.getInventory().getItem(10))
                 && menu.getCarried().isEmpty() && player.inventoryMenu.getCarried().isEmpty();
+    }
+
+    public static ServerLevel remote(ServerLevel home) {
+        return home.getServer().getLevel(Level.NETHER);
+    }
+
+    /** Bind using the publisher's actual secondary-use callback in a loaded Nether chunk.
+     * The player stays in the Overworld and opens the remote block with ordinary item use. */
+    public static void bind(ServerPlayer player, ServerLevel home, Block lectern, Item index) {
+        var target = remote(home);
+        keepLoaded(target, true);
+        target.setBlock(REMOTE, lectern.defaultBlockState(), 3);
+        lectern.setPlacedBy(target, REMOTE, target.getBlockState(REMOTE), player, new ItemStack(lectern.asItem()));
+        connect(player, target, REMOTE);
+        var stack = new ItemStack(index);
+        var hit = new BlockHitResult(Vec3.atCenterOf(REMOTE), Direction.UP, REMOTE, false);
+        boolean shift = player.isShiftKeyDown();
+        player.getInventory().clearContent();
+        try {
+            player.setShiftKeyDown(true);
+            player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+            stack.getItem().useOn(new UseOnContext(target, player, InteractionHand.MAIN_HAND, stack, hit) {});
+            player.inventoryMenu.broadcastFullState();
+        } finally {
+            player.setShiftKeyDown(shift);
+        }
+    }
+
+    public static void release(ServerLevel home) {
+        var target = remote(home);
+        target.removeBlock(REMOTE, false);
+        target.removeBlock(REMOTE.below(), false);
+        keepLoaded(target, false);
+    }
+
+    private static void keepLoaded(ServerLevel level, boolean keep) {
+        try {
+            level.getClass().getMethod("setChunkForced", int.class, int.class, boolean.class)
+                    .invoke(level, REMOTE.getX() >> 4, REMOTE.getZ() >> 4, keep);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot maintain the remote Nether chunk", failure);
+        }
     }
 
     /** A real Bookwyrm, connected using the same endpoint as a Dominion Wand. */

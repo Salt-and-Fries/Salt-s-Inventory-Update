@@ -7,6 +7,7 @@ import com.salts_inventory_update.api.server.desktop.DesktopSessions;
 import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.compat.SessionFragments;
 import java.util.List;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
@@ -79,8 +80,11 @@ public final class ArsLectern {
                 && !player.isSpectator() && context.visible()
                 && DesktopSessions.activeNetworkMenu(player).orElse(null) == menu
                 && member(menu, "te") instanceof BlockEntity tile && !tile.isRemoved()
-                && tile.getLevel() == player.level() && player.level().hasChunkAt(tile.getBlockPos())
-                && player.level().getBlockEntity(tile.getBlockPos()) == tile && menu.stillValid(player);
+                // A Stabilized Warp Index can legitimately open a loaded lectern in another
+                // dimension. The source is the server menu's own tile, never an input position.
+                && tile.getLevel() instanceof ServerLevel owner && owner.getServer() == player.level().getServer()
+                && owner.getServer().getLevel(owner.dimension()) == owner && owner.hasChunkAt(tile.getBlockPos())
+                && owner.getBlockEntity(tile.getBlockPos()) == tile && menu.stillValid(player);
     }
 
     static boolean validSettings(AbstractContainerMenu menu, int mode, int sort, int search, String tab) {

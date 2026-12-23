@@ -37,6 +37,7 @@ PACK_BLOCKS = {
 }
 SCREEN_PACKAGES = {
     client.spells.MOD: client.spells.PACKAGE,
+    "ars_additions": "com.github.jarva.arsadditions.",
     "ars_nouveau": "com.hollingsworth.arsnouveau.", "ars_ocultas": "com.mystchonky.arsocultas.",
     "functionalstorage": drawers.ADDON,
     industrial.MOD: drawers.ADDON,

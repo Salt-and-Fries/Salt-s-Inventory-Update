@@ -5910,6 +5910,7 @@ public final class InWorldGameplayHarness {
             arsOffhand("ars_elemental:caster_bag", "ars-caster-offhand");
             addItemIntegration("ars-binder", "not_enough_glyphs:spell_binder");
             addContainer("ars-lectern", "ars_nouveau:storage_lectern", 1, "ars_nouveau:storage_lectern");
+            arsRemote();
             return;
         }
         if (SCENARIO.equals("spells")) {
@@ -10578,6 +10579,38 @@ public final class InWorldGameplayHarness {
         add("ars-owner", () -> server(() -> ArsFixture.nexusLoaded(player(), serverMenu(),
                         (net.minecraft.world.item.Item) registryValue("ITEM", ArsFixture.SCROLL))),
                 InWorldGameplayHarness::taskDone, () -> check("ars-nexus-server", Boolean.TRUE.equals(task.join())), 5);
+    }
+
+    private static void arsRemote() {
+        String type = "ars_nouveau:storage_lectern";
+        add("ars-bind", () -> server(() -> {
+            ArsFixture.bind(player(), serverLevel(), (net.minecraft.world.level.block.Block) registryValue("BLOCK", type),
+                    (net.minecraft.world.item.Item) registryValue("ITEM", ArsFixture.INDEX));
+            return null;
+        }), () -> taskDone() && mc.player.getMainHandItem().getItem() == registryValue("ITEM", ArsFixture.INDEX),
+                () -> {}, 12);
+        add("ars-index", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                () -> sessions().size() == 1 && ArsFixture.catalog(sessions().get(0).menu(), 2), () -> {
+                    activeSession = sessions().get(0);
+                    activeWindow = windowSession(activeSession.sessionId());
+                    check("ars-index-session", activeWindow != null && activeSession.menu().getType() == registryValue("MENU", type));
+                }, 12);
+        add("ars-remote-pull", () -> arsControl(21, 29), () -> carried() == 7
+                && ArsFixture.catalog(currentSession().menu(), 1) && !DesktopContainerClient.hasPendingSlotMutations(),
+                () -> capture("ars-remote"), 14);
+        add("ars-remote-check", () -> server(() -> ArsFixture.stored(ArsFixture.remote(serverLevel()), ArsFixture.REMOTE, 0, false)
+                && player().inventoryMenu.getCarried().getCount() == 7),
+                InWorldGameplayHarness::taskDone, () -> check("ars-index-withdrawn", Boolean.TRUE.equals(task.join())), 4);
+        add("ars-remote-fill", () -> arsControl(21, 29), () -> carried() == 0
+                && ArsFixture.catalog(currentSession().menu(), 2) && !DesktopContainerClient.hasPendingSlotMutations(),
+                () -> {}, 14);
+        add("ars-remote-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 6);
+        add("ars-release", () -> server(() -> {
+            boolean restored = ArsFixture.stored(ArsFixture.remote(serverLevel()), ArsFixture.REMOTE, 7, false)
+                    && player().inventoryMenu.getCarried().isEmpty();
+            ArsFixture.release(serverLevel());
+            return restored;
+        }), InWorldGameplayHarness::taskDone, () -> check("ars-index-restored", Boolean.TRUE.equals(task.join())), 4);
     }
 
     private static void arsTerminal(java.util.function.Supplier<BlockPos> position) {
