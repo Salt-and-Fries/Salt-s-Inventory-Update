@@ -478,6 +478,25 @@ gradle.projectsEvaluated {
             }
             extension.dependencies.add('compileOnly', "curse.maven:mffs-238546:${mffs}") { transitive = false }
         }
+        def bbl = [
+            '1.21.1:neoforge': [9253965, null], '1.21.11:neoforge': [7710960, 7541641],
+            '26.1.2:neoforge': [9419225, 8940984]
+        ][extension.parent.name + ':' + extension.name]
+        if (bbl != null) {
+            extension.sourceSets.main.java.srcDir(root.file("compatibility/fieldnet/src/${extension.parent.name}/java"))
+            if (bbl[1] != null)
+                extension.sourceSets.main.java.srcDir(root.file("compatibility/fieldnet/src/bblcore/java"))
+            extension.repositories.maven {
+                url = 'https://cursemaven.com'
+                content {
+                    includeModule('curse.maven', 'bbl-routers-1334500')
+                    includeModule('curse.maven', 'bbl-core-1135181')
+                }
+            }
+            extension.dependencies.add('compileOnly', "curse.maven:bbl-routers-1334500:${bbl[0]}") { transitive = false }
+            if (bbl[1] != null)
+                extension.dependencies.add('compileOnly', "curse.maven:bbl-core-1135181:${bbl[1]}") { transitive = false }
+        }
         def cyclops = [
             '1.20.1:forge': [9607385, 7229322, 10498985, 10351806, 9732447, 9626911],
             '1.21.1:neoforge': [10361318, 8859298, 10380335, 10361312, 10354560, 9626997],

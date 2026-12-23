@@ -17,6 +17,9 @@ public final class SaltsInventoryCompatibilityNeoForge {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(com.salts_inventory_update.compat.forge.ReviewedWolfOpening::opened);
         CompatibilityBootstrap.initializeCommon();
         bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
+            if (com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("routers")) {
+                CompatibilityRegistrations.register("routers", com.salts_inventory_update.compat.fieldnet.BblMenus::bind);
+            }
             if (com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("mffs")) {
                 CompatibilityRegistrations.register("mffs", () ->
                         com.salts_inventory_update.compat.fieldnet.FieldMenus.bind(ITEM_SLOTS));

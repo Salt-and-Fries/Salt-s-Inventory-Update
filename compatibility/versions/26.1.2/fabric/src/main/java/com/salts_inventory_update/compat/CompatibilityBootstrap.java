@@ -90,6 +90,8 @@ public final class CompatibilityBootstrap {
         initialize("universal-graves", "com.salts_inventory_update.compat.graves.UniversalGravesWindows", "initializeClient");
         initialize("travelersbackpack", "com.salts_inventory_update.compat.travelersbackpack.TravelersWindows", "initializeClient");
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("mffs", "com.salts_inventory_update.compat.fieldnet.FieldWindows", "initializeClient");
+        if (DesktopEnvironment.isModLoaded("neoforge")) initialize("routers", "com.salts_inventory_update.compat.fieldnet.BblWindows", "initializeClient");
+        if (DesktopEnvironment.isModLoaded("neoforge")) initialize("routers", "com.salts_inventory_update.compat.fieldnet.ManagerWindow", "initializeClient");
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("integrateddynamics", "com.salts_inventory_update.compat.cyclops.DynamicsClient", "initializeClient");
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("evilcraft", "com.salts_inventory_update.compat.cyclops.EvilClient", "initializeClient");
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("modularrouters", "com.salts_inventory_update.compat.modular.RouterClient", "initializeClient");
