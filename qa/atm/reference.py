@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, villagers, mystical, quarry, farming, kitchen, pocket, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "pncwork-", "silent-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "evil-", "fieldnet-", "circuitry-", "automation-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "amendments-", "fts-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "shell-", "flow-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "pncwork-", "silent-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "evil-", "fieldnet-", "circuitry-", "automation-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "amendments-", "fts-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "shell-", "epitaphs-", "flow-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -230,6 +230,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
     if scenario in ("extcraft",):
         return client.PANELS[scenario].BLOCKS
     if scenario in ("shell",):
+        return client.PANELS[scenario].BLOCKS
+    if scenario in ("epitaphs",):
         return client.PANELS[scenario].BLOCKS
     if scenario == "flow":
         return client.flow.BLOCKS
@@ -1008,6 +1010,10 @@ def verify(plan, expected, output):
         for name in ("pack-creative", "creative-tab-search"):
             required[name] = "net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen"
         required["ae2-sky-chest-pickup"] = required["ae2-sky_stone_chest"]
+    if plan["scenario"] == "epitaphs":
+        required["ep-restored"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
+        if plan["minecraft"] == "26.1.2":
+            required["ep-preview"] = client.epitaphs.PREVIEW
     required["inventory-after-resource-reload"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
     if report.get("gatedBlocks", []) != [name for name in plan["blocks"] if name in gated]:
         raise RuntimeError("Incomplete native feature-gate coverage")
@@ -1021,6 +1027,8 @@ def verify(plan, expected, output):
         auto_scaled = plan["scenario"] == "relics" and label == "relics-research" and plan["minecraft"] == "1.20.1"
         if not frame["screen"].startswith(prefix) or frame["guiScale"] != (3 if auto_scaled else 2):
             raise RuntimeError(f"Unexpected native screen or scale for {label}: {frame}")
+        if label == "ep-preview" and (frame["menu"] != "epitaphs:preview" or frame["slots"] < 36):
+            raise RuntimeError(f"Unexpected backup preview {frame}")
         if label in {"transmog-table", "transmog-preview", "transmog-used"} and (
                 frame["block"], frame["menu"]) != ("transmog:transmogrification_table", "transmog:transmog"):
             raise RuntimeError("Unexpected Transmog table menu")

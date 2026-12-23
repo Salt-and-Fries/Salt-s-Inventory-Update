@@ -19,6 +19,9 @@ final class NativeOnlyMenus {
         "sfm:manager",
         // Notes are pinned at HUD coordinates across the whole screen, with no player slots.
         "little_big_redstone:note_board",
+        // Backup cells are snapshots. The preview owns paging, avatar and
+        // permission-checked copy actions, with no live player slots.
+        "epitaphs:preview",
         "aether_ii:guidebook", "exposure:album", "exposure:lectern_album",
         "waystones:waystone_selection", "waystones:sharestone_selection",
         "waystones:warp_scroll_selection", "waystones:portal_scroll_selection",

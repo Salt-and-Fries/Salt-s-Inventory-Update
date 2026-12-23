@@ -78,6 +78,7 @@ import org.siu.fixture.AetherFixture;
 import org.siu.fixture.AutomationFixture;
 import org.siu.fixture.FieldNetworkFixture;
 import org.siu.fixture.CircuitFixture;
+import org.siu.fixture.EpitaphFixture;
 import org.siu.fixture.LogicFixture;
 import org.siu.fixture.DynamicsFixture;
 import org.siu.fixture.CyclopsRecipe;
@@ -243,6 +244,20 @@ final class NativeReference {
         if (plan.scenario.equals("energized")) for (var cart : EnergizedFixture.Cart.values()) batteryCart(cart);
         if (!infinity) plan.items.forEach(this::heldItem);
         if (plan.items.containsKey("logic-array")) noteBoard();
+        if (plan.scenario.equals("epitaphs")) {
+            var backup = new EpitaphFixture();
+            steps.add(new Step("ep-save", () -> server(p -> backup.save(mc.getSingleplayerServer(), p)),
+                    () -> pending.isDone(), 6, () -> {}));
+            if (plan.minecraft.equals("26.1.2")) {
+                steps.add(new Step("ep-preview", () -> server(p -> backup.preview(mc.getSingleplayerServer(), p)),
+                        () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && EpitaphFixture.previewing(mc.player),
+                        9, () -> capture("ep-preview", "")));
+                close("ep-preview", false);
+            }
+            steps.add(new Step("ep-recover", () -> server(p -> backup.recover(mc.getSingleplayerServer(), p)),
+                    () -> pending.isDone() && EpitaphFixture.restored(mc.player), 12, () -> {}));
+            inventory("ep-restored", 8);
+        }
         if (plan.scenario.equals("pncwork")) pneumaticHelmet();
         if (plan.refinedStick) refinedStick();
         if (plan.scenario.equals("mekdevices")) {

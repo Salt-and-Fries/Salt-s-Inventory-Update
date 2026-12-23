@@ -67,6 +67,7 @@ import org.siu.fixture.AetherFixture;
 import org.siu.fixture.AutomationFixture;
 import org.siu.fixture.FieldNetworkFixture;
 import org.siu.fixture.CircuitFixture;
+import org.siu.fixture.EpitaphFixture;
 import org.siu.fixture.LogicFixture;
 import org.siu.fixture.DynamicsFixture;
 import org.siu.fixture.CyclopsRecipe;
@@ -6900,6 +6901,34 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("lantern")) {
             addContainer("torch-lantern", "torchmaster:feral_flare_lantern", 0, "torchmaster:feral_flare_lantern");
+            return;
+        }
+        if (SCENARIO.equals("epitaphs")) {
+            var backup = new EpitaphFixture();
+            add("ep-save", () -> server(() -> {
+                backup.save(mc.getSingleplayerServer(), player());
+                return true;
+            }), InWorldGameplayHarness::taskDone, () -> {}, 6);
+            if (VersionInfo.MINECRAFT_VERSION.equals("26.1.2")) {
+                add("ep-preview", () -> server(() -> {
+                    backup.preview(mc.getSingleplayerServer(), player());
+                    return true;
+                }), () -> taskDone() && nativeScreen() != null && EpitaphFixture.previewing(mc.player), () -> {
+                    check("ep-preview-native", sessions().isEmpty()
+                            && nativeScreen().getClass().getName().equals("dev.satherov.epitaphs.client.screen.PreviewScreen"));
+                    capture("ep-preview");
+                }, 9);
+                add("ep-close-preview", () -> call(nativeScreen(), "onClose"),
+                        () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu, () -> {}, 7);
+            }
+            add("ep-recover", () -> server(() -> {
+                backup.recover(mc.getSingleplayerServer(), player());
+                return EpitaphFixture.restored(player());
+            }), () -> taskDone() && EpitaphFixture.restored(mc.player),
+                    () -> check("ep-conserved", Boolean.TRUE.equals(task.join())), 10);
+            add("ep-restored", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                    () -> windowKind("INVENTORY") != null && EpitaphFixture.restored(mc.player),
+                    () -> capture("ep-restored"), 8);
             return;
         }
         if (SCENARIO.equals("shell")) {
