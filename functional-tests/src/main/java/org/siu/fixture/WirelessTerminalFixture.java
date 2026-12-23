@@ -72,7 +72,7 @@ public final class WirelessTerminalFixture {
 
     public static void prepare(MinecraftServer server, ServerPlayer player, BlockPos access,
                                String item, String label, String version, boolean integrated, Function<String, Item> lookup) {
-        if (CRAFTING.equals(item)) createGrid(server, access, lookup);
+        if (startsGrid(item)) createGrid(server, access, lookup);
         // Use the public linking and charging APIs. These work with both the
         // Forge release's tags and the newer AE2 data components.
         var terminal = new ItemStack(lookup.apply(item));
@@ -108,6 +108,10 @@ public final class WirelessTerminalFixture {
         }
         player.setItemInHand(InteractionHand.MAIN_HAND, terminal);
         player.inventoryMenu.broadcastFullState();
+    }
+
+    public static boolean startsGrid(String item) {
+        return CRAFTING.equals(item) || AeKeyFixture.ARCANE_WT.equals(item);
     }
 
     static void createGrid(MinecraftServer server, BlockPos access, Function<String, Item> lookup) {

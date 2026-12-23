@@ -8,10 +8,10 @@ import struct
 
 from . import fabric
 
-from . import ae2, aeflux, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, overlays, refined, sections, sticks, tanks
+from . import ae2, aearcane, aeflux, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, overlays, refined, sections, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "powah-", "tanks-", "aeaddons-", "aenet-", "aeflux-", "aekeys-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "powah-", "tanks-", "aeaddons-", "aenet-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -44,6 +44,7 @@ SCREEN_PACKAGES = {
     "storagedelight": "net.minecraft.client.gui.screens.inventory.ContainerScreen",
     "ae2": "appeng.client.",
     "appflux": aeflux.FLUX_SCREEN,
+    "appliedthaumaturge": aearcane.CLIENT + "ArcaneAssemblerScreen",
     "enderio": "com.enderio.",
     "energizedpower": "me.jddev0.ep.screen.",
     "aether_ii": "com.aetherteam.aetherii.client.gui.screen.inventory.",
@@ -85,6 +86,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return ae2.blocks(minecraft)
     if scenario == "aenet":
         return aenet.BLOCKS
+    if scenario == "aearcane":
+        return aearcane.BLOCKS
     if scenario == "aekeys":
         return {}
     if scenario == "aeflux":
@@ -178,6 +181,9 @@ def verify(plan, expected, output):
         required.update({name: ae2.FABRIC_PREFIX + "client.gui." for name, block in plan["blocks"].items()
                          if block.startswith("extendedae:")})
         required.update(dict.fromkeys(ae2.FORGE_PAGES, item_screens["extendedae:pattern_modifier"]))
+    if plan["scenario"] == "aearcane":
+        item_screens.update(aearcane.SCREENS)
+        required["ae2-essentia-hover"] = aekeys.TERMINAL
     if plan["scenario"] == "aekeys":
         item_screens.update(dict.fromkeys(plan["items"].values(), aekeys.TERMINAL))
         required.update({label + "-hover": aekeys.TERMINAL for label in plan["items"]})
@@ -330,6 +336,10 @@ def verify(plan, expected, output):
             source = label.removesuffix("-hover")
             item = plan["items"][source]
             expected_item_menu = aekeys.menus(plan["minecraft"])[source]
+        if plan["scenario"] == "aearcane":
+            if label == "ae2-essentia-hover":
+                item = aearcane.CELL
+            expected_item_menu = aearcane.MENUS.get(item, item)
         if item == aeflux.PORTABLE:
             expected_item_menu = "ae2:portable_fe_cell" if plan["minecraft"] == "1.20.1" else "appflux:portable_fe_cell"
         if plan["scenario"] == "aeflux" and label.startswith("ender-"):
@@ -501,6 +511,7 @@ def launch(profile, cable_boundary=False):
                      aenet.items(mc) if scenario == "aenet" else
                      aeflux.ITEMS if scenario == "aeflux" else
                      aekeys.items(mc) if scenario == "aekeys" else
+                     aearcane.ITEMS if scenario == "aearcane" else
                      enderio.filters(mc) if scenario == "endfilter" else
                      refined.ADDON_ITEMS if scenario == "rsaddons" else
                      refined.ITEMS if scenario == "rsroutes" else

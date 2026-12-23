@@ -89,7 +89,7 @@ public final class InWorldGameplayHarness {
     private static final String SCENARIO = Optional.ofNullable(System.getenv("SIU_QA_SCENARIO")).orElse("core");
     private static final boolean AE_FABRIC = SCENARIO.equals("aefabric");
     private static final boolean AE_ADDONS = AE_FABRIC || SCENARIO.equals("aeaddons") || SCENARIO.equals("aeflux")
-            || SCENARIO.equals("aekeys");
+            || SCENARIO.equals("aekeys") || SCENARIO.equals("aearcane");
     private static final boolean TOMS_PICKUP_ONLY = "true".equalsIgnoreCase(System.getenv("SIU_QA_TOMS_PICKUP_ONLY"));
     private static final boolean MOUSE_TWEAKS_ONLY = "true".equalsIgnoreCase(System.getenv("SIU_QA_MOUSE_TWEAKS_ONLY"));
     private static final boolean MT_ABSENT = "true".equalsIgnoreCase(System.getenv("SIU_QA_MOUSE_TWEAKS_ABSENT"));
@@ -5023,6 +5023,17 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("cc")) {
             ComputerCraftProbe.schedule();
+            return;
+        }
+        if (SCENARIO.equals("aearcane")) {
+            AdvancedAeProbe.survival();
+            addContainer("ae2-arcane_assembler", "appliedthaumaturge:arcane_assembler", 0);
+            addItemIntegration("ae2-wireless_arcane_terminal", AeKeyFixture.ARCANE_WT);
+            addItemIntegration("ae2-wireless_essentia_terminal", AeKeyFixture.ESSENTIA_WT);
+            addItemIntegration("ae2-essentia", AeKeyFixture.ESSENTIA);
+            for (var part : List.of("arcane_terminal", "arcane_inscriber", "essentia_import_bus", "essentia_export_bus",
+                    "essentia_storage_bus", "essentia_level_emitter", "essentia_terminal"))
+                addItemIntegration("ae2-part-" + part, "appliedthaumaturge:" + part);
             return;
         }
         if (SCENARIO.equals("aekeys")) {
@@ -10490,7 +10501,7 @@ public final class InWorldGameplayHarness {
                             id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                     return null;
                 }
-                if (aeTool && (AeKeyFixture.portable(itemId)
+                if (aeTool && (AeKeyFixture.portable(itemId) || SCENARIO.equals("aearcane")
                         || WirelessTerminalFixture.items(VersionInfo.MINECRAFT_VERSION, AE_FABRIC).contains(itemId))) {
                     WirelessTerminalFixture.prepare(mc.getSingleplayerServer(), p, origin, itemId, label,
                             VersionInfo.MINECRAFT_VERSION, true,
@@ -10514,7 +10525,7 @@ public final class InWorldGameplayHarness {
                 p.inventoryMenu.broadcastFullState();return null;
             });
         },()->taskDone() && ready.getAsBoolean(),
-                ()->{},mounted ? 14 : itemId.equals(WirelessTerminalFixture.CRAFTING) ? 35 : 8);
+                ()->{},mounted ? 14 : WirelessTerminalFixture.startsGrid(itemId) ? 35 : 8);
         if (sneak) add("sneak-" + label, () -> mc.options.keyShift.setDown(true),
                 () -> mc.player.isShiftKeyDown(), () -> {}, 6);
         add("open-"+label,()->{
@@ -10537,6 +10548,7 @@ public final class InWorldGameplayHarness {
             if (aeTool || protect) {
                 check(label + "-captured-session", activeWindow != null && currentSession().menu() != null);
                 String menu = SCENARIO.equals("aekeys") ? AeKeyFixture.menu(itemId)
+                        : SCENARIO.equals("aearcane") ? AeKeyFixture.arcaneMenu(itemId)
                         : filter ? EnderIoFixture.filterMenu(itemId) : energy ? itemId : mounted ? AePartFixture.menu(itemId, VersionInfo.MINECRAFT_VERSION)
                         : WirelessTerminalFixture.menu(itemId, VersionInfo.MINECRAFT_VERSION);
                 check(label + (protect ? "-menu-type" : "-item-menu"), currentSession().menu().getType() == registryValue("MENU", menu)
@@ -10596,7 +10608,7 @@ public final class InWorldGameplayHarness {
             AdvancedAeProbe.flowHistory();
         }
         if (aeTool) AdvancedAeProbe.checkHeader(label);
-        if (SCENARIO.equals("aekeys")) AdvancedAeProbe.keyCatalog(label, itemId);
+        if (SCENARIO.equals("aekeys") || itemId.equals(AeKeyFixture.ESSENTIA)) AdvancedAeProbe.keyCatalog(label, itemId);
         if (aeTool) AdvancedAeProbe.wirelessActions(label, itemId);
         if(label.equals("sophisticated-backpack")){
             addDrag("backpack-left-drag",left(),30,List.of(10,10,10));

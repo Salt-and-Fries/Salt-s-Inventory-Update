@@ -523,7 +523,7 @@ unbound analyser and a canceled color change. They do not exercise
 cross-dimensional radio range, live overlays or a complete profiler run.
 
 The same radio steps ran on the following original and SIU pairs.
-Only the older Fabric pair also includes an unbound network analyser.
+The 1.20.1 pairs also include an unbound network analyser.
 Both 26.2 and 26.3 use the continuous side panel and passed 37 checks.
 AE2 15 uses a separate panel. Comparing [51214035911](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51214035911) with the Fabric
 original exposed a stray one-pixel join at the footer. The new Fabric
@@ -534,6 +534,7 @@ Fabric result.
 | Target | Original | SIU |
 | --- | --- | --- |
 | 1.20.1 Fabric | [51214042692](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51214042692) `560c8c14` | [51215667001](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51215667001) `e3f4fd31` |
+| 1.20.1 named Forge | [51216510440](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51216510440) `f3624cd3` | [51216504060](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51216504060) `f3624cd3` |
 | 26.2 NeoForge | [51213578529](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51213578529) `af12ccd2` | [51213572117](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51213572117) `af12ccd2` |
 | 26.3 NeoForge | [51213589928](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51213589928) `af12ccd2` | [51213584387](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51213584387) `af12ccd2` |
 
@@ -544,8 +545,10 @@ these strings in the old namespace. Only the QA copy of the pinned
 Forge file receives four additional name translations from the same
 ModDev mappings. The tool verifies the byte-for-byte inverse, accounts
 for repeated injector names and records the exact selectors, original,
-intermediate and final hashes in the remap lineage. A successful named
-launch cannot establish production SRG behavior.
+intermediate and final hashes in the remap lineage. The resulting
+named pair passed with seven original captures and 43 desktop checks.
+It includes the same unbound analyser and separate radio frames seen
+on Fabric. This cannot establish production SRG behavior.
 
 ### Applied Flux and EnderDrives
 
@@ -593,7 +596,11 @@ desktop inherited the fluid menu title, and both clients displayed
 version renamed it. Source cells now use their item's localized name.
 Only the 1.21.1 renderer falls back to `ars_nouveau.section.source`
 when the old translation is absent and the new one is available.
-The runs above predate these caption corrections.
+The `f3624cd3` reruns on [named Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51216516346)
+and [1.21.1 NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51216523249)
+show “1k Portable Source Cell” with clearance for every window control
+and a resolved “Source” tooltip. Their 41 and 54 checks include both
+strings, the actual stored key and server count.
 
 ## Adding a case
 

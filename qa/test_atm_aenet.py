@@ -6,10 +6,26 @@ import unittest
 from unittest.mock import patch
 import zipfile
 
-from qa.atm import aeflux, aekeys, aenet, client, pack, reference
+from qa.atm import aearcane, aeflux, aekeys, aenet, client, pack, reference
 
 
 class AeNetworkFixtures(unittest.TestCase):
+    def test_arcane_and_essentia_profiles_include_both_terminal_parents(self):
+        for version, release in (("1.21.1", 9979840), ("26.1.2", 9979852)):
+            with self.subTest(version=version), patch.object(pack, "download") as download:
+                profile = "aearcane-" + version
+                self.assertIn(profile, client.PROFILES)
+                self.assertIn(profile, reference.PROFILES)
+                _, mods, receipt = aearcane.stage(version, Path("fixtures"))
+                files = {entry["project"]: entry["file"] for entry in receipt["files"]}
+                self.assertEqual(set(mods), {"ae2", "guideme", "ae2wtlib", "ae2wtlib_api",
+                                             "curios", "lithostitched", "thaumaturge", "appliedthaumaturge"})
+                self.assertEqual(files[1718689], release)
+                self.assertEqual(len(files), download.call_count)
+                self.assertEqual(len(aearcane.ITEMS), 10)
+                self.assertEqual(set(aearcane.SCREENS), set(aearcane.ITEMS.values()))
+                self.assertEqual(reference.blocks("aearcane", version), aearcane.BLOCKS)
+
     def test_legacy_mixins_follow_official_qa_names_only_on_the_reviewed_release(self):
         spec = importlib.util.spec_from_file_location(
             "forge_remap", Path(__file__).resolve().parents[1] / "tools/remap-controlify-forge-qa.py")

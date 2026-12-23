@@ -657,7 +657,7 @@ final class NativeReference {
     }
 
     private void heldItem(String name, String id) {
-        if (plan.scenario.equals("aekeys")) {
+        if (plan.scenario.equals("aekeys") || id.equals(AeKeyFixture.ESSENTIA)) {
             keyCatalog(name, id);
             return;
         }
@@ -754,7 +754,7 @@ final class NativeReference {
             return;
         }
         steps.add(new Step("seed-" + name, () -> server(p -> {
-            if (id.equals(AeFluxFixture.PORTABLE) ||
+            if (id.equals(AeFluxFixture.PORTABLE) || plan.scenario.equals("aearcane") ||
                     WirelessTerminalFixture.items(plan.minecraft, plan.scenario.equals("aefabric")).contains(id)) {
                 WirelessTerminalFixture.prepare(mc.getSingleplayerServer(), p, origin, id, name, plan.minecraft, false, Client::item);
                 return;
@@ -764,7 +764,7 @@ final class NativeReference {
                 p.getInventory().setItem(9, new ItemStack(Client.item(EnergizedFixture.insert(id))));
             if (EnderIoFixture.edit(id) != null) p.getInventory().setItem(9, EnderIoFixture.edit(id).sample());
             p.inventoryMenu.broadcastFullState();
-        }), () -> mc.player.getMainHandItem().is(Client.item(id)), id.equals(WirelessTerminalFixture.CRAFTING) ? 35 : 8, () -> {}));
+        }), () -> mc.player.getMainHandItem().is(Client.item(id)), WirelessTerminalFixture.startsGrid(id) ? 35 : 8, () -> {}));
         boolean sneak = id.equals(EnergizedFixture.TELEPORTER) || plan.scenario.equals("endfilter");
         if (sneak) steps.add(new Step("sneak-" + name,
                 () -> mc.options.keyShift.setDown(true), () -> mc.player.isShiftKeyDown(), 6, () -> {}));

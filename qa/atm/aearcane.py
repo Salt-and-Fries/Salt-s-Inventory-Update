@@ -1,0 +1,44 @@
+"""Applied Thaumaturge with both terminal hosts, real parts and the Thaumometer dependencies."""
+
+from . import ae2, aekeys, pack, scans
+
+
+PORT = {"project": 1718689, "file": 9979840, "path": "mods/appliedthaumaturge-1.21.1-1.1.1-BETA.jar",
+        "size": 1476301, "sha512": "4a393e9b93273f2de17804dc396300bf2e5c1461e685c5df05235b45afcc0f0b"
+                                 "55dae5d50d558075a7349883a4695db418bde3b03cb321c520da00ed1c00c94e"}
+NS = "appliedthaumaturge:"
+CLIENT = "com.traverse.appliedthaumaturge.client."
+WIRELESS = "com.traverse.appliedthaumaturge.integration.wtlib.client."
+STANDARD = "appeng.client.gui.implementations."
+BLOCKS = {"ae2-arcane_assembler": NS + "arcane_assembler"}
+PARTS = ("arcane_terminal", "arcane_inscriber", "essentia_import_bus", "essentia_export_bus",
+         "essentia_storage_bus", "essentia_level_emitter", "essentia_terminal")
+CELL = NS + "portable_essentia_cell_1k"
+ITEMS = {"ae2-wireless_arcane_terminal": NS + "wireless_arcane_terminal",
+         "ae2-wireless_essentia_terminal": NS + "wireless_essentia_terminal", "ae2-essentia": CELL,
+         **{"ae2-part-" + part: NS + part for part in PARTS}}
+MENUS = {CELL: NS + "portable_essentia_cell", NS + "essentia_storage_bus": "ae2:storage_bus",
+         NS + "essentia_terminal": "ae2:item_terminal"}
+SCREENS = {CELL: aekeys.TERMINAL, NS + "arcane_terminal": CLIENT + "ArcaneTermScreen",
+           NS + "arcane_inscriber": CLIENT + "ArcaneInscriberScreen",
+           NS + "wireless_arcane_terminal": WIRELESS + "ArcaneWTScreen",
+           NS + "wireless_essentia_terminal": WIRELESS + "EssentiaWTScreen",
+           NS + "essentia_storage_bus": STANDARD + "StorageBusScreen",
+           NS + "essentia_import_bus": STANDARD + "IOBusScreen",
+           NS + "essentia_export_bus": STANDARD + "IOBusScreen",
+           NS + "essentia_level_emitter": STANDARD + "StorageLevelEmitterScreen",
+           NS + "essentia_terminal": aekeys.TERMINAL}
+CHECKS = {key + "-item-menu" for key in ITEMS} | {"ae2-essentia-key", "ae2-essentia-authority"}
+
+
+def stage(version, game):
+    source, pins = ae2.PINS[version]
+    runtime, expected, receipt = scans.stage(version, game)
+    expected.update({key: pins[key] for key in ("ae2", "guideme", "ae2wtlib", "ae2wtlib_api")})
+    expected["appliedthaumaturge"] = "1.21.1-1.1.1-BETA" if version == "1.21.1" else "1.2.1-BETA"
+    files = {entry["project"]: entry for entry in pack.read_lock(source)["files"]}
+    additions = [files[223794], files[1173950], files[459929], PORT if version == "1.21.1" else files[1718689]]
+    for pin in additions:
+        pack.download(pin, game)
+    receipt["files"].extend(additions)
+    return runtime, expected, receipt

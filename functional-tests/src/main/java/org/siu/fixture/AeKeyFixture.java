@@ -17,11 +17,24 @@ public final class AeKeyFixture {
     public static final String CHEMICAL = "appmek:portable_chemical_cell_1k";
     public static final String GAS = "appmek:portable_chemical_storage_cell_1k";
     public static final String SOULS = "ae2:terminal";
+    public static final String ESSENTIA = "appliedthaumaturge:portable_essentia_cell_1k";
+    public static final String ARCANE_WT = "appliedthaumaturge:wireless_arcane_terminal";
+    public static final String ESSENTIA_WT = "appliedthaumaturge:wireless_essentia_terminal";
     private static final int SOUL_COUNT = 57;
     private AeKeyFixture() {}
 
     public static boolean portable(String item) {
-        return item.equals(GAS) || item.equals(CHEMICAL) || item.equals(SOURCE) || item.equals(AeFluxFixture.PORTABLE);
+        return item.equals(GAS) || item.equals(CHEMICAL) || item.equals(SOURCE)
+                || item.equals(ESSENTIA) || item.equals(AeFluxFixture.PORTABLE);
+    }
+
+    public static String arcaneMenu(String item) {
+        return switch (item) {
+            case ESSENTIA -> "appliedthaumaturge:portable_essentia_cell";
+            case "appliedthaumaturge:essentia_storage_bus" -> "ae2:storage_bus";
+            case "appliedthaumaturge:essentia_terminal" -> "ae2:item_terminal";
+            default -> item;
+        };
     }
 
     public static String sourceName() {
@@ -47,6 +60,11 @@ public final class AeKeyFixture {
     }
 
     static Object key(String item) throws ReflectiveOperationException {
+        if (item.equals(ESSENTIA)) {
+            var aer = Class.forName("com.leclowndu93150.thaumaturge.api.aspect.TTAspects").getField("AER").get(null);
+            return Class.forName("com.traverse.appliedthaumaturge.me.key.EssentiaKey")
+                    .getMethod("of", net.minecraft.resources.ResourceKey.class).invoke(null, aer);
+        }
         if (item.equals(AeFluxFixture.PORTABLE)) return AeFluxFixture.energy();
         if (item.equals(SOURCE)) return Class.forName("gripe._90.arseng.me.key.SourceKey").getField("KEY").get(null);
         if (item.equals(SOULS)) return Class.forName("com.buuz135.soulplied_energistics.applied.SoulKey")
