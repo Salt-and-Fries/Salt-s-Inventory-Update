@@ -6087,6 +6087,27 @@ public final class InWorldGameplayHarness {
                         && player().getMainHandItem().isEmpty()
                         && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
                 InWorldGameplayHarness::taskDone, () -> check("dank-dock-server", Boolean.TRUE.equals(task.join())), 5);
+        add("dank-dock-inventory", () -> {
+            if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+        }, () -> windowKind("INVENTORY") != null && carried() == 0, () -> {}, 5);
+        var slot = new DesktopWindowBounds(7, 17, 18, 18);
+        for (int target : List.of(9, 10)) {
+            add("dank-extract-" + target, () -> clickProjected(slot, 0),
+                    () -> DankFixture.returned((ItemStack) field(screen(), "sharedCarried"), target), () -> {}, 5);
+            add("dank-return-" + target, () -> {
+                var p = slotPoint(0, target, windowKind("INVENTORY"));
+                clickAt(p[0], p[1]);
+            }, () -> carried() == 0 && DankFixture.returned(mc.player.getInventory().getItem(target), target)
+                    && DankFixture.contains(activeSession.menu(), target == 9 ? 33 : 0), () -> {}, 5);
+        }
+        add("dank-empty-filter", () -> {
+            var p = projectedPoint(slot, 0);
+            hudPointerAt(p[0], p[1]);
+        }, () -> DankFixture.locked(activeSession.menu()), () -> capture("dank-empty-filter"), 6);
+        add("dank-unlock", () -> DankFixture.lock(screen(), VersionInfo.MINECRAFT_VERSION),
+                () -> !DankFixture.locked(activeSession.menu()), () -> capture("dank-cleared"), 8);
+        add("dank-clear-authority", () -> server(() -> DankFixture.cleared(player(), serverMenu())),
+                InWorldGameplayHarness::taskDone, () -> check("dank-cleared-server", Boolean.TRUE.equals(task.join())), 5);
         add("dank-dock-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 5);
     }
 

@@ -1464,6 +1464,19 @@ final class NativeReference {
                 13, () -> capture("dank-dock", DankFixture.DOCK)));
         steps.add(new Step("dank-dock-authority", () -> server(p -> require(DankFixture.persisted(p, p.containerMenu)
                 && p.getMainHandItem().isEmpty(), "Dock lost the stored contents or filter")), () -> true, 5, () -> {}));
+        for (int target : List.of(9, 10)) {
+            steps.add(new Step("dank-extract-" + target, () -> Client.click(containerScreen(), 16, 26),
+                    () -> DankFixture.returned(mc.player.containerMenu.getCarried(), target), 5, () -> {}));
+            steps.add(new Step("dank-return-" + target, () -> Client.click(containerScreen(), playerSource(target)),
+                    () -> DankFixture.returned(playerSource(target).getItem(), target)
+                            && DankFixture.contains(mc.player.containerMenu, target == 9 ? 33 : 0), 5, () -> {}));
+        }
+        steps.add(new Step("dank-empty-filter", () -> Client.hover(mc, containerScreen(), 16, 26),
+                () -> DankFixture.locked(mc.player.containerMenu), 6, () -> capture("dank-empty-filter", DankFixture.DOCK)));
+        steps.add(new Step("dank-unlock", () -> DankFixture.lock(containerScreen(), plan.minecraft),
+                () -> !DankFixture.locked(mc.player.containerMenu), 8, () -> capture("dank-cleared", DankFixture.DOCK)));
+        steps.add(new Step("dank-cleared-server", () -> server(p -> require(DankFixture.cleared(p, p.containerMenu),
+                "Dock did not clear its filter or return the oversized stack intact")), () -> true, 5, () -> {}));
         close("dank-dock", false);
     }
 

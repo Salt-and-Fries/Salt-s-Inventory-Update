@@ -3,6 +3,7 @@ from . import pack
 
 
 ITEMS = {"dank-" + str(tier): "dankstorage:dank_" + str(tier) for tier in range(1, 8)}
+DOCK_FRAMES = {"dank-dock", "dank-empty-filter", "dank-cleared"}
 SCREENS = {"1.20.1": "CDankStorageScreen", "1.21.1": "DankStorageScreen", "26.1.2": "DankScreen"}
 FABRIC = {
     "1.20.1": (7300644, "16", 234447,
@@ -18,7 +19,7 @@ FABRIC = {
 
 
 def frames(version):
-    return {"dank-count", "dank-ghost", "dank-dock"} | (
+    return {"dank-count", "dank-ghost"} | DOCK_FRAMES | (
         set() if version == "1.20.1" else {"dank-config", "dank-auto"})
 
 

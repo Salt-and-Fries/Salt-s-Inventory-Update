@@ -90,4 +90,13 @@ public final class DankFixture {
         return contains(menu, 97) && locked(menu)
                 && player.getInventory().getItem(9).isEmpty() && player.getInventory().getItem(10).isEmpty();
     }
+
+    public static boolean returned(ItemStack stack, int destination) {
+        return stack.is(Items.STONE) && stack.getCount() == (destination == 9 ? 64 : 33);
+    }
+
+    public static boolean cleared(ServerPlayer player, AbstractContainerMenu menu) {
+        return contains(menu, 0) && ((ItemStack) read(menu, "getGhostItem", 0)).isEmpty()
+                && returned(player.getInventory().getItem(9), 9) && returned(player.getInventory().getItem(10), 10);
+    }
 }
