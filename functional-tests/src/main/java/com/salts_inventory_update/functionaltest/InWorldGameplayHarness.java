@@ -11323,6 +11323,40 @@ public final class InWorldGameplayHarness {
             ArsFixture.release(serverLevel());
             return restored;
         }), InWorldGameplayHarness::taskDone, () -> check("ars-index-restored", Boolean.TRUE.equals(task.join())), 4);
+
+        var start = new java.util.concurrent.atomic.AtomicReference<net.minecraft.world.phys.Vec3>();
+        add("ars-link", () -> server(() -> {
+            start.set(player().position());
+            ArsFixture.link(player(), serverLevel(), origin,
+                    (net.minecraft.world.level.block.Block) registryValue("BLOCK", type));
+            return null;
+        }), () -> taskDone() && mc.player.getMainHandItem().isEmpty()
+                && mc.level.getBlockEntity(ArsFixture.satellite(origin)) != null, () -> {}, 12);
+        add("ars-open-link", () -> ArsFixture.openLink(mc, origin), InWorldGameplayHarness::arsListing, () -> {
+            activeSession = sessions().get(0);
+            activeWindow = windowSession(activeSession.sessionId());
+            check("ars-linked-active", activeWindow != null && currentSession().menu().getType() == registryValue("MENU", type)
+                    && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
+            capture("ars-linked");
+        }, 12);
+        // Six blocks from the satellite is still in range, even though the
+        // owner of the attached inventory is now more than eleven blocks away.
+        for (int distance : new int[]{6, 9}) {
+            add("ars-link-move-" + distance, () -> server(() -> {
+                var goal = ArsFixture.satellite(origin).south(distance);
+                player().teleportTo(goal.getX() + 0.5, goal.getY(), goal.getZ() + 0.5);
+                return null;
+            }), () -> taskDone() && mc.player.blockPosition().equals(ArsFixture.satellite(origin).south(distance))
+                    && (distance == 6 ? arsListing() : sessions().isEmpty()), () -> {
+                        if (distance == 9) check("ars-linked-range", mc.player.inventoryMenu.getCarried().isEmpty());
+                    }, 10);
+        }
+        add("ars-link-reset", () -> server(() -> {
+            var p = start.get();
+            player().teleportTo(p.x(), p.y(), p.z());
+            return ArsFixture.stored(serverLevel(), ArsFixture.hub(origin), 7, false)
+                    && player().inventoryMenu.getCarried().isEmpty();
+        }), InWorldGameplayHarness::taskDone, () -> check("ars-linked-restored", Boolean.TRUE.equals(task.join())), 7);
     }
 
     private static boolean arsListing() {

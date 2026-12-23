@@ -975,6 +975,14 @@ final class NativeReference {
                     "Remote lectern stock lost");
             ArsFixture.release(home);
         }), () -> true, 5, () -> {}));
+        steps.add(new Step("ars-link", () -> server(p -> ArsFixture.link(p, Client.level(p), origin, Client.block(block))),
+                () -> mc.player.getMainHandItem().isEmpty()
+                        && mc.level.getBlockEntity(ArsFixture.satellite(origin)) != null, 12, () -> {}));
+        steps.add(new Step("ars-linked", () -> ArsFixture.openLink(mc, origin),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                        && view.getMenu() == mc.player.containerMenu && ArsFixture.listed(view, mc.player.containerMenu),
+                12, () -> capture("ars-linked", block)));
+        close("ars-linked", false);
     }
 
     private void arsTerminal(String block) {

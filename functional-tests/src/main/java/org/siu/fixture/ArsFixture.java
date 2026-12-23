@@ -205,6 +205,36 @@ public final class ArsFixture {
         }
     }
 
+    public static BlockPos satellite(BlockPos base) { return base.south(2); }
+    public static BlockPos hub(BlockPos base) { return satellite(base).east(10); }
+
+    /** Use the publisher's Dominion Wand entry point. The main lectern is
+     * intentionally farther from the player than a direct container may be. */
+    public static void link(ServerPlayer player, ServerLevel level, BlockPos base, Block lectern) {
+        player.getInventory().clearContent();
+        player.inventoryMenu.broadcastFullState();
+        var target = hub(base);
+        level.setBlock(target, lectern.defaultBlockState(), 3);
+        connect(player, level, target);
+        var source = satellite(base);
+        level.setBlock(source, lectern.defaultBlockState(), 3);
+        var tile = level.getBlockEntity(source);
+        try {
+            tile.getClass().getMethod("onFinishedConnectionFirst", BlockPos.class, Direction.class,
+                    LivingEntity.class, Player.class).invoke(tile, target, Direction.UP, null, player);
+            if (tile.getClass().getMethod("getMainLectern").invoke(tile) != level.getBlockEntity(target))
+                throw new IllegalStateException("Lectern link was not accepted");
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot link the remote lectern", error);
+        }
+    }
+
+    public static void openLink(Minecraft mc, BlockPos base) {
+        var source = satellite(base);
+        mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(source), Direction.UP, source, false));
+    }
+
     public static void release(ServerLevel home) {
         var target = remote(home);
         target.removeBlock(REMOTE, false);
