@@ -61,6 +61,7 @@ import org.siu.fixture.StepCrafterFixture;
 import org.siu.fixture.DankFixture;
 import org.siu.fixture.HostedInput;
 import org.siu.fixture.MeterFixture;
+import org.siu.fixture.LanternFixture;
 import org.siu.fixture.PipeFixture;
 import org.siu.fixture.DrawerFixture;
 import org.siu.fixture.IndustrialFixture;
@@ -3546,7 +3547,7 @@ public final class InWorldGameplayHarness {
                     return null;
                 }
                 if (label.startsWith("apoth-") || label.startsWith("occult-") || label.startsWith("drawer-") || label.startsWith("industrial-")
-                        || label.startsWith("meter-") || label.startsWith("pylon-")) {
+                        || label.equals("torch-lantern") || label.startsWith("meter-") || label.startsWith("pylon-")) {
                     p.getInventory().clearContent();
                     p.inventoryMenu.broadcastFullState();
                     var tile = (net.minecraft.world.level.block.Block) block;
@@ -3740,7 +3741,7 @@ public final class InWorldGameplayHarness {
                     check(label + "-vanilla-table", board instanceof net.minecraft.world.inventory.CraftingMenu);
                 else check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
-            if (label.startsWith("kitchen-") || label.startsWith("cookbook-") || label.startsWith("pipe-")) {
+            if (label.startsWith("kitchen-") || label.startsWith("cookbook-") || label.equals("torch-lantern") || label.startsWith("pipe-")) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
@@ -3866,6 +3867,17 @@ public final class InWorldGameplayHarness {
         if (label.startsWith("cookbook-")) addCookbookControls(label);
         if (label.startsWith("kitchen-")) addKitchenControls(KitchenFixture.find(label));
         if (label.startsWith("neural-")) addNeuralControls(label, blockId);
+        if (label.equals("torch-lantern")) {
+            boolean[] previous = new boolean[1];
+            for (String step : List.of("torch-changed", "torch-restored")) {
+                add(step, () -> {
+                    previous[0] = LanternFixture.lineOfSight(currentSession().menu());
+                    machineClick(88, 65);
+                }, () -> previous[0] != LanternFixture.lineOfSight(currentSession().menu()), () -> capture(step), 6);
+                add(step + "-verify", () -> server(() -> previous[0] != LanternFixture.lineOfSight(serverMenu())),
+                        InWorldGameplayHarness::taskDone, () -> check(step + "-server", Boolean.TRUE.equals(task.join())), 4);
+            }
+        }
         if (label.equals("meter-meter")) meterActions();
         if (label.equals("pipe-universal")) {
             pipeTab(1);
@@ -5492,6 +5504,10 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("lootr")) {
             for (String kind : List.of("chest", "barrel")) new LootrProbe(kind).schedule();
+            return;
+        }
+        if (SCENARIO.equals("lantern")) {
+            addContainer("torch-lantern", "torchmaster:feral_flare_lantern", 0, "torchmaster:feral_flare_lantern");
             return;
         }
         if (SCENARIO.equals("pipez")) {

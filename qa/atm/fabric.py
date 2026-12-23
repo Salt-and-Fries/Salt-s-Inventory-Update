@@ -107,6 +107,7 @@ REFINED_TIERS = {
     ),
 }
 PROFILES = tuple(f"{scenario}-{mc}-fabric" for scenario in FEATURES for mc in CONFIG_PORT)
+PROFILES += ("lantern-1.21.1-fabric",)
 PROFILES += tuple(f"dank-{mc}-fabric" for mc in dank.FABRIC)
 PROFILES += tuple(f"{scenario}-{mc}-fabric" for scenario in ("refined", "rsroutes", "rsaddons", "rstiers", "steps") for mc in REFINED)
 PROFILES += ('reborn-1.20.1-fabric', 'reborn-1.21.1-fabric', 'reborn-1.21.11-fabric', 'reborn-26.1.2-fabric', 'reborn-26.2-fabric', 'reborn-26.3-fabric')
@@ -201,6 +202,11 @@ def selection(mc, scenario):
                 addons = tuple(pin for pin in addons if pin[0] in ("9s6osm5g", "gnwGOmBf")) + REFINED_TIERS[mc]
             files.extend({"project_id": project, "version_id": release, "filename": filename, "sha512": digest}
                          for project, release, filename, digest in addons)
+    elif scenario == "lantern":
+        files = [{"project_id": "254268", "version_id": "8949980", "curseforge": True,
+                  "filename": "torchmaster-fabric-1.21.1-21.1.13.jar", "size": 184884,
+                  "sha512": "b29690415f707bb059e222209d11f06a34de24f4666db81e45e1b950bb6866a2"
+                            "91a9c1ff459d38722355beeb0ea3b88220979111347b001b5571778f724fd5f0"}]
     elif scenario == "dank":
         release, version, size, digest = dank.FABRIC[mc]
         files = [{"project_id": "335673", "version_id": str(release), "filename": f"dankstorage-fabric-{mc}-{version}.jar",

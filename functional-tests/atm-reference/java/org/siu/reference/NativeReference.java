@@ -72,6 +72,7 @@ import org.siu.fixture.StepCrafterFixture;
 import org.siu.fixture.DankFixture;
 import org.siu.fixture.HostedInput;
 import org.siu.fixture.MeterFixture;
+import org.siu.fixture.LanternFixture;
 import org.siu.fixture.PipeFixture;
 import org.siu.fixture.DrawerFixture;
 import org.siu.fixture.IndustrialFixture;
@@ -2214,7 +2215,7 @@ final class NativeReference {
                 return;
             }
             if (name.startsWith("apoth-") || name.startsWith("occult-") || name.startsWith("drawer-") || name.startsWith("industrial-")
-                    || name.startsWith("meter-") || name.startsWith("pylon-")) {
+                    || name.equals("torch-lantern") || name.startsWith("meter-") || name.startsWith("pylon-")) {
                 p.getInventory().clearContent();
                 p.inventoryMenu.broadcastFullState();
                 var block = Client.block(id);
@@ -2338,6 +2339,18 @@ final class NativeReference {
         if (name.startsWith("occult-")) occultism(OccultismFixture.find(id));
         if (name.startsWith("apoth-")) apotheosis(name, id);
         if (name.startsWith("drawer-")) drawerActions(name, id);
+        if (name.equals("torch-lantern")) {
+            boolean[] previous = new boolean[1];
+            for (String step : List.of("torch-changed", "torch-restored")) {
+                steps.add(new Step(step, () -> {
+                    previous[0] = LanternFixture.lineOfSight(mc.player.containerMenu);
+                    Client.click(containerScreen(), 88, 65);
+                }, () -> previous[0] != LanternFixture.lineOfSight(mc.player.containerMenu), 6, () -> capture(step, id)));
+                steps.add(new Step(step + "-server", () -> server(p -> require(
+                        previous[0] != LanternFixture.lineOfSight(p.containerMenu), "Server lantern unchanged")),
+                        () -> true, 4, () -> {}));
+            }
+        }
         if (name.equals("pipe-universal")) {
             pipePage(id, "pipe-filter", "addFilterButton", "FilterScreen");
             pipePage(id, "pipe-return", "cancelButton", "ExtractScreen");

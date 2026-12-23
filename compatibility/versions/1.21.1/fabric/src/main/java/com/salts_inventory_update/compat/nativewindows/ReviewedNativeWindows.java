@@ -131,6 +131,7 @@ public final class ReviewedNativeWindows {
     }
 
     public static void initializeClient() {
+        NativeWindowPolish.installTemplate("torchmaster", "torchmaster:feral_flare_lantern", LanternWindow::new);
         PylonWindow.install();
         if (DesktopEnvironment.isModLoaded(MeterControls.MOD)) {
             DesktopClientApi.onClientStarted(client -> bindMeters());
