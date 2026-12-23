@@ -9,6 +9,7 @@ public final class CompatibilityBootstrap {
     public static void initializeCommon() {
         if (DesktopEnvironment.isModLoaded("neoforge")) {
             initialize("pipez", "com.salts_inventory_update.compat.nativewindows.PipeSessions", "initializeCommon");
+            initialize("forbidden_arcanus", "com.salts_inventory_update.compat.nativewindows.ForbiddenMachines", "initializeCommon");
             initialize("moderndynamics", "com.salts_inventory_update.compat.nativewindows.FlowMenus", "initializeCommon");
         }
         if (DesktopEnvironment.isModLoaded("fabricloader")) initialize("techreborn", "com.salts_inventory_update.compat.techreborn.TechRebornWindows", "initializeCommon");
@@ -33,6 +34,7 @@ public final class CompatibilityBootstrap {
     public static void initializeClient() {
         if (DesktopEnvironment.isModLoaded("neoforge")) {
             initialize("pipez", "com.salts_inventory_update.compat.nativewindows.PipeWindow", "initializeClient");
+            initialize("forbidden_arcanus", "com.salts_inventory_update.compat.nativewindows.ForbiddenClient", "initializeClient");
             initialize("moderndynamics", "com.salts_inventory_update.compat.nativewindows.FlowWindow", "initializeClient");
         }
         if (DesktopEnvironment.isModLoaded("neoforge"))

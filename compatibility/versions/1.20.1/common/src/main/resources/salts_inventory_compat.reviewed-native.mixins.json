@@ -14,6 +14,7 @@
     "ClassicQuarryFilterMixin",
     "ClassicQuarryRowsMixin",
     "ClassicQuarryMoverMixin",
+    "ClassicPipeNetworkMixin",
     "KitchenNetworkMixin",
     "KitchenBookMixin",
     "KitchenProviderMixin",
@@ -71,6 +72,8 @@
     "GallerySourceMixin"
   ],
   "client": [
+    "ClassicPipeAmountMixin",
+    "ClassicPipeSendMixin",
     "AuraCacheMixin",
     "ArsLecternMenuMixin",
     "ArsLecternScreenMixin",

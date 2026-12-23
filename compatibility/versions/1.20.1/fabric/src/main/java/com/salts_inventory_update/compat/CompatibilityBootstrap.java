@@ -9,6 +9,7 @@ public final class CompatibilityBootstrap {
     public static void initializeCommon() {
         if (DesktopEnvironment.isModLoaded("forge")) {
             initialize("pipez", "com.salts_inventory_update.compat.nativewindows.PipeSessions", "initializeCommon");
+            initialize("forbidden_arcanus", "com.salts_inventory_update.compat.nativewindows.ForbiddenMachines", "initializeCommon");
             initialize("xycraft_machines", "com.salts_inventory_update.compat.nativewindows.XyMachines", "initializeCommon");
         }
         if (DesktopEnvironment.isModLoaded("forge")) {
@@ -49,6 +50,7 @@ public final class CompatibilityBootstrap {
         if (DesktopEnvironment.isModLoaded("forge"))
             initialize("pocketstorage", "com.salts_inventory_update.compat.pocket.PocketSessions", "initializeCommon");
         initialize("cookingforblockheads", "com.salts_inventory_update.compat.nativewindows.KitchenSessions", "initializeCommon");
+        initialize("classicpipes", "com.salts_inventory_update.compat.nativewindows.ClassicPipeMenus", "initializeCommon");
         initialize("farmingforblockheads", "com.salts_inventory_update.compat.nativewindows.FarmMenus", "initializeCommon");
         initialize("quarryplus", "com.salts_inventory_update.compat.nativewindows.ClassicQuarryMenus", "initializeCommon");
         if (DesktopEnvironment.isModLoaded("forge")) {
@@ -77,6 +79,7 @@ public final class CompatibilityBootstrap {
     public static void initializeClient() {
         if (DesktopEnvironment.isModLoaded("forge")) {
             initialize("pipez", "com.salts_inventory_update.compat.nativewindows.PipeWindow", "initializeClient");
+            initialize("forbidden_arcanus", "com.salts_inventory_update.compat.nativewindows.ForbiddenClient", "initializeClient");
             initialize("xycraft_machines", "com.salts_inventory_update.compat.nativewindows.XyWindow", "initializeClient");
         }
         if (DesktopEnvironment.isModLoaded("forge")) {
@@ -121,6 +124,7 @@ public final class CompatibilityBootstrap {
         if (DesktopEnvironment.isModLoaded("forge"))
             initialize("pocketstorage", "com.salts_inventory_update.compat.pocket.PocketWindow", "initializeClient");
         initialize("cookingforblockheads", "com.salts_inventory_update.compat.nativewindows.KitchenView", "initializeClient");
+        initialize("classicpipes", "com.salts_inventory_update.compat.nativewindows.ClassicPipeWindows", "initializeClient");
         initialize("farmingforblockheads", "com.salts_inventory_update.compat.nativewindows.FarmWindows", "initializeClient");
         initialize("quarryplus", "com.salts_inventory_update.compat.nativewindows.ClassicQuarryWindows", "initializeClient");
         if (DesktopEnvironment.isModLoaded("forge")) {

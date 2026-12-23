@@ -12,6 +12,7 @@
     "MarketOpenMixin",
     "MarketResultMixin",
     "MarketGhostMixin",
+    "ClassicPipeNetworkMixin",
     "KitchenNetworkMixin",
     "KitchenBookMixin",
     "KitchenProviderMixin",
@@ -40,6 +41,7 @@
     "UniversalGravesMenuMixin"
   ],
   "client": [
+    "ClassicPipeAmountMixin",
     "KitchenScreenMixin",
     "QuarryClientUpdateMixin",
     "QuarryResizeMixin",

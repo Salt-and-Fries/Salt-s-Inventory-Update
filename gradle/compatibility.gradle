@@ -139,6 +139,23 @@ subprojects { target ->
             }
         }
     }
+    def classicPipes = ['1.20.1': [forge: 'MhGVgiLz', fabric: 'UzIGU4f2'],
+                        '1.21.1': [neoforge: 'MEmqHmJZ', fabric: 'mt4oCrx2'],
+                        '1.21.11': [neoforge: 'bbqkGqXV', fabric: 'tt616jOB'],
+                        '26.1.2': [neoforge: 'lnSYyg39', fabric: 'AIi6aXwu'],
+                        '26.2': [neoforge: 'iJuPQewC', fabric: '5IRtOFZj']][target.parent.name]?.get(target.name)
+    if (classicPipes != null) target.afterEvaluate {
+        def wire = target.parent.name == '1.20.1' ? 'legacy' : 'modern'
+        def names = target.parent.name in ['1.20.1', '1.21.1'] ? 'classic' : 'identifier'
+        ['main', wire, names].each { part ->
+            target.sourceSets.main.java.srcDir(rootProject.file("compatibility/classic-pipes/src/${part}/java"))
+        }
+        target.sourceSets.test.java.srcDir(rootProject.file('compatibility/classic-pipes/src/test/java'))
+        def mapped = target.name == 'fabric' && target.parent.name.startsWith('1.')
+        target.dependencies.add(mapped ? 'modCompileOnly' : 'compileOnly', "maven.modrinth:xX5VOqpH:${classicPipes}") {
+            transitive = false
+        }
+    }
     // Fabric 21.1.165+ and 21.11.172 need Loom 1.19. Compile the same packet
     // APIs against the newest builds readable by the project's Loom 1.18.
     def quarry = ['1.21.1': [fabric: 'PfGrYtW3', neoforge: 'MbZ6fFih'],
@@ -517,6 +534,28 @@ gradle.projectsEvaluated {
         }
         if (extension.parent.name in ['1.20.1', '26.1.2'])
             extension.sourceSets.main.java.srcDir(root.file('compatibility/magica/src/main/java'))
+        def forbidden = [
+            '1.20.1:forge': ['forge'],
+            '1.21.1:neoforge': ['classic', 9308904, 9616554],
+            '26.1.2:neoforge': ['modern', 9774018, 9673997],
+            '26.2:neoforge': ['modern', 9778517, 9778500],
+            '26.3:neoforge': ['modern', 10216121, 10216104]
+        ][extension.parent.name + ':' + extension.name]
+        if (forbidden) {
+            ['main', forbidden[0]].each { part ->
+                extension.sourceSets.main.java.srcDir(root.file("compatibility/forbidden/src/${part}/java"))
+            }
+            if (extension.name == 'neoforge') {
+                def modules = ['forbidden-arcanus-309858', 'valhelsia-core-416935']
+                extension.repositories.maven {
+                    url = 'https://www.cursemaven.com'
+                    content { modules.each { module -> includeModule('curse.maven', module) } }
+                }
+                modules.eachWithIndex { module, i ->
+                    extension.dependencies.add('compileOnly', "curse.maven:${module}:${forbidden[i + 1]}") { transitive = false }
+                }
+            }
+        }
         def curiosTarget = curiosTargets["${extension.parent.name}:${extension.name}".toString()]
         if (curiosTarget != null) {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/curios/src/main/java'))
