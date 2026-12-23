@@ -62,6 +62,10 @@ final class LaserMessages {
                         var message = PacketUpdateFilterTag.decode(bytes);
                         yield (Runnable) () -> PacketUpdateFilterTag.Handler.handle(message, () -> network);
                     }
+                    case 8 -> {
+                        var message = PacketChangeColor.decode(bytes);
+                        yield (Runnable) () -> PacketChangeColor.Handler.handle(message, () -> network);
+                    }
                     case 9 -> {
                         var message = PacketCopyPasteCard.decode(bytes);
                         yield (Runnable) () -> PacketCopyPasteCard.Handler.handle(message, () -> network);
@@ -87,8 +91,13 @@ final class LaserMessages {
             case 3 -> LaserActions.card(menu, bytes.readInt(), bytes.readBlockPos());
             case 4 -> LaserActions.filter(menu, bytes.readInt());
             case 5 -> LaserActions.ghost(menu, bytes.readInt());
-            case 6 -> LaserActions.node(menu, bytes.readBlockPos(), bytes.readByte());
+            case 6 -> LaserActions.node(context, bytes.readBlockPos(), bytes.readByte());
             case 7 -> name.equals("filter_nbt") || name.equals("filter_tag");
+            case 8 -> {
+                var position = bytes.readBlockPos();
+                bytes.readInt(); // packed ARGB
+                yield LaserActions.color(menu, position, bytes.readInt());
+            }
             case 9 -> LaserActions.cloner(context, bytes.readInt());
             default -> false;
         };

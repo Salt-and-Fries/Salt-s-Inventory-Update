@@ -2069,6 +2069,45 @@ final class NativeReference {
         }
     }
 
+    private void laserSetting(int x, int y) {
+        var screen = Client.screen(mc);
+        Client.clickAbsolute(screen, (screen.width - 176) / 2 + x, (screen.height - 181) / 2 + y);
+    }
+
+    private void laserNode(String id) {
+        steps.add(new Step("laser-node-east", () -> Client.click(containerScreen(), 158, 10),
+                () -> LaserFixture.side(mc.player.containerMenu, 5), 8, () -> capture("laser-node-east", id)));
+        steps.add(new Step("laser-node-settings", () -> Client.click(containerScreen(), 163, 33),
+                () -> Client.screen(mc) != null && Client.screen(mc).getClass().getSimpleName().equals(LaserFixture.SETTINGS),
+                8, () -> captureMenuDialog("laser-node-settings", id)));
+        steps.add(new Step("laser-node-red", () -> laserSetting(70, 52), () -> true, 6, () -> {}));
+        steps.add(new Step("laser-node-apply", () -> laserSetting(48, 160), () -> true, 9,
+                () -> captureMenuDialog("laser-node-apply", id)));
+        steps.add(new Step("laser-node-authority", () -> server(p ->
+                require(LaserFixture.color(p.containerMenu), "Laser color not applied")), () -> true, 5, () -> {}));
+        steps.add(new Step("laser-node-north", () -> laserSetting(74, 10),
+                () -> LaserFixture.side(mc.player.containerMenu, 2), 9, () -> capture("laser-node-north", id)));
+        steps.add(new Step("laser-node-pickup", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(25)),
+                () -> mc.player.containerMenu.getCarried().is(Client.item(LaserFixture.CARD_ID)), 6, () -> {}));
+        steps.add(new Step("laser-node-installed", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.containerMenu.getSlot(0).hasItem(),
+                8, () -> capture("laser-node-installed", id)));
+        steps.add(new Step("laser-node-hover", () -> Client.hover(mc, containerScreen(), 70, 40),
+                () -> screenField(containerScreen(), "hoveredSlot") == mc.player.containerMenu.getSlot(0), 6, () -> {}));
+        steps.add(new Step("laser-node-card", () -> Client.click(containerScreen(), 70, 40, 1),
+                () -> mc.player.containerMenu.getClass().getSimpleName().equals("CardItemContainer"),
+                8, () -> capture("laser-node-card", id)));
+        steps.add(new Step("laser-node-extract", () -> Client.click(containerScreen(), 13, 13),
+                () -> LaserFixture.changed(LaserFixture.CARD, containerScreen()), 6, () -> {}));
+        steps.add(new Step("laser-node-return", () -> Client.click(containerScreen(), -12, 10),
+                () -> LaserFixture.side(mc.player.containerMenu, 2)
+                        && LaserFixture.saved(LaserFixture.CARD, mc.player.containerMenu.getSlot(0).getItem()),
+                9, () -> capture("laser-node-return", id)));
+        steps.add(new Step("laser-node-return-server", () -> server(p -> require(LaserFixture.side(p.containerMenu, 2)
+                && LaserFixture.color(p.containerMenu) && LaserFixture.saved(LaserFixture.CARD, p.containerMenu.getSlot(0).getItem())
+                && p.getInventory().getItem(9).isEmpty(), "Incorrect returned card")), () -> true, 5, () -> {}));
+    }
+
     private void gadgetControls(String name, String id) {
         boolean table = name.equals(GadgetFixture.TABLE);
         // The 1.x modification table wraps its 36 player cells in SlotItemHandler.
@@ -3210,6 +3249,9 @@ final class NativeReference {
                         () -> mc.player.getMainHandItem().isEmpty() && Client.screen(mc) == null, 10, () -> {}));
             }
         }
+        if (name.equals(LaserFixture.NODE)) steps.add(new Step(name + "-seed",
+                () -> server(p -> LaserFixture.seed(p, Client.item(LaserFixture.CARD_ID))),
+                () -> mc.player.getInventory().getItem(9).is(Client.item(LaserFixture.CARD_ID)), 6, () -> {}));
         if (name.equals("meter-monitor")) steps.add(new Step(name + "-formed",
                 () -> MeterFixture.form(mc, origin), () -> MeterFixture.formed(mc, origin), 8, () -> {}));
         if (name.startsWith("rs-")) steps.add(new Step(name + "-network", () -> {}, () -> true, 24, () -> {}));
@@ -3285,6 +3327,7 @@ final class NativeReference {
         if (name.startsWith("cookbook-")) cookbookControls(name, id);
         if (name.startsWith("villager-")) villagerControls(name, id);
         if (name.startsWith("gadget-")) gadgetControls(name, id);
+        if (name.equals(LaserFixture.NODE)) laserNode(id);
         if (name.startsWith("quarry-")) quarryControls(name, id);
         if (name.startsWith("mystical-")) mysticalControls(name, id);
         if (name.startsWith("farm-")) farmControls(name, id);

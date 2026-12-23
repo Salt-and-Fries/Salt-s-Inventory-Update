@@ -424,6 +424,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "laserio":
         menus = set(laserio.BLOCKS) | set(laserio.items(mc))
         frames.update(laserio.FRAMES)
+        frames.update(laserio.NODE_FRAMES)
+        required.update(("laser-node-saved", "laser-node-return-server", "laser-node-east-owner",
+                         "laser-node-north-owner", "laser-node-card-owner", "laser-node-return-owner"))
         required.update(("laser-card_item-saved", "laser-filter_basic-saved", "laser-filter_basic-sample-server",
                          "laser-filter_basic-clear-server"))
         required.update(name + "-menu-type" for name in menus)

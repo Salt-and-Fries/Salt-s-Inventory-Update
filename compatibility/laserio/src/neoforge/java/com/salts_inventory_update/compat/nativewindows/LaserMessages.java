@@ -26,6 +26,8 @@ final class LaserMessages {
         boolean node = name.equals("laser_node");
         boolean filterCard = LaserActions.filters(name);
         if (node) {
+            bind(type, ChangeColorPayload.TYPE, ChangeColorPayload.STREAM_CODEC, PacketChangeColor.get()::handle,
+                    (context, packet) -> LaserActions.color(context.menu(), packet.sourcePos(), packet.wrenchAlpha()));
             bind(type, ToggleParticlesPayload.TYPE, ToggleParticlesPayload.STREAM_CODEC, PacketToggleParticles.get()::handle);
             bind(type, OpenCardPayload.TYPE, OpenCardPayload.STREAM_CODEC, PacketOpenCard.get()::handle,
                     (context, packet) -> LaserActions.card(context.menu(), packet.slotNumber(), packet.sourcePos()));
@@ -34,7 +36,7 @@ final class LaserMessages {
         }
         if (node || filterCard || name.equals("card_energy") || name.equals("card_redstone"))
             bind(type, OpenNodePayload.TYPE, OpenNodePayload.STREAM_CODEC, PacketOpenNode.get()::handle,
-                    (context, packet) -> LaserActions.node(context.menu(), packet.sourcePos(), packet.side()));
+                    (context, packet) -> LaserActions.node(context, packet.sourcePos(), packet.side()));
         if (filterCard || name.equals("card_energy"))
             bind(type, UpdateCardPayload.TYPE, UpdateCardPayload.STREAM_CODEC, PacketUpdateCard.get()::handle);
         if (name.equals("card_redstone"))

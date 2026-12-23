@@ -28,8 +28,39 @@ public final class LaserFixture {
         }
     }
 
+    public static final String NODE = "laser-node";
+    public static final String SETTINGS = "LaserNodeSettingsScreen";
+    public static final String CARD_ID = "laserio:card_item";
+
+    public static void seed(Player player, net.minecraft.world.item.Item card) {
+        player.getInventory().setItem(9, new ItemStack(card));
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    public static boolean side(AbstractContainerMenu menu, int side) {
+        if (menu == null || !menu.getClass().getSimpleName().equals("LaserNodeContainer")) return false;
+        try {
+            return menu.getClass().getField("side").getByte(menu) == side;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing node face", failure);
+        }
+    }
+
+    public static boolean color(AbstractContainerMenu menu) {
+        try {
+            var tile = menu.getClass().getField("tile").get(menu);
+            var color = (java.awt.Color) tile.getClass().getMethod("getColor").invoke(tile);
+            return color.getRed() > 0 && color.getRed() < 200 && color.getGreen() == 0 && color.getBlue() == 0;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing node color", failure);
+        }
+    }
+
     public static boolean saved(String name, Player player) {
-        var held = player.getMainHandItem();
+        return saved(name, player.getMainHandItem());
+    }
+
+    public static boolean saved(String name, ItemStack held) {
         if (held.isEmpty() || held.getCount() != 1) return false;
         try {
             String type = CARD.equals(name) ? "cards.BaseCard" : "filters.BaseFilter";

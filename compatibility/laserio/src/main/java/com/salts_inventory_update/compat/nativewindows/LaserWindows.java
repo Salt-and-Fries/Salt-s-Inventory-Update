@@ -24,7 +24,7 @@ public final class LaserWindows {
             NativeWindowPolish.installTemplate(LaserMenus.MOD, LaserMenus.id(editor), () -> new Editor(editor));
     }
 
-    static DesktopNativeLayout layout(String name, boolean holder) {
+    static DesktopNativeLayout layout(String name, boolean holder, boolean returnToNode) {
         boolean node = name.equals("laser_node");
         var layout = DesktopNativeLayout.builder();
         if (node) {
@@ -36,7 +36,8 @@ public final class LaserWindows {
         } else if (name.equals("card_holder")) {
             layout.keep("cards", new DesktopWindowBounds(7, 16, 162, 54), 0, 0);
         } else {
-            layout.keep("editor", new DesktopWindowBounds(4, 4, 168, 76), 0, 0);
+            layout.keep("editor", new DesktopWindowBounds(4, 4, 168, 77), 0, 0);
+            if (returnToNode) layout.exterior("return", new DesktopWindowBounds(-25, 1, 25, 20), -25, 5);
         }
         if (holder) layout.exterior("holder", new DesktopWindowBounds(-100, 24, 100, 68),
                 -100, DesktopInsets.SALT.top() + (node ? 22 : 4));
@@ -52,7 +53,9 @@ public final class LaserWindows {
         @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
             boolean holder = context.model() instanceof LaserNodeContainer node && !node.cardHolder.isEmpty()
                     || context.model() instanceof CardItemContainer card && !card.cardHolder.isEmpty();
-            return layout(name, holder);
+            boolean returnToNode = context.nativeView().widgets().stream().anyMatch(widget ->
+                    widget.visible() && widget.bounds().x() == -25 && widget.bounds().y() == 1);
+            return layout(name, holder, returnToNode);
         }
     }
 }

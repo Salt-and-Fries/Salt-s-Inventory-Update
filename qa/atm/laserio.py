@@ -4,6 +4,8 @@ from . import pack
 PROFILES = ("1.20.1", "1.21.1", "26.1.2")
 PACKAGE = "com.direwolf20.laserio.client.screens."
 BLOCKS = {"laser-node": "laserio:laser_node"}
+DIALOGS = {"laser-node-settings", "laser-node-apply"}
+NODE_FRAMES = {"laser-node-" + step for step in ("east", "north", "installed", "card", "return")} | DIALOGS
 FRAMES = {"laser-card_item-toggle": "laser-card_item",
           **{"laser-filter_basic-" + step: "laser-filter_basic" for step in ("toggle", "sample", "clear")}}
 FORGE = {"project": 626839, "file": 5074767, "path": "mods/laserio-1.6.8.jar", "size": 1246106,

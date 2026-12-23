@@ -19,7 +19,7 @@ final class LaserWindowsTest {
     }
 
     @Test void allSixFacesIncludeAdjacentBlocksAndTheCorrectHitTargets() {
-        var layout = LaserWindows.layout("laser_node", false);
+        var layout = LaserWindows.layout("laser_node", false, false);
         for (int x = 6; x <= 146; x += 28) {
             mapped(layout, false, x + 4, -10, 16, 16);
             mapped(layout, false, x, 4, 24, 12);
@@ -29,19 +29,30 @@ final class LaserWindowsTest {
         assertTrue(layout.placements(new DesktopWindowBounds(7, 98, 162, 18)).isEmpty());
     }
 
+    @Test void nodeCardReturnStaysAboveHolderAndDoesNotClipChannelButton() {
+        for (String name : new String[]{"card_item", "card_fluid", "card_chemical", "card_energy", "card_redstone"}) {
+            var layout = LaserWindows.layout(name, true, true);
+            mapped(layout, true, -25, 1, 25, 20);
+            mapped(layout, true, -93, 31, 90, 54);
+            mapped(layout, false, 5, 65, 16, 16);
+            assertTrue(LaserWindows.layout(name, false, false)
+                    .placements(new DesktopWindowBounds(-25, 1, 25, 20)).isEmpty());
+        }
+    }
+
     @Test void holderAndSamplesRemainDistinctFromInventoryAndGhostSlots() {
         var holder = new DesktopWindowBounds(-93, 31, 90, 54);
         for (String name : new String[]{"laser_node", "card_item", "card_fluid", "card_chemical"}) {
-            assertTrue(LaserWindows.layout(name, false).placements(holder).isEmpty());
-            mapped(LaserWindows.layout(name, true), true, -93, 31, 90, 54);
+            assertTrue(LaserWindows.layout(name, false, false).placements(holder).isEmpty());
+            mapped(LaserWindows.layout(name, true, false), true, -93, 31, 90, 54);
         }
         for (String name : new String[]{"filter_tag", "filter_nbt"}) {
-            var layout = LaserWindows.layout(name, false);
+            var layout = LaserWindows.layout(name, false, false);
             mapped(layout, true, 176, 5, 18, 18);
             mapped(layout, false, 7, 25, 160, 132);
             assertTrue(layout.placements(new DesktopWindowBounds(7, 171, 162, 18)).isEmpty());
         }
-        mapped(LaserWindows.layout("card_item", false), false, 43, 24, 90, 54);
-        mapped(LaserWindows.layout("card_holder", false), false, 43, 16, 90, 54);
+        mapped(LaserWindows.layout("card_item", false, false), false, 43, 24, 90, 54);
+        mapped(LaserWindows.layout("card_holder", false, false), false, 43, 16, 90, 54);
     }
 }

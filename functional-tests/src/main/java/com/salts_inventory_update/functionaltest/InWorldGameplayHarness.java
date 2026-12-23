@@ -3776,6 +3776,11 @@ public final class InWorldGameplayHarness {
                 () -> HostedInput.aim(mc, label.startsWith("pipe-") ? PipeFixture.hit(position.get()).getLocation()
                         : net.minecraft.world.phys.Vec3.atCenterOf(position.get())),
                 () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId), () -> {}, 7);
+        if (LaserFixture.NODE.equals(label)) add("laser-node-seed", () -> server(() -> {
+            LaserFixture.seed(player(), (net.minecraft.world.item.Item) registryValue("ITEM", LaserFixture.CARD_ID));
+            return null;
+        }), () -> taskDone() && mc.player.getInventory().getItem(9).getItem() == registryValue("ITEM", LaserFixture.CARD_ID),
+                () -> {}, 6);
         boolean crouch = blockId.equals(ArsFixture.JAR) || label.equals("ars-nexus") || McJtyFixture.screen(label) || label.equals("rs-storage_monitor") || label.equals("rs-classic-storage_monitor")
                 || DrawerFixture.controller(label) || label.equals(IndustrialFixture.UNIT);
         if (crouch) add(label + "-sneak", () -> mc.options.keyShift.setDown(true),
@@ -4023,6 +4028,7 @@ public final class InWorldGameplayHarness {
         if (label.equals("rs-cable-elite_importer")) addRefinedTag();
         if (label.startsWith("villager-")) addVillagerControls(label);
         if (label.startsWith("gadget-")) gadgetControls(label);
+        if (LaserFixture.NODE.equals(label)) laserNodeControls();
         if (label.startsWith("quarry-")) addQuarryControls(label);
         if (label.startsWith("mystical-")) {
             addMysticalControls(label);
@@ -7447,6 +7453,56 @@ public final class InWorldGameplayHarness {
                     && com.salts_inventory_update.internal.desktop.AutomaticContainerSources.valid(player().inventoryMenu);
         }), () -> taskDone() && sessions().isEmpty(),
                 () -> check(action + "-closed", Boolean.TRUE.equals(task.join())), 6);
+    }
+
+    private static boolean laserFace(int face) {
+        return nativeScreen() instanceof InventoryDesktopScreen && sessions().size() == 1
+                && LaserFixture.side(sessions().get(0).menu(), face);
+    }
+
+    private static void acceptLaserWindow(String frame) {
+        activeSession = sessions().get(0);
+        activeWindow = windowSession(activeSession.sessionId());
+        check(frame + "-owner", activeWindow != null && field(activeWindow, "apiDefinition") != null && carried() == 0);
+        capture(frame);
+    }
+
+    private static void laserNodeControls() {
+        add("laser-node-east", () -> clickProjected(new DesktopWindowBounds(158, 10, 1, 1), -1),
+                () -> laserFace(5), () -> acceptLaserWindow("laser-node-east"), 8);
+        add("laser-node-settings", () -> {
+            var p = projectedPoint(new DesktopWindowBounds(163, 33, 1, 1), -1);
+            var view = screen();
+            mouseOn(view, "mouseClicked", p[0], p[1], left(), 0, 0);
+            mouseOn(view, "mouseReleased", p[0], p[1], left(), 0, 0);
+        }, () -> nativeScreen() != null && nativeScreen().getClass().getSimpleName().equals(LaserFixture.SETTINGS),
+                () -> capture("laser-node-settings"), 8);
+        add("laser-node-red", () -> clickAmountDialog(LaserFixture.SETTINGS, 70, 52),
+                () -> number(nativeScreen(), "laserRed") < 200, () -> {}, 5);
+        add("laser-node-apply", () -> clickAmountDialog(LaserFixture.SETTINGS, 48, 160),
+                () -> true, () -> capture("laser-node-apply"), 9);
+        add("laser-node-color", () -> server(() -> LaserFixture.color(serverMenu())),
+                InWorldGameplayHarness::taskDone, () -> check("laser-node-saved", Boolean.TRUE.equals(task.join())), 5);
+        add("laser-node-north", () -> clickAmountDialog(LaserFixture.SETTINGS, 74, 10),
+                () -> laserFace(2), () -> acceptLaserWindow("laser-node-north"), 9);
+        addTankInventory(LaserFixture.NODE);
+        add("laser-node-pickup", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 5);
+        add("laser-node-installed", () -> clickSlot(0, left()),
+                () -> carried() == 0 && currentSession().menu().getSlot(0).hasItem(),
+                () -> capture("laser-node-installed"), 8);
+        add("laser-node-card", () -> clickSlot(0, right()),
+                () -> sessions().size() == 1 && sessions().get(0).menu().getType() == registryValue("MENU", "laserio:carditem"),
+                () -> acceptLaserWindow("laser-node-card"), 8);
+        add("laser-node-extract", () -> clickProjected(new DesktopWindowBounds(13, 13, 1, 1), -1),
+                () -> LaserFixture.changed(LaserFixture.CARD, field(field(activeWindow, "apiState"), "screen")),
+                () -> {}, 6);
+        add("laser-node-return", () -> clickProjected(new DesktopWindowBounds(-12, 10, 1, 1), -1),
+                () -> laserFace(2) && LaserFixture.saved(LaserFixture.CARD, sessions().get(0).menu().getSlot(0).getItem()),
+                () -> acceptLaserWindow("laser-node-return"), 9);
+        add("laser-node-authority", () -> server(() -> LaserFixture.side(serverMenu(), 2)
+                        && LaserFixture.color(serverMenu()) && LaserFixture.saved(LaserFixture.CARD, serverMenu().getSlot(0).getItem())
+                        && player().getInventory().getItem(9).isEmpty()),
+                InWorldGameplayHarness::taskDone, () -> check("laser-node-return-server", Boolean.TRUE.equals(task.join())), 5);
     }
 
     private static void gadgetControls(String name) {
@@ -15886,7 +15942,8 @@ public final class InWorldGameplayHarness {
                 var menu = currentSession().menu();
                 int count = menu.slots.size() - 36;
                 var sample = mc.player.getInventory().getItem(9);
-                check(label + "-slots", count == (sneak ? 40 : 16) && menu.getSlot(0).mayPlace(sample)
+                check(label + "-slots", count == (sneak ? 40 : 16) && !sortableMagica(menu)
+                        && menu.getSlot(0).mayPlace(sample)
                         && !menu.getSlot(0).mayPlace(new ItemStack(Items.STONE))
                         && menu.getSlot(1).mayPlace(sample) == sneak);
                 for (int i = 0; i < count; i++) slotPoint(i);
