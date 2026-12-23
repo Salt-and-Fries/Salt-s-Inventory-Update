@@ -112,18 +112,48 @@ public final class SpellStations {
         @Override public boolean usesNativePlayerInventoryQuickMove(AbstractContainerMenu menu) { return true; }
 
         @Override public void closed(DesktopServerSessionContext<AbstractContainerMenu, Void> context) {
-            try {
-                var menu = context.menu();
-                var tile = Access.TILE.get(menu);
-                // Like the original onClose, discard only the recipe preview. A later viewer may already own it.
-                if (tile != null && Access.VIEWER.get(tile) == menu) {
-                    Access.SELECT.invoke(menu, Access.NONE.invoke(null));
-                    Access.VIEWER.set(tile, null);
-                }
-            } catch (ReflectiveOperationException failure) {
-                throw new IllegalStateException("Cannot release scroll forge", failure);
-            }
+            releaseViewer(context.menu());
         }
+    }
+
+    /** The tile keeps a single menu reference for inventory changes. Hand it
+     * back to a viewer of this exact tile, never to an old cached player. */
+    private static void releaseViewer(AbstractContainerMenu menu) {
+        try {
+            var tile = tile(menu);
+            if (tile == null || Access.VIEWER.get(tile) != menu) return;
+            var next = remainingViewer(tile, menu);
+            if (next == null) Access.SELECT.invoke(menu, Access.NONE.invoke(null));
+            Access.VIEWER.set(tile, next);
+            if (next != null) Access.REFRESH.invoke(next, 0);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot release scroll forge", failure);
+        }
+    }
+
+    private static AbstractContainerMenu remainingViewer(BlockEntity tile, AbstractContainerMenu departing) {
+        var level = tile.getLevel();
+        if (tile.isRemoved() || level == null || !level.hasChunkAt(tile.getBlockPos())
+                || level.getBlockEntity(tile.getBlockPos()) != tile) return null;
+        // The original screen relies on the tile pointer even for spell selection.
+        for (var player : level.players()) {
+            if (viewing(player, player.containerMenu, tile, departing)) return player.containerMenu;
+        }
+        AbstractContainerMenu[] match = new AbstractContainerMenu[1];
+        for (var player : level.players()) {
+            if (DesktopSessions.hasOpenSessionMatching(player, candidate -> {
+                if (!viewing(player, candidate, tile, departing)) return false;
+                match[0] = candidate;
+                return true;
+            })) return match[0];
+        }
+        return null;
+    }
+
+    private static boolean viewing(Player player, AbstractContainerMenu menu, BlockEntity tile,
+                                   AbstractContainerMenu departing) {
+        return menu != departing && menu.getClass().getName().equals(FORGE) && player.isAlive()
+                && player.level() == tile.getLevel() && tile(menu) == tile && menu.stillValid(player);
     }
 
     private static void select(DesktopServerPayloadContext<AbstractContainerMenu> context, boolean legacy) {
@@ -163,7 +193,7 @@ public final class SpellStations {
     }
 
     private static final class Access {
-        static final Method EQUIPPED, SPELL, NONE, ID, SELECT, ENABLED, LEARNED;
+        static final Method EQUIPPED, SPELL, NONE, ID, SELECT, REFRESH, ENABLED, LEARNED;
         static final Field TILE, VIEWER;
         static final java.lang.reflect.Constructor<?> FORGE_MENU;
 
@@ -179,6 +209,7 @@ public final class SpellStations {
                 ENABLED = spell.getMethod("isEnabled");
                 LEARNED = spell.getMethod("canBeCraftedBy", Player.class);
                 SELECT = forge.getMethod("setRecipeSpell", spell);
+                REFRESH = forge.getMethod("onSlotsChanged", int.class);
                 TILE = forge.getField("blockEntity");
                 FORGE_MENU = forge.getConstructor(int.class, net.minecraft.world.entity.player.Inventory.class, BlockEntity.class);
                 VIEWER = TILE.getType().getDeclaredField("menu");

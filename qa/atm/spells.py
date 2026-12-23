@@ -15,7 +15,8 @@ RESEARCH = PACKAGE + "EldritchResearchScreen"
 FRAMES = STATIONS | {"spells-research"}
 CHECKS = {name + "-" + phase for name in BLOCKS for phase in
           ("captured-session", "api-definition", "menu-type", "window-size-positive", "session-closed", "balance")}
-CHECKS.update({"spells-inscription-released", "spells-research-native", "spells-research-return"})
+CHECKS.update({"spells-inscription-released", "spells-research-native", "spells-research-return",
+               "spells-forge-handoff-safe"})
 SPELLS = (855414, 10427296, "irons_spellbooks-1.20.1-3.16.5.jar", 15771537,
           "a260abb03f4730d0f0ff87ea7469fc102679e2e2a1fb2df4799e8422352a6431"
           "084305821008559b285f843b53ad03b0e9acb99707f7148bd6f904ff0b61d2fc")

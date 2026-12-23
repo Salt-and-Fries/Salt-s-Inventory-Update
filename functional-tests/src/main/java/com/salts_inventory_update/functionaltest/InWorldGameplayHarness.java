@@ -10450,6 +10450,21 @@ public final class InWorldGameplayHarness {
         add(label + "-preview", () -> {},
             () -> SpellbookFixture.scroll(label, currentSession().menu().getSlot(output).getItem()),
             () -> capture(label + "-preview"), 9);
+        if (SpellbookFixture.FORGE.equals(label)) add("spells-forge-handoff", () -> server(() -> {
+            // Two real publisher menus on one tile. A second network client isn't needed
+            // to check the owner pointer and recompute the remaining viewer's preview.
+            var owner = serverMenu();
+            var tile = (net.minecraft.world.MenuProvider) field(owner, "blockEntity");
+            var later = tile.createMenu(owner.containerId + 1, player().getInventory(), player());
+            var handler = ClassFor("com.salts_inventory_update.compat.nativewindows.SpellStations");
+            call(handler, "releaseViewer", owner);
+            boolean preserved = field(tile, "menu") == later;
+            call(handler, "releaseViewer", later);
+            later.removed(player());
+            return preserved && field(tile, "menu") == owner
+                    && SpellbookFixture.scroll(label, owner.getSlot(output).getItem());
+        }), InWorldGameplayHarness::taskDone,
+                () -> check("spells-forge-handoff-safe", Boolean.TRUE.equals(task.join())), 5);
         add(label + "-extract", () -> {
             // The extraction socket is on the tall exterior parchment, below the trimmed main pane.
             if (book) clickAt(number(activeWindow, "x") + number(activeWindow, "width") + 40, number(activeWindow, "y") + 147);
@@ -14296,6 +14311,7 @@ public final class InWorldGameplayHarness {
     }
 
     private static void qioTransfers() {
+        boolean legacy = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
         long total = QIO_TYPES * QIO_STACK;
         add("mek-qio-initial", () -> {}, () -> qioCount() == total, () -> {
             check("mek-qio-all-types", ((java.util.Map<?, ?>) field(currentSession().menu(), "cachedInventory")).size() == QIO_TYPES);
@@ -14305,14 +14321,25 @@ public final class InWorldGameplayHarness {
             String step = take ? "mek-qio-take" : "mek-qio-return";
             long expected = take ? total - QIO_STACK : total;
             int cursor = take ? QIO_STACK : 0;
-            add(step, () -> machineClick(16, 52), () -> qioCount() == expected && carried() == cursor,
+            add(step, () -> {
+                check(step + "-client-cursor", currentSession().menu().getCarried().getCount() == carried());
+                machineClick(16, 52);
+            }, () -> qioCount() == expected && carried() == cursor,
                     () -> capture(step), 8);
             add(step + "-server", () -> server(() -> {
-                var frequency = call(serverMenu(), "getFrequency");
-                return ((Number) call(frequency, "getTotalItemCount")).longValue() == expected
-                        && player().inventoryMenu.getCarried().getCount() == cursor
-                        && serverMenu().getCarried().isEmpty();
-            }), InWorldGameplayHarness::taskDone, () -> check(step + "-balance", Boolean.TRUE.equals(task.join())), 4);
+                var menu = serverMenu();
+                long stored = ((Number) call(call(menu, "getFrequency"), "getTotalItemCount")).longValue();
+                // 1.20 mirrors the canonical stack into every open menu. Later
+                // targets empty detached cursors as soon as the callback returns.
+                return new long[]{stored, player().inventoryMenu.getCarried().getCount(), menu.getCarried().getCount()};
+            }), InWorldGameplayHarness::taskDone, () -> {
+                var observed = (long[]) task.join();
+                var wanted = new long[]{expected, cursor, legacy ? cursor : 0};
+                boolean exact = java.util.Arrays.equals(observed, wanted);
+                record(step + "-balance", exact ? "PASS" : "FAIL", "QIO, player cursor, menu cursor "
+                        + java.util.Arrays.toString(observed) + " expected " + java.util.Arrays.toString(wanted)
+                        + ", client " + qioCount() + ", " + carried());
+            }, 4);
         }
         add("mek-qio-search", () -> {
             machineClick(70, 35);
@@ -14326,7 +14353,8 @@ public final class InWorldGameplayHarness {
                     id[0] = currentSession().sessionId();
                     height[0] = qioHeight();
                 }
-                var control = machineLayout().regions().stream().filter(r -> r.exterior() && r.source().height() == 40)
+                var control = machineLayout().regions().stream()
+                        .filter(r -> r.exterior() && r.source().height() == (legacy ? 39 : 40))
                         .findFirst().orElseThrow();
                 clickAt(number(activeWindow, "x") + control.x() + 13,
                         number(activeWindow, "y") + control.y() + (expand ? 9 : 30));
