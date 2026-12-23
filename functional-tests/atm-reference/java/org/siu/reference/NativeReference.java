@@ -42,6 +42,7 @@ import org.siu.fixture.MahouFixture;
 import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.OccultismFixture;
+import org.siu.fixture.SatchelFixture;
 import org.siu.fixture.TransmogFixture;
 import org.siu.fixture.RelicsFixture;
 import org.siu.fixture.CreativeInput;
@@ -130,6 +131,7 @@ final class NativeReference {
         if (plan.scenario.equals("sections")) creativeSections();
         if (plan.scenario.equals("categories")) creativeCategories();
         if (plan.scenario.equals("mahou")) mahou();
+        if (plan.scenario.equals("satchels")) for (var fixture : SatchelFixture.values()) satchels(fixture);
         if (plan.scenario.equals("workshop")) workshopTools();
         if (plan.scenario.equals("overlays")) searchOverlays();
         if (plan.scenario.equals("relics")) relics();
@@ -542,6 +544,31 @@ final class NativeReference {
         close("lights-creative", false);
         steps.add(new Step("lights-survival", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
             () -> !mc.player.isCreative(), 8, () -> {}));
+    }
+
+    private void satchels(SatchelFixture fixture) {
+        String label = fixture.label;
+        steps.add(new Step(label + "-seed", () -> server(p -> fixture.seed(p, Client::item)),
+            () -> fixture.ready(mc.player, Client.item(fixture.id)), 10, () -> {}));
+        if (fixture.ritual()) steps.add(new Step(label + "-crouch", () -> mc.options.keyShift.setDown(true),
+            () -> mc.player.isCrouching(), 6, () -> {}));
+        steps.add(new Step(label + "-open", () -> fixture.open(mc), () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
+            && mc.player.containerMenu != mc.player.inventoryMenu, 10, () -> mc.options.keyShift.setDown(false)));
+        if (!fixture.persisted()) {
+            steps.add(new Step(label + "-pickup", () -> Client.click(containerScreen(), mc.player.containerMenu.slots.stream()
+                .filter(s -> s.container == mc.player.getInventory() && s.getContainerSlot() == 9).findFirst().orElseThrow()),
+                () -> mc.player.containerMenu.getCarried().is(Client.item(SatchelFixture.BOWL)), 6, () -> {}));
+            steps.add(new Step(label + "-store", () -> Client.click(containerScreen(),
+                mc.player.containerMenu.getSlot(SatchelFixture.last(mc.player.containerMenu))),
+                () -> mc.player.containerMenu.getCarried().isEmpty(), 6, () -> {}));
+        }
+        steps.add(new Step(label + "-verify", () -> {},
+            () -> fixture.balanced(mc.player.containerMenu, mc.player, Client.item(SatchelFixture.BOWL)), 8,
+            () -> capture(label, "")));
+        steps.add(new Step(label + "-server", () -> server(p -> require(
+            fixture.balanced(p.containerMenu, p, Client.item(SatchelFixture.BOWL)), "Native bag lost item " + label)),
+            () -> true, 5, () -> {}));
+        close(label, false);
     }
 
     private void occultism(OccultismFixture fixture) {

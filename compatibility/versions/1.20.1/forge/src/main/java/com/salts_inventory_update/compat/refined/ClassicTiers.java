@@ -32,6 +32,7 @@ public final class ClassicTiers {
     static List<String> menus(List<String> base) {
         var menus = new ArrayList<String>();
         for (var key : base) menus.add("refinedstorage:" + key);
+        menus.add("creativewirelesstransmitter:creative_wireless_transmitter");
         for (var tier : List.of("elite", "ultra", "mega"))
             for (var name : List.of("importer", "exporter", "constructor", "destructor",
                     "interface", "disk_manipulator", "requester"))

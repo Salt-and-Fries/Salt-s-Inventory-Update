@@ -48,9 +48,10 @@ class FabricFixtureTests(unittest.TestCase):
             self.assertEqual(set(neo) - set(ports), {"rs-network_energizer"})
             self.assertEqual(len(ports), 4)
             tiers = reference.blocks("rstiers", mc, loader="fabric")
-            self.assertEqual(len(tiers), 28)
-            self.assertEqual(len(reference.blocks("rstiers", mc, loader="neoforge")), 38)
-            self.assertTrue(all(block.startswith("cabletiers:") for block in tiers.values()))
+            self.assertEqual(len(tiers), 29)
+            self.assertEqual(len(reference.blocks("rstiers", mc, loader="neoforge")), 39)
+            self.assertEqual(tiers["rs-interdimensional"], "interdimensionalwirelesstransmitter:interdimensional_wireless_transmitter")
+            self.assertEqual({k: v for k, v in tiers.items() if k != "rs-interdimensional"}, refined.TIERED_CABLES)
 
     def test_only_required_port_and_its_dependencies_are_staged(self):
         for profile in fabric.PROFILES:
@@ -92,7 +93,8 @@ class FabricFixtureTests(unittest.TestCase):
                         required.update({"stepcrafter", "cloth-config"})
                         self.assertEqual(data["artifacts"][-1]["coordinate"], "curseforge:1398054:" + fabric.STEP_CRAFTER[mc][0])
                     if profile.startswith("rstiers-"):
-                        required.update({"refinedstorage_quartz_arsenal", "cloth-config", "cabletiers", "universalgrid"})
+                        required.update({"refinedstorage_quartz_arsenal", "cloth-config", "cabletiers", "universalgrid",
+                                         "interdimensionalwirelesstransmitter"})
                     if profile.startswith("rsaddons-"):
                         required.update({"refinedstorage_quartz_arsenal", "refinedflowanalytics", "cloth-config",
                                          "refinedfluidsubstitution", "rsinsertexportupgrade", "jei", "mezz_config",

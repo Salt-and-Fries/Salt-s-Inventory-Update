@@ -1,10 +1,7 @@
 package org.siu.fixture;
 
-import java.util.Optional;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
@@ -13,42 +10,16 @@ import net.minecraft.world.item.ItemStack;
 public final class RefinedGear {
     public static final String GROUP = "refinedstorage_curios_integration";
     public static final int INDEX = 1;
-    private static final String API = "top.theillusivec4.curios.api.";
+    private static final CurioGear GEAR = new CurioGear(GROUP, INDEX);
 
     private RefinedGear() {}
 
-    private static Object slots(Player player) throws ReflectiveOperationException {
-        var inventory = (Optional<?>) Class.forName(API + "CuriosApi")
-                .getMethod("getCuriosInventory", LivingEntity.class).invoke(null, player);
-        var handler = (Optional<?>) Class.forName(API + "type.capability.ICuriosItemHandler")
-                .getMethod("getStacksHandler", String.class).invoke(inventory.orElseThrow(), GROUP);
-        return Class.forName(API + "type.inventory.ICurioStacksHandler")
-                .getMethod("getStacks").invoke(handler.orElseThrow());
-    }
-
-    private static Class<?> stackType() throws ReflectiveOperationException {
-        return Class.forName(API + "type.inventory.IDynamicStackHandler");
-    }
-
     public static ItemStack equipped(Player player) {
-        try {
-            return (ItemStack) stackType().getMethod("getStackInSlot", int.class).invoke(slots(player), INDEX);
-        } catch (ReflectiveOperationException ex) {
-            throw new IllegalStateException("Missing Refined Storage accessory slot", ex);
-        }
+        return GEAR.equipped(player);
     }
 
     public static void exchange(ServerPlayer player) {
-        try {
-            var held = player.getMainHandItem();
-            var existing = equipped(player);
-            if (held.isEmpty() == existing.isEmpty()) throw new IllegalStateException("Expected one wearable grid");
-            stackType().getMethod("setStackInSlot", int.class, ItemStack.class).invoke(slots(player), INDEX, held);
-            player.setItemInHand(InteractionHand.MAIN_HAND, existing);
-            player.inventoryMenu.broadcastFullState();
-        } catch (ReflectiveOperationException ex) {
-            throw new IllegalStateException("Unable to equip Refined Storage item", ex);
-        }
+        GEAR.exchange(player);
     }
 
     public static void open(String name) {

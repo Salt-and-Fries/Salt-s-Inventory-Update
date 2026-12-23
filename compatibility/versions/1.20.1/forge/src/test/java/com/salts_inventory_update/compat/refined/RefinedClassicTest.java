@@ -13,7 +13,8 @@ import static org.junit.jupiter.api.Assertions.*;
 final class RefinedClassicTest {
     @Test void addonRoutesDoNotAliasTheBaseMenusOrInventCreativeCableTiers() {
         var keys = ClassicTiers.menus(List.of("grid", "crafting_monitor"));
-        assertEquals(52, keys.size());
+        assertEquals(53, keys.size());
+        assertTrue(keys.contains("creativewirelesstransmitter:creative_wireless_transmitter"));
         assertEquals(keys.size(), keys.stream().distinct().count());
         assertTrue(keys.containsAll(List.of("refinedstorage:grid", "extrastorage:netherite_crafter",
                 "cabletiers:mega_requester", "cabletiers:ultra_disk_manipulator", "extradisks:infinite_fluid_storage_block",

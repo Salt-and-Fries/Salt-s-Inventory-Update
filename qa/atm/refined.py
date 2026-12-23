@@ -105,6 +105,9 @@ CLASSIC_TIER_ITEMS = {"rs-classic-wireless_universal_grid": "universalgrid:creat
                       "rs-classic-insert_upgrade": "rsinsertexportupgrade:insert_upgrade",
                       "rs-classic-export_upgrade": "rsinsertexportupgrade:export_upgrade"}
 CLASSIC_TIER_PINS = (
+    (452645, 4845000, "creativewirelesstransmitter-1.20.1-1.1.jar", 109506,
+     "d5263a012f35c14491aa1a2418b39550b72da9c3e7d379a9dc3cb23707dcc5a8"
+     "11fde59e3e2055cd18c5993cf203d02891de7da55b1579446d0a0715c480bbac"),
     (454382, 5104156, "cabletiers-1.20.1-1.2.2.jar", 298768,
      "a47d2cd4ae9663062a6b8767564f5c445c3461968d74ae53b9c73ededfd268f0"
      "348856a74e898c12d01404c652897173c560d2718fc76cd497632ec7ec672861"),
@@ -128,8 +131,10 @@ CLASSIC_TIER_PINS = (
 
 def tier_blocks(loader):
     if loader == "forge":
-        return CLASSIC_CABLES | CLASSIC_EXTRA | CLASSIC_DISKS
-    return TIERED_CABLES if loader == "fabric" else TIERED_CABLES | EXTRA_BLOCKS | DISKS
+        return CLASSIC_CABLES | CLASSIC_EXTRA | CLASSIC_DISKS | {
+            "rs-classic-transmitter": "creativewirelesstransmitter:creative_wireless_transmitter"}
+    common = TIERED_CABLES | {"rs-interdimensional": "interdimensionalwirelesstransmitter:interdimensional_wireless_transmitter"}
+    return common if loader == "fabric" else common | EXTRA_BLOCKS | DISKS
 
 
 def native_tier_menu(label, block):
@@ -207,7 +212,7 @@ def stage_tiers(version, game):
             pin = dict(project=project, file=file_id, path="mods/" + name, size=size, sha512=digest)
             pack.download(pin, game)
             receipt["files"].append(pin)
-        expected.update(cabletiers="1.20.1-1.2.2", extradisks="1.20.1-3.0.3", extrastorage="4.0.7",
+        expected.update(creativewirelesstransmitter="1.20.1-1.1", cabletiers="1.20.1-1.2.2", extradisks="1.20.1-3.0.3", extrastorage="4.0.7",
                         edivadlib="2.0.1", universalgrid="1.20.1-1.1", rsinsertexportupgrade="1.20.1-1.4.0")
         return runtime, expected, receipt
     pins = {pin["project"]: pin for pin in pack.read_lock(receipt["source"])["files"]}
@@ -218,7 +223,8 @@ def stage_tiers(version, game):
         pins[410168] = EXTRA_PORT
         expected.update(cabletiers="26.1.2-1.0.3", extradisks="26.1.1", extrastorage="6.1.0",
                         edivadlib="4.0.1", universalgrid="26.1.2-1.0.3", refinedstorage_quartz_arsenal="2.0.6")
-    for project in (454382, 351491, 410168, 638508, 536160, 1230483):
+    expected["interdimensionalwirelesstransmitter"] = "1.21.1-0.1.5" if version == "1.21.1" else "26.1.2-1.0.1"
+    for project in (452645, 454382, 351491, 410168, 638508, 536160, 1230483):
         pack.download(pins[project], game)
         receipt["files"].append(pins[project])
     return runtime, expected, receipt

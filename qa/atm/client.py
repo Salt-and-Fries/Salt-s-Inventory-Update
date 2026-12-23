@@ -10,19 +10,19 @@ import subprocess
 
 from . import fabric
 
-from . import advancements, ae2, aearcane, aeflux, aekeys, aenet, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, essentials, overlays, pack, patchouli, tooltips, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, refined, sections, categories, starlight, mahou, magnets, chisel, corelib, carving, appliances, workshop, occultism, stick_links, sticks, tanks, toolbelt, trashslot
+from . import advancements, ae2, aearcane, aeflux, dank, aekeys, aenet, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, essentials, overlays, pack, patchouli, tooltips, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, refined, sections, categories, starlight, mahou, magnets, chisel, corelib, carving, appliances, workshop, occultism, satchels, stick_links, sticks, tanks, toolbelt, trashslot
 
 
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "build/ci-reports"
-PANELS = {"tweaks": craftingtweaks, "advancements": advancements, "attributes": attributes, "darkmode": darkmode, "refoxed": refoxed, "fuel": fuel, "overlays": overlays, "transmog": transmog, "relics": relics, "scans": scans, "lights": lights, "witchery": witchery, "lootr": lootr, "fastbench": fastbench, "stations": stations, "tooltips": tooltips, "patchouli": patchouli, "essentials": essentials, "sections": sections, "categories": categories, "starlight": starlight, "mahou": mahou, "appliances": appliances, "workshop": workshop, "occultism": occultism, "magnets": magnets, "chisel": chisel, "corelib": corelib, "carving": carving, "toolbelt": toolbelt, "beltslot": beltslot, "trashslot": trashslot, "sticks": sticks}
+PANELS = {"tweaks": craftingtweaks, "advancements": advancements, "attributes": attributes, "darkmode": darkmode, "refoxed": refoxed, "fuel": fuel, "overlays": overlays, "transmog": transmog, "relics": relics, "scans": scans, "lights": lights, "witchery": witchery, "lootr": lootr, "fastbench": fastbench, "stations": stations, "tooltips": tooltips, "patchouli": patchouli, "essentials": essentials, "sections": sections, "categories": categories, "starlight": starlight, "mahou": mahou, "appliances": appliances, "workshop": workshop, "occultism": occultism, "satchels": satchels, "magnets": magnets, "chisel": chisel, "corelib": corelib, "carving": carving, "toolbelt": toolbelt, "beltslot": beltslot, "trashslot": trashslot, "sticks": sticks}
 PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.21.1", "mekdevices-1.21.1", "refined-1.21.1", "refined-26.1.2",
             "rsgear-1.21.1", "rsgear-26.1.2",
             "rstiers-1.20.1", "rstiers-1.21.1", "rstiers-26.1.2",
             "rsclassic-1.20.1", "rsroutes-1.21.1", "rsroutes-26.1.2", "rsaddons-1.21.1", "rsaddons-26.1.2",
             "powah-1.20.1", "powah-1.21.1", "powah-26.1.2", "powah-26.2", "powah-26.3",
             "aeaddons-26.2", "aeaddons-26.3", "aenet-1.20.1", "aenet-1.21.1", "aenet-26.1.2", "aenet-26.2", "aenet-26.3",
-            "steps-1.21.1", "steps-26.1.2",
+            "steps-1.21.1", "steps-26.1.2", "dank-1.21.1", "dank-26.1.2",
             "aeflux-1.20.1", "aeflux-1.21.1", "aeflux-26.1.2", "aekeys-1.20.1", "aekeys-1.21.1", "aekeys-26.1.2",
             "aearcane-1.21.1", "aearcane-26.1.2",
             "waystones-1.21.1", "waystones-26.1.2", "tanks-1.20.1", "tanks-1.21.1", "tanks-26.1.2", "mounted-1.21.1",
@@ -182,6 +182,10 @@ def prepare(profile, directory):
             (game / "mods").mkdir(parents=True)
             artifacts = forge.artifacts(destination, receipt["files"])
         write(EVIDENCE / "tank-fixtures.json", receipt)
+    elif scenario == "dank":
+        mc = version
+        runtime, expected, receipt = dank.stage(version, game)
+        write(EVIDENCE / "dank-fixtures.json", receipt)
     elif scenario == "steps":
         mc = version
         runtime, expected, receipt = refined.stage_steps(version, game)
@@ -304,6 +308,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                          "mek-separator-dumpLeft-text", "mek-separator-dumpRight-text"})
         required.update({"mek-smelter-pickup-balance", "mek-smelter-return-balance", "mek-smelter-redstone-server"})
         required.update(name + check for name in menus for check in ("-menu-type", "-layout"))
+    elif scenario == "dank":
+        menus = set(dank.ITEMS)
+        required.update(name + suffix for name in menus for suffix in ("-menu-type", "-locked", "-released"))
     elif scenario == "steps":
         menus = set(refined.STEP_BLOCKS)
         frames.update(refined.STEP_GRID | refined.STEP_FILTER | refined.STEP_PATTERN
@@ -333,6 +340,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.update(label + key for label in refined.CLASSIC_TIER_ITEMS for key in ("-retained", "-locked"))
         else:
             frames.update(refined.TAG_FRAMES)
+            frames.update({"rs-transmitter-high", "rs-transmitter-low"})
+            required.update({"rs-transmitter-high-server", "rs-transmitter-low-server"})
             required.update({"rs-wireless_universal_grid-bound", "rs-wireless_universal_grid-retained",
                              "rs-tag-owned", "rs-tag-server"})
     elif scenario == "rsaddons":

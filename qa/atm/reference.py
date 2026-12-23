@@ -8,10 +8,10 @@ import struct
 
 from . import fabric
 
-from . import ae2, aearcane, aeflux, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, overlays, refined, sections, categories, stick_links, sticks, tanks
+from . import ae2, aearcane, aeflux, dank, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "magnets-", "chisel-", "corelib-", "carving-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "magnets-", "chisel-", "corelib-", "carving-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -99,7 +99,7 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return aenet.BLOCKS
     if scenario == "aearcane":
         return aearcane.BLOCKS
-    if scenario == "aekeys":
+    if scenario in ("aekeys", "dank"):
         return {}
     if scenario == "steps":
         return refined.STEP_BLOCKS
@@ -130,7 +130,7 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return client.PANELS["lootr"].blocks(minecraft)
     if scenario == "stash":
         return {"stash-chest": "minecraft:chest"}
-    if scenario in ("mounted", "mountedpack", "backpack", "overlays", "relics", "scans", "lights", "witchery", "tooltips", "patchouli", "sections", "categories", "mahou", "sticks", "chisel"):
+    if scenario in ("mounted", "mountedpack", "backpack", "overlays", "relics", "scans", "lights", "witchery", "tooltips", "patchouli", "sections", "categories", "mahou", "satchels", "sticks", "chisel"):
         return {}
     if scenario == "mekdevices":
         return {}
@@ -257,6 +257,9 @@ def verify(plan, expected, output):
         required["ae2-essentia-hover"] = aekeys.TERMINAL
         required.update(dict.fromkeys(("ae2-arcane-primal", "ae2-arcane-available"),
                                       SCREEN_PACKAGES["appliedthaumaturge"]))
+    if plan["scenario"] == "dank":
+        item_screens.update(dict.fromkeys(dank.ITEMS.values(), "tfar.dankstorage.client.screens."
+                                           + dank.SCREENS[plan["minecraft"]]))
     if plan["scenario"] == "aekeys":
         item_screens.update(dict.fromkeys(plan["items"].values(), aekeys.TERMINAL))
         required.update({label + "-hover": aekeys.TERMINAL for label in plan["items"]})
@@ -406,6 +409,8 @@ def verify(plan, expected, output):
         required["patchouli-inventory"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
         required["patchouli-hover"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
         required["patchouli-book"] = "vazkii.patchouli.client.book.gui.GuiBook"
+    elif plan["scenario"] == "satchels":
+        required.update(client.PANELS["satchels"].SCREENS)
     elif plan["scenario"] == "mahou":
         required["mahou-effects"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
         required.update(dict.fromkeys(client.PANELS["mahou"].FRAMES - {"mahou-effects"},
@@ -438,6 +443,8 @@ def verify(plan, expected, output):
         if label in {"transmog-table", "transmog-preview", "transmog-used"} and (
                 frame["block"], frame["menu"]) != ("transmog:transmogrification_table", "transmog:transmog"):
             raise RuntimeError("Unexpected Transmog table menu")
+        if label.startswith("satchel-") and (frame["menu"], frame["slots"]) != client.PANELS["satchels"].menu(label, plan["minecraft"]):
+            raise RuntimeError("Unexpected Occultism satchel menu " + label)
         if label.startswith("occult-"):
             fixture = client.PANELS["occultism"]
             name = label.removesuffix("-loaded")
@@ -714,6 +721,7 @@ def capture_plan(scenario, mc, loader, cable_boundary=False):
                      aeflux.ITEMS if scenario == "aeflux" else
                      aekeys.items(mc) if scenario == "aekeys" else
                      aearcane.ITEMS if scenario == "aearcane" else
+                     dank.ITEMS if scenario == "dank" else
                      enderio.filters(mc) if scenario == "endfilter" else
                      refined.gear_items(mc) if scenario == "rsgear" else
                      refined.CLASSIC_TIER_ITEMS if scenario == "rstiers" and mc == "1.20.1" else

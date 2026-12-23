@@ -11,6 +11,7 @@ final class RefinedTiers {
 
     static List<String> menus(List<String> base) {
         var menus = new ArrayList<>(base);
+        menus.add("interdimensionalwirelesstransmitter:interdimensional_wireless_transmitter");
         for (String tier : List.of("elite", "ultra", "mega", "creative")) {
             for (String part : List.of("importer", "exporter", "constructor", "destructor", "interface",
                     "disk_interface", "autocrafter")) {

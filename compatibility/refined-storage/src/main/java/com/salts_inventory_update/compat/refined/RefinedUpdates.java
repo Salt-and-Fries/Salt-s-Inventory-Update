@@ -17,6 +17,10 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 /** Resource updates can run inside another network's action, or outside any menu tick.
  * Associate each callback with its originating watcher, without retaining menus or players. */
 public final class RefinedUpdates {
+    public interface InterdimensionalTransmitter {
+        void setActive(boolean active);
+    }
+
     private record Update<P extends CustomPacketPayload>(
             CustomPacketPayload.Type<P> type, Class<P> message, StreamCodec<? super RegistryFriendlyByteBuf, P> codec,
             PacketHandler<P> receiver) {
@@ -51,7 +55,13 @@ public final class RefinedUpdates {
         register(NetworkTransmitterStatusPacket.PACKET_TYPE, NetworkTransmitterStatusPacket.class,
                 NetworkTransmitterStatusPacket.STREAM_CODEC, NetworkTransmitterStatusPacket::handle);
         register(WirelessTransmitterDataPacket.PACKET_TYPE, WirelessTransmitterDataPacket.class,
-                WirelessTransmitterDataPacket.STREAM_CODEC, WirelessTransmitterDataPacket::handle);
+                WirelessTransmitterDataPacket.STREAM_CODEC, (packet, context) -> {
+                    // The add-on sends the base packet but has a separate menu.
+                    // RS's receiver accepts only its own finite-range transmitter.
+                    if (context.getPlayer().containerMenu instanceof InterdimensionalTransmitter transmitter)
+                        transmitter.setActive(packet.active());
+                    else WirelessTransmitterDataPacket.handle(packet, context);
+                });
         register(AutocrafterLockedUpdatePacket.PACKET_TYPE, AutocrafterLockedUpdatePacket.class,
                 AutocrafterLockedUpdatePacket.STREAM_CODEC, AutocrafterLockedUpdatePacket::handle);
         register(AutocrafterManagerActivePacket.PACKET_TYPE, AutocrafterManagerActivePacket.class,

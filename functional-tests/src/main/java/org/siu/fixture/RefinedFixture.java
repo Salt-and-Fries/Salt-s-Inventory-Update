@@ -24,6 +24,8 @@ public final class RefinedFixture {
     private RefinedFixture() {}
 
     public static String menu(String label) {
+        if (label.equals("rs-classic-transmitter")) return "creativewirelesstransmitter:creative_wireless_transmitter";
+        if (label.equals("rs-interdimensional")) return "interdimensionalwirelesstransmitter:interdimensional_wireless_transmitter";
         if (label.startsWith("rs-worn-")) return "refinedstorage:" + label.substring("rs-worn-".length());
         if (label.startsWith("rs-chemical-")) return "refinedstorage_mekanism_integration:chemical_storage_block";
         if (label.startsWith("rs-step_")) return "stepcrafter:" + label.substring(3);

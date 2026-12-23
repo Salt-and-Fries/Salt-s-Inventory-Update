@@ -58,6 +58,7 @@
     "StationRepliesMixin",
     "StationRequestsMixin",
     "StationRecipeFillMixin",
+    "RefinedTransmitterMixin",
     "RefinedRecipeMixin",
     "RefinedRecipeParentMixin",
     "RefinedSearchMixin",

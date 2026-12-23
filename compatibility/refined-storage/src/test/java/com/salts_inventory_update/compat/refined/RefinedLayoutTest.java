@@ -40,8 +40,9 @@ final class RefinedLayoutTest {
 
     @Test void tieredMachinesResolveOnlyTheirOwnMenuTypes() {
         var menus = RefinedTiers.menus(List.of("grid"));
-        assertEquals(43, menus.size());
-        assertEquals(43, menus.stream().distinct().count());
+        assertEquals(44, menus.size());
+        assertEquals(44, menus.stream().distinct().count());
+        assertTrue(menus.contains("interdimensionalwirelesstransmitter:interdimensional_wireless_transmitter"));
         for (String tier : List.of("elite", "ultra", "mega", "creative")) {
             assertTrue(menus.contains("cabletiers:" + tier + "_destructor"));
             assertTrue(menus.contains("cabletiers:" + tier + "_disk_interface"));

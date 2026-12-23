@@ -31,6 +31,7 @@ import org.siu.fixture.MahouFixture;
 import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.OccultismFixture;
+import org.siu.fixture.SatchelFixture;
 import org.siu.fixture.TransmogFixture;
 import org.siu.fixture.RelicsFixture;
 import org.siu.fixture.CreativeInput;
@@ -3767,6 +3768,7 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("steps") && label.equals("rs-crafting_grid")) addStepPreview();
         if (label.equals("rs-step_crafting_monitor")) addStepCancel();
         if (label.equals("rs-cable-elite_importer")) addRefinedTag();
+        if (label.equals("rs-interdimensional")) addRefinedTransmitter();
         if (label.equals("rs-classic-cable-elite_interface")) addRefinedAmount();
         if (label.equals("rs-1k_storage_block") || label.equals("rs-classic-1k_storage_block"))
             addRefinedPriority(label.startsWith("rs-classic-"));
@@ -5404,6 +5406,10 @@ public final class InWorldGameplayHarness {
             if (SCENARIO.equals("corelib")) addItemIntegration("chisel", "rechiseled:chisel");
             return;
         }
+        if (SCENARIO.equals("satchels")) {
+            for (var fixture : SatchelFixture.values()) SatchelProbe.schedule(fixture);
+            return;
+        }
         if (SCENARIO.equals("occultism")) {
             for (var fixture : OccultismFixture.values()) addContainer(fixture.label, fixture.block, 0);
             return;
@@ -5514,6 +5520,10 @@ public final class InWorldGameplayHarness {
             new WaystonesProbe().schedule();
             return;
         }
+        if (SCENARIO.equals("dank")) {
+            for (int tier = 1; tier <= 7; tier++) addDank("dank-" + tier, "dankstorage:dank_" + tier);
+            return;
+        }
         if (SCENARIO.equals("steps")) {
             for (String name : List.of("step_crafter", "step_requester", "step_crafter_manager", "step_requester_manager")) {
                 addContainer("rs-" + name, "stepcrafter:" + name, 0);
@@ -5537,6 +5547,7 @@ public final class InWorldGameplayHarness {
             return;
         }
         if (SCENARIO.equals("rstiers") && VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
+            addContainer("rs-classic-transmitter", RefinedFixture.menu("rs-classic-transmitter"), 0);
             for (var tier : List.of("elite", "ultra", "mega")) {
                 for (var part : List.of("importer", "exporter", "constructor", "destructor", "interface",
                         "disk_manipulator", "requester")) {
@@ -5556,6 +5567,7 @@ public final class InWorldGameplayHarness {
             return;
         }
         if (SCENARIO.equals("rstiers")) {
+            addContainer("rs-interdimensional", RefinedFixture.menu("rs-interdimensional"), 0);
             for (var tier : List.of("elite", "ultra", "mega", "creative")) {
                 for (var part : List.of("importer", "exporter", "constructor", "destructor", "interface",
                         "disk_interface", "autocrafter")) {
@@ -5824,6 +5836,36 @@ public final class InWorldGameplayHarness {
                 "locked", player, RefinedGear.GROUP, slot);
     }
 
+    private static void addDank(String label, String id) {
+        add(label + "-fixture", () -> server(() -> {
+            var p = player();
+            p.getInventory().clearContent();
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
+                    new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", id)));
+            p.inventoryMenu.broadcastFullState();
+            return null;
+        }), () -> taskDone() && mc.player.getMainHandItem().is((net.minecraft.world.item.Item) registryValue("ITEM", id)),
+                () -> {}, 8);
+        add(label + "-open", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                () -> sessions().size() == 1 && windowSession(sessions().get(0).sessionId()) != null, () -> {
+            activeSession = sessions().get(0);
+            activeWindow = windowSession(activeSession.sessionId());
+            check(label + "-captured-session", activeSession.menu() != null && carried() == 0);
+            check(label + "-menu-type", activeSession.menu().getType() == registryValue("MENU", id));
+            check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
+            check(label + "-window-size-positive", number(activeWindow, "width") > 0 && number(activeWindow, "height") > 0);
+            capture(label);
+        }, 15);
+        add(label + "-lock", () -> server(() ->
+                com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-locked", Boolean.TRUE.equals(task.join())), 4);
+        add(label + "-session-closed", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 5);
+        add(label + "-release", () -> server(() -> player().getMainHandItem().is((net.minecraft.world.item.Item) registryValue("ITEM", id))
+                && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
+                && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
+                () -> check(label + "-released", Boolean.TRUE.equals(task.join())), 4);
+    }
+
     private static void addRefinedItem(String label, String id) {
         boolean equipped = label.startsWith("rs-worn-");
         add(label + "-fixture", () -> server(() -> {
@@ -6023,6 +6065,23 @@ public final class InWorldGameplayHarness {
         double py = number(dialog, "topPos") + y;
         mouseOn(dialog, "mouseClicked", px, py, left(), 0, 0);
         mouseOn(dialog, "mouseReleased", px, py, left(), 0, 0);
+    }
+
+    private static void addRefinedTransmitter() {
+        // With no redstone, Ignore starts active, High stops the transmitter
+        // and Low restarts it. Both transitions require the server's reply.
+        add("rs-transmitter-initial", () -> {}, () -> (boolean) field(currentSession().menu(), "active"), () -> {}, 6);
+        for (boolean active : List.of(false, true)) {
+            String label = active ? "rs-transmitter-low" : "rs-transmitter-high";
+            add(label, () -> clickAt(number(activeWindow, "x") - 9, number(activeWindow, "y") + 29),
+                    () -> (boolean) field(currentSession().menu(), "active") == active,
+                    () -> capture(label), 12);
+            add(label + "-authority", () -> server(() -> {
+                var owner = serverMenu();
+                return (boolean) field(owner, "active") == active
+                        && (boolean) call(field(owner, "interdimensionalWirelessTransmitter"), "isActive") == active;
+            }), InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 3);
+        }
     }
 
     private static void addRefinedPatterns() {
@@ -8027,6 +8086,89 @@ public final class InWorldGameplayHarness {
                 throw new IllegalStateException("Native slot " + slot + " not hittable at " + x + "," + y);
         }
         return new double[]{x, y};
+    }
+
+    private static final class SatchelProbe {
+        private static net.minecraft.world.item.Item item(String id) {
+            return (net.minecraft.world.item.Item) registryValue("ITEM", id);
+        }
+
+        private static boolean beltLocked() {
+            var belt = SatchelFixture.BELT;
+            return (boolean) call(ClassFor("com.salts_inventory_update.compat.curios.CurioItemSources"),
+                "locked", player(), belt.group(), belt.index());
+        }
+
+        private static boolean released(net.minecraft.world.entity.player.Player player) {
+            return !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player)
+                && !com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(player)
+                && !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(player, 11);
+        }
+
+        private static boolean held(SatchelFixture fixture, net.minecraft.world.entity.player.Player player) {
+            return com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player)
+                        == (fixture == SatchelFixture.STORAGE || fixture.ritual())
+                && com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(player)
+                        == (fixture == SatchelFixture.OFFHAND)
+                && !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(player, 11);
+        }
+
+        static void schedule(SatchelFixture fixture) {
+            var label = fixture.label;
+            var ender = fixture == SatchelFixture.ENDER;
+            var worn = fixture == SatchelFixture.WORN;
+            add(label + "-seed", () -> server(() -> {
+                fixture.seed(player(), SatchelProbe::item);
+                return null;
+            }), () -> taskDone() && fixture.ready(mc.player, item(fixture.id)), () -> {}, 10);
+            if (fixture.ritual()) add(label + "-crouch", () -> mc.options.keyShift.setDown(true),
+                () -> mc.player.isCrouching(), () -> {}, 6);
+            add(label + "-use", () -> fixture.open(mc), () -> sessions().size() == 1, () -> {
+                mc.options.keyShift.setDown(false);
+                activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
+                var menu = currentSession().menu();
+                int cells = ender ? 27 : fixture.ritual() ? 36 :
+                    VersionInfo.MINECRAFT_VERSION.equals("1.21.1") ? 117 : 119;
+                check(label + "-route", activeWindow != null && menu.slots.size() == cells + 36
+                    && menu.getType() == registryValue("MENU", ender ? "minecraft:generic_9x3" : fixture.id));
+                moveQaWindow(activeWindow, 120, 36);
+            }, 12);
+            if (!ender) add(label + "-owner", () -> server(() -> held(fixture, player()) && beltLocked() == worn),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-source",
+                    Boolean.TRUE.equals(task.join()) && held(fixture, mc.player)), 6);
+            if (!fixture.persisted()) {
+                add(label + "-inventory", () -> {
+                    if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+                }, () -> windowKind("INVENTORY") != null, () -> moveQaWindow(windowKind("INVENTORY"), 215, 283), 6);
+                if (fixture.ritual()) {
+                    add(label + "-dirt", () -> accessoryPlayerClick(10, left()), () -> carried() == 4, () -> {}, 6);
+                    add(label + "-invalid", () -> clickSlot(0, left()),
+                        () -> !DesktopContainerClient.hasPendingSlotMutations(),
+                        () -> check(label + "-reject", carried() == 4 && !currentSession().menu().getSlot(0).hasItem()), 6);
+                    add(label + "-return", () -> accessoryPlayerClick(10, left()), () -> carried() == 0, () -> {}, 6);
+                }
+                add(label + "-bowl", () -> accessoryPlayerClick(9, left()), () -> carried() == 1, () -> {}, 6);
+                add(label + "-put", () -> clickSlot(SatchelFixture.last(currentSession().menu()), left()),
+                    () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 7);
+            }
+            add(label + "-check", () -> {},
+                () -> fixture.balanced(currentSession().menu(), mc.player, item(SatchelFixture.BOWL)),
+                () -> capture(label), 8);
+            add(label + "-server", () -> server(() -> fixture.balanced(serverMenu(), player(), item(SatchelFixture.BOWL))
+                    && (ender || held(fixture, player()) && beltLocked() == worn)),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 6);
+            if (worn) add(label + "-replace", () -> server(() -> {
+                SatchelFixture.BELT.exchange(player());
+                return null;
+            }), () -> taskDone() && sessions().isEmpty() && mc.player.getMainHandItem().is(item(fixture.id)),
+                () -> check(label + "-replaced", SatchelFixture.BELT.equipped(mc.player).isEmpty()), 9);
+            add(label + "-close", InWorldGameplayHarness::closeWindows,
+                () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 8);
+            add(label + "-unlock", () -> server(() -> !beltLocked() && released(player())),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-released",
+                    Boolean.TRUE.equals(task.join()) && released(mc.player)), 6);
+        }
     }
 
     private static void occultism(OccultismFixture fixture) {

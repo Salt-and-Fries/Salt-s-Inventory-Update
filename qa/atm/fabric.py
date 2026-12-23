@@ -84,6 +84,9 @@ REFINED_ADDONS = {
 }
 REFINED_TIERS = {
     "1.21.1": (
+        ("nQR8XALE", "JGnBtAKX", "interdimensionalwirelesstransmitter-fabric-1.21.1-0.1.5.jar",
+         "3b4da8f57c8a5c4758e6745868da9ddd04ba9188937fd203de336de5b20f54c4"
+         "d6cae20cd6d10f685883fbca42cd891aa5b81c9c00c795b206cfb8619bd83fbd"),
         ("UsLNxQgK", "PZfHpGx3", "cabletiers-fabric-1.21.1-0.7.1.jar",
          "35067a5b5a2390660907c10f146c47c769f7e0861b15bd773761075475aa0f4d"
          "e2fcc3eaab695c19bd59b70f2dac74c6d1951fdd6212c8fb29c4ea0082e25f0a"),
@@ -92,6 +95,9 @@ REFINED_TIERS = {
          "5cbcd6639ca2d8582ed404d010e566cde703013904cfc4873aee0f5fa2bc84967"),
     ),
     "26.1.2": (
+        ("nQR8XALE", "sZI8Jl9F", "interdimensionalwirelesstransmitter-fabric-26.1.2-1.0.1.jar",
+         "12596cef0c5904f4513ca4b42c471f8be586021babcdc5a20114940dca3c304d"
+         "6318eb0c42b4536e6a0000a62e430d1dd53fa1d811364130f0704415aa4efe2e"),
         ("UsLNxQgK", "gq5IsVuD", "cabletiers-fabric-26.1.2-1.0.3.jar",
          "d1d2b3d4eb9ea9f4acb1e6f5643be2aee7f07f8aa9f4ad8bf68d6802452b2d8"
          "9fa3a388b8c1c62608dc3d51b88d3ffea1eb2fb866f83c13f22323e883c52ef45"),
