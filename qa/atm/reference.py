@@ -264,10 +264,12 @@ def verify(plan, expected, output):
         required.update(aenet.actions(plan["minecraft"]))
     if plan["scenario"] == "steps":
         required.update(dict.fromkeys(refined.STEP_GRID, SCREEN_PACKAGES["refinedstorage"]))
-        required.update(dict.fromkeys(refined.STEP_NAMES, SCREEN_PACKAGES["stepcrafter"] + "stepcrafter.StepCrafterScreen"))
+        required.update(dict.fromkeys(refined.STEP_NAMES | refined.STEP_PATTERN,
+                                      SCREEN_PACKAGES["stepcrafter"] + "stepcrafter.StepCrafterScreen"))
         required.update(dict.fromkeys(refined.STEP_GROUPS, SCREEN_PACKAGES["stepcrafter"]))
         required.update(dict.fromkeys(refined.STEP_FILTER, SCREEN_PACKAGES["stepcrafter"] + "steprequester.StepRequesterScreen"))
         required["rs-step-editor"] = SCREEN_PACKAGES["stepcrafter"] + "resourceconfiguration.ResourceConfigurationScreen"
+        required["rs-step-pattern-editor"] = required["rs-step-editor"]
     if plan["scenario"] == "aeflux":
         required.update(aeflux.actions(plan["minecraft"]))
     wireless = ae2.wireless_actions(plan["minecraft"]) if plan["scenario"] == "aeaddons" else {}
@@ -484,7 +486,7 @@ def verify(plan, expected, output):
         if plan["scenario"] == "steps" and label.startswith("rs-"):
             if label in refined.STEP_GRID:
                 owner = "refinedstorage:grid"
-            elif label in refined.STEP_NAMES:
+            elif label in refined.STEP_NAMES or label in refined.STEP_PATTERN:
                 owner = "stepcrafter:step_crafter"
             elif label in refined.STEP_GROUPS:
                 owner = refined.STEP_GROUPS[label]

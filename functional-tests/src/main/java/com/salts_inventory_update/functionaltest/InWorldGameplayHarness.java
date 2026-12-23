@@ -3733,7 +3733,10 @@ public final class InWorldGameplayHarness {
                 () -> Boolean.TRUE.equals(field(field(field(activeWindow, "apiState"), "screen"), "initialSnapshotReceived")),
                 () -> capture(label), 5);
         if (label.equals("rs-detector")) addRefinedDetector();
-        if (label.equals("rs-step_crafter")) addStepName();
+        if (label.equals("rs-step_crafter")) {
+            addStepName();
+            addStepEditor(StepCrafterFixture.Device.CRAFTER);
+        }
         if (label.equals("rs-step_crafter_manager") || label.equals("rs-step_requester_manager")) {
             java.util.function.Supplier<Object> owner = () -> field(field(activeWindow, "apiState"), "screen");
             add(label + "-group", () -> {}, () -> StepCrafterFixture.group(activeSession.menu(), true),
@@ -3747,7 +3750,7 @@ public final class InWorldGameplayHarness {
             add(label + "-clear", () -> StepCrafterFixture.search(owner.get(), screen(), VersionInfo.MINECRAFT_VERSION, true),
                     () -> StepCrafterFixture.group(activeSession.menu(), true), () -> {}, 6);
         }
-        if (label.equals("rs-step_requester")) addStepRequester();
+        if (label.equals("rs-step_requester")) addStepEditor(StepCrafterFixture.Device.REQUESTER);
         if (label.equals("rs-cable-elite_importer")) addRefinedTag();
         if (label.equals("rs-classic-cable-elite_interface")) addRefinedAmount();
         if (label.equals("rs-1k_storage_block") || label.equals("rs-classic-1k_storage_block"))
@@ -6124,7 +6127,8 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check("rs-step-name-server", Boolean.TRUE.equals(task.join())), 4);
     }
 
-    private static void addStepRequester() {
+    private static void addStepEditor(StepCrafterFixture.Device device) {
+        var prefix = device.prefix;
         Runnable filter = () -> {
             var point = slotPoint(StepCrafterFixture.index(activeSession.menu()));
             clickAt(point[0], point[1]);
@@ -6134,25 +6138,26 @@ public final class InWorldGameplayHarness {
             mouseOn(dialog, "mouseClicked", x, y, left(), 0, 0);
             mouseOn(dialog, "mouseReleased", x, y, left(), 0, 0);
         };
-        add("rs-step-inventory", () -> {
+        add(prefix + "-inventory", () -> {
             if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
         }, () -> windowKind("INVENTORY") != null && carried() == 0, () -> {}, 5);
-        add("rs-step-pick", InWorldGameplayHarness::clickTagSource, () -> carried() == 32
+        add(prefix + "-pick", InWorldGameplayHarness::clickTagSource, () -> carried() == device.count
                 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
-        add("rs-step-filter", filter, () -> carried() == 32 && StepCrafterFixture.template(activeSession.menu())
-                && !DesktopContainerClient.hasPendingSlotMutations(), () -> capture("rs-step-filter"), 7);
-        add("rs-step-return", InWorldGameplayHarness::clickTagSource, () -> carried() == 0
-                && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
-        add("rs-step-open", filter, () -> StepCrafterFixture.editor(nativeScreen()),
-                () -> check("rs-step-owned", mc.player.containerMenu == activeSession.menu()), 6);
-        add("rs-step-editor", () -> StepCrafterFixture.edit(nativeScreen(), VersionInfo.MINECRAFT_VERSION, press),
-                () -> StepCrafterFixture.editor(nativeScreen()), () -> capture("rs-step-editor"), 5);
-        add("rs-step-confirm", () -> StepCrafterFixture.confirm(nativeScreen(), press),
+        add(prefix + "-filter", filter, () -> carried() == device.remaining() && StepCrafterFixture.template(activeSession.menu(), device)
+                && !DesktopContainerClient.hasPendingSlotMutations(), () -> capture(prefix + "-filter"), 7);
+        if (device == StepCrafterFixture.Device.REQUESTER)
+            add(prefix + "-return", InWorldGameplayHarness::clickTagSource, () -> carried() == 0
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+        add(prefix + "-open", () -> device.open(filter), () -> StepCrafterFixture.editor(nativeScreen()),
+                () -> check(prefix + "-owned", mc.player.containerMenu == activeSession.menu()), 6);
+        add(prefix + "-editor", () -> StepCrafterFixture.edit(nativeScreen(), VersionInfo.MINECRAFT_VERSION, device, press),
+                () -> StepCrafterFixture.editor(nativeScreen()), () -> capture(prefix + "-editor"), 5);
+        add(prefix + "-confirm", () -> StepCrafterFixture.confirm(nativeScreen(), press),
                 () -> nativeScreen() == screen() && sessions().size() == 1 && activeSession.menu() == sessions().get(0).menu()
-                        && mc.player.containerMenu == mc.player.inventoryMenu && StepCrafterFixture.configured(activeSession.menu())
-                        && !DesktopContainerClient.hasPendingSlotMutations(), () -> capture("rs-step-confirm"), 8);
-        add("rs-step-authority", () -> server(() -> StepCrafterFixture.stored(player(), serverMenu())),
-                InWorldGameplayHarness::taskDone, () -> check("rs-step-server", Boolean.TRUE.equals(task.join())), 4);
+                        && mc.player.containerMenu == mc.player.inventoryMenu && StepCrafterFixture.configured(activeSession.menu(), device)
+                        && !DesktopContainerClient.hasPendingSlotMutations(), () -> capture(prefix + "-confirm"), 8);
+        add(prefix + "-authority", () -> server(() -> StepCrafterFixture.stored(player(), serverMenu(), device)),
+                InWorldGameplayHarness::taskDone, () -> check(prefix + "-server", Boolean.TRUE.equals(task.join())), 4);
     }
 
     private static void addRefinedDetector() {

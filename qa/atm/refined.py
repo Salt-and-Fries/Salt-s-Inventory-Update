@@ -148,6 +148,7 @@ STEP_BLOCKS = {"rs-" + block: "stepcrafter:" + block for block in (
 STEP_BLOCKS["rs-grid"] = "refinedstorage:grid"
 STEP_GRID = {"rs-grid-deposit", "rs-grid-extract"}
 STEP_FILTER = {"rs-step-filter", "rs-step-editor", "rs-step-confirm"}
+STEP_PATTERN = {name.replace("rs-step-", "rs-step-pattern-") for name in STEP_FILTER}
 STEP_NAMES = {"rs-step-edit", "rs-step-name"}
 STEP_GROUPS = {name + suffix: owner for name, owner in STEP_BLOCKS.items()
                if name.endswith("_manager") for suffix in ("-group", "-search")}

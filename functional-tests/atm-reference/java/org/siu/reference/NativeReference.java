@@ -1727,7 +1727,10 @@ final class NativeReference {
         if (name.equals("rs-grid") || name.equals("rs-classic-grid")) refinedGrid(id);
         if (name.equals("rs-pattern_grid")) refinedPatterns(id);
         if (name.equals("rs-detector")) refinedDetector(id);
-        if (name.equals("rs-step_crafter")) stepName(id);
+        if (name.equals("rs-step_crafter")) {
+            stepName(id);
+            stepEditor(id, StepCrafterFixture.Device.CRAFTER);
+        }
         if (name.equals("rs-step_crafter_manager") || name.equals("rs-step_requester_manager")) {
             steps.add(new Step(name + "-group", () -> {}, () -> StepCrafterFixture.group(mc.player.containerMenu, true),
                     6, () -> capture(name + "-group", id)));
@@ -1739,7 +1742,7 @@ final class NativeReference {
             steps.add(new Step(name + "-clear", () -> StepCrafterFixture.search(containerScreen(), containerScreen(), plan.minecraft, true),
                     () -> StepCrafterFixture.group(mc.player.containerMenu, true), 6, () -> {}));
         }
-        if (name.equals("rs-step_requester")) stepRequester(id);
+        if (name.equals("rs-step_requester")) stepEditor(id, StepCrafterFixture.Device.REQUESTER);
         if (name.equals("rs-cable-elite_importer")) refinedTag(id);
         if (name.equals("rs-classic-cable-elite_interface")) refinedAmount(id);
         if (name.equals("rs-1k_storage_block") || name.equals("rs-classic-1k_storage_block"))
@@ -2051,7 +2054,8 @@ final class NativeReference {
                 () -> true, 4, () -> {}));
     }
 
-    private void stepRequester(String id) {
+    private void stepEditor(String id, StepCrafterFixture.Device device) {
+        var prefix = device.prefix;
         Runnable source = () -> Client.click(containerScreen(), playerSource(9));
         Runnable hover = () -> {
             var menu = mc.player.containerMenu;
@@ -2062,27 +2066,28 @@ final class NativeReference {
             var menu = mc.player.containerMenu;
             Client.click(containerScreen(), menu.getSlot(StepCrafterFixture.index(menu)));
         };
-        steps.add(new Step("rs-step-pick", source, () -> mc.player.containerMenu.getCarried().getCount() == 32, 5, () -> {}));
-        steps.add(new Step("rs-step-hover", hover, () -> true, 5, () -> {}));
-        steps.add(new Step("rs-step-filter", filter, () -> StepCrafterFixture.template(mc.player.containerMenu)
-                && mc.player.containerMenu.getCarried().getCount() == 32, 6, () -> capture("rs-step-filter", id)));
-        steps.add(new Step("rs-step-return", source, () -> mc.player.containerMenu.getCarried().isEmpty(), 5, () -> {}));
-        steps.add(new Step("rs-step-focus", hover, () -> true, 5, () -> {}));
-        steps.add(new Step("rs-step-open", filter, () -> StepCrafterFixture.editor(Client.screen(mc)), 6, () -> {}));
-        steps.add(new Step("rs-step-editor", () -> StepCrafterFixture.edit(Client.screen(mc), plan.minecraft,
+        steps.add(new Step(prefix + "-pick", source, () -> mc.player.containerMenu.getCarried().getCount() == device.count, 5, () -> {}));
+        steps.add(new Step(prefix + "-hover", hover, () -> true, 5, () -> {}));
+        steps.add(new Step(prefix + "-filter", filter, () -> StepCrafterFixture.template(mc.player.containerMenu, device)
+                && mc.player.containerMenu.getCarried().getCount() == device.remaining(), 6, () -> capture(prefix + "-filter", id)));
+        if (device == StepCrafterFixture.Device.REQUESTER)
+            steps.add(new Step(prefix + "-return", source, () -> mc.player.containerMenu.getCarried().isEmpty(), 5, () -> {}));
+        steps.add(new Step(prefix + "-focus", hover, () -> true, 5, () -> {}));
+        steps.add(new Step(prefix + "-open", () -> device.open(filter), () -> StepCrafterFixture.editor(Client.screen(mc)), 6, () -> {}));
+        steps.add(new Step(prefix + "-editor", () -> StepCrafterFixture.edit(Client.screen(mc), plan.minecraft, device,
                 (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)), () -> StepCrafterFixture.editor(Client.screen(mc)), 5, () -> {
             var owner = mc.player.containerMenu;
-            frames.put("rs-step-editor", new Frame(id, Client.screen(mc).getClass().getName(),
+            frames.put(prefix + "-editor", new Frame(id, Client.screen(mc).getClass().getName(),
                     BuiltInRegistries.MENU.getKey(owner.getType()).toString(), owner.slots.size(),
                     mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
-            saveFrame("rs-step-editor");
+            saveFrame(prefix + "-editor");
         }));
-        steps.add(new Step("rs-step-confirm", () -> StepCrafterFixture.confirm(Client.screen(mc),
+        steps.add(new Step(prefix + "-confirm", () -> StepCrafterFixture.confirm(Client.screen(mc),
                 (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)), () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
-                && view.getMenu() == mc.player.containerMenu && StepCrafterFixture.configured(view.getMenu()),
-                8, () -> capture("rs-step-confirm", id)));
-        steps.add(new Step("rs-step-server", () -> server(p -> require(StepCrafterFixture.stored(p, p.containerMenu),
-                "Step requester changed the carried stock or thresholds")), () -> true, 4, () -> {}));
+                && view.getMenu() == mc.player.containerMenu && StepCrafterFixture.configured(view.getMenu(), device),
+                8, () -> capture(prefix + "-confirm", id)));
+        steps.add(new Step(prefix + "-server", () -> server(p -> require(StepCrafterFixture.stored(p, p.containerMenu, device),
+                "Step editor changed the carried stock or thresholds")), () -> true, 4, () -> {}));
     }
 
     private void refinedDetector(String id) {

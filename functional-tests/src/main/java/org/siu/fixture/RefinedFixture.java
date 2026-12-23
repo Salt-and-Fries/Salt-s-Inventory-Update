@@ -59,6 +59,7 @@ public final class RefinedFixture {
     public static void prepare(ServerPlayer player, ServerLevel level, BlockPos pos, String block,
                                Function<String, Block> lookup) {
         player.getInventory().clearContent();
+        if (block.equals("stepcrafter:step_crafter")) player.getInventory().setItem(9, oakPattern());
         if (block.equals("refinedstorage:grid") || block.equals("refinedstorage:detector") || block.equals("stepcrafter:step_requester")
                 || block.equals("cabletiers:elite_importer"))
             player.getInventory().setItem(9, new ItemStack(Items.STONE, 32));
@@ -97,11 +98,8 @@ public final class RefinedFixture {
     public static final String PREVIEW = "rs-monitor-preview";
     public static final String PREVIEW_MENU = "refinedstorage:autocrafting_storage_monitor";
 
-    /** The actual monitor opens its amount dialog only when its filter has a
-     * craftable output and there is none in storage. Teach the attached
-     * autocrafter the real oak-log recipe and deliberately omit ingredients. */
-    public static void preparePreview(ServerPlayer player, ServerLevel level, BlockPos pos, Function<String, Block> lookup) {
-        place(player, level, pos.south().east(), lookup.apply("refinedstorage:autocrafter"));
+    /** Encode oak log to oak planks with a fresh pattern ID for each machine. */
+    static ItemStack oakPattern() {
         try {
             String prefix = "com.refinedmods.refinedstorage.";
             String craft = prefix + "common.autocrafting.";
@@ -119,6 +117,20 @@ public final class RefinedFixture {
             var component = types.getMethod("getCraftingPatternState").invoke(types.getField("INSTANCE").get(null));
             ItemStack.class.getMethod("set", Class.forName("net.minecraft.core.component.DataComponentType"), Object.class)
                     .invoke(pattern, component, state);
+            return pattern;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Unable to encode oak planks", failure);
+        }
+    }
+
+    /** The actual monitor opens its amount dialog only when its filter has a
+     * craftable output and there is none in storage. Teach the attached
+     * autocrafter the real oak-log recipe and deliberately omit ingredients. */
+    public static void preparePreview(ServerPlayer player, ServerLevel level, BlockPos pos, Function<String, Block> lookup) {
+        place(player, level, pos.south().east(), lookup.apply("refinedstorage:autocrafter"));
+        try {
+            String prefix = "com.refinedmods.refinedstorage.";
+            var pattern = oakPattern();
             var crafter = level.getBlockEntity(pos.south().east());
             var patterns = crafter.getClass().getDeclaredMethod("getPatternContainer");
             patterns.setAccessible(true);

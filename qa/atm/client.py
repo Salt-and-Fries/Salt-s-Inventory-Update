@@ -298,8 +298,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + check for name in menus for check in ("-menu-type", "-layout"))
     elif scenario == "steps":
         menus = set(refined.STEP_BLOCKS)
-        frames.update(refined.STEP_GRID | refined.STEP_FILTER | refined.STEP_NAMES | set(refined.STEP_GROUPS))
-        required.update({"rs-step-server", "rs-step-owned", "rs-step-name-server"})
+        frames.update(refined.STEP_GRID | refined.STEP_FILTER | refined.STEP_PATTERN
+                      | refined.STEP_NAMES | set(refined.STEP_GROUPS))
+        required.update({"rs-step-server", "rs-step-owned", "rs-step-name-server",
+                         "rs-step-pattern-server", "rs-step-pattern-owned"})
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition"))
         required.update(name + "-server" for name in refined.STEP_GRID)
     elif scenario == "rstiers":

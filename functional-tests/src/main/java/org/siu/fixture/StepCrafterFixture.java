@@ -9,12 +9,33 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Items;
 
-/** Step Requester uses a ghost resource and an untyped local screen for the three amount fields. */
+/** Both devices share an untyped local editor. Crafter patterns are real items,
+ * requester templates are ghosts and add a batch-size field. */
 public final class StepCrafterFixture {
     private static final String BASE = "com.ultramega.stepcrafter.common.";
     private static final String EDITOR = BASE + "resourceconfiguration.ResourceConfigurationScreen";
     private static final String NAME = "Copper line";
     private StepCrafterFixture() {}
+
+    public enum Device {
+        CRAFTER("rs-step-pattern", 1),
+        REQUESTER("rs-step", 32);
+
+        public final String prefix;
+        public final int count;
+
+        Device(String prefix, int count) {
+            this.prefix = prefix;
+            this.count = count;
+        }
+
+        public void open(Runnable press) {
+            if (this == CRAFTER) HostedInput.modified("SHIFT", press::run);
+            else press.run();
+        }
+
+        public int remaining() { return this == CRAFTER ? 0 : count; }
+    }
 
     public static int index(AbstractContainerMenu menu) {
         for (var slot : menu.slots) {
@@ -23,7 +44,7 @@ public final class StepCrafterFixture {
             if (type.equals(BASE + "support.patternresource.PatternResourceSlot")
                     || type.equals(BASE + "stepmanager.StepManagerSlot")) return slot.index;
         }
-        throw new IllegalStateException("Step Requester has no active filter");
+        throw new IllegalStateException("Step machine has no active template");
     }
 
     private static Object field(Object owner, String declaringType, String name) {
@@ -93,25 +114,29 @@ public final class StepCrafterFixture {
         return screen != null && screen.getClass().getName().equals(EDITOR);
     }
 
-    public static boolean template(AbstractContainerMenu menu) {
-        return RefinedFixture.filter(menu, index(menu), true);
+    public static boolean template(AbstractContainerMenu menu, Device device) {
+        if (device == Device.REQUESTER) return RefinedFixture.filter(menu, index(menu), true);
+        var stack = menu.getSlot(index(menu)).getItem();
+        return stack.getCount() == 1 && net.minecraft.core.registries.BuiltInRegistries.ITEM
+                .getKey(stack.getItem()).toString().equals("refinedstorage:pattern");
     }
 
-    public static boolean configured(AbstractContainerMenu menu) {
-        if (!template(menu)) return false;
+    public static boolean configured(AbstractContainerMenu menu, Device device) {
+        if (!template(menu, device)) return false;
         var slot = menu.getSlot(index(menu));
         try {
             return (long) slot.getClass().getMethod("getMinAmount").invoke(slot) == 11
                     && (long) slot.getClass().getMethod("getMaxAmount").invoke(slot) == 48
-                    && (long) slot.getClass().getMethod("getBatchSize").invoke(slot) == 7;
+                    && (device == Device.CRAFTER || (long) slot.getClass().getMethod("getBatchSize").invoke(slot) == 7);
         } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Cannot inspect Step Requester settings", failure);
+            throw new IllegalStateException("Cannot inspect Step settings", failure);
         }
     }
 
-    public static boolean stored(ServerPlayer player, AbstractContainerMenu menu) {
+    public static boolean stored(ServerPlayer player, AbstractContainerMenu menu, Device device) {
         var stack = player.getInventory().getItem(9);
-        return configured(menu) && stack.is(Items.STONE) && stack.getCount() == 32
+        return configured(menu, device) && (device == Device.CRAFTER ? stack.isEmpty() :
+                stack.is(Items.STONE) && stack.getCount() == device.count)
                 && player.inventoryMenu.getCarried().isEmpty() && menu.getCarried().isEmpty();
     }
 
@@ -125,15 +150,16 @@ public final class StepCrafterFixture {
         return widget;
     }
 
-    public static void edit(Object dialog, String version, BiConsumer<Integer, Integer> click) {
+    public static void edit(Object dialog, String version, Device device, BiConsumer<Integer, Integer> click) {
         var screen = (Screen) dialog;
         boolean classic = version.equals("1.21.1");
         try {
             CreativeInput.replace(screen, (EditBox) press(screen, "minAmountField", click), "11", classic);
             CreativeInput.replace(screen, (EditBox) press(screen, "maxAmountField", click), "48", classic);
-            CreativeInput.replace(screen, (EditBox) press(screen, "batchSizeField", click), "7", classic);
+            if (device == Device.REQUESTER)
+                CreativeInput.replace(screen, (EditBox) press(screen, "batchSizeField", click), "7", classic);
         } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Cannot edit Step Requester thresholds", failure);
+            throw new IllegalStateException("Cannot edit Step thresholds", failure);
         }
     }
 
@@ -141,7 +167,7 @@ public final class StepCrafterFixture {
         try {
             press(screen, "confirmButton", click);
         } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Cannot confirm Step Requester thresholds", failure);
+            throw new IllegalStateException("Cannot confirm Step thresholds", failure);
         }
     }
 }
