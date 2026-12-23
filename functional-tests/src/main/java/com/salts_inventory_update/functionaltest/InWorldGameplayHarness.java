@@ -4078,6 +4078,14 @@ public final class InWorldGameplayHarness {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
+            if (label.startsWith("ec-")) {
+                var menu = currentSession().menu();
+                check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu));
+                check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
+                check(label + "-inventory", menu.slots.stream().filter(slot ->
+                        com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(
+                                menu, slot, mc.player.getInventory())).count() == 36);
+            }
             if (label.startsWith("fb-") || label.equals("tf-uncraft")) {
                 var menu = currentSession().menu();
                 check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu));
@@ -6741,6 +6749,11 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("lantern")) {
             addContainer("torch-lantern", "torchmaster:feral_flare_lantern", 0, "torchmaster:feral_flare_lantern");
+            return;
+        }
+        if (SCENARIO.equals("extcraft")) {
+            for (String block : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(","))
+                addContainer("ec-" + block.split(":")[1], block, 0, block);
             return;
         }
         if (SCENARIO.equals("framing")) {
