@@ -28,6 +28,8 @@ public final class ReviewedNativeWindows {
     private ReviewedNativeWindows() { }
 
     public static void initializeCommon() {
+        if (DesktopEnvironment.isModLoaded(StationSupport.MOD))
+            CompatibilityRegistrations.register(StationSupport.MOD, StationSupport::initialize);
         CompatibilityRegistrations.register("transmog", TransmogOpening::initialize);
         if (DesktopEnvironment.isModLoaded("fuelgoeshere"))
             CompatibilityRegistrations.register("fuelgoeshere", FuelRouting::install);
@@ -81,6 +83,8 @@ public final class ReviewedNativeWindows {
         });
     }
     public static void initializeClient() {
+        if (DesktopEnvironment.isModLoaded(StationSupport.MOD))
+            CompatibilityRegistrations.register(StationSupport.MOD, StationWindows::initialize);
         if (DesktopEnvironment.isModLoaded("fastbench"))
             CompatibilityRegistrations.register("fastbench", FastWorkbenchButtons::initialize);
         if (DesktopEnvironment.isModLoaded("malisisswitchesreborn"))

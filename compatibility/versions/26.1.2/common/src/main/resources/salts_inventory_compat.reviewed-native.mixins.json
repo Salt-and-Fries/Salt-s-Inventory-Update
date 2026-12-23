@@ -36,6 +36,7 @@
     "UniversalGravesMenuMixin"
   ],
   "client": [
+    "StationRepliesMixin",
     "RefinedSearchMixin",
     "RefinedSecurityCardMixin",
     "RefinedFlowMenuMixin",

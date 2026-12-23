@@ -28,6 +28,7 @@
     "UniversalGravesMenuMixin"
   ],
   "client": [
+    "StationRepliesMixin",
     "LibzHostedTabsMixin",
     "LibzPageBackgroundMixin",
     "LibzPageDimMixin",

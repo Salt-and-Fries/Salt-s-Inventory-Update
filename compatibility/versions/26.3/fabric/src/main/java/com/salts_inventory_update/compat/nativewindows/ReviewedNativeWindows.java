@@ -27,6 +27,8 @@ public final class ReviewedNativeWindows {
     private ReviewedNativeWindows() { }
 
     public static void initializeCommon() {
+        if (DesktopEnvironment.isModLoaded(StationSupport.MOD))
+            CompatibilityRegistrations.register(StationSupport.MOD, StationSupport::initialize);
         CompatibilityRegistrations.register("transmog", TransmogOpening::initialize);
         if (DesktopEnvironment.isModLoaded("craftingtweaks")) CompatibilityRegistrations.register("craftingtweaks", () ->
             DesktopServerApi.registerPayload(MenuType.CRAFTING, Identifier.fromNamespaceAndPath("salts_inventory_compat", "craftingtweaks/table"), CraftingGridActions.bind(net.minecraft.server.level.ServerPlayer.class)));
@@ -70,6 +72,8 @@ public final class ReviewedNativeWindows {
         });
     }
     public static void initializeClient() {
+        if (DesktopEnvironment.isModLoaded(StationSupport.MOD))
+            CompatibilityRegistrations.register(StationSupport.MOD, StationWindows::initialize);
         if (DesktopEnvironment.isModLoaded("malisisswitchesreborn"))
             CompatibilityRegistrations.register("malisisswitchesreborn", () -> DesktopClientApi.registerBuiltinAttachment(
                 Identifier.fromNamespaceAndPath("salts_inventory_compat", "malisisswitchesreborn/catalogue"),

@@ -41,6 +41,7 @@
     "GallerySourceMixin"
   ],
   "client": [
+    "StationRepliesMixin",
     "RefinedSearchMixin",
     "RefinedSecurityCardMixin",
     "RefinedFlowMenuMixin",

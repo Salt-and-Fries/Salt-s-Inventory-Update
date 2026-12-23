@@ -83,6 +83,13 @@ gradle.projectsEvaluated {
 
     extensionTargets.each { extension ->
         extension.sourceSets.main.java.srcDir(root.file('compatibility/shared/src/main/java'))
+        def craftingStations = extension.parent.name in ['1.20.1', '1.21.1', '26.1.2', '26.3']
+        if (craftingStations) {
+            extension.sourceSets.main.java.srcDir(root.file('compatibility/stations/src/main/java'))
+            extension.sourceSets.test.java.srcDir(root.file('compatibility/stations/src/test/java'))
+            if (extension.parent.name != '1.20.1')
+                extension.sourceSets.main.java.srcDir(root.file('compatibility/stations/modern/src/main/java'))
+        }
         if (extension.parent.name != '1.20.1')
             extension.sourceSets.main.java.srcDir(root.file('compatibility/energized-power/src/main/java'))
         if (extension.parent.name in ['1.21.11', '26.1.2'])
@@ -404,7 +411,7 @@ gradle.projectsEvaluated {
         extension.tasks.withType(JavaCompile).configureEach { dependsOn(apiJar) }
         def localNativeTests = extension.name in ['forge', 'neoforge'] &&
             root.file("compatibility/versions/${extension.parent.name}/${extension.name}/src/test/java").isDirectory()
-        if (ae2NativeTests.isDirectory() || localNativeTests || modernNeoForge || mobileStorage) {
+        if (ae2NativeTests.isDirectory() || localNativeTests || modernNeoForge || mobileStorage || (craftingStations && extension.name != 'fabric')) {
             extension.sourceSets.test.java.srcDir(ae2NativeTests)
             extension.sourceSets.test.compileClasspath += extension.sourceSets.main.compileClasspath
             extension.sourceSets.test.runtimeClasspath += extension.sourceSets.main.runtimeClasspath
