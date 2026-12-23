@@ -87,7 +87,7 @@ public final class ReviewedNativeWindows {
     }
     private static void bindAppliances() {
         CompatibilityRegistrations.register(FurnitureAppliance.MOD, () -> FurnitureAppliance.bind((type, action) ->
-            DesktopServerApi.registerPayload(type, ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", "refurbished_furniture/machine"), action)));
+            DesktopServerApi.registerNativePayload(type, ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", "refurbished_furniture/machine"), action)));
     }
 
     public static void initializeClient() {
