@@ -2,6 +2,7 @@ package com.salts_inventory_update.compat.nativewindows;
 
 import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeRegion;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeTemplate;
 import com.salts_inventory_update.api.client.desktop.DesktopSlotContext;
 import com.salts_inventory_update.api.client.desktop.DesktopSlotHit;
@@ -15,6 +16,9 @@ public final class ChiselWindow implements DesktopNativeTemplate<AbstractContain
     public interface RecipeSource {
         void siu$refreshRecipe();
     }
+
+    private static final DesktopWindowBounds WELL = new DesktopWindowBounds(180, 107, 26, 26);
+    private static final DesktopWindowBounds CELL = new DesktopWindowBounds(WELL.x() + 4, WELL.y() + 4, 18, 18);
 
     private net.minecraft.world.item.Item lastItem;
 
@@ -38,7 +42,7 @@ public final class ChiselWindow implements DesktopNativeTemplate<AbstractContain
     }
 
     @Override public DesktopWindowBounds nativeSlotBounds(int index, DesktopWindowBounds cell) {
-        return index == 0 ? new DesktopWindowBounds(185, 112, 18, 18) : cell;
+        return index == 0 ? CELL : cell;
     }
 
     @Override public DesktopSlotHit slotAt(DesktopSlotContext<AbstractContainerMenu, Void> c, double x, double y) {
@@ -46,7 +50,8 @@ public final class ChiselWindow implements DesktopNativeTemplate<AbstractContain
         var point = context.nativeSourceAt(x, y).orElse(null);
         // Core Lib's custom input is a 26-pixel square. The vanilla Slot only
         // exposes its origin. Include the entire well in the drag and click target.
-        if (point == null || point.x() < 181 || point.y() < 108 || point.x() >= 207 || point.y() >= 134) return null;
-        return DesktopSlotHit.of(0, (int) Math.round(x - point.x()) + 186, (int) Math.round(y - point.y()) + 113);
+        if (point == null || !DesktopNativeRegion.contains(WELL, point.x(), point.y())) return null;
+        return DesktopSlotHit.of(0, (int) Math.round(x - point.x()) + CELL.x() + 1,
+                (int) Math.round(y - point.y()) + CELL.y() + 1);
     }
 }

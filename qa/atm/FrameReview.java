@@ -50,7 +50,7 @@ class FrameReview {
                 int nativeTop = searchTop(a), desktopTop = searchTop(b);
                 int nativeBlocks = palette(a, nativeTop), desktopBlocks = palette(b, desktopTop);
                 observation = "stone palette " + nativeBlocks + " / " + desktopBlocks
-                        + itemOffset(a, b, nativeTop, desktopTop);
+                        + itemOffset(a, b, nativeTop, desktopTop, label, missing);
                 if (nativeBlocks < 24 || nativeBlocks != desktopBlocks)
                     missing.add(label + " missing visible choices: " + observation);
             }
@@ -85,7 +85,8 @@ class FrameReview {
 
     // Compare the inside of the 26-pixel input well independently from the moving
     // preview above it. Report the best translation of the item and count in GUI pixels.
-    static String itemOffset(BufferedImage original, BufferedImage desktop, int originalTop, int desktopTop) {
+    static String itemOffset(BufferedImage original, BufferedImage desktop, int originalTop, int desktopTop,
+                             String label, java.util.Collection<String> missing) {
         int best = Integer.MAX_VALUE, dx = 0, dy = 0;
         for (int y = -2; y <= 2; y++) {
             for (int x = -2; x <= 2; x++) {
@@ -101,6 +102,7 @@ class FrameReview {
                 }
             }
         }
+        if (dx != 0 || dy != 0) missing.add(label + " input displaced by " + dx + "/" + dy + " GUI pixels");
         return " item offset " + dx + "/" + dy + " differing pixels " + best + "/1600";
     }
 

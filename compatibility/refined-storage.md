@@ -224,6 +224,20 @@ preserving the publisher's order. A free copy with identical components
 is still a valid ingredient. Ordinary crafting screens keep their
 original inventory path.
 
+Additional runs exercised smelting through the processing handler,
+stonecutting and smithing, then consumed the spare stack and rejected
+the exact source. The fluid pattern uses a water bucket and a sponge
+in a test recipe. The server marked the ingredient for substitution.
+The hosted image retained the fluid badge and the wet sponge tooltip.
+Ctrl-transfer remains outside this check. Original captures at
+`0614a539ae5f9ec2b1da53fd20eaac7803678e14` are [51239077551](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51239077551)
+and [51239072442](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51239072442).
+
+| SIU revision | Loader | 1.21.1 | 26.1.2 | Checks per client | Captures per client |
+|---|---|---|---|---:|---:|
+| `282bd0f99c1c430f6c47e2efda6f517a92d5dccb` | NeoForge | [51240881131](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51240881131) | [51240886237](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51240886237) | 165 | 32 |
+| `4ddabb49ac1646efaa38d9ecc7dc557791422ded` | Fabric | [51242077885](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51242077885) | [51242082846](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51242082846) | 156 | 31 |
+
 ### Forge 1.20.1
 
 [1.12.4](https://www.curseforge.com/minecraft/mc-mods/refined-storage/files/4844585)
@@ -367,6 +381,29 @@ The extended original [51235076650](https://github.com/Salt-and-Fries/Salt-s-Inv
 `e45d4e350c5105b96110eb826454a68cc21aae23` recorded 41 captures.
 The open amount dialog matched the field, focus, value 33, item icon,
 six increment and decrement buttons, Set and Cancel.
+
+### Interdimensional Wireless Transmitter
+
+The add-on handles active status with its own menu and update path.
+A scoped update binds that data to its matching desktop session. The
+original 1.21.1 reference shows the inactive state. In the powered
+fixture the SIU window shows Infinite and the publisher's antenna.
+The redstone control remains on the left. With no signal, choosing
+High and then Low stopped and restarted the transmitter. Both the
+client menu and the server block were checked after each change.
+
+Originals at `78053380fe60f9fba4619533549d9c14936e9eb5` cover
+the [Forge creative variant](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51239574893),
+[51239565114](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51239565114) on 1.21.1 and [51239570022](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51239570022) on 26.1.2.
+The Forge client [51240437813](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51240437813) at
+`c85f290e981bf51823a6388a138c7aa17a345a89` passed 372 checks and
+saved 43 captures for the older tier profile. It opens the separate
+creative transmitter. Redstone transitions apply to the newer add-on.
+
+| Tier suite at `282bd0f99c1c430f6c47e2efda6f517a92d5dccb` | 1.21.1 | 26.1.2 | Checks per client | Captures per client |
+|---|---|---|---:|---:|
+| NeoForge | [51240890951](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51240890951) | [51240895348](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51240895348) | 392 | 47 |
+| Fabric | [51240900216](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51240900216) | [51240905102](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51240905102) | 302 | 37 |
 
 ## Limits
 

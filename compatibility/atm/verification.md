@@ -1077,3 +1077,60 @@ interaction coverage, dedicated-server behavior or performance parity.
   artwork. [Controller, remote and wormhole originals on 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51239041234)
   and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51239046053) establish additional work, not acceptance.
 
+
+### Carving, tool previews and storage transfers
+
+- `fa01c563` refreshes the Forge Rechiseled recipe after the held input
+  changes. The native Forge and Fabric palettes have 25 choices. Both the
+  [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51240696772) and [Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51240423193) paired reviews now find
+  all 25 in each loaded, selected and converted capture on 1.20.1.
+  On 1.21.11 the [NeoForge comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51242429152) and
+  [Fabric desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51240721564) passed. The [Fabric original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51241165035)
+  needed the mapped screen origin in place of the Forge-only getters, then
+  [passed](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51242424235). 26.x Fabric launches use the original mod file.
+  After correcting the [26.3 evidence check](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51239590054), the
+  [26.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51242068133) and [26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51242073088) hosted reruns on
+  `4ddabb49` passed. See the [26.2 NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51243358108) and
+  [26.3 Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51243362975) paired reports.
+- Two different projects use the same Chisel identifier. Their profiles now
+  use `reborn` for Chisel Reborn and `teamchisel` for Chisel 3. The fixture
+  lock records the actual project, file, version and hash for each of the
+  12 Reborn and four Chisel 3 builds. The [first profile check](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51242924223)
+  caught an incomplete reference allowlist. The [corrected check](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51243101678)
+  passed. The [Reborn comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51242088132) shows all 60 cells, the
+  enlarged input and the inventory after selecting a variant in ATM10's
+  release. The separate [Fabric 26.1.2 pilot](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51242955480) passed.
+- [Chisel 3 on 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51240865698) exposed a missing renderer for its
+  custom picture state. `055fb48b` moves the destination and clip while
+  preserving the model-space rotation, center, zoom and shape. Its
+  [desktop rerun](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51242317426) and [comparison with the original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51243353196)
+  show the selected stone variant, updated preview and the Auto Chisel
+  with the player tray removed. Machine template picking, narrow window
+  placement, search, repeated conversion and lifecycle behavior need more coverage.
+- At `282bd0f9`, Step Crafter's ordered cancellation and preview dismissal
+  passed on [NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51240870912) and [NeoForge 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51240876241).
+  The [Fabric 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51242186764) and [Fabric 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51242191629)
+  checks passed at `c3a951db`. Refined Storage addon fixture checks include
+  processing, smithing and stonecutting transfers, a locked duplicate
+  stack and fluid substitution. See [NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51240881131),
+  [NeoForge 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51240886237), [Fabric 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51242077885)
+  and [Fabric 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51242082846). Transmitter fixtures now place
+  a live machine. See [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51240437813), [NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51240890951),
+  [NeoForge 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51240895348), [Fabric 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51240900216)
+  and [Fabric 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51240905102).
+- Occultism satchel [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51239061654) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51239066684)
+  pilots exercise real hand use against [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51239051162) and
+  [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51239056529) originals. The initial controller, remote and
+  wormhole [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51241501154) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51241506286) captures on
+  `b46a6273` exposed edge and side-tab clipping. The subsequent change
+  includes a separate JEI transfer and cursor round trip through the
+  owning session. It needs independent confirmation.
+- [Original Dank on 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51240982259) required Shift on the mouse
+  event as well as in keyboard state. [The rerun](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51242181819) passed.
+  Initial [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51240987106) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51240991423) desktop runs
+  exposed the missing automatic source lock and a closed inventory in
+  the input fixture. The [1.20.1 Fabric original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51241516397) required
+  Forge Config API Port at launch. Pending reruns remain separate from
+  the successful [Forge 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51241511266) and [NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51240976923)
+  original captures.
+
