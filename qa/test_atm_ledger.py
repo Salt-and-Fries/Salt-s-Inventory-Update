@@ -24,11 +24,38 @@ def key(row):
 class AtmLedgerTest(unittest.TestCase):
     def test_every_hosted_profile_reaches_its_gradle_fixture(self):
         workflow = (ROOT / ".github/workflows/remote.yml").read_text(encoding="utf8")
+        # All packaged runs reach exactly one job. Only the small shared-ci
+        # exceptions are enumerated. Capture choices live in the two launchers.
+        stages = {"atm10-stage", "atm11-stage", "multiplayer", "multiplayer-client-only", "multiplayer-server-only"}
+        script = (ROOT / ".github/ci/packaged.sh").read_text(encoding="utf8")
+        cases = re.findall(r"^  ([a-z0-9|-]+)\)", script, re.MULTILINE)
+        self.assertEqual({p for case in cases for p in case.split("|")}, stages)
+        expected = list(client.PROFILES) + [f"reference-{p}" for p in reference.PROFILES]
+        self.assertEqual(len(expected), len(set(expected)))
+        for profile in expected:
+            self.assertNotIn(":", profile)
+            self.assertNotIn(profile.lower(), stages)
+            self.assertFalse(profile.lower().startswith("review-"))
+        conditions = re.findall(r"^    if: \$\{\{ (.*) \}\}$", workflow, re.MULTILINE)
+        self.assertEqual(len(conditions), 3, "shared, review and capture routes")
+        shared, review, capture = conditions
+        reserved = "startsWith(inputs.profile, 'review-')"
         routes = re.findall(r"contains\(fromJSON\('([^']+)'\), inputs.profile\)", workflow)
-        self.assertEqual(len(routes), 2, "shared runner exclusion and capture job selection")
-        expected = set(client.PROFILES) | {f"reference-{p}" for p in reference.PROFILES}
+        self.assertEqual(len(routes), 2)
         for route in routes:
-            self.assertCountEqual(json.loads(route), expected)
+            self.assertCountEqual(json.loads(route), stages)
+        self.assertEqual(routes[0], routes[1])
+        other = f"contains(inputs.profile, ':') || contains(fromJSON('{routes[0]}'), inputs.profile)"
+        self.assertEqual(shared, f"inputs.suite != 'packaged' || (!{reserved} && ({other}))")
+        self.assertEqual(review, f"inputs.suite == 'packaged' && {reserved}")
+        self.assertEqual(capture, f"inputs.suite == 'packaged' && !{reserved} && !({other})")
+        for condition in conditions:
+            self.assertLess(len(condition), 21000)
+        self.assertIn('qa.atm.client -- "$PROFILE"', workflow)
+        self.assertIn('qa.atm.reference --profile="${PROFILE#reference-}"', workflow)
+        for launcher in ("client", "reference"):
+            source = (ROOT / "qa/atm" / (launcher + ".py")).read_text(encoding="utf8")
+            self.assertIn("choices=PROFILES", source)
         for profiles, script, variable in (
             (client.PROFILES, "chest-close-qa.init.gradle", "fullScenario"),
             (reference.PROFILES, "atm-reference/qa.init.gradle", "scenario"),
