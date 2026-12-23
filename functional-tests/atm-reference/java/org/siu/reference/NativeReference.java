@@ -39,6 +39,7 @@ import org.siu.fixture.CreativeSectionsFixture;
 import org.siu.fixture.CreativeCategoriesFixture;
 import org.siu.fixture.StarlightFixture;
 import org.siu.fixture.MahouFixture;
+import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.TransmogFixture;
 import org.siu.fixture.RelicsFixture;
 import org.siu.fixture.CreativeInput;
@@ -535,6 +536,49 @@ final class NativeReference {
         close("lights-creative", false);
         steps.add(new Step("lights-survival", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
             () -> !mc.player.isCreative(), 8, () -> {}));
+    }
+
+    private boolean applianceBookVisible() {
+        for (var child : containerScreen().children()) {
+            if (child instanceof net.minecraft.client.gui.screens.recipebook.RecipeBookComponent book)
+                return book.isVisible();
+        }
+        throw new IllegalStateException("Appliance has no native recipe book");
+    }
+
+    private void appliance(ApplianceFixture fixture) {
+        String name = fixture.label;
+        boolean[] initial = new boolean[1];
+        for (boolean switched : new boolean[]{true, false}) {
+            String action = name + (switched ? "-switched" : "-restored");
+            steps.add(new Step(action, () -> {
+                if (switched) initial[0] = ApplianceFixture.enabled(mc.player.containerMenu);
+                Client.click(containerScreen(), 159, 11);
+            }, () -> ApplianceFixture.enabled(mc.player.containerMenu) == (initial[0] ^ switched), 9, () -> {
+                if (switched) capture(action, fixture.block);
+                server(p -> require(ApplianceFixture.enabled(p.containerMenu) == (initial[0] ^ switched)
+                    && ApplianceFixture.openers(Client.level(p), origin) == 1
+                    && fixture.balanced(p.containerMenu, p.containerMenu.getCarried(), false), action));
+            }));
+        }
+        if (fixture.recipes()) {
+            for (boolean visible : new boolean[]{true, false}) {
+                String action = name + (visible ? "-book" : "-hide");
+                steps.add(new Step(action, () -> Client.click(containerScreen(), fixture.buttonX(), 43),
+                    () -> applianceBookVisible() == visible, 9, () -> {
+                        if (visible) capture(action, fixture.block);
+                    }));
+            }
+        }
+        if (fixture == ApplianceFixture.RECYCLER) {
+            steps.add(new Step(name + "-withdrawn", () -> {
+                require(ApplianceFixture.recycled(mc.player.containerMenu) == 512, "Missing recycling sample");
+                Client.click(containerScreen(), 88, 85);
+            }, () -> ApplianceFixture.recycled(mc.player.containerMenu) == 0, 10, () -> {
+                capture(name + "-withdrawn", fixture.block);
+                server(p -> require(ApplianceFixture.recycled(p.containerMenu) == 0, "Recycling did not pay out"));
+            }));
+        }
     }
 
     private void mahou() {
@@ -1304,6 +1348,10 @@ final class NativeReference {
                 RefinedFixture.prepare(p, Client.level(p), origin, id, Client::block);
                 return;
             }
+            if (name.startsWith("appliance-")) {
+                ApplianceFixture.find(id).place(p, Client.level(p), origin, Client.block(id));
+                return;
+            }
             if (name.startsWith("station-")) {
                 StationFixture.place(Client.level(p), origin, Client.block(id), name.equals("station-slab"));
                 return;
@@ -1368,6 +1416,7 @@ final class NativeReference {
             }));
         }
         if (name.startsWith("station-")) stationControls(name, id);
+        if (name.startsWith("appliance-")) appliance(ApplianceFixture.find(id));
         if (name.startsWith("starlight-")) {
             var fixture = StarlightFixture.find(id);
             for (boolean held : new boolean[]{true, false}) {

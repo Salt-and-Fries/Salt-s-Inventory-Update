@@ -28,6 +28,7 @@ import org.siu.fixture.CreativeSectionsFixture;
 import org.siu.fixture.CreativeCategoriesFixture;
 import org.siu.fixture.StarlightFixture;
 import org.siu.fixture.MahouFixture;
+import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.TransmogFixture;
 import org.siu.fixture.RelicsFixture;
 import org.siu.fixture.CreativeInput;
@@ -3507,6 +3508,10 @@ public final class InWorldGameplayHarness {
                             registryValue("BLOCK", id));
                     return null;
                 }
+                if (label.startsWith("appliance-")) {
+                    ApplianceFixture.find(blockId).place(p, level, pos, (net.minecraft.world.level.block.Block) block);
+                    return null;
+                }
                 if (label.startsWith("station-")) {
                     StationFixture.place(level, pos, (net.minecraft.world.level.block.Block) block, label.equals("station-slab"));
                     return null;
@@ -3746,6 +3751,7 @@ public final class InWorldGameplayHarness {
         if (powah) for (var action : PowahFixture.actions(label)) addPowahInteraction(action);
         if(label.startsWith("cc-")) ComputerCraftProbe.media(label);
         if(label.equals("ftb-machine")) FtbProbe.machineOnly();
+        if (label.startsWith("appliance-")) ApplianceProbe.controls(ApplianceFixture.find(blockId));
         if (label.startsWith("starlight-")) starlightChecks(StarlightFixture.find(blockId));
         if(label.equals("toms-storage_terminal") || TOMS_PICKUP_ONLY && label.equals("toms-crafting_terminal"))
             addTerminalInteractions(TOMS_PICKUP_ONLY ? label : "terminal");
@@ -3906,7 +3912,7 @@ public final class InWorldGameplayHarness {
             || SCENARIO.equals("mobile") || SCENARIO.equals("backpack") || SCENARIO.equals("wornpack") || SCENARIO.equals("stash") || SCENARIO.equals("decoration")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
             || SCENARIO.equals("energized") || SCENARIO.equals("enderio") || SCENARIO.equals("endfilter") || SCENARIO.equals("tweaks") || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii")
-            || SCENARIO.equals("refoxed") || SCENARIO.equals("fuel") || SCENARIO.equals("essentials") || SCENARIO.equals("transmog") || SCENARIO.equals("relics") || SCENARIO.equals("scans") || SCENARIO.equals("lights") || SCENARIO.equals("witchery") || SCENARIO.equals("lootr") || SCENARIO.equals("fastbench") || SCENARIO.equals("stations") || SCENARIO.equals("tooltips") || SCENARIO.equals("patchouli") || SCENARIO.equals("overlays") || SCENARIO.equals("sections") || SCENARIO.equals("categories") || SCENARIO.equals("starlight") || SCENARIO.equals("mahou")
+            || SCENARIO.equals("refoxed") || SCENARIO.equals("fuel") || SCENARIO.equals("essentials") || SCENARIO.equals("transmog") || SCENARIO.equals("relics") || SCENARIO.equals("scans") || SCENARIO.equals("lights") || SCENARIO.equals("witchery") || SCENARIO.equals("lootr") || SCENARIO.equals("fastbench") || SCENARIO.equals("stations") || SCENARIO.equals("tooltips") || SCENARIO.equals("patchouli") || SCENARIO.equals("overlays") || SCENARIO.equals("sections") || SCENARIO.equals("categories") || SCENARIO.equals("starlight") || SCENARIO.equals("mahou") || SCENARIO.equals("appliances")
             || SCENARIO.equals("toolbelt") || SCENARIO.equals("beltslot")
             || SCENARIO.equals("darkmode") || SCENARIO.equals("attributes") || SCENARIO.equals("trashslot");
     }
@@ -5330,6 +5336,14 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("fuel")) {
             FuelProbe.schedule();
+            return;
+        }
+        if (SCENARIO.equals("appliances")) {
+            for (var fixture : ApplianceFixture.values()) {
+                addContainer(fixture.label, fixture.block, 0);
+                add(fixture.label + "-closed", () -> server(() -> ApplianceFixture.openers(serverLevel(), origin)),
+                    InWorldGameplayHarness::taskDone, () -> check(fixture.label + "-released", task.join().equals(0)), 8);
+            }
             return;
         }
         if (SCENARIO.equals("mahou")) {
@@ -7600,6 +7614,103 @@ public final class InWorldGameplayHarness {
         } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
     }
 
+    private static void clickProjected(DesktopWindowBounds nativeBounds, int slot) {
+        var definition = field(activeWindow, "apiDefinition");
+        var plan = (DesktopNativeLayout) call(definition, "layout");
+        var hit = plan.placements(nativeBounds).stream().filter(DesktopNativeLayout.Placement::interactive)
+            .findFirst().orElseThrow(() -> new IllegalStateException("Missing interactive native region " + nativeBounds));
+        var ctx = (DesktopWindowContext<?, ?>) call(screen(), "apiContext", activeWindow, null, 0, 0);
+        int left = hit.exterior() ? ctx.windowX() : ctx.contentX() - (int) field(definition, "scrollX");
+        int top = hit.exterior() ? ctx.windowY() : ctx.contentY() - (int) field(definition, "scrollY");
+        double x = left + hit.bounds().x() + nativeBounds.width() / 2.0;
+        double y = top + hit.bounds().y() + nativeBounds.height() / 2.0;
+        if (slot >= 0) {
+            var target = call(screen(), "slotAt", x, y);
+            if (target == null || (int) call(target, "sessionId") != currentSession().sessionId()
+                    || (int) call(target, "slotId") != slot)
+                throw new IllegalStateException("Native slot " + slot + " not hittable at " + x + "," + y);
+        }
+        clickAt(x, y);
+    }
+
+    private static final class ApplianceProbe {
+        private static DesktopNativeLayout plan() {
+            return (DesktopNativeLayout) call(field(activeWindow, "apiDefinition"), "layout");
+        }
+
+        private static boolean bookVisible() {
+            return call(screen(), "visibleRecipeBook", activeWindow) != null;
+        }
+
+        private static void click(int x, int y) {
+            clickProjected(new DesktopWindowBounds(x, y, 1, 1), -1);
+        }
+
+        static void controls(ApplianceFixture fixture) {
+            String name = fixture.label;
+            boolean[] initial = new boolean[1];
+            add(name + "-ready", () -> {}, () -> activeWindow != null, () -> {
+                var session = currentSession();
+                check(name + "-route", session.menu().getType() == registryValue("MENU", fixture.menu)
+                    && session.menu().slots.size() == fixture.slots + 36);
+                for (int i = 0; i < fixture.slots; i++) {
+                    var point = slotPoint(i);
+                    var hit = call(screen(), "slotAt", point[0], point[1]);
+                    if (hit == null || (int) call(hit, "sessionId") != session.sessionId() || (int) call(hit, "slotId") != i)
+                        throw new IllegalStateException(name + " lost native slot " + i);
+                }
+                var layout = plan();
+                check(name + "-layout", layout.regions().stream().anyMatch(r -> r.id().equals("machine"))
+                    && layout.regions().stream().anyMatch(r -> r.id().equals("power"))
+                    && layout.regions().stream().anyMatch(r -> r.id().equals("no-power") && r.exterior() && r.interactive())
+                        == (fixture != ApplianceFixture.GENERATOR));
+                initial[0] = ApplianceFixture.enabled(session.menu());
+            }, 7);
+            for (boolean switched : new boolean[]{true, false}) {
+                String action = name + (switched ? "-switched" : "-restored");
+                add(action, () -> click(159, 11),
+                    () -> ApplianceFixture.enabled(currentSession().menu()) == (initial[0] ^ switched), () -> {
+                        if (switched) capture(action);
+                    }, 9);
+                add(action + "-authority", () -> server(() ->
+                    ApplianceFixture.enabled(serverMenu()) == (initial[0] ^ switched)
+                        && ApplianceFixture.openers(serverLevel(), origin) == 1
+                        && fixture.balanced(serverMenu(), player().inventoryMenu.getCarried(), false)),
+                    InWorldGameplayHarness::taskDone, () -> check(action + "-server", Boolean.TRUE.equals(task.join())), 6);
+            }
+            if (fixture.recipes()) {
+                for (boolean visible : new boolean[]{true, false}) {
+                    String action = name + (visible ? "-open-book" : "-close-book");
+                    add(action + "-click", () -> click(fixture.buttonX(), 43), () -> bookVisible() == visible, () -> {
+                        check(action, bookVisible() == visible && carried() == 0);
+                        if (visible) capture(name + "-book");
+                    }, 10);
+                }
+            }
+            if (fixture != ApplianceFixture.GENERATOR) {
+                for (boolean held : new boolean[]{true, false}) {
+                    String action = name + (held ? "-pickup" : "-return");
+                    add(action + "-slot", () -> clickSlot(0, left()), () -> carried() == (held ? 7 : 0)
+                        && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 7);
+                    add(action + "-server", () -> server(() ->
+                        fixture.balanced(serverMenu(), player().inventoryMenu.getCarried(), held)),
+                        InWorldGameplayHarness::taskDone, () -> check(action, Boolean.TRUE.equals(task.join())), 5);
+                }
+            }
+            if (fixture == ApplianceFixture.RECYCLER) {
+                add(name + "-withdraw", () -> {
+                    if (ApplianceFixture.recycled(currentSession().menu()) != 512)
+                        throw new IllegalStateException("Missing recycling sample");
+                    click(88, 85);
+                }, () -> ApplianceFixture.recycled(currentSession().menu()) == 0,
+                    () -> capture(name + "-withdrawn"), 10);
+                add(name + "-xp", () -> server(() -> ApplianceFixture.recycled(serverMenu()) == 0
+                    && fixture.balanced(serverMenu(), player().inventoryMenu.getCarried(), false)),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-server-xp", Boolean.TRUE.equals(task.join())), 6);
+            }
+        }
+    }
+
     private static final class StationProbe {
         private static void button(net.minecraft.core.Direction side) {
             var definition = field(activeWindow, "apiDefinition");
@@ -7608,33 +7719,14 @@ public final class InWorldGameplayHarness {
             var widget = StationFixture.button(nativeScreen, side);
             var nativeBounds = new DesktopWindowBounds(widget.getX() - (int) field(nativeScreen, "leftPos"),
                 widget.getY() - (int) field(nativeScreen, "topPos"), widget.getWidth(), widget.getHeight());
-            click(nativeBounds, -1);
+            clickProjected(nativeBounds, -1);
         }
 
         private static void cell(int index) {
             // The first neighbor column can be over 110 pixels outside the window.
             // Resolve its real projection, including clipping and player-facing hit tests.
             var cell = currentSession().menu().getSlot(index);
-            click(new DesktopWindowBounds(cell.x - 1, cell.y - 1, 18, 18), index);
-        }
-
-        private static void click(DesktopWindowBounds nativeBounds, int slot) {
-            var definition = field(activeWindow, "apiDefinition");
-            var plan = (DesktopNativeLayout) call(definition, "layout");
-            var hit = plan.placements(nativeBounds).stream().filter(DesktopNativeLayout.Placement::interactive)
-                .findFirst().orElseThrow(() -> new IllegalStateException("Missing interactive station region " + nativeBounds));
-            var ctx = (DesktopWindowContext<?, ?>) call(screen(), "apiContext", activeWindow, null, 0, 0);
-            int left = hit.exterior() ? ctx.windowX() : ctx.contentX() - (int) field(definition, "scrollX");
-            int top = hit.exterior() ? ctx.windowY() : ctx.contentY() - (int) field(definition, "scrollY");
-            double x = left + hit.bounds().x() + nativeBounds.width() / 2.0;
-            double y = top + hit.bounds().y() + nativeBounds.height() / 2.0;
-            if (slot >= 0) {
-                var target = call(screen(), "slotAt", x, y);
-                if (target == null || (int) call(target, "sessionId") != currentSession().sessionId()
-                        || (int) call(target, "slotId") != slot)
-                    throw new IllegalStateException("Station slot " + slot + " not hittable at " + x + "," + y);
-            }
-            clickAt(x, y);
+            clickProjected(new DesktopWindowBounds(cell.x - 1, cell.y - 1, 18, 18), index);
         }
 
         private static String state(AbstractContainerMenu menu) {

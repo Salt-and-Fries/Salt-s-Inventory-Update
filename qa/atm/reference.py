@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aearcane, aeflux, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -37,6 +37,7 @@ PACK_BLOCKS = {
 }
 SCREEN_PACKAGES = {
     "eternal_starlight": "cn.leolezury.eternalstarlight.common.client.gui.screen.",
+    "refurbished_furniture": "com.mrcrayfish.furniture.refurbished.client.gui.screen.",
     "minecraft": "net.minecraft.client.gui.screens.inventory.CraftingScreen",
     "lootr": "net.minecraft.client.gui.screens.inventory.ContainerScreen",
     "justenoughcraftingtables": "com.breakinblocks.justenoughcraftingtables.client.gui.StationScreen",
@@ -112,8 +113,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return {"sophisticated-netherite-tank": "sophisticatedstorage:netherite_tank"}
     if scenario == "stations":
         return client.PANELS["stations"].BLOCKS
-    if scenario == "starlight":
-        return client.PANELS["starlight"].BLOCKS
+    if scenario in ("starlight", "appliances"):
+        return client.PANELS[scenario].BLOCKS
     if scenario == "fastbench":
         return {"fastbench-crafting": "minecraft:crafting_table", "fastbench-furnace": "minecraft:furnace"}
     if scenario == "lootr":
@@ -158,6 +159,15 @@ def verify(plan, expected, output):
         if mods.get(mod) != version:
             raise RuntimeError(f"Expected {mod} {version}, observed {mods.get(mod)}")
     required = {name: SCREEN_PACKAGES[block.split(":")[0]] for name, block in plan["blocks"].items()}
+    if plan["scenario"] == "appliances":
+        fixture = client.PANELS["appliances"]
+        for label, kind in fixture.SCREENS.items():
+            base = "appliance-" + label
+            required[base] += kind + "Screen"
+            required[base + "-switched"] = required[base]
+            if base in fixture.BOOKS:
+                required[base + "-book"] = required[base]
+        required["appliance-recycle_bin-withdrawn"] = required["appliance-recycle_bin"]
     if plan["scenario"] == "starlight":
         for label in required:
             required[label] += {"starlight-crate": "CrateScreen", "starlight-catalyst": "CrystalbornCatalystScreen"}.get(
@@ -374,6 +384,10 @@ def verify(plan, expected, output):
         if label in {"transmog-table", "transmog-preview", "transmog-used"} and (
                 frame["block"], frame["menu"]) != ("transmog:transmogrification_table", "transmog:transmog"):
             raise RuntimeError("Unexpected Transmog table menu")
+        if label.startswith("appliance-"):
+            kind = label.split("-")[1]
+            if (frame["block"], frame["menu"]) != (plan["blocks"]["appliance-" + kind], "refurbished_furniture:" + kind):
+                raise RuntimeError("Unexpected native appliance menu for " + label)
         if label in plan["blocks"] and frame["block"] != plan["blocks"][label]:
             raise RuntimeError("Wrong fixture block for " + label)
         item = plan["items"].get(label.removesuffix("-loaded") if plan["scenario"] in ("energized", "endfilter") else label)
