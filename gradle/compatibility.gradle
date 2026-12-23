@@ -315,10 +315,13 @@ gradle.projectsEvaluated {
                 content {
                     includeModule('curse.maven', 'mekanism-268560')
                     includeModule('curse.maven', 'mekanism-generators-268566')
+                    if (extension.name == 'neoforge') includeModule('curse.maven', 'mekanism-more-machine-1275257')
                 }
             }
             extension.dependencies.add('compileOnly', "curse.maven:mekanism-268560:${mek[0]}") { transitive = false }
             extension.dependencies.add('compileOnly', "curse.maven:mekanism-generators-268566:${mek[1]}") { transitive = false }
+            if (extension.name == 'neoforge')
+                extension.dependencies.add('compileOnly', 'curse.maven:mekanism-more-machine-1275257:9393169') { transitive = false }
         }
         if (extension.name == 'fabric' && extension.parent.name in ['1.20.1', '1.21.1']) {
             extension.sourceSets.test.java.srcDir(root.file('compatibility/mekanism/src/framing/java'))

@@ -51,6 +51,7 @@ import org.siu.fixture.LootrFixture;
 import org.siu.fixture.ScanFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.MekanismStructures;
+import org.siu.fixture.MoreMachineFixture;
 import org.siu.fixture.MekanismDevices;
 import org.siu.fixture.MagnetFixture;
 import org.siu.fixture.PowahFixture;
@@ -3992,6 +3993,7 @@ public final class InWorldGameplayHarness {
         if (label.equals("mek-energized_smelter")) mekanismSmelter();
         if (label.equals("mek-electrolytic_separator")) mekanismSeparator();
         if (label.equals("mek-qio_dashboard")) mekanismSort();
+        if (label.startsWith("mek-mm-wireless_")) moreMachine(label, position);
         if (label.equals("mek-qio-linked")) qioTransfers();
         if (label.startsWith("mek-formed-logic-")) {
             boolean fusion = label.endsWith("fusion");
@@ -13773,6 +13775,27 @@ public final class InWorldGameplayHarness {
                 && r.source().x() == sourceX && r.source().y() == sourceY).findFirst().orElseThrow();
         clickAt(number(activeWindow, "x") + button.x() + button.source().width() / 2,
                 number(activeWindow, "y") + button.y() + button.source().height() / 2);
+    }
+
+    private static void moreMachine(String label, java.util.function.Supplier<BlockPos> pos) {
+        boolean transmission = label.equals("mek-mm-wireless_transmission_station");
+        if (transmission) machinePage("mek-mm-settings", () -> machineClick(160, 86), MoreMachineFixture.CONFIG);
+        for (var edit : MoreMachineFixture.edits(label)) {
+            add(edit.label(), () -> edit.apply(screen(), (x, y) -> {
+                if (transmission) machineClick(x, y);
+                else {
+                    var rail = machineLayout().regions().stream().filter(r -> r.exterior() && r.contains(x, y))
+                            .findFirst().orElseThrow();
+                    clickAt(number(activeWindow, "x") + rail.x() + x - rail.source().x(),
+                            number(activeWindow, "y") + rail.y() + y - rail.source().y());
+                }
+            }), () -> edit.matches(mc.level, pos.get()), () -> {
+                if (edit.capture()) capture(edit.label());
+            }, 7);
+            add(edit.label() + "-server", () -> server(() -> edit.matches(serverLevel(), pos.get())),
+                    InWorldGameplayHarness::taskDone, () -> check(edit.label() + "-authority", Boolean.TRUE.equals(task.join())), 4);
+        }
+        if (transmission) machinePage("mek-mm-return", () -> machineClick(10, 11), MoreMachineFixture.STATION);
     }
 
     private static void machineClick(int x, int y) {

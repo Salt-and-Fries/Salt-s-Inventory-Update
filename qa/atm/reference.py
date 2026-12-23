@@ -307,7 +307,8 @@ def verify(plan, expected, output):
             required[label] += {"starlight-crate": "CrateScreen", "starlight-catalyst": "CrystalbornCatalystScreen"}.get(
                 label, "AlloyFurnaceScreen")
     if plan["scenario"] == "mekanism":
-        required.update({label: SCREEN_PACKAGES[menu_id.split(":")[0]] for label, menu_id in mekanism.PAGES.items()})
+        pages = mekanism.pages(plan["minecraft"]) | mekanism.wireless_frames(plan["minecraft"])
+        required.update({label: SCREEN_PACKAGES[menu_id.split(":")[0]] for label, menu_id in pages.items()})
         for name in mekanism.STRUCTURES:
             if name.startswith("mek-formed-logic-"):
                 required[name + "-selected"] = SCREEN_PACKAGES["mekanismgenerators"]
@@ -910,8 +911,10 @@ def verify(plan, expected, output):
             source = label.removesuffix("-selected")
             if (frame["block"], frame["menu"]) != (mekanism.BLOCKS[source], mekanism.menu(source)):
                 raise RuntimeError(f"Wrong logic adapter for {label}")
-        if label in mekanism.PAGES and frame["menu"] != mekanism.PAGES[label]:
-            raise RuntimeError(f"Wrong Mekanism page for {label}: {frame['menu']}")
+        if label.startswith("mek-"):
+            pages = mekanism.pages(plan["minecraft"]) | mekanism.wireless_frames(plan["minecraft"])
+            if label in pages and frame["menu"] != pages[label]:
+                raise RuntimeError(f"Wrong Mekanism page for {label}: {frame['menu']}")
         if label in mekanism.BLOCKS and frame["menu"] != mekanism.menu(label):
             raise RuntimeError(f"Wrong Mekanism menu for {label}: {frame['menu']}")
         if label in {"rs-amount-edit", "rs-amount-confirm"} and not frame["block"] == frame["menu"] == "cabletiers:elite_interface":

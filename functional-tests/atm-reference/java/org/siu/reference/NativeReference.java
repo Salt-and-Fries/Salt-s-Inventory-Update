@@ -62,6 +62,7 @@ import org.siu.fixture.LootrFixture;
 import org.siu.fixture.ScanFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.MekanismStructures;
+import org.siu.fixture.MoreMachineFixture;
 import org.siu.fixture.MekanismDevices;
 import org.siu.fixture.MagnetFixture;
 import org.siu.fixture.PowahFixture;
@@ -2824,6 +2825,7 @@ final class NativeReference {
         }
         if (id.equals(AeFluxFixture.PROVIDER)) fluxUpgrade(id);
         if (id.equals(AeFluxFixture.ACCESSOR)) fluxSettings(id);
+        if (name.startsWith("mek-mm-wireless_")) moreMachine(name, id);
         if (name.startsWith("mek-formed-logic-")) {
             boolean fusion = name.endsWith("fusion");
             steps.add(new Step(name + "-select", () -> {
@@ -2897,6 +2899,19 @@ final class NativeReference {
                     12, () -> capture(label, id)));
             close(label, false);
         }
+    }
+
+    private void moreMachine(String name, String id) {
+        boolean transmission = id.equals(MoreMachineFixture.STATION);
+        if (transmission) machinePage("mek-mm-settings", id, 160, 86, MoreMachineFixture.CONFIG);
+        for (var edit : MoreMachineFixture.edits(name)) {
+            steps.add(new Step(edit.label(), () -> edit.apply(containerScreen(),
+                    (x, y) -> Client.click(containerScreen(), x, y)), () -> edit.matches(mc.level, origin), 7, () -> {
+                server(p -> require(edit.matches(Client.level(p), origin), edit.label()));
+                if (edit.capture()) capture(edit.label(), id);
+            }));
+        }
+        if (transmission) machinePage("mek-mm-return", id, 10, 11, MoreMachineFixture.STATION);
     }
 
     private void machinePage(String name, String source, int x, int y, String menu) {

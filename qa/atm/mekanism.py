@@ -90,6 +90,27 @@ PAGES.update({
 })
 
 
+def pages(version):
+    if version == "1.20.1":
+        return PAGES
+    return PAGES | {"mek-mm-settings": "mekmm:wireless_transmission_station_config",
+                    "mek-mm-return": "mekmm:wireless_transmission_station"}
+
+
+def wireless_edits(version):
+    edits = {"mek-mm-" + target + "-" + state: "mekmm:wireless_charging_station"
+             for target in ("equipment", "inventory", "curios") for state in ("on", "off")}
+    if version == "1.21.1":
+        edits.update({"mek-mm-" + name: "mekmm:wireless_transmission_station_config"
+                      for name in ("energy", "fluids", "chemicals", "items", "heat")})
+    return edits
+
+
+def wireless_frames(version):
+    return {name: menu for name, menu in wireless_edits(version).items()
+            if name.startswith("mek-mm-curios-") or name == "mek-mm-heat"}
+
+
 def menu(label):
     namespace, block = BLOCKS[label].split(":")
     if label in STRUCTURES:

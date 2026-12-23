@@ -303,7 +303,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + suffix for name in mekanism.ROBIT for suffix in ("-replaced", "-authority"))
     elif scenario == "mekanism":
         menus = set(mekanism.blocks(mc))
-        frames.update(mekanism.PAGES)
+        frames.update(mekanism.pages(mc))
+        frames.update(mekanism.wireless_frames(mc))
+        required.update(name + "-authority" for name in mekanism.wireless_edits(mc))
         required.update(name + "-formed" for name in mekanism.STRUCTURES)
         for name in mekanism.STRUCTURES:
             if name.startswith("mek-formed-logic-"):
@@ -313,7 +315,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                        "mek-qio-expand", "mek-qio-shrink"})
         required.update({"mek-qio-expand-preserved", "mek-qio-shrink-preserved"})
         required.update({"mek-qio-all-types", "mek-qio-take-balance", "mek-qio-return-balance"})
-        required.update(name + check for name in mekanism.PAGES for check in ("-replaced", "-authority"))
+        required.update(name + check for name in mekanism.pages(mc) for check in ("-replaced", "-authority"))
         frames.update({"mek-smelter-redstone", "mek-smelter-panel", "mek-smelter-installed"})
         required.update({"mek-upgrade-window", "mek-upgrade-take-balance", "mek-upgrade-return-balance",
                          "mek-upgrade-untracked"})

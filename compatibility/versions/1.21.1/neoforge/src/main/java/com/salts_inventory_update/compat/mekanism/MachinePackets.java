@@ -59,13 +59,15 @@ public final class MachinePackets {
     }
 
     static void bindNavigation(MenuType<AbstractContainerMenu> type, String path) {
+        if (path.equals("wireless_transmission_station")) MoreMachineControls.bindStation(type);
+        if (path.equals("wireless_transmission_station_config")) MoreMachineControls.bindSettings(type);
         // Each menu exposes at most one base Mekanism button. Keep the tile's own
         // provider and extra opening bytes, and replace only its source session.
         PacketTileButtonPress.ClickedTileButton next = switch (path) {
             case "digital_miner" -> PacketTileButtonPress.ClickedTileButton.DIGITAL_MINER_CONFIG;
             case "qio_drive_array", "qio_dashboard", "qio_importer", "qio_exporter", "qio_redstone_adapter" ->
                     PacketTileButtonPress.ClickedTileButton.QIO_FREQUENCY_SELECT;
-            case "digital_miner_config", "qio_frequency_select_tile", "fusion_reactor_heat",
+            case "digital_miner_config", "wireless_transmission_station_config", "qio_frequency_select_tile", "fusion_reactor_heat",
                     "fusion_reactor_fuel", "fusion_reactor_stats" -> PacketTileButtonPress.ClickedTileButton.BACK_BUTTON;
             case "thermoelectric_boiler", "induction_matrix" -> PacketTileButtonPress.ClickedTileButton.TAB_STATS;
             case "boiler_stats", "matrix_stats" -> PacketTileButtonPress.ClickedTileButton.TAB_MAIN;
