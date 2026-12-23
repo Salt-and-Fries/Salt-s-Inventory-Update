@@ -3612,6 +3612,15 @@ public final class InWorldGameplayHarness {
                 Object block=registryValue("BLOCK",blockId);
                 if (block==null) throw new IllegalStateException("Missing fixture block "+blockId);
                 var level=serverLevel(p);
+                if (label.startsWith("de-")) {
+                    DraconicFixture.place(p, level, pos, blockId,
+                            id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
+                    if (label.equals("de-disenchanter")) {
+                        QuarryFixture.prepareMover(p, Items.BOOK, VersionInfo.MINECRAFT_VERSION);
+                        p.giveExperienceLevels(30);
+                    }
+                    return null;
+                }
                 if (label.startsWith("fa-")) {
                     ForbiddenProbe.place(blockId);
                     return null;
@@ -4081,6 +4090,7 @@ public final class InWorldGameplayHarness {
                     && ((Number)call(context,"contentY")).doubleValue()+bottomExtent<=number(activeWindow,"y")+number(activeWindow,"height")-4);
                 if(label.equals("toms-level_emitter"))registerEmitterPixelChecks(context,label);
             }
+            if (label.startsWith("de-")) DraconicProbe.layout(label, expectedMenu);
             if (label.startsWith("fa-")) ForbiddenProbe.layout(label, expectedMenu);
             // Flow draws only a dark backdrop while waiting on its first snapshot.
             if (!label.equals("rs-flow_grid")) capture(label);
@@ -4100,6 +4110,7 @@ public final class InWorldGameplayHarness {
                         && inventoryClearOfActiveWindow());
             }, 7);
         }
+        if (label.startsWith("de-")) DraconicProbe.controls(label);
         if (label.startsWith("fa-")) ForbiddenProbe.controls(label);
         if (label.equals("aetherii-arkenium_forge")) AetherIIProbe.rename();
         if (label.equals("aetherii-artisans_bench")) AetherIIProbe.cutStone();
@@ -11937,6 +11948,113 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class DraconicProbe {
+        static void layout(String label, String menuId) {
+            int playerSlots = switch (label) {
+                case "de-generator" -> 36;
+                case "de-disenchanter" -> 40;
+                default -> 41;
+            };
+            var menu = currentSession().menu();
+            int expected = playerSlots + (label.equals("de-disenchanter") ? 3 : 4);
+            var definition = field(activeWindow, "apiDefinition");
+            check(label + "-layout", menu.getType() == registryValue("MENU", menuId) && menu.slots.size() == expected
+                    && definition != null && "".equals(field(definition, "layoutError"))
+                    && Boolean.FALSE.equals(field(definition, "failed"))
+                    && machineLayout().regions().stream().anyMatch(r -> r.id().equals("machine")));
+            for (int i = 0; i < menu.slots.size(); i++) {
+                var slot = menu.getSlot(i);
+                if ((i < playerSlots) != com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(
+                        menu, slot, mc.player.getInventory()))
+                    throw new IllegalStateException("Unexpected Draconic player slot " + i);
+                if (i >= playerSlots) projectedPoint(new DesktopWindowBounds(slot.x, slot.y, 16, 16), i);
+            }
+        }
+
+        private static Object value(AbstractContainerMenu menu, String key) {
+            var tile = field(menu, "tile");
+            if (key.equals("redstone")) return call(tile, "getRSMode");
+            if (key.equals("north")) return call(((Object[]) field(tile, "ioModes"))[0], "get");
+            return call(field(tile, key), "get");
+        }
+
+        private static void change(String key, int x, int y, boolean reverse) {
+            var before = new Object[1];
+            String name = "de-" + key + (reverse ? "-reverse" : "-click");
+            add(name, () -> {
+                before[0] = value(currentSession().menu(), key);
+                var point = projectedPoint(new DesktopWindowBounds(x - 1, y - 1, 2, 2), -1);
+                int button = reverse ? right() : left();
+                mouse("mouseClicked", point[0], point[1], button, 0, 0);
+                mouse("mouseReleased", point[0], point[1], button, 0, 0);
+            }, () -> !before[0].equals(value(currentSession().menu(), key))
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> capture(name), 10);
+            add(name + "-authority", () -> server(() -> value(serverMenu(), key)),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-server",
+                            value(currentSession().menu(), key).equals(task.join()) && !before[0].equals(task.join())), 5);
+        }
+
+        static void controls(String name) {
+            add(name + "-state", () -> server(() -> {
+                var tile = serverLevel().getBlockEntity(origin);
+                return serverMenu().stillValid(player()) && field(serverMenu(), "tile") == tile
+                        && ((java.util.Set<?>) call(tile, "getAccessingPlayers")).contains(player())
+                        && serverMenu().getCarried().isEmpty();
+            }), InWorldGameplayHarness::taskDone, () -> check(name + "-owner", Boolean.TRUE.equals(task.join())), 5);
+            if (name.equals("de-disenchanter")) {
+                disenchant(name);
+                return;
+            }
+            if (name.equals("de-generator")) {
+                change("mode", 118, 75, false);
+                change("mode", 118, 75, true);
+                change("redstone", 167, 35, false);
+            } else {
+                change("north", 40, 89, false);
+                change("north", 40, 89, true);
+                change("balancedMode", 16, 108, false);
+            }
+            addTankInventory(name);
+            int rejected = name.equals("de-generator") ? 39 : 41;
+            add(name + "-pickup", () -> pickPlayer(9), () -> carried() == 3, () -> {}, 7);
+            add(name + "-denied", () -> clickSlot(rejected, left()),
+                    () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> check(name + "-preserved",
+                            carried() == 3 && currentSession().menu().getSlot(rejected).getItem().isEmpty()), 8);
+            if (name.equals("de-generator")) {
+                add(name + "-fuel", () -> clickSlot(36, right()), () -> carried() == 2
+                        && currentSession().menu().getSlot(36).getItem().is(Items.COAL), () -> {}, 8);
+                add(name + "-put", () -> pickPlayer(9), () -> carried() == 0
+                        && !DesktopContainerClient.hasPendingSlotMutations(), () -> capture("de-fueled"), 7);
+                add(name + "-recover", () -> clickSlot(36, left()), () -> carried() == 1, () -> {}, 7);
+            }
+            add(name + "-keep", () -> pickPlayer(9), () -> carried() == 0
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 8);
+            add(name + "-check", () -> server(() -> player().getInventory().getItem(9).getCount() == 3
+                    && player().getInventory().getItem(9).is(Items.COAL) && serverMenu().getSlot(rejected).getItem().isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-conserved", Boolean.TRUE.equals(task.join())), 6);
+        }
+
+        private static void disenchant(String name) {
+            addTankInventory(name);
+            for (int input : new int[]{0, 1}) {
+                add(name + "-pickup-" + input, () -> pickPlayer(9 + input), () -> carried() == 1, () -> {}, 6);
+                add(name + "-put-" + input, () -> clickSlot(40 + input, left()), () -> carried() == 0
+                        && !currentSession().menu().getSlot(40 + input).getItem().isEmpty(), () -> {}, 8);
+            }
+            add(name + "-choice", () -> {}, () -> true, () -> capture("de-choose"), 12);
+            add(name + "-extract", () -> machineClick(117, 25),
+                    () -> currentSession().menu().getSlot(42).getItem().is(Items.ENCHANTED_BOOK),
+                    () -> capture("de-extracted"), 9);
+            add(name + "-book", () -> clickSlot(42, left()), () -> carried() == 1, () -> {}, 6);
+            add(name + "-save", () -> pickPlayer(10), () -> carried() == 0
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+            add(name + "-verify", () -> server(() -> {
+                var menu = serverMenu();
+                return menu.getSlot(40).getItem().is(Items.DIAMOND_PICKAXE) && !menu.getSlot(40).getItem().isEnchanted()
+                        && menu.getSlot(41).getItem().isEmpty() && menu.getSlot(42).getItem().isEmpty()
+                        && player().getInventory().countItem(Items.ENCHANTED_BOOK) == 1;
+            }), InWorldGameplayHarness::taskDone, () -> check(name + "-consumed", Boolean.TRUE.equals(task.join())), 6);
+        }
+
         static void run() {
             for (var gear : DraconicFixture.Gear.values()) gear(gear);
             for (String entry : System.getenv("SIU_QA_STATIONS").split(",")) {
@@ -11962,6 +12080,18 @@ public final class InWorldGameplayHarness {
         }
 
         private static void machine(String name, String block, String menu, int slots) {
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1") && switch (name) {
+                case "de-generator", "de-energy_transfuser", "de-disenchanter" -> true;
+                default -> false;
+            }) {
+                addContainer(name, block, 0, menu);
+                add(name + "-released", () -> server(() -> {
+                    var tile = serverLevel().getBlockEntity(origin);
+                    return player().containerMenu == player().inventoryMenu && player().inventoryMenu.getCarried().isEmpty()
+                            && !((java.util.Set<?>) call(tile, "getAccessingPlayers")).contains(player());
+                }), InWorldGameplayHarness::taskDone, () -> check(name + "-return", Boolean.TRUE.equals(task.join())), 6);
+                return;
+            }
             add(name + "-place", () -> server(() -> {
                 DraconicFixture.place(player(), serverLevel(), origin, block,
                         id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));

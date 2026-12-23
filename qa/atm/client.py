@@ -777,6 +777,16 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.update(label + "-" + action for label in screens for action in ("native", "return"))
         if scenario == "amendments" and mc != "1.20.1":
             required.update(("amendments-protected", "amendments-released"))
+        if scenario == "draconic" and mc == "1.21.1":
+            for name in ("de-generator", "de-energy_transfuser", "de-disenchanter"):
+                required.update(name + "-" + phase for phase in ("layout", "captured-session", "session-closed"))
+                if name != "de-disenchanter":
+                    required.update((name + "-preserved", name + "-conserved"))
+            controls = {"de-mode-click", "de-mode-reverse", "de-redstone-click",
+                        "de-north-click", "de-north-reverse", "de-balancedMode-click"}
+            frames.update(controls | {"de-fueled", "de-choose", "de-extracted"})
+            required.update(name + "-server" for name in controls)
+            required.add("de-disenchanter-consumed")
         if scenario == "fa":
             for label in fa.blocks(mc):
                 if label in ("fa-research", "fa-wand"):
