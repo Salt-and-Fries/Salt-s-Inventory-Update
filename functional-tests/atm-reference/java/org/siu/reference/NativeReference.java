@@ -1090,6 +1090,7 @@ final class NativeReference {
                 return;
             }
             var held = new ItemStack(Client.item(id));
+            if (name.equals("carving-tool")) p.getInventory().setItem(9, new ItemStack(Client.item("minecraft:stone"), 13));
             if (id.equals("rechiseled:chisel")) {
                 p.getInventory().setItem(9, new ItemStack(Client.item("minecraft:stone"), 13));
                 p.getInventory().setItem(10, new ItemStack(Client.item("minecraft:stone"), 5));
@@ -1129,6 +1130,15 @@ final class NativeReference {
             steps.add(new Step("chisel-all", () -> Client.click(containerScreen(), 167, 121),
                     () -> mc.player.getInventory().getItem(10).is(Client.item("minecraft:stone_bricks")),
                     8, () -> capture("chisel-all", id)));
+        }
+        if (name.equals("carving-tool")) {
+            int input = plan.minecraft.equals("1.21.1") ? 0 : 54;
+            steps.add(new Step("carving-pick", () -> Client.click(containerScreen(),
+                    mc.player.containerMenu.slots.stream().filter(s -> s.getItem().is(Client.item("minecraft:stone")))
+                            .findFirst().orElseThrow()), () -> mc.player.containerMenu.getCarried().getCount() == 13, 6, () -> {}));
+            steps.add(new Step("carving-loaded", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(input)),
+                    () -> mc.player.containerMenu.getSlot(input).getItem().getCount() == 13
+                            && mc.player.containerMenu.getCarried().isEmpty(), 12, () -> capture("carving-loaded", id)));
         }
         if (id.equals(MagnetFixture.ITEM)) {
             magnet(name, id, true);

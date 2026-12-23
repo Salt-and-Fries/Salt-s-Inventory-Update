@@ -253,12 +253,46 @@ The packaged runs checked both the selected tag on the server and
 the unchanged 32 stone. The 1.21.1 checkbox view matches the original,
 including the publisher's clipping of the long first English tag name.
 
+The 26.1.2 original [51231054347](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51231054347) at
+`3233a9856024ca3d80cd69a8ced186f04700c0a1` confirms the missing upgrade
+sockets on the Creative Disk Interface are intentional. The Gold Crafter
+keeps the scrollable custom name and Edit control, pattern sockets and
+all three side buttons. The Fabric runs on 1.21.1 [51231162969](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51231162969)
+and 26.1.2 [51231168853](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51231168853) at `cd875672dac2a46ca7fb8d2b4b0ad32079ce7f98`
+each passed 286 checks with 34 captures.
+
+### Forge tier and upgrade add-ons
+
+The Forge 1.20.1 path binds 21 Cable Tiers, 14 Extra Storage, 13 Extra
+Disks and two Insert/Export editor menu IDs. Universal Grid uses the
+shared Grid menu with its own settings and tag packets. The Insert and
+Export factories use an empty opening buffer for a held upgrade and
+carry the grid and socket when launched from the grid. Only that empty
+case becomes a standalone editor. Both editors need the inventory row
+selectors in their content. Removing those rows also removes the
+controls for assigning destinations.
+
+The originals [51231092914](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51231092914) at
+`cd875672dac2a46ca7fb8d2b4b0ad32079ce7f98` and [51232333481](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51232333481)
+at `b2fae70afd11413b5d323f17bf5254d97f065d0d` include the selected
+Insert and Export controls in the second run. The packaged check
+[51233402803](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51233402803) and focused suite [51233408998](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51233408998) passed at
+`3ae48c1576fbc986925a96cd43967586f57a30f8`. The packaged client
+recorded 363 checks and 42 captures. Both held editors locked their
+sources and persisted the first selector. Export's green number and
+Insert's green check, the disabled red crosses, NBT toggles and
+separate upgrade sockets match the original screens. The Requester's
+amount field remains below its filters. The wider Ultra Interface
+keeps its four upgrade sockets outside the right edge. The Elite
+Interface copy and edit action changed the server-side ghost amount
+from 32 to 33 without taking any of the 32 stone in inventory.
+
 ## Limits
 
 These profiles isolate the menu and its direct dependencies. They do not
 establish full-pack playability, dedicated-server behavior, performance,
-or visual acceptance at other GUI scales. The Forge evidence for 1.12.4
-is confined to its own profiles and does not validate its older add-ons.
+or visual acceptance at other GUI scales. Forge evidence for RS 1.12.4
+and its add-ons is confined to the profiles and actions above.
 For manual follow-up, use a populated network and check grid search,
 filter drag, recipe transfers and stack splitting. Bind and reopen a
 wireless screen after changing dimensions. In two overlapping terminals,
