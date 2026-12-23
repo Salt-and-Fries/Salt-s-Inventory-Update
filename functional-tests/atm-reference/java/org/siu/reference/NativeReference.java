@@ -2292,7 +2292,7 @@ final class NativeReference {
                 return;
             }
             if (name.equals("jewelry-station") || name.startsWith("apoth-") || name.startsWith("occult-") || name.startsWith("drawer-") || name.startsWith("industrial-")
-                    || name.equals("torch-lantern") || name.startsWith("meter-") || name.startsWith("pylon-")) {
+                    || name.startsWith("xy-") || name.equals("torch-lantern") || name.startsWith("meter-") || name.startsWith("pylon-")) {
                 p.getInventory().clearContent();
                 p.inventoryMenu.broadcastFullState();
                 var block = Client.block(id);

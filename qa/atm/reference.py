@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, farming, kitchen, pocket, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -73,6 +73,7 @@ SCREEN_PACKAGES = {
     "powah": "owmii.powah.",
     "pylons": "net.permutated.pylons.machines.",
     "pipez": "de.maxhenkel.pipez.gui.",
+    "xycraft_machines": "tv.soaryn.xycraft.machines.",
     "torchmaster": "net.xalcon.torchmaster.client.gui.FeralFlareLanternScreen",
     "energymeter": "com.",  # The older release changes package. Exact owner is checked below.
     "chisel": "io.github.chiselteam.chisel.client.gui.AutoChiselScreen",
@@ -144,6 +145,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return client.jewelry.BLOCKS
     if scenario == "apotheosis":
         return {name: target[0] for name, target in client.apotheosis.routes(minecraft).items()}
+    if scenario == "xycraft":
+        return client.xycraft.blocks(minecraft)
     if scenario == "lantern":
         return client.lantern.BLOCKS
     if scenario == "pipez":
@@ -902,6 +905,11 @@ def verify(plan, expected, output):
         if plan["scenario"] == "decoration" and label != "inventory-after-resource-reload":
             if frame["menu"] != "sophisticatedstorage:decoration_table" or frame["block"] != frame["menu"]:
                 raise RuntimeError("Wrong decoration table menu for " + label)
+        if label.startswith("xy-"):
+            block = plan["blocks"][label]
+            screen = label[3:].title().replace("_", "") + "UI"
+            if frame["block"] != block or frame["menu"] != block + "_menu" or not frame["screen"].endswith("." + screen):
+                raise RuntimeError("Wrong XyCraft machine " + label)
         if plan["scenario"] == "lantern" and label in client.lantern.FRAMES:
             if frame["block"] != frame["menu"] or frame["menu"] != client.lantern.BLOCKS["torch-lantern"]:
                 raise RuntimeError("Wrong Feral Flare Lantern owner " + label)

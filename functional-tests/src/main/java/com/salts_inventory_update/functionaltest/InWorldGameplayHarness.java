@@ -3553,7 +3553,7 @@ public final class InWorldGameplayHarness {
                     return null;
                 }
                 if (label.startsWith("apoth-") || label.startsWith("occult-") || label.startsWith("drawer-") || label.startsWith("industrial-")
-                        || label.equals("torch-lantern") || label.startsWith("meter-") || label.startsWith("pylon-")) {
+                        || label.startsWith("xy-") || label.equals("torch-lantern") || label.startsWith("meter-") || label.startsWith("pylon-")) {
                     p.getInventory().clearContent();
                     p.inventoryMenu.broadcastFullState();
                     var tile = (net.minecraft.world.level.block.Block) block;
@@ -3753,7 +3753,7 @@ public final class InWorldGameplayHarness {
                     check(label + "-vanilla-table", board instanceof net.minecraft.world.inventory.CraftingMenu);
                 else check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
-            if (label.startsWith("farm-") || label.startsWith("kitchen-") || label.startsWith("cookbook-") || label.equals("torch-lantern") || label.startsWith("pipe-")) {
+            if (label.startsWith("farm-") || label.startsWith("kitchen-") || label.startsWith("cookbook-") || label.startsWith("xy-") || label.equals("torch-lantern") || label.startsWith("pipe-")) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
@@ -5525,6 +5525,14 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("lootr")) {
             for (String kind : List.of("chest", "barrel")) new LootrProbe(kind).schedule();
             return;
+        }
+        if (SCENARIO.equals("xycraft")) {
+            for (String name : List.of("engineering_table", "fabricator", "soaryn_box", "collector",
+                    "buffer", "charger", "proto")) {
+                if (name.equals("buffer") && VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) break;
+                String block = "xycraft_machines:" + name;
+                addContainer("xy-" + name, block, 0, block + "_menu");
+            }
         }
         if (SCENARIO.equals("lantern")) {
             addContainer("torch-lantern", "torchmaster:feral_flare_lantern", 0, "torchmaster:feral_flare_lantern");
