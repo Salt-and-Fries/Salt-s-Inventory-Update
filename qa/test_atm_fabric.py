@@ -106,11 +106,16 @@ class FabricFixtureTests(unittest.TestCase):
                         self.assertEqual(set(client.stellarcraft.vehicles(mc)), {"st-rover", "st-lander", "st-rocket"})
                     else:
                         self.assertEqual(reference.blocks("stellaris", mc, loader="fabric")["st-antenna"], "stellaris:antenna")
-                elif profile.startswith("oritech-"):
+                elif profile.startswith(("oritech-", "oriparts-")):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "oritech", "athena",
                                                      "geckolib", "architectury", "forgeconfigapiport"})
-                    routes = reference.capture_plan("oritech", mc, "fabric")
-                    self.assertEqual(routes["blocks"]["ori-fragment_forge_block"], "oritech:fragment_forge_block")
+                    if profile.startswith("oriparts-"):
+                        routes = reference.capture_plan("oriparts", mc, "fabric")
+                        self.assertEqual(routes["blocks"]["ori-modifier"], "oritech:augment_application_block")
+                        self.assertEqual(routes["blocks"]["ori-filter"], "oritech:item_filter_block")
+                    else:
+                        routes = reference.capture_plan("oritech", mc, "fabric")
+                        self.assertEqual(routes["blocks"]["ori-fragment_forge_block"], "oritech:fragment_forge_block")
                 elif profile.startswith("circuitry-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "redstonepen"})
                     self.assertTrue(data["artifacts"][0]["coordinate"].startswith("curseforge:461710:"))

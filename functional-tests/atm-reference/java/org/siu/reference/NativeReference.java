@@ -4467,7 +4467,7 @@ final class NativeReference {
                 return;
             }
             if (id.startsWith("oritech:")) {
-                OritechFixture.place(p, Client.level(p), origin, id, Client::block);
+                OritechFixture.place(p, Client.level(p), origin, name, id, plan.minecraft, Client::block);
                 return;
             }
             if (id.startsWith("stevescarts:")) {

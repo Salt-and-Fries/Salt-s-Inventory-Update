@@ -3724,7 +3724,7 @@ public final class InWorldGameplayHarness {
                     return null;
                 }
                 if (blockId.startsWith("oritech:")) {
-                    OritechFixture.place(p, level, pos, blockId,
+                    OritechFixture.place(p, level, pos, label, blockId, VersionInfo.MINECRAFT_VERSION,
                             id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
                     return null;
                 }
@@ -4136,7 +4136,8 @@ public final class InWorldGameplayHarness {
                 return null;
             }), () -> taskDone() && mc.player.getMainHandItem().isEmpty(), () -> {}, 6);
         }
-        if (label.equals("sc-activator") || label.equals("sc-distributor")) {
+        if (label.equals("sc-activator") || label.equals("sc-distributor")
+                || label.equals("ori-control") || label.equals("ori-proxy") || label.equals("ori-reactor") || label.equals("ori-modifier")) {
             nativeMenu(label, expectedMenu, () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
                     HostedInput.hit(mc, position.get())));
             return;
@@ -4250,7 +4251,7 @@ public final class InWorldGameplayHarness {
             if (label.startsWith("mek-") || label.startsWith("aether-") || label.startsWith("magnet-")
                     || label.startsWith("id-") || label.startsWith("idnet-") || label.startsWith("evil-")
                     || SCENARIO.equals("automation") || SCENARIO.equals("fieldnet") || SCENARIO.equals("fieldchem")
-                    || SCENARIO.equals("circuitry") || SCENARIO.equals("colony") || SCENARIO.equals("engineering") || SCENARIO.equals("iefactory") || SCENARIO.equals("iejobs") || SCENARIO.equals("railcraft") || SCENARIO.equals("railworks") || SCENARIO.equals("railfilters") || SCENARIO.equals("steves") || SCENARIO.equals("oritech")
+                    || SCENARIO.equals("circuitry") || SCENARIO.equals("colony") || SCENARIO.equals("engineering") || SCENARIO.equals("iefactory") || SCENARIO.equals("iejobs") || SCENARIO.equals("railcraft") || SCENARIO.equals("railworks") || SCENARIO.equals("railfilters") || SCENARIO.equals("steves") || SCENARIO.equals("oritech") || SCENARIO.equals("oriparts")
                     || label.equals("carving-auto")) {
                 check(label + "-menu-type", currentSession().menu().getType()
                         == registryValue("MENU", Objects.requireNonNull(expectedMenu, label)));
@@ -7351,7 +7352,7 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("dynamics") || SCENARIO.equals("idnet") || SCENARIO.equals("evil")
                 || SCENARIO.equals("fieldnet") || SCENARIO.equals("fieldchem") || SCENARIO.equals("circuitry")
-                || SCENARIO.equals("colony") || SCENARIO.equals("engineering") || SCENARIO.equals("iefactory") || SCENARIO.equals("iejobs") || SCENARIO.equals("railcraft") || SCENARIO.equals("railworks") || SCENARIO.equals("railfilters") || SCENARIO.equals("steves") || SCENARIO.equals("oritech")) {
+                || SCENARIO.equals("colony") || SCENARIO.equals("engineering") || SCENARIO.equals("iefactory") || SCENARIO.equals("iejobs") || SCENARIO.equals("railcraft") || SCENARIO.equals("railworks") || SCENARIO.equals("railfilters") || SCENARIO.equals("steves") || SCENARIO.equals("oritech") || SCENARIO.equals("oriparts")) {
             for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 String[] route = entry.split("=", 3);
                 if (route[0].startsWith("evil-item-") || route[0].startsWith("idnet-tool-") || route[0].startsWith("ie-item-") ||

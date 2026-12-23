@@ -6,7 +6,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Redirect;
+import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 
 /** Several pages close the vanilla container immediately before requesting
  * the next one. A detached transition needs its original session until ACK. */
@@ -17,11 +17,11 @@ import org.spongepowered.asm.mixin.injection.Redirect;
         "org.exodusstudio.stellaris.common.menus.engineering_station.RocketStationMenu"
 }, remap = false)
 abstract class StellarTabCloseMixin {
-    @Redirect(method = {"openVaccineTab", "openResearchMenu", "openUpgradeScreen"},
+    @WrapWithCondition(method = {"openVaccineTab", "openResearchMenu", "openUpgradeScreen"},
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;closeContainer()V"))
-    private void siu$transition(Player player) {
+    private boolean siu$allowOriginalClose(Player player) {
         var owner = (AbstractContainerMenu) (Object) this;
-        if (!player.level().isClientSide() || DesktopClientApi.findHostedMenu(owner.containerId, owner.getType()) != owner)
-            player.closeContainer();
+        return !player.level().isClientSide()
+                || DesktopClientApi.findHostedMenu(owner.containerId, owner.getType()) != owner;
     }
 }

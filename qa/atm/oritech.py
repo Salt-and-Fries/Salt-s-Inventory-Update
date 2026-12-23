@@ -28,7 +28,32 @@ SHARED = ("pulverizer", "basic_generator", "powered_furnace", "placer", "destroy
           "steam_engine", "atomic_forge", "refinery", "tainted_refinery")
 
 
-def routes(mc):
+NATIVE = {"ori-control", "ori-proxy", "ori-reactor", "ori-modifier"}
+
+
+def peripherals(mc):
+    old = mc == "1.21.1"
+    station = "augment_application_block" if old else "cybernetic_augmentation_center"
+    parts = {
+        "catalyst": ("enchantment_catalyst_block" if old else "arcane_catalyst", "catalyst"),
+        "enchanter": ("enchanter_block", "enchanter") if old else ("stabilized_enchanter", "stabilized_enchanter"),
+        "accelerator": ("accelerator_controller" if old else "particle_accelerator", "accelerator"),
+        "fuel": ("reactor_fuel_port", "fuel_port"),
+        "coolant": ("reactor_absorber_port" if old else "reactor_coolant_absorber_port", "fuel_port"),
+        "filter": ("item_filter_block" if old else "item_filter", "item_filter"),
+        "control": ("machine_redstone_addon" if old else "control_unit_addon", "redstone_addon"),
+        "augmenter": (station, "augmenter_inv"),
+        "proxy": ("machine_inventory_proxy_addon", "inventory_proxy"),
+        "reactor": ("reactor_controller" if old else "nuclear_reactor_controller", "reactor"),
+        "modifier": (station, "modifier"),
+    }
+    return {"ori-" + label: (MOD + ":" + block, MOD + ":" + menu + "_screen")
+            for label, (block, menu) in parts.items()}
+
+
+def routes(mc, scenario="oritech"):
+    if scenario == "oriparts":
+        return peripherals(mc)
     if mc == "1.21.1":
         blocks = {"small_tank_block": "tank", "small_storage_block": "storage",
                   "charger_block": "charger", "drone_port_block": "drone",

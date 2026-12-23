@@ -50,7 +50,8 @@ public final class OritechFixture {
         }
     }
 
-    public static void place(ServerPlayer player, Level level, BlockPos pos, String id, Function<String, Block> blocks) {
+    public static void place(ServerPlayer player, Level level, BlockPos pos, String label, String id, String version,
+                             Function<String, Block> blocks) {
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         if (id.equals("oritech:portable_tank") || id.equals("oritech:small_tank_block"))
             player.getInventory().setItem(9, new ItemStack(Items.WATER_BUCKET));
@@ -62,10 +63,30 @@ public final class OritechFixture {
         var state = blocks.apply(id).defaultBlockState();
         level.setBlockAndUpdate(pos, state);
         try {
+            if (label.equals("ori-reactor")) {
+                reactor(player, level, pos, id, blocks);
+                return;
+            }
             var controller = Class.forName("rearth.oritech.util.MultiblockMachineController");
             var owner = level.getBlockEntity(pos);
             var rotation = Class.forName("rearth.oritech.util.Geometry")
                     .getMethod("rotatePosition", Vec3i.class, Direction.class);
+            if (label.equals("ori-proxy")) {
+                // A pulverizer exposes a single addon socket at local +X.
+                var pulverizer = blocks.apply(version.equals("1.21.1") ? "oritech:pulverizer_block" : "oritech:pulverizer")
+                        .defaultBlockState();
+                var facing = pulverizer.getValue(BlockStateProperties.HORIZONTAL_FACING);
+                var socket = (Vec3i) rotation.invoke(null, new Vec3i(1, 0, 0), facing);
+                var base = pos.offset(-socket.getX(), -socket.getY(), -socket.getZ());
+                CORES.put(base, level.getBlockState(base));
+                level.setBlockAndUpdate(base, pulverizer);
+                var machine = level.getBlockEntity(base);
+                var addons = Class.forName("rearth.oritech.util.MachineAddonController");
+                addons.getMethod("initAddons").invoke(machine);
+                if (!((List<?>) addons.getMethod("getConnectedAddons").invoke(machine)).contains(pos))
+                    throw new IllegalStateException("Pulverizer did not claim the inventory proxy");
+                return;
+            }
             var gantry = Class.forName("rearth.oritech.block.base.entity.FrameInteractionBlockEntity");
             if (gantry.isInstance(owner)) {
                 var frame = blocks.apply(id.endsWith("_block") ? "oritech:machine_frame_block"
@@ -94,8 +115,33 @@ public final class OritechFixture {
             }
             if (!(boolean) controller.getMethod("initMultiblock", BlockState.class).invoke(owner, state))
                 throw new IllegalStateException("Incomplete machine " + id + " with " + CORES.size() + "/" + offsets.size() + " cores");
+            // The same station presents the inventory at range and the
+            // modifier console when standing inside the assembled machine.
+            if (label.equals("ori-modifier"))
+                player.teleportTo(pos.getX() + 0.5, pos.getY() + 0.25, pos.getZ() + 0.5);
+            if (label.equals("ori-augmenter"))
+                player.teleportTo(pos.getX() + 0.5, pos.getY(), pos.getZ() - 2.5);
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Cannot assemble " + id, error);
+        }
+    }
+
+    private static void reactor(ServerPlayer player, Level level, BlockPos pos, String id, Function<String, Block> blocks) {
+        // A 5x3x5 single-layer shell, central rod with matching fuel port
+        // above it, and no fuel. The normal use action validates the shell.
+        var wall = blocks.apply("oritech:reactor_wall").defaultBlockState();
+        var rod = blocks.apply("oritech:reactor_rod").defaultBlockState();
+        var port = blocks.apply("oritech:reactor_fuel_port").defaultBlockState();
+        var vent = blocks.apply(id.equals("oritech:reactor_controller") ? "oritech:reactor_vent" : "oritech:reactor_heat_vent")
+                .defaultBlockState();
+        int dz = player.getZ() <= pos.getZ() ? 1 : -1;
+        for (int x = -2; x <= 2; x++) for (int y = -1; y <= 1; y++) for (int z = 0; z <= 4; z++) {
+            var target = pos.offset(x, y, dz * z);
+            if (target.equals(pos)) continue;
+            var state = x == 0 && z == 2 && y >= 0 ? (y == 0 ? rod : port)
+                    : y == 0 && Math.abs(x) < 2 && z > 0 && z < 4 ? vent : wall;
+            CORES.put(target, level.getBlockState(target));
+            level.setBlockAndUpdate(target, state);
         }
     }
 }
