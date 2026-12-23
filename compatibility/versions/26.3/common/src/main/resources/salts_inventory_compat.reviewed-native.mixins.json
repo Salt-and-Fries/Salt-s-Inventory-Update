@@ -74,6 +74,7 @@
     "LibzPortraitMixin",
     "EasyAnvilsRenameMixin",
     "DoApiTextInputMixin",
+    "FlowRedstoneButtonMixin",
     "GalleryTextInputMixin",
     "ResourcefulScissorMixin",
     "OwoScissorMixin",
