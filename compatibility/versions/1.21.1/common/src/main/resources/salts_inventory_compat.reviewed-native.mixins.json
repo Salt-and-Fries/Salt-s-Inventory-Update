@@ -7,6 +7,9 @@
   "mixins": [
     "KitchenInputs",
     "MysticalMachineMixin",
+    "QuarryPositionMixin",
+    "QuarryOwnerMixin",
+    "QuarryFilterMixin",
     "KitchenBoardMixin",
     "KitchenNetworkMixin",
     "KitchenBookMixin",
@@ -68,6 +71,10 @@
   ],
   "client": [
     "KitchenScreenMixin",
+    "QuarryResizeMixin",
+    "QuarryMarkerDeltas",
+    "QuarryDebugStorage",
+    "QuarryDebugListMixin",
     "MarketScreenMixin",
     "XyFabricatorInput",
     "XyFrameScissor",

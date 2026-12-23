@@ -6,6 +6,9 @@
   "plugin": "com.salts_inventory_update.compat.nativewindows.mixin.NativeWindowsMixinPlugin",
   "mixins": [
     "MysticalMachineMixin",
+    "QuarryPositionMixin",
+    "QuarryOwnerMixin",
+    "QuarryFilterMixin",
     "KitchenBoardMixin",
     "MarketOpenMixin",
     "MarketResultMixin",
@@ -63,6 +66,10 @@
   ],
   "client": [
     "KitchenScreenMixin",
+    "QuarryResizeMixin",
+    "QuarryMarkerDeltas",
+    "QuarryDebugStorage",
+    "QuarryDebugListMixin",
     "MarketScreenMixin",
     "XyFabricatorInput",
     "MysticalRecipeMixin",

@@ -5,6 +5,9 @@
   "compatibilityLevel": "JAVA_17",
   "plugin": "com.salts_inventory_update.compat.nativewindows.mixin.NativeWindowsMixinPlugin",
   "mixins": [
+    "QuarryPositionMixin",
+    "QuarryOwnerMixin",
+    "QuarryFilterMixin",
     "KitchenBoardMixin",
     "MarketOpenMixin",
     "MarketResultMixin",
@@ -38,6 +41,10 @@
   ],
   "client": [
     "KitchenScreenMixin",
+    "QuarryResizeMixin",
+    "QuarryMarkerDeltas",
+    "QuarryDebugStorage",
+    "QuarryDebugListMixin",
     "MarketScreenMixin",
     "MarketHintsMixin",
     "RebornChiselScreenMixin",

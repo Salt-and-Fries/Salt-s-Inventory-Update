@@ -93,6 +93,21 @@ subprojects { target ->
             }
         }
     }
+    def quarry = ['1.21.1': [fabric: 'iEClp0pE', neoforge: 'MbZ6fFih'],
+                  '1.21.11': [fabric: 'oIKQ16Z7', neoforge: 'WcxmwxkO'],
+                  '26.1.2': [fabric: 'ibyxe8hW', neoforge: 'tFVmdXdy'],
+                  '26.2': [fabric: 'faMubqhu', neoforge: 'iS4msbca'],
+                  '26.3': [fabric: 'KmDJQ6WN', neoforge: 'Jfv8e75y']][target.parent.name]?.get(target.name)
+    if (quarry != null) target.afterEvaluate {
+        ['main', target.name].each { part ->
+            target.sourceSets.main.java.srcDir(rootProject.file("compatibility/quarryplus/src/${part}/java"))
+        }
+        target.sourceSets.test.java.srcDir(rootProject.file('compatibility/quarryplus/src/test/java'))
+        def mapped = target.name == 'fabric' && target.parent.name.startsWith('1.')
+        target.dependencies.add(mapped ? 'modCompileOnly' : 'compileOnly', "maven.modrinth:jhxX1zVW:${quarry}") {
+            transitive = false
+        }
+    }
     def villagers = ['1.20.1': [forge: 'mmqcSSvf'], '1.21.1': [neoforge: 'Z8Z2WZUm'],
                      '1.21.11': [neoforge: 'LKGozrqK'], '26.1.2': [neoforge: 'EKDaA6hI'],
                      '26.2': [neoforge: 'b6BHxxuy'], '26.3': [neoforge: 'OrdSOsKe']][target.parent.name]?.get(target.name)
