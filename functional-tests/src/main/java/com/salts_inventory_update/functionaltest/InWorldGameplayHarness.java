@@ -8672,6 +8672,7 @@ public final class InWorldGameplayHarness {
                 check(label + "-stock", mc.player.getInventory().getItem(9).isEmpty());
                 capture(label);
             }, 7);
+        if (fixture == SpiritFixture.TRANSPORTER) spiritFilters(entity);
         add(label + "-server", () -> server(() -> fixture.stocked(serverMenu())
             && player().getInventory().getItem(9).isEmpty() && player().inventoryMenu.getCarried().isEmpty()),
             InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 6);
@@ -8681,6 +8682,63 @@ public final class InWorldGameplayHarness {
         }), () -> taskDone() && sessions().isEmpty() && mc.level.getEntity(entity.get()) == null,
             () -> check(label + "-closed", carried() == 0), 9);
         add(label + "-finish", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 8);
+    }
+
+    private static void spiritFilters(java.util.concurrent.atomic.AtomicInteger entity) {
+        boolean classic = VersionInfo.MINECRAFT_VERSION.equals("1.21.1");
+        add("spirits-emerald", () -> accessoryPlayerClick(10, left()), () -> carried() == 7, () -> {}, 6);
+        add("spirits-filter", () -> clickSlot(37, left()),
+            () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {
+                var menu = currentSession().menu();
+                var slot = menu.getSlot(37);
+                check("spirits-filter-rule", com.salts_inventory_update.api.desktop.DesktopMenuBindings.isVirtualSlot(menu, slot)
+                    == classic && carried() == 7 && (classic ? slot.getItem().is(Items.EMERALD) : !slot.hasItem()));
+            }, 6);
+        add("spirits-return", () -> accessoryPlayerClick(10, left()), () -> carried() == 0, () -> {}, 6);
+        if (classic) {
+            var initial = new boolean[1];
+            add("spirits-mode", () -> {
+                initial[0] = (boolean) call(mc.level.getEntity(entity.get()), "isFilterBlacklist");
+                clickProjected(new DesktopWindowBounds(159, 91, 1, 1), -1);
+            }, () -> initial[0] != (boolean) call(mc.level.getEntity(entity.get()), "isFilterBlacklist"), () -> {}, 7);
+            add("spirits-tag", () -> {
+                clickProjected(new DesktopWindowBounds(19, 126, 1, 1), -1);
+                CreativeInput.type(screen(), "c:oresx", true);
+                call(screen(), "keyPressed", 259, 0, 0);
+            }, () -> "c:ores".equals(call(mc.level.getEntity(entity.get()), "getTagFilter")),
+                () -> capture("spirits-filtered"), 8);
+            add("spirits-settings", () -> server(() -> {
+                var owner = serverLevel(player()).getEntity(entity.get());
+                return (boolean) call(owner, "isFilterBlacklist") != initial[0]
+                    && "c:ores".equals(call(owner, "getTagFilter"))
+                    && serverMenu().getSlot(37).getItem().is(Items.EMERALD)
+                    && player().getInventory().getItem(10).getCount() == 7;
+            }), InWorldGameplayHarness::taskDone, () -> check("spirits-filter-server", Boolean.TRUE.equals(task.join())), 6);
+            add("spirits-clear", () -> clickSlot(37, left()),
+                () -> !currentSession().menu().getSlot(37).hasItem() && !DesktopContainerClient.hasPendingSlotMutations(),
+                () -> check("spirits-filter-return", carried() == 0 && mc.player.getInventory().getItem(10).getCount() == 7), 7);
+        } else {
+            add("spirits-list-seed", () -> server(() -> {
+                var filter = (net.minecraft.world.item.Item) registryValue("ITEM", "occultism:list_filter");
+                player().getInventory().setItem(11, new ItemStack(filter));
+                player().inventoryMenu.broadcastChanges();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(11).getItem() == registryValue("ITEM", "occultism:list_filter"),
+                () -> {}, 7);
+            add("spirits-list-pickup", () -> accessoryPlayerClick(11, left()), () -> carried() == 1, () -> {}, 6);
+            add("spirits-list-commit", () -> clickSlot(37, left()),
+                () -> carried() == 0 && currentSession().menu().getSlot(37).getItem().getItem() == registryValue("ITEM", "occultism:list_filter"),
+                () -> capture("spirits-filtered"), 7);
+            add("spirits-settings", () -> server(() -> player().getInventory().getItem(11).isEmpty()
+                && serverMenu().getSlot(37).getItem().getItem() == registryValue("ITEM", "occultism:list_filter")
+                && player().getInventory().getItem(10).getCount() == 7),
+                InWorldGameplayHarness::taskDone, () -> check("spirits-filter-server", Boolean.TRUE.equals(task.join())), 6);
+            add("spirits-list-take", () -> clickSlot(37, left()), () -> carried() == 1, () -> {}, 6);
+            add("spirits-list-return", () -> accessoryPlayerClick(11, left()),
+                () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(),
+                () -> check("spirits-filter-return", mc.player.getInventory().getItem(11).getItem()
+                    == registryValue("ITEM", "occultism:list_filter") && !currentSession().menu().getSlot(37).hasItem()), 7);
+        }
     }
 
     private static void occultStorage(OccultNetwork fixture) {
@@ -8797,6 +8855,7 @@ public final class InWorldGameplayHarness {
             var label = fixture.label;
             var ender = fixture == SatchelFixture.ENDER;
             var worn = fixture == SatchelFixture.WORN;
+            var restoreLock = new DesktopWindowHandle[1];
             add(label + "-seed", () -> server(() -> {
                 fixture.seed(player(), SatchelProbe::item);
                 return null;

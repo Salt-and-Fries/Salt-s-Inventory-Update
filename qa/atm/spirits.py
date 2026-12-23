@@ -8,6 +8,10 @@ FRAMES = set(SCREENS) | {"spirits-timed"}
 CHECKS = {label + "-" + action for label in FRAMES for action in ("route", "stock", "authority", "closed")}
 
 
+FRAMES.add("spirits-filtered")
+CHECKS.update({"spirits-filter-rule", "spirits-filter-server", "spirits-filter-return"})
+
+
 def menu(label, version):
     if label == "spirits-foliot":
         return "occultism:spirit", 37

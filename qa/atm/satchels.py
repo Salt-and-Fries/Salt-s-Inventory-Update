@@ -13,8 +13,7 @@ MENUS = {**dict.fromkeys(("satchel-storage", "satchel-offhand", "satchel-worn"),
 TABLETS = dict.fromkeys(("satchel-tablet", "satchel-tablet-offhand"),
                         "com.klikli_dev.occultism.client.gui.tablet.TeleportTabletScreen")
 TABLET_CHECKS = {label + "-" + check for label in TABLETS for check in ("route", "authority", "source", "released")}
-TABLET_CHECKS.add("satchel-tablet-reject")
-
+TABLET_CHECKS.update({"satchel-tablet-reject", "satchel-tablet-separate"})
 
 
 def menu(label, version):
@@ -28,3 +27,4 @@ FRAMES = set(SCREENS)
 CHECKS = {label + "-" + check for label in SCREENS for check in ("route", "authority", "released")}
 CHECKS.update(label + "-source" for label in SCREENS if label != "satchel-ender")
 CHECKS.update({"satchel-t1-reject", "satchel-t2-reject", "satchel-worn-replaced"})
+CHECKS.update(f"satchel-{name}-separate" for name in ("storage", "t1", "t2", "ender"))
