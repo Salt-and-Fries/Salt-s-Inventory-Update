@@ -1456,7 +1456,7 @@ final class NativeReference {
             }
             var held = name.equals(IndustrialFixture.DRILL) && plan.minecraft.equals("1.20.1")
                     ? IndustrialFixture.forgeDrill(Client.item(id)) : new ItemStack(Client.item(id));
-            if (id.equals(QuarryFixture.FILTER)) p.getInventory().setItem(9, new ItemStack(Items.COAL));
+            if (id.equals(QuarryFixture.FILTER)) QuarryFixture.seedFilter(Client.level(p), origin, p, held, name);
             if (name.startsWith("pocket-")) PocketFixture.seed(p);
             if (name.startsWith("cookbook-")) KitchenFixture.ingredients(p);
             if (id.equals(DankFixture.ITEM)) DankFixture.seed(p);
@@ -1493,7 +1493,8 @@ final class NativeReference {
         if (sneak) steps.add(new Step("sneak-" + name,
                 () -> mc.options.keyShift.setDown(true), () -> mc.player.isShiftKeyDown(), 6, () -> {}));
         steps.add(new Step("open-" + name, () -> {
-            if (plan.scenario.equals("bhearts")) HeartFixture.open(mc, id);
+            if (id.equals(QuarryFixture.FILTER)) QuarryFixture.openFilter(mc, origin, plan.minecraft);
+            else if (plan.scenario.equals("bhearts")) HeartFixture.open(mc, id);
             else if (plan.scenario.equals("artifice")) ArtificeFixture.open();
             else if (plan.scenario.equals("ars")) ArsFixture.open(mc, id);
             else mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
@@ -1611,7 +1612,10 @@ final class NativeReference {
             close(name + "-save", false);
             if (id.equals(EnergizedFixture.TELEPORTER)) steps.add(new Step("resneak-" + name,
                     () -> mc.options.keyShift.setDown(true), () -> mc.player.isShiftKeyDown(), 6, () -> {}));
-            steps.add(new Step("reopen-" + name, () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+            steps.add(new Step("reopen-" + name, () -> {
+                if (filter) QuarryFixture.openFilter(mc, origin, plan.minecraft);
+                else mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+            },
                     () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && view.getMenu() == mc.player.containerMenu
                             && view.getMenu().getSlot(target).getItem().is(Client.item(item)), 10, () -> {
                         if (sneak) mc.options.keyShift.setDown(false);
@@ -1698,7 +1702,7 @@ final class NativeReference {
     }
 
     private void quarryControls(String name, String id) {
-        var control = QuarryFixture.control(name);
+        var control = QuarryFixture.control(name, plan.minecraft, plan.blocks.containsKey("quarry-quarry"));
         if (control == null) return;
         int[] initial = new int[1];
         for (boolean changed : new boolean[]{true, false}) {

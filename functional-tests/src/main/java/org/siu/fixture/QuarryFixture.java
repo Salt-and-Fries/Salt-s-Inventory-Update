@@ -16,8 +16,44 @@ public final class QuarryFixture {
     public static final String FILTER = "quarryplus:filter_module";
     public static final String FILTER_MENU = "quarryplus:gui_filter_module";
     public static final String SETTER = "quarryplus:y_setter";
-    public static final List<String> ROUTES = List.of("mover", "placer_plus", "remote_placer", "solid_fuel_quarry",
-            "quarry_module", "adv_pump", "adv_quarry", "chunk_marker", "flexible_marker", "debug_storage", "y_setter");
+    public static List<String> routes(String version, boolean fabric) {
+        if (version.equals("1.20.1")) {
+            var routes = new java.util.ArrayList<>(List.of("placer_plus", "remote_placer", "filler", "adv_quarry",
+                    "flex_marker", "marker16", "y_setter"));
+            if (fabric) routes.add("quarry");
+            else routes.addAll(List.of("mover", "book_mover", "solid_fuel_quarry", "workbench", "adv_pump",
+                    "quarry_module", "creative_generator", "mini_quarry"));
+            return routes;
+        }
+        return List.of("mover", "placer_plus", "remote_placer", "solid_fuel_quarry",
+                fabric ? "quarry" : "quarry_module", "adv_pump", "adv_quarry", "chunk_marker", "flexible_marker",
+                "debug_storage", "y_setter");
+    }
+
+    public static void seedFilter(Level level, BlockPos pos, ServerPlayer player, ItemStack stack, String label) {
+        player.getInventory().setItem(9, new ItemStack(Items.COAL));
+        level.setBlock(pos, Blocks.STONE.defaultBlockState(), 3);
+        if (label.equals("expanded-module")) {
+            // Two chests-worth of additional rows, the state written by FilterModuleExpandRecipe.
+            try {
+                var tag = ItemStack.class.getMethod("getOrCreateTag").invoke(stack);
+                tag.getClass().getMethod("putInt", String.class, int.class).invoke(tag, "filter_items_rows", 4);
+            } catch (ReflectiveOperationException ex) {
+                throw new IllegalStateException("Cannot seed expanded Forge filter", ex);
+            }
+        }
+    }
+
+    public static void openFilter(net.minecraft.client.Minecraft mc, BlockPos pos, String version) {
+        var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        if (version.equals("1.20.1")) {
+            // The Forge release opens in onItemUseFirst only on non-module blocks.
+            mc.gameMode.useItemOn(mc.player, hand, new net.minecraft.world.phys.BlockHitResult(
+                    net.minecraft.world.phys.Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false));
+        } else {
+            mc.gameMode.useItem(mc.player, hand);
+        }
+    }
 
     public record Control(String name, int x, int y, int resetX, int resetY, int delta) {
         public int current(net.minecraft.world.inventory.AbstractContainerMenu menu) {
@@ -37,7 +73,11 @@ public final class QuarryFixture {
         }
     }
 
-    public static Control control(String name) {
+    public static Control control(String name, String version, boolean fabric) {
+        if (version.equals("1.20.1")) {
+            if (name.equals("quarry-remote_placer")) return new Control(name, 160, 25, 105, 25, 1);
+            if (name.equals("quarry-adv_quarry") && fabric) return null;
+        }
         return switch (name) {
             case "quarry-remote_placer" -> new Control(name, 160, 25, 89, 25, 1);
             case "quarry-chunk_marker" -> new Control(name, 108, 25, 108, 58, 16);
@@ -66,7 +106,9 @@ public final class QuarryFixture {
 
     private static int digY(Object accessor) {
         try {
-            return (int) accessor.getClass().getMethod("getDigMinY").invoke(accessor);
+            var method = accessor.getClass().getDeclaredMethod("getDigMinY");
+            method.setAccessible(true);
+            return (int) method.invoke(accessor);
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Quarry depth", error);
         }

@@ -73,6 +73,7 @@ class FabricFixtureTests(unittest.TestCase):
                     mod = "forgeconfigapiport" if pin["project_id"] == "ohNO6lps" else path.name.split("-")[0]
                     names = {**ae, "KZO4S4DO": "powah", "lhGA9TYQ": "architectury",
                              "gnwGOmBf": "refinedstorage_quartz_arsenal", "60kmgb0W": "rsinsertexportupgrade",
+                             "jhxX1zVW": "quarryplus", "zr0QMQMo": "kotori_scala", "fLArsyMM": "kotori316_version_checker",
                              "VzR5wiLo": "refinedstorage_jei_integration",
                              "VQhDBNs8": "aeinfinitybooster", "961856": "ae2netanalyser"}
                     write_jar(path, names.get(pin["project_id"], mod))
@@ -122,6 +123,20 @@ class FabricFixtureTests(unittest.TestCase):
                 elif profile.startswith("reborn-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "chisel", "cryonicconfig", "architectury"})
                     self.assertTrue(all(entry["coordinate"].startswith("curseforge:") for entry in data["artifacts"]))
+                elif profile.startswith("quarry-"):
+                    required = {"quarryplus", "fabric-api", "fabricloader", "kotori_scala", "kotori316_version_checker"}
+                    if mc == "1.20.1":
+                        required.add("cloth-config")
+                    self.assertEqual(set(expected), required)
+                    routes = reference.capture_plan("quarry", mc, "fabric")
+                    self.assertIn("quarry-quarry", routes["blocks"])
+                    self.assertNotIn("quarry-quarry_module", routes["blocks"])
+                    self.assertEqual(bool(routes["items"]), mc != "1.20.1")
+                elif profile.startswith(("farming-", "kitchen-", "cookbook-")):
+                    target = "farmingforblockheads" if profile.startswith("farming-") else "cookingforblockheads"
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", target, "balm"})
+                elif profile.startswith("lantern-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "torchmaster", "owo"})
                 elif profile.startswith("corelib-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "supermartijn642corelib",
                                                      "supermartijn642configlib", "fusion", "simplemagnets", "rechiseled"})

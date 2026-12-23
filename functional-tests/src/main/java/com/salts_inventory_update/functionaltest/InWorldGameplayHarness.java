@@ -6004,9 +6004,13 @@ public final class InWorldGameplayHarness {
             return;
         }
         if (SCENARIO.equals("quarry")) {
-            for (var name : QuarryFixture.ROUTES)
+            boolean fabric = "fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"));
+            for (var name : QuarryFixture.routes(VersionInfo.MINECRAFT_VERSION, fabric))
                 addContainer("quarry-" + name, QuarryFixture.block(name), 0, "quarryplus:gui_" + name);
-            addItemIntegration("filter-module", QuarryFixture.FILTER);
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1") && !fabric)
+                addItemIntegration("expanded-module", QuarryFixture.FILTER);
+            if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1") || !fabric)
+                addItemIntegration("filter-module", QuarryFixture.FILTER);
             return;
         }
         if (SCENARIO.equals("mystical")) {
@@ -7081,7 +7085,8 @@ public final class InWorldGameplayHarness {
     }
 
     private static void addQuarryControls(String name) {
-        var control = QuarryFixture.control(name);
+        var control = QuarryFixture.control(name, VersionInfo.MINECRAFT_VERSION,
+                "fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER")));
         if (control == null) return;
         int[] initial = new int[1];
         for (boolean changed : new boolean[]{true, false}) {
@@ -14803,7 +14808,7 @@ public final class InWorldGameplayHarness {
                             (net.minecraft.world.level.block.Block) registryValue("BLOCK", "mekanism:seismic_vibrator"));
                 if (filter && EnderIoFixture.edit(itemId) != null)
                     p.getInventory().setItem(9, EnderIoFixture.edit(itemId).sample());
-                if (module) p.getInventory().setItem(9, new ItemStack(Items.COAL));
+                if (module) QuarryFixture.seedFilter(serverLevel(p), origin, p, stack, label);
                 if (pocket) PocketFixture.seed(p);
                 if (book) KitchenFixture.ingredients(p);
                 if (label.equals(IndustrialFixture.BAG)) IndustrialFixture.seedSample(p);
@@ -14844,6 +14849,7 @@ public final class InWorldGameplayHarness {
         add("open-"+label,()->{
             if (aeTool || protect) {
                 if (mounted) AePartFixture.use(mc, AeRequesterFixture.part(origin, itemId));
+                else if (module) QuarryFixture.openFilter(mc, origin, VersionInfo.MINECRAFT_VERSION);
                 else if (hearts) HeartFixture.open(mc, itemId);
                 else if (artifice) ArtificeFixture.open();
                 else if (ars) ArsFixture.open(mc, itemId);
@@ -14930,12 +14936,14 @@ public final class InWorldGameplayHarness {
         }
         if (module) {
             insertAndReopen(label, QuarryFixture.FILTER_MENU, ready, "minecraft:coal", 0, false,
-                    () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND));
+                    () -> QuarryFixture.openFilter(mc, origin, VersionInfo.MINECRAFT_VERSION));
             add(label + "-rules", () -> {}, () -> true, () -> {
                 var menu = currentSession().menu();
                 var next = menu.getSlot(1);
-                check(label + "-unique", menu.slots.size() == 54 && !next.mayPlace(new ItemStack(Items.COAL))
-                        && !next.mayPlace(mc.player.getMainHandItem()) && next.mayPlace(new ItemStack(Items.STONE)));
+                boolean legacy = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
+                check(label + "-unique", menu.slots.size() == (label.equals("expanded-module") ? 72 : 54)
+                        && !next.mayPlace(new ItemStack(Items.COAL)) && next.mayPlace(new ItemStack(Items.STONE))
+                        && next.mayPlace(mc.player.getMainHandItem()) == legacy);
             }, 5);
         }
         if (pocket) addPocketControls(label);

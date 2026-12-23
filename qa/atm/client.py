@@ -432,12 +432,14 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(villagers.TRADER + "-" + suffix for suffix in
                         ("captured-session", "window-size-positive", "merchant", "session-closed"))
     elif scenario == "quarry":
-        menus = set(quarry.blocks()) | set(quarry.ITEMS)
-        frames.add("filter-module-loaded")
-        required.update("filter-module-" + suffix for suffix in
-                        ("client-lock", "server-lock", "released", "restored", "server-restored", "unique"))
-        frames.update(quarry.CHANGES)
-        required.update(frame + "-server" for frame in quarry.CHANGES)
+        menus = set(quarry.blocks(mc, loader)) | set(quarry.items(mc, loader))
+        for item in quarry.items(mc, loader):
+            frames.add(item + "-loaded")
+            required.update(item + "-" + suffix for suffix in
+                            ("client-lock", "server-lock", "released", "restored", "server-restored", "unique"))
+        states = quarry.changes(mc, loader)
+        frames.update(states)
+        required.update(frame + "-server" for frame in states)
         required.update(name + "-menu-type" for name in menus)
     elif scenario == "mystical":
         menus = set(mystical.blocks(mc))

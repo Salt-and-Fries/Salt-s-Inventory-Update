@@ -111,7 +111,7 @@ PROFILES += ("lantern-1.21.1-fabric",)
 PROFILES += tuple(f"dank-{mc}-fabric" for mc in dank.FABRIC)
 PROFILES += tuple(f"{scenario}-{mc}-fabric" for scenario in ("refined", "rsroutes", "rsaddons", "rstiers", "steps") for mc in REFINED)
 PROFILES += ('reborn-1.20.1-fabric', 'reborn-1.21.1-fabric', 'reborn-1.21.11-fabric', 'reborn-26.1.2-fabric', 'reborn-26.2-fabric', 'reborn-26.3-fabric')
-PROFILES += tuple(f"{scenario}-{mc}-fabric" for scenario in ("farming", "cookbook", "kitchen")
+PROFILES += tuple(f"{scenario}-{mc}-fabric" for scenario in ("quarry", "farming", "cookbook", "kitchen")
                   for mc in ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3"))
 PROFILES += tuple(f"corelib-{mc}-fabric" for mc in ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3"))
 PROFILES += ("aefabric-1.20.1-fabric", "aenet-1.20.1-fabric", "powah-1.20.1-fabric")
@@ -246,6 +246,12 @@ def selection(mc, scenario):
         pins = json.loads(Path(__file__).with_name("carving.json").read_bytes())["reborn"][mc]["fabric"]
         files = [{"project_id": str(p["project"]), "version_id": str(p["file"]), "filename": Path(p["path"]).name,
                   "size": p["size"], "sha512": p["sha512"], "curseforge": True} for p in pins.values()]
+    elif scenario == "quarry":
+        from . import quarry
+        files = quarry.pins(mc, "fabric")
+        if mc == "1.20.1":
+            project, version, name, digest = CLOTH_CONFIG
+            files.append({"project_id": project, "version_id": version, "filename": name, "sha512": digest})
     elif scenario == "farming":
         from . import farming
         files = farming.pins(mc, "fabric")
@@ -281,6 +287,14 @@ def metadata(path):
     with ZipFile(path) as archive:
         manifest = json.loads(archive.read("fabric.mod.json"), strict=False)
     return manifest["id"], manifest["version"]
+
+
+def artifact(pin, game):
+    path = game / "mods" / pin["filename"]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    download(pin, path)
+    return {"coordinate": f"maven.modrinth:{pin['project_id']}:{pin['version_id']}",
+            "filename": path.name, "path": str(path), "sha512": pin["sha512"]}
 
 
 def download(pin, destination):

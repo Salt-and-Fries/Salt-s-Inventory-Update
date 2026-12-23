@@ -1,0 +1,190 @@
+{
+  "targets": {
+    "1.20.1": {
+      "forge": [
+        "cQSJraHw",
+        "1qV9Ew3X"
+      ],
+      "fabric": [
+        "usnMi65u",
+        "rtASbMPr",
+        "oFGgQUPZ"
+      ]
+    },
+    "1.21.1": {
+      "fabric": [
+        "iEClp0pE",
+        "rtASbMPr",
+        "oFGgQUPZ"
+      ]
+    },
+    "1.21.11": {
+      "neoforge": [
+        "WcxmwxkO",
+        "LAvrlFEm"
+      ],
+      "fabric": [
+        "oIKQ16Z7",
+        "rtASbMPr",
+        "oFGgQUPZ"
+      ]
+    },
+    "26.1.2": {
+      "fabric": [
+        "ibyxe8hW",
+        "Dk7fEUus",
+        "jmFZ5Z5j"
+      ]
+    },
+    "26.2": {
+      "neoforge": [
+        "iS4msbca",
+        "9dFaJiHF"
+      ],
+      "fabric": [
+        "faMubqhu",
+        "Dk7fEUus",
+        "jmFZ5Z5j"
+      ]
+    },
+    "26.3": {
+      "neoforge": [
+        "Jfv8e75y",
+        "RrcS9php"
+      ],
+      "fabric": [
+        "KmDJQ6WN",
+        "Dk7fEUus",
+        "jmFZ5Z5j"
+      ]
+    }
+  },
+  "artifacts": {
+    "cQSJraHw": {
+      "project_id": "jhxX1zVW",
+      "version_id": "cQSJraHw",
+      "release": "1201.1.136",
+      "filename": "AdditionalEnchantedMiner-1.20.1-1201.1.136.jar",
+      "sha512": "963810b33aeaa866716de5e1ca852b61e87aff6445d8be695f63d66b750021094f0cea2e36f9b8e5c3c6b190bc51443bc7f5aac21846e3153425d0937158316a"
+    },
+    "1qV9Ew3X": {
+      "project_id": "zr0QMQMo",
+      "version_id": "1qV9Ew3X",
+      "release": "3.3.1-build-0",
+      "filename": "ScalableCatsForce-3.3.1-build-0-with-library.jar",
+      "sha512": "e1804cbc111c5ae81a80c808b0ae4db43fdaecf1425fb6070cc26f46426523f77fab4819d3c95f51ec2f03f4a3e52d9645fb45e772b10b1012c72661ef65f401"
+    },
+    "usnMi65u": {
+      "project_id": "jhxX1zVW",
+      "version_id": "usnMi65u",
+      "release": "20.1.1556",
+      "filename": "AdditionalEnchantedMiner-1.20.1-fabric-20.1.1556.jar",
+      "sha512": "84c0b6250e33336c9fd9a4147949da59ca556199c4e8832c30ba79f38b1e4e8647f23a7181c31cad871671b4863e7463da8014ae5ed0dfc638a5b1fe643fb6b0"
+    },
+    "rtASbMPr": {
+      "project_id": "zr0QMQMo",
+      "version_id": "rtASbMPr",
+      "release": "3.1.8",
+      "filename": "scalable-cats-force-fabric-3.1.8.jar",
+      "sha512": "fcd9c68551a3ca6363c4f4ac9a6b4ae2feee34e1c3ba8b8560bf89723c19167a4d5b669c7c25ed7ba909287ec4a40b3040589a93fdf8511e634a5784ec484318"
+    },
+    "oFGgQUPZ": {
+      "project_id": "fLArsyMM",
+      "version_id": "oFGgQUPZ",
+      "release": "2.5.0",
+      "filename": "VersionCheckerMod-2.5.0.jar",
+      "sha512": "7e00814ca9c69b0276676f4f1a6b3941d97fe869a4c815759d0cf95bf518b926fa2aaf7f444e266b82be2d90e325889123780be2efe7b1f18cd4e5114c4af6dd"
+    },
+    "iEClp0pE": {
+      "project_id": "jhxX1zVW",
+      "version_id": "iEClp0pE",
+      "release": "21.1.171",
+      "filename": "AdditionalEnchantedMiner-1.21.1-fabric-21.1.171.jar",
+      "sha512": "01c29cb77d5dacb57264292f207e89721bbebe7a7fde968ba12b2eaab92fe3bb2fc5e799f19ba63b4136105720f74a93486f5f813359bf13561a7c4413bf9158"
+    },
+    "WcxmwxkO": {
+      "project_id": "jhxX1zVW",
+      "version_id": "WcxmwxkO",
+      "release": "21.11.172",
+      "filename": "AdditionalEnchantedMiner-1.21.11-neoforge-21.11.172.jar",
+      "sha512": "c29cbc3941581512c4e8fef92c2faac3fc21d4c335356a4368c47f4e40b203bcfc148970ee0b850aba710a145d1cc7df6e89f82ddfe1cc32765d3077897bdba2"
+    },
+    "LAvrlFEm": {
+      "project_id": "zr0QMQMo",
+      "version_id": "LAvrlFEm",
+      "release": "3.7.3-build-12",
+      "filename": "ScalableCatsForce-NeoForge-3.7.3-build-12-with-library.jar",
+      "sha512": "1397881388de035847adcc1b459d8d77b49dd6428fe6eb241cc4ba32455011e3403725ac1ded0799fa4f57282b8640e46a4ae886e69c22988d30a454bf57fd4f"
+    },
+    "oIKQ16Z7": {
+      "project_id": "jhxX1zVW",
+      "version_id": "oIKQ16Z7",
+      "release": "21.11.172",
+      "filename": "AdditionalEnchantedMiner-1.21.11-fabric-21.11.172.jar",
+      "sha512": "57028cd147d83d9e3d3b0ffbc53631ec309e647547265742461e94d484c1f48d0d09404ce68b5ae0dbad60cc75f09240894fa961cfce389c59a9938be80c7906"
+    },
+    "ibyxe8hW": {
+      "project_id": "jhxX1zVW",
+      "version_id": "ibyxe8hW",
+      "release": "26.12.173",
+      "filename": "AdditionalEnchantedMiner-26.1.2-fabric-26.12.173.jar",
+      "sha512": "0d29b04add576cfe3846bc4392b5aba60e80fa4edf1bee2653e4517c04cd21c44192e3317a6db68296122bcbf79fc7db9f45d156f816fb2dabb3178b2bd2eeda"
+    },
+    "Dk7fEUus": {
+      "project_id": "zr0QMQMo",
+      "version_id": "Dk7fEUus",
+      "release": "7.0.0",
+      "filename": "scalable-cats-force-fabric-7.0.0.jar",
+      "sha512": "05c203941110dcdb0b71ac8fba7b1b2e902dcb88468f7f11b9cb59bc7ee357bd96915b07a6467f89403049e02f0acc559cd02d318bf2713068901059c0ba45ca"
+    },
+    "jmFZ5Z5j": {
+      "project_id": "fLArsyMM",
+      "version_id": "jmFZ5Z5j",
+      "release": "3.0.2",
+      "filename": "VersionCheckerMod-3.0.2.jar",
+      "sha512": "cae3b0fa9aaf64e703f5f16e9388b11ea389e63bafe3e03b9b5141ad600ed4e27feafd36b277698977afab38fc8f55f3c03bae23c3ba01e2ea6ebfbf66f827d1"
+    },
+    "iS4msbca": {
+      "project_id": "jhxX1zVW",
+      "version_id": "iS4msbca",
+      "release": "26.20.174",
+      "filename": "AdditionalEnchantedMiner-26.2-neoforge-26.20.174.jar",
+      "sha512": "ffb3247468289ed90f91723ea6a2d45f60145009a800c5e635fbe63623403a84bb03c3707f3c257ec78f1ce86b7cc41273162438ad328d25525f10d8b23ff14e"
+    },
+    "9dFaJiHF": {
+      "project_id": "zr0QMQMo",
+      "version_id": "9dFaJiHF",
+      "release": "6.1.1-mc26.2-3.9.0-neoforge",
+      "filename": "ScalableCatsForce-NeoForge-6.1.1-mc26.2-3.9.0-all.jar",
+      "sha512": "d6beeef9e506020388bc6b906718aa74a5a77d030d33a5c7000a0235e63bd72bf7f7859e8d40264c352d2ec872b3c93c681439d27989d10ac27ee4c45b15e3a2"
+    },
+    "faMubqhu": {
+      "project_id": "jhxX1zVW",
+      "version_id": "faMubqhu",
+      "release": "26.20.174",
+      "filename": "AdditionalEnchantedMiner-26.2-fabric-26.20.174.jar",
+      "sha512": "36cccaaecccabe48f0d45d4ffb75c6eec8ba90875f0c8852d9b7aa5b9d4ba9aa86363e372bbfbbf0e56df4a69b5ca00476ab8cfda6b42b9c6b31a13bfd53bb81"
+    },
+    "Jfv8e75y": {
+      "project_id": "jhxX1zVW",
+      "version_id": "Jfv8e75y",
+      "release": "26.30.176",
+      "filename": "AdditionalEnchantedMiner-26.3-neoforge-26.30.176.jar",
+      "sha512": "e80aaeb6efc0c8bca0f86d1984cd830252116a0e1f1252db19e4b442abfebbc322be237ced79b880e090b949f1bd5b8f94b66afcd5857335958eff7d66c99833"
+    },
+    "RrcS9php": {
+      "project_id": "zr0QMQMo",
+      "version_id": "RrcS9php",
+      "release": "6.1.1-mc26.3-3.9.0-neoforge",
+      "filename": "ScalableCatsForce-NeoForge-6.1.1-mc26.3-3.9.0-all.jar",
+      "sha512": "07f7a69d0bb75797d26f006709f118924a8e683e39fe2b9f1511ee1802964c96788c474c6e257cff4b07db0a88a7a01d9002b72c258c6042bb013d95c0fc4d5a"
+    },
+    "KmDJQ6WN": {
+      "project_id": "jhxX1zVW",
+      "version_id": "KmDJQ6WN",
+      "release": "26.30.176",
+      "filename": "AdditionalEnchantedMiner-26.3-fabric-26.30.176.jar",
+      "sha512": "01d52afe2948e5afae7518d2df4ef461f09c46dcc494577db17b418d362121bbbe0b61e6e66ba4e4fda585f12f9f75c2330e41b71cf3b0a2006ded28be7a65fd"
+    }
+  }
+}

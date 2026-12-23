@@ -201,7 +201,7 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
     if scenario == "villagers":
         return villagers.blocks(minecraft)
     if scenario == "quarry":
-        return quarry.blocks()
+        return quarry.blocks(minecraft, loader)
     if scenario == "mystical":
         return mystical.blocks(minecraft)
     if scenario == "farming":
@@ -419,10 +419,15 @@ def verify(plan, expected, output):
             required[label] = villagers.screen(label)
             required.update(dict.fromkeys(villagers.frames(label), villagers.screen(label)))
     if plan["scenario"] == "quarry":
-        required.update({"quarry-" + name: quarry.PACKAGE + screen for name, screen in quarry.SCREENS.items()})
-        required.update(quarry.CHANGES)
-        item_screens[quarry.FILTER] = quarry.FILTER_SCREEN
-        required["filter-module-loaded"] = quarry.FILTER_SCREEN
+        mc = plan["minecraft"]
+        port = "fabric" if "fabricloader" in expected else client.loader_for(mc)
+        required.update({"quarry-" + name: screen for name, screen in quarry.screens(mc, port).items()})
+        required.update(quarry.changes(mc, port))
+        if quarry.items(mc, port):
+            package = quarry.LEGACY if mc == "1.20.1" else quarry.PACKAGE
+            item_screens[quarry.FILTER] = package + "module.FilterModuleScreen"
+            for item in quarry.items(mc, port):
+                required[item + "-loaded"] = item_screens[quarry.FILTER]
     if plan["scenario"] == "mystical":
         for label, block in plan["blocks"].items():
             required[label] = mystical.screen(block)
@@ -757,11 +762,11 @@ def verify(plan, expected, output):
             if (frame["block"], frame["menu"], frame["slots"]) != (
                     plan["blocks"]["-".join(label.split("-")[:2])], villagers.menu(label), villagers.SLOTS[label.split("-")[1]]):
                 raise RuntimeError("Wrong Easy Villagers menu " + label)
-        if label in ("filter-module", "filter-module-loaded"):
+        if label.removesuffix("-loaded") in ("filter-module", "expanded-module"):
             item = quarry.FILTER
             expected_item_menu = quarry.FILTER_MENU
-            if frame["slots"] != 54:
-                raise RuntimeError("Wrong default filter size")
+            if frame["slots"] != (72 if label.startswith("expanded-") else 54):
+                raise RuntimeError("Wrong filter size")
         if label.startswith("quarry-"):
             name = label.split("-")[1]
             if (frame["block"], frame["menu"]) != (
@@ -1096,7 +1101,7 @@ def capture_plan(scenario, mc, loader, cable_boundary=False):
                      client.artifice.ITEMS if scenario == "artifice" else
                      client.ars.ITEMS if scenario == "ars" else
                      client.bhearts.items(mc) if scenario == "bhearts" else
-                     quarry.ITEMS if scenario == "quarry" else
+                     quarry.items(mc, loader) if scenario == "quarry" else
                      pocket.ITEMS if scenario == "pocket" else
                      kitchen.BOOKS if scenario == "cookbook" else
                      neural.ITEMS if scenario == "neural" else

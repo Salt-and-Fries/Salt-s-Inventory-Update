@@ -46,14 +46,6 @@ def menu(label):
     return "minecraft:merchant" if path(label) == "trader" else MOD + ":" + path(label)
 
 
-def artifact(pin, game):
-    path = game / "mods" / pin["filename"]
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fabric.download(pin, path)
-    return {"coordinate": f"maven.modrinth:{pin['project_id']}:{pin['version_id']}",
-            "filename": path.name, "path": str(path), "sha512": pin["sha512"]}
-
-
 def stage(version, game):
     if version not in PACKS:
         runtime = "47.4.0"
@@ -63,7 +55,7 @@ def stage(version, game):
             runtime = target["qa_runtime"]["neoforge"]
         pins = {MOD: PINS[version], PIGLIN: PIGLINS[version]}
         return runtime, {mod: pin["release"] for mod, pin in pins.items()}, {
-            "source": "modrinth", "artifacts": [artifact(pin, game) for pin in pins.values()]}
+            "source": "modrinth", "artifacts": [fabric.artifact(pin, game) for pin in pins.values()]}
     source, release = PACKS[version]
     lock = pack.read_lock(source)
     pins = {entry["project"]: entry for entry in lock["files"]}
@@ -75,7 +67,7 @@ def stage(version, game):
         expected[PIGLIN] = "1.1.9+26.1.2"
     else:
         expected[PIGLIN] = PIGLINS[version]["release"]
-        receipt["artifacts"] = [artifact(PIGLINS[version], game)]
+        receipt["artifacts"] = [fabric.artifact(PIGLINS[version], game)]
     for pin in files:
         pack.download(pin, game)
     return lock["neoforge"], expected, receipt
