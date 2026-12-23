@@ -1,0 +1,34 @@
+# AgriTech Evolved
+
+Project 1287394 has five matching releases. The 26.1.2 profile takes file 10132889 from ATM11. Standalone files 10132868, 10132872, 10132891 and 10132897 cover Forge 1.20.1 and NeoForge 1.21.1, 26.2 and 26.3. The pin and release mapping lives in `qa/atm/agritech.py`.
+
+## Production routes
+
+All five releases carry the same six UI textures. `AgritechMenus` preserves the publisher's block-position opening data and server menu. `AgritechWindow` gives each device its own title, original machine face and separate inventory. The nine block variants resolve to seven menu IDs.
+
+| Menu | Layout and action |
+| --- | --- |
+| `planter_block_menu`, `advanced_planter_block_menu` | Keep both planter layouts, seed input and their different narrow progress strips. |
+| `composter_menu` | Keep the composter's distinct progress area and input. |
+| `burner_menu` | The fuel well and charge column remain together. The interaction check inserts compacted biomass and waits for positive stored energy on both sides. |
+| `capacitor_menu` | Tier 1, 2 and 3 share the original wide meter. |
+| `silo_menu` | Keep all 63 extraction cells and the range socket on the right. A click with an upgrade over the last extraction cell must leave the upgrade on the cursor. Slot 99 is the intended socket. |
+| `fertilizer_spreader_menu` | Use the full automation grid and right-side charge strip. The check inserts bone meal. |
+
+## Hosted evidence
+
+Initial desktop runs on `afd3e305` covered the nine opening routes and layout selection on [Forge 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51370194778), [NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51370187198) and [NeoForge 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51370180131). The extended interaction checks clear drops from the previous device in the isolated station, use real slot clicks and confirm the resulting state on the integrated server.
+
+The original clients on `2e0ab892` passed the extended sequence on [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51374055646) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51374062274).
+
+## Missing range upgrades on 26.2 and 26.3
+
+The pinned original releases both reject the first range upgrade in the silo's upgrade socket. [Original 26.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51374826218) and [original 26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51374832896) stopped at that click. Both archives declare all three range upgrades in the general module list. Their server socket validator uses the separate `agritechevolved:agritechevolved_range_modules` tag, which is absent in these two files. The corresponding tag in the earlier three releases contains `rm_mk1`, `rm_mk2` and `rm_mk3`.
+
+Compatibility restores those three optional entries on 26.2 and 26.3 NeoForge when AgriTech is present. The tag is additive. It grants no items and makes no changes to recipes, costs or upgrade strengths. Devices checking the same tag can again use the publisher's range bonuses. **Install Compatibility on the authoritative server** as well as the client for this data fix. An unmodified server still decides which upgrades it accepts.
+
+The original-only comparison now checks that the exact tag has no members and the stack remains on the cursor after the rejection, on both sides. Desktop checks still require actual insertion and an empty cursor. Neither check allows an insert into the protected output.
+
+## Further checks
+
+Run powered planting, collection and spreading across a range boundary with a charged capacitor. Compare the planter and composter progress hotspots with JEI present, test quick transfer and reopen a partly full silo after reconnecting. The artwork and isolated opening checks alone do not establish full-pack behavior.

@@ -15,7 +15,7 @@ import net.minecraft.world.level.block.Blocks;
 
 /** What a real click in a device's menu must do on each side of the connection. */
 public record MachineTransfer(int slot, Supplier<Item> source, int count, Effect effect) {
-    public enum Effect { INSERT, SAMPLE_ONE, SAMPLE_STACK, GENERATE_ENERGY }
+    public enum Effect { INSERT, SAMPLE_ONE, SAMPLE_STACK, GENERATE_ENERGY, RANGE_UPGRADE }
 
     // NativeReference schedules its steps in the mod constructor, before
     // optional items are registered. Only resolve them during play.
@@ -36,7 +36,8 @@ public record MachineTransfer(int slot, Supplier<Item> source, int count, Effect
                  "agritechevolved:composter" -> new MachineTransfer(36, () -> Items.WHEAT_SEEDS);
             case "agritechevolved:biomass_burner" -> new MachineTransfer(36,
                     () -> items.apply("agritechevolved:compacted_biomass"), 1, Effect.GENERATE_ENERGY);
-            case "agritechevolved:silo" -> new MachineTransfer(99, () -> items.apply("agritechevolved:rm_mk1"));
+            case "agritechevolved:silo" -> new MachineTransfer(99,
+                    () -> items.apply("agritechevolved:rm_mk1"), 1, Effect.RANGE_UPGRADE);
             case "agritechevolved:fertilizer_spreader" -> new MachineTransfer(36, () -> Items.BONE_MEAL);
             default -> null;
         };
@@ -64,6 +65,7 @@ public record MachineTransfer(int slot, Supplier<Item> source, int count, Effect
     public boolean complete(AbstractContainerMenu menu, Player player) {
         var stack = player.getInventory().getItem(9);
         return delivered(menu) && menu.getCarried().isEmpty()
+                && (effect != Effect.RANGE_UPGRADE || !menu.getSlot(98).hasItem())
                 && (sample() ? stack.is(item()) && stack.getCount() == count : stack.isEmpty());
     }
 

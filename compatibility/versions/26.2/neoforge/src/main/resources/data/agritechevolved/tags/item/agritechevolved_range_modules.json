@@ -1,0 +1,11 @@
+{
+  "neoforge:conditions": [
+    { "type": "neoforge:mod_loaded", "modid": "agritechevolved" }
+  ],
+  "replace": false,
+  "values": [
+    { "id": "agritechevolved:rm_mk1", "required": false },
+    { "id": "agritechevolved:rm_mk2", "required": false },
+    { "id": "agritechevolved:rm_mk3", "required": false }
+  ]
+}

@@ -2797,6 +2797,20 @@ final class NativeReference {
             var slot = mc.player.containerMenu.getSlot(transfer.slot());
             Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
         }, () -> true, 4, () -> {}));
+        if (name.equals("ate-silo") && (plan.minecraft.equals("26.2") || plan.minecraft.equals("26.3"))) {
+            // The pinned original jars omit the range-module tag. Check that exact
+            // rejection, including the server cursor. SIU must accept this upgrade.
+            steps.add(new Step(name + "-stock-socket", () -> Client.click(containerScreen(),
+                    mc.player.containerMenu.getSlot(transfer.slot())), () -> missingRangeUpgrade(mc.player.containerMenu, transfer),
+                    7, () -> capture(name + "-active", id)));
+            steps.add(new Step(name + "-stock-refusal", () -> server(p -> require(
+                    missingRangeUpgrade(p.containerMenu, transfer), "Unexpected original range socket state")),
+                    () -> true, 5, () -> {}));
+            steps.add(new Step(name + "-return", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty()
+                            && playerSource(9).getItem().is(transfer.item()), 6, () -> {}));
+            return;
+        }
         steps.add(new Step(name + "-insert", () -> {
             var slot = mc.player.containerMenu.getSlot(transfer.slot());
             Client.click(containerScreen(), slot);
@@ -2813,6 +2827,21 @@ final class NativeReference {
                 transfer.complete(p.containerMenu, p) && (!name.equals("sc-keycard_reader") || transfer.linked(p.containerMenu)),
                 "Device transfer failed " + name)),
                 () -> transfer.complete(mc.player.containerMenu, mc.player), 8, () -> capture(name + "-active", id)));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static boolean missingRangeUpgrade(net.minecraft.world.inventory.AbstractContainerMenu menu, MachineTransfer transfer) {
+        try {
+            var tag = (net.minecraft.tags.TagKey<net.minecraft.world.item.Item>) Class.forName(
+                    "com.misterd.agritechevolved.util.ATETags$Items").getField("ATE_RANGE_MODULES").get(null);
+            var slot = menu.getSlot(transfer.slot());
+            return menu.getCarried().is(transfer.item()) && menu.getCarried().getCount() == 1
+                    && !slot.hasItem() && !slot.mayPlace(menu.getCarried()) && !menu.getSlot(98).hasItem()
+                    && net.minecraft.core.registries.BuiltInRegistries.ITEM.stream()
+                            .noneMatch(item -> item.builtInRegistryHolder().is(tag));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect AgriTech range module tag", failure);
+        }
     }
 
     private void forceMachine(String label, String id) {
