@@ -134,6 +134,12 @@ class FabricFixtureTests(unittest.TestCase):
                     routes = reference.capture_plan("rftools", mc, "fabric")
                     self.assertEqual(routes["blocks"]["rf-advanced_connector"], "xnet:advanced_connector")
                     self.assertEqual(routes["blocks"]["rf-screen"], "rftoolsutility:screen")
+                elif profile.startswith("uncraft-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "twilightforest"})
+                    self.assertEqual(len(data["artifacts"]), 1)
+                    self.assertTrue(data["artifacts"][0]["coordinate"].startswith("curseforge:227639:"))
+                    plan = reference.capture_plan("uncraft", mc, "fabric")
+                    self.assertEqual(plan["blocks"], {"tf-uncraft": "twilightforest:uncrafting_table"})
                 elif profile.startswith("classicpipes-"):
                     self.assertEqual(set(expected), {"classicpipes", "fabric-api", "fabricloader"})
                     routes = reference.capture_plan("classicpipes", mc, "fabric")

@@ -1475,7 +1475,7 @@ def verify(plan, expected, output):
         if plan["scenario"] == "extcraft" and label in client.extcraft.BLOCKS:
             block = client.extcraft.BLOCKS[label]
             if (frame["menu"] != block or frame["block"] != block
-                    or frame["screen"] != client.extcraft.screen(block) or frame["slots"] < 36):
+                    or frame["screen"] != client.extcraft.screen(block) or frame["slots"] != client.extcraft.SLOTS[label]):
                 raise RuntimeError(f"Unexpected Extended Crafting machine {frame}")
         if plan["scenario"] == "flow" and label in client.flow.FRAMES:
             owner = client.flow.EXTRACTOR if label in client.flow.STATES else label

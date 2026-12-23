@@ -94,6 +94,20 @@ subprojects { target ->
             }
         }
     }
+    def extendedTable = ['1.20.1': 6880322, '1.21.1': 8796905, '26.1.2': 9042099][target.parent.name]
+    if (extendedTable && target.name in ['forge', 'neoforge']) target.afterEvaluate {
+        target.sourceSets.main.java.srcDir(rootProject.file('compatibility/extended-crafting/src/main/java'))
+        target.repositories.maven {
+            url = 'https://www.cursemaven.com'
+            content {
+                includeModule('curse.maven', 'extended-crafting-268387')
+                if (target.name == 'forge') includeModule('curse.maven', 'cucumber-272335')
+            }
+        }
+        target.dependencies.add('compileOnly', "curse.maven:extended-crafting-268387:${extendedTable}") { transitive = false }
+        if (target.name == 'forge')
+            target.dependencies.add('compileOnly', 'curse.maven:cucumber-272335:7180783') { transitive = false }
+    }
     def justDireThings = ['1.21.1': 7463040, '26.1.2': 8251776][target.parent.name]
     if (target.name == 'neoforge' && justDireThings != null) target.afterEvaluate {
         target.sourceSets.main.java.srcDir(rootProject.file('compatibility/just-dire-things/src/main/java'))

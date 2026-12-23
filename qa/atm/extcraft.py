@@ -9,9 +9,14 @@ MACHINES = ("crafting_core", "compressor", "ender_crafter", "auto_ender_crafter"
             "flux_crafter", "auto_flux_crafter")
 TABLES = tuple(tier + suffix for suffix in ("_table", "_auto_table") for tier in TIERS)
 BLOCKS = {"ec-" + name: MOD + ":" + name for name in TABLES + MACHINES}
+SLOTS = {"ec-" + tier + suffix: 36 + size * size + outputs
+         for tier, size in zip(TIERS, (3, 5, 7, 9))
+         for suffix, outputs in (("_table", 1), ("_auto_table", 2))}
+SLOTS.update({"ec-" + name: 46 for name in MACHINES if name.endswith("_crafter")})
+SLOTS.update({"ec-crafting_core": 36, "ec-flux_alternator": 36, "ec-compressor": 39})
 FRAMES = set(BLOCKS)
 CHECKS = {name + "-" + suffix for name in BLOCKS
-          for suffix in ("menu-type", "api-definition", "captured-session", "session-closed", "inventory")}
+          for suffix in ("menu-type", "slot-count", "api-definition", "captured-session", "session-closed", "inventory")}
 
 STANDALONE = {
     "1.20.1": {"project": 268387, "file": 6880322, "path": "mods/ExtendedCrafting-1.20.1-6.0.10.jar",

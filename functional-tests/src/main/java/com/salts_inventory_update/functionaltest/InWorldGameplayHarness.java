@@ -3597,6 +3597,10 @@ public final class InWorldGameplayHarness {
     }
 
     private static void addContainer(String label, String blockId, int offset, String expectedMenu) {
+        addContainer(label, blockId, offset, expectedMenu, -1);
+    }
+
+    private static void addContainer(String label, String blockId, int offset, String expectedMenu, int expectedSlots) {
         var structure = MekanismStructures.matches(label) ? new MekanismStructures() : null;
         boolean connectedCable = label.equals("powah-energy_cable");
         boolean powah = SCENARIO.equals("powah");
@@ -4080,6 +4084,7 @@ public final class InWorldGameplayHarness {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
+            if (expectedSlots >= 0) check(label + "-slot-count", currentSession().menu().slots.size() == expectedSlots);
             if (label.startsWith("ec-")) {
                 var menu = currentSession().menu();
                 check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu));
@@ -6789,8 +6794,10 @@ public final class InWorldGameplayHarness {
             return;
         }
         if (SCENARIO.equals("extcraft")) {
-            for (String block : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(","))
-                addContainer("ec-" + block.split(":")[1], block, 0, block);
+            for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
+                var pair = entry.split("=");
+                addContainer("ec-" + pair[0].split(":")[1], pair[0], 0, pair[0], Integer.parseInt(pair[1]));
+            }
             return;
         }
         if (SCENARIO.equals("framing")) {

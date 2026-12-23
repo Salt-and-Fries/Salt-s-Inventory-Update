@@ -1149,7 +1149,8 @@ def launch(profile):
             f"{label}={source}={menu}={slots}" for label, source in draconic.BLOCKS.items()
             for menu, slots in [draconic.menu(label, mc)])
     if scenario == "extcraft":
-        os.environ["SIU_QA_STATIONS"] = ",".join(extcraft.BLOCKS.values())
+        os.environ["SIU_QA_STATIONS"] = ",".join(
+            f"{block}={extcraft.SLOTS[name]}" for name, block in extcraft.BLOCKS.items())
     if scenario == "pnctools":
         os.environ["SIU_QA_STATIONS"] = ",".join(
             f"{label}={subject}={pnctools.route(label)[1]}" for label, subject in

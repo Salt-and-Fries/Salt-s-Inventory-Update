@@ -49,6 +49,7 @@ public final class CompatibilityBootstrap {
             initialize("justdirethings", "com.salts_inventory_update.compat.nativewindows.DireMenus", "initializeCommon");
             initialize("transfer_labels", "com.salts_inventory_update.compat.titanium.TransferLabelMenus", "initializeCommon");
             initialize("logisticsnetworks", "com.salts_inventory_update.compat.logistics.LogisticsMenus", "initializeCommon");
+            initialize("extendedcrafting", "com.salts_inventory_update.compat.nativewindows.ExtendedCraftingMenus", "initializeCommon");
             initialize("mysticalagriculture", "com.salts_inventory_update.compat.nativewindows.MysticalMenus", "initializeCommon");
             initialize("mysticalautomation", "com.salts_inventory_update.compat.nativewindows.AutomationMenus", "initializeCommon");
         }
@@ -111,6 +112,7 @@ public final class CompatibilityBootstrap {
             initialize("justdirethings", "com.salts_inventory_update.compat.nativewindows.DireWindows", "initializeClient");
             initialize("transfer_labels", "com.salts_inventory_update.compat.titanium.TransferLabelClient", "initializeClient");
             initialize("logisticsnetworks", "com.salts_inventory_update.compat.logistics.LogisticsWindows", "initializeClient");
+            initialize("extendedcrafting", "com.salts_inventory_update.compat.nativewindows.ExtendedCraftingWindows", "initializeClient");
             initialize("mysticalagriculture", "com.salts_inventory_update.compat.nativewindows.MysticalWindows", "initializeClient");
             initialize("mysticalautomation", "com.salts_inventory_update.compat.nativewindows.AutomationWindows", "initializeClient");
         }
