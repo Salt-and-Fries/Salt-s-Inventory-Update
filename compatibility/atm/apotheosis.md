@@ -6,7 +6,7 @@ The reference profiles omit SIU. Each run link identifies its checkout.
 
 | Release | Original | Desktop | Geometry and button contracts |
 | --- | --- | --- | --- |
-| Forge 1.20.1, Apotheosis 7.4.8 | [ad5b508d](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51256566277) | Pending | [43fe6110](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51257900891) |
+| Forge 1.20.1, Apotheosis 7.4.8 | [ad5b508d](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51256566277) | [43fe6110](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51257906366) | [43fe6110](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51257900891) |
 | NeoForge 1.21.1, Apotheosis 8.9.0 and Enchanting 1.6.4 | [f1a0976b](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51256988630) | [ad5b508d](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51256571110) | [f4d0a379](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51255042394) |
 | NeoForge 26.1.2, Apotheosis 9.1.0 and Enchanting 2.1.0 | [f1a0976b](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51256984126) | [f1a0976b](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51256978658) | [f4d0a379](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51255048467) |
 
@@ -39,6 +39,20 @@ Salvage counts can vary with upstream randomness. The Raven test drags Quanta
 to approximately 78 percent and checks the resulting server setting. The
 unmodified comparison clicks the equivalent location. The profiles also
 check that each available enchantment offer has its native clue data.
+
+The follow-up [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51258502982)
+and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51258508292)
+desktop runs at `c8104545` included each pack's Patchouli dependency for the
+Chronicle recipe. They additionally selected a gem, compared its ID with the
+server and opened and returned from the enchantment information tab. The
+original isolated 1.21.1 runs without Patchouli logged a missing guide-book
+recipe on both clients. That absence does not apply to the full packs.
+
+On Forge, the desktop run exercised nine block routes, captured 20 workstation
+frames and recorded 106 passing checks prefixed `apoth-`. The loaded fletching
+table retained its arrow, three input wells and output with a single translated
+header. Clicking the information tab opened the publisher's Available Enchantments
+screen over the desktop. Closing it restored the same sword and offer data.
 
 ## Routing and failure analysis
 

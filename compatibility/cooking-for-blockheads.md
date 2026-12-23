@@ -72,7 +72,34 @@ verify both sides of the source lock, select real recipes and verify
 release. Shift crafting on the table and crafting book consumes six wheat
 for two loaves. On 1.21.1 the observer checks the cursor on the server
 and deposits both loaves. On 26.1.2 it verifies direct inventory delivery.
-The initial book frames still show the outline corrected in the later crop.
+The initial book frames predate the search tab outline correction.
+
+## Recipe and cutting board follow-up
+
+| Scope | Original | Desktop | Desktop revision | Passed checks and captures |
+| --- | --- | --- | --- | --- |
+| 1.20.1 Forge table and books | [51255159755](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51255159755) | [51256757135](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51256757135) | `d4657aa6` | 72 and 12 |
+| 1.20.1 Fabric table and books | [51255701672](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51255701672) | [51256763148](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51256763148) | `d4657aa6` | 72 and 12 |
+| ATM10 table, books and board | [51256303799](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51256303799) | [51257760434](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51257760434) | `20746e8f` | 95 and 14 |
+| ATM11 table, books and board | [51256308900](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51256308900) | [51257765292](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51257765292) | `20746e8f` | 87 and 14 |
+
+The cutting board originally marked the result slot as delivered before
+sending its ordinary vanilla packet. A desktop player can have multiple
+open boards. The visible result stayed blank even though taking it
+returned four planks. In the two affected runs [51256289691](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51256289691) and
+[51256294287](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51256294287), only the placement stage failed. After the fix, the
+publisher still assembles the output. For the exact open Salt session,
+the session synchronizer observes and sends the result. The regular
+screen continues to receive vanilla packets. Both new runs showed the
+four-plank preview above a separate inventory and verified the final
+server inventory and empty cursor. The ATM10 crafting window uses Salt's
+standard right-side recipe button. The ATM11 board retains its native
+left-side button. The [layout checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51256299018) cover
+the window cuts.
+
+The 1.20.1 captures exposed an untranslated cooking table key. The
+desktop now falls back to the mod's translated block name only for
+that missing container title. The runs above predate this text fix.
 
 ## Acceptance limits
 

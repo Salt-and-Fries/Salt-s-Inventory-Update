@@ -139,10 +139,25 @@ cropped. Retaining the entire widget and masking the neighboring inventory
 edge passed 141 desktop checks in [51252282634](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51252282634) at `602b91fd`. The layout
 test [51251559754](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51251559754) independently checks the complete editor geometry.
 
+Forge 1.20.1 run [51254610135](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51254610135) at `32e8d473` passed 124 checks. The Fabric
+release on the same Minecraft version extracts the entire oversized stack
+through a vanilla slot. Initial SIU [51254621360](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51254621360) and original [51256284689](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51256284689) both
+failed the 64-item cursor expectation. Compare `dank-cursor` in [51257884652](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51257884652)
+and [51257890062](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51257890062) at `43fe6110`. Both show all 97 stones in hand. Depositing
+64 leaves 33 on the cursor, then the second destination consumes the rest.
+Other loaders continue to require two separate dock extractions. Server
+checks require both returned stacks, no remaining contents and no held item.
+
+Both 1.21.1 clients passed 141 checks in [51257236921](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51257236921) and [51257242227](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51257242227) at
+`19a1caab`. The settings panel now stops at the bag bevel and keeps its
+original Sort and Auto Sort controls. Fabric 26.1.2 desktop [51254626916](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51254626916)
+passed the same interaction sequence. Repeat its original comparison after
+the Auto Sort correction.
+
 ## Remaining acceptance
 
 Keep the rows open for the extended interactions, full-pack sessions, unusual
 GUI scales, long translations, concurrent players, reconnects and restart
 persistence. None of these runs measures relative frame time or memory.
-The Industrial Foregoing conveyor, transporter and portable controls require
-their own evidence. See the ledger for the current target-specific results.
+See [Industrial Foregoing](industrial.md) for the other Titanium providers
+and the ledger for current target-specific results.
