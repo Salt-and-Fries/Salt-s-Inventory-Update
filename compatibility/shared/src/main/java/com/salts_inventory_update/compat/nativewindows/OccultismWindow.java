@@ -18,6 +18,8 @@ record OccultismWindow(String path, boolean machine) implements DesktopNativeTem
             () -> new OccultismWindow("dimensional_mineshaft", true));
         NativeWindowPolish.installTemplate("occultism", "occultism:otherworld_butcher",
             () -> new OccultismWindow("dimensional_battlefield", true));
+        NativeWindowPolish.installTemplate("occultism", "occultism:teleport_tablet",
+            () -> new OccultismWindow("wormhole_tablet", false));
         for (var bag : List.of("satchel", "ritual_satchel_t1", "ritual_satchel_t2"))
             NativeWindowPolish.installTemplate("occultism", "occultism:" + bag, () -> new OccultismWindow(bag, false));
     }
@@ -31,6 +33,10 @@ record OccultismWindow(String path, boolean machine) implements DesktopNativeTem
     }
 
     @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
+        // TabletLayouts.teleport defines the compass rose above topPos and the
+        // independent player panel at y=158. Keep the entire native ring and frame.
+        if (path.equals("wormhole_tablet"))
+            return DesktopNativeLayout.builder().keep("tablet", new DesktopWindowBounds(3, -20, 176, 176), 0, 0).build();
         var view = context.nativeView();
         var body = DesktopNativeView.union(view.slots().stream().filter(slot -> !slot.player() && slot.active())
             .map(DesktopNativeView.Slot::bounds).toList()).orElse(view.automaticBounds());

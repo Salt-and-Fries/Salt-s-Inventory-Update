@@ -18,10 +18,16 @@ public enum SatchelFixture {
     WORN("worn", "satchel"),
     T1("t1", "ritual_satchel_t1"),
     T2("t2", "ritual_satchel_t2"),
-    ENDER("ender", "ender_satchel");
+    ENDER("ender", "ender_satchel"),
+    TABLET("tablet", "wormhole_tablet"),
+    TABLET_OFFHAND("tablet-offhand", "wormhole_tablet");
 
     public static final CurioGear BELT = new CurioGear("belt", 0);
-    public static final String BOWL = "occultism:golden_sacrificial_bowl";
+    public boolean tablet() { return this == TABLET || this == TABLET_OFFHAND; }
+    public boolean present(String version) { return !tablet() || version.startsWith("26."); }
+    public boolean offhand() { return this == OFFHAND || this == TABLET_OFFHAND; }
+    public String content() { return tablet() ? "minecraft:compass" : "occultism:golden_sacrificial_bowl"; }
+    public String menuId() { return tablet() ? "occultism:teleport_tablet" : id; }
     public final String label, id;
 
     SatchelFixture(String label, String id) {
@@ -30,10 +36,10 @@ public enum SatchelFixture {
     }
 
     public boolean ritual() { return this == T1 || this == T2; }
-    public boolean persisted() { return this == OFFHAND || this == WORN; }
+    public boolean persisted() { return offhand() || this == WORN; }
 
     public void seed(ServerPlayer player, Function<String, Item> registry) {
-        if (this == OFFHAND) {
+        if (offhand()) {
             player.setItemInHand(InteractionHand.OFF_HAND, player.getMainHandItem());
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         } else if (this == WORN) {
@@ -45,7 +51,7 @@ public enum SatchelFixture {
             player.getInventory().clearContent();
             var bag = registry.apply(id);
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(bag));
-            player.getInventory().setItem(9, new ItemStack(registry.apply(BOWL)));
+            player.getInventory().setItem(9, new ItemStack(registry.apply(content())));
             player.getInventory().setItem(10, new ItemStack(Items.DIRT, 4));
             player.getInventory().setItem(11, new ItemStack(bag));
         }
@@ -54,7 +60,7 @@ public enum SatchelFixture {
 
     public boolean ready(Player player, Item bag) {
         var stack = switch (this) {
-            case OFFHAND -> player.getOffhandItem();
+            case OFFHAND, TABLET_OFFHAND -> player.getOffhandItem();
             case WORN -> BELT.equipped(player);
             default -> player.getMainHandItem();
         };
@@ -71,17 +77,17 @@ public enum SatchelFixture {
             } catch (ReflectiveOperationException error) {
                 throw new IllegalStateException("Missing native satchel key", error);
             }
-        } else mc.gameMode.useItem(mc.player, this == OFFHAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
+        } else mc.gameMode.useItem(mc.player, offhand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
     }
 
     public static int last(AbstractContainerMenu menu) { return menu.slots.size() - 37; }
 
-    public boolean balanced(AbstractContainerMenu menu, Player player, Item bowl) {
+    public boolean balanced(AbstractContainerMenu menu, Player player, Item content) {
         var stored = menu.getSlot(last(menu)).getItem();
-        if (!stored.is(bowl) || stored.getCount() != 1 || !menu.getCarried().isEmpty()
+        if (!stored.is(content) || stored.getCount() != 1 || !menu.getCarried().isEmpty()
                 || !player.inventoryMenu.getCarried().isEmpty()) return false;
         for (int i = 0; i < last(menu); i++) if (menu.getSlot(i).hasItem()) return false;
-        for (int i = 0; i < 36; i++) if (player.getInventory().getItem(i).is(bowl)) return false;
+        for (int i = 0; i < 36; i++) if (player.getInventory().getItem(i).is(content)) return false;
         var dirt = player.getInventory().getItem(10);
         return dirt.is(Items.DIRT) && dirt.getCount() == 4;
     }

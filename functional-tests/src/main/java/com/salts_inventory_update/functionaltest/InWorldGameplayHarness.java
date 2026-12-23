@@ -5431,7 +5431,8 @@ public final class InWorldGameplayHarness {
             return;
         }
         if (SCENARIO.equals("satchels")) {
-            for (var fixture : SatchelFixture.values()) SatchelProbe.schedule(fixture);
+            for (var fixture : SatchelFixture.values())
+                if (fixture.present(VersionInfo.MINECRAFT_VERSION)) SatchelProbe.schedule(fixture);
             return;
         }
         if (SCENARIO.equals("occultism")) {
@@ -8472,9 +8473,9 @@ public final class InWorldGameplayHarness {
 
         private static boolean held(SatchelFixture fixture, net.minecraft.world.entity.player.Player player) {
             return com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player)
-                        == (fixture == SatchelFixture.STORAGE || fixture.ritual())
+                        == (fixture == SatchelFixture.STORAGE || fixture == SatchelFixture.TABLET || fixture.ritual())
                 && com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(player)
-                        == (fixture == SatchelFixture.OFFHAND)
+                        == fixture.offhand()
                 && !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(player, 11);
         }
 
@@ -8486,17 +8487,17 @@ public final class InWorldGameplayHarness {
                 fixture.seed(player(), SatchelProbe::item);
                 return null;
             }), () -> taskDone() && fixture.ready(mc.player, item(fixture.id)), () -> {}, 10);
-            if (fixture.ritual()) add(label + "-crouch", () -> mc.options.keyShift.setDown(true),
+            if (fixture.ritual() || fixture.tablet()) add(label + "-crouch", () -> mc.options.keyShift.setDown(true),
                 () -> mc.player.isCrouching(), () -> {}, 6);
             add(label + "-use", () -> fixture.open(mc), () -> sessions().size() == 1, () -> {
                 mc.options.keyShift.setDown(false);
                 activeSession = sessions().get(0);
                 activeWindow = windowSession(activeSession.sessionId());
                 var menu = currentSession().menu();
-                int cells = ender ? 27 : fixture.ritual() ? 36 :
+                int cells = ender ? 27 : fixture.ritual() ? 36 : fixture.tablet() ? 9 :
                     VersionInfo.MINECRAFT_VERSION.equals("1.21.1") ? 117 : 119;
                 check(label + "-route", activeWindow != null && menu.slots.size() == cells + 36
-                    && menu.getType() == registryValue("MENU", ender ? "minecraft:generic_9x3" : fixture.id));
+                    && menu.getType() == registryValue("MENU", ender ? "minecraft:generic_9x3" : fixture.menuId()));
             }, 12);
             if (!ender) add(label + "-owner", () -> server(() -> held(fixture, player()) && beltLocked() == worn),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-source",
@@ -8510,21 +8511,21 @@ public final class InWorldGameplayHarness {
                         .findFirst().orElseThrow();
                     check(label + "-move", inventory.handle().moveTo(215, 283));
                 }, 6);
-                if (fixture.ritual()) {
+                if (fixture.ritual() || fixture.tablet()) {
                     add(label + "-dirt", () -> accessoryPlayerClick(10, left()), () -> carried() == 4, () -> {}, 6);
                     add(label + "-invalid", () -> clickSlot(0, left()),
                         () -> !DesktopContainerClient.hasPendingSlotMutations(),
                         () -> check(label + "-reject", carried() == 4 && !currentSession().menu().getSlot(0).hasItem()), 6);
                     add(label + "-return", () -> accessoryPlayerClick(10, left()), () -> carried() == 0, () -> {}, 6);
                 }
-                add(label + "-bowl", () -> accessoryPlayerClick(9, left()), () -> carried() == 1, () -> {}, 6);
+                add(label + "-pickup", () -> accessoryPlayerClick(9, left()), () -> carried() == 1, () -> {}, 6);
                 add(label + "-put", () -> clickSlot(SatchelFixture.last(currentSession().menu()), left()),
                     () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 7);
             }
             add(label + "-check", () -> {},
-                () -> fixture.balanced(currentSession().menu(), mc.player, item(SatchelFixture.BOWL)),
+                () -> fixture.balanced(currentSession().menu(), mc.player, item(fixture.content())),
                 () -> capture(label), 8);
-            add(label + "-server", () -> server(() -> fixture.balanced(serverMenu(), player(), item(SatchelFixture.BOWL))
+            add(label + "-server", () -> server(() -> fixture.balanced(serverMenu(), player(), item(fixture.content()))
                     && (ender || held(fixture, player()) && beltLocked() == worn)),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 6);
             if (worn) add(label + "-replace", () -> server(() -> {

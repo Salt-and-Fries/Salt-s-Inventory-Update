@@ -427,6 +427,8 @@ def verify(plan, expected, output):
         required.update({label: fixture.ROOT + data[0] for label, data in fixture.ROUTES.items()})
     elif plan["scenario"] == "satchels":
         required.update(client.PANELS["satchels"].SCREENS)
+        if plan["minecraft"].startswith("26."):
+            required.update(client.PANELS["satchels"].TABLETS)
     elif plan["scenario"] == "mahou":
         required["mahou-effects"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
         required.update(dict.fromkeys(client.PANELS["mahou"].FRAMES - {"mahou-effects"},
