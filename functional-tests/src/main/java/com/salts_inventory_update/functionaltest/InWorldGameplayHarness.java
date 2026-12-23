@@ -4136,8 +4136,19 @@ public final class InWorldGameplayHarness {
                 return null;
             }), () -> taskDone() && mc.player.getMainHandItem().isEmpty(), () -> {}, 6);
         }
-        if (label.equals("sc-activator") || label.equals("sc-distributor")
-                || label.equals("ori-control") || label.equals("ori-proxy") || label.equals("ori-reactor") || label.equals("ori-modifier")) {
+        if (OritechFixture.controlOnly(label)) {
+            if (label.equals("ori-modifier")) {
+                add(label + "-synced", () -> {}, () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId)
+                        && mc.level.getBlockEntity(position.get()) != null, () -> {}, 5);
+                add(label + "-enter", () -> server(() -> {
+                    OritechFixture.enter(player(), position.get());
+                    return null;
+                }), () -> taskDone() && mc.player.blockPosition().equals(position.get()), () -> {}, 7);
+            }
+            nativeMenu(label, expectedMenu, () -> OritechFixture.openControl(mc, label, position.get()));
+            return;
+        }
+        if (label.equals("sc-activator") || label.equals("sc-distributor")) {
             nativeMenu(label, expectedMenu, () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
                     HostedInput.hit(mc, position.get())));
             return;
@@ -11245,6 +11256,12 @@ public final class InWorldGameplayHarness {
                     check(name + "-client", transfer.complete(currentSession().menu(), mc.player) && carried() == 0);
                     capture(name + "-active");
                 }, 8);
+        if (id.equals("securitycraft:inventory_scanner") &&
+                (VersionInfo.MINECRAFT_VERSION.equals("1.21.1") || VersionInfo.MINECRAFT_VERSION.equals("26.1.2"))) {
+            addCatalogSample("scanner-sample", Items.CRAFTING_TABLE, "crafting table", () -> slotPoint(1),
+                    menu -> transfer.delivered(menu) && !menu.getSlot(1).hasItem(),
+                    menu -> transfer.delivered(menu) && catalogSample(menu, 1, Items.CRAFTING_TABLE));
+        }
     }
 
     private static void forceMachine(String label, String id) {

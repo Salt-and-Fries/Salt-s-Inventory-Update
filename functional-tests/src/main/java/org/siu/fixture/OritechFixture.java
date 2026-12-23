@@ -4,6 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
@@ -13,11 +14,15 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 /** Construct the publisher's machine around an accessible controller. Main
  * hand use opens the actual block, including on machines requiring cores. */
@@ -25,6 +30,36 @@ public final class OritechFixture {
     private static final Map<BlockPos, BlockState> CORES = new LinkedHashMap<>();
 
     private OritechFixture() {}
+
+    public static boolean controlOnly(String name) {
+        return switch (name) {
+            case "ori-control", "ori-proxy", "ori-reactor", "ori-modifier" -> true;
+            default -> false;
+        };
+    }
+
+    public static void enter(ServerPlayer player, BlockPos pos) {
+        player.teleportTo(pos.getX() + 0.5, pos.getY() + 0.25, pos.getZ() + 0.5);
+    }
+
+    public static void openControl(Minecraft mc, String label, BlockPos pos) {
+        // Landing with enough velocity on the assembled pad auto-opens
+        // the tree. Stationary players can also click the pad normally.
+        if (label.equals("ori-modifier") && mc.player.containerMenu != mc.player.inventoryMenu) return;
+        mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit(mc, pos));
+    }
+
+    /** Floor addons and the augmentation pad sit below the block midpoint.
+     * Find a real, unobstructed hit on one of the publisher's outline boxes. */
+    private static BlockHitResult hit(Minecraft mc, BlockPos pos) {
+        var eye = mc.player.getEyePosition();
+        for (var box : mc.level.getBlockState(pos).getShape(mc.level, pos).toAabbs()) {
+            var point = Vec3.atLowerCornerOf(pos).add(box.getCenter());
+            var hit = mc.level.clip(new ClipContext(eye, point, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player));
+            if (hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(pos)) return hit;
+        }
+        throw new IllegalStateException("No line of sight to " + mc.level.getBlockState(pos) + " at " + pos);
+    }
 
     public static boolean sample(AbstractContainerMenu menu, Item expected) {
         try {
@@ -134,8 +169,6 @@ public final class OritechFixture {
                 throw new IllegalStateException("Incomplete machine " + id + " with " + CORES.size() + "/" + offsets.size() + " cores");
             // The same station presents the inventory at range and the
             // modifier console when standing inside the assembled machine.
-            if (label.equals("ori-modifier"))
-                player.teleportTo(pos.getX() + 0.5, pos.getY() + 0.25, pos.getZ() + 0.5);
             if (label.equals("ori-augmenter"))
                 player.teleportTo(pos.getX() + 0.5, pos.getY(), pos.getZ() - 2.5);
         } catch (ReflectiveOperationException error) {

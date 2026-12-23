@@ -4789,7 +4789,17 @@ final class NativeReference {
                     }));
             return;
         }
+        if (name.equals("ori-modifier")) {
+            steps.add(new Step(name + "-synced", () -> {}, () -> mc.level.getBlockState(origin).getBlock() == Client.block(id)
+                    && mc.level.getBlockEntity(origin) != null, 5, () -> {}));
+            steps.add(new Step(name + "-enter", () -> server(p -> OritechFixture.enter(p, origin)),
+                    () -> mc.player.blockPosition().equals(origin), 7, () -> {}));
+        }
         steps.add(new Step("open-" + name, () -> {
+            if (OritechFixture.controlOnly(name)) {
+                OritechFixture.openControl(mc, name, origin);
+                return;
+            }
             if (reactor) {
                 mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, PowahFixture.reactorHit(origin));
                 return;

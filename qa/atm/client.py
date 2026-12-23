@@ -135,7 +135,9 @@ def prepare(profile, directory, *, reference=False):
         destination = directory / "forge-inputs" if loader == "forge" else game
         runtime, expected, receipt = fixture.stage(version, destination)
         disposal_catalog = scenario == "disposal" and version in ("1.21.1", "26.1.2")
-        if scenario in ("colony", "iejobs", "oriparts") or disposal_catalog or (not reference and scenario in ("laserio", "dire", "railfilters")):
+        security_catalog = not reference and scenario == "security" and version in ("1.21.1", "26.1.2")
+        if (scenario in ("colony", "iejobs", "oriparts") or disposal_catalog or security_catalog
+                or (not reference and scenario in ("laserio", "dire", "railfilters"))):
             catalog.stage(version, destination, expected, receipt)
         if loader == "forge":
             (game / "mods").mkdir(parents=True)
@@ -454,6 +456,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update({"security-boat-menu-type", "security-boat-server", "security-boat-client",
                          "security-boat-close", "security-boat-remove"})
         frames.update(label + "-active" for label in security.ACTIVE)
+        if mc in ("1.21.1", "26.1.2"):
+            frames.update(("scanner-sample-drag", "scanner-sample-applied"))
+            required.update(("scanner-sample-cancelled", "scanner-sample-server", "scanner-sample-click"))
         required.update(label + "-server" for label in security.ACTIVE)
         required.update(label + "-client" for label in security.TRANSFERS)
         required.update(label + "-" + suffix for label in menus

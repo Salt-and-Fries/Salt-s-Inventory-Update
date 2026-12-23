@@ -7,7 +7,7 @@ import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 final class OritechLayout {
     private OritechLayout() {}
 
-    static DesktopNativeLayout machine(DesktopNativeView view, int titleWidth) {
+    static DesktopNativeLayout machine(DesktopNativeView view, int titleWidth, String key) {
         for (var widget : view.widgets()) {
             if (!widget.type().equals("oritech:overlay")) continue;
             var bounds = widget.bounds();
@@ -19,6 +19,15 @@ final class OritechLayout {
         // Both panel heights finish with an 83 px player tray. The bottom
         // pixel above it belongs to the energy output slider on storage.
         var face = new DesktopWindowBounds(4, 4, image.width() - 8, image.height() - 87);
+        if (key.equals(OritechMenus.FILTER)) {
+            // The publisher draws Components almost flush with the right
+            // bevel. Retain the full text and all three rows of samples.
+            face = new DesktopWindowBounds(3, 15, image.width() - 5, 64);
+        } else if (key.equals("fuel_port")) {
+            // Both reactor port variants have one well and no meters.
+            var sockets = view.slots().stream().filter(s -> !s.player() && s.active()).toList();
+            if (sockets.size() == 1) face = sockets.get(0).bounds();
+        }
         int bodyWidth = Math.max(face.width(), titleWidth + 72);
         var layout = DesktopNativeLayout.builder().canvas(bodyWidth, face.height())
                 .keep("machine", face, (bodyWidth - face.width()) / 2, 0);

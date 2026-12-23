@@ -17,7 +17,7 @@ final class OritechLayoutTest {
                         new DesktopWindowBounds(166, 8, 85, 113), true, true),
                 new DesktopNativeView.Widget("ori-help", "oritech:help", null,
                         new DesktopWindowBounds(-11, height - 15, 18, 18), true, true));
-        return OritechLayout.machine(new DesktopNativeView("machine", image, image, List.of(), widgets), titleWidth);
+        return OritechLayout.machine(new DesktopNativeView("machine", image, image, List.of(), widgets), titleWidth, "charger");
     }
 
     @Test void slotsAndOutputSliderStopAtTheTrayBoundaryOnBothHeights() {
@@ -55,11 +55,32 @@ final class OritechLayoutTest {
         var image = new DesktopWindowBounds(0, 0, 176, 166);
         var popup = new DesktopWindowBounds(-15, -52, 206, 264);
         var widgets = List.of(new DesktopNativeView.Widget("ori-overlay", "oritech:overlay", null, popup, true, true));
-        var plan = OritechLayout.machine(new DesktopNativeView("machine", image, image, List.of(), widgets), 70);
+        var plan = OritechLayout.machine(new DesktopNativeView("machine", image, image, List.of(), widgets), 70, "pulverizer");
         assertEquals(1, plan.regions().size());
         assertEquals("overlay", plan.sourceAt(3, 3).orElseThrow().regionId());
         assertEquals(-12, plan.sourceAt(3, 3).orElseThrow().x());
         assertTrue(plan.sourceAt(205, 263).isPresent());
         assertTrue(plan.sourceAt(206, 263).isEmpty());
+    }
+
+    @Test void filterRetainsEverySampleAndTheLastLetterOfComponents() {
+        var image = new DesktopWindowBounds(0, 0, 176, 166);
+        var view = new DesktopNativeView("filter", image, image, List.of(), List.of());
+        var plan = OritechLayout.machine(view, 40, "item_filter");
+        for (int i = 0; i < 12; i++)
+            assertEquals(1, plan.placements(new DesktopWindowBounds(5 + i % 4 * 20, 18 + i / 4 * 20, 18, 18)).size());
+        assertTrue(plan.regions().get(0).contains(173, 65));
+        assertFalse(plan.regions().get(0).contains(8, 83));
+    }
+
+    @Test void reactorPortRetainsOneWholeCenteredWell() {
+        var image = new DesktopWindowBounds(0, 0, 176, 166);
+        var cell = new DesktopWindowBounds(79, 34, 18, 18);
+        var slots = List.of(new DesktopNativeView.Slot(0, cell, false, true),
+                new DesktopNativeView.Slot(1, new DesktopWindowBounds(7, 83, 18, 18), true, true));
+        var plan = OritechLayout.machine(new DesktopNativeView("port", image, image, slots, List.of()), 149, "fuel_port");
+        assertEquals(18, plan.height());
+        assertEquals(cell, plan.regions().get(0).source());
+        assertEquals((plan.width() - 18) / 2, plan.placements(cell).get(0).bounds().x());
     }
 }
