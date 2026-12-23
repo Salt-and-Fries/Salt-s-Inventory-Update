@@ -102,6 +102,7 @@ import org.siu.fixture.ModularBeeFixture;
 import org.siu.fixture.GrindingFixture;
 import org.siu.fixture.TheurgyFixture;
 import org.siu.fixture.ForceCraftFixture;
+import org.siu.fixture.OwnedDeviceFixture;
 import org.siu.fixture.ForceEditor;
 import org.siu.fixture.VitaeFixture;
 import org.siu.fixture.SilentFixture;
@@ -3847,6 +3848,10 @@ public final class InWorldGameplayHarness {
                             (net.minecraft.world.item.Item) registryValue("ITEM", TransferLabelFixture.item(label)));
                     return null;
                 }
+                if (label.startsWith("sc-")) {
+                    OwnedDeviceFixture.place(p, level, pos, blockId, (net.minecraft.world.level.block.Block) block);
+                    return null;
+                }
                 if (label.startsWith("classic-")) {
                     ClassicPipeFixture.place(p, level, pos, blockId,
                             id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
@@ -4250,7 +4255,7 @@ public final class InWorldGameplayHarness {
             if (label.startsWith("quarry-") || label.startsWith("gadget-") || label.equals("laser-node")
                     || label.startsWith("dire-") || label.startsWith("classic-") || label.startsWith("tl-")
                     || label.startsWith("ln-") || label.startsWith("pnc-") || label.startsWith("silent-")
-                    || SCENARIO.equals("forcecraft") || SCENARIO.equals("productive") || SCENARIO.equals("modbees") || SCENARIO.equals("mgu")) {
+                    || SCENARIO.equals("forcecraft") || SCENARIO.equals("security") || SCENARIO.equals("productive") || SCENARIO.equals("modbees") || SCENARIO.equals("mgu")) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
@@ -4597,6 +4602,10 @@ public final class InWorldGameplayHarness {
                             Boolean.TRUE.equals(task.join()) && carried() == 0), 5);
         }
         if (expectedMenu != null && expectedMenu.equals("neovitae:routing_node")) VitaeProbe.controls(label);
+        if (label.startsWith("dyson-")) {
+            dysonSubscription(label, true);
+            dysonSubscription(label, false);
+        }
         if (label.equals("fish-box")) FishingProbe.rod(label);
         if (label.equals("fish-bin")) FishingProbe.sound();
         if (label.equals("nv-input_routing_node")) VitaeProbe.samples(true);
@@ -7198,9 +7207,16 @@ public final class InWorldGameplayHarness {
             if (SCENARIO.equals("endfilter")) enderCoordinates();
             if (SCENARIO.equals("enderio") && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) enderBundle();
             if (!SCENARIO.equals("energized")) return;
-            for (var cart : EnergizedFixture.Cart.values()) addBatteryCart(cart);
+            for (var cart : EnergizedFixture.Cart.values())
+                addCart(cart.label, cart.menu, () -> cart.place(serverLevel(), player(), origin));
             addItemIntegration("energy-inventory_charger", "energizedpower:inventory_charger");
             addItemIntegration("energy-inventory_teleporter", EnergizedFixture.TELEPORTER);
+            return;
+        }
+        if (SCENARIO.equals("railfleet")) {
+            for (var cart : RailFixture.Cart.values())
+                if (cart.supported(VersionInfo.MINECRAFT_VERSION))
+                    addCart(cart.label, cart.menu, () -> cart.place(serverLevel(), player(), origin));
             return;
         }
         if (SCENARIO.equals("sticks")) {
@@ -7859,11 +7875,11 @@ public final class InWorldGameplayHarness {
             return;
         }
         if (SCENARIO.equals("pnc") || SCENARIO.equals("pnctools") || SCENARIO.equals("silent")
-                || SCENARIO.equals("theurgy") || SCENARIO.equals("forcecraft") || SCENARIO.equals("productive") || SCENARIO.equals("modbees") || SCENARIO.equals("mgu")) {
+                || SCENARIO.equals("theurgy") || SCENARIO.equals("forcecraft") || SCENARIO.equals("security") || SCENARIO.equals("productive") || SCENARIO.equals("modbees") || SCENARIO.equals("mgu")) {
             for (var route : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 var entry = route.split("=", 3);
                 if (entry[0].startsWith("pnc-held-") || entry[0].startsWith("silent-held-")
-                        || entry[0].startsWith("theurgy-") || entry[0].startsWith("fc-held-"))
+                        || entry[0].startsWith("theurgy-") || entry[0].startsWith("fc-held-") || entry[0].startsWith("sc-held-"))
                     addItemIntegration(entry[0], entry[1], entry[2]);
                 else addContainer(entry[0], entry[1], 0, entry[2]);
             }
@@ -13823,6 +13839,31 @@ public final class InWorldGameplayHarness {
                 () -> check(label + "-closed", sessions().isEmpty()), 7);
     }
 
+    private static void dysonSubscription(String label, boolean subscribe) {
+        String action = label + (subscribe ? "-subscribe" : "-unsubscribe");
+        // These add-ons send an independent publisher packet. Read its effect
+        // back on the server thread, allowing for the network round trip.
+        Supplier<Boolean> applied = () -> {
+            Object data = call(ClassFor("com.buuz135.dysoncubeproject.world.DysonSphereProgressSavedData"),
+                    "get", serverLevel());
+            Map<?, ?> subscribers = (Map<?, ?>) call(data, "getSubscribedPlayers");
+            String owner = player().getUUID().toString();
+            if (!subscribe) return !subscribers.containsKey(owner);
+            Object id = call(call(serverMenu(), "getProvider"), "getDysonSphereId");
+            return id != null && id.equals(subscribers.get(owner));
+        };
+        add(action, () -> {
+            RouterProbe.layout(action, "sphere");
+            clickProjected(new DesktopWindowBounds(subscribe ? 9 : 27, 84, 16, 16), -1);
+            server(applied);
+        }, () -> {
+            if (!taskDone()) return false;
+            if (Boolean.TRUE.equals(task.join())) return true;
+            server(applied);
+            return false;
+        }, () -> check(action + "-server", Boolean.TRUE.equals(task.join())), 8);
+    }
+
     private static final class FishingProbe {
         static final String BOX = "starcatcher:tackle_box.png";
         static final String ROD = "starcatcher:starcatcher_rod";
@@ -14337,9 +14378,18 @@ public final class InWorldGameplayHarness {
             if (label.equals("er-reactor-accessport")) {
                 for (boolean inlet : new boolean[]{false, true}) {
                     var operation = label + (inlet ? "-input" : "-output");
-                    add(operation, () -> clickProjected(new DesktopWindowBounds(inlet ? 39 : 59, 45, 2, 2), -1),
+                    var button = new DesktopWindowBounds(inlet ? 39 : 59, 45, 2, 2);
+                    add(operation + "-hover", () -> {
+                        var point = projectedPoint(button, -1);
+                        hudPointerAt(point[0], point[1]);
+                    }, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                            && input(currentSession().menu()) != inlet, () -> {}, 6);
+                    add(operation, () -> clickProjected(button, -1),
                             () -> !DesktopContainerClient.hasPendingSlotMutations() && input(currentSession().menu()) == inlet,
-                            () -> capture(operation), 12);
+                            () -> {
+                                hudPointerAt(2, 2);
+                                capture(operation);
+                            }, 12);
                     add(operation + "-verify", () -> server(() -> input(serverMenu()) == inlet),
                             InWorldGameplayHarness::taskDone, () -> check(operation + "-server", Boolean.TRUE.equals(task.join())), 6);
                 }
@@ -20478,25 +20528,29 @@ public final class InWorldGameplayHarness {
                 () -> check("mek-robit-session-closed", mc.player.containerMenu == mc.player.inventoryMenu), 8);
     }
 
-    private static void addBatteryCart(EnergizedFixture.Cart cart) {
-        String label = cart.label;
+    private static void addCart(String label, String menu, java.util.function.IntSupplier spawn) {
         var entity = new java.util.concurrent.atomic.AtomicInteger(-1);
-        add("place-" + label, () -> server(() -> cart.place(serverLevel(), player(), origin)),
+        add("place-" + label, () -> server(() -> spawn.getAsInt()),
                 () -> taskDone() && mc.player.getMainHandItem().isEmpty() && mc.level.getEntity((int) task.join()) != null,
                 () -> entity.set((int) task.join()), 8);
         add("use-" + label, () -> {
             var vehicle = mc.level.getEntity(entity.get());
-            call(mc.gameMode, "interact", mc.player, vehicle, new net.minecraft.world.phys.EntityHitResult(vehicle),
-                    net.minecraft.world.InteractionHand.MAIN_HAND);
+            if (VersionInfo.MINECRAFT_VERSION.startsWith("26."))
+                call(mc.gameMode, "interact", mc.player, vehicle, new net.minecraft.world.phys.EntityHitResult(vehicle),
+                        net.minecraft.world.InteractionHand.MAIN_HAND);
+            else call(mc.gameMode, "interact", mc.player, vehicle, net.minecraft.world.InteractionHand.MAIN_HAND);
         }, () -> sessions().size() == 1, () -> {
             activeSession = sessions().get(0);
             activeWindow = windowSession(activeSession.sessionId());
             check(label + "-captured-session", activeWindow != null && mc.player.containerMenu == mc.player.inventoryMenu);
-            check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", cart.menu));
+            check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", menu));
             check(label + "-window-size-positive", number(activeWindow, "width") > 0 && number(activeWindow, "height") > 0);
             check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
+            if (label.startsWith("railcart-")) RouterProbe.layout(label, "machine");
             capture(label);
         }, 12);
+        if (menu.endsWith("_locomotive"))
+            add("close-" + label, () -> closeWindows(), () -> sessions().isEmpty(), () -> {}, 5);
         add("remove-" + label, () -> server(() -> {
             serverLevel().getEntity(entity.get()).discard();
             return null;

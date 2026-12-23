@@ -113,6 +113,7 @@ import org.siu.fixture.ModularBeeFixture;
 import org.siu.fixture.GrindingFixture;
 import org.siu.fixture.TheurgyFixture;
 import org.siu.fixture.ForceCraftFixture;
+import org.siu.fixture.OwnedDeviceFixture;
 import org.siu.fixture.ForceEditor;
 import org.siu.fixture.VitaeFixture;
 import org.siu.fixture.SilentFixture;
@@ -264,7 +265,10 @@ final class NativeReference {
         });
         if (mcjty) breakProjectors(false);
         if (plan.scenario.equals("transmog")) transmogCharacter();
-        if (plan.scenario.equals("energized")) for (var cart : EnergizedFixture.Cart.values()) batteryCart(cart);
+        if (plan.scenario.equals("energized")) for (var cart : EnergizedFixture.Cart.values())
+            cart(cart.label, cart.menu, p -> cart.place(Client.level(p), p, origin));
+        if (plan.scenario.equals("railfleet")) for (var cart : RailFixture.Cart.values())
+            if (cart.supported(plan.minecraft)) cart(cart.label, cart.menu, p -> cart.place(Client.level(p), p, origin));
         if (!infinity) plan.items.forEach(this::heldItem);
         if (plan.items.containsKey("logic-array")) noteBoard();
         if (plan.scenario.equals("engineering")) crateCart();
@@ -1779,16 +1783,18 @@ final class NativeReference {
                 8, () -> {}));
     }
 
-    private void batteryCart(EnergizedFixture.Cart cart) {
+    private void cart(String label, String menu, java.util.function.ToIntFunction<ServerPlayer> spawn) {
         var entity = new java.util.concurrent.atomic.AtomicInteger(-1);
-        steps.add(new Step("place-" + cart.label, () -> server(p -> entity.set(cart.place(Client.level(p), p, origin))),
+        steps.add(new Step("place-" + label, () -> server(p -> entity.set(spawn.applyAsInt(p))),
                 () -> mc.player.getMainHandItem().isEmpty() && mc.level.getEntity(entity.get()) != null, 8, () -> {}));
-        steps.add(new Step("use-" + cart.label, () -> Client.interact(mc, mc.level.getEntity(entity.get())),
+        steps.add(new Step("use-" + label, () -> Client.interact(mc, mc.level.getEntity(entity.get())),
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
-                        && view.getMenu() == mc.player.containerMenu, 12, () -> capture(cart.label, cart.menu)));
-        steps.add(new Step("remove-" + cart.label, () -> server(p -> Client.level(p).getEntity(entity.get()).discard()),
+                        && view.getMenu() == mc.player.containerMenu, 12, () -> capture(label, menu)));
+        // Locomotive controls remain valid while the train travels.
+        if (menu.endsWith("_locomotive")) close(label, false);
+        steps.add(new Step("remove-" + label, () -> server(p -> Client.level(p).getEntity(entity.get()).discard()),
                 () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 6,
-                () -> server(p -> require(p.containerMenu == p.inventoryMenu, "Stale cart menu " + cart.label))));
+                () -> server(p -> require(p.containerMenu == p.inventoryMenu, "Stale cart menu " + label))));
     }
 
     private void refinedItem(String name, String id) {
@@ -6546,6 +6552,10 @@ final class NativeReference {
         if (id.equals("immersiveengineering:item_batcher")) EngineeringFixture.supply(player);
         if (plan.scenario.equals("productive"))
             ProductiveFixture.prepare(player, level, origin, id, Client::block, Client::item, plan.minecraft);
+        if (id.startsWith("securitycraft:")) {
+            OwnedDeviceFixture.place(player, level, origin, id, block);
+            return;
+        }
         if (id.startsWith("classicpipes:")) {
             ClassicPipeFixture.place(player, level, origin, id, Client::block);
             return;

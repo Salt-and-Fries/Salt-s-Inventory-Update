@@ -26,6 +26,7 @@ abstract class AddonOwnerMixin implements DesktopNativeWidgetInput {
         return name.startsWith("com.buuz135.functionalstorage.")
                 || name.startsWith("com.buuz135.industrial.")
                 || name.startsWith("com.buuz135.industrialforegoingsouls.")
+                || TitaniumWindows.dyson(screen.getMenu())
                 || TransferLabelMenus.owns(screen.getMenu())
                 || !TitaniumWindows.infinity(screen.getMenu()).isEmpty() ? screen.getAddons() : List.of();
     }

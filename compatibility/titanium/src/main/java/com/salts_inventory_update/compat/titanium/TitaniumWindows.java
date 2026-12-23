@@ -16,7 +16,7 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
-/** Shared transport for Functional Storage and Industrial Foregoing. */
+/** Shared addon transport. Each consumer must identify its own provider. */
 public final class TitaniumWindows {
     private static final RegistrationSet<MenuType<?>> BOUND = RegistrationSet.identity();
     static final List<String> TRANSPORT = List.of("industrialforegoing:conveyor", "industrialforegoing:transporter");
@@ -29,6 +29,22 @@ public final class TitaniumWindows {
     public static void initializeCommon() {
         DesktopEnvironment.onServerStarting(server ->
                 CompatibilityRegistrations.register("industrialforegoing", TitaniumWindows::installIndustrial));
+    }
+
+    public static void initializeDyson() {
+        DesktopEnvironment.onServerStarting(server ->
+                CompatibilityRegistrations.register("dysoncubeproject", TitaniumWindows::install));
+    }
+
+    public static boolean dyson(AbstractContainerMenu menu) {
+        if (!(menu instanceof BasicAddonContainer addon) || menu.getClass() != BasicAddonContainer.class)
+            return false;
+        var owner = addon.getProvider();
+        return owner != null && switch (owner.getClass().getName()) {
+            case "com.buuz135.dysoncubeproject.block.tile.EMRailEjectorBlockEntity",
+                 "com.buuz135.dysoncubeproject.block.tile.RayReceiverBlockEntity" -> true;
+            default -> false;
+        };
     }
 
     static MenuType<?> installIndustrial() {
@@ -91,15 +107,16 @@ public final class TitaniumWindows {
         if (type != null && BOUND.add(type)) {
             boolean drawers = DesktopEnvironment.isModLoaded("functionalstorage");
             boolean industrial = DesktopEnvironment.isModLoaded("industrialforegoing");
+            boolean controllers = DesktopEnvironment.isModLoaded("dysoncubeproject");
             DesktopMenuBindings.register(type, new DesktopMenuBindings.SlotAccess() {
                 @Override public int size(AbstractContainerMenu menu) { return menu.slots.size(); }
 
                 // The recognized machines, handhelds and backpack can use
                 // only widgets, or have lower wells outside the upper plate.
-                @Override public boolean allowsNativeGeometry(AbstractContainerMenu menu) { return industrial && owns(menu); }
+                @Override public boolean allowsNativeGeometry(AbstractContainerMenu menu) { return industrial && owns(menu) || controllers && dyson(menu); }
             }, false, null, null, new DesktopMenuBindings.GesturePolicy() {
                 @Override public boolean useNativeQuickMove(AbstractContainerMenu menu) {
-                    return industrial && owns(menu) || drawers && DrawerWindows.owns(menu);
+                    return industrial && owns(menu) || controllers && dyson(menu) || drawers && DrawerWindows.owns(menu);
                 }
 
                 @Override public boolean allowsTargetedQuickMoveSource(AbstractContainerMenu menu, Slot slot) {

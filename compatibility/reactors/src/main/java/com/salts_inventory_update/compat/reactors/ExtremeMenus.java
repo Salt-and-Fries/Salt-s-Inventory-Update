@@ -11,13 +11,17 @@ import com.salts_inventory_update.compat.nativewindows.NativeMenuSupport;
 import it.zerono.mods.extremereactors.gamecontent.CommonConstants;
 import it.zerono.mods.zerocore.base.multiblock.part.AbstractMultiblockEntity;
 import it.zerono.mods.zerocore.lib.item.inventory.container.ModTileContainer;
+import it.zerono.mods.zerocore.lib.item.inventory.container.slot.type.SlotGeneric;
+import it.zerono.mods.zerocore.lib.item.inventory.container.slot.type.SlotType;
 import java.util.List;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.Slot;
 
 /** The assembled machine owns every slot and action. Never accept a block
  * position, command string or arbitrary command tag from the client. */
@@ -42,7 +46,7 @@ public final class ExtremeMenus implements DesktopServerWindowHandler<AbstractCo
             for (var id : IDS) {
                 var type = NativeMenuSupport.type(id);
                 if (type == null || !BOUND.add(type)) continue;
-                NativeMenuSupport.bindNative(type, true);
+                DesktopMenuBindings.register(type, PortSlots.INSTANCE, true, null, null, PortSlots.INSTANCE);
                 DesktopMenuBindings.registerStorage(type, (menu, slot) -> false);
                 DesktopServerApi.registerWindow(type, HANDLER);
                 if (id.equals(ACCESS) || id.endsWith("chargingport"))
@@ -53,6 +57,27 @@ public final class ExtremeMenus implements DesktopServerWindowHandler<AbstractCo
                             (DesktopServerPayloadHandler.Ordered<AbstractContainerMenu>) ExtremeMenus::ready);
             }
         });
+    }
+
+    // ZeroCore wraps even the player's slots in a combined PlayerInvWrapper.
+    // Slot.container is a shared placeholder and cannot identify their owner.
+    private enum PortSlots implements DesktopMenuBindings.SlotAccess, DesktopMenuBindings.GesturePolicy {
+        INSTANCE;
+
+        @Override public int size(AbstractContainerMenu menu) { return menu.slots.size(); }
+        @Override public boolean useNativeQuickMove(AbstractContainerMenu menu) { return true; }
+        @Override public boolean allowsTargetedQuickMoveSource(AbstractContainerMenu menu, Slot slot) { return false; }
+        @Override public boolean isPlayerInventorySlot(AbstractContainerMenu menu, Slot slot, Inventory inventory) {
+            return physicalOwner(menu, slot) == inventory;
+        }
+
+        @Override public Object physicalOwner(AbstractContainerMenu menu, Slot slot) {
+            if (!(slot instanceof SlotGeneric entry) || !(menu instanceof ModTileContainer<?> port))
+                return slot.container;
+            var type = entry.getTemplate().getType();
+            return type == SlotType.PlayerHotbar || type == SlotType.PlayerInventory
+                    ? port.getPlayer().getInventory() : entry.getItemHandler();
+        }
     }
 
     static boolean bound(AbstractContainerMenu menu) {

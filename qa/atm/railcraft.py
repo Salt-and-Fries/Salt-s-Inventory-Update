@@ -18,6 +18,8 @@ MACHINES = ("manual_rolling_machine", "powered_rolling_machine", "feed_station",
             "item_detector", "tank_detector", "routing_detector", "switch_track_router")
 ENGINES = ("hobbyist_steam_engine", "commercial_steam_engine", "industrial_steam_engine")
 TRACKS = ("iron_routing_track", "iron_dumping_track")
+CARTS = ("energy_minecart", "tank_minecart", "track_layer", "track_relayer", "track_undercutter",
+         "tunnel_bore", "steam_locomotive", "electric_locomotive", "creative_locomotive")
 ALIASES = {
     **dict.fromkeys(("item_loader", "item_unloader", "advanced_item_loader", "advanced_item_unloader"), "item_manipulator"),
     "fluid_loader": "fluid_manipulator", "fluid_unloader": "fluid_manipulator",
@@ -30,6 +32,11 @@ ALIASES = {
 def routes(mc):
     stations = MACHINES + (() if mc == "1.20.1" else ENGINES) + TRACKS
     return {"rail-" + name: (MOD + ":" + name, MOD + ":" + ALIASES.get(name, name)) for name in stations}
+
+
+def carts(mc):
+    names = CARTS if mc == "1.20.1" else CARTS + ("cargo_minecart", "diesel_locomotive")
+    return {"railcart-" + name: MOD + ":" + name for name in names}
 
 
 def stage(mc, game):

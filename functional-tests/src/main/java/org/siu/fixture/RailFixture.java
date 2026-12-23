@@ -2,8 +2,11 @@ package org.siu.fixture;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
@@ -43,5 +46,47 @@ public final class RailFixture {
 
     private static boolean track(String id) {
         return id.endsWith("_track");
+    }
+
+    public enum Cart {
+        ENERGY_MINECART("EnergyMinecart"), TANK_MINECART("TankMinecart"),
+        TRACK_LAYER("TrackLayer"), TRACK_RELAYER("TrackRelayer"), TRACK_UNDERCUTTER("TrackUndercutter"),
+        TUNNEL_BORE("TunnelBore"), STEAM_LOCOMOTIVE("locomotive.SteamLocomotive"),
+        ELECTRIC_LOCOMOTIVE("locomotive.ElectricLocomotive"), CREATIVE_LOCOMOTIVE("locomotive.CreativeLocomotive"),
+        CARGO_MINECART("CargoMinecart"), DIESEL_LOCOMOTIVE("locomotive.DieselLocomotive");
+
+        public final String label, menu;
+        private final String type;
+
+        Cart(String type) {
+            this.type = type;
+            String name = name().toLowerCase(java.util.Locale.ROOT);
+            label = "railcart-" + name;
+            menu = "railcraft:" + name;
+        }
+
+        public boolean supported(String version) {
+            return !version.equals("1.20.1") || this != CARGO_MINECART && this != DIESEL_LOCOMOTIVE;
+        }
+
+        public int place(Level level, ServerPlayer player, BlockPos pos) {
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            player.inventoryMenu.broadcastFullState();
+            level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+            level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(pos, Blocks.RAIL.defaultBlockState());
+            var types = BuiltInRegistries.ENTITY_TYPE;
+            var registered = types.stream().filter(entry -> menu.equals(String.valueOf(types.getKey(entry))))
+                    .findFirst().orElseThrow(() -> new IllegalStateException("No registered cart " + menu));
+            try {
+                var cart = (Entity) Class.forName("mods.railcraft.world.entity.vehicle." + type)
+                        .getConstructor(EntityType.class, Level.class).newInstance(registered, level);
+                cart.setPos(pos.getX() + 0.5, pos.getY() + 0.0625, pos.getZ() + 0.5);
+                if (!level.addFreshEntity(cart)) throw new IllegalStateException("Cannot place " + menu);
+                return cart.getId();
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException("Cannot create " + menu, error);
+            }
+        }
     }
 }
