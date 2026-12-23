@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Set;
 import mekanism.common.content.miner.ThreadMinerSearch;
 import mekanism.common.inventory.container.MekanismContainer;
+import mekanism.common.inventory.container.ISecurityContainer;
 import mekanism.common.inventory.container.slot.VirtualInventoryContainerSlot;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
 import mekanism.common.inventory.container.tile.QIODashboardContainer;
@@ -81,7 +82,7 @@ public final class MekanismMachines {
     }
 
     public static boolean isRegisteredMachine(AbstractContainerMenu menu) {
-        return menu instanceof MekanismContainer && BOUND.contains(menu.getType());
+        return menu instanceof ISecurityContainer && BOUND.contains(menu.getType());
     }
 
     static boolean accessible(ServerPlayer player, AbstractContainerMenu menu) {
@@ -96,6 +97,7 @@ public final class MekanismMachines {
         Set<MenuType<?>> types = new LinkedHashSet<>();
         bind("mekanism", TILES, types);
         bind("mekanism", HeldDevices.MENUS, types);
+        bind("mekanism", RobitMenus.MENUS, types);
         bind("mekanismgenerators", GENERATORS, types);
         bind("mekmm", MORE_MACHINES, types);
         return types;
@@ -111,6 +113,10 @@ public final class MekanismMachines {
                     return slot instanceof VirtualInventoryContainerSlot;
                 }
             }, null);
+            if (namespace.equals("mekanism") && RobitMenus.MENUS.contains(path)) {
+                RobitMenus.bind(type, path);
+                continue;
+            }
             bindWindowSelection(type);
             if (namespace.equals("mekanism") && HeldDevices.MENUS.contains(path)) {
                 HeldDevices.bind(type, path);

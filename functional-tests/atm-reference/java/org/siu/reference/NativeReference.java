@@ -146,6 +146,7 @@ final class NativeReference {
         if (plan.scenario.equals("transmog")) transmogCharacter();
         if (plan.scenario.equals("energized")) for (var cart : EnergizedFixture.Cart.values()) batteryCart(cart);
         plan.items.forEach(this::heldItem);
+        if (plan.scenario.equals("mekdevices")) robit();
         if (plan.scenario.equals("aeflux")) for (var disk : AeFluxFixture.disks()) enderDisk(disk);
         if (plan.scenario.equals("endfilter")) enderCoordinates();
         if (plan.scenario.equals("enderio") && !plan.minecraft.equals("1.20.1")) enderBundle();
@@ -630,6 +631,26 @@ final class NativeReference {
         close("pack-creative", false);
         steps.add(new Step("pack-mode-survival", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
             () -> !mc.player.isCreative(), 8, () -> {}));
+    }
+
+    private void robit() {
+        var entity = new java.util.concurrent.atomic.AtomicInteger(-1);
+        steps.add(new Step("mek-deploy", () -> server(p -> entity.set(MekanismDevices.deploy(Client.level(p), p,
+                origin, Client.block("mekanism:chargepad"), Client.item(MekanismDevices.ROBIT)))),
+                () -> mc.player.getMainHandItem().isEmpty() && mc.level.getEntity(entity.get()) != null, 10, () -> {}));
+        steps.add(new Step("mek-robit", () -> MekanismDevices.interact(mc, entity.get()),
+                () -> mc.player.containerMenu != mc.player.inventoryMenu, 12, () -> capture("mek-robit", MekanismDevices.ROBIT)));
+        boolean[] before = new boolean[1];
+        steps.add(new Step("mek-robit-drop", () -> {
+            before[0] = MekanismDevices.pickup(mc.level, entity.get());
+            Client.click(containerScreen(), 161, 44);
+        }, () -> MekanismDevices.pickup(mc.level, entity.get()) != before[0], 8,
+                () -> capture("mek-robit-drop", MekanismDevices.ROBIT)));
+        for (var page : MekanismStructures.pages("mek-robit"))
+            machinePage(page.label(), MekanismDevices.ROBIT, page.x(), page.y(), page.menu());
+        steps.add(new Step("mek-robit-remove", () -> server(p -> Client.level(p).getEntity(entity.get()).discard()),
+                () -> mc.level.getEntity(entity.get()) == null && mc.player.containerMenu == mc.player.inventoryMenu,
+                8, () -> {}));
     }
 
     private void batteryCart(EnergizedFixture.Cart cart) {

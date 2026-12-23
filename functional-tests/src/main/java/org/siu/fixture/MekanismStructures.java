@@ -113,6 +113,12 @@ public final class MekanismStructures {
 
     public static List<Page> pages(String name) {
         return switch (name) {
+            case "mek-robit" -> List.of(
+                    new Page("mek-robit-crafting", 188, 39, "mekanism:crafting_robit"),
+                    new Page("mek-robit-inventory", 188, 59, "mekanism:inventory_robit"),
+                    new Page("mek-robit-smelting", 188, 79, "mekanism:smelting_robit"),
+                    new Page("mek-robit-repair", 188, 99, "mekanism:repair_robit"),
+                    new Page("mek-robit-main", 188, 19, "mekanism:main_robit"));
             case "mek-formed-matrix" -> List.of(new Page("mek-matrix-stats", -13, 19, "mekanism:matrix_stats"),
                     new Page("mek-matrix-main", -13, 19, "mekanism:induction_matrix"));
             case "mek-formed-boiler" -> List.of(new Page("mek-boiler-stats", -13, 19, "mekanism:boiler_stats"),

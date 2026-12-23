@@ -99,6 +99,8 @@ DEVICE_SCREENS = {
     "mekanism:portable_qio_dashboard": "mekanism.client.gui.qio.GuiPortableQIODashboard",
     "mekanism:seismic_reader": "mekanism.client.gui.item.GuiSeismicReader",
 }
+ROBIT = {"mek-robit-" + page: "mekanism:" + page + "_robit"
+         for page in ("crafting", "inventory", "smelting", "repair", "main")}
 DEVICE_PAGES = {"mek-portable-frequency": "mekanism:qio_frequency_select_item",
                 "mek-portable-return": "mekanism:portable_qio_dashboard"}
 

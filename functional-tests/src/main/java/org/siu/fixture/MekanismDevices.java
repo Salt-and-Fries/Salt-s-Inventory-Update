@@ -1,6 +1,17 @@
 package org.siu.fixture;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -20,6 +31,41 @@ public final class MekanismDevices {
 
     public static boolean claim(String item) {
         return item.startsWith("mekanism:") && !DICTIONARY.equals(item) && !READER.equals(item);
+    }
+
+    public static final String ROBIT = "mekanism:robit";
+
+    public static int deploy(Level level, ServerPlayer player, BlockPos pos, Block pad, Item item) {
+        level.setBlock(pos, pad.defaultBlockState(), 3);
+        var stack = new ItemStack(item);
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+        stack.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+        player.inventoryMenu.broadcastFullState();
+        var robots = level.getEntities((Entity) null, new AABB(pos).inflate(1),
+                entity -> entity.getClass().getName().equals("mekanism.common.entity.EntityRobit"));
+        if (robots.size() != 1 || !stack.isEmpty()) throw new IllegalStateException("Robit placement failed");
+        return robots.get(0).getId();
+    }
+
+    public static void interact(Minecraft mc, int id) {
+        var robot = mc.level.getEntity(id);
+        try {
+            // Only the 1.21.1 probe invokes this method. Later clients merge the two interaction calls.
+            mc.gameMode.getClass().getMethod("interactAt", Player.class, Entity.class, EntityHitResult.class,
+                    InteractionHand.class).invoke(mc.gameMode, mc.player, robot, new EntityHitResult(robot), InteractionHand.MAIN_HAND);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Unable to interact with Robit", failure);
+        }
+    }
+
+    public static boolean pickup(Level level, int id) {
+        try {
+            var robot = level.getEntity(id);
+            return (boolean) robot.getClass().getMethod("getDropPickup").invoke(robot);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("No Robit drop pickup state", failure);
+        }
     }
 
     public static void powerReader(Level level, ServerPlayer player, ItemStack stack, Block vibrator) {

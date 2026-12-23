@@ -40,20 +40,20 @@ public final class MekanismClient {
                     }
                 });
             }
-            DesktopClientApi.registerNativeMatcher(ID, 100, types, lookup -> lookup.menu() instanceof MekanismContainer,
-                    lookup -> new Machine((MekanismContainer) lookup.menu()));
+            DesktopClientApi.registerNativeMatcher(ID, 100, types, lookup -> MekanismMachines.isRegisteredMachine(lookup.menu()),
+                    lookup -> new Machine(lookup.menu()));
         }));
     }
 
     private static final class Machine extends CompactNativeTemplate<Void> {
         private QioStream qioStream;
 
-        Machine(MekanismContainer menu) {
+        Machine(AbstractContainerMenu menu) {
             super(view -> layout(view, menu, 0));
         }
 
         @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
-            return layout(context.nativeView(), (MekanismContainer) context.model(),
+            return layout(context.nativeView(), context.model(),
                     context.fontWidth(context.originalTitle()) + 30);
         }
 
@@ -71,8 +71,7 @@ public final class MekanismClient {
                 qioStream.receive(dashboard, player.registryAccess(), data);
                 return;
             }
-            if (!channel.equals(PacketUpdateContainer.TYPE.id())) return;
-            var menu = (MekanismContainer) context.model();
+            if (!channel.equals(PacketUpdateContainer.TYPE.id()) || !(context.model() instanceof MekanismContainer menu)) return;
             var packet = DesktopPayloadCodecs.decode(player.registryAccess(), PacketUpdateContainer.STREAM_CODEC, data);
             if (packet.windowId() == menu.containerId)
                 for (var field : packet.data()) field.handleWindowProperty(menu);
@@ -81,7 +80,7 @@ public final class MekanismClient {
 
     // Use the real player row rather than a fixed machine height. Factories, miners
     // and personal storage all move it. Virtual cells belong to child windows.
-    private static DesktopNativeLayout layout(DesktopNativeView view, MekanismContainer menu, int titleWidth) {
+    private static DesktopNativeLayout layout(DesktopNativeView view, AbstractContainerMenu menu, int titleWidth) {
         int width = view.imageBounds().width();
         int firstRow = view.imageBounds().height();
         int top = 15;

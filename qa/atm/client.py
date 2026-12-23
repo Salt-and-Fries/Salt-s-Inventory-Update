@@ -253,6 +253,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             "-menu-type", "-client-lock", "-server-lock", "-released"))
         required.update(name + suffix for name in mekanism.DEVICE_PAGES for suffix in (
             "-replaced", "-authority", "-retained"))
+        menus.add("mek-robit")
+        frames.update(mekanism.ROBIT)
+        frames.add("mek-robit-drop")
+        required.update({"mek-robit-menu", "mek-robit-drop-server"})
+        required.update(name + suffix for name in mekanism.ROBIT for suffix in ("-replaced", "-authority"))
     elif scenario == "mekanism":
         menus = set(mekanism.BLOCKS)
         frames.update(mekanism.PAGES)

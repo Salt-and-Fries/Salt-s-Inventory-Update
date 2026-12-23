@@ -192,6 +192,9 @@ def verify(plan, expected, output):
         required.update(dict.fromkeys(ae2.FORGE_PAGES, item_screens["extendedae:pattern_modifier"]))
     if plan["scenario"] == "mekdevices":
         item_screens.update(mekanism.DEVICE_SCREENS)
+        robot = "mekanism.client.gui.robit.GuiRobit"
+        required.update({"mek-robit": robot + "Main", "mek-robit-drop": robot + "Main"})
+        required.update({label: robot + label.removeprefix("mek-robit-").title() for label in mekanism.ROBIT})
         required["mek-portable-frequency"] = "mekanism.client.gui.qio.GuiQIOItemFrequencySelect"
         required["mek-portable-return"] = "mekanism.client.gui.qio.GuiPortableQIODashboard"
     if plan["scenario"] == "aearcane":
@@ -358,6 +361,9 @@ def verify(plan, expected, output):
         item = plan["items"].get(label.removesuffix("-loaded") if plan["scenario"] in ("energized", "endfilter") else label)
         expected_item_menu = ae2.ITEM_MENUS.get(item, sticks.MENUS.get(item, item))
         if plan["scenario"] == "mekdevices":
+            if label.startswith("mek-robit") and (frame["block"], frame["menu"]) != (
+                    "mekanism:robit", mekanism.ROBIT.get(label, "mekanism:main_robit")):
+                raise RuntimeError(f"Wrong Robit page for {label}")
             if label in mekanism.DEVICE_PAGES:
                 item = "mekanism:portable_qio_dashboard"
                 expected_item_menu = mekanism.DEVICE_PAGES[label]

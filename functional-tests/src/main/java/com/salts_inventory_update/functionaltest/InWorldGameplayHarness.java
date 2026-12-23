@@ -5116,6 +5116,7 @@ public final class InWorldGameplayHarness {
                 else if (SCENARIO.equals("endfilter") || SCENARIO.equals("mekdevices")) addItemIntegration(pair[0], pair[1]);
                 else addContainer(pair[0], pair[1], 0);
             }
+            if (SCENARIO.equals("mekdevices")) addRobit();
             if (SCENARIO.equals("mekanism")) addContainer("mek-qio-linked", "mekanism:qio_dashboard", 1, "mekanism:qio_dashboard");
             if (SCENARIO.equals("endfilter")) enderCoordinates();
             if (SCENARIO.equals("enderio") && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) enderBundle();
@@ -10896,6 +10897,44 @@ public final class InWorldGameplayHarness {
         add("mek-panel-closed", () -> server(() -> call(serverMenu(), "getSelectedWindow", player().getUUID()) == null
                         && !((java.util.Map<?, ?>) field(serverMenu(), "specificTrackedData")).containsKey(2)),
                 InWorldGameplayHarness::taskDone, () -> check("mek-upgrade-untracked", Boolean.TRUE.equals(task.join())), 4);
+    }
+
+    private static void addRobit() {
+        var entity = new java.util.concurrent.atomic.AtomicInteger(-1);
+        add("mek-deploy", () -> server(() -> MekanismDevices.deploy(serverLevel(), player(), origin,
+                (net.minecraft.world.level.block.Block) registryValue("BLOCK", "mekanism:chargepad"),
+                (net.minecraft.world.item.Item) registryValue("ITEM", MekanismDevices.ROBIT))),
+                () -> taskDone() && mc.player.getMainHandItem().isEmpty() && mc.level.getEntity((int) task.join()) != null,
+                () -> entity.set((int) task.join()), 10);
+        add("mek-robit", () -> MekanismDevices.interact(mc, entity.get()), () -> sessions().size() == 1, () -> {
+            activeSession = sessions().get(0);
+            activeWindow = windowSession(activeSession.sessionId());
+            check("mek-robit-captured-session", activeWindow != null && mc.player.containerMenu == mc.player.inventoryMenu);
+            check("mek-robit-window-size-positive", number(activeWindow, "width") > 0 && number(activeWindow, "height") > 0);
+            check("mek-robit-api-definition", field(activeWindow, "apiDefinition") != null);
+            check("mek-robit-menu", activeSession.menu().getType() == registryValue("MENU", "mekanism:main_robit"));
+            capture("mek-robit");
+        }, 12);
+        boolean[] before = new boolean[1];
+        add("mek-robit-drop", () -> {
+            before[0] = MekanismDevices.pickup(mc.level, entity.get());
+            machineClick(161, 44);
+        }, () -> MekanismDevices.pickup(mc.level, entity.get()) != before[0], () -> capture("mek-robit-drop"), 8);
+        add("mek-robit-sync", () -> server(() -> MekanismDevices.pickup(serverLevel(), entity.get())),
+                InWorldGameplayHarness::taskDone, () -> check("mek-robit-drop-server", !task.join().equals(before[0])), 4);
+        for (var page : MekanismStructures.pages("mek-robit")) {
+            machinePage(page.label(), () -> {
+                var bar = machineLayout().regions().stream().filter(r -> r.exterior()
+                        && r.source().x() == 176 && r.source().y() == 6).findFirst().orElseThrow();
+                clickAt(number(activeWindow, "x") + bar.x() + page.x() - bar.source().x(),
+                        number(activeWindow, "y") + bar.y() + page.y() - bar.source().y());
+            }, page.menu());
+        }
+        add("mek-robit-remove", () -> server(() -> {
+            serverLevel().getEntity(entity.get()).discard();
+            return null;
+        }), () -> taskDone() && sessions().isEmpty() && mc.level.getEntity(entity.get()) == null,
+                () -> check("mek-robit-session-closed", mc.player.containerMenu == mc.player.inventoryMenu), 8);
     }
 
     private static void addBatteryCart(EnergizedFixture.Cart cart) {
