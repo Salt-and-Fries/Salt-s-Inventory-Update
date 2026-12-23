@@ -1,6 +1,8 @@
 package com.salts_inventory_update.compat.nativewindows;
 
 import com.salts_inventory_update.api.client.desktop.DesktopWindowContext.CreativeItem;
+import com.mojang.datafixers.util.Either;
+import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -14,7 +16,53 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 
 /** Creative catalog labels added after the upstream ItemTooltipEvent has run. */
-final class CreativeTooltipLines {
+public final class CreativeTooltipLines {
+    private static final ThreadLocal<Labels> CATALOG = new ThreadLocal<>();
+    private static final boolean JADE = DesktopEnvironment.isModLoaded("jade");
+
+    record Labels(List<Component> lines, int afterTabs) {
+        void render(java.util.function.Consumer<List<Component>> sink) {
+            if (!JADE || afterTabs == 0) {
+                sink.accept(lines);
+                return;
+            }
+            var previous = CATALOG.get();
+            CATALOG.set(this);
+            try {
+                sink.accept(lines);
+            } finally {
+                if (previous == null) CATALOG.remove();
+                else CATALOG.set(previous);
+            }
+        }
+    }
+
+    /** NeoForge preserves the original Component references when gathering tooltip elements.
+     * Match the exact title and last tab, so another mod's nested tooltip is never rearranged. */
+    public static boolean insertJadeName(List<Object> elements, Object entry) {
+        var current = CATALOG.get();
+        if (current == null || !(entry instanceof Either<?, ?> insert)
+                || !(insert.left().orElse(null) instanceof Component label)) return false;
+        var lines = current.lines();
+        boolean title = false;
+        for (int i = 0; i < elements.size(); i++) {
+            if (!(elements.get(i) instanceof Either<?, ?> line)) continue;
+            Object text = line.left().orElse(null);
+            if (text == lines.get(0)) title = true;
+            if (!title || text != lines.get(current.afterTabs() - 1)) continue;
+            // As in Jade's search tab, only insert before additional item details,
+            // and avoid duplicating a mod already named by one of the category tabs.
+            if (current.afterTabs() >= lines.size()) return true;
+            String name = label.getString().toLowerCase(Locale.ROOT);
+            for (int tab = 1; tab < current.afterTabs(); tab++) {
+                if (lines.get(tab).getString().toLowerCase(Locale.ROOT).startsWith(name)) return true;
+            }
+            elements.add(i + 1, entry);
+            return true;
+        }
+        return false;
+    }
+
     record Banner(Component label, CreativeModeTab source) {}
 
     private CreativeTooltipLines() {}
@@ -29,10 +77,10 @@ final class CreativeTooltipLines {
         }
     }
 
-    static List<Component> decorate(CreativeItem hit, List<Component> nativeLines,
+    static Labels decorate(CreativeItem hit, List<Component> nativeLines,
                                     Predicate<CreativeModeTab> searchable, boolean hideTabs,
                                     Banner banner, Stream<TagKey<Item>> itemTags) {
-        if (nativeLines.isEmpty() || hit.tab().getType() == CreativeModeTab.Type.CATEGORY) return nativeLines;
+        if (nativeLines.isEmpty() || hit.tab().getType() == CreativeModeTab.Type.CATEGORY) return new Labels(nativeLines, 0);
         var lines = new ArrayList<>(nativeLines);
         var search = hit.query().strip().toLowerCase(Locale.ROOT);
         if (search.startsWith("#") && searchable.test(hit.tab())) {
@@ -48,13 +96,13 @@ final class CreativeTooltipLines {
         }
         // Witchery inserts its group label before vanilla inserts matching tabs.
         if (banner != null) lines.add(1, banner.label().copy().withStyle(ChatFormatting.DARK_PURPLE));
+        int position = 1;
         if (!hideTabs) {
-            int position = 1;
             for (var tab : CreativeModeTabs.tabs()) {
                 if (!searchable.test(tab) && (tab.contains(hit.stack()) || (banner != null && tab == banner.source())))
                     lines.add(position++, tab.getDisplayName().copy().withStyle(ChatFormatting.BLUE));
             }
         }
-        return lines;
+        return new Labels(lines, position);
     }
 }

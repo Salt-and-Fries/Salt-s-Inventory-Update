@@ -7,7 +7,7 @@ PROFILES = {"1.21.1": "atm10", "26.1.2": "atm11"}
 FRAMES = {"tooltips-category", "tooltips-search", "tooltips-hidden", "tooltips-advanced",
           "tooltips-jade", "tooltips-jade-advanced"}
 CHECKS = {"tooltips-bound", "tooltips-snapshot", "tooltips-no-hit", "tooltips-tab-color",
-          "tooltips-advanced-visible", "tooltips-clean", "creative-tab-search-matches-hit"}
+          "tooltips-advanced-visible", "tooltips-jade-category", "tooltips-jade-search", "tooltips-clean", "creative-tab-search-matches-hit"}
 
 
 def stage(version, game):

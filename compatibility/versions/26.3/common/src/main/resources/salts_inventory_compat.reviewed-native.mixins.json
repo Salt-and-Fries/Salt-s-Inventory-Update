@@ -29,6 +29,7 @@
     "UniversalGravesMenuMixin"
   ],
   "client": [
+    "JadeCatalogMixin",
     "StationRepliesMixin",
     "StationRequestsMixin",
     "StationRecipeFillMixin",

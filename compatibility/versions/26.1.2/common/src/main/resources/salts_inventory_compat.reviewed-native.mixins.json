@@ -45,6 +45,7 @@
     "UniversalGravesMenuMixin"
   ],
   "client": [
+    "JadeCatalogMixin",
     "FurnitureWorkshopInput",
     "StationRepliesMixin",
     "StationRequestsMixin",
