@@ -596,7 +596,11 @@ def launch(profile):
                     mekanism.BLOCKS if scenario == "mekanism" else
                     enderio.filters(mc) if scenario == "endfilter" else
                     enderio.blocks(mc) if scenario == "enderio" else energized.BLOCKS)
-        os.environ["SIU_QA_STATIONS"] = ",".join(f"{label}={block}" for label, block in stations.items())
+        # Both presentations must match the same publisher menu ID. A casing
+        # block can open a differently named menu, especially for multiblocks.
+        os.environ["SIU_QA_STATIONS"] = ",".join(
+            f"{label}={block}={mekanism.menu(label)}" if scenario == "mekanism" else f"{label}={block}"
+            for label, block in stations.items())
     loader = "fabric" if profile in fabric.PROFILES else loader_for(mc)
     output = ROOT / "build/gameplay-qa/packaged-native" / f"{mc}-{loader}-{run}"
     game, log = directory / "game", directory / "launch.log"

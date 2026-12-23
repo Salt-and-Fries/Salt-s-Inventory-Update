@@ -3468,6 +3468,10 @@ public final class InWorldGameplayHarness {
     }
 
     private static void addContainer(String label, String blockId, int offset) {
+        addContainer(label, blockId, offset, null);
+    }
+
+    private static void addContainer(String label, String blockId, int offset, String expectedMenu) {
         var structure = MekanismStructures.matches(label) ? new MekanismStructures() : null;
         boolean connectedCable = label.equals("powah-energy_cable");
         boolean powah = SCENARIO.equals("powah");
@@ -3606,17 +3610,8 @@ public final class InWorldGameplayHarness {
             activeWindow=windowSession(activeSession.sessionId());
             check(label+"-captured-session",activeWindow!=null && currentSession().menu()!=null);
             if (label.startsWith("mek-")) {
-                int colon = blockId.indexOf(':');
-                String block = blockId.substring(colon + 1);
-                String menu = switch (block) {
-                    case "induction_casing" -> "induction_matrix";
-                    case "boiler_casing" -> "thermoelectric_boiler";
-                    case "basic_mid_chemical_tank" -> "chemical_tank";
-                    case "advanced_crystallizing_factory" -> "advanced_factory";
-                    default -> block.endsWith("_factory") ? "factory" : block.startsWith("personal_")
-                            ? "personal_storage_block" : block.startsWith("basic_") ? block.substring(6) : block;
-                };
-                check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", blockId.substring(0, colon + 1) + menu));
+                check(label + "-menu-type", currentSession().menu().getType()
+                        == registryValue("MENU", Objects.requireNonNull(expectedMenu, label)));
                 var definition = field(activeWindow, "apiDefinition");
                 check(label + "-api-definition", definition != null);
                 check(label + "-layout", definition != null && "".equals(field(definition, "layoutError"))
@@ -5109,11 +5104,12 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("mekanism") || SCENARIO.equals("mekdevices") || SCENARIO.equals("energized") || SCENARIO.equals("enderio") || SCENARIO.equals("endfilter")) {
             for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
-                var pair = entry.split("=", 2);
-                if (SCENARIO.equals("endfilter") || SCENARIO.equals("mekdevices")) addItemIntegration(pair[0], pair[1]);
+                var pair = entry.split("=", 3);
+                if (SCENARIO.equals("mekanism")) addContainer(pair[0], pair[1], 0, pair[2]);
+                else if (SCENARIO.equals("endfilter") || SCENARIO.equals("mekdevices")) addItemIntegration(pair[0], pair[1]);
                 else addContainer(pair[0], pair[1], 0);
             }
-            if (SCENARIO.equals("mekanism")) addContainer("mek-qio-linked", "mekanism:qio_dashboard", 1);
+            if (SCENARIO.equals("mekanism")) addContainer("mek-qio-linked", "mekanism:qio_dashboard", 1, "mekanism:qio_dashboard");
             if (SCENARIO.equals("endfilter")) enderCoordinates();
             if (SCENARIO.equals("enderio") && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) enderBundle();
             if (!SCENARIO.equals("energized")) return;

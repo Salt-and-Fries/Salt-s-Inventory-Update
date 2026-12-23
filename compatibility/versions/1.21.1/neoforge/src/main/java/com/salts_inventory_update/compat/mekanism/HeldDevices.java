@@ -4,6 +4,7 @@ import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
 import com.salts_inventory_update.api.server.desktop.DesktopServerWindowHandler;
 import com.salts_inventory_update.api.server.desktop.DesktopSessions;
+import com.salts_inventory_update.compat.mekanism.mixin.FrequencyIdentityAccess;
 import com.salts_inventory_update.compat.mekanism.mixin.HeldMenuAccess;
 import java.util.List;
 import mekanism.common.inventory.container.MekanismContainer;
@@ -70,7 +71,8 @@ final class HeldDevices {
                 if (!context.visible() || player.isSpectator() || !accessible(player, context.menu())) return;
                 var packet = DesktopPayloadCodecs.decode(player.registryAccess(),
                         PacketSetItemFrequency.STREAM_CODEC, context.data());
-                if (packet.currentHand() != hand(context.menu()) || packet.data().type() != frequencyType) {
+                var identity = (FrequencyIdentityAccess) (Object) packet.data();
+                if (packet.currentHand() != hand(context.menu()) || identity.siu$frequencyType() != frequencyType) {
                     context.reject("Frequency does not belong to the held device");
                     return;
                 }
