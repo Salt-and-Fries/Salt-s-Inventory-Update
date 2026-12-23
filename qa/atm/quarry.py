@@ -4,6 +4,10 @@ from . import pack
 MOD = "quarryplus"
 PROFILES = ("1.21.1", "26.1.2")
 PACKAGE = "com.yogpc.qp.machine."
+FILTER = "quarryplus:filter_module"
+FILTER_MENU = "quarryplus:gui_filter_module"
+FILTER_SCREEN = PACKAGE + "module.FilterModuleScreen"
+ITEMS = {"filter-module": FILTER}
 SCREENS = {
     "mover": "mover.MoverScreen",
     "placer_plus": "placer.PlacerScreen",

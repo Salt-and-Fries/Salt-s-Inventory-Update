@@ -1,14 +1,36 @@
 package com.salts_inventory_update.compat.curios;
 
 import com.salts_inventory_update.api.desktop.DesktopExternalItemSources;
+import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
+import com.salts_inventory_update.api.desktop.DesktopNativeItemSource;
+import com.salts_inventory_update.api.integration.DesktopEnvironment;
+import com.salts_inventory_update.compat.nativewindows.NativeMenuSupport;
 import java.util.Map;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import top.theillusivec4.curios.api.CuriosApi;
 
 /** Reserve the exact equipped item. Matching copies in other groups are independent. */
 final class CuriosEquipment {
     private CuriosEquipment() {}
+
+    /** Native menus may send only a hand or bag kind. Authenticate the exact equipment on the server. */
+    static void register(String mod, String... paths) {
+        if (!DesktopEnvironment.isModLoaded(mod)) return;
+        DesktopEnvironment.registerIntegration(mod, () -> {
+            for (var path : paths) {
+                var type = NativeMenuSupport.type(mod + ":" + path);
+                if (type != null) DesktopExternalItemSources.register(type, CuriosEquipment::lease);
+            }
+        });
+    }
+
+    private static DesktopExternalItemSources.Lease lease(Player player, AbstractContainerMenu menu) {
+        if (!(player instanceof ServerPlayer owner) || DesktopMenuBindings.itemSourceSlot(menu) >= 0) return null;
+        return acquire(player, ((DesktopNativeItemSource) menu).desktopSourceItem(owner));
+    }
 
     static DesktopExternalItemSources.Lease acquire(Player player, ItemStack source) {
         if (source.isEmpty()) throw new IllegalStateException("Missing equipped source");

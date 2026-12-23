@@ -10,9 +10,21 @@ ALTAR = "ars_ocultas:altar"
 SCREENS = {"ars-lectern": ("com.hollingsworth.arsnouveau.client.container.CraftingTerminalScreen", LECTERN),
            "ars-repository": ("net.minecraft.client.gui.screens.inventory.ContainerScreen", "minecraft:generic_9x6"),
            "ars-altar": ("com.mystchonky.arsocultas.content.altar.AltarScreen", ALTAR)}
+ITEMS = {"ars-curio": "ars_elemental:curio_bag", "ars-caster": "ars_elemental:caster_bag",
+         "ars-binder": "not_enough_glyphs:spell_binder"}
+HOLDER = "alexthw.ars_elemental.client.CurioHolderScreen"
+SCREENS.update({"ars-curio": (HOLDER, "ars_elemental:curio_holder"),
+                "ars-caster": (HOLDER, "ars_elemental:caster_holder"),
+                "ars-binder": ("alexthw.not_enough_glyphs.common.spellbinder.SpellBinderScreen",
+                               "not_enough_glyphs:spell_holder")})
 FRAMES = {"ars-lectern", "ars-repository"}
 CHECKS = {name + "-" + phase for name in FRAMES for phase in
           ("captured-session", "menu-type", "window-size-positive", "session-closed")}
+FRAMES.update(ITEMS)
+FRAMES.update(label + "-loaded" for label in ITEMS)
+CHECKS.update(name + "-" + phase for name in ITEMS for phase in (
+    "captured-session", "client-lock", "server-lock", "released", "menu-type", "api-definition",
+    "slots", "restored", "server-restored", "session-closed"))
 
 
 def blocks(version):

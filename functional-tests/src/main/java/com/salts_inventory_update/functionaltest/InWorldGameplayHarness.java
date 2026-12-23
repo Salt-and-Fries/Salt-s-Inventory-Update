@@ -36,6 +36,7 @@ import org.siu.fixture.JewelryFixture;
 import org.siu.fixture.SpellbookFixture;
 import org.siu.fixture.HeartFixture;
 import org.siu.fixture.ArtificeFixture;
+import org.siu.fixture.ArsFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.OccultGuide;
@@ -5761,9 +5762,12 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("ars")) {
             addContainer("ars-repository", "ars_nouveau:repository", 0, "minecraft:generic_9x6");
-            addContainer("ars-lectern", "ars_nouveau:storage_lectern", 1, "ars_nouveau:storage_lectern");
             if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
                 addContainer("ars-altar", "ars_ocultas:altar", 2, "ars_ocultas:altar");
+            addItemIntegration("ars-curio", "ars_elemental:curio_bag");
+            addItemIntegration("ars-caster", "ars_elemental:caster_bag");
+            addItemIntegration("ars-binder", "not_enough_glyphs:spell_binder");
+            addContainer("ars-lectern", "ars_nouveau:storage_lectern", 1, "ars_nouveau:storage_lectern");
             return;
         }
         if (SCENARIO.equals("spells")) {
@@ -5933,6 +5937,7 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("quarry")) {
             for (var name : QuarryFixture.ROUTES)
                 addContainer("quarry-" + name, QuarryFixture.block(name), 0, "quarryplus:gui_" + name);
+            addItemIntegration("filter-module", QuarryFixture.FILTER);
             return;
         }
         if (SCENARIO.equals("mystical")) {
@@ -14684,13 +14689,15 @@ public final class InWorldGameplayHarness {
         boolean magnet = itemId.equals(MagnetFixture.ITEM);
         boolean chisel = itemId.equals("rechiseled:chisel");
         boolean carving = label.equals("carving-tool");
+        boolean module = itemId.equals(QuarryFixture.FILTER);
         boolean pocket = label.startsWith("pocket-");
         boolean book = label.startsWith("cookbook-");
         boolean learner = itemId.equals(NeuralFixture.LEARNER);
         boolean infinity = SCENARIO.equals("infinity");
         boolean hearts = SCENARIO.equals("bhearts");
         boolean artifice = SCENARIO.equals("artifice");
-        boolean protect = energy || filter || device || magnet || chisel || carving || learner || book || pocket || infinity || hearts || artifice;
+        boolean ars = SCENARIO.equals("ars");
+        boolean protect = energy || filter || device || magnet || chisel || carving || learner || book || pocket || module || infinity || hearts || artifice || ars;
         boolean sneak = magnet || filter || itemId.equals(EnergizedFixture.TELEPORTER)
                 || itemId.equals(MekanismDevices.DICTIONARY) || IndustrialFixture.sneak(itemId) || HeartFixture.sneak(itemId);
         boolean aeTool = AE_ADDONS;
@@ -14727,6 +14734,7 @@ public final class InWorldGameplayHarness {
                             (net.minecraft.world.level.block.Block) registryValue("BLOCK", "mekanism:seismic_vibrator"));
                 if (filter && EnderIoFixture.edit(itemId) != null)
                     p.getInventory().setItem(9, EnderIoFixture.edit(itemId).sample());
+                if (module) p.getInventory().setItem(9, new ItemStack(Items.COAL));
                 if (pocket) PocketFixture.seed(p);
                 if (book) KitchenFixture.ingredients(p);
                 if (label.equals(IndustrialFixture.BAG)) IndustrialFixture.seedSample(p);
@@ -14737,6 +14745,8 @@ public final class InWorldGameplayHarness {
                     p.getInventory().setItem(9, new ItemStack(block, 13));
                     p.getInventory().setItem(10, new ItemStack(block, 5));
                 }
+                if (ars) p.getInventory().setItem(9, new ItemStack(
+                        (net.minecraft.world.item.Item) registryValue("ITEM", ArsFixture.insert(itemId))));
                 if (artifice) p.getInventory().setItem(9, new ItemStack(
                         (net.minecraft.world.item.Item) registryValue("ITEM", ArtificeFixture.INSERT)));
                 if (hearts) p.getInventory().setItem(9, new ItemStack(
@@ -14767,6 +14777,7 @@ public final class InWorldGameplayHarness {
                 if (mounted) AePartFixture.use(mc, AeRequesterFixture.part(origin, itemId));
                 else if (hearts) HeartFixture.open(mc, itemId);
                 else if (artifice) ArtificeFixture.open();
+                else if (ars) ArsFixture.open(mc, itemId);
                 else mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
                 return;
             }
@@ -14790,6 +14801,8 @@ public final class InWorldGameplayHarness {
                         : chisel ? "rechiseled:chisel_container"
                         : hearts ? HeartFixture.menu(itemId, VersionInfo.MINECRAFT_VERSION)
                         : artifice ? ArtificeFixture.MENU
+                        : ars ? ArsFixture.menu(itemId)
+                        : module ? QuarryFixture.FILTER_MENU
                         : pocket ? "pocketstorage:psu_container"
                         : book ? itemId.replace("no_filter_edition", "no_filter_book")
                         : magnet ? "simplemagnets:container"
@@ -14846,9 +14859,30 @@ public final class InWorldGameplayHarness {
             machinePage("mek-portable-return", () -> machineClick(13, 13), "mekanism:portable_qio_dashboard");
             qioCrafting();
         }
+        if (module) {
+            insertAndReopen(label, QuarryFixture.FILTER_MENU, ready, "minecraft:coal", 0, false,
+                    () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND));
+            add(label + "-rules", () -> {}, () -> true, () -> {
+                var menu = currentSession().menu();
+                var next = menu.getSlot(1);
+                check(label + "-unique", menu.slots.size() == 54 && !next.mayPlace(new ItemStack(Items.COAL))
+                        && !next.mayPlace(mc.player.getMainHandItem()) && next.mayPlace(new ItemStack(Items.STONE)));
+            }, 5);
+        }
         if (pocket) addPocketControls(label);
         if (book) addCookbookControls(label);
         if (learner) addNeuralControls(label, itemId);
+        if (ars) {
+            add(label + "-geometry", () -> {}, () -> true, () -> {
+                int count = currentSession().menu().slots.size() - 36;
+                int expected = label.equals("ars-binder") ? 25 : label.equals("ars-caster")
+                        && VersionInfo.MINECRAFT_VERSION.equals("1.21.1") ? 54 : 27;
+                check(label + "-slots", count == expected);
+                for (int i = 0; i < count; i++) slotPoint(i);
+            }, 5);
+            insertAndReopen(label, ArsFixture.menu(itemId), ready, ArsFixture.insert(itemId), 0, false,
+                    () -> ArsFixture.open(mc, itemId));
+        }
         if (energy) insertAndReopen(label, itemId, ready, EnergizedFixture.insert(itemId), 36, sneak,
             () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND));
         if (artifice) {

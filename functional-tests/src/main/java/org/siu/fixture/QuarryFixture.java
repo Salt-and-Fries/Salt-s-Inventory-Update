@@ -13,6 +13,8 @@ import net.minecraft.world.level.block.Blocks;
 public final class QuarryFixture {
     private QuarryFixture() {}
 
+    public static final String FILTER = "quarryplus:filter_module";
+    public static final String FILTER_MENU = "quarryplus:gui_filter_module";
     public static final String SETTER = "quarryplus:y_setter";
     public static final List<String> ROUTES = List.of("mover", "placer_plus", "remote_placer", "solid_fuel_quarry",
             "quarry_module", "adv_pump", "adv_quarry", "chunk_marker", "flexible_marker", "debug_storage", "y_setter");

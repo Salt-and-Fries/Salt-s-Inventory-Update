@@ -396,6 +396,9 @@ def verify(plan, expected, output):
         required["ae2-essentia-hover"] = aekeys.TERMINAL
         required.update(dict.fromkeys(("ae2-arcane-primal", "ae2-arcane-available"),
                                       SCREEN_PACKAGES["appliedthaumaturge"]))
+    if plan["scenario"] == "ars":
+        for name, item in client.ars.ITEMS.items():
+            item_screens[item] = required[name + "-loaded"] = client.ars.SCREENS[name][0]
     if plan["scenario"] == "artifice":
         item_screens.update(dict.fromkeys(client.artifice.ITEMS.values(), client.artifice.SCREEN))
         required.update(dict.fromkeys(client.artifice.FRAMES, client.artifice.SCREEN))
@@ -412,6 +415,8 @@ def verify(plan, expected, output):
     if plan["scenario"] == "quarry":
         required.update({"quarry-" + name: quarry.PACKAGE + screen for name, screen in quarry.SCREENS.items()})
         required.update(quarry.CHANGES)
+        item_screens[quarry.FILTER] = quarry.FILTER_SCREEN
+        required["filter-module-loaded"] = quarry.FILTER_SCREEN
     if plan["scenario"] == "mystical":
         for label, block in plan["blocks"].items():
             required[label] = mystical.screen(block)
@@ -714,6 +719,14 @@ def verify(plan, expected, output):
         if label in industrial.INFINITY or label in industrial.PORTABLE_FRAMES:
             item = industrial.PORTABLE_FRAMES.get(label, item)
             expected_item_menu = drawers.TITANIUM
+        if label.removesuffix("-loaded") in client.ars.ITEMS:
+            owner = label.removesuffix("-loaded")
+            item = plan["items"][owner]
+            expected_item_menu = client.ars.SCREENS[owner][1]
+            expected_slots = 61 if owner == "ars-binder" else (
+                90 if owner == "ars-caster" and plan["minecraft"] == "1.21.1" else 63)
+            if frame["slots"] != expected_slots:
+                raise RuntimeError("Wrong Ars slot count for " + label)
         if label in client.artifice.FRAMES:
             source = "artifice-musket" if label == "artifice-bullets" else label.removesuffix("-loaded")
             item = plan["items"][source]
@@ -734,6 +747,11 @@ def verify(plan, expected, output):
             if (frame["block"], frame["menu"], frame["slots"]) != (
                     plan["blocks"]["-".join(label.split("-")[:2])], villagers.menu(label), villagers.SLOTS[label.split("-")[1]]):
                 raise RuntimeError("Wrong Easy Villagers menu " + label)
+        if label in ("filter-module", "filter-module-loaded"):
+            item = quarry.FILTER
+            expected_item_menu = quarry.FILTER_MENU
+            if frame["slots"] != 54:
+                raise RuntimeError("Wrong default filter size")
         if label.startswith("quarry-"):
             name = label.split("-")[1]
             if (frame["block"], frame["menu"]) != (
@@ -1066,7 +1084,9 @@ def capture_plan(scenario, mc, loader, cable_boundary=False):
                      industrial.INFINITY if scenario == "infinity" else
                      enderio.filters(mc) if scenario == "endfilter" else
                      client.artifice.ITEMS if scenario == "artifice" else
+                     client.ars.ITEMS if scenario == "ars" else
                      client.bhearts.items(mc) if scenario == "bhearts" else
+                     quarry.ITEMS if scenario == "quarry" else
                      pocket.ITEMS if scenario == "pocket" else
                      kitchen.BOOKS if scenario == "cookbook" else
                      neural.ITEMS if scenario == "neural" else

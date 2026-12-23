@@ -18,6 +18,8 @@
     "HeartCanisterSourceMixin",
     "ArtificeSourceMixin",
     "SpellbookReturnMixin",
+    "ArsBagSourceMixin",
+    "ArsCasterBagMixin",
     "OccultRemoteMixin",
     "OccultCheckMixin",
     "OccultUpdateMixin",

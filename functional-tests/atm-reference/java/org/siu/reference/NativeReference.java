@@ -47,6 +47,7 @@ import org.siu.fixture.JewelryFixture;
 import org.siu.fixture.SpellbookFixture;
 import org.siu.fixture.HeartFixture;
 import org.siu.fixture.ArtificeFixture;
+import org.siu.fixture.ArsFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.OccultGuide;
@@ -1434,6 +1435,7 @@ final class NativeReference {
             }
             var held = name.equals(IndustrialFixture.DRILL) && plan.minecraft.equals("1.20.1")
                     ? IndustrialFixture.forgeDrill(Client.item(id)) : new ItemStack(Client.item(id));
+            if (id.equals(QuarryFixture.FILTER)) p.getInventory().setItem(9, new ItemStack(Items.COAL));
             if (name.startsWith("pocket-")) PocketFixture.seed(p);
             if (name.startsWith("cookbook-")) KitchenFixture.ingredients(p);
             if (id.equals(DankFixture.ITEM)) DankFixture.seed(p);
@@ -1449,6 +1451,8 @@ final class NativeReference {
             p.setItemInHand(InteractionHand.MAIN_HAND, held);
             if (plan.scenario.equals("bhearts"))
                 p.getInventory().setItem(9, new ItemStack(Client.item(HeartFixture.INSERT)));
+            if (plan.scenario.equals("ars"))
+                p.getInventory().setItem(9, new ItemStack(Client.item(ArsFixture.insert(id))));
             if (plan.scenario.equals("artifice")) {
                 p.getInventory().setItem(9, new ItemStack(Client.item(ArtificeFixture.INSERT)));
                 if (name.equals("artifice-musket"))
@@ -1469,6 +1473,7 @@ final class NativeReference {
         steps.add(new Step("open-" + name, () -> {
             if (plan.scenario.equals("bhearts")) HeartFixture.open(mc, id);
             else if (plan.scenario.equals("artifice")) ArtificeFixture.open();
+            else if (plan.scenario.equals("ars")) ArsFixture.open(mc, id);
             else mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
         },
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
@@ -1478,9 +1483,10 @@ final class NativeReference {
                     require(mc.player.getMainHandItem().is(Client.item(id)), "Held item changed at " + name);
                     capture(name, id);
                 }));
-        if (plan.scenario.equals("bhearts") || plan.scenario.equals("artifice")) {
+        if (plan.scenario.equals("bhearts") || plan.scenario.equals("artifice") || plan.scenario.equals("ars")) {
             boolean hearts = plan.scenario.equals("bhearts");
-            String insert = hearts ? HeartFixture.INSERT : ArtificeFixture.INSERT;
+            String insert = hearts ? HeartFixture.INSERT
+                    : plan.scenario.equals("ars") ? ArsFixture.insert(id) : ArtificeFixture.INSERT;
             steps.add(new Step(name + "-take", () -> Client.click(containerScreen(), playerSource(9)),
                 () -> mc.player.containerMenu.getCarried().is(Client.item(insert)), 6, () -> {}));
             if (hearts) steps.add(new Step(name + "-wrong-tier", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(1)),
@@ -1570,24 +1576,26 @@ final class NativeReference {
             steps.add(new Step(signal.label + "-server", () -> server(p -> require(signal.stored(p.containerMenu),
                     "Unsaved redstone setting " + signal.label)), () -> true, 6, () -> {}));
         }
-        if (plan.scenario.equals("energized")) {
-            String item = EnergizedFixture.insert(id);
-            steps.add(new Step(name + "-pickup", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+        if (plan.scenario.equals("energized") || id.equals(QuarryFixture.FILTER)) {
+            boolean filter = id.equals(QuarryFixture.FILTER);
+            String item = filter ? "minecraft:coal" : EnergizedFixture.insert(id);
+            int target = filter ? 0 : 36;
+            steps.add(new Step(name + "-pickup", () -> Client.click(containerScreen(), filter ? playerSource(9) : mc.player.containerMenu.getSlot(0)),
                     () -> mc.player.containerMenu.getCarried().is(Client.item(item)), 5, () -> {}));
-            steps.add(new Step(name + "-insert", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(36)),
-                    () -> mc.player.containerMenu.getSlot(36).getItem().is(Client.item(item))
+            steps.add(new Step(name + "-insert", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(target)),
+                    () -> mc.player.containerMenu.getSlot(target).getItem().is(Client.item(item))
                             && mc.player.containerMenu.getCarried().isEmpty(), 6, () -> {}));
             close(name + "-save", false);
             if (id.equals(EnergizedFixture.TELEPORTER)) steps.add(new Step("resneak-" + name,
                     () -> mc.options.keyShift.setDown(true), () -> mc.player.isShiftKeyDown(), 6, () -> {}));
             steps.add(new Step("reopen-" + name, () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
                     () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && view.getMenu() == mc.player.containerMenu
-                            && view.getMenu().getSlot(36).getItem().is(Client.item(item)), 10, () -> {
+                            && view.getMenu().getSlot(target).getItem().is(Client.item(item)), 10, () -> {
                         if (sneak) mc.options.keyShift.setDown(false);
                         capture(name + "-loaded", id);
                     }));
             steps.add(new Step("verify-" + name, () -> server(p -> require(p.getInventory().getItem(9).isEmpty()
-                    && p.containerMenu.getSlot(36).getItem().is(Client.item(item)), "Lost or duplicated " + item)),
+                    && p.containerMenu.getSlot(target).getItem().is(Client.item(item)), "Lost or duplicated " + item)),
                     () -> true, 3, () -> {}));
         }
         if (id.equals(AeKeyFixture.ARCANE_WT)) {

@@ -54,6 +54,7 @@ public final class ReviewedNativeWindows {
             DesktopEnvironment.onServerStarting(server -> bindAppliances());
         CompatibilityRegistrations.register(ArtificeSelections.MOD, ArtificeSelections::initialize);
         CompatibilityRegistrations.register(SpellStations.MOD, () -> SpellStations.initialize(true));
+        ArsMenus.initialize();
         CompatibilityRegistrations.register(MysticCodeSources.MOD, MysticCodeSources::initialize);
         if (DesktopEnvironment.isModLoaded("invtweaks")) CompatibilityRegistrations.register("invtweaks", () -> {
             var playerSort = RefoxedSort.bind(true);
@@ -140,6 +141,7 @@ public final class ReviewedNativeWindows {
         HeartCanisterWindow.install(true);
         ArtificeWindow.install();
         SpellStationWindow.install();
+        ArsWindows.install();
         if (DesktopEnvironment.isModLoaded(SpellStations.MOD))
             DesktopClientApi.onClientStarted(client -> SpellStations.register(true));
         if (DesktopEnvironment.isModLoaded(ArtificeSelections.MOD))
