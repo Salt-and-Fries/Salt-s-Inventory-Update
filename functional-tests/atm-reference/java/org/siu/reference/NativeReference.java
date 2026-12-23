@@ -89,6 +89,7 @@ import org.siu.fixture.GadgetFixture;
 import org.siu.fixture.LaserFixture;
 import org.siu.fixture.ClassicPipeFixture;
 import org.siu.fixture.TransferLabelFixture;
+import org.siu.fixture.LogisticsFixture;
 import org.siu.fixture.DireFixture;
 import org.siu.fixture.McJtyFixture;
 import org.siu.fixture.QuarryFixture;
@@ -2000,6 +2001,7 @@ final class NativeReference {
             var held = name.equals(IndustrialFixture.DRILL) && plan.minecraft.equals("1.20.1")
                     ? IndustrialFixture.forgeDrill(Client.item(id)) : new ItemStack(Client.item(id));
             if (LaserFixture.FILTER.equals(name)) p.getInventory().setItem(9, new ItemStack(Items.COAL, 3));
+            if (name.startsWith("ln-")) LogisticsFixture.configure(name, held);
             if (id.equals(DireFixture.TOOL)) DireFixture.secondTool(p, held);
             if (id.equals(GadgetFixture.LASER)) held = GadgetFixture.filter(p, held, Client::item);
             if (name.startsWith("rf-item-tablet_"))

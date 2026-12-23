@@ -6,7 +6,6 @@ import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadContext
 import com.stal111.forbidden_arcanus.common.block.entity.clibano.material.SelectedSlotState;
 import com.stal111.forbidden_arcanus.common.inventory.ClibanoMenu;
 import com.stal111.forbidden_arcanus.common.inventory.wand.WandDeskMenu;
-import com.stal111.forbidden_arcanus.common.item.crafting.ClibanoAlloyingRecipe;
 import com.stal111.forbidden_arcanus.common.network.serverbound.ChangeTabPayload;
 import com.stal111.forbidden_arcanus.common.network.serverbound.CraftWandPayload;
 import com.stal111.forbidden_arcanus.common.network.serverbound.ToggleSlotPayload;
@@ -38,16 +37,12 @@ final class ForbiddenVersion {
 
     private static void select(DesktopServerPayloadContext<AbstractContainerMenu> context) {
         if (!(context.menu() instanceof ClibanoMenu menu) || !active(context)) return;
-        var request = DesktopPayloadCodecs.decode(context.player().registryAccess(), ToggleSlotPayload.STREAM_CODEC,
-                context.data()).state().getSelected();
+        var state = DesktopPayloadCodecs.decode(context.player().registryAccess(), ToggleSlotPayload.STREAM_CODEC,
+                context.data()).state();
         var actual = menu.getSelectedMaterialState();
-        // The native screen sends the post-click state. A repeated request
-        // must not toggle it off, and a recipe must really be a Clibano alloy.
-        boolean valid = request.isEmpty() || request.get().map(
-                material -> menu.getStoredMaterials().getAll().stream().anyMatch(m -> m.type().equals(material)),
-                key -> context.player().level().recipeAccess().byKey(key)
-                        .filter(recipe -> recipe.value() instanceof ClibanoAlloyingRecipe).isPresent());
-        if (valid && !actual.getSelected().equals(request)) actual.toggleSlot(request.orElse(null));
+        // Native clicks send the post-click state. Applying a duplicate must not toggle it off.
+        if (!actual.getSelected().equals(state.getSelected()) && ForbiddenSelection.valid(state, menu, context.player()))
+            actual.toggleSlot(state.getSelected().orElse(null));
         context.sendToClient(MaterialSync.SELECTION, actual, SelectedSlotState.STREAM_CODEC);
         if (context.state() instanceof MaterialSync.State state) state.selection = actual.getSelected();
     }

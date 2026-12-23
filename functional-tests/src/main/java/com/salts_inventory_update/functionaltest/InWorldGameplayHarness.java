@@ -78,6 +78,7 @@ import org.siu.fixture.GadgetFixture;
 import org.siu.fixture.LaserFixture;
 import org.siu.fixture.ClassicPipeFixture;
 import org.siu.fixture.TransferLabelFixture;
+import org.siu.fixture.LogisticsFixture;
 import org.siu.fixture.DireFixture;
 import org.siu.fixture.McJtyFixture;
 import org.siu.fixture.QuarryFixture;
@@ -3844,7 +3845,7 @@ public final class InWorldGameplayHarness {
             add(label + "-equip", () -> {}, () -> mc.player.getMainHandItem().getItem()
                     == registryValue("ITEM", PipeFixture.attachment(label)), () -> {}, 6);
             add(label + "-attach", () -> PipeFixture.mount(mc, position.get()),
-                    () -> mc.player.getMainHandItem().isEmpty() && screen() == null, () -> {}, 9);
+                    () -> mc.player.getMainHandItem().isEmpty() && nativeScreen() == null, () -> {}, 9);
         }
         if (label.startsWith("drawer-") || label.startsWith("idnet-") || label.startsWith("xy-") || label.startsWith("pipe-")) add(label + "-aim",
                 () -> HostedInput.aim(mc, label.startsWith("pipe-") ? PipeFixture.hit(position.get()).getLocation()
@@ -3996,7 +3997,8 @@ public final class InWorldGameplayHarness {
                                 menu, slot, mc.player.getInventory()) == (slot.index >= 9)));
             }
             if (label.startsWith("quarry-") || label.startsWith("gadget-") || label.equals("laser-node")
-                    || label.startsWith("dire-") || label.startsWith("classic-") || label.startsWith("tl-")) {
+                    || label.startsWith("dire-") || label.startsWith("classic-") || label.startsWith("tl-")
+                    || label.startsWith("ln-")) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
@@ -4028,14 +4030,6 @@ public final class InWorldGameplayHarness {
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
             if (label.startsWith("rf-")) checkMcJtyLayout(label);
-            if (label.startsWith("pipe-md-")) {
-                var slots = currentSession().menu().slots;
-                check(label + "-inventory", slots.size() == 55 && slots.subList(36, 40).stream()
-                        .allMatch(slot -> slot.getClass().getSimpleName().equals("UpgradeSlot"))
-                        && slots.subList(40, 55).stream().allMatch(slot ->
-                                slot.getClass().getSimpleName().endsWith("ConfigSlot"))
-                        && inventoryClearOfActiveWindow());
-            }
             if (label.startsWith("neural-")) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", blockId));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
@@ -4065,6 +4059,19 @@ public final class InWorldGameplayHarness {
         }, label.equals("toms-inventory_cable_connector")?100:12);
         if (label.equals("crafting_table") || label.equals("aetherii-skyroot_crafting_table")) addCrafting();
         if (label.equals("furnace") || label.equals("aetherii-holystone_furnace")) addSmelting();
+        if (label.startsWith("pipe-md-")) {
+            // Opening the player inventory with containers is off by default.
+            add(label + "-show-player", () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> windowKind("INVENTORY") != null, () -> {
+                var slots = currentSession().menu().slots;
+                check(label + "-inventory", slots.size() == 55 && slots.subList(36, 40).stream()
+                        .allMatch(slot -> slot.getClass().getSimpleName().equals("UpgradeSlot"))
+                        && slots.subList(40, 55).stream().allMatch(slot ->
+                                slot.getClass().getSimpleName().endsWith("ConfigSlot"))
+                        && inventoryClearOfActiveWindow());
+            }, 7);
+        }
         if (label.startsWith("fa-")) ForbiddenProbe.controls(label);
         if (label.equals("aetherii-arkenium_forge")) AetherIIProbe.rename();
         if (label.equals("aetherii-artisans_bench")) AetherIIProbe.cutStone();
@@ -6681,6 +6688,13 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("villagers")) {
             for (var block : EasyVillagerFixture.blocks(VersionInfo.MINECRAFT_VERSION))
                 addContainer("villager-" + block, EasyVillagerFixture.blockId(block), 0, EasyVillagerFixture.menu(block));
+            return;
+        }
+        if (SCENARIO.equals("logistics")) {
+            for (String path : List.of("computer", "server_rack"))
+                addContainer("ln-" + path, LogisticsFixture.PREFIX + path, 0, LogisticsFixture.menu(path));
+            for (String path : LogisticsFixture.HELD)
+                addItemIntegration("ln-" + path, LogisticsFixture.item(path), LogisticsFixture.menu(path));
             return;
         }
         if (SCENARIO.equals("labels")) {
@@ -16896,6 +16910,7 @@ public final class InWorldGameplayHarness {
                             (net.minecraft.world.level.block.Block) registryValue("BLOCK", "mekanism:seismic_vibrator"));
                 if (filter && EnderIoFixture.edit(itemId) != null)
                     p.getInventory().setItem(9, EnderIoFixture.edit(itemId).sample());
+                if (label.startsWith("ln-")) LogisticsFixture.configure(label, stack);
                 if (itemId.equals(DireFixture.TOOL)) DireFixture.secondTool(p, stack);
                 if (LaserFixture.FILTER.equals(label)) p.getInventory().setItem(9, new ItemStack(Items.COAL, 3));
                 if (mining) stack = GadgetFixture.filter(p, stack,

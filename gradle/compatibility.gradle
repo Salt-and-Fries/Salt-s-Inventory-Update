@@ -559,7 +559,11 @@ gradle.projectsEvaluated {
             '26.3:neoforge': ['modern', 10216121, 10216104]
         ][extension.parent.name + ':' + extension.name]
         if (forbidden) {
-            ['main', forbidden[0]].each { part ->
+            def forbiddenParts = ['main', forbidden[0]]
+            if (forbidden[0] == 'modern') {
+                forbiddenParts.add(extension.parent.name == '26.3' ? 'selected-output' : 'either')
+            }
+            forbiddenParts.each { part ->
                 extension.sourceSets.main.java.srcDir(root.file("compatibility/forbidden/src/${part}/java"))
             }
             if (extension.name == 'neoforge') {
