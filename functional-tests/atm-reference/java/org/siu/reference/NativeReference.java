@@ -3354,6 +3354,10 @@ final class NativeReference {
                     StepCrafterFixture.attach(p, Client.level(p), origin, Client.block("stepcrafter:step_crafter"));
                 return;
             }
+            if (name.startsWith("pipe-md-")) {
+                PipeFixture.prepareIo(p, Client.level(p), origin, Client.block(id), Client.item(PipeFixture.attachment(name)));
+                return;
+            }
             if (name.startsWith("pipe-")) {
                 p.getInventory().clearContent();
                 p.inventoryMenu.broadcastFullState();
@@ -3523,6 +3527,12 @@ final class NativeReference {
             steps.add(new Step(name + "-installed", () -> {}, () -> TransportFixture.ready(mc.level, origin, name), 5, () -> {}));
             steps.add(new Step(name + "-aim", () -> HostedInput.aim(mc, TransportFixture.hit(mc, origin, name).getLocation()),
                     () -> true, 7, () -> {}));
+        }
+        if (name.startsWith("pipe-md-")) {
+            steps.add(new Step(name + "-equip", () -> {},
+                    () -> mc.player.getMainHandItem().is(Client.item(PipeFixture.attachment(name))), 6, () -> {}));
+            steps.add(new Step(name + "-attach", () -> PipeFixture.mount(mc, origin),
+                    () -> mc.player.getMainHandItem().isEmpty() && Client.screen(mc) == null, 9, () -> {}));
         }
         if (name.startsWith("drawer-") || name.startsWith("idnet-") || name.startsWith("xy-") || name.startsWith("pipe-")) steps.add(new Step(name + "-aim",
                 () -> HostedInput.aim(mc, name.startsWith("pipe-") ? PipeFixture.hit(origin).getLocation()

@@ -43,6 +43,26 @@ public final class PipeFixture {
         }
     }
 
+    public static String attachment(String label) {
+        return "moderndynamics:" + label.substring(label.lastIndexOf('-') + 1);
+    }
+
+    public static void prepareIo(net.minecraft.server.level.ServerPlayer player, Level level,
+                                 BlockPos pos, Block pipe, Item attachment) {
+        player.getInventory().clearContent();
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(pos.south(), Blocks.BARREL.defaultBlockState(), 3);
+        level.setBlock(pos, pipe.defaultBlockState(), 3);
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(attachment));
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    public static void mount(net.minecraft.client.Minecraft mc, BlockPos pos) {
+        // Ordinary right-click on the pipe core, then aim for the installed arm.
+        mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(pos).add(0, 0, 0.18), SIDE, pos, false));
+    }
+
     public static BlockHitResult hit(BlockPos pos) {
         return new BlockHitResult(Vec3.atCenterOf(pos).add(0, 0, 0.40), Direction.UP, pos, false);
     }

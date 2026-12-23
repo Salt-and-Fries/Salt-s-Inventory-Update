@@ -3629,6 +3629,11 @@ public final class InWorldGameplayHarness {
                                 registryValue("BLOCK", "stepcrafter:step_crafter"));
                     return null;
                 }
+                if (label.startsWith("pipe-md-")) {
+                    PipeFixture.prepareIo(p, level, pos, (net.minecraft.world.level.block.Block) block,
+                            (net.minecraft.world.item.Item) registryValue("ITEM", PipeFixture.attachment(label)));
+                    return null;
+                }
                 if (label.startsWith("pipe-")) {
                     p.getInventory().clearContent();
                     p.inventoryMenu.broadcastFullState();
@@ -3799,6 +3804,12 @@ public final class InWorldGameplayHarness {
             add(label + "-aim", () -> HostedInput.aim(mc, TransportFixture.hit(mc, position.get(), label).getLocation()),
                     () -> true, () -> {}, 7);
         }
+        if (label.startsWith("pipe-md-")) {
+            add(label + "-equip", () -> {}, () -> mc.player.getMainHandItem().getItem()
+                    == registryValue("ITEM", PipeFixture.attachment(label)), () -> {}, 6);
+            add(label + "-attach", () -> PipeFixture.mount(mc, position.get()),
+                    () -> mc.player.getMainHandItem().isEmpty() && screen() == null, () -> {}, 9);
+        }
         if (label.startsWith("drawer-") || label.startsWith("idnet-") || label.startsWith("xy-") || label.startsWith("pipe-")) add(label + "-aim",
                 () -> HostedInput.aim(mc, label.startsWith("pipe-") ? PipeFixture.hit(position.get()).getLocation()
                         : net.minecraft.world.phys.Vec3.atCenterOf(position.get())),
@@ -3955,6 +3966,12 @@ public final class InWorldGameplayHarness {
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
             if (label.startsWith("rf-")) checkMcJtyLayout(label);
+            if (label.startsWith("pipe-md-")) {
+                var slots = currentSession().menu().slots;
+                check(label + "-inventory", slots.size() == 40 && slots.subList(36, 40).stream()
+                        .allMatch(slot -> slot.getClass().getSimpleName().equals("UpgradeSlot"))
+                        && inventoryClearOfActiveWindow());
+            }
             if (label.startsWith("neural-")) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", blockId));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
@@ -6171,6 +6188,12 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("lantern")) {
             addContainer("torch-lantern", "torchmaster:feral_flare_lantern", 0, "torchmaster:feral_flare_lantern");
+            return;
+        }
+        if (SCENARIO.equals("flow")) {
+            for (String type : List.of("item", "fluid")) for (String part : List.of("extractor", "attractor", "filter"))
+                addContainer("pipe-md-" + type + "-" + part, "moderndynamics:" + type + "_pipe",
+                        0, "moderndynamics:" + type + "_io");
             return;
         }
         if (SCENARIO.equals("pipez")) {
