@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, villagers, mystical, quarry, farming, kitchen, pocket, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -68,6 +68,7 @@ SCREEN_PACKAGES = {
     "merequester": ae2.REQUESTER_SCREENS[ae2.REQUESTER],
     "enderio": "com.enderio.",
     "energizedpower": "me.jddev0.ep.screen.",
+    "aether": "com.aetherteam.aether.client.gui.screen.inventory.",
     "aether_ii": "com.aetherteam.aetherii.client.gui.screen.inventory.",
     "computercraft": "dan200.computercraft.client.gui.",
     "advanced_ae": "net.pedroksl.advanced_ae.client.gui.",
@@ -114,6 +115,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return enderio.blocks(minecraft)
     if scenario == "energized":
         return energized.BLOCKS
+    if scenario == "aether":
+        return client.aether.BLOCKS
     if scenario == "aetherii":
         return aetherii.BLOCKS
     if scenario == "cc":
@@ -389,6 +392,9 @@ def verify(plan, expected, output):
         required["mek-portable-frequency"] = "mekanism.client.gui.qio.GuiQIOItemFrequencySelect"
         required["mek-portable-return"] = "mekanism.client.gui.qio.GuiPortableQIODashboard"
         required[mekanism.CRAFTING] = required["mek-portable-return"]
+    if plan["scenario"] == "aether":
+        item_screens[client.aether.BOOK] = SCREEN_PACKAGES["aether"] + "LoreBookScreen"
+        required.update(dict.fromkeys(client.aether.PAGES, item_screens[client.aether.BOOK]))
     if plan["scenario"] == "aearcane":
         item_screens.update(aearcane.SCREENS)
         required.update({label: aearcane.SCREENS[item] for label, item in aearcane.ACTIONS.items()})
@@ -711,6 +717,10 @@ def verify(plan, expected, output):
         if label == "ae2-requester":
             item = ae2.REQUESTER
         expected_item_menu = ae2.ITEM_MENUS.get(item, sticks.MENUS.get(item, item))
+        if plan["scenario"] == "aether" and label.startswith("aether-"):
+            source = client.aether.BLOCKS.get(label, client.aether.BOOK)
+            if (frame["menu"], frame["block"]) != (source, source):
+                raise RuntimeError("Unexpected Aether source or menu for " + label)
         transport = industrial.reference_transport(plan["minecraft"]).get(label)
         if transport and (frame["block"], frame["menu"]) != (transport, transport):
             raise RuntimeError("Wrong Industrial Foregoing upgrade menu for " + label)
@@ -1099,6 +1109,7 @@ def capture_plan(scenario, mc, loader, cable_boundary=False):
                      {"carving-tool": client.PANELS[scenario].item} if scenario in ("reborn", "teamchisel") else
                      client.PANELS[scenario].ITEMS if scenario in ("chisel", "magnets", "corelib") else
                      sticks.ITEMS if scenario == "sticks" else
+                     client.aether.ITEMS if scenario == "aether" else
                      mekanism.DEVICES if scenario == "mekdevices" else
                      energized.ITEMS if scenario == "energized" else {}}
     plan["refinedStick"] = scenario == "rsroutes" and loader == "neoforge"

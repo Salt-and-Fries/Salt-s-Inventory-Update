@@ -54,6 +54,7 @@ import org.siu.fixture.ScanFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.MekanismStructures;
 import org.siu.fixture.MoreMachineFixture;
+import org.siu.fixture.AetherFixture;
 import org.siu.fixture.MekanismDevices;
 import org.siu.fixture.MagnetFixture;
 import org.siu.fixture.PowahFixture;
@@ -3758,7 +3759,7 @@ public final class InWorldGameplayHarness {
                     .findFirst().orElseThrow() : sessions().get(sessions().size()-1);
             activeWindow=windowSession(activeSession.sessionId());
             check(label+"-captured-session",activeWindow!=null && currentSession().menu()!=null);
-            if (label.startsWith("mek-") || label.startsWith("magnet-") || label.equals("carving-auto")) {
+            if (label.startsWith("mek-") || label.startsWith("aether-") || label.startsWith("magnet-") || label.equals("carving-auto")) {
                 check(label + "-menu-type", currentSession().menu().getType()
                         == registryValue("MENU", Objects.requireNonNull(expectedMenu, label)));
                 var definition = field(activeWindow, "apiDefinition");
@@ -3766,7 +3767,8 @@ public final class InWorldGameplayHarness {
                 check(label + "-layout", definition != null && "".equals(field(definition, "layoutError"))
                         && Boolean.FALSE.equals(field(definition, "failed"))
                         && call(definition, "layout") instanceof com.salts_inventory_update.api.client.desktop.DesktopNativeLayout plan
-                        && plan.regions().stream().anyMatch(region -> region.id().equals("machine")));
+                        && plan.regions().stream().anyMatch(region -> region.id().equals(
+                                label.startsWith("aether-") ? label : "machine")));
             }
             if (TransportFixture.matches(label))
                 check(label + "-selected", TransportFixture.selected(mc.level, position.get(), currentSession().menu(), label));
@@ -5269,6 +5271,68 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static final class AetherProbe {
+        private static int page() {
+            return AetherFixture.page(field(field(activeWindow, "apiState"), "screen"));
+        }
+
+        private static void turn(boolean next) {
+            String label = next ? "aether-lore-next" : "aether-lore-back";
+            var button = new DesktopWindowBounds(next ? 221 : 14, 169, 20, 20);
+            add(label, () -> clickProjected(button, -1), () -> page() == (next ? 1 : 0), () -> capture(label), 7);
+        }
+
+        private static void schedule() {
+            for (String key : List.of("altar", "freezer", "incubator"))
+                addContainer("aether-" + key, "aether:" + key, 0, "aether:" + key);
+            add("aether-lore-prepare", () -> server(() -> {
+                var p = player();
+                p.getInventory().clearContent();
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(item(AetherFixture.BOOK)));
+                p.getInventory().setItem(9, new ItemStack(item(AetherFixture.SAMPLE)));
+                p.inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getMainHandItem().is(item(AetherFixture.BOOK))
+                    && mc.player.getInventory().getItem(9).is(item(AetherFixture.SAMPLE)), () -> {}, 6);
+            add("aether-lore-open", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                    () -> sessions().size() == 1 && windowSession(sessions().get(0).sessionId()) != null, () -> {
+                activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
+                check("aether-lore-captured-session", activeSession.menu() != null);
+                check("aether-lore-menu-type", activeSession.menu().getType() == registryValue("MENU", AetherFixture.BOOK));
+                check("aether-lore-api-definition", field(activeWindow, "apiDefinition") != null && page() == 0);
+                check("aether-lore-window-size-positive", number(activeWindow, "width") > 0 && number(activeWindow, "height") > 0);
+                capture("aether-lore");
+            }, 10);
+            add("aether-lore-inventory", () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> windowKind("INVENTORY") != null, () -> {}, 5);
+            add("aether-lore-take", () -> {
+                var point = slotPoint(0, 9, windowKind("INVENTORY"));
+                clickAt(point[0], point[1]);
+            }, () -> carried() == 1, () -> {}, 5);
+            add("aether-lore-loaded", () -> clickSlot(0, left()), () -> carried() == 0
+                    && activeSession.menu().getSlot(0).getItem().is(item(AetherFixture.SAMPLE)) && page() == 0,
+                    () -> capture("aether-lore-loaded"), 8);
+            add("aether-lore-authority", () -> server(() -> serverMenu().getSlot(0).getItem().is(item(AetherFixture.SAMPLE))
+                    && player().getInventory().getItem(9).isEmpty() && player().inventoryMenu.getCarried().isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check("aether-lore-insert-server", Boolean.TRUE.equals(task.join())), 4);
+            turn(true);
+            turn(false);
+            add("aether-lore-return", () -> clickSlot(0, left()), () -> carried() == 1, () -> {}, 5);
+            add("aether-lore-store", InWorldGameplayHarness::storeInPlayer, () -> carried() == 0, () -> {}, 5);
+            add("aether-lore-session-closed", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 5);
+            add("aether-lore-balance", () -> server(() -> player().getMainHandItem().is(item(AetherFixture.BOOK))
+                    && player().getInventory().getItem(9).is(item(AetherFixture.SAMPLE))
+                    && player().inventoryMenu.getCarried().isEmpty() && player().containerMenu == player().inventoryMenu),
+                    InWorldGameplayHarness::taskDone, () -> check("aether-lore-conserved", Boolean.TRUE.equals(task.join())), 4);
+        }
+
+        private static net.minecraft.world.item.Item item(String id) {
+            return (net.minecraft.world.item.Item) registryValue("ITEM", id);
+        }
+    }
+
     private static final class AetherIIProbe {
         private int x, y;
 
@@ -5528,6 +5592,10 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("sticks")) {
             PortableStations.schedule();
+            return;
+        }
+        if (SCENARIO.equals("aether")) {
+            AetherProbe.schedule();
             return;
         }
         if (SCENARIO.equals("aetherii")) {

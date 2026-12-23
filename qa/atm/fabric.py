@@ -5,7 +5,7 @@ from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
 from urllib.request import Request, urlopen
 from zipfile import ZipFile
-from . import dank, pack
+from . import aether, dank, pack
 
 
 LOCK = Path(__file__).resolve().parents[2] / "compatibility/coverage-targets.json"
@@ -115,7 +115,12 @@ PROFILES += tuple(f"{scenario}-{mc}-fabric" for scenario in ("farming", "cookboo
                   for mc in ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3"))
 PROFILES += tuple(f"corelib-{mc}-fabric" for mc in ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3"))
 PROFILES += ("aefabric-1.20.1-fabric", "aenet-1.20.1-fabric", "powah-1.20.1-fabric")
+PROFILES += tuple(f"aether-{mc}-fabric" for mc in aether.FABRIC)
 
+OWO = {"project_id": "ccKDOlHs", "version_id": "JB1fLQnc",
+       "filename": "owo-lib-0.12.15.4+1.21.jar",
+       "sha512": "b9c79035c912ef043722f2a1f0bc0166e0ca047ea5237a86f23198dea487289e"
+                 "0a0f92a96e46bd683ffc39e4190b95450d13456b14f6280587635b51c9393a1b"}
 CLOTH_CONFIG = ("9s6osm5g", "2xQdCMyG", "cloth-config-11.1.136-fabric.jar",
      "2da85c071c854223cc30c8e46794391b77e53f28ecdbbde59dc83b3dbbdfc74b"
      "e9e68da9ed464e7f98b4361033899ba4f681ebff1f35edc2c60e599a59796f1c")
@@ -209,10 +214,17 @@ def selection(mc, scenario):
                             "91a9c1ff459d38722355beeb0ea3b88220979111347b001b5571778f724fd5f0"},
                  # The Fabric release includes owo-sentinel, which otherwise
                  # launches an interactive installer before opening the game.
-                 {"project_id": "ccKDOlHs", "version_id": "JB1fLQnc",
-                  "filename": "owo-lib-0.12.15.4+1.21.jar",
-                  "sha512": "b9c79035c912ef043722f2a1f0bc0166e0ca047ea5237a86f23198dea487289e"
-                            "0a0f92a96e46bd683ffc39e4190b95450d13456b14f6280587635b51c9393a1b"}]
+                 OWO]
+    elif scenario == "aether":
+        release, filename, size, digest = aether.FABRIC[mc]
+        files = [{"project_id": "255308", "version_id": str(release), "filename": filename,
+                  "size": size, "sha512": digest, "curseforge": True}]
+        if mc == "1.20.1":
+            project, release, filename, digest = CLOTH_CONFIG
+            files.extend([aether.ACCESSORIES, {"project_id": project, "version_id": release,
+                                              "filename": filename, "sha512": digest}])
+        else:
+            files.append(OWO)  # The 1.21.1 release bundles Accessories.
     elif scenario == "dank":
         release, version, size, digest = dank.FABRIC[mc]
         files = [{"project_id": "335673", "version_id": str(release), "filename": f"dankstorage-fabric-{mc}-{version}.jar",

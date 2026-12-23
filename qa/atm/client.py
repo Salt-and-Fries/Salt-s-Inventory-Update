@@ -11,7 +11,7 @@ import time
 
 from . import fabric
 
-from . import advancements, ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, essentials, overlays, pack, patchouli, tooltips, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, villagers, mystical, quarry, farming, kitchen, pocket, neural, refined, sections, categories, starlight, mahou, magnets, chisel, corelib, carving, pylons, meter, pipez, rftools, xycraft, lantern, tabfocus, appliances, workshop, occultism, satchels, occnet, spirits, boats, apotheosis, bhearts, jewelry, artifice, spells, ars, stick_links, sticks, tanks, toolbelt, trashslot
+from . import advancements, ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aether, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, essentials, overlays, pack, patchouli, tooltips, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, villagers, mystical, quarry, farming, kitchen, pocket, neural, refined, sections, categories, starlight, mahou, magnets, chisel, corelib, carving, pylons, meter, pipez, rftools, xycraft, lantern, tabfocus, appliances, workshop, occultism, satchels, occnet, spirits, boats, apotheosis, bhearts, jewelry, artifice, spells, ars, stick_links, sticks, tanks, toolbelt, trashslot
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -34,6 +34,7 @@ PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.20.1",
             "mounted-1.20.1", "mountedpack-1.20.1", "mountedpack-1.21.1", "mobile-1.21.11", "mobile-26.2", "mobile-26.3",
             "backpack-1.20.1", "backpack-1.21.1", "backpack-1.21.11", "backpack-26.1.2", "backpack-26.2", "backpack-26.3",
             "wornpack-1.21.1", "wornpack-26.1.2", "stash-1.21.1", "stash-26.1.2",
+            "aether-1.20.1", "aether-1.21.1",
             "decoration-1.20.1", "decoration-1.21.1", "decoration-1.21.11", "decoration-26.1.2", "decoration-26.2", "decoration-26.3",
             "ftb-1.21.1", "ftb-26.1.2", "tanks-26.2", "tanks-26.3", "esm-1.21.1", "esm-26.1.2",
             "aeaddons-1.20.1", "aeaddons-1.21.1", "aeaddons-26.1.2", "cc-1.21.1", "cosmetic-1.21.1", "aetherii-26.1.2", "energized-26.1.2", "endfilter-1.21.1", "endfilter-26.1.2", "enderio-1.20.1", "enderio-1.21.1", "enderio-26.1.2",
@@ -125,6 +126,15 @@ def prepare(profile, directory, *, reference=False):
         mc, runtime, expected = record["minecraft"], record["neoforge"], record["expectedModules"]
     elif scenario == "waystones":
         mc, runtime, expected = waystones_fixture(version, game)
+    elif scenario == "aether":
+        mc = version
+        if loader == "forge":
+            (game / "mods").mkdir(parents=True)
+            runtime, expected, artifacts = aether.stage_forge(directory / "forge-inputs")
+            receipt = {"source": "forge", "artifacts": artifacts}
+        else:
+            runtime, expected, receipt = aether.stage(game)
+        write(EVIDENCE / "aether-fixtures.json", receipt)
     elif scenario in ("aetherii", "energized"):
         mc = version
         runtime, expected, receipt = (aetherii if scenario == "aetherii" else energized).stage(game)
@@ -591,6 +601,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + "-server" for name in energized.CONTROLS)
         frames.update(menus)
         required.update(name + "-menu-type" for name in menus)
+    elif scenario == "aether":
+        menus = set(aether.BLOCKS) | set(aether.ITEMS)
+        frames.update(aether.PAGES)
+        required.update(name + "-menu-type" for name in menus)
+        required.update({"aether-lore-insert-server", "aether-lore-conserved"})
     elif scenario == "aetherii":
         menus = set(aetherii.BLOCKS)
         frames.update({"aetherii-bench-choices", "aetherii-bench-result"})

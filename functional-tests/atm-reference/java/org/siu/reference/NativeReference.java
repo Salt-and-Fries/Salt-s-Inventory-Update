@@ -65,6 +65,7 @@ import org.siu.fixture.ScanFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.MekanismStructures;
 import org.siu.fixture.MoreMachineFixture;
+import org.siu.fixture.AetherFixture;
 import org.siu.fixture.MekanismDevices;
 import org.siu.fixture.MagnetFixture;
 import org.siu.fixture.PowahFixture;
@@ -1306,6 +1307,26 @@ final class NativeReference {
         close(name, false);
     }
 
+    private void readLore() {
+        var sample = Client.item(AetherFixture.SAMPLE);
+        steps.add(new Step("aether-lore-take", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().is(sample), 5, () -> {}));
+        steps.add(new Step("aether-lore-loaded", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                () -> mc.player.containerMenu.getSlot(0).getItem().is(sample)
+                        && mc.player.containerMenu.getCarried().isEmpty() && AetherFixture.page(containerScreen()) == 0,
+                9, () -> capture("aether-lore-loaded", AetherFixture.BOOK)));
+        for (boolean next : new boolean[]{true, false}) {
+            String label = next ? "aether-lore-next" : "aether-lore-back";
+            steps.add(new Step(label, () -> Client.click(containerScreen(), next ? 231 : 24, 179),
+                    () -> AetherFixture.page(containerScreen()) == (next ? 1 : 0),
+                    8, () -> capture(label, AetherFixture.BOOK)));
+        }
+        steps.add(new Step("aether-lore-return", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                () -> mc.player.containerMenu.getCarried().is(sample), 5, () -> {}));
+        steps.add(new Step("aether-lore-store", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && playerSource(9).getItem().is(sample), 5, () -> {}));
+    }
+
     private void heldItem(String name, String id) {
         if (plan.scenario.equals("aekeys") || id.equals(AeKeyFixture.ESSENTIA)) {
             keyCatalog(name, id);
@@ -1441,6 +1462,7 @@ final class NativeReference {
             if (id.equals(DankFixture.ITEM)) DankFixture.seed(p);
             if (name.equals(IndustrialFixture.BAG)) IndustrialFixture.seedSample(p);
             if (id.equals(MekanismDevices.DASHBOARD)) MekanismDevices.craftingIngredients(p);
+            if (id.equals(AetherFixture.BOOK)) p.getInventory().setItem(9, new ItemStack(Client.item(AetherFixture.SAMPLE)));
             if (name.equals("carving-tool")) p.getInventory().setItem(9, new ItemStack(Client.item("minecraft:stone"), 13));
             if (id.equals("rechiseled:chisel")) {
                 p.getInventory().setItem(9, new ItemStack(Client.item("minecraft:stone"), 13));
@@ -1483,6 +1505,7 @@ final class NativeReference {
                     require(mc.player.getMainHandItem().is(Client.item(id)), "Held item changed at " + name);
                     capture(name, id);
                 }));
+        if (id.equals(AetherFixture.BOOK)) readLore();
         if (plan.scenario.equals("bhearts") || plan.scenario.equals("artifice") || plan.scenario.equals("ars")) {
             boolean hearts = plan.scenario.equals("bhearts");
             String insert = hearts ? HeartFixture.INSERT

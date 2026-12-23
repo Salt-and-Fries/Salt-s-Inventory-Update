@@ -15,14 +15,14 @@ gradle.projectsEvaluated {
             'corelib-1.20.1-fabric', 'corelib-1.21.1-fabric', 'corelib-1.21.11-fabric', 'corelib-26.1.2-fabric', 'corelib-26.2-fabric', 'corelib-26.3-fabric',
             'powah-1.20.1-fabric', 'aefabric-1.20.1-fabric', 'aenet-1.20.1-fabric', 'backpack-1.20.1-fabric', 'backpack-1.21.1-fabric',
             'decoration-1.20.1-fabric', 'decoration-1.21.1-fabric', 'refined-1.21.1-fabric', 'refined-26.1.2-fabric',
-            'steps-1.21.1-fabric', 'steps-26.1.2-fabric',
+            'aether-1.20.1-fabric', 'aether-1.21.1-fabric', 'steps-1.21.1-fabric', 'steps-26.1.2-fabric',
             'dank-1.20.1-fabric', 'dank-1.21.1-fabric', 'lantern-1.21.1-fabric', 'dank-26.1.2-fabric',
             'rstiers-1.21.1-fabric', 'rstiers-26.1.2-fabric',
             'rsroutes-1.21.1-fabric', 'rsroutes-26.1.2-fabric', 'rsaddons-1.21.1-fabric', 'rsaddons-26.1.2-fabric']
     def neo = loader == 'neoforge' && mc in ['1.21.1', '1.21.11', '26.1.2', '26.2', '26.3']
     if (System.getenv('RUNNER_ENVIRONMENT') != 'github-hosted' ||
             !(forge || fabric || neo) ||
-            !(scenario in ['atm10', 'atm11', 'tweaks', 'mekanism', 'mekdevices', 'refined', 'rsclassic', 'rsroutes', 'rsaddons', 'pocket', 'villagers', 'mystical', 'quarry', 'farming', 'cookbook', 'kitchen', 'neural', 'rsgear', 'rstiers', 'powah', 'tanks', 'mobile', 'mounted', 'mountedpack', 'backpack', 'stash', 'decoration', 'aeaddons','aenet','steps','dank','drawers','industrial','infinity','aeflux','aekeys', 'aearcane', 'aefabric', 'cc', 'aetherii', 'enderio', 'endfilter', 'energized', 'sticks', 'overlays', 'tooltips', 'transmog', 'relics', 'scans', 'lights', 'witchery', 'lootr', 'fastbench', 'stations', 'patchouli', 'sections','categories','starlight','mahou','appliances','workshop','occultism','satchels','occnet','spirits','boats','apotheosis','bhearts','jewelry','artifice','spells','ars','magnets','chisel','corelib','pylons','meter','pipez','rftools','xycraft','lantern','tabfocus','reborn','teamchisel']))
+            !(scenario in ['atm10', 'atm11', 'tweaks', 'mekanism', 'mekdevices', 'refined', 'rsclassic', 'rsroutes', 'rsaddons', 'pocket', 'villagers', 'mystical', 'quarry', 'farming', 'cookbook', 'kitchen', 'neural', 'rsgear', 'rstiers', 'powah', 'tanks', 'mobile', 'mounted', 'mountedpack', 'backpack', 'stash', 'decoration', 'aeaddons','aenet','steps','dank','drawers','industrial','infinity','aeflux','aekeys', 'aearcane', 'aefabric', 'cc', 'aether', 'aetherii', 'enderio', 'endfilter', 'energized', 'sticks', 'overlays', 'tooltips', 'transmog', 'relics', 'scans', 'lights', 'witchery', 'lootr', 'fastbench', 'stations', 'patchouli', 'sections','categories','starlight','mahou','appliances','workshop','occultism','satchels','occnet','spirits','boats','apotheosis','bhearts','jewelry','artifice','spells','ars','magnets','chisel','corelib','pylons','meter','pipez','rftools','xycraft','lantern','tabfocus','reborn','teamchisel']))
         throw new GradleException('Native comparison captures require a hosted ATM fixture')
     def directory = new File(System.getenv('RUNNER_TEMP'), scenario).canonicalFile
     def game = new File(directory, 'game')
