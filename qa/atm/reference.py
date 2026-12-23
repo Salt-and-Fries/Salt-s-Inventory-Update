@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, villagers, mystical, quarry, farming, kitchen, pocket, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "evil-", "fieldnet-", "automation-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "amendments-", "fts-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "flow-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "evil-", "fieldnet-", "automation-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "amendments-", "fts-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "flow-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -260,6 +260,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return client.logistics.BLOCKS
     if scenario == "pnc":
         return client.pnc.BLOCKS
+    if scenario == "pnctools":
+        return client.pnctools.BLOCKS
     if scenario == "labels":
         return client.labels.BLOCKS
     if scenario == "classicpipes":
@@ -668,6 +670,10 @@ def verify(plan, expected, output):
         for label in plan["blocks"]:
             required[label] = villagers.screen(label)
             required.update(dict.fromkeys(villagers.frames(label), villagers.screen(label)))
+    if plan["scenario"] == "pnctools":
+        fixture = client.pnctools
+        required.update({name: fixture.route(name)[2] for name in set(fixture.BLOCKS) | fixture.FRAMES})
+        item_screens.update({item: fixture.tool(item)[1] for item in fixture.ITEMS.values()})
     if plan["scenario"] == "pnc":
         required.update({name: client.pnc.screen(block, plan["minecraft"]) for name, block in plan["blocks"].items()})
         required.update(dict.fromkeys(client.pnc.FRAMES, required[client.pnc.STATION]))
@@ -1100,7 +1106,13 @@ def verify(plan, expected, output):
             expected_item_menu = quarry.FILTER_MENU
             if frame["slots"] != (72 if label.startswith("expanded-") else 54):
                 raise RuntimeError("Wrong filter size")
-        if label.startswith("pnc-"):
+        if label.startswith("pnc-") and plan["scenario"] == "pnctools":
+            source, expected_item_menu, expected_screen = client.pnctools.route(label)
+            if (frame["block"], frame["menu"], frame["screen"]) != (source, expected_item_menu, expected_screen):
+                raise RuntimeError(f"Wrong PneumaticCraft editor {label}: {frame}")
+            if label.endswith("-editor") and frame["slots"] != 45:
+                raise RuntimeError("Missing upgrade cells for " + label)
+        elif label.startswith("pnc-"):
             block = client.pnc.BLOCKS[client.pnc.STATION if label in client.pnc.FRAMES else label]
             if (frame["block"], frame["menu"], frame["screen"]) != (
                     block, client.pnc.menu(block), client.pnc.screen(block, plan["minecraft"])):
@@ -1506,6 +1518,7 @@ def capture_plan(scenario, mc, loader, cable_boundary=False):
                      client.magica.items(mc) if scenario == "magica" else
                      client.ars.ITEMS if scenario == "ars" else
                      client.bhearts.items(mc) if scenario == "bhearts" else
+                     client.pnctools.ITEMS if scenario == "pnctools" else
                      client.logistics.ITEMS if scenario == "logistics" else
                      client.dire.ITEMS if scenario == "dire" else
                      client.laserio.items(mc) if scenario == "laserio" else

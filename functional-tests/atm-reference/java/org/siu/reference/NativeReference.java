@@ -94,6 +94,7 @@ import org.siu.fixture.ClassicPipeFixture;
 import org.siu.fixture.TransferLabelFixture;
 import org.siu.fixture.LogisticsFixture;
 import org.siu.fixture.PneumaticFixture;
+import org.siu.fixture.PneumaticTools;
 import org.siu.fixture.DireFixture;
 import org.siu.fixture.McJtyFixture;
 import org.siu.fixture.QuarryFixture;
@@ -2089,7 +2090,7 @@ final class NativeReference {
         if (plan.scenario.equals("mekdevices") && MekanismDevices.claim(id))
             steps.add(new Step("claim-" + name, () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
                     () -> mc.player.containerMenu == mc.player.inventoryMenu, 10, () -> {}));
-        boolean sneak = id.equals(DireFixture.TOOL) || id.equals(GadgetFixture.LASER) || id.equals(MagnetFixture.ITEM) || id.equals(EnergizedFixture.TELEPORTER) || plan.scenario.equals("endfilter")
+        boolean sneak = PneumaticTools.sneaking(id) || id.equals(DireFixture.TOOL) || id.equals(GadgetFixture.LASER) || id.equals(MagnetFixture.ITEM) || id.equals(EnergizedFixture.TELEPORTER) || plan.scenario.equals("endfilter")
                 || id.equals(MekanismDevices.DICTIONARY) || IndustrialFixture.sneak(id) || HeartFixture.sneak(id)
                 || MagicaFixture.book(id) || id.equals(AutomationFixture.GLASSES);
         if (sneak) steps.add(new Step("sneak-" + name,
@@ -3712,6 +3713,10 @@ final class NativeReference {
                 AeRequesterFixture.prepare(mc.getSingleplayerServer(), p, origin);
                 return;
             }
+            if (PneumaticTools.charging(name)) {
+                PneumaticTools.prepare(p, Client.level(p), origin, name, plan.minecraft, Client::block, Client::item);
+                return;
+            }
             if (name.startsWith("pnc-")) {
                 PneumaticFixture.place(p, Client.level(p), origin, id, Client::block);
                 return;
@@ -3991,6 +3996,20 @@ final class NativeReference {
         if (name.equals(ClassicPipeFixture.PROVIDER)) classicProvider(id);
         if (name.startsWith("tl-") && TransferLabelFixture.edits(name)) transferLabelControls(name, id);
         if (name.equals(PneumaticFixture.STATION)) pneumaticControls(name, id);
+        if (PneumaticTools.charging(name)) {
+            steps.add(new Step(name + "-editor", () -> Client.click(containerScreen(), 99, 31),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> editor
+                            && editor.getMenu() == mc.player.containerMenu && editor.getMenu().slots.size() == 45,
+                    12, () -> capture(name + "-editor", id)));
+            steps.add(new Step(name + "-back", () -> Client.click(containerScreen(), 16, 13),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> station
+                            && station.getMenu() == mc.player.containerMenu && station.getMenu().slots.size() == 46,
+                    12, () -> {
+                capture(name + "-back", id);
+                server(p -> require(p.containerMenu.getSlot(0).getItem().is(Client.item(PneumaticTools.item(name))),
+                        "Charging station lost its installed stack " + name));
+            }));
+        }
         if (name.equals(LogisticsFixture.NODE)) logisticsNode(name, id);
         if (name.equals(ClassicPipeFixture.REQUEST)) classicRequest(id);
         if (name.startsWith("dire-")) direControls(name, id);

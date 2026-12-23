@@ -83,6 +83,7 @@ import org.siu.fixture.ClassicPipeFixture;
 import org.siu.fixture.TransferLabelFixture;
 import org.siu.fixture.LogisticsFixture;
 import org.siu.fixture.PneumaticFixture;
+import org.siu.fixture.PneumaticTools;
 import org.siu.fixture.DireFixture;
 import org.siu.fixture.McJtyFixture;
 import org.siu.fixture.QuarryFixture;
@@ -3758,6 +3759,12 @@ public final class InWorldGameplayHarness {
                             item -> (net.minecraft.world.item.Item) registryValue("ITEM", item));
                     return null;
                 }
+                if (PneumaticTools.charging(label)) {
+                    PneumaticTools.prepare(p, level, pos, label, VersionInfo.MINECRAFT_VERSION,
+                            id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id),
+                            id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                    return null;
+                }
                 if (label.startsWith("pnc-")) {
                     PneumaticFixture.place(p, level, pos, blockId,
                             id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
@@ -4232,6 +4239,7 @@ public final class InWorldGameplayHarness {
         if (label.equals(ClassicPipeFixture.PROVIDER)) classicProvider();
         if (label.startsWith("tl-") && TransferLabelFixture.edits(label)) transferLabelControls(label);
         if (label.equals(PneumaticFixture.STATION)) pneumaticControls(label);
+        if (PneumaticTools.charging(label)) pneumaticUpgrades(label);
         if (label.equals(LogisticsFixture.NODE)) logisticsNode(label);
         if (label.startsWith("dire-")) direControls(label);
         if (label.startsWith("quarry-")) addQuarryControls(label);
@@ -7087,10 +7095,11 @@ public final class InWorldGameplayHarness {
                 addContainer("villager-" + block, EasyVillagerFixture.blockId(block), 0, EasyVillagerFixture.menu(block));
             return;
         }
-        if (SCENARIO.equals("pnc")) {
+        if (SCENARIO.equals("pnc") || SCENARIO.equals("pnctools")) {
             for (var route : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 var entry = route.split("=", 3);
-                addContainer(entry[0], entry[1], 0, entry[2]);
+                if (entry[0].startsWith("pnc-held-")) addItemIntegration(entry[0], entry[1], entry[2]);
+                else addContainer(entry[0], entry[1], 0, entry[2]);
             }
             return;
         }
@@ -8302,6 +8311,26 @@ public final class InWorldGameplayHarness {
         add("dire-sensor-dismiss", () -> clickSlot(0, right()),
                 () -> DireFixture.state(owner.get(), "showBlockStates", false), () -> {}, 6);
         addCatalogSample();
+    }
+
+    private static void pneumaticUpgrades(String name) {
+        for (boolean back : new boolean[]{false, true}) {
+            String stage = name + (back ? "-back" : "-editor");
+            String expected = back ? PneumaticTools.CHARGER : PneumaticTools.menu(name);
+            var point = back ? new DesktopWindowBounds(8, 5, 16, 16) : new DesktopWindowBounds(90, 22, 18, 19);
+            add(stage, () -> clickProjected(point, -1),
+                    () -> sessions().size() == 1 && sessions().get(0).menu().getType() == registryValue("MENU", expected),
+                    () -> {
+                activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
+                RouterProbe.layout(stage, "machine");
+                check(stage + "-slots", currentSession().menu().slots.size() == (back ? 46 : 45));
+                capture(stage);
+            }, 14);
+        }
+        add(name + "-authority", () -> server(() -> serverMenu().getSlot(0).getItem().getItem()
+                        == registryValue("ITEM", PneumaticTools.item(name))),
+                InWorldGameplayHarness::taskDone, () -> check(name + "-preserved", Boolean.TRUE.equals(task.join())), 5);
     }
 
     private static void pneumaticControls(String name) {
@@ -17593,7 +17622,7 @@ public final class InWorldGameplayHarness {
         boolean ars = SCENARIO.equals("ars");
         boolean magica = SCENARIO.equals("magica");
         boolean protect = heldMenu != null || laser || dire || mining || energy || filter || device || magnet || chisel || carving || learner || book || pocket || module || infinity || hearts || artifice || ars || magica;
-        boolean sneak = itemId.equals(DireFixture.TOOL) || mining || magnet || filter || itemId.equals(EnergizedFixture.TELEPORTER)
+        boolean sneak = PneumaticTools.sneaking(itemId) || itemId.equals(DireFixture.TOOL) || mining || magnet || filter || itemId.equals(EnergizedFixture.TELEPORTER)
                 || itemId.equals(MekanismDevices.DICTIONARY) || IndustrialFixture.sneak(itemId) || HeartFixture.sneak(itemId)
                 || MagicaFixture.book(itemId);
         boolean aeTool = AE_ADDONS;
@@ -17746,6 +17775,7 @@ public final class InWorldGameplayHarness {
             }
             check(label+"-api-definition",field(activeWindow,"apiDefinition")!=null);
             if (label.startsWith("rf-item-")) checkMcJtyLayout(label);
+            else if (label.startsWith("pnc-held-")) RouterProbe.layout(label, "machine");
             else if (heldMenu != null) RouterProbe.layout(label, "editor");
             if(label.equals("toms-tag_item_filter")) {
                 Object context=call(screen(),"apiContext",activeWindow,null,0,0);
