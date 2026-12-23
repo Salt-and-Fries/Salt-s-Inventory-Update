@@ -2746,10 +2746,15 @@ final class NativeReference {
                 player, Client.level(player), origin, plan.minecraft, Client::item))),
                 () -> mc.level.getEntity(id.get()) != null && mc.player.getMainHandItem().is(Client.item(OwnedDeviceFixture.TOOL)),
                 10, () -> {}));
+        steps.add(new Step("security-boat-crouch", () -> mc.options.keyShift.setDown(true),
+                () -> mc.player.isCrouching(), 7, () -> {}));
         steps.add(new Step("security-boat-modifier", () -> HostedInput.interact(mc, id.get(), plan.minecraft),
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
                         && OwnedDeviceFixture.editingBoat(mc.player.containerMenu, mc.level.getEntity(id.get())),
-                8, () -> capture("security-boat", OwnedDeviceFixture.BOAT)));
+                8, () -> {
+                    mc.options.keyShift.setDown(false);
+                    capture("security-boat", OwnedDeviceFixture.BOAT);
+                }));
         machineControls("security-boat", OwnedDeviceFixture.BOAT);
         close("security-boat", false);
         steps.add(new Step("security-boat-remove", () -> server(player -> Client.level(player).getEntity(id.get()).discard()),
@@ -5376,6 +5381,13 @@ final class NativeReference {
         if (name.equals("rail-fluid_loader"))
             steps.add(new Step("rail-water", () -> server(p -> require(RailFixture.fill(p.containerMenu), "Empty server tank")),
                     () -> RailFixture.filled(mc.player.containerMenu), 8, () -> capture("rail-water", id)));
+        if (name.equals("ori-pulverizer") || name.equals("ori-pulverizer_block")) {
+            steps.add(new Step("ori-addons", () -> Client.click(containerScreen(), 210, 87),
+                    () -> OritechFixture.addons(containerScreen()), 10, () -> capture("ori-addons", id)));
+            steps.add(new Step("ori-dismiss", () -> Client.click(containerScreen(), -22, 4),
+                    () -> !OritechFixture.addons(containerScreen()), 6, () -> {}));
+        }
+        if (name.equals("ori-portable_tank") || name.equals("ori-small_tank_block")) oritechBucket(id);
         if (name.equals("sc-cargo")) {
             steps.add(new Step("sc-grouped", () -> Client.click(containerScreen(), 153, 71),
                     () -> SteveCartFixture.grouped(mc.player.containerMenu), 8, () -> capture("sc-grouped", id)));
@@ -6139,6 +6151,26 @@ final class NativeReference {
                             && p.getInventory().getItem(9).is(Items.WATER_BUCKET)
                             && p.getInventory().getItem(9).getCount() == 1, "Missing returned water bucket"));
                 }));
+    }
+
+    private void oritechBucket(String id) {
+        steps.add(new Step("ori-pick", () -> {
+            waterSlot = mc.player.containerMenu.slots.stream().filter(s -> s.getItem().is(Items.WATER_BUCKET))
+                    .findFirst().orElseThrow();
+            Client.click(containerScreen(), waterSlot);
+        }, () -> OritechFixture.tank(mc.player.containerMenu, mc.player.containerMenu.getCarried(), false), 6, () -> {}));
+        for (boolean fill : List.of(true, false)) {
+            String label = fill ? "ori-filled" : "ori-drained";
+            steps.add(new Step(label, () -> Client.click(containerScreen(), 80, 51, fill ? 0 : 1),
+                    () -> OritechFixture.tank(mc.player.containerMenu, mc.player.containerMenu.getCarried(), fill),
+                    10, () -> capture(label, id)));
+            steps.add(new Step(label + "-server", () -> server(p -> require(
+                    OritechFixture.tank(p.containerMenu, p.containerMenu.getCarried(), fill), "Tank mismatch " + label)),
+                    () -> true, 3, () -> {}));
+        }
+        steps.add(new Step("ori-return", () -> Client.click(containerScreen(), waterSlot),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && waterSlot.getItem().is(Items.WATER_BUCKET),
+                6, () -> waterSlot = null));
     }
 
     private void tankInteraction(String prefix, String id) {

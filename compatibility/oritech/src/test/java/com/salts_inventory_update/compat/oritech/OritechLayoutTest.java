@@ -45,7 +45,21 @@ final class OritechLayoutTest {
         var addon = layout.exteriorSourceAt(layout.width() + 22, 93).orElseThrow();
         assertEquals("right", addon.regionId());
         assertEquals(186, addon.x());
+        assertTrue(layout.exteriorSourceAt(layout.width() + 11, 103).isEmpty());
+        assertEquals(176, layout.exteriorSourceAt(layout.width() + 12, 103).orElseThrow().x());
         assertEquals("help", layout.exteriorSourceAt(-5, 9).orElseThrow().regionId());
         assertTrue(layout.exteriorSourceAt(0, 9).isEmpty());
+    }
+
+    @Test void addonPreviewOwnsTheCanvasAndKeepsItsDismissalStrip() {
+        var image = new DesktopWindowBounds(0, 0, 176, 166);
+        var popup = new DesktopWindowBounds(-15, -52, 206, 264);
+        var widgets = List.of(new DesktopNativeView.Widget("ori-overlay", "oritech:overlay", null, popup, true, true));
+        var plan = OritechLayout.machine(new DesktopNativeView("machine", image, image, List.of(), widgets), 70);
+        assertEquals(1, plan.regions().size());
+        assertEquals("overlay", plan.sourceAt(3, 3).orElseThrow().regionId());
+        assertEquals(-12, plan.sourceAt(3, 3).orElseThrow().x());
+        assertTrue(plan.sourceAt(205, 263).isPresent());
+        assertTrue(plan.sourceAt(206, 263).isEmpty());
     }
 }

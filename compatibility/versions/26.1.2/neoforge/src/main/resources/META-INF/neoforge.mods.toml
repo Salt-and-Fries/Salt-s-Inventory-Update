@@ -173,6 +173,8 @@ config="salts_inventory_compat.railcraft.mixins.json"
 
 [[mixins]]
 config="salts_inventory_compat.oritech.mixins.json"
+[[mixins]]
+config="salts_inventory_compat.oritech_pictures.mixins.json"
 
 [[mixins]]
 config="salts_inventory_compat.circuitry.mixins.json"

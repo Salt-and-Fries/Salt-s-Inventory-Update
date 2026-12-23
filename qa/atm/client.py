@@ -787,6 +787,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "oritech":
         menus = set(oritech.routes(mc))
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition", "-layout"))
+        frames.update(("ori-filled", "ori-drained", "ori-addons"))
+        required.update(("ori-filled-server", "ori-drained-server", "ori-bucket-back", "ori-dismissed"))
     elif scenario == "steves":
         menus = (set(steves.ROUTES) - steves.DASHBOARDS) | {steves.CART}
         frames.update(steves.DASHBOARDS)

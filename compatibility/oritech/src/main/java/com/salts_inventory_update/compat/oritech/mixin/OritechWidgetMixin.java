@@ -34,8 +34,8 @@ abstract class OritechWidgetMixin extends AbstractContainerScreen<AbstractContai
         super(menu, player, title);
     }
 
-    @Override public DesktopWindowBounds desktopSlotBounds(int id, DesktopWindowBounds original) {
-        return original;
+    @Override public @Nullable DesktopWindowBounds desktopSlotBounds(int id, DesktopWindowBounds original) {
+        return hasActiveOverlay() ? null : original;
     }
 
     @Override public int desktopSlotAt(double x, double y) {
@@ -47,6 +47,9 @@ abstract class OritechWidgetMixin extends AbstractContainerScreen<AbstractContai
     }
 
     @Override public List<DesktopNativeView.Widget> prepareDesktopPanels() {
+        var popup = desktopNativeModalBounds();
+        if (popup != null)
+            return List.of(new DesktopNativeView.Widget("ori-overlay", "oritech:overlay", null, popup, true, true));
         var panels = new ArrayList<DesktopNativeView.Widget>(3);
         for (var zone : getExclusionZones()) {
             int x = zone.getX() - leftPos;
@@ -78,7 +81,10 @@ abstract class OritechWidgetMixin extends AbstractContainerScreen<AbstractContai
                     bounds.add(new DesktopWindowBounds(child.paddedX(), child.paddedY(),
                             child.paddedWidth(), child.paddedHeight()));
             }
-            return DesktopNativeView.union(bounds).orElse(null);
+            // A click outside the children is the publisher's dismissal
+            // gesture. Keep a live strip of the dark backdrop on each edge.
+            return DesktopNativeView.union(bounds).map(b -> new DesktopWindowBounds(
+                    b.x() - 6, b.y() - 6, b.width() + 12, b.height() + 12)).orElse(null);
         }
         return null;
     }

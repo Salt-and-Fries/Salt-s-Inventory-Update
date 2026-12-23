@@ -619,7 +619,12 @@ def verify(plan, expected, output):
                 raise RuntimeError(f"Unexpected circuit menu for {label}: {frame}")
         item_screens.update(dict.fromkeys(plan["items"].values(), SCREEN_PACKAGES["little_big_redstone"]))
     if plan["scenario"] == "oritech":
-        for label, target in client.oritech.routes(plan["minecraft"]).items():
+        targets = client.oritech.routes(plan["minecraft"])
+        tank = targets.get("ori-portable_tank") or targets["ori-small_tank_block"]
+        pulverizer = targets.get("ori-pulverizer") or targets["ori-pulverizer_block"]
+        actions = {"ori-filled": tank, "ori-drained": tank, "ori-addons": pulverizer}
+        required.update(dict.fromkeys(actions, client.oritech.SCREEN))
+        for label, target in (targets | actions).items():
             frame = report["frames"][label]
             if (frame["block"], frame["menu"]) != target:
                 raise RuntimeError(f"Unexpected Oritech menu for {label}: {frame}")

@@ -9,7 +9,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -23,8 +25,35 @@ public final class OritechFixture {
 
     private OritechFixture() {}
 
+    public static boolean tank(AbstractContainerMenu menu, ItemStack cursor, boolean filled) {
+        if (cursor.getCount() != 1 || !cursor.is(filled ? Items.BUCKET : Items.WATER_BUCKET)) return false;
+        try {
+            var owner = menu.getClass().getField("blockEntity").get(menu);
+            var storage = owner.getClass().getField("fluidStorage").get(owner);
+            long amount = ((Number) storage.getClass().getMethod("getAmount").invoke(storage)).longValue();
+            // Architectury reports platform units on 1.21.1. The 2.x
+            // NeoForge transfer API uses millibuckets.
+            long bucket = storage.getClass().getPackageName().endsWith(".containers")
+                    ? (long) Class.forName("dev.architectury.hooks.fluid.FluidStackHooks")
+                            .getMethod("bucketAmount").invoke(null) : 1000L;
+            return amount == (filled ? bucket : 0L);
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot inspect Oritech portable tank", error);
+        }
+    }
+
+    public static boolean addons(Object screen) {
+        try {
+            return screen.getClass().getField("addonOverlay").get(screen) != null;
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot inspect Oritech addon view", error);
+        }
+    }
+
     public static void place(ServerPlayer player, Level level, BlockPos pos, String id, Function<String, Block> blocks) {
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        if (id.equals("oritech:portable_tank") || id.equals("oritech:small_tank_block"))
+            player.getInventory().setItem(9, new ItemStack(Items.WATER_BUCKET));
         player.inventoryMenu.broadcastFullState();
         level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
         CORES.forEach(level::setBlockAndUpdate);

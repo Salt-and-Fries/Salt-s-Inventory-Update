@@ -4786,6 +4786,21 @@ public final class InWorldGameplayHarness {
                         check("rail-water-server", Boolean.TRUE.equals(task.join()));
                         capture("rail-water");
                     }, 8);
+        if (label.equals("ori-pulverizer") || label.equals("ori-pulverizer_block")) {
+            java.util.function.BooleanSupplier popup = () -> OritechFixture.addons(field(field(activeWindow, "apiState"), "screen"));
+            add("ori-addons", () -> {
+                var hit = projectedPoint(new DesktopWindowBounds(209, 86, 2, 2), -1);
+                clickAt(hit[0], hit[1]);
+            }, () -> popup.getAsBoolean() && machineLayout().regions().stream().anyMatch(r -> r.id().equals("overlay")),
+                    () -> capture("ori-addons"), 10);
+            add("ori-dismiss", () -> {
+                var panel = machineLayout().regions().stream().filter(r -> r.id().equals("overlay")).findFirst().orElseThrow();
+                var hit = projectedPoint(new DesktopWindowBounds(panel.source().x() + 2, panel.source().y() + 2, 2, 2), -1);
+                clickAt(hit[0], hit[1]);
+            }, () -> !popup.getAsBoolean() && machineLayout().regions().stream().anyMatch(r -> r.id().equals("machine")),
+                    () -> check("ori-dismissed", !popup.getAsBoolean() && sessions().size() == 1), 6);
+        }
+        if (label.equals("ori-portable_tank") || label.equals("ori-small_tank_block")) addOritechBucket();
         if (label.equals("sc-cargo")) {
             add("sc-grouped", () -> machineClick(153, 71), () -> SteveCartFixture.grouped(currentSession().menu()),
                     () -> capture("sc-grouped"), 8);
@@ -11113,12 +11128,15 @@ public final class InWorldGameplayHarness {
         }), () -> taskDone() && mc.level.getEntity(id.get()) != null
                 && mc.player.getMainHandItem().is((net.minecraft.world.item.Item) registryValue("ITEM", OwnedDeviceFixture.TOOL)),
                 () -> {}, 10);
+        add("security-boat-crouch", () -> mc.options.keyShift.setDown(true),
+                () -> mc.player.isCrouching(), () -> {}, 7);
         add("security-boat-modifier", () -> HostedInput.interact(mc, id.get(), version), () -> {
             if (sessions().size() != 1) return false;
             activeSession = sessions().get(0);
             activeWindow = windowSession(activeSession.sessionId());
             return activeWindow != null && OwnedDeviceFixture.editingBoat(currentSession().menu(), mc.level.getEntity(id.get()));
         }, () -> {
+            mc.options.keyShift.setDown(false);
             check("security-boat-menu-type", currentSession().menu().getType() == registryValue("MENU", "securitycraft:customize_entity")
                     && field(activeWindow, "apiDefinition") != null);
             capture("security-boat");
@@ -11277,6 +11295,30 @@ public final class InWorldGameplayHarness {
                     : GadgetFixture.filterState(serverMenu(), set)),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 4);
         }
+    }
+
+    private static void addOritechBucket() {
+        addTankInventory("ori");
+        add("ori-pick", () -> {
+            var point = slotPoint(0, 9, windowKind("INVENTORY"));
+            clickAt(point[0], point[1]);
+        }, () -> !DesktopContainerClient.hasPendingSlotMutations() && OritechFixture.tank(currentSession().menu(),
+                (ItemStack) field(screen(), "sharedCarried"), false), () -> {}, 6);
+        for (boolean fill : List.of(true, false)) {
+            String label = fill ? "ori-filled" : "ori-drained";
+            add(label, () -> {
+                var hit = projectedPoint(new DesktopWindowBounds(79, 50, 2, 2), -1);
+                mouse("mouseClicked", hit[0], hit[1], fill ? left() : right(), 0, 0);
+                mouse("mouseReleased", hit[0], hit[1], fill ? left() : right(), 0, 0);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations() && OritechFixture.tank(currentSession().menu(),
+                    (ItemStack) field(screen(), "sharedCarried"), fill), () -> capture(label), 10);
+            add(label + "-authority", () -> server(() -> OritechFixture.tank(serverMenu(),
+                    player().inventoryMenu.getCarried(), fill)), InWorldGameplayHarness::taskDone,
+                    () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 3);
+        }
+        add("ori-return", InWorldGameplayHarness::storeInPlayer, () -> carried() == 0
+                && !DesktopContainerClient.hasPendingSlotMutations() && tankCursor(mc.player.inventoryMenu.getSlot(9).getItem(), false),
+                () -> check("ori-bucket-back", carried() == 0 && tankCursor(mc.player.inventoryMenu.getSlot(9).getItem(), false)), 6);
     }
 
     private static void addTankInventory(String label) {
