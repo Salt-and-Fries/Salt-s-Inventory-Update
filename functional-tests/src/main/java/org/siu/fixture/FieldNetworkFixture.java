@@ -99,6 +99,26 @@ public final class FieldNetworkFixture {
         }
     }
 
+    private static Object gas(boolean input) throws ReflectiveOperationException {
+        var chemical = Class.forName("mekanism.common.registries.MekanismChemicals")
+                .getField(input ? "HYDROGEN" : "OXYGEN").get(null);
+        return chemical.getClass().getMethod("asStack", long.class).invoke(chemical, 500L);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void chemical(Object block, boolean input) throws ReflectiveOperationException {
+        var filters = (List<Object>) read(block, "getChemicalFilters", net.minecraft.core.NonNullList.class);
+        filters.set(1, gas(input));
+    }
+
+    public static boolean filterChemical(AbstractContainerMenu menu, String label) {
+        try {
+            return gas(label.startsWith("bbl-import")).equals(read(menu.getSlot(1), "getGhostChemical", Object.class));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect ghost chemical", failure);
+        }
+    }
+
     public static boolean importing(AbstractContainerMenu menu) {
         try {
             var block = menu.getClass().getMethod("getBlockEntity").invoke(menu);
@@ -119,14 +139,14 @@ public final class FieldNetworkFixture {
         }
     }
 
-    public static void place(ServerPlayer player, ServerLevel level, BlockPos pos, String label,
+    public static void place(ServerPlayer player, ServerLevel level, BlockPos pos, String label, boolean chemicals,
                              Block block, Function<String, Block> blocks, Function<String, Item> items) {
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         level.removeBlock(pos, false);
         level.removeBlock(pos.east(), false);
         var state = block.defaultBlockState();
         if (label.equals("bbl-router_manager")) {
-            place(player, level, pos.north(2), "bbl-importer", blocks.apply("routers:importer"), blocks, items);
+            place(player, level, pos.north(2), "bbl-importer", false, blocks.apply("routers:importer"), blocks, items);
         } else if (label.startsWith("bbl-")) {
             level.setBlockAndUpdate(pos.east(), Blocks.BARREL.defaultBlockState());
             if (label.equals("bbl-exporter")) player.getInventory().setItem(9, new ItemStack(items.apply(UPGRADE)));
@@ -139,9 +159,14 @@ public final class FieldNetworkFixture {
         if (label.startsWith("bbl-") && label.endsWith("_block")) {
             try {
                 var entity = level.getBlockEntity(pos);
-                seed(entity, !label.equals("bbl-exporter_block"));
-                if (label.equals("bbl-router_block"))
-                    seed(read(entity, "getExporter", Class.forName("com.benbenlaw.routers.block.entity.ExporterBlockEntity")), false);
+                boolean input = !label.equals("bbl-exporter_block");
+                seed(entity, input);
+                if (chemicals) chemical(entity, input);
+                if (label.equals("bbl-router_block")) {
+                    var output = read(entity, "getExporter", Class.forName("com.benbenlaw.routers.block.entity.ExporterBlockEntity"));
+                    seed(output, false);
+                    if (chemicals) chemical(output, false);
+                }
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("Cannot seed ghost fluid", failure);
             }

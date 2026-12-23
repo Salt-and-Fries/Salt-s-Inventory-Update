@@ -1815,9 +1815,15 @@ final class NativeReference {
         }
     }
 
-    private void fieldPages(String label, String id) {
-        if (label.endsWith("_block")) steps.add(new Step(label + "-fluid", () -> {},
+    private void fieldContents(String label) {
+        steps.add(new Step(label + "-fluid", () -> {},
                 () -> FieldNetworkFixture.filterFluid(mc.player.containerMenu, label), 3, () -> {}));
+        if (plan.scenario.equals("fieldchem")) steps.add(new Step(label + "-chemical", () -> {},
+                () -> FieldNetworkFixture.filterChemical(mc.player.containerMenu, label), 3, () -> {}));
+    }
+
+    private void fieldPages(String label, String id) {
+        if (label.endsWith("_block")) fieldContents(label);
         if (label.equals("bbl-exporter")) {
             steps.add(new Step("bbl-grab", () -> Client.click(containerScreen(), playerSource(9)),
                     () -> mc.player.containerMenu.getCarried().is(Client.item(FieldNetworkFixture.UPGRADE)), 5, () -> {}));
@@ -1831,8 +1837,7 @@ final class NativeReference {
                     () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                             && BuiltInRegistries.MENU.getKey(view.getMenu().getType()).toString().equals(page.target()),
                     9, () -> capture(page.label(), id)));
-            if (label.endsWith("_block")) steps.add(new Step(page.label() + "-fluid", () -> {},
-                    () -> FieldNetworkFixture.filterFluid(mc.player.containerMenu, page.label()), 3, () -> {}));
+            if (label.endsWith("_block")) fieldContents(page.label());
         }
         if (label.equals("bbl-importer_exporter")) {
             steps.add(new Step("bbl-switched", () -> Client.click(containerScreen(), 161, 13),
@@ -3889,8 +3894,9 @@ final class NativeReference {
                 return;
             }
             if (name.equals("logic-table")) p.getInventory().setItem(9, new ItemStack(Client.item(LogicFixture.GATE)));
-            if (plan.scenario.equals("fieldnet")) {
-                FieldNetworkFixture.place(p, Client.level(p), origin, name, Client.block(id), Client::block, Client::item);
+            if (plan.scenario.equals("fieldnet") || plan.scenario.equals("fieldchem")) {
+                FieldNetworkFixture.place(p, Client.level(p), origin, name, plan.scenario.equals("fieldchem"),
+                        Client.block(id), Client::block, Client::item);
                 return;
             }
             if (plan.scenario.equals("automation")) {

@@ -11,12 +11,12 @@ import time
 
 from . import fabric
 
-from . import advancements, ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, evil, fieldnet, circuitry, automation, idnet, dynamics, modular, aether, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, essentials, overlays, pack, patchouli, tooltips, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, villagers, mystical, gadgets, laserio, dire, classicpipes, labels, logistics, pnc, pnctools, pncwork, silent, quarry, farming, kitchen, pocket, neural, refined, sections, categories, starlight, mahou, magnets, chisel, corelib, carving, pylons, meter, pipez, framing, framingae, uncraft, extcraft, shell, epitaphs, flow, rftools, xycraft, lantern, tabfocus, appliances, workshop, occultism, satchels, occnet, spirits, boats, apotheosis, bhearts, jewelry, artifice, spells, ars, magica, vest, astral, aura, reliq, fa, fapreview, draconic, amendments, fts, stick_links, sticks, tanks, toolbelt, trashslot
+from . import advancements, ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, evil, fieldnet, fieldchem, circuitry, automation, idnet, dynamics, modular, aether, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, essentials, overlays, pack, patchouli, tooltips, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, villagers, mystical, gadgets, laserio, dire, classicpipes, labels, logistics, pnc, pnctools, pncwork, silent, quarry, farming, kitchen, pocket, neural, refined, sections, categories, starlight, mahou, magnets, chisel, corelib, carving, pylons, meter, pipez, framing, framingae, uncraft, extcraft, shell, epitaphs, flow, rftools, xycraft, lantern, tabfocus, appliances, workshop, occultism, satchels, occnet, spirits, boats, apotheosis, bhearts, jewelry, artifice, spells, ars, magica, vest, astral, aura, reliq, fa, fapreview, draconic, amendments, fts, stick_links, sticks, tanks, toolbelt, trashslot
 
 
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "build/ci-reports"
-PANELS = {"aether": aether, "evil": evil, "fieldnet": fieldnet, "circuitry": circuitry, "automation": automation, "idnet": idnet, "dynamics": dynamics, "modular": modular, "pocket": pocket, "villagers": villagers, "mystical": mystical, "gadgets": gadgets, "laserio": laserio, "dire": dire, "classicpipes": classicpipes, "labels": labels, "logistics": logistics, "pnc": pnc, "pnctools": pnctools, "pncwork": pncwork, "silent": silent, "quarry": quarry, "farming": farming, "cookbook": kitchen, "kitchen": kitchen, "neural": neural, "tweaks": craftingtweaks, "advancements": advancements, "attributes": attributes, "darkmode": darkmode, "refoxed": refoxed, "fuel": fuel, "overlays": overlays, "transmog": transmog, "relics": relics, "scans": scans, "lights": lights, "witchery": witchery, "lootr": lootr, "fastbench": fastbench, "stations": stations, "tooltips": tooltips, "patchouli": patchouli, "essentials": essentials, "sections": sections, "categories": categories, "starlight": starlight, "mahou": mahou, "appliances": appliances, "workshop": workshop, "occultism": occultism, "satchels": satchels, "occnet": occnet, "spirits": spirits, "boats": boats, "apotheosis": apotheosis, "bhearts": bhearts, "jewelry": jewelry, "artifice": artifice, "spells": spells, "ars": ars, "magica": magica, "vest": vest, "astral": astral, "aura": aura, "reliq": reliq, "fa": fa, "fapreview": fapreview, "draconic": draconic, "amendments": amendments, "fts": fts, "magnets": magnets, "chisel": chisel, "corelib": corelib, "pylons": pylons, "meter": meter, "pipez": pipez, "framing": framing, "framingae": framingae, "uncraft": uncraft, "extcraft": extcraft, "shell": shell, "epitaphs": epitaphs, "flow": flow, "rftools": rftools, "xycraft": xycraft, "lantern": lantern, "tabfocus": tabfocus, "reborn": carving.REBORN, "teamchisel": carving.TEAM, "toolbelt": toolbelt, "beltslot": beltslot, "trashslot": trashslot, "sticks": sticks}
+PANELS = {"aether": aether, "evil": evil, "fieldnet": fieldnet, "fieldchem": fieldchem, "circuitry": circuitry, "automation": automation, "idnet": idnet, "dynamics": dynamics, "modular": modular, "pocket": pocket, "villagers": villagers, "mystical": mystical, "gadgets": gadgets, "laserio": laserio, "dire": dire, "classicpipes": classicpipes, "labels": labels, "logistics": logistics, "pnc": pnc, "pnctools": pnctools, "pncwork": pncwork, "silent": silent, "quarry": quarry, "farming": farming, "cookbook": kitchen, "kitchen": kitchen, "neural": neural, "tweaks": craftingtweaks, "advancements": advancements, "attributes": attributes, "darkmode": darkmode, "refoxed": refoxed, "fuel": fuel, "overlays": overlays, "transmog": transmog, "relics": relics, "scans": scans, "lights": lights, "witchery": witchery, "lootr": lootr, "fastbench": fastbench, "stations": stations, "tooltips": tooltips, "patchouli": patchouli, "essentials": essentials, "sections": sections, "categories": categories, "starlight": starlight, "mahou": mahou, "appliances": appliances, "workshop": workshop, "occultism": occultism, "satchels": satchels, "occnet": occnet, "spirits": spirits, "boats": boats, "apotheosis": apotheosis, "bhearts": bhearts, "jewelry": jewelry, "artifice": artifice, "spells": spells, "ars": ars, "magica": magica, "vest": vest, "astral": astral, "aura": aura, "reliq": reliq, "fa": fa, "fapreview": fapreview, "draconic": draconic, "amendments": amendments, "fts": fts, "magnets": magnets, "chisel": chisel, "corelib": corelib, "pylons": pylons, "meter": meter, "pipez": pipez, "framing": framing, "framingae": framingae, "uncraft": uncraft, "extcraft": extcraft, "shell": shell, "epitaphs": epitaphs, "flow": flow, "rftools": rftools, "xycraft": xycraft, "lantern": lantern, "tabfocus": tabfocus, "reborn": carving.REBORN, "teamchisel": carving.TEAM, "toolbelt": toolbelt, "beltslot": beltslot, "trashslot": trashslot, "sticks": sticks}
 PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.20.1", "mekdevices-1.20.1",
             "mekanism-1.21.1", "mekdevices-1.21.1", "refined-1.21.1", "refined-26.1.2",
             "rsgear-1.21.1", "rsgear-26.1.2",
@@ -706,19 +706,26 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                              "logic-saved-mode", "logic-mode-server", "logic-native-notes", "logic-notes-server",
                              "logic-close-notes"})
             required.update(name + suffix for name in circuitry.items(loader) for suffix in ("-client-lock", "-server-lock"))
-    elif scenario == "fieldnet":
-        menus = set(fieldnet.blocks(mc)) | set(fieldnet.items(mc))
-        required.update(name + suffix for name in fieldnet.items(mc)
-                        for suffix in ("-client-lock", "-server-lock", "-saved"))
+    elif scenario in ("fieldnet", "fieldchem"):
+        menus = set(PANELS[scenario].blocks(mc))
+        if scenario == "fieldnet":
+            menus.update(fieldnet.items(mc))
+            required.update(name + suffix for name in fieldnet.items(mc)
+                            for suffix in ("-client-lock", "-server-lock", "-saved"))
+            required.update("mffs-" + name + "-personal" for name in fieldnet.MACHINES)
+            required.update(("mffs-enabled-server", "mffs-disabled-server"))
+            frames.update(("mffs-enabled", "mffs-disabled"))
+            frames.update(fieldnet.frames(mc))
+        else:
+            frames.update(fieldnet.pages(mc))
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition", "-layout"))
-        required.update("mffs-" + name + "-personal" for name in fieldnet.MACHINES)
-        required.update(("mffs-enabled-server", "mffs-disabled-server"))
-        frames.update(("mffs-enabled", "mffs-disabled"))
-        frames.update(fieldnet.frames(mc))
         required.update(name + suffix for name in fieldnet.pages(mc) for suffix in ("-replaced", "-authority"))
         if mc == "1.21.1":
-            required.update(name + "-fluid" for name in (*fieldnet.pages(mc), *menus)
-                            if name.endswith(("_block", "-page")))
+            for name in (*fieldnet.pages(mc), *menus):
+                if name.endswith(("_block", "-page")):
+                    required.add(name + "-fluid")
+                    if scenario == "fieldchem":
+                        required.add(name + "-chemical")
         if mc in ("1.21.11", "26.1.2"):
             required.add("bbl-installed")
         if mc == "26.1.2":
@@ -1211,10 +1218,13 @@ def launch(profile):
         platform = "fabric" if profile in fabric.PROFILES else loader_for(mc)
         os.environ["SIU_QA_STATIONS"] = ",".join(f"{label}={source}={circuitry.menu(source)}"
             for label, source in (circuitry.blocks(mc, platform) | circuitry.items(platform)).items())
-    if scenario == "fieldnet":
+    if scenario in ("fieldnet", "fieldchem"):
+        devices = PANELS[scenario].blocks(mc)
+        if scenario == "fieldnet":
+            devices.update(fieldnet.items(mc))
         os.environ["SIU_QA_STATIONS"] = ",".join(
             f"{label}={source}={fieldnet.menu(source)}"
-            for label, source in (fieldnet.blocks(mc) | fieldnet.items(mc)).items())
+            for label, source in devices.items())
     if scenario == "idnet":
         stations = [f"{label}={block}={menu}" for label, (block, menu, _) in idnet.routes(mc).items()]
         stations.extend(f"{label}={item}={idnet.TOOLS[item][0]}" for label, item in idnet.items(mc).items())

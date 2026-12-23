@@ -3659,8 +3659,8 @@ public final class InWorldGameplayHarness {
                     return null;
                 }
                 if (label.equals("logic-table")) p.getInventory().setItem(9, PeripheralProbe.stack(LogicFixture.GATE));
-                if (SCENARIO.equals("fieldnet")) {
-                    FieldNetworkFixture.place(p, level, pos, label, (net.minecraft.world.level.block.Block) block,
+                if (SCENARIO.equals("fieldnet") || SCENARIO.equals("fieldchem")) {
+                    FieldNetworkFixture.place(p, level, pos, label, SCENARIO.equals("fieldchem"), (net.minecraft.world.level.block.Block) block,
                             id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id),
                             id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                     return null;
@@ -4034,7 +4034,8 @@ public final class InWorldGameplayHarness {
             }
             if (label.startsWith("mek-") || label.startsWith("aether-") || label.startsWith("magnet-")
                     || label.startsWith("id-") || label.startsWith("idnet-") || label.startsWith("evil-")
-                    || SCENARIO.equals("automation") || SCENARIO.equals("fieldnet") || SCENARIO.equals("circuitry")
+                    || SCENARIO.equals("automation") || SCENARIO.equals("fieldnet") || SCENARIO.equals("fieldchem")
+                    || SCENARIO.equals("circuitry")
                     || label.equals("carving-auto")) {
                 check(label + "-menu-type", currentSession().menu().getType()
                         == registryValue("MENU", Objects.requireNonNull(expectedMenu, label)));
@@ -5035,6 +5036,8 @@ public final class InWorldGameplayHarness {
         static void fluid(String label) {
             add(label + "-fluid", () -> {}, () -> FieldNetworkFixture.filterFluid(currentSession().menu(), label),
                     () -> {}, 3);
+            if (SCENARIO.equals("fieldchem")) add(label + "-chemical", () -> {},
+                    () -> FieldNetworkFixture.filterChemical(currentSession().menu(), label), () -> {}, 3);
         }
 
         static void filter(String label) {
@@ -6777,7 +6780,7 @@ public final class InWorldGameplayHarness {
             return;
         }
         if (SCENARIO.equals("dynamics") || SCENARIO.equals("idnet") || SCENARIO.equals("evil")
-                || SCENARIO.equals("fieldnet") || SCENARIO.equals("circuitry")) {
+                || SCENARIO.equals("fieldnet") || SCENARIO.equals("fieldchem") || SCENARIO.equals("circuitry")) {
             for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 String[] route = entry.split("=", 3);
                 if (route[0].startsWith("evil-item-") || route[0].startsWith("idnet-tool-") ||
