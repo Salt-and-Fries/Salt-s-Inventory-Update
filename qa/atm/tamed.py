@@ -5,7 +5,7 @@ MOUNTS = ("dragon", "hippocampus", "hippogryph", "hippocampus_chest", "hippogryp
 FRAMES = {"iaf-" + name for name in MOUNTS}
 CHECKS = ({label + suffix for label in FRAMES for suffix in ("-route", "-transferred", "-removed")}
           | {label + "-capacity" for label in FRAMES if label.startswith("iaf-hippo")}
-          | {f"iaf-stat-{row}" for row in range(6)})
+          | {"iaf-portrait"} | {f"iaf-stat-{row}" for row in range(6)})
 
 
 def mounts(version):

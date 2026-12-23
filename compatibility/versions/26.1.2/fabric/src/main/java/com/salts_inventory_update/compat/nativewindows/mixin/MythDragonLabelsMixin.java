@@ -6,11 +6,27 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.spongepowered.asm.mixin.injection.ModifyArgs;
+import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 
 /** CE 2.2.3 still supplies RGB white to the ARGB extractor for all six rows. */
 @Pseudo
 @Mixin(targets = "com.iafenvoy.iceandfire.screen.gui.DragonScreen", remap = false)
 abstract class MythDragonLabelsMixin {
+    // The native preview extended to y=84 and covered two lines of text.
+    // Keep the original scale and put the full preview in y=18..70.
+    @ModifyArgs(method = "extractBackground", require = 1, at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/screens/inventory/InventoryScreen;extractEntityInInventoryFollowsMouse("
+                    + "Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIIIIFFFLnet/minecraft/world/entity/LivingEntity;)V"))
+    private void siu$portrait(Args arguments) {
+        var menu = ((AbstractContainerScreen<?>) (Object) this).getMenu();
+        if (DesktopClientApi.findHostedMenu(menu.containerId, menu.getType()) == menu) {
+            int top = (int) arguments.get(2) - 28;
+            arguments.set(2, top + 18);
+            arguments.set(4, top + 70);
+        }
+    }
+
     @ModifyArg(method = "extractBackground", index = 4, require = 6, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;text(Lnet/minecraft/client/gui/Font;Ljava/lang/String;IIIZ)V"))
     private int siu$visibleStat(int color) {

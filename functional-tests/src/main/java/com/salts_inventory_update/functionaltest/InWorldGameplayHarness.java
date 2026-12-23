@@ -14903,6 +14903,18 @@ public final class InWorldGameplayHarness {
             try {
                 var frame = javax.imageio.ImageIO.read(path.toFile());
                 double scale = frame.getWidth() / (double) logicalWidth;
+                // The portrait and stats share a black backdrop with monochrome labels.
+                // Count coloured model pixels on each side of the texture's separator.
+                int portrait = 0, overlap = 0;
+                for (int dy = -56; dy < 54; dy++) for (int dx = -57; dx < 57; dx++) {
+                    int rgb = frame.getRGB((int) ((top[0] + dx) * scale), (int) ((top[1] + dy) * scale));
+                    int red = rgb >> 16 & 255, green = rgb >> 8 & 255, blue = rgb & 255;
+                    if (Math.max(red, Math.max(green, blue)) - Math.min(red, Math.min(green, blue)) <= 40) continue;
+                    if (dy < -4) portrait++;
+                    else if (dy >= 0) overlap++;
+                }
+                record("iaf-portrait", portrait > 16 && overlap == 0 ? "PASS" : "FAIL",
+                    "model pixels in portrait=" + portrait + " in stats=" + overlap);
                 for (int row = 0; row < 6; row++) {
                     int pixels = 0;
                     for (int dy = 0; dy < 8; dy++) for (int dx = -50; dx < 50; dx++) {

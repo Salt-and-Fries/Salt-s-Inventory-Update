@@ -95,6 +95,7 @@
   ],
   "client": [
     "MythLecternViewportMixin",
+    "MythDragonPortraitMixin",
     "DisguiseSelectionMixin",
     "DisguiseModuleScreenMixin",
     "DimPanelMenuMixin",
