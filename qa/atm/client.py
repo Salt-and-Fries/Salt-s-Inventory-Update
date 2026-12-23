@@ -683,6 +683,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "circuitry":
         menus = set(circuitry.blocks(mc, loader)) | set(circuitry.items(loader))
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition", "-layout"))
+        if "pen-box" in menus:
+            frames.update(circuitry.PEN_FRAMES)
+            required.update(name + "-server" for name in circuitry.PEN_FRAMES)
     elif scenario == "fieldnet":
         menus = set(fieldnet.blocks(mc))
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition", "-layout"))

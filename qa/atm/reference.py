@@ -502,6 +502,12 @@ def verify(plan, expected, output):
         required["mek-portable-return"] = "mekanism.client.gui.qio.GuiPortableQIODashboard"
         required[mekanism.CRAFTING] = required["mek-portable-return"]
     if plan["scenario"] == "circuitry":
+        if "pen-box" in plan["blocks"]:
+            for label in client.circuitry.PEN_FRAMES:
+                frame = report["frames"][label]
+                if (frame["block"], frame["menu"]) != (client.circuitry.PEN, client.circuitry.menu(client.circuitry.PEN)):
+                    raise RuntimeError(f"Lost control box editor during {label}")
+                required[label] = SCREEN_PACKAGES["redstonepen"]
         for label, source in (plan["blocks"] | plan["items"]).items():
             frame = report["frames"][label]
             if frame["menu"] != client.circuitry.menu(source):

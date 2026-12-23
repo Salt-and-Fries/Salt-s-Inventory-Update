@@ -37,6 +37,15 @@ final class PneumaticWindowsTest {
         assertTrue(station.placements(new DesktopWindowBounds(7, 100, 18, 18)).isEmpty());
     }
 
+    @Test void plantDropsTheCustomTitleButRetainsBothTanksAndTheDumpButton() {
+        var layout = PneumaticLayout.compose("thermopneumatic_processing_plant", view(176, 212, 130));
+        assertTrue(layout.placements(new DesktopWindowBounds(8, 5, 160, 9)).isEmpty());
+        retained(layout, new DesktopWindowBounds(37, 18, 18, 18));
+        retained(layout, new DesktopWindowBounds(13, 19, 16, 64));
+        retained(layout, new DesktopWindowBounds(14, 86, 14, 14));
+        retained(layout, new DesktopWindowBounds(97, 105, 72, 18));
+    }
+
     @Test void storageGridAndMagnetControlsUseSeparateFragments() {
         var chest = PneumaticLayout.compose("smart_chest", view(234, 216, 130));
         retained(chest, new DesktopWindowBounds(7, 17, 216, 108));

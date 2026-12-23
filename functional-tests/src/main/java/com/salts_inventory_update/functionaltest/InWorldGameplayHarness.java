@@ -66,6 +66,7 @@ import org.siu.fixture.MoreMachineFixture;
 import org.siu.fixture.AetherFixture;
 import org.siu.fixture.AutomationFixture;
 import org.siu.fixture.FieldNetworkFixture;
+import org.siu.fixture.CircuitFixture;
 import org.siu.fixture.DynamicsFixture;
 import org.siu.fixture.CyclopsRecipe;
 import org.siu.fixture.EvilFixture;
@@ -4441,6 +4442,7 @@ public final class InWorldGameplayHarness {
         if(label.startsWith("cc-")) ComputerCraftProbe.media(label);
         if (label.startsWith("mffs-")) FieldProbe.opened(label);
         if (label.startsWith("bbl-")) FieldProbe.router(label);
+        if (label.equals("pen-box")) FieldProbe.controlBox();
         if(label.equals("ap-inventory")) PeripheralProbe.card();
         if(label.equals("ftb-machine")) FtbProbe.machineOnly();
         if (label.startsWith("occult-")) occultism(OccultismFixture.find(blockId));
@@ -4891,6 +4893,22 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class FieldProbe {
+        static void controlBox() {
+            add("pen-focus", () -> clickProjected(new DesktopWindowBounds(
+                    CircuitFixture.EDIT_X - 1, CircuitFixture.EDIT_Y - 1, 2, 2), -1), () -> true, () -> {}, 4);
+            for (String mode : List.of("pen-code", "pen-run", "pen-pause")) {
+                boolean running = mode.equals("pen-run");
+                add(mode, () -> {
+                    if (mode.equals("pen-code")) CreativeInput.type(screen(), CircuitFixture.PROGRAM, true);
+                    else clickProjected(new DesktopWindowBounds(
+                            CircuitFixture.RUN_X - 1, CircuitFixture.RUN_Y - 1, 2, 2), -1);
+                }, () -> CircuitFixture.editor(field(field(activeWindow, "apiState"), "screen"), running),
+                        () -> capture(mode), 10);
+                add(mode + "-read", () -> server(() -> CircuitFixture.installed(serverMenu(), running)),
+                        InWorldGameplayHarness::taskDone, () -> check(mode + "-server", Boolean.TRUE.equals(task.join())), 4);
+            }
+        }
+
         static void router(String label) {
             if (label.equals("bbl-exporter")) {
                 addTankInventory("bbl-inventory");

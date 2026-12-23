@@ -77,6 +77,7 @@ import org.siu.fixture.MoreMachineFixture;
 import org.siu.fixture.AetherFixture;
 import org.siu.fixture.AutomationFixture;
 import org.siu.fixture.FieldNetworkFixture;
+import org.siu.fixture.CircuitFixture;
 import org.siu.fixture.DynamicsFixture;
 import org.siu.fixture.CyclopsRecipe;
 import org.siu.fixture.EvilFixture;
@@ -1742,6 +1743,21 @@ final class NativeReference {
                 AeKeyFixture.stored(mc.getSingleplayerServer(), p, origin, id), "Server storage mismatch for " + id)),
                 () -> true, 3, () -> {}));
         close(name, false);
+    }
+
+    private void controlBox(String id) {
+        steps.add(new Step("pen-focus", () -> Client.click(containerScreen(), CircuitFixture.EDIT_X, CircuitFixture.EDIT_Y),
+                () -> true, 4, () -> {}));
+        for (String mode : List.of("pen-code", "pen-run", "pen-pause")) {
+            boolean running = mode.equals("pen-run");
+            steps.add(new Step(mode, () -> {
+                if (mode.equals("pen-code")) CreativeInput.type(containerScreen(), CircuitFixture.PROGRAM, true);
+                else Client.click(containerScreen(), CircuitFixture.RUN_X, CircuitFixture.RUN_Y);
+            }, () -> CircuitFixture.editor(containerScreen(), running), 10, () -> capture(mode, id)));
+            steps.add(new Step(mode + "-server", () -> server(p ->
+                    require(CircuitFixture.installed(p.containerMenu, running), "Control box did not apply " + mode)),
+                    () -> true, 4, () -> {}));
+        }
     }
 
     private void fieldPages(String label, String id) {
@@ -4463,6 +4479,7 @@ final class NativeReference {
             }
         }
         if (name.startsWith("bbl-")) fieldPages(name, id);
+        if (name.equals("pen-box")) controlBox(id);
         if (name.equals("sfm-manager")) managerPages(id);
         if (name.startsWith("id-")) dynamicsActions(name, id);
         if (name.equals("mr-router")) routerSettings(id);

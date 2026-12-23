@@ -27,7 +27,8 @@ final class PneumaticLayout {
                 case "pressure_chamber_valve", "security_station_hacking" -> 4; // dynamic status captions
                 case "charging_armor", "charging_drone", "charging_jackhammer",
                      "charging_minigun", "charging_amadron" -> 4; // return button starts at y=5
-                case "reinforced_chest", "tag_workbench", "security_station_main" -> 15;
+                case "reinforced_chest", "tag_workbench", "security_station_main",
+                     "thermopneumatic_processing_plant" -> 15;
                 default -> 9;
             };
             // Charging slots include equipped armor and the offhand before the grid.

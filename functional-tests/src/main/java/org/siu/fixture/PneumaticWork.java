@@ -21,7 +21,7 @@ public final class PneumaticWork {
     public static final String MARKET = "pnc-native-amadron";
     public static final String PUZZLE = "pnc-puzzle";
     public static final String BOARD = PUZZLE + "-board";
-    public static final String PROGRAM = "pneumaticcraft:diagnostic_subroutine";
+    public static final String PROGRAM = "pneumaticcraft:network_api";
 
     private PneumaticWork() {}
 
@@ -37,7 +37,8 @@ public final class PneumaticWork {
             boolean forge = version.equals("1.20.1");
             var type = Class.forName(forge ? "net.minecraftforge.items.IItemHandler" : "net.neoforged.neoforge.items.IItemHandler");
             var handler = station.getClass().getMethod(forge ? "getPrimaryInventory" : "getItemHandler").invoke(station);
-            String[] cells = {PROGRAM, "pneumaticcraft:network_io_port", "pneumaticcraft:network_registry"};
+            String[] cells = {"pneumaticcraft:diagnostic_subroutine", "pneumaticcraft:network_io_port",
+                    "pneumaticcraft:network_registry"};
             for (int i = 0; i < cells.length; i++) {
                 var remainder = type.getMethod("insertItem", int.class, ItemStack.class, boolean.class)
                         .invoke(handler, i, new ItemStack(item.apply(cells[i])), false);
