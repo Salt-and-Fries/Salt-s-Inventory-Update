@@ -2822,7 +2822,8 @@ public final class DesktopContainerSessions {
             sessions.invokeServerHandlerCallback(
                 player,
                 () -> withCanonicalCarried(player, sessions, session.menu, () -> {
-                    handler.handle(new ServerPayloadContext(player, sessions, session, payload));
+                    withNetworkSession(player, session, () ->
+                        handler.handle(new ServerPayloadContext(player, sessions, session, payload)));
                     return null;
                 })
             );
