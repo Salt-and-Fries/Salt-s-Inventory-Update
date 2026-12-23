@@ -42,6 +42,16 @@ public final class ForceCraftFixture {
 
     private ForceCraftFixture() {}
 
+    public static Object guide(Object screen, String name) {
+        try {
+            var field = screen.getClass().getDeclaredField(name);
+            field.setAccessible(true);
+            return field.get(screen);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing ForceCraft guide field " + name, failure);
+        }
+    }
+
     public static void openTool() {
         try {
             var handler = Class.forName("com.mrbysco.forcecraft.client.KeybindHandler");

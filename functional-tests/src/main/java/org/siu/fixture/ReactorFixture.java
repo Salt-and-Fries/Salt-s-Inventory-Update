@@ -22,6 +22,14 @@ public final class ReactorFixture {
     private final String machine;
     private final String part;
 
+    /** The top waste injector has six layers underneath it. The superflat
+     * spawn is only four blocks above the bottom build limit. */
+    public static void elevate(ServerPlayer player, ServerLevel level) {
+        var stand = player.blockPosition().above(5);
+        level.setBlockAndUpdate(stand.below(), Blocks.STONE.defaultBlockState());
+        player.teleportTo(stand.getX() + .5, stand.getY(), stand.getZ() + .5);
+    }
+
     public ReactorFixture(String label) {
         var keys = label.split("-");
         this.machine = keys[1];

@@ -14,6 +14,15 @@ class ForceCraftWindowTest {
     private static final DesktopWindowBounds FACE = new DesktopWindowBounds(0, 0, 176, 166);
     private static final DesktopNativeView EMPTY = new DesktopNativeView("test", FACE, FACE, List.of(), List.of());
 
+    @Test void beltAndHandFactoriesDoNotRequireAPayload() {
+        assertTrue(ForceCraftMenus.PACK.requiresOpeningData());
+        assertTrue(ForceCraftMenus.INFUSER.requiresOpeningData());
+        assertFalse(ForceCraftMenus.BELT.requiresOpeningData());
+        assertFalse(ForceCraftMenus.CARD.requiresOpeningData());
+        assertFalse(ForceCraftMenus.SPOILS.requiresOpeningData());
+        assertFalse(ForceCraftMenus.TOOL.requiresOpeningData());
+    }
+
     @Test void topCornerControlsSurviveTheHeadingCrop() {
         var card = new ForceCraftWindow(ForceCraftMenus.CARD, false).layout(EMPTY);
         assertEquals(1, card.placements(new DesktopWindowBounds(150, 7, 20, 20)).size());

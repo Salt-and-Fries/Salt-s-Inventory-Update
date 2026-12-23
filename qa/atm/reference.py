@@ -881,6 +881,7 @@ def verify(plan, expected, output):
         subjects = plan["blocks"] | plan["items"]
         required.update({action: client.forcecraft.screen(subjects[label], plan["minecraft"])
                          for action, label in client.forcecraft.interactions(plan["minecraft"]).items()})
+        required.update({label: screen for label, (_, screen) in client.forcecraft.editors(plan["minecraft"]).items()})
     if plan["scenario"] == "mgu":
         required.update({label + suffix: client.mgu.screen(block) for label, block in plan["blocks"].items()
                          for suffix in ("", "-active")})
@@ -1363,7 +1364,11 @@ def verify(plan, expected, output):
             expected_item_menu = quarry.FILTER_MENU
             if frame["slots"] != (72 if label.startswith("expanded-") else 54):
                 raise RuntimeError("Wrong filter size")
-        if plan["scenario"] == "forcecraft" and label.startswith("fc-"):
+        if plan["scenario"] == "forcecraft" and label in client.forcecraft.editors(plan["minecraft"]):
+            source, screen = client.forcecraft.editors(plan["minecraft"])[label]
+            if (frame["block"], frame["menu"], frame["screen"], frame["slots"]) != (source, "", screen, 0):
+                raise RuntimeError(f"Wrong ForceCraft standalone route {label}: {frame}")
+        elif plan["scenario"] == "forcecraft" and label.startswith("fc-"):
             owner = client.forcecraft.interactions(plan["minecraft"]).get(label, label)
             source = (plan["items"] | plan["blocks"])[owner]
             expected_item_menu = client.forcecraft.menu(source)

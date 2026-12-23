@@ -31,10 +31,16 @@ enum ForceCraftMenus implements DesktopMenuBindings.SlotAccess {
             for (var kind : values()) {
                 var type = NativeMenuSupport.type(kind.id);
                 if (type == null || !BOUND.add(type)) continue;
-                NativeMenuSupport.bindNative(type, true, kind, null);
+                NativeMenuSupport.bindNative(type, kind.requiresOpeningData(), kind, null);
                 if (kind == CARD && card != null) card.accept(type);
             }
         });
+    }
+
+    // All factories accept an optional buffer. Only machines read a position
+    // and the pack reads a row count. Forge still supplies an empty belt writer.
+    boolean requiresOpeningData() {
+        return this == INFUSER || this == ENGINE || this == FURNACE || this == PACK;
     }
 
     @Override public int size(AbstractContainerMenu menu) { return menu.slots.size(); }

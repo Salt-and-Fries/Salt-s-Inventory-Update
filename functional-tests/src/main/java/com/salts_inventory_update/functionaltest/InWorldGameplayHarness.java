@@ -100,6 +100,7 @@ import org.siu.fixture.ModularBeeFixture;
 import org.siu.fixture.GrindingFixture;
 import org.siu.fixture.TheurgyFixture;
 import org.siu.fixture.ForceCraftFixture;
+import org.siu.fixture.ForceEditor;
 import org.siu.fixture.VitaeFixture;
 import org.siu.fixture.SilentFixture;
 import org.siu.fixture.DireFixture;
@@ -223,8 +224,10 @@ public final class InWorldGameplayHarness {
             System.setProperty("ae2.desktop.qa.quit", "false");
         } else {
         add("world-fixture", () -> server(() -> {
-            var p = player(); origin = p.blockPosition().offset(2, 0, 0);
+            var p = player();
             var level = serverLevel(p);
+            if (SCENARIO.equals("reactors")) org.siu.fixture.ReactorFixture.elevate(p, level);
+            origin = p.blockPosition().offset(2, 0, 0);
             Object stone = field(ClassFor("net.minecraft.world.level.block.Blocks"), "STONE");
             Object air = field(ClassFor("net.minecraft.world.level.block.Blocks"), "AIR");
             for (int x=-1; x<9; x++) for (int z=-2; z<3; z++) {
@@ -10841,6 +10844,36 @@ public final class InWorldGameplayHarness {
         }, () -> windowKind("JEI") == null, () -> {}, 6);
     }
 
+    private static void forceEditor(String label, String id) {
+        var editor = new ForceEditor(id, VersionInfo.MINECRAFT_VERSION);
+        if (ForceCraftFixture.ROD.equals(id)) add(label + "-ender", () -> server(() -> {
+            editor.upgrade(player());
+            return null;
+        }), () -> taskDone() && editor.ready(mc.player), () -> {}, 7);
+        java.util.function.Supplier<net.minecraft.client.gui.screens.Screen> page =
+                () -> (net.minecraft.client.gui.screens.Screen) nativeScreen();
+        java.util.function.BiConsumer<Integer, Integer> click = (x, y) -> {
+            var panel = page.get();
+            mouseOn(panel, "mouseClicked", x, y, left(), 0, 0);
+            mouseOn(panel, "mouseReleased", x, y, left(), 0, 0);
+        };
+        for (boolean cancel : new boolean[]{false, true}) {
+            String name = label + (cancel ? "-cancel" : "-edit");
+            add(name + "-sneak", () -> mc.options.keyShift.setDown(true), () -> mc.player.isShiftKeyDown(), () -> {}, 6);
+            add(name + "-open", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                    () -> editor.shown(page.get()) && sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu,
+                    () -> mc.options.keyShift.setDown(false), 8);
+            add(name + "-input", () -> editor.edit(page.get(), click, cancel), () -> editor.shown(page.get()),
+                    () -> capture(name), 6);
+            add(name + "-finish", () -> editor.finish(page.get(), click, cancel),
+                    () -> page.get() == null && sessions().isEmpty() && editor.saved(mc.player), () -> {}, 9);
+            add(name + "-verify", () -> server(() -> editor.saved(player())
+                            && player().containerMenu == player().inventoryMenu
+                            && player().getMainHandItem().is((net.minecraft.world.item.Item) registryValue("ITEM", id))),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+    }
+
     private static void forceGuide() {
         String label = ForceCraftFixture.GUIDE;
         var tome = (java.util.function.Supplier<net.minecraft.world.item.Item>) () ->
@@ -13900,7 +13933,8 @@ public final class InWorldGameplayHarness {
                                 Boolean.TRUE.equals(task.join()) && carried() == 0), 6);
                 add("nv-component-escape", () -> {
                     try {
-                        CreativeInput.key(screen(), 256, VersionInfo.MINECRAFT_VERSION.equals("1.21.1"));
+                        CreativeInput.key(screen(), com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE,
+                                VersionInfo.MINECRAFT_VERSION.equals("1.21.1"));
                     } catch (ReflectiveOperationException failure) {
                         throw new IllegalStateException(failure);
                     }
@@ -20683,6 +20717,7 @@ public final class InWorldGameplayHarness {
             if (protect) check(label + "-released", ready.getAsBoolean() && carried() == 0
                     && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
         },5);
+        if (ForceEditor.supports(itemId)) forceEditor(label, itemId);
         if (label.equals("ie-item-dual")) add("ie-unlock", () -> server(() ->
                 !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
                         && !com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(player())),

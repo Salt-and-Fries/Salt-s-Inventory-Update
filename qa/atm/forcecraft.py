@@ -35,6 +35,15 @@ def interactions(version):
     return loaded
 
 
+def editors(version):
+    modern = version.startswith("26.")
+    rename = ROOT + ("screen" if modern else "gui") + ".pack.RenameAndRecolorScreen"
+    return {label + action: (item, ROOT + "screen.ChangeEnderPosScreen" if item == "forcecraft:force_rod" else rename)
+            for label, item in items(version).items()
+            if item in ("forcecraft:force_pack", "forcecraft:force_belt", "forcecraft:force_rod")
+            for action in ("-edit", "-cancel")}
+
+
 def menu(subject):
     return {"forcecraft:force_infuser": "forcecraft:infuser",
             "forcecraft:force_rod": "forcecraft:force"}.get(subject, subject)

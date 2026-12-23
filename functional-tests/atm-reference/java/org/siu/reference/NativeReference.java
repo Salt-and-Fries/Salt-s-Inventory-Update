@@ -112,6 +112,7 @@ import org.siu.fixture.ModularBeeFixture;
 import org.siu.fixture.GrindingFixture;
 import org.siu.fixture.TheurgyFixture;
 import org.siu.fixture.ForceCraftFixture;
+import org.siu.fixture.ForceEditor;
 import org.siu.fixture.VitaeFixture;
 import org.siu.fixture.SilentFixture;
 import org.siu.fixture.DireFixture;
@@ -2591,6 +2592,7 @@ final class NativeReference {
         if (id.equals(NeuralFixture.LEARNER)) neuralControls(name, id);
         if (id.equals(DankFixture.ITEM)) dankControls(id);
         close(name, false);
+        if (ForceEditor.supports(id)) forceEditor(name, id);
         if (LaserFixture.edited(name)) steps.add(new Step(name + "-saved", () -> server(p ->
                 require(LaserFixture.saved(name, p), "Lost setting on " + name)), () -> true, 5, () -> {}));
         if (id.equals(NeuralFixture.LEARNER)) learnerHands(id);
@@ -2650,6 +2652,26 @@ final class NativeReference {
                 () -> CyclopsRecipe.planks(playerSource(9).getItem()), 6, () -> {}));
     }
 
+    private void forceEditor(String label, String id) {
+        var editor = new ForceEditor(id, plan.minecraft);
+        if (ForceCraftFixture.ROD.equals(id)) steps.add(new Step(label + "-ender",
+                () -> server(editor::upgrade), () -> editor.ready(mc.player), 7, () -> {}));
+        java.util.function.BiConsumer<Integer, Integer> click = (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y);
+        for (boolean cancel : new boolean[]{false, true}) {
+            String name = label + (cancel ? "-cancel" : "-edit");
+            steps.add(new Step(name + "-sneak", () -> mc.options.keyShift.setDown(true),
+                    () -> mc.player.isShiftKeyDown(), 6, () -> {}));
+            steps.add(new Step(name + "-open", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                    () -> editor.shown(Client.screen(mc)), 8, () -> mc.options.keyShift.setDown(false)));
+            steps.add(new Step(name + "-input", () -> editor.edit(Client.screen(mc), click, cancel),
+                    () -> editor.shown(Client.screen(mc)), 6, () -> captureStandalone(name, id)));
+            steps.add(new Step(name + "-finish", () -> editor.finish(Client.screen(mc), click, cancel),
+                    () -> Client.screen(mc) == null && editor.saved(mc.player), 9, () -> server(p ->
+                        require(editor.saved(p) && p.containerMenu == p.inventoryMenu && p.getMainHandItem().is(Client.item(id)),
+                                "ForceCraft standalone action failed " + name))));
+        }
+    }
+
     private void forceGuide(String id) {
         String name = ForceCraftFixture.GUIDE;
         steps.add(new Step(name + "-take", () -> Client.click(containerScreen(), playerSource(9)),
@@ -2658,12 +2680,12 @@ final class NativeReference {
                 () -> mc.player.containerMenu.getSlot(10).getItem().is(Client.item(ForceCraftFixture.TOME))
                         && mc.player.containerMenu.getCarried().isEmpty(), 10, () -> {}));
         steps.add(new Step(name + "-open", () -> Client.click(containerScreen(), 129, 22),
-                () -> Boolean.TRUE.equals(screenField(containerScreen(), "guideShown")), 9, () -> capture(name, id)));
+                () -> Boolean.TRUE.equals(ForceCraftFixture.guide(containerScreen(), "guideShown")), 9, () -> capture(name, id)));
         steps.add(new Step(name + "-entry", () -> Client.click(containerScreen(), 13, 165),
-                () -> ((Number) screenField(containerScreen(), "selectedEntry")).intValue() == 0,
+                () -> ((Number) ForceCraftFixture.guide(containerScreen(), "selectedEntry")).intValue() == 0,
                 6, () -> capture(name + "-entry", id)));
         steps.add(new Step(name + "-exit", () -> Client.click(containerScreen(), 176, 31),
-                () -> Boolean.FALSE.equals(screenField(containerScreen(), "guideShown"))
+                () -> Boolean.FALSE.equals(ForceCraftFixture.guide(containerScreen(), "guideShown"))
                         && mc.player.containerMenu.getCarried().isEmpty(), 7, () -> server(p -> require(
                         p.containerMenu.getSlot(10).getItem().is(Client.item(ForceCraftFixture.TOME))
                         && p.getInventory().getItem(9).isEmpty() && p.containerMenu.getCarried().isEmpty(),
@@ -6389,8 +6411,9 @@ final class NativeReference {
     }
 
     private void platform(ServerPlayer player) {
-        origin = player.blockPosition().offset(2, 0, 0);
         var level = Client.level(player);
+        if (plan.scenario.equals("reactors")) ReactorFixture.elevate(player, level);
+        origin = player.blockPosition().offset(2, 0, 0);
         for (int x = -1; x < 9; x++) for (int z = -2; z < 3; z++) {
             level.setBlock(origin.offset(x, -1, z), Blocks.STONE.defaultBlockState(), 3);
             for (int y = 0; y < 5; y++) level.setBlock(origin.offset(x, y, z), Blocks.AIR.defaultBlockState(), 3);
