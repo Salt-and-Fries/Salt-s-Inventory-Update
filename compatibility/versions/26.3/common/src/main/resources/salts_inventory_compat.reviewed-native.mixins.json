@@ -36,6 +36,7 @@
   "client": [
     "OccultMenuMixin",
     "OccultScreenMixin",
+    "OccultAgeBarMixin",
     "OccultReplyMixin",
     "RebornChiselScreenMixin",
     "CoreLibPictureMixin",

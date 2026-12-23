@@ -137,7 +137,12 @@ final class NativeReference {
         if (plan.scenario.equals("sections")) creativeSections();
         if (plan.scenario.equals("categories")) creativeCategories();
         if (plan.scenario.equals("mahou")) mahou();
-        if (plan.scenario.equals("spirits")) for (var fixture : SpiritFixture.values()) spirits(fixture);
+        if (plan.scenario.equals("spirits")) {
+            spirits(SpiritFixture.FOLIOT);
+            spirits(SpiritFixture.TRANSPORTER);
+            // 1.268.1 is missing the timed transporter layout node (native crash 51244235933).
+            if (plan.minecraft.equals("1.21.1")) spirits(SpiritFixture.TIMED_TRANSPORTER);
+        }
         if (plan.scenario.equals("occnet")) for (var fixture : OccultNetwork.values()) occultStorage(fixture);
         if (plan.scenario.equals("satchels")) for (var fixture : SatchelFixture.values())
             if (fixture.present(plan.minecraft)) satchels(fixture);
@@ -562,7 +567,7 @@ final class NativeReference {
             () -> mc.level.getEntity(entity.get()) != null && mc.player.getInventory().getItem(9).is(Items.DIAMOND), 10, () -> {}));
         steps.add(new Step(label + "-crouch", () -> mc.options.keyShift.setDown(true),
             () -> mc.player.isCrouching(), 6, () -> {}));
-        steps.add(new Step(label + "-interact", () -> Client.interact(mc, mc.level.getEntity(entity.get())),
+        steps.add(new Step(label + "-interact", () -> SpiritFixture.interact(mc, entity.get(), plan.minecraft),
             () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && view.getMenu() == mc.player.containerMenu,
             10, () -> mc.options.keyShift.setDown(false)));
         steps.add(new Step(label + "-take", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),

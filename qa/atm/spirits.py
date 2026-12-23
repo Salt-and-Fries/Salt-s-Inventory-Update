@@ -4,8 +4,8 @@ from .occultism import PROFILES, stage
 
 ROOT = "com.klikli_dev.occultism.client.gui.spirit."
 SCREENS = {"spirits-foliot": ROOT + "SpiritGui", "spirits-transporter": ROOT + "SpiritTransporterGui"}
-FRAMES = set(SCREENS)
-CHECKS = {label + "-" + action for label in SCREENS for action in ("route", "stock", "authority", "closed")}
+FRAMES = set(SCREENS) | {"spirits-timed"}
+CHECKS = {label + "-" + action for label in FRAMES for action in ("route", "stock", "authority", "closed")}
 
 
 def menu(label, version):

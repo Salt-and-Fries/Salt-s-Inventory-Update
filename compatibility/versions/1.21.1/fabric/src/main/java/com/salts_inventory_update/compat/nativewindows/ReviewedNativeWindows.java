@@ -28,7 +28,10 @@ public final class ReviewedNativeWindows {
     private ReviewedNativeWindows() { }
 
     public static void initializeCommon() {
-        CompatibilityRegistrations.register(OccultStorage.MOD, OccultStorage::initialize);
+        CompatibilityRegistrations.register(OccultStorage.MOD, () -> {
+            OccultStorage.initialize();
+            LegacySpiritFilters.initialize();
+        });
         if (DesktopEnvironment.isModLoaded(StationSupport.MOD))
             CompatibilityRegistrations.register(StationSupport.MOD, StationSupport::initialize);
         CompatibilityRegistrations.register("transmog", TransmogOpening::initialize);
@@ -122,6 +125,8 @@ public final class ReviewedNativeWindows {
 
     public static void initializeClient() {
         OccultismWindow.install();
+        if (DesktopEnvironment.isModLoaded(OccultStorage.MOD))
+            DesktopClientApi.onClientStarted(client -> LegacySpiritFilters.register());
         OccultStorageWindow.install(() -> new OccultStorageWindow() {
             @Override public void customPayload(DesktopWindowContext<AbstractContainerMenu, com.salts_inventory_update.compat.SessionFragments> c,
                                                 ResourceLocation key, byte[] data) {

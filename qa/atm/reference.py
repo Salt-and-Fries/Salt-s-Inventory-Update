@@ -438,6 +438,8 @@ def verify(plan, expected, output):
         required["patchouli-book"] = "vazkii.patchouli.client.book.gui.GuiBook"
     elif plan["scenario"] == "spirits":
         required.update(client.PANELS["spirits"].SCREENS)
+        if plan["minecraft"] == "1.21.1":
+            required["spirits-timed"] = required["spirits-transporter"]
     elif plan["scenario"] == "occnet":
         fixture = client.PANELS["occnet"]
         required.update({label: fixture.ROOT + data[0] for label, data in fixture.ROUTES.items()})

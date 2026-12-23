@@ -8562,13 +8562,8 @@ public final class InWorldGameplayHarness {
         }), () -> taskDone() && mc.level.getEntity(entity.get()) != null
             && mc.player.getInventory().getItem(9).is(Items.DIAMOND), () -> {}, 10);
         add(label + "-crouch", () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(), () -> {}, 6);
-        add(label + "-interact", () -> {
-            var spirit = mc.level.getEntity(entity.get());
-            var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
-            if (VersionInfo.MINECRAFT_VERSION.startsWith("26."))
-                call(mc.gameMode, "interact", mc.player, spirit, new net.minecraft.world.phys.EntityHitResult(spirit), hand);
-            else call(mc.gameMode, "interact", mc.player, spirit, hand);
-        }, () -> sessions().size() == 1, () -> {
+        add(label + "-interact", () -> SpiritFixture.interact(mc, entity.get(), VersionInfo.MINECRAFT_VERSION),
+            () -> sessions().size() == 1, () -> {
             mc.options.keyShift.setDown(false);
             activeSession = sessions().get(0);
             activeWindow = windowSession(activeSession.sessionId());

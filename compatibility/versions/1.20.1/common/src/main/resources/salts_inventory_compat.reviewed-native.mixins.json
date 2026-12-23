@@ -52,6 +52,7 @@
     "DankScreenMixin",
     "OccultMenuMixin",
     "OccultScreenMixin",
+    "OccultFilterEditMixin",
     "OccultReplyMixin",
     "RebornChiselScreenMixin",
     "ChiselRecipeMixin",

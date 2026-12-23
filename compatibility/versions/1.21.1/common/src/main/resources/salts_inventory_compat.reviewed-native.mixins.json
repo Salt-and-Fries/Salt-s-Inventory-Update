@@ -60,6 +60,7 @@
   "client": [
     "OccultMenuMixin",
     "OccultScreenMixin",
+    "OccultFilterEditMixin",
     "OccultReplyMixin",
     "RebornChiselScreenMixin",
     "CoreLibScissorMixin",

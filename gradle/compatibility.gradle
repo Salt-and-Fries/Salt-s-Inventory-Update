@@ -217,6 +217,8 @@ gradle.projectsEvaluated {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/occultism/modern/src/main/java'))
         if (!(extension.parent.name in ['1.20.1', '1.21.1']))
             extension.sourceSets.main.java.srcDir(root.file('compatibility/occultism/identifier/src/main/java'))
+        else
+            extension.sourceSets.main.java.srcDir(root.file('compatibility/occultism/legacy/src/main/java'))
         def curiosTarget = curiosTargets["${extension.parent.name}:${extension.name}".toString()]
         if (curiosTarget != null) {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/curios/src/main/java'))

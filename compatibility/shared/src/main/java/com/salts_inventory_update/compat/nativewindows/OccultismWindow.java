@@ -14,6 +14,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
  * the separate player-inventory panel belong outside the projected surface. */
 record OccultismWindow(String path, boolean machine) implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
     static void install() {
+        OccultSpiritWindow.install();
         NativeWindowPolish.installTemplate("occultism", "occultism:otherworld_miner",
             () -> new OccultismWindow("dimensional_mineshaft", true));
         NativeWindowPolish.installTemplate("occultism", "occultism:otherworld_butcher",
