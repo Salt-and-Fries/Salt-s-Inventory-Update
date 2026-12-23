@@ -134,6 +134,8 @@ gradle.projectsEvaluated {
             // WTLib's universal terminal during AE2 initialization.
             if (fabric && scenario == 'aefabric') systemProperty('fabric.debug.disableModShuffle', 'true')
             def vm = run.jvmArgs + run.jvmArgumentProviders.collectMany { it.asArguments().toList() }
+            if (neo && mc == '26.2')
+                vm += ["-XX:StartFlightRecording=name=siuShutdown,disk=false,settings=" + root.file('functional-tests/shutdown.jfc')]
             if (fabric) {
                 // The loader remaps published jars itself. Expose only the named observer on Loom's classpath.
                 classpath += observer.output
