@@ -20,7 +20,8 @@ public final class DankClient {
     abstract static class Template implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
         @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
             var view = context.nativeView();
-            if (context.model() instanceof DankContents menu) return DankLayout.bag(menu.siu$dankRows(), view);
+            if (context.model() instanceof DankContents menu)
+                return DankLayout.bag(menu.siu$dankRows(), view, context.minecraft().getWindow().getGuiScaledWidth());
             // A mismatched tier has a standalone frequency repair form. The
             // explanation below the editor wraps differently with each locale.
             return DesktopNativeLayout.automatic(view.imageBounds());
