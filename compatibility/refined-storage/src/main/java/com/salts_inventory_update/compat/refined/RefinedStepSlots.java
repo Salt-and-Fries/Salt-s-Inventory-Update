@@ -2,14 +2,23 @@ package com.salts_inventory_update.compat.refined;
 
 import com.refinedmods.refinedstorage.common.Platform;
 import com.refinedmods.refinedstorage.common.support.AbstractBaseScreen;
+import com.salts_inventory_update.api.client.desktop.DesktopRenderContext;
 import com.ultramega.stepcrafter.common.packet.c2s.PatternResourceSlotChangePacket;
 import com.ultramega.stepcrafter.common.support.AbstractAdvancedBaseScreen;
 import com.ultramega.stepcrafter.common.support.patternresource.PatternResourceSlot;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.inventory.Slot;
 
 /** Only loaded for Step screens. Crafter patterns are real items, requester filters are ghosts. */
-public final class RefinedStepInput {
-    private RefinedStepInput() {}
+public final class RefinedStepSlots {
+    private RefinedStepSlots() {}
+
+    public static void overlay(DesktopRenderContext<?, ?> context, Slot slot, int x, int y) {
+        if (slot instanceof PatternResourceSlot pattern) {
+            AbstractAdvancedBaseScreen.drawSlotMinMax(context.nativeGraphics(), context.minecraft().font,
+                    pattern, x - slot.x, y - slot.y, pattern.isFilter());
+        }
+    }
 
     public static boolean press(AbstractBaseScreen<?> screen, int index, int button) {
         var menu = screen.getMenu();

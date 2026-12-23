@@ -2164,6 +2164,8 @@ final class NativeReference {
                 (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)), () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                 && view.getMenu() == mc.player.containerMenu && StepCrafterFixture.configured(view.getMenu(), device),
                 8, () -> capture(prefix + "-confirm", id)));
+        steps.add(new Step(prefix + "-tooltip", hover, () -> StepCrafterFixture.configured(mc.player.containerMenu, device),
+                8, () -> capture(prefix + "-tooltip", id)));
         steps.add(new Step(prefix + "-server", () -> server(p -> require(StepCrafterFixture.stored(p, p.containerMenu, device),
                 "Step editor changed the carried stock or thresholds")), () -> true, 4, () -> {}));
     }

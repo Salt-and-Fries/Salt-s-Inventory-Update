@@ -19748,7 +19748,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
                 this.graphics().fill(x, y, x + SLOT_ITEM_SIZE, y + SLOT_ITEM_SIZE, COLOR_DRAG_PREVIEW);
                 InventoryDesktopScreen.this.renderItemStack(this.graphics(), dragPreview.stack(), x, y, slot.index, dragPreview.countText());
             } else if (slot.hasItem()) {
-                InventoryDesktopScreen.this.renderItemStack(this.graphics(), slot.getItem(), x, y, slot.index);
+                if (!com.salts_inventory_update.client.automatic.NativeSlotDecorations.renderOccupied(
+                        this.window.apiState, this, menuSlotId, x, y)) {
+                    InventoryDesktopScreen.this.renderItemStack(this.graphics(), slot.getItem(), x, y, slot.index);
+                }
             } else if (slot.getNoItemIcon() != null
                     && !com.salts_inventory_update.client.automatic.NativeSlotDecorations.captured(this.window.apiState, slot)) {
                 InventoryDesktopScreen.this.blitSprite(this.graphics(), slot.getNoItemIcon(), x, y, SLOT_ITEM_SIZE, SLOT_ITEM_SIZE);

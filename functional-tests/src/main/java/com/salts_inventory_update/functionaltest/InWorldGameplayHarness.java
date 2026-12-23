@@ -6252,6 +6252,10 @@ public final class InWorldGameplayHarness {
                 () -> nativeScreen() == screen() && sessions().size() == 1 && activeSession.menu() == sessions().get(0).menu()
                         && mc.player.containerMenu == mc.player.inventoryMenu && StepCrafterFixture.configured(activeSession.menu(), device)
                         && !DesktopContainerClient.hasPendingSlotMutations(), () -> capture(prefix + "-confirm"), 8);
+        add(prefix + "-tooltip", () -> {
+            var point = slotPoint(StepCrafterFixture.index(activeSession.menu()));
+            hudPointerAt(point[0], point[1]);
+        }, () -> StepCrafterFixture.configured(activeSession.menu(), device), () -> capture(prefix + "-tooltip"), 8);
         add(prefix + "-authority", () -> server(() -> StepCrafterFixture.stored(player(), serverMenu(), device)),
                 InWorldGameplayHarness::taskDone, () -> check(prefix + "-server", Boolean.TRUE.equals(task.join())), 4);
     }

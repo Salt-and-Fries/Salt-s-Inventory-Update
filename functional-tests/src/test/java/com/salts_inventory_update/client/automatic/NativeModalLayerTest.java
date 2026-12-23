@@ -1,6 +1,7 @@
 package com.salts_inventory_update.client.automatic;
 
 import com.salts_inventory_update.api.client.desktop.DesktopNativeModal;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeSlotDecorations;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
 import com.salts_inventory_update.api.client.desktop.DesktopRenderContext;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
@@ -34,6 +35,26 @@ class NativeModalLayerTest {
         DesktopNativeModal picker = () -> new DesktopWindowBounds(63, 23, 124, 94);
         NativeModalLayer.slot(context, input, 301, 201, true, NativeModalLayer.bounds(picker));
         assertEquals(List.of("clip 300,211 18x7", "texturelessSlot 10 301,201"), calls);
+    }
+
+    @Test void occupiedPaintIsLocalToItsScreenAndUsesTheNativeItemOrigin() {
+        DesktopNativeSlotDecorations custom = new DesktopNativeSlotDecorations() {
+            @Override public boolean desktopDecorateEmptySlot(int id) { return fail("Empty decoration was queried"); }
+
+            @Override public boolean desktopRenderOccupiedSlot(DesktopRenderContext<?, ?> draw, int id, int x, int y) {
+                assertSame(context, draw);
+                if (id != 10) return false;
+                calls.add("paint " + id + " " + x + "," + y);
+                return true;
+            }
+        };
+        DesktopNativeSlotDecorations placeholder = id -> true;
+        assertFalse(NativeSlotDecorations.renderOccupied(new Object(), context, 10, 301, 201));
+        assertFalse(NativeSlotDecorations.paint(new Object(), context, 10, 301, 201));
+        assertFalse(NativeSlotDecorations.paint(placeholder, context, 10, 301, 201));
+        assertFalse(NativeSlotDecorations.paint(custom, context, 11, 302, 201));
+        assertTrue(NativeSlotDecorations.paint(custom, context, 10, 301, 201));
+        assertEquals(List.of("paint 10 301,201"), calls);
     }
 
     @Test void coveredCellsCannotPaintAboveThePicker() {

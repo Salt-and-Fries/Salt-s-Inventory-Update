@@ -1183,6 +1183,7 @@ public record DesktopNativeRenderTarget(int pixelWidth, int pixelHeight, double 
 ```java
 public interface DesktopNativeSlotDecorations {
     boolean desktopDecorateEmptySlot(int menuSlotId);
+    default boolean desktopRenderOccupiedSlot(DesktopRenderContext<?, ?> context, int menuSlotId, int x, int y);
 }
 ```
 
