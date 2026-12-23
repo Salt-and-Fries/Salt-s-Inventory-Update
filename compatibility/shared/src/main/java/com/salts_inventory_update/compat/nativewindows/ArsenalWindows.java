@@ -25,7 +25,7 @@ final class ArsenalWindows {
     private static final class Parts implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
         @Override public Component title(DesktopWindowContext<AbstractContainerMenu, Void> context) {
             // Preserve the original occupancy readout in the single SIU header.
-            var menu = context.menu();
+            var menu = context.model();
             int count = 0;
             for (int i = 0; i < 54; i++) if (menu.getSlot(i).hasItem()) count++;
             return context.originalTitle().copy().append("  " + count + " / 54");

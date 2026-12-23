@@ -3,6 +3,7 @@ package org.siu.fixture;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -25,6 +26,7 @@ public final class ProductiveFixture {
     public static final String EXPANSION = "pb-expansion_box_oak";
     public static final String FOUNDRY = "pm-foundry";
     public static final String EXPANSION_BLOCK = "productivebees:expansion_box_oak";
+    private static final String IRON = "productivemetalworks:molten_iron";
     private static final String FLUID = "net.neoforged.neoforge.fluids.FluidStack";
 
     public static String simulator(String version) {
@@ -63,7 +65,12 @@ public final class ProductiveFixture {
                     ? Class.forName("net.neoforged.neoforge.fluids.capability.IFluidHandler$FluidAction") : boolean.class;
             Object execute = mode == boolean.class ? Boolean.TRUE : mode.getField("EXECUTE").get(null);
             var fill = tank.getClass().getMethod("fill", stack, mode);
-            for (var fluid : new Fluid[]{Fluids.WATER, Fluids.LAVA}) {
+            // The foundry alloys water and lava into obsidian every tick. Use
+            // unrelated fluids so the transfer check can assert exact amounts.
+            var iron = BuiltInRegistries.FLUID.stream()
+                    .filter(fluid -> IRON.equals(String.valueOf(BuiltInRegistries.FLUID.getKey(fluid))))
+                    .findFirst().orElseThrow();
+            for (var fluid : new Fluid[]{Fluids.WATER, iron}) {
                 int accepted = (int) fill.invoke(tank, constructor.newInstance(fluid, amount), execute);
                 if (accepted != amount) throw new IllegalStateException("Foundry stored " + accepted + " of " + amount);
             }
@@ -84,8 +91,9 @@ public final class ProductiveFixture {
             var read = tank.getClass().getMethod("getFluidInTank", int.class);
             for (int i = 0; i < 2; i++) {
                 var stack = read.invoke(tank, i);
-                var expected = (i == 0) != swapped ? Fluids.WATER : Fluids.LAVA;
-                if (fluid.getMethod("getFluid").invoke(stack) != expected
+                var expected = (i == 0) != swapped ? "minecraft:water" : IRON;
+                var content = (Fluid) fluid.getMethod("getFluid").invoke(stack);
+                if (!expected.equals(String.valueOf(BuiltInRegistries.FLUID.getKey(content)))
                         || (int) fluid.getMethod("getAmount").invoke(stack) != amount) return false;
             }
             return true;

@@ -27,11 +27,11 @@ final class ProductiveWindow {
             case "cryo_stasis" -> DesktopNativeLayout.builder()
                     .keep("catalogue", new DesktopWindowBounds(4, 17, 97, 142), 0, 0)
                     .keep("cages", new DesktopWindowBounds(107, 17, 18, 54), 103, 0).build();
-            default -> machine(view);
+            default -> machine(view, name.equals("farm_controller"));
         };
     }
 
-    private static DesktopNativeLayout machine(DesktopNativeView view) {
+    private static DesktopNativeLayout machine(DesktopNativeView view, boolean farm) {
         // An expanded or simulated hive includes four upgrade slots. Its plain
         // variant uses the same menu class and a narrower texture. Use the
         // actual rail, not the nominal width or the mod's default config.
@@ -45,7 +45,8 @@ final class ProductiveWindow {
         // Forge centers the 202 px artwork in a 176 px screen. Both its
         // upgrade rail and the entire machine face shift left by 13 px.
         int left = upgrades.map(rail -> rail.x() - 170).orElse(7);
-        var face = new DesktopWindowBounds(left, 16, 162, 55);
+        // The farm's 9×3 grid starts two pixels below the other machines.
+        var face = new DesktopWindowBounds(left, farm ? 18 : 16, 162, farm ? 54 : 55);
         if (upgrades.isEmpty()) return layout.keep("machine", face, 0, 0).build();
         return layout.keep("machine", face, 0, 9)
                 .keep("upgrades", upgrades.get(), 170, 0).build();

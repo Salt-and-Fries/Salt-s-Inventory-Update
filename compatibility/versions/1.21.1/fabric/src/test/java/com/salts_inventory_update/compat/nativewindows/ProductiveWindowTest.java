@@ -41,6 +41,18 @@ class ProductiveWindowTest {
         assertEquals(new DesktopWindowBounds(170, 54, 18, 18), machine.placements(last.bounds()).get(0).bounds());
     }
 
+    @Test void farmIncludesAllThreeRowsAndTheDetachedUpgradeRail() {
+        var last = slot(26, 151, 54, false);
+        var first = slot(0, 7, 18, false);
+        var rail = slot(27, 177, 7, false);
+        var player = slot(31, 7, 83, true);
+        var plan = ProductiveWindow.layout("farm_controller", view(first, last, rail, player));
+        assertEquals(new DesktopWindowBounds(0, 9, 18, 18), plan.placements(first.bounds()).get(0).bounds());
+        assertEquals(new DesktopWindowBounds(144, 45, 18, 18), plan.placements(last.bounds()).get(0).bounds());
+        assertEquals(1, plan.placements(rail.bounds()).size());
+        assertTrue(plan.placements(player.bounds()).isEmpty());
+    }
+
     @Test void gaugesRemainAvailableWithoutIngredients() {
         var plan = ProductiveWindow.layout("foundry_controller", view(slot(0, 177, 7, false)));
         assertEquals(1, plan.placements(new DesktopWindowBounds(7, 16, 44, 54)).size());
