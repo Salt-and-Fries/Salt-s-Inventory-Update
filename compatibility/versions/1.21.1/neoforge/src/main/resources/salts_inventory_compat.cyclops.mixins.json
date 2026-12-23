@@ -4,7 +4,7 @@
   "package": "com.salts_inventory_update.compat.cyclops.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "CyclopsSyncMixin", "DynamicsOwnerMixin", "EvilOwnerMixin", "ValueFields",
+    "CyclopsSyncMixin", "DynamicsOwnerMixin", "WrenchOwnerMixin", "EvilOwnerMixin", "ValueFields",
     "PortableOwnerMixin", "TerminalTabMixin", "TerminalRecipeMixin", "TerminalSelection", "TerminalClick", "TerminalRequest",
     "ScriptSelection", "ScriptRename", "ScriptFile", "ScriptSyncMixin"
   ],

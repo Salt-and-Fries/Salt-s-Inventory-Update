@@ -4,16 +4,12 @@ import static com.salts_inventory_update.compat.cyclops.CyclopsMenus.route;
 
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 import com.salts_inventory_update.compat.cyclops.mixin.TerminalRequest;
-import com.salts_inventory_update.compat.cyclops.mixin.ValueFields;
 import java.util.Arrays;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.nbt.ByteTag;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
-import org.cyclops.cyclopscore.helper.ValueNotifierHelpers;
 import org.cyclops.cyclopscore.inventory.ItemLocation;
 import org.cyclops.cyclopscore.inventory.container.ContainerExtended;
-import org.cyclops.cyclopscore.network.packet.ValueNotifyPacket;
 import org.cyclops.integrateddynamics.api.part.PartPos;
 import org.cyclops.integratedterminals.core.client.gui.CraftingOptionGuiData;
 import org.cyclops.integratedterminals.inventory.container.ContainerTerminalStorageBase;
@@ -36,10 +32,8 @@ final class TerminalPlanner {
     }
 
     static void register(MenuType<AbstractContainerMenu> type, boolean preview, boolean portable) {
-        if (preview) {
-            amount(type);
-            route(type, ValueNotifyPacket.TYPE, ValueNotifyPacket.CODEC, TerminalPlanner::notification);
-        } else plan(type);
+        if (preview) amount(type);
+        else plan(type);
         if (portable) {
             route(type, TerminalStorageIngredientItemOpenPacket.ID, TerminalStorageIngredientItemOpenPacket.CODEC,
                     TerminalPlanner::backToItem);
@@ -57,15 +51,6 @@ final class TerminalPlanner {
     private static void plan(MenuType<AbstractContainerMenu> type) {
         route(type, TerminalStorageIngredientOpenCraftingPlanGuiPacket.ID,
                 TerminalStorageIngredientOpenCraftingPlanGuiPacket.CODEC, TerminalPlanner::request);
-    }
-
-    private static boolean notification(AbstractContainerMenu menu, ValueNotifyPacket packet) {
-        var fields = (ValueFields) packet;
-        if (!(menu instanceof ContainerTerminalStorageCraftingPlanBase<?> plan)
-                || fields.siu$valueId() != plan.getNotifyOnCompletionValueId()
-                || fields.siu$value().size() != 1) return false;
-        var flag = fields.siu$value().get(ValueNotifierHelpers.KEY);
-        return ByteTag.valueOf(true).equals(flag) || ByteTag.valueOf(false).equals(flag);
     }
 
     private static boolean request(AbstractContainerMenu menu,

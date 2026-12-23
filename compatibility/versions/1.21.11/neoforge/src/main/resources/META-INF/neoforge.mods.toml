@@ -131,3 +131,5 @@ side = "BOTH"
 
 [[mixins]]
 config="salts_inventory_compat.reviewed-native.mixins.json"
+[[mixins]]
+config="salts_inventory_compat.cyclops.mixins.json"

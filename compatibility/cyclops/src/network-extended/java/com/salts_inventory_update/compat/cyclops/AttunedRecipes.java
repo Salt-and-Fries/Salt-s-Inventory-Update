@@ -11,7 +11,7 @@ import org.cyclops.cyclopscore.network.packet.ValueNotifyPacket;
 import org.cyclops.integratedcrafting.api.recipe.RecipeKey;
 import org.cyclops.integratedcrafting.inventory.container.ContainerPartInterfaceCraftingAttunedRecipes;
 
-/** Only the two editable notifications belong to the attuned recipe picker. */
+/** Only the two editable values belong to the attuned recipe picker. */
 final class AttunedRecipes {
     private AttunedRecipes() {}
 

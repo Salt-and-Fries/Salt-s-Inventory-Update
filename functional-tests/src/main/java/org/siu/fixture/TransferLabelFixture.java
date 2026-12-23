@@ -56,7 +56,8 @@ public final class TransferLabelFixture {
 
     public static int count(String name) { return fluid(name) ? 1 : 3; }
 
-    public static int upgrade(String name) { return fluid(name) ? 37 : 36; }
+    // BasicAddonContainer adds the provider slots before initInventory adds the player grid.
+    public static int upgrade(String name) { return fluid(name) ? 1 : 0; }
 
     public static boolean edits(String name) { return name.endsWith("-insert"); }
 

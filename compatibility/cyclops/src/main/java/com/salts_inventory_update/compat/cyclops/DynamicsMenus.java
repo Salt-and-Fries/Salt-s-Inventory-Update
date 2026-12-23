@@ -61,6 +61,8 @@ public final class DynamicsMenus {
 
     private static void controls(MenuType<AbstractContainerMenu> type, String name) {
         LogicChannels.register(type, name);
+        var additional = NetworkChannels.ADDITIONAL.get(name);
+        if (additional != null) additional.accept(type);
         switch (name) {
             case "integratedterminals:part_terminal_storage_part", PORTABLE -> TerminalControls.register(type);
             case PART_AMOUNT, ITEM_AMOUNT, PART_PLAN, ITEM_PLAN ->
@@ -69,8 +71,6 @@ public final class DynamicsMenus {
             case "integratedscripting:part_terminal_scripting" -> ScriptControls.register(type);
             case "integratedcrafting:part_interface_crafting_settings" ->
                     route(type, ValueNotifyPacket.TYPE, ValueNotifyPacket.CODEC, CraftingSettings::allows);
-            case "integratedcrafting:part_interface_crafting_attuned_recipes" ->
-                    route(type, ValueNotifyPacket.TYPE, ValueNotifyPacket.CODEC, AttunedRecipes::allows);
             case "delay", "integrateddynamics:part_settings", "integrateddynamics:part_offset",
                     "integratedcrafting:part_interface_crafting_attuned_offsets",
                     "integrateddynamics:aspect_settings" ->

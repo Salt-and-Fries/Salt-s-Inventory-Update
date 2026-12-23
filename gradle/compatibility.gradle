@@ -425,6 +425,7 @@ gradle.projectsEvaluated {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/aether-ii/src/main/java'))
         def cyclops = [
             '1.21.1:neoforge': [10361318, 8859298, 10380335, 10361312, 10354560, 9626997],
+            '1.21.11:neoforge': [7828192, 7828151, 7828158, 8387611, 8387619, 7828186],
             '26.1.2:neoforge': [10351539, 9866548, 10352003, 10351854, 10276961, 9627061],
             '26.2:neoforge': [8912165, 8912140, 8912146, 8918479, 8912142, 8912202],
             '26.3:neoforge': [10238034, 10238029, 9626662, 10237964, 10237999, 10238090]
@@ -436,6 +437,8 @@ gradle.projectsEvaluated {
             // Both the programmer and scripting panels have earlier protocols on these builds.
             def editors = extension.parent.name in ['1.21.11', '26.2'] ? 'editor-basic' : 'editor-extended'
             extension.sourceSets.main.java.srcDir(root.file("compatibility/cyclops/src/${editors}/java"))
+            def network = extension.parent.name == '1.21.11' ? 'network-basic' : 'network-extended'
+            extension.sourceSets.main.java.srcDir(root.file("compatibility/cyclops/src/${network}/java"))
             def modules = ['cyclops-core-232758', 'common-capabilities-247007', 'integrated-dynamics-236307',
                            'integrated-crafting-287357', 'integrated-terminals-295910', 'integrated-scripting-889785']
             extension.repositories.maven {

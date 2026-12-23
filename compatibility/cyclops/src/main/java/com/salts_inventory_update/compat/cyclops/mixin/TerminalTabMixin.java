@@ -3,6 +3,7 @@ package com.salts_inventory_update.compat.cyclops.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.salts_inventory_update.compat.cyclops.CyclopsUpdates;
+import com.salts_inventory_update.compat.cyclops.NetworkChannels;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import java.util.Collection;
 import net.minecraft.nbt.CompoundTag;
@@ -56,7 +57,7 @@ abstract class TerminalTabMixin implements TerminalControls.IngredientTab {
             "updatePendingCraftingJobOutputs", "handleStorageSlotClick"}, at = {
             @At(value = "INVOKE", target = "Lorg/cyclops/cyclopscore/network/PacketHandler;sendToPlayer(Lorg/cyclops/cyclopscore/network/PacketBase;Lnet/minecraft/server/level/ServerPlayer;)V"),
             @At(value = "INVOKE", target = "Lorg/cyclops/cyclopscore/network/IPacketHandler;sendToPlayer(Lorg/cyclops/cyclopscore/network/PacketBase;Lnet/minecraft/server/level/ServerPlayer;)V")
-    }, require = 6, allow = 6)
+    }, require = NetworkChannels.TAB_UPDATES, allow = NetworkChannels.TAB_UPDATES)
     private void siu$tabUpdate(@Coerce Object handler, PacketBase<?> packet, ServerPlayer player, Operation<Void> send) {
         var owner = siu$tabOwner;
         if (owner == null) send.call(handler, packet, player);

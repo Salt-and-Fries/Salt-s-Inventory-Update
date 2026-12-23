@@ -17,7 +17,6 @@ import org.cyclops.integratedterminals.api.terminalstorage.TerminalClickType;
 import org.cyclops.integratedterminals.inventory.container.ContainerTerminalStorageBase;
 import org.cyclops.integratedterminals.network.packet.TerminalStorageChangeGuiState;
 import org.cyclops.integratedterminals.network.packet.TerminalStorageIngredientChangeEventPacket;
-import org.cyclops.integratedterminals.network.packet.TerminalStorageIngredientCraftingJobsPacket;
 import org.cyclops.integratedterminals.network.packet.TerminalStorageIngredientCraftingOptionsPacket;
 import org.cyclops.integratedterminals.network.packet.TerminalStorageIngredientItemStackCraftingGridBalance;
 import org.cyclops.integratedterminals.network.packet.TerminalStorageIngredientItemStackCraftingGridClear;
@@ -26,7 +25,6 @@ import org.cyclops.integratedterminals.network.packet.TerminalStorageIngredientI
 import org.cyclops.integratedterminals.network.packet.TerminalStorageIngredientItemStackCraftingGridShiftClickOutput;
 import org.cyclops.integratedterminals.network.packet.TerminalStorageIngredientMaxQuantityPacket;
 import org.cyclops.integratedterminals.network.packet.TerminalStorageIngredientSlotClickPacket;
-import org.cyclops.integratedterminals.network.packet.TerminalStorageIngredientSlotClickResultPacket;
 import org.cyclops.integratedterminals.network.packet.TerminalStorageIngredientUpdateActiveStorageIngredientPacket;
 
 /** Reachable only for an installed storage terminal. Types and channel
@@ -60,16 +58,12 @@ public final class TerminalControls {
                 TerminalStorageIngredientChangeEventPacket.CODEC);
         allow(type, TerminalStorageIngredientMaxQuantityPacket.ID,
                 TerminalStorageIngredientMaxQuantityPacket.CODEC);
-        allow(type, TerminalStorageIngredientCraftingJobsPacket.ID,
-                TerminalStorageIngredientCraftingJobsPacket.CODEC);
         allow(type, TerminalStorageIngredientCraftingOptionsPacket.ID,
                 TerminalStorageIngredientCraftingOptionsPacket.CODEC);
         allow(type, TerminalStorageIngredientItemStackCraftingGridSetResult.ID,
                 TerminalStorageIngredientItemStackCraftingGridSetResult.CODEC);
         allow(type, TerminalStorageIngredientUpdateActiveStorageIngredientPacket.ID,
                 TerminalStorageIngredientUpdateActiveStorageIngredientPacket.CODEC);
-        allow(type, TerminalStorageIngredientSlotClickResultPacket.ID,
-                TerminalStorageIngredientSlotClickResultPacket.CODEC);
     }
 
     private static boolean value(AbstractContainerMenu menu, ValueNotifyPacket packet) {
