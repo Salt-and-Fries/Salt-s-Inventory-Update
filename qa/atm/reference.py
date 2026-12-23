@@ -710,7 +710,7 @@ def verify(plan, expected, output):
         item_screens.update({item: fixture.tool(item)[1] for item in fixture.ITEMS.values()})
     if plan["scenario"] == "pnc":
         required.update({name: client.pnc.screen(block, plan["minecraft"]) for name, block in plan["blocks"].items()})
-        required.update(dict.fromkeys(client.pnc.FRAMES, required[client.pnc.STATION]))
+        required.update({name: required[owner] for name, owner in client.pnc.FRAMES.items()})
     if plan["scenario"] == "logistics":
         # Both editor modes use the same wrench. Check the exact individual screen below.
         item_screens.update(dict.fromkeys(client.logistics.ITEMS.values(), client.logistics.PKG))
@@ -1158,7 +1158,7 @@ def verify(plan, expected, output):
             if label.endswith("-editor") and frame["slots"] != 45:
                 raise RuntimeError("Missing upgrade cells for " + label)
         elif label.startswith("pnc-"):
-            block = client.pnc.BLOCKS[client.pnc.STATION if label in client.pnc.FRAMES else label]
+            block = client.pnc.BLOCKS[client.pnc.FRAMES.get(label, label)]
             if (frame["block"], frame["menu"], frame["screen"]) != (
                     block, client.pnc.menu(block), client.pnc.screen(block, plan["minecraft"])):
                 raise RuntimeError(f"Wrong PneumaticCraft machine {label}: {frame}")

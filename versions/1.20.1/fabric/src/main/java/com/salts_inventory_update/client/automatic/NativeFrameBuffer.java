@@ -42,7 +42,9 @@ final class NativeFrameBuffer implements AutoCloseable {
             // active screen. This render-only identity must be their own; do
             // not call setScreen or run either screen's lifecycle callbacks.
             mc.screen=state.screen;
-            AutomaticNativeScope.call(frame,()->{state.screen.render(graphics,mouseX,mouseY,mc.getFrameTime());graphics.flush();return null;});
+            // Vanilla queues widget hints on this screen. Drain them during capture
+            // so the desktop can place just the hovered tooltip above its windows.
+            AutomaticNativeScope.call(frame,()->{state.screen.renderWithTooltip(graphics,mouseX,mouseY,mc.getFrameTime());graphics.flush();return null;});
         } finally {
             mc.screen=callerScreen;
             state.capturing=false;

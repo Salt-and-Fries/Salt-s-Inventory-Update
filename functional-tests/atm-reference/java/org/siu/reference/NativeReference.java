@@ -4109,6 +4109,14 @@ final class NativeReference {
         if (name.startsWith("tl-") && TransferLabelFixture.edits(name)) transferLabelControls(name, id);
         if (plan.scenario.equals("pncwork")) pneumaticPages(name, id);
         if (name.equals(PneumaticFixture.STATION)) pneumaticControls(name, id);
+        if (name.equals(PneumaticFixture.CHEST)) {
+            steps.add(new Step(name + "-seed", () -> server(p -> PneumaticFixture.loadChest(p.containerMenu)),
+                    () -> PneumaticFixture.loadedChest(mc.player.containerMenu), 6, () -> {}));
+            steps.add(new Step(name + "-item", () -> Client.hover(mc, containerScreen(), 16, 26),
+                    () -> true, 8, () -> capture(name + "-item", id)));
+            steps.add(new Step(name + "-leave", () -> Client.hover(mc, containerScreen(), 34, 26),
+                    () -> true, 8, () -> capture(name + "-leave", id)));
+        }
         if (PneumaticTools.charging(name)) {
             steps.add(new Step(name + "-editor", () -> Client.click(containerScreen(), 99, 31),
                     () -> Client.screen(mc) instanceof AbstractContainerScreen<?> editor

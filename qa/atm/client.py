@@ -443,7 +443,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "pnc":
         menus = set(pnc.BLOCKS)
         frames.update(pnc.FRAMES)
-        required.add(pnc.STATION + "-server")
+        required.update((pnc.STATION + "-server", pnc.STATION + "-tooltip",
+                         pnc.CHEST + "-item-tooltip", pnc.CHEST + "-leave-tooltip"))
         required.update(name + "-" + suffix for name in menus for suffix in ("menu-type", "api-definition"))
     elif scenario == "logistics":
         native = (set(logistics.BLOCKS) - {logistics.NODE}) | {"ln-mass_placement"}

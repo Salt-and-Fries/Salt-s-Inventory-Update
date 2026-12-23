@@ -48,7 +48,8 @@ public abstract class AutomaticGuiGraphicsMixin {
     private void salts_inventory_update$deferTooltip(Font font, List<ClientTooltipComponent> components,
                                                      int x, int y, ClientTooltipPositioner positioner, CallbackInfo ci) {
         var scope = AutomaticNativeScope.current();
-        if (scope == null || scope.rendering() == null) return;
+        // A later widget drawing no tooltip must not clear an earlier hover.
+        if (scope == null || scope.rendering() == null || components.isEmpty()) return;
         scope.owner().tooltipFont = font; scope.owner().tooltip = List.copyOf(components); ci.cancel();
     }
 

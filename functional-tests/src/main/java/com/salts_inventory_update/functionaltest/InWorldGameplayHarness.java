@@ -4268,6 +4268,7 @@ public final class InWorldGameplayHarness {
         if (label.startsWith("tl-") && TransferLabelFixture.edits(label)) transferLabelControls(label);
         if (label.equals(PneumaticWork.PUZZLE)) pneumaticBoard();
         if (label.equals(PneumaticFixture.STATION)) pneumaticControls(label);
+        if (label.equals(PneumaticFixture.CHEST)) pneumaticChest(label);
         if (PneumaticTools.charging(label)) pneumaticUpgrades(label);
         if (label.equals(LogisticsFixture.NODE)) logisticsNode(label);
         if (label.startsWith("dire-")) direControls(label);
@@ -8622,6 +8623,29 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check(name + "-preserved", Boolean.TRUE.equals(task.join())), 5);
     }
 
+    private static boolean pneumaticTooltip() {
+        return field(field(activeWindow, "apiState"), "tooltip") instanceof List<?> lines && !lines.isEmpty();
+    }
+
+    private static void pneumaticChest(String name) {
+        add(name + "-seed", () -> server(() -> {
+            PneumaticFixture.loadChest(serverMenu());
+            return true;
+        }), () -> taskDone() && PneumaticFixture.loadedChest(currentSession().menu()), () -> {}, 6);
+        for (int column = 0; column < 2; column++) {
+            boolean occupied = column == 0;
+            var slot = new DesktopWindowBounds(7 + column * 18, 17, 18, 18);
+            String label = name + (occupied ? "-item" : "-leave");
+            add(label, () -> {
+                var point = projectedPoint(slot, -1);
+                hudPointerAt(point[0], point[1]);
+            }, () -> true, () -> {
+                check(label + "-tooltip", pneumaticTooltip() == occupied);
+                capture(label);
+            }, 8);
+        }
+    }
+
     private static void pneumaticControls(String name) {
         String version = VersionInfo.MINECRAFT_VERSION;
         add(name + "-upgrades", () -> clickProjected(new DesktopWindowBounds(129, 80, 14, 14), -1),
@@ -8641,7 +8665,10 @@ public final class InWorldGameplayHarness {
         }, () -> true, () -> {}, 6);
         add(name + "-redstone", () -> clickProjected(mode, -1),
                 () -> PneumaticFixture.configured(currentSession().menu(), version, 1),
-                () -> capture(name + "-redstone"), 8);
+                () -> {
+                    check(name + "-tooltip", pneumaticTooltip());
+                    capture(name + "-redstone");
+                }, 8);
         add(name + "-verify", () -> server(() -> PneumaticFixture.configured(serverMenu(), version, 1)),
                 InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 5);
     }

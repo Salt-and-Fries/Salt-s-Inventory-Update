@@ -14,6 +14,16 @@ public final class PneumaticFixture {
     private PneumaticFixture() {}
 
     public static final String STATION = "pnc-charging_station";
+    public static final String CHEST = "pnc-reinforced_chest";
+
+    public static void loadChest(net.minecraft.world.inventory.AbstractContainerMenu menu) {
+        menu.getSlot(0).set(new ItemStack(net.minecraft.world.item.Items.APPLE));
+        menu.broadcastChanges();
+    }
+
+    public static boolean loadedChest(net.minecraft.world.inventory.AbstractContainerMenu menu) {
+        return menu.getSlot(0).getItem().is(net.minecraft.world.item.Items.APPLE);
+    }
 
     public static boolean configured(Object menu, String minecraft, int redstone) {
         try {
