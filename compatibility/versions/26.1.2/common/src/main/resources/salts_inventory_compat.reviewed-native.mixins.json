@@ -36,6 +36,7 @@
   ],
   "client": [
     "RefinedSearchMixin",
+    "RefinedSecurityCardMixin",
     "RefinedDialogMixin",
     "RefinedResourceSlotMixin",
     "EasyAnvilsRenameMixin",

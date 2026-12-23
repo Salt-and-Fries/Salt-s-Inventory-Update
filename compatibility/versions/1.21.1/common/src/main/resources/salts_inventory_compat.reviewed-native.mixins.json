@@ -41,6 +41,7 @@
   ],
   "client": [
     "RefinedSearchMixin",
+    "RefinedSecurityCardMixin",
     "RefinedDialogMixin",
     "RefinedResourceSlotMixin",
     "LibzHostedTabsMixin",
