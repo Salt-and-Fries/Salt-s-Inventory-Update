@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 final class DankLayoutTest {
-    private static DesktopNativeLayout layout(int rows, boolean classic, boolean open, int screenWidth) {
+    private static DesktopNativeLayout layout(int rows, boolean classic, boolean open) {
         var image = new DesktopWindowBounds(0, 0, 176, 114 + 18 * rows);
         var widgets = classic ? List.<DesktopNativeView.Widget>of() :
                 List.of(new DesktopNativeView.Widget("sort", "button", null,
@@ -18,7 +18,7 @@ final class DankLayoutTest {
                                 new DesktopWindowBounds(-89, 44, 90, 16), open, true));
         var view = new DesktopNativeView("tfar.dankstorage.client.screens."
                 + (classic ? "CDankStorageScreen" : "DankScreen"), image, image, List.of(), widgets);
-        return DankLayout.bag(rows, view, screenWidth);
+        return DankLayout.bag(rows, view);
     }
 
     private static void roundTrip(DesktopNativeLayout layout, DesktopWindowBounds button) {
@@ -35,7 +35,7 @@ final class DankLayoutTest {
 
     @Test void keepsEveryTierAndFrequencyControlsButNoPlayerInventoryOrHiddenBag() {
         for (int rows : List.of(1, 2, 3, 4, 5, 6, 9)) for (boolean classic : List.of(true, false)) {
-            var layout = layout(rows, classic, false, 640);
+            var layout = layout(rows, classic, false);
             assertEquals(162, layout.width());
             assertEquals(28 + rows * 18, layout.height());
             for (int slot = 0; slot < rows * 9; slot++)
@@ -50,10 +50,10 @@ final class DankLayoutTest {
         }
     }
 
-    @Test void exposesOnlyVisibleSettingsAtEitherScreenParityWithoutMovingTheBag() {
-        for (int rows : List.of(1, 9)) for (int width : List.of(639, 640)) {
-            var closed = layout(rows, false, false, width);
-            var open = layout(rows, false, true, width);
+    @Test void framesBothVisibleSettingsWithoutDependingOnScreenWidthOrMovingTheBag() {
+        for (int rows : List.of(1, 2, 3, 4, 5, 6, 9)) {
+            var closed = layout(rows, false, false);
+            var open = layout(rows, false, true);
             assertEquals(closed.width(), open.width());
             assertEquals(closed.height(), open.height());
             roundTrip(open, new DesktopWindowBounds(157, 4, 12, 12));
@@ -65,6 +65,11 @@ final class DankLayoutTest {
             assertTrue(open.exteriorSourceAt(-48, 42).isEmpty());
             assertTrue(open.exteriorSourceAt(-99, 32).isEmpty());
             assertTrue(open.exteriorSourceAt(-1, 32).isEmpty());
+            int area = open.regions().stream().filter(region -> region.exterior())
+                    .mapToInt(region -> region.source().width() * region.source().height()).sum();
+            assertEquals(100 * 46, area);
+            for (var region : open.regions()) if (region.exterior() && !region.interactive())
+                assertTrue(region.source().x() >= 0, "No transparent pixels outside the native bag");
         }
     }
 }

@@ -9,7 +9,7 @@ import java.util.List;
 final class DankLayout {
     private DankLayout() {}
 
-    static DesktopNativeLayout bag(int rows, DesktopNativeView view, int screenWidth) {
+    static DesktopNativeLayout bag(int rows, DesktopNativeView view) {
         int height = 18 * rows;
         int width = view.screenType().endsWith(".CDankStorageScreen") ? 68 : 84;
         // The ID, editor and Save button share the inventory label's row.
@@ -25,23 +25,26 @@ final class DankLayout {
             var bounds = widget.bounds();
             if (widget.visible() && bounds.x() < 0 && bounds.width() == 90) {
                 if (!drawer) {
-                    // The native tray is always 166 high and vertically centered,
-                    // independent of tier. Keep its unobstructed side and backing
-                    // below both buttons, capped with the actual bag's frame.
-                    int side = (screenWidth - 147) / 2 - 111 - (screenWidth - view.imageBounds().width()) / 2;
-                    plan.region(backing("cap", 0, 0, 4, 19))
-                            .region(backing("tray", side, 70, 38, 23))
-                            .region(backing("base", 0, view.imageBounds().height() - 4, 4, 61));
+                    // The original 26.1.2 controls float on transparent pixels.
+                    // Frame them with the bag's own bevel and the empty strip
+                    // between the player rows and hotbar. Never sample a slot.
+                    int gap = 17 + height + 14 + 54;
+                    plan.region(backing("cap", 0, 0, 100, 4, -100, 19))
+                            .region(backing("rim", 0, gap, 100, 1, -100, 23))
+                            .region(backing("left", 0, 5, 6, 36, -100, 24))
+                            .region(backing("right", 3, 5, 4, 36, -4, 24))
+                            .region(backing("divider", 6, gap, 90, 4, -94, 40))
+                            .region(backing("base", 0, view.imageBounds().height() - 5, 100, 5, -100, 60));
                     drawer = true;
                 }
-                plan.exterior("sort-" + bounds.y(), bounds, -95, bounds.y());
+                plan.exterior("sort-" + bounds.y(), bounds, -94, bounds.y());
             }
         }
         return plan.build();
     }
 
-    private static DesktopNativeRegion backing(String name, int sourceX, int sourceY, int height, int y) {
-        return new DesktopNativeRegion(name, new DesktopWindowBounds(sourceX, sourceY, 100, height),
-                -100, y, false, List.of(), true);
+    private static DesktopNativeRegion backing(String name, int sourceX, int sourceY, int width, int height, int x, int y) {
+        return new DesktopNativeRegion(name, new DesktopWindowBounds(sourceX, sourceY, width, height),
+                x, y, false, List.of(), true);
     }
 }
