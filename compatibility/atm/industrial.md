@@ -145,6 +145,14 @@ Its body keeps the original five-by-three filter and buttons in place and
 the hover shows the native count adjustment hint. A second ghost test covers
 the separate conveyor extraction upgrade.
 
+The paired Forge reruns at `6b52dacb` show the information button listing
+“No Addons” in the original [51274112178](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51274112178) and desktop [51274106527](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51274106527).
+The 279 desktop checks include all three information tooltips, drill pause
+and resume, ghost counts, clear actions and item return. Comparing
+`conveyor-extraction` in that desktop run and ATM10 [51274118293](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51274118293)
+(290 checks) shows the full name beside the compact window controls.
+The same revision passed 542 machine checks in 26.1.2 [51274123967](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51274123967).
+
 ## Acceptance still open
 
 Keep the production Forge namespace, full-pack integration, long translations,

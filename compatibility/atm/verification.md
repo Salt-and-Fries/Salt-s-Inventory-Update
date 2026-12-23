@@ -1467,3 +1467,63 @@ interaction coverage, dedicated-server behavior or performance parity.
   observations do not establish experimental-world support. The unrelated
   26.1.2 release is tested outside ATM11.
 
+
+### Machine sources, cursor conservation and native controls
+
+* **XyCraft**. [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51272869816), [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51272864417) and
+  [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51272875569) originals at `1a4a0992` exercised all three
+  redstone choices and copied a recipe from a stack of four ingots.
+  The [first ATM10 comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51270115001) found invisible panels.
+  Correcting the doubly translated clip restored the controls but left
+  [washed out artwork](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51274831672). [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51270125410) also showed the
+  wrong tint. Keeping the underlying plate's opacity fixed both.
+  [Forge's failed copy](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51271829416) exposed a second issue. Forge commits
+  the menu cursor after a native action, so clearing that cursor could
+  discard the original stack. `ca2de03f` restored the previous cursor for
+  recipe copies and left committed storage results with their session owner.
+  [Forge desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51275419047) at `02e2d93b` and [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51275604469)
+  at `21924dd0` passed the openings, mode changes and recipe checks.
+  [26.1.2 desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51271823139) exercised the same inputs at `92406710`.
+  Reviewed [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51276822939), [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51276817329) and
+  [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51274101004) side by side. The Collector, Box and Fabricator
+  preserve the native hex panels. The redstone controls are outside the
+  frame, the recipe preview shows nine nuggets, and four ingots are back
+  in inventory. Both newer releases retain the five Buffer columns.
+  Assembly tank, Ore Tap and world features still require separate checks.
+* **Mystical Agriculture**. [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51272892872), [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51272881564)
+  and [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51272887204) passed on `1a4a0992` after preserving the
+  upstream opening factory and binding the server window to its original
+  block. These runs predate the removal and replacement probes.
+* **Iron's Spells**. After [the initial failure](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51271835563),
+  `b791ad03` reconstructed the Scroll Forge from its opening position.
+  On newer clients a single quill press emits two button commands. Queue
+  both for the same authenticated menu and refresh the state ID after
+  acknowledgement. [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51275424769) passed at `02e2d93b`, including
+  socket selection, inscription and extraction. Reviewed the [paired
+  images](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51276792749) against [the original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51272898483). The
+  [Forge pilot](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51275818363) still disagreed on server preview state.
+* **Industrial Foregoing**. The [Forge original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51274112178) and
+  [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51274106527) at `6b52dacb` covered the attachment hovers.
+  [ATM10 equipment](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51274118293) and [ATM11 machines](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51274123967)
+  passed too. See [Industrial Foregoing](industrial.md).
+* **Mekanism**. At `21924dd0`, [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51275806797) and
+  [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51275801207) each ran 158 checks, including JEI transfer
+  to the selected QIO grid, clearance and conservation. See
+  [Mekanism](mekanism.md) for the separate machine coverage.
+  The [placement test](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51275408455) passed at `02e2d93b`.
+* **QuarryPlus**. [Gradle configuration](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51274658666) rejected a newer
+  Fabric Loom dependency before launching any affected clients.
+  `22697706` selected compatible compile inputs. [Layout tests](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51275413866),
+  [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51275430746) and [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51275436467) passed at `02e2d93b`.
+  Compared [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51276785599) and [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51276780295) with
+  the original clients at `21924dd0`. The control reversals and filter
+  contents were visible. Missing debug separators and stale client updates
+  on rapid replacement require follow-up despite the green input checks.
+* **RFTools and XNet**. [Original ATM10 machines](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51275610624)
+  at `21924dd0` covered 53 physical openings. The Screen requires
+  sneak-use for configuration. [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51275616180) stalled replacing
+  the first shield with the second. Map each tier to its real shared
+  menu and require the old projector to disappear before placing a new one.
+  Keep the scanner recipe panel, quantity buttons and machine controls
+  beside the player inventory as distinct native regions.
+

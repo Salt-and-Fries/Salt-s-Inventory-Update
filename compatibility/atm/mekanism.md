@@ -1,0 +1,97 @@
+# Mekanism family
+
+The NeoForge source fixtures use the ATM10 releases of Mekanism and Generators
+10.7.19.85 and More Machine 1.4.2. The Forge fixtures use 10.4.16.80 with
+More Machine 1.1.2. The latter has twelve registered menu types, even though it
+includes assets for additional machines. The two CNC machines use Mekanism's
+standard electric screen. The transmission station exists only on NeoForge.
+[Fixtures and upstream pins](../../qa/atm/mekanism.py) distinguish these cases.
+
+## Ownership and layout
+
+* Bind only registered machine menu types. The server keeps Mekanism's inventory
+  rules, access checks and opening data for each tile. Auxiliary menus replace
+  the owning session. A handheld device also locks the matching inventory slot
+  and must keep its original server stack. The module tweaker has no opening
+  bytes and its equipped, hotbar and offhand selectors must remain visible.
+* Keep the native gauges, progress, recipe areas and warning overlays. Use the
+  actual first player slot row to separate the backpack, retaining the lower
+  strip for machine actions. Armor side sockets remain usable below the body.
+  The QIO viewer can change rows without moving the old player slots. Its own
+  resized image determines its compact grid height. Native setup windows and
+  side tabs are remapped from their own bounds, including child controls.
+* Place the QIO viewer subscription on a live desktop session. Removing a
+  viewer must leave other menus on the same frequency connected. A placed
+  dashboard checks the current tile and distance. A portable dashboard checks
+  the current hand and backing item. Keep ordered updates for hidden viewers
+  and allow actions only on visible, authorized menus.
+* `d8166668` shares viewer lifecycle and byte framing across the two versions.
+  Forge and NeoForge still use their own packet types, registry buffers and
+  transport. Every QIO fragment now carries both total length and byte offset.
+  **Use matching Core and Compatibility builds on server and client.** A
+  missing or out-of-order fragment must fail before the publisher's decoder
+  runs. A single fragment uses a buffer view. Larger updates use one bounded
+  reassembly buffer per receiving viewer and update the grid once. The
+  [tests](../mekanism/src/test/java/com/salts_inventory_update/compat/mekanism/QioFramesTest.java)
+  ran in [51268397835](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51268397835). These are correctness checks, not timings.
+* The optional More Machine transmission station has its own packet to open
+  settings and uses the ordinary Mekanism Back action. Validate the owner
+  and route only that station's controls. The add-on clamps the five rate
+  fields to configured limits. Its `PacketViewConnection` actually removes a
+  connection, so require an existing connection on this tile before dispatch.
+  The NeoForge compiler uses the pack's exact CurseForge file 9393169.
+* QIO crafting joins the normal recipe browser only while a native grid
+  is selected. Resolve the actual dashboard screen in its owning session,
+  run the publisher's transfer simulation and send the native fill packet
+  on that session's ordered action path. Leave a closed viewer ineligible.
+  A viewer can become eligible after focus, when a tab selects the first
+  grid. On first opening JEI, use the same remembered candidate and
+  front-to-back fallback as transfer, then reserve its exterior controls
+  and station tabs when fitting untouched windows.
+
+## Hosted evidence
+
+Original refers to the isolated no-SIU client. Forge tests use the
+development namespace and record the original and derived JAR hashes. They
+do not establish production remapping. Some More Machine recipes reference
+items supplied only by other packs. The standalone Forge profile reports
+missing optional recipe ingredients such as Immersive Engineering molds.
+It does not alter those recipes.
+
+* NeoForge originals [51225304140](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51225304140) and [51225592722](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51225592722) and SIU at `d02c0213`
+  in [51267136321](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51267136321) and [51267130693](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51267130693) cover 95 stations and structures, reactor
+  logic edits, dashboard and portable navigation, QIO pickup and return,
+  handhelds, module editing and Robit pages. The two SIU runs passed 1,031
+  and 141 checks with 129 and 19 frames. These precede the framing change.
+* Forge original [51266452207](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51266452207) at `31b192d1` opened the six devices, armor
+  selector, tweaker options and Robit. The original's helmet selector
+  and fusion cooling control are offset from the 1.21.1 artwork. Original
+  [51268165184](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51268165184) selected both reactor logic controls and opened the fusion
+  tabs, then failed inside the original fission screen during rendering.
+  The first Forge SIU compile [51267741767](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51267741767) rejected interface mixin injectors.
+  `da5bd229` overrides the two inherited caption methods on the owning
+  machine screen to suppress only the duplicated native captions.
+* The JEI-free Forge SIU machine run [51271846861](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51271846861) exposed a second issue
+  in 10.4.16. The first recipe category lookup consumes Mekanism's deferred
+  set. A later category registration tries to read the new type's lazy ID
+  before the record constructor assigns it. This affects the More Machine
+  holder as well as the fission panel. `6bc14457` initializes installed
+  category holders before opening menus, only on Forge without JEI.
+  The matching original requires JEI to load addon categories first.
+* In NeoForge, original [51270390701](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51270390701) and desktop [51273094725](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51273094725)
+  compare the three charging station switches and five editable rate
+  controls. Long rate labels scroll within their original green text fields.
+  The latter passed 1,072 checks and saved 134 captures at `f82d08a3`.
+* At the same revision, both original device runs [51273081572](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51273081572) and
+  [51273088300](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51273088300) captured the portable dashboard's first grid.
+  NeoForge SIU [51273075214](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51273075214) passed 157 checks with 22 captures.
+  It filled nine emeralds through JEI, crafted and stored a block, and
+  confirmed the server balance. Its filled frame shows recipe tabs covering
+  the right rail and player close button. This preceded `22697706`.
+
+## Follow-up
+
+Verify production Forge, multiplayer on a dedicated server, chunk unload,
+shutdown and resumption of multiple dashboards, powered production lines,
+occupied equipment and translated labels in a full pack. No isolated run
+establishes sustained frame times or memory behavior under pack load.
