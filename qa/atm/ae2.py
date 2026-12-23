@@ -234,6 +234,7 @@ REQUESTER_SCREENS = {REQUESTER: REQUESTER_CLIENT + "client.RequesterScreen",
 
 def requester_actions(version):
     actions = {"ae2-request-disabled": REQUESTER, "ae2-request-template": REQUESTER,
+               "ae2-request-submit": REQUESTER, "ae2-request-enter": REQUESTER_TERM,
                "ae2-request-terminal-active": REQUESTER_TERM}
     if version != "1.20.1":
         actions["ae2-request-wireless-disabled"] = REQUESTER_WT

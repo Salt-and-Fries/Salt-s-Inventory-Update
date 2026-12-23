@@ -30,6 +30,8 @@ class AeNetworkFixtures(unittest.TestCase):
                 terminals = [ae2.REQUESTER_TERM] + ([] if mc == "1.20.1" else [ae2.REQUESTER_WT])
                 self.assertEqual(list(ae2.items(mc).values())[:len(terminals)], terminals)
                 self.assertEqual(set(ae2.requester_actions(mc).values()), {ae2.REQUESTER, *terminals})
+                self.assertEqual(ae2.requester_actions(mc)["ae2-request-submit"], ae2.REQUESTER)
+                self.assertEqual(ae2.requester_actions(mc)["ae2-request-enter"], ae2.REQUESTER_TERM)
                 self.assertTrue({name + "-authority" for name in ae2.requester_actions(mc)} <= ae2.checks(mc))
         self.assertEqual(list(ae2.FABRIC_BLOCKS.values())[-1], ae2.REQUESTER)
         self.assertEqual(next(iter(ae2.FABRIC_ITEMS.values())), ae2.REQUESTER_TERM)

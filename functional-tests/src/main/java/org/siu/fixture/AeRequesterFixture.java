@@ -3,6 +3,8 @@ package org.siu.fixture;
 import java.util.List;
 import java.util.function.BiConsumer;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
@@ -61,24 +63,69 @@ public final class AeRequesterFixture {
         throw new NoSuchFieldException(name);
     }
 
-    private static Object firstRequest(Object screen, BiConsumer<Integer, Integer> click) throws ReflectiveOperationException {
+    private record Row(Object request, Object widget) {
+        AbstractWidget press(String control, BiConsumer<Integer, Integer> click) throws ReflectiveOperationException {
+            var button = (AbstractWidget) member(widget, control);
+            if (!button.visible || !button.active) throw new IllegalStateException("Unavailable requester " + control);
+            click.accept(button.getX() + button.getWidth() / 2, button.getY() + button.getHeight() / 2);
+            return button;
+        }
+    }
+
+    private static Row firstRequest(Object screen) throws ReflectiveOperationException {
         var row = screen.getClass().getMethod("getTargetRequest", int.class);
         for (Object widget : (List<?>) member(screen, "requestWidgets")) {
             var request = row.invoke(screen, member(widget, "index"));
             var state = (AbstractWidget) member(widget, "stateBox");
             if (request == null || !state.visible || (int) request.getClass().getMethod("getIndex").invoke(request) != 0)
                 continue;
-            if (click != null) click.accept(state.getX() + state.getWidth() / 2, state.getY() + state.getHeight() / 2);
-            return request;
+            return new Row(request, widget);
         }
         return null;
     }
 
     public static void toggle(Object screen, BiConsumer<Integer, Integer> click) {
         try {
-            if (firstRequest(screen, click) == null) throw new IllegalStateException("No visible ME Requester state box");
+            var row = firstRequest(screen);
+            if (row == null) throw new IllegalStateException("No visible ME Requester state box");
+            row.press("stateBox", click);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot click ME Requester state box", failure);
+        }
+    }
+
+    private static void key(Screen screen, int key, boolean classic) throws ReflectiveOperationException {
+        if (classic) screen.getClass().getMethod("keyPressed", int.class, int.class, int.class).invoke(screen, key, 0, 0);
+        else {
+            var type = Class.forName("net.minecraft.client.input.KeyEvent");
+            var event = type.getConstructor(int.class, int.class, int.class).newInstance(key, 0, 0);
+            screen.getClass().getMethod("keyPressed", type).invoke(screen, event);
+        }
+    }
+
+    private static void replace(Screen screen, EditBox field, String number, boolean classic) throws ReflectiveOperationException {
+        int length = field.getValue().length();
+        key(screen, 269, classic); // End
+        for (int i = 0; i < length; ++i) key(screen, 259, classic); // Backspace
+        CreativeInput.type(screen, number, classic);
+        if (!field.getValue().equals(number)) throw new IllegalStateException("Requester retained " + field.getValue());
+    }
+
+    /** Focus real fields through their live hit targets. Only the outer screen receives keyboard input. */
+    public static void edit(Object content, Screen screen, BiConsumer<Integer, Integer> click, String version, boolean terminal) {
+        try {
+            var row = firstRequest(content);
+            if (row == null) throw new IllegalStateException("No visible requester controls");
+            boolean classic = version.startsWith("1.");
+            var amount = (EditBox) row.press("amountField", click);
+            replace(screen, amount, terminal ? "41" : "37", classic);
+            if (terminal) key(screen, 257, classic); // Enter
+            else {
+                replace(screen, (EditBox) row.press("batchField", click), "8", classic);
+                row.press("submitButton", click);
+            }
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot edit ME Requester numbers", failure);
         }
     }
 
@@ -96,13 +143,16 @@ public final class AeRequesterFixture {
     }
 
     public enum RequestState {
-        EMPTY(true, false), DISABLED(false, false), TEMPLATE(false, true), ACTIVE(true, true);
+        EMPTY(true, 0, 1), DISABLED(false, 0, 1), TEMPLATE(false, 3, 1),
+        SUBMITTED(false, 37, 8), EDITED(false, 41, 8), ACTIVE(true, 41, 8);
 
-        private final boolean enabled, template;
+        private final boolean enabled;
+        private final long amount, batch;
 
-        RequestState(boolean enabled, boolean template) {
+        RequestState(boolean enabled, long amount, long batch) {
             this.enabled = enabled;
-            this.template = template;
+            this.amount = amount;
+            this.batch = batch;
         }
 
         private boolean matches(Object request) throws ReflectiveOperationException {
@@ -110,15 +160,16 @@ public final class AeRequesterFixture {
             var type = request.getClass();
             Object key = type.getMethod("getKey").invoke(request);
             return enabled == (boolean) type.getMethod("getState").invoke(request)
-                    && (template ? key != null && ((ItemStack) key.getClass().getMethod("toStack").invoke(key)).is(Items.OAK_LOG)
+                    && (amount > 0 ? key != null && ((ItemStack) key.getClass().getMethod("toStack").invoke(key)).is(Items.OAK_LOG)
                                  : key == null)
-                    && ((Number) type.getMethod("getAmount").invoke(request)).longValue() == (template ? 3 : 0)
-                    && ((Number) type.getMethod("getBatch").invoke(request)).longValue() == 1;
+                    && ((Number) type.getMethod("getAmount").invoke(request)).longValue() == amount
+                    && ((Number) type.getMethod("getBatch").invoke(request)).longValue() == batch;
         }
 
         public boolean shown(Object screen) {
             try {
-                return matches(firstRequest(screen, null));
+                var first = firstRequest(screen);
+                return first != null && matches(first.request());
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("Cannot inspect the first displayed request", failure);
             }

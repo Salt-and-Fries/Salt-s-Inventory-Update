@@ -4266,10 +4266,12 @@ public final class InWorldGameplayHarness {
         }
 
         static void wirelessActions(String source, String item) {
-            if (item.equals(AeRequesterFixture.TERMINAL))
-                requesterToggle("ae2-request-terminal-active", RequestState.TEMPLATE, RequestState.ACTIVE);
+            if (item.equals(AeRequesterFixture.TERMINAL)) {
+                requesterNumbers("ae2-request-enter", true, RequestState.SUBMITTED, RequestState.EDITED);
+                requesterToggle("ae2-request-terminal-active", RequestState.EDITED, RequestState.ACTIVE);
+            }
             if (item.equals(AeRequesterFixture.WIRELESS))
-                requesterToggle("ae2-request-wireless-disabled", RequestState.ACTIVE, RequestState.TEMPLATE);
+                requesterToggle("ae2-request-wireless-disabled", RequestState.ACTIVE, RequestState.EDITED);
             if (item.equals(AeCardFixture.ITEM)) {
                 for (var action : AeCardFixture.steps(source)) {
                     add(action.label, () -> action.press(content(), (x, y) -> clickAt(x, y)),
@@ -4579,6 +4581,13 @@ public final class InWorldGameplayHarness {
             requesterAuthority(label, after);
         }
 
+        static void requesterNumbers(String label, boolean terminal, RequestState before, RequestState after) {
+            add(label + "-row", () -> {}, () -> before.shown(content()), () -> {}, 6);
+            add(label, () -> AeRequesterFixture.edit(content(), screen(), InWorldGameplayHarness::clickAt,
+                    VersionInfo.MINECRAFT_VERSION, terminal), () -> after.shown(content()), () -> capture(label), 8);
+            requesterAuthority(label, after);
+        }
+
         static void requesterTemplate() {
             addTankInventory("ae2-request");
             requesterToggle("ae2-request-disabled", RequestState.EMPTY, RequestState.DISABLED);
@@ -4595,6 +4604,7 @@ public final class InWorldGameplayHarness {
             add("ae2-request-return", source, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(),
                     () -> {}, 5);
             requesterAuthority("ae2-request-template", RequestState.TEMPLATE);
+            requesterNumbers("ae2-request-submit", false, RequestState.TEMPLATE, RequestState.SUBMITTED);
         }
 
         static void arcaneActions(String id) {

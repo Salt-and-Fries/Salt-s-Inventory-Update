@@ -1201,6 +1201,14 @@ final class NativeReference {
         requesterAuthority(label, after);
     }
 
+    private void requesterNumbers(String label, String id, RequestState before, RequestState after) {
+        steps.add(new Step(label + "-row", () -> {}, () -> before.shown(containerScreen()), 6, () -> {}));
+        steps.add(new Step(label, () -> AeRequesterFixture.edit(containerScreen(), containerScreen(),
+                (x, y) -> Client.clickAbsolute(containerScreen(), x, y), plan.minecraft, id.equals(AeRequesterFixture.TERMINAL)),
+                () -> after.shown(containerScreen()), 8, () -> capture(label, id)));
+        requesterAuthority(label, after);
+    }
+
     private void requester() {
         requesterToggle("ae2-request-disabled", AeRequesterFixture.BLOCK, RequestState.EMPTY, RequestState.DISABLED);
         Runnable source = () -> Client.click(containerScreen(), playerSource(AeRequesterFixture.SOURCE));
@@ -1210,6 +1218,7 @@ final class NativeReference {
                 8, () -> capture("ae2-request-template", AeRequesterFixture.BLOCK)));
         steps.add(new Step("ae2-request-return", source, () -> mc.player.containerMenu.getCarried().isEmpty(), 5, () -> {}));
         requesterAuthority("ae2-request-template", RequestState.TEMPLATE);
+        requesterNumbers("ae2-request-submit", AeRequesterFixture.BLOCK, RequestState.TEMPLATE, RequestState.SUBMITTED);
     }
 
     private void removeRequester() {
@@ -1218,10 +1227,12 @@ final class NativeReference {
     }
 
     private void terminalActions(String label, String id) {
-        if (id.equals(AeRequesterFixture.TERMINAL))
-            requesterToggle("ae2-request-terminal-active", id, RequestState.TEMPLATE, RequestState.ACTIVE);
+        if (id.equals(AeRequesterFixture.TERMINAL)) {
+            requesterNumbers("ae2-request-enter", id, RequestState.SUBMITTED, RequestState.EDITED);
+            requesterToggle("ae2-request-terminal-active", id, RequestState.EDITED, RequestState.ACTIVE);
+        }
         if (id.equals(AeRequesterFixture.WIRELESS))
-            requesterToggle("ae2-request-wireless-disabled", id, RequestState.ACTIVE, RequestState.TEMPLATE);
+            requesterToggle("ae2-request-wireless-disabled", id, RequestState.ACTIVE, RequestState.EDITED);
         if (id.equals(AeCardFixture.ITEM)) {
             for (var action : AeCardFixture.steps(label)) {
                 steps.add(new Step(action.label, () -> action.press(containerScreen(),
