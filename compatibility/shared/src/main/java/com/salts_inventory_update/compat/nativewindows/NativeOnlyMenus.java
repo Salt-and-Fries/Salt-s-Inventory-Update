@@ -22,6 +22,9 @@ final class NativeOnlyMenus {
         // Backup cells are snapshots. The preview owns paging, avatar and
         // permission-checked copy actions, with no live player slots.
         "epitaphs:preview",
+        // Hephaestus' modern workbench moves the world camera to the table,
+        // sets its own GUI scale and restores both from the real screen lifecycle.
+        "hephaestus_tools:arsenal_workbench",
         "aether_ii:guidebook", "exposure:album", "exposure:lectern_album",
         "waystones:waystone_selection", "waystones:sharestone_selection",
         "waystones:warp_scroll_selection", "waystones:portal_scroll_selection",

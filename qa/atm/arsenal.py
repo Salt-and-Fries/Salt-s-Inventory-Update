@@ -11,7 +11,9 @@ ROUTES = {"ht-classic": ("arsenal_table", "ArsenalTableScreen"),
 BLOCKS = dict.fromkeys(ROUTES, PREFIX + "arsenal_table")
 CHOICES = {"ht-tool", "ht-modify", "ht-mastery", "ht-build"}
 FRAMES = set(BLOCKS) | CHOICES
-CHECKS = set(BLOCKS)
+CHECKS = {"ht-modern", "ht-camera", "ht-restored"} | {name + "-authority" for name in CHOICES}
+CHECKS.update(label + "-" + suffix for label in ("ht-classic", "ht-storage")
+              for suffix in ("menu-type", "slot-count", "api-definition", "captured-session", "session-closed", "inventory"))
 EXTRA = {
     10182494: {"project": 1862541, "file": 10182494, "path": "mods/titamlib-neoforge-26.1.2-1.0.3.jar",
                "size": 53288, "sha512": "3974c1c6e48902b890e2d6d0491adca2b9e40a6d25e5df596bf12f4ef4fa910a"
@@ -46,7 +48,7 @@ def stage(version, game, update=False):
     for pin in files:
         pack.download(pin, game)
     expected = {MOD: "1.1.0" if older or update else "1.0.14",
-                "player_animation_library": "1.1.7" if older else "1.3.1"}
+                "player_animation_library": "1.1.7+mc.1.21.1" if older else "1.3.1+mc.26.x"}
     if older or update:
         expected["titamlib"] = "1.0.3"
     return lock["neoforge"], expected, {"files": files}

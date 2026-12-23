@@ -90,6 +90,7 @@ import org.siu.fixture.LogisticsFixture;
 import org.siu.fixture.PneumaticFixture;
 import org.siu.fixture.PneumaticTools;
 import org.siu.fixture.PneumaticWork;
+import org.siu.fixture.ArsenalFixture;
 import org.siu.fixture.ShellFixture;
 import org.siu.fixture.ProductiveFixture;
 import org.siu.fixture.SilentFixture;
@@ -3613,6 +3614,8 @@ public final class InWorldGameplayHarness {
     }
 
     private static void addContainer(String label, String blockId, int offset, String expectedMenu, int expectedSlots) {
+        if (label.startsWith("ht-")) add(label + "-style",
+                () -> ArsenalFixture.chooseStyle(ArsenalFixture.MODERN.equals(label)), () -> true, () -> {}, 8);
         var structure = MekanismStructures.matches(label) ? new MekanismStructures() : null;
         boolean connectedCable = label.equals("powah-energy_cable");
         boolean powah = SCENARIO.equals("powah");
@@ -3856,6 +3859,8 @@ public final class InWorldGameplayHarness {
                             id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id),
                             id -> (net.minecraft.world.item.Item) registryValue("ITEM", id), VersionInfo.MINECRAFT_VERSION);
                 var initial = (net.minecraft.world.level.block.state.BlockState) call(block, "defaultBlockState");
+                if (label.startsWith("ht-")) level.setBlockAndUpdate(pos,
+                        net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
                 if (label.equals("shell-forge")) initial = initial.setValue(
                             net.minecraft.world.level.block.state.properties.BlockStateProperties.DOUBLE_BLOCK_HALF,
                             net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER);
@@ -3866,6 +3871,11 @@ public final class InWorldGameplayHarness {
                     ProductiveFixture.structure(level, pos, blockId,
                             id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
                     return null;
+                }
+                if (label.equals(ArsenalFixture.STORAGE)) {
+                    p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
+                            new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", ArsenalFixture.KEY)));
+                    p.inventoryMenu.broadcastFullState();
                 }
                 if (label.startsWith("shell-")) {
                     boolean forge = label.equals("shell-forge");
@@ -3970,6 +3980,32 @@ public final class InWorldGameplayHarness {
             return null;
         }), () -> taskDone() && mc.player.getInventory().getItem(9).getItem() == registryValue("ITEM", LaserFixture.CARD_ID),
                 () -> {}, 6);
+        if (label.equals(ArsenalFixture.STORAGE)) {
+            add("ht-key", () -> {}, () -> mc.player.getMainHandItem().getItem()
+                    == registryValue("ITEM", ArsenalFixture.KEY), () -> {}, 6);
+            add("ht-unlock", () -> ArsenalFixture.unlock(mc, position.get()),
+                    () -> ArsenalFixture.unlocked(mc, position.get()), () -> {}, 6);
+            add("ht-stow-key", () -> server(() -> {
+                player().setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getMainHandItem().isEmpty(), () -> {}, 6);
+        }
+        if (label.equals(ArsenalFixture.MODERN)) {
+            add(label, () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(position.get()),
+                            net.minecraft.core.Direction.NORTH, position.get(), false)),
+                    () -> nativeScreen() != null && nativeScreen().getClass().getName().equals(
+                            "com.titammods.hephaestus_tools.tables.screen.WorkbenchScreen"), () -> {
+                        check("ht-camera", sessions().isEmpty() && mc.player.containerMenu.getType()
+                                == registryValue("MENU", expectedMenu));
+                        capture(label);
+                    }, 22);
+            add("ht-modern-close", () -> call(nativeScreen(), "onClose"),
+                    () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu,
+                    () -> check("ht-restored", mc.getWindow().getGuiScale() == 2 && sessions().isEmpty()), 22);
+            return;
+        }
         boolean crouch = label.equals("shell-forge") || blockId.equals(ArsFixture.JAR) || label.equals("ars-nexus") || McJtyFixture.screen(label) || label.equals("rs-storage_monitor") || label.equals("rs-classic-storage_monitor")
                 || DrawerFixture.controller(label) || label.equals(IndustrialFixture.UNIT);
         if (crouch) add(label + "-sneak", () -> mc.options.keyShift.setDown(true),
@@ -4153,7 +4189,7 @@ public final class InWorldGameplayHarness {
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
             if (expectedSlots >= 0) check(label + "-slot-count", currentSession().menu().slots.size() == expectedSlots);
-            if (label.startsWith("ec-") || label.startsWith("shell-")) {
+            if (label.startsWith("ec-") || label.startsWith("shell-") || label.startsWith("ht-")) {
                 var menu = currentSession().menu();
                 check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
@@ -4439,6 +4475,15 @@ public final class InWorldGameplayHarness {
             add(control.name() + "-server", () -> server(() -> control.applied(serverMenu())),
                     InWorldGameplayHarness::taskDone, () -> check(control.name() + "-authority",
                             Boolean.TRUE.equals(task.join()) && carried() == 0), 5);
+        }
+        if (label.equals("ht-classic")) {
+            for (var choice : ArsenalFixture.CHOICES) {
+                add(choice.name(), () -> clickProjected(new DesktopWindowBounds(choice.x(), choice.y(), 1, 1), -1),
+                        () -> choice.selected(currentSession().menu()), () -> capture(choice.name()), 8);
+                add(choice.name() + "-server", () -> server(() -> choice.selected(serverMenu())),
+                        InWorldGameplayHarness::taskDone,
+                        () -> check(choice.name() + "-authority", Boolean.TRUE.equals(task.join())), 5);
+            }
         }
         if (label.startsWith("shell-")) shellProduction(label);
         if (label.equals("tf-uncraft")) uncrafting();
@@ -7083,6 +7128,13 @@ public final class InWorldGameplayHarness {
             add("ep-restored", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                     () -> windowKind("INVENTORY") != null && EpitaphFixture.restored(mc.player),
                     () -> capture("ep-restored"), 8);
+            return;
+        }
+        if (SCENARIO.equals("arsenal") || SCENARIO.equals("arsenalnext")) {
+            String block = "hephaestus_tools:arsenal_table";
+            addContainer("ht-classic", block, 0, block, 42);
+            addContainer(ArsenalFixture.STORAGE, block, 0, "hephaestus_tools:forge_storage", 90);
+            addContainer(ArsenalFixture.MODERN, block, 0, "hephaestus_tools:arsenal_workbench");
             return;
         }
         if (SCENARIO.equals("shell")) {
