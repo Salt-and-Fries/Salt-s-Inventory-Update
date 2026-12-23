@@ -73,6 +73,8 @@
     "GallerySourceMixin"
   ],
   "client": [
+    "CrashInventoryOwner",
+    "CrashInventoryLabels",
     "SilentBlueprintInput",
     "ClassicPipeAmountMixin",
     "ControlBoxEditorMixin",
