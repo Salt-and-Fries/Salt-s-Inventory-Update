@@ -5513,6 +5513,14 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static boolean inventoryClearOfActiveWindow() {
+        var inventory = windowKind("INVENTORY");
+        return inventory != null && (number(inventory, "x") + number(inventory, "width") <= number(activeWindow, "x")
+                || number(activeWindow, "x") + number(activeWindow, "width") <= number(inventory, "x")
+                || number(inventory, "y") + number(inventory, "height") <= number(activeWindow, "y")
+                || number(activeWindow, "y") + number(activeWindow, "height") <= number(inventory, "y"));
+    }
+
     private static final class RouterProbe {
         private static net.minecraft.world.item.Item module() {
             return (net.minecraft.world.item.Item) registryValue("ITEM", RouterFixture.PULLER);
@@ -5590,6 +5598,8 @@ public final class InWorldGameplayHarness {
                 clickAt(p[0], p[1]);
             }, () -> carried() == 0 && mc.player.getInventory().getItem(10).is(filter()), () -> {}, 5);
             machinePage("mr-nested", () -> clickSlot(0, 2), RouterFixture.MOD_FILTER, "editor");
+            add("mr-nested-layout", () -> {}, () -> true,
+                    () -> check("mr-inventory-clear", inventoryClearOfActiveWindow()), 2);
             machinePage("mr-parent", () -> clickProjected(new DesktopWindowBounds(-5, 7, 2, 2), -1),
                     RouterFixture.BASIC, "editor");
             add("mr-nested-verify", () -> server(() -> RouterFixture.nested(serverMenu(), filter())),
@@ -8534,11 +8544,7 @@ public final class InWorldGameplayHarness {
         add("rs-step-inventory", () -> {
             if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
         }, () -> windowKind("INVENTORY") != null && carried() == 0, () -> {
-            var inventory = windowKind("INVENTORY");
-            check("rs-step-inventory-clear", number(inventory, "x") + number(inventory, "width") <= number(activeWindow, "x")
-                    || number(activeWindow, "x") + number(activeWindow, "width") <= number(inventory, "x")
-                    || number(inventory, "y") + number(inventory, "height") <= number(activeWindow, "y")
-                    || number(activeWindow, "y") + number(activeWindow, "height") <= number(inventory, "y"));
+            check("rs-step-inventory-clear", inventoryClearOfActiveWindow());
         }, 5);
         add("rs-step-log", () -> {
             focusRefinedInventory();

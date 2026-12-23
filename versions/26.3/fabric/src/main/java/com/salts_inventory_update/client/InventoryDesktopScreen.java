@@ -6245,6 +6245,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
     private void addOrReplaceSession(DesktopContainerSession session, boolean visible) {
         WindowTransitionState transitionState = null;
+        DesktopWindowBounds replacedBounds = null;
         DesktopContainerSession transitionReplacedSession = null;
         if (session.replacesSessionId() > DesktopPackets.PLAYER_MENU_SESSION) {
             DesktopContainerSession replaced = this.session(session.replacesSessionId());
@@ -6265,6 +6266,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             for (InventoryWindow window : List.copyOf(this.windows)) {
                 if (window.session == replaced) {
                     transitionState = WindowTransitionState.capture(window);
+                    if (window.allowRecipePlacement && window.pinMode == PinMode.UNPINNED
+                            && this.attachmentOwner(window) == null && this.attachedChild(window) == null)
+                        replacedBounds = this.recipePlacementBounds(window);
                     break;
                 }
             }
@@ -6461,6 +6465,13 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         this.applyInitialInternalWindowSize(window);
         if (transitionState != null) {
             this.clampWindowIntoDesktop(window);
+            if (replacedBounds != null && visible && !session.isCompanion() && !window.persistentHidden) {
+                var inventory = this.windowForStateKey("local:inventory");
+                if (inventory != null && !inventory.companionHidden && !inventory.apiDisposed
+                        && com.salts_inventory_update.layout.InventoryPlacement.grewOver(
+                            replacedBounds, this.recipePlacementBounds(window), this.recipePlacementBounds(inventory)))
+                    this.fitNewInventory(inventory, window);
+            }
 
         }
 

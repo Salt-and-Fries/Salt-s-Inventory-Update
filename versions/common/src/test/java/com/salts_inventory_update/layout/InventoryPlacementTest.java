@@ -13,6 +13,19 @@ class InventoryPlacementTest {
     private static final DesktopWindowBounds PLAYER = new DesktopWindowBounds(231, 182, 178, 86);
     private static final DesktopWindowBounds GRID = new DesktopWindowBounds(210, 8, 218, 323);
 
+    @Test void onlyNewOverlapFromAGrowingChildPageTriggersAnotherFit() {
+        var module = new DesktopWindowBounds(211, 60, 214, 122);
+        var tallerFilter = new DesktopWindowBounds(211, 60, 198, 170);
+        assertTrue(InventoryPlacement.grewOver(module, tallerFilter, PLAYER));
+        assertTrue(InventoryPlacement.grewOver(new DesktopWindowBounds(8, 120, 210, 120),
+                new DesktopWindowBounds(8, 120, 250, 120), PLAYER));
+        assertFalse(InventoryPlacement.grewOver(tallerFilter, module, PLAYER));
+        assertFalse(InventoryPlacement.grewOver(module, new DesktopWindowBounds(211, 80, 214, 122), PLAYER));
+        assertFalse(InventoryPlacement.grewOver(tallerFilter, GRID, PLAYER));
+        assertFalse(InventoryPlacement.grewOver(module, tallerFilter,
+                new DesktopWindowBounds(430, 182, 178, 86)));
+    }
+
     @Test void playerAloneOrWithShortWindowKeepsDefaultCenter() {
         assertSame(PLAYER, InventoryPlacement.fit(PLAYER, 640, 450, 8, 8, List.of(), List.of()));
         var shortWindow = new DesktopWindowBounds(231, 8, 178, 174);
