@@ -13147,7 +13147,25 @@ public final class InWorldGameplayHarness {
                 "searchText")), () -> capture(label + "-search"), 8);
         if (query.isEmpty()) clearChiselSearch(label, filter, classic);
         String selection = label + (query.isEmpty() ? "-bricks" : "-selected");
-        add(selection, () -> machineClick(query.isEmpty() ? 40 : 20, 46),
+        add(selection, () -> {
+            int index = query.isEmpty() ? 1 : 0;
+            if (chipped) {
+                // "Smooth Stone Mini Tiles" also matches this query. Press the
+                // actual Stone Mini Tiles button regardless of recipe order.
+                var root = call(field(field(activeWindow, "apiState"), "screen"), "getWidget");
+                var entries = (List<?>) field(root, "visibleEntries");
+                var target = registryValue("ITEM", result);
+                while (index < entries.size()) {
+                    var entry = entries.get(index);
+                    if (Boolean.TRUE.equals(call(entry, "hasItem", false))
+                            && call(call(entry, "getItem", false), "item") == target) break;
+                    index++;
+                }
+                if (index >= Math.min(30, entries.size()))
+                    throw new IllegalStateException("No visible " + result + " in " + entries.size() + " matches");
+            }
+            machineClick(20 + 20 * (index % 6), 46 + 22 * (index / 6));
+        },
                 () -> currentSession().menu().getSlot(0).getItem().getItem() == registryValue("ITEM", result),
                 () -> capture(selection), 8);
         add(label + "-all", () -> machineClick(167, 121),

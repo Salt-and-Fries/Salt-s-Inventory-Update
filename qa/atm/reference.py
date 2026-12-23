@@ -537,7 +537,7 @@ def verify(plan, expected, output):
             raise RuntimeError("Unexpected Occultism terminal " + label)
         if label.startswith("satchel-") and (frame["menu"], frame["slots"]) != client.PANELS["satchels"].menu(label, plan["minecraft"]):
             raise RuntimeError("Unexpected Occultism satchel menu " + label)
-        if label.startswith("occult-"):
+        if plan["scenario"] == "occultism" and label.startswith("occult-"):
             fixture = client.PANELS["occultism"]
             name = label.removesuffix("-loaded")
             if frame["block"] != fixture.BLOCKS[name] or (frame["menu"], frame["slots"]) != fixture.MENUS[name]:
