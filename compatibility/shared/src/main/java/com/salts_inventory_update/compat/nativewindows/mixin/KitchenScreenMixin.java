@@ -5,7 +5,7 @@ import com.salts_inventory_update.api.client.desktop.DesktopInputContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.compat.nativewindows.CatalogInput;
 import com.salts_inventory_update.compat.nativewindows.KitchenClick;
-import com.salts_inventory_update.compat.nativewindows.KitchenView;
+import com.salts_inventory_update.compat.nativewindows.NativePointer;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.Slot;
 import org.spongepowered.asm.mixin.Mixin;
@@ -46,7 +46,7 @@ abstract class KitchenScreenMixin implements CatalogInput {
             var previous = hover.salts_inventory_compat$hoveredSlot();
             hover.salts_inventory_compat$hoveredSlot(slot);
             try {
-                if (KitchenView.click(screen, anchor.salts_inventory_compat$left() + point.x(),
+                if (NativePointer.click(screen, anchor.salts_inventory_compat$left() + point.x(),
                         anchor.salts_inventory_compat$top() + point.y(), button, input.altDown())) return true;
             } finally {
                 hover.salts_inventory_compat$hoveredSlot(previous);
@@ -71,7 +71,7 @@ abstract class KitchenScreenMixin implements CatalogInput {
         var previous = hover.salts_inventory_compat$hoveredSlot();
         hover.salts_inventory_compat$hoveredSlot(slot);
         try {
-            return KitchenView.scroll(screen, anchor.salts_inventory_compat$left() + point.x(),
+            return NativePointer.scroll(screen, anchor.salts_inventory_compat$left() + point.x(),
                     anchor.salts_inventory_compat$top() + point.y(), horizontal, vertical);
         } finally {
             hover.salts_inventory_compat$hoveredSlot(previous);

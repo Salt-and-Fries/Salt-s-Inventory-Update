@@ -59,6 +59,7 @@
     "KitchenActionMixin",
     "KitchenScreenMixin",
     "MarketScreenMixin",
+    "XyFabricatorInput",
     "DankFrequencyMixin",
     "DankScreenMixin",
     "OccultMenuMixin",

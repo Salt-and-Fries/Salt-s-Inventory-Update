@@ -7,7 +7,6 @@ import io.netty.buffer.Unpooled;
 import net.blay09.mods.cookingforblockheads.client.gui.screen.RecipeBookScreen;
 import net.blay09.mods.cookingforblockheads.menu.RecipeBookMenu;
 import net.blay09.mods.cookingforblockheads.network.message.*;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
@@ -78,13 +77,5 @@ public final class KitchenView implements DesktopNativeTemplate<AbstractContaine
             player.containerMenu = previous;
             data.release();
         }
-    }
-
-    public static boolean scroll(AbstractContainerScreen<?> screen, double x, double y, double dx, double dy) {
-        return screen.mouseScrolled(x, y, dy);
-    }
-
-    public static boolean click(AbstractContainerScreen<?> screen, double x, double y, int button, boolean alt) {
-        return screen.mouseClicked(x, y, button);
     }
 }

@@ -64,6 +64,7 @@
   "client": [
     "KitchenScreenMixin",
     "MarketScreenMixin",
+    "XyFabricatorInput",
     "MysticalRecipeMixin",
     "MarketHintsMixin",
     "OccultMenuMixin",

@@ -26,6 +26,10 @@ subprojects { target ->
             target.dependencies.add('compileOnly', 'curse.maven:volumetrics-1240222:8200785') { transitive = false }
         }
     }
+    def pointer = ['1.20.1': 'legacy', '1.21.1': 'classic'].getOrDefault(target.parent.name, 'modern')
+    if (target.name in ['fabric', 'neoforge', 'forge']) target.afterEvaluate {
+        target.sourceSets.main.java.srcDir(rootProject.file("compatibility/native-input/src/${pointer}/java"))
+    }
     def pipez = ['1.20.1': 4916633, '1.21.1': 8351631, '1.21.11': 8351633,
                  '26.1.2': 8351634, '26.2': 8630085, '26.3': 9027386][target.parent.name]
     if (pipez && target.name in ['neoforge', 'forge']) target.afterEvaluate {
