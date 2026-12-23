@@ -60,6 +60,7 @@
     "KitchenScreenMixin",
     "MarketScreenMixin",
     "XyFabricatorInput",
+    "XyLayerBlend",
     "DankFrequencyMixin",
     "DankScreenMixin",
     "OccultMenuMixin",
