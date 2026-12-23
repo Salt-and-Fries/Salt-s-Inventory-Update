@@ -53,7 +53,7 @@ final class Client {
     }
 
     static void click(AbstractContainerScreen<?> screen, int localX, int localY) {
-        clickAbsolute(screen, screen.getGuiLeft() + localX, screen.getGuiTop() + localY);
+        click(screen, localX, localY, 0);
     }
 
     static void interact(Minecraft mc, Entity entity) {
@@ -65,7 +65,8 @@ final class Client {
     }
 
     static void click(AbstractContainerScreen<?> screen, int localX, int localY, int button) {
-        clickAbsolute(screen, screen.getGuiLeft() + localX, screen.getGuiTop() + localY, button);
+        clickAbsolute(screen, (int) NativeReference.screenField(screen, "leftPos") + localX,
+                (int) NativeReference.screenField(screen, "topPos") + localY, button);
     }
 
     static void clickAbsolute(net.minecraft.client.gui.screens.Screen screen, double x, double y) {
@@ -80,7 +81,8 @@ final class Client {
     }
 
     static void hover(Minecraft mc, AbstractContainerScreen<?> screen, int localX, int localY) {
-        NativeReference.pointer(mc, screen, screen.getGuiLeft() + localX, screen.getGuiTop() + localY);
+        NativeReference.pointer(mc, screen, (int) NativeReference.screenField(screen, "leftPos") + localX,
+                (int) NativeReference.screenField(screen, "topPos") + localY);
     }
 
     static void capture(Minecraft mc, Consumer<NativeImage> save) {
