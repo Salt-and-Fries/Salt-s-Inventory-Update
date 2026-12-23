@@ -31,6 +31,10 @@ final class PneumaticWire {
 
     private PneumaticWire() {}
 
+    static net.neoforged.neoforge.fluids.FluidStack filter(net.minecraft.world.level.material.Fluid selected) {
+        return new net.neoforged.neoforge.fluids.FluidStack(selected, 1000);
+    }
+
     static void applyFrame(LogisticsMenu menu, Player player, FriendlyByteBuf bytes) {
         var payload = (RegistryFriendlyByteBuf) bytes;
         if (menu.isItemContainer()) menu.syncSemiblockItemFromClient(player, payload);

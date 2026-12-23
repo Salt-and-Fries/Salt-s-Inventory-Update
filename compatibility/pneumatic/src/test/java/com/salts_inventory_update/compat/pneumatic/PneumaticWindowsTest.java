@@ -54,6 +54,16 @@ final class PneumaticWindowsTest {
         }
     }
 
+    @Test void framePickersKeepSeparateRowsAboveThePlayerGrid() {
+        for (String type : List.of("provider", "storage", "requester")) {
+            var layout = PneumaticLayout.compose("logistics_frame_" + type, view(176, 216, 134));
+            retained(layout, new DesktopWindowBounds(7, 28, 162, 54));
+            retained(layout, new DesktopWindowBounds(7, 100, 162, 18));
+            retained(layout, new DesktopWindowBounds(5, 88, 12, 12));
+            assertTrue(layout.placements(new DesktopWindowBounds(7, 133, 162, 76)).isEmpty());
+        }
+    }
+
     @Test void frameEditsCannotCrossBetweenHeldOrPlacedTargets() {
         assertTrue(PneumaticMachines.frameTarget(true, 0, -1));
         assertTrue(PneumaticMachines.frameTarget(false, 7, 7));

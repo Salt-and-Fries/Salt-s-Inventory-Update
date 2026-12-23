@@ -41,6 +41,10 @@ public final class PneumaticWire {
 
     private PneumaticWire() {}
 
+    static net.minecraftforge.fluids.FluidStack filter(net.minecraft.world.level.material.Fluid selected) {
+        return new net.minecraftforge.fluids.FluidStack(selected, 1000);
+    }
+
     static void applyFrame(LogisticsMenu menu, Player player, FriendlyByteBuf bytes) {
         var payload = bytes;
         if (menu.isItemContainer()) menu.syncSemiblockItemFromClient(player, payload);

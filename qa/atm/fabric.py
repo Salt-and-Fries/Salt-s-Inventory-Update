@@ -5,7 +5,7 @@ from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
 from urllib.request import Request, urlopen
 from zipfile import ZipFile
-from . import aether, amendments, fts, classicpipes, dank, pack, uncraft
+from . import aether, amendments, circuitry, fts, classicpipes, dank, pack, uncraft
 
 
 LOCK = Path(__file__).resolve().parents[2] / "compatibility/coverage-targets.json"
@@ -136,6 +136,7 @@ PROFILES += tuple(f"corelib-{mc}-fabric" for mc in ("1.20.1", "1.21.1", "1.21.11
 PROFILES += ("aefabric-1.20.1-fabric", "aenet-1.20.1-fabric", "powah-1.20.1-fabric")
 PROFILES += tuple(f"rftools-{mc}-fabric" for mc in MCJTY_API)
 PROFILES += tuple(f"aether-{mc}-fabric" for mc in aether.FABRIC)
+PROFILES += tuple(f"circuitry-{mc}-fabric" for mc in circuitry.FABRIC)
 
 OWO = {"project_id": "ccKDOlHs", "version_id": "JB1fLQnc",
        "filename": "owo-lib-0.12.15.4+1.21.jar",
@@ -235,6 +236,11 @@ def selection(mc, scenario):
                  # The Fabric release includes owo-sentinel, which otherwise
                  # launches an interactive installer before opening the game.
                  OWO]
+    elif scenario == "circuitry":
+        release, version, size, digest = circuitry.FABRIC[mc]
+        files = [{"project_id": "461710", "version_id": str(release),
+                  "filename": f"redstonepen-{mc}-fabric-{version}.jar",
+                  "size": size, "sha512": digest, "curseforge": True}]
     elif scenario == "aether":
         release, filename, size, digest = aether.FABRIC[mc]
         files = [{"project_id": "255308", "version_id": str(release), "filename": filename,

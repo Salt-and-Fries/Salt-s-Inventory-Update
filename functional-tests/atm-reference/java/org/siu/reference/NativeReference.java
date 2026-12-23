@@ -2144,6 +2144,7 @@ final class NativeReference {
             steps.add(new Step(name + "-toggle", () -> Client.click(containerScreen(), 13, 13),
                     () -> LaserFixture.changed(name, containerScreen()), 6, () -> capture(name + "-toggle", id)));
         }
+        if (PneumaticTools.FILTER.equals(name)) pneumaticPickers(id);
         if (LogisticsFixture.edits(name)) logisticsControls(name, id);
         if (LogisticsFixture.PATTERN.equals(name)) steps.add(new Step(name + "-feedback",
                 () -> Client.click(containerScreen(), 100, 44), () -> LogisticsFixture.feedback(containerScreen()),
@@ -2493,6 +2494,36 @@ final class NativeReference {
                 () -> DireFixture.state(containerScreen(), "showBlockStates", true), 8, () -> capture("dire-sensor-states", id)));
         steps.add(new Step("dire-sensor-authority", () -> server(p -> require(DireFixture.sensor(p.containerMenu, p),
                 "Sensor consumed the sample")), () -> true, 5, () -> {}));
+    }
+
+    private void pneumaticPickers(String id) {
+        var owner = new AbstractContainerScreen<?>[1];
+        for (boolean fluid : new boolean[]{false, true}) {
+            String name = fluid ? "pnc-fluid-" : "pnc-item-";
+            steps.add(new Step(name + "open", () -> {
+                owner[0] = containerScreen();
+                Client.click(owner[0], 16, fluid ? 109 : 37);
+            }, () -> PneumaticTools.picker(Client.screen(mc), fluid), 6, () -> {}));
+            steps.add(new Step(name + "picker", () -> {
+                var dialog = Client.screen(mc);
+                Client.clickAbsolute(dialog, dialog.width / 2 - 88 + 16, dialog.height / 2 - (fluid ? 83 : 88) + 60);
+            }, () -> PneumaticTools.selected(Client.screen(mc), fluid), 6, () -> {
+                if (!fluid) capture(name + "picker", id);
+                else {
+                    var menu = owner[0].getMenu();
+                    frames.put(name + "picker", new Frame(id, Client.screen(mc).getClass().getName(),
+                            BuiltInRegistries.MENU.getKey(menu.getType()).toString(), menu.slots.size(),
+                            mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+                    saveFrame(name + "picker");
+                }
+            }));
+            steps.add(new Step(name + "filtered", () -> Client.screen(mc).onClose(),
+                    () -> Client.screen(mc) == owner[0] && mc.player.containerMenu == owner[0].getMenu()
+                            && PneumaticTools.filtered(mc.player.containerMenu, fluid),
+                    12, () -> capture(name + "filtered", id)));
+        }
+        steps.add(new Step("pnc-filters-readback", () -> server(p -> require(
+                PneumaticTools.filtered(p.containerMenu, true), "Frame lost item or fluid filter")), () -> true, 5, () -> {}));
     }
 
     private void pneumaticControls(String name, String id) {

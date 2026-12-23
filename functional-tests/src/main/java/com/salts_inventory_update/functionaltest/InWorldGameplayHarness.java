@@ -3986,7 +3986,7 @@ public final class InWorldGameplayHarness {
             }
             if (label.startsWith("mek-") || label.startsWith("aether-") || label.startsWith("magnet-")
                     || label.startsWith("id-") || label.startsWith("idnet-") || label.startsWith("evil-")
-                    || SCENARIO.equals("automation") || SCENARIO.equals("fieldnet")
+                    || SCENARIO.equals("automation") || SCENARIO.equals("fieldnet") || SCENARIO.equals("circuitry")
                     || label.equals("carving-auto")) {
                 check(label + "-menu-type", currentSession().menu().getType()
                         == registryValue("MENU", Objects.requireNonNull(expectedMenu, label)));
@@ -6633,11 +6633,13 @@ public final class InWorldGameplayHarness {
             FactoryProbe.schedule();
             return;
         }
-        if (SCENARIO.equals("dynamics") || SCENARIO.equals("idnet") || SCENARIO.equals("evil") || SCENARIO.equals("fieldnet")) {
+        if (SCENARIO.equals("dynamics") || SCENARIO.equals("idnet") || SCENARIO.equals("evil")
+                || SCENARIO.equals("fieldnet") || SCENARIO.equals("circuitry")) {
             for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 String[] route = entry.split("=", 3);
                 if (route[0].startsWith("evil-item-") || route[0].startsWith("idnet-tool-") ||
-                        List.of("id-labeller", "id-portable_logic_programmer", "id-on_the_dynamics_of_integration").contains(route[0]))
+                        List.of("id-labeller", "id-portable_logic_programmer", "id-on_the_dynamics_of_integration",
+                                "logic-array", "logic-sequencer").contains(route[0]))
                     addItemIntegration(route[0], route[1], route[2]);
                 else addContainer(route[0], route[1], 0, route[2]);
             }
@@ -8359,6 +8361,32 @@ public final class InWorldGameplayHarness {
         add("dire-sensor-dismiss", () -> clickSlot(0, right()),
                 () -> DireFixture.state(owner.get(), "showBlockStates", false), () -> {}, 6);
         addCatalogSample();
+    }
+
+    private static void pneumaticPickers() {
+        var owner = new Object[1];
+        for (boolean fluid : new boolean[]{false, true}) {
+            String name = fluid ? "pnc-fluid-" : "pnc-item-";
+            add(name + "open", () -> {
+                owner[0] = currentSession().menu();
+                clickProjected(new DesktopWindowBounds(16, fluid ? 109 : 37, 1, 1), -1);
+            }, () -> PneumaticTools.picker(nativeScreen(), fluid), () -> {}, 6);
+            add(name + "picker", () -> {
+                Object dialog = nativeScreen();
+                double x = number(dialog, "width") / 2 - 88 + 16;
+                double y = number(dialog, "height") / 2 - (fluid ? 83 : 88) + 60;
+                mouseOn(dialog, "mouseClicked", x, y, left(), 0, 0);
+                mouseOn(dialog, "mouseReleased", x, y, left(), 0, 0);
+            }, () -> PneumaticTools.selected(nativeScreen(), fluid), () -> capture(name + "picker"), 6);
+            add(name + "filtered", () -> call(nativeScreen(), "onClose"),
+                    () -> nativeScreen() == screen() && currentSession().menu() == owner[0]
+                            && PneumaticTools.filtered(currentSession().menu(), fluid)
+                            && !DesktopContainerClient.hasPendingSlotMutations(),
+                    () -> capture(name + "filtered"), 12);
+        }
+        add("pnc-filters-readback", () -> server(() -> PneumaticTools.filtered(serverMenu(), true)
+                        && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
+                InWorldGameplayHarness::taskDone, () -> check("pnc-filters-stored", Boolean.TRUE.equals(task.join())), 5);
     }
 
     private static void pneumaticUpgrades(String name) {
@@ -17952,6 +17980,7 @@ public final class InWorldGameplayHarness {
                 }, 6);
         if (mining || LaserFixture.FILTER.equals(label)) addGhostFilter(label);
         if (LaserFixture.FILTER.equals(label)) addCatalogSample();
+        if (PneumaticTools.FILTER.equals(label)) pneumaticPickers();
         if (LogisticsFixture.edits(label)) logisticsControls(label);
         if (LogisticsFixture.PATTERN.equals(label)) add(label + "-feedback",
                 () -> clickProjected(new DesktopWindowBounds(100, 44, 1, 1), -1),

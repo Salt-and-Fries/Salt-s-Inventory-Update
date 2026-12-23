@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, villagers, mystical, quarry, farming, kitchen, pocket, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "evil-", "fieldnet-", "automation-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "amendments-", "fts-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "flow-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "evil-", "fieldnet-", "circuitry-", "automation-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "amendments-", "fts-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "flow-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -82,6 +82,8 @@ SCREEN_PACKAGES = {
     "enderio": "com.enderio.",
     "energizedpower": "me.jddev0.ep.screen.",
     "aether": "com.aetherteam.aether.client.gui.screen.inventory.",
+    "little_big_redstone": "net.swedz.little_big_redstone.gui.",
+    "redstonepen": "wile.redstonepen.blocks.ControlBox$ControlBoxGui",
     "integratedscripting": "org.cyclops.integratedscripting.client.gui.container.",
     client.dynamics.MOD: client.dynamics.PACKAGE,
     client.evil.MOD: client.evil.PACKAGE,
@@ -142,6 +144,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return energized.BLOCKS
     if scenario == "aether":
         return client.aether.BLOCKS
+    if scenario == "circuitry":
+        return client.circuitry.blocks(minecraft, loader)
     if scenario == "fieldnet":
         return client.fieldnet.blocks(minecraft)
     if scenario == "automation":
@@ -495,6 +499,12 @@ def verify(plan, expected, output):
         required["mek-portable-frequency"] = "mekanism.client.gui.qio.GuiQIOItemFrequencySelect"
         required["mek-portable-return"] = "mekanism.client.gui.qio.GuiPortableQIODashboard"
         required[mekanism.CRAFTING] = required["mek-portable-return"]
+    if plan["scenario"] == "circuitry":
+        for label, source in (plan["blocks"] | plan["items"]).items():
+            frame = report["frames"][label]
+            if frame["menu"] != client.circuitry.menu(source):
+                raise RuntimeError(f"Unexpected circuit menu for {label}: {frame}")
+        item_screens.update(dict.fromkeys(plan["items"].values(), SCREEN_PACKAGES["little_big_redstone"]))
     if plan["scenario"] == "fieldnet":
         for label, menu in client.fieldnet.frames(plan["minecraft"]).items():
             frame = report["frames"][label]
@@ -682,7 +692,8 @@ def verify(plan, expected, output):
             required.update(dict.fromkeys(villagers.frames(label), villagers.screen(label)))
     if plan["scenario"] == "pnctools":
         fixture = client.pnctools
-        required.update({name: fixture.route(name)[2] for name in set(fixture.BLOCKS) | fixture.FRAMES})
+        required.update({name: fixture.route(name)[2] for name in set(fixture.BLOCKS) | fixture.FRAMES | fixture.FILTERED})
+        required.update(fixture.PICKERS)
         item_screens.update({item: fixture.tool(item)[1] for item in fixture.ITEMS.values()})
     if plan["scenario"] == "pnc":
         required.update({name: client.pnc.screen(block, plan["minecraft"]) for name, block in plan["blocks"].items()})
@@ -1030,6 +1041,8 @@ def verify(plan, expected, output):
         expected_item_menu = ae2.ITEM_MENUS.get(item, sticks.MENUS.get(item, item))
         if label in client.rftools.TABLETS:
             expected_item_menu = client.rftools.menu(item, label)
+        if item in client.circuitry.TOOLS:
+            expected_item_menu = client.circuitry.TOOLS[item]
         if item in client.idnet.TOOLS:
             expected_item_menu = client.idnet.TOOLS[item][0]
         if plan["scenario"] == "automation":
@@ -1522,6 +1535,7 @@ def capture_plan(scenario, mc, loader, cable_boundary=False):
     """Keep every Plan field explicit, including Java primitive defaults serialized by Gson."""
     plan = {"scenario": scenario, "minecraft": mc, "blocks": blocks(scenario, mc, cable_boundary, loader),
             "items": ae2.items(mc) if scenario == "aeaddons" else ae2.FABRIC_ITEMS if scenario == "aefabric" else
+                     client.circuitry.items(loader) if scenario == "circuitry" else
                      aenet.items(mc) if scenario == "aenet" else
                      aeflux.ITEMS if scenario == "aeflux" else
                      aekeys.items(mc) if scenario == "aekeys" else

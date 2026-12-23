@@ -23,7 +23,19 @@ def tool(item):
     return pnc.PREFIX + name, pnc.PKG + SCREENS[name]
 
 
+FILTER = "pnc-held-logistics_frame_active_provider"
+PICKERS = {"pnc-item-picker": pnc.PKG + "ItemSearcherScreen",
+           "pnc-fluid-picker": pnc.PKG + "semiblock.LogisticsLiquidFilterScreen"}
+FILTERED = {"pnc-item-filtered", "pnc-fluid-filtered"}
+
+
 def route(label):
+    if label in PICKERS or label in FILTERED:
+        source = ITEMS[FILTER]
+        menu, screen = tool(source)
+        if label == "pnc-item-picker":
+            menu = pnc.PREFIX + "item_searcher"
+        return source, menu, PICKERS.get(label, screen)
     if label in ITEMS:
         return ITEMS[label], *tool(ITEMS[label])
     if label.endswith("-editor"):
