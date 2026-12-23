@@ -71,7 +71,8 @@ class IndustrialLayoutTest {
         assertEquals(1, open.placements(new DesktopWindowBounds(7, 101, 162, 54)).size());
         assertTrue(open.placements(new DesktopWindowBounds(7, 159, 162, 18)).isEmpty());
         assertEquals(closed.width(), open.width());
-        assertEquals(84 + 2 + 54, open.height());
+        assertEquals(85 + 2 + 54, open.height());
+        assertEquals(1, open.placements(new DesktopWindowBounds(29, 14, 70, 70)).size());
         assertEquals(closed.sourceAt(11, 76), open.sourceAt(11, 76));
     }
 

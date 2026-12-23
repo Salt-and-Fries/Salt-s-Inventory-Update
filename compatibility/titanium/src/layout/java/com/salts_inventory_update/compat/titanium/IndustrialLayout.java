@@ -7,7 +7,8 @@ import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 
 /** Preserves the complete machine panel and its two independent inventory rails. */
 final class IndustrialLayout {
-    private static final DesktopWindowBounds BODY = new DesktopWindowBounds(4, 15, 168, 84);
+    // The active ingredient ring reaches one pixel above the idle panel.
+    private static final DesktopWindowBounds BODY = new DesktopWindowBounds(4, 14, 168, 85);
     private static final DesktopWindowBounds AUGMENTS = new DesktopWindowBounds(175, 4, 28, 84);
     private static final DesktopWindowBounds CONTAINERS = new DesktopWindowBounds(175, 94, 28, 84);
     private static final DesktopWindowBounds FACING = new DesktopWindowBounds(7, 101, 162, 54);
@@ -45,7 +46,7 @@ final class IndustrialLayout {
         var layout = DesktopNativeLayout.builder().keep("machine", BODY, 0, 0);
         // The enchantment machines put a tooltip button in the original
         // title. Retain it above the redstone control, clear of both slots.
-        if (help) layout.move("enchantment-help", HELP, 150, 51);
+        if (help) layout.move("enchantment-help", HELP, 150, 52);
         int top = DesktopInsets.SALT.top();
         int right = BODY.width() + DesktopInsets.SALT.horizontal();
         if (donation) layout.exterior("donation", DONATION, -DONATION.width(), top);
