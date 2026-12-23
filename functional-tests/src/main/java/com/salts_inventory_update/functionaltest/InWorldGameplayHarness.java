@@ -18625,6 +18625,7 @@ public final class InWorldGameplayHarness {
         if(mods.containsKey("salts_inventory_compat"))report.put("compatibilityCodeSource",ClassFor("com.salts_inventory_update.compat.CompatibilityBootstrap").getProtectionDomain().getCodeSource().getLocation().toString());
         try{Files.writeString(output.resolve("results.json"),new GsonBuilder().setPrettyPrinting().create().toJson(report));}catch(Exception e){SaltsInventoryUpdate.LOGGER.error("Cannot save QA result",e);}
         SaltsInventoryUpdate.LOGGER.info("SIU_GAMEPLAY_SUMMARY status={} failures={} records={} output={}",failures==0?"PASS":"FAIL",failures,RESULTS.size(),output);
+        if (isStagedClient()) org.siu.fixture.ShutdownTrace.observe(VersionInfo.MINECRAFT_VERSION);
         mc.stop();
     }
     private static Map<String,String> loadedMods(){
