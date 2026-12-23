@@ -4213,7 +4213,7 @@ public final class InWorldGameplayHarness {
             if (label.startsWith("mek-") || label.startsWith("aether-") || label.startsWith("magnet-")
                     || label.startsWith("id-") || label.startsWith("idnet-") || label.startsWith("evil-")
                     || SCENARIO.equals("automation") || SCENARIO.equals("fieldnet") || SCENARIO.equals("fieldchem")
-                    || SCENARIO.equals("circuitry") || SCENARIO.equals("colony") || SCENARIO.equals("engineering") || SCENARIO.equals("iefactory") || SCENARIO.equals("iejobs") || SCENARIO.equals("railcraft") || SCENARIO.equals("railworks")
+                    || SCENARIO.equals("circuitry") || SCENARIO.equals("colony") || SCENARIO.equals("engineering") || SCENARIO.equals("iefactory") || SCENARIO.equals("iejobs") || SCENARIO.equals("railcraft") || SCENARIO.equals("railworks") || SCENARIO.equals("railfilters")
                     || label.equals("carving-auto")) {
                 check(label + "-menu-type", currentSession().menu().getType()
                         == registryValue("MENU", Objects.requireNonNull(expectedMenu, label)));
@@ -4714,6 +4714,8 @@ public final class InWorldGameplayHarness {
         if (label.startsWith("mffs-")) FieldProbe.opened(label);
         if (label.startsWith("bbl-")) FieldProbe.router(label);
         if (label.equals("colony-cutter")) ColonyProbe.cutter();
+        if (SCENARIO.equals("railfilters") && label.equals("rail-item_loader"))
+            addCatalogSample("rail-sample", Items.CRAFTING_TABLE, "crafting table", 0);
         if (label.equals("rail-fluid_loader"))
             add("rail-water", () -> server(() -> RailFixture.fill(serverMenu())),
                     () -> taskDone() && RailFixture.filled(currentSession().menu()), () -> {
@@ -7264,7 +7266,7 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("dynamics") || SCENARIO.equals("idnet") || SCENARIO.equals("evil")
                 || SCENARIO.equals("fieldnet") || SCENARIO.equals("fieldchem") || SCENARIO.equals("circuitry")
-                || SCENARIO.equals("colony") || SCENARIO.equals("engineering") || SCENARIO.equals("iefactory") || SCENARIO.equals("iejobs") || SCENARIO.equals("railcraft") || SCENARIO.equals("railworks")) {
+                || SCENARIO.equals("colony") || SCENARIO.equals("engineering") || SCENARIO.equals("iefactory") || SCENARIO.equals("iejobs") || SCENARIO.equals("railcraft") || SCENARIO.equals("railworks") || SCENARIO.equals("railfilters")) {
             for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 String[] route = entry.split("=", 3);
                 if (route[0].startsWith("evil-item-") || route[0].startsWith("idnet-tool-") || route[0].startsWith("ie-item-") ||

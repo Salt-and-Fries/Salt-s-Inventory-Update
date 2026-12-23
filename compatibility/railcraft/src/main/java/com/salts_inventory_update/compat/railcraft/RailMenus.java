@@ -3,6 +3,7 @@ package com.salts_inventory_update.compat.railcraft;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
+import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadContext;
 import com.salts_inventory_update.api.server.desktop.DesktopServerWindowHandler;
 import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import com.salts_inventory_update.compat.RegistrationSet;
@@ -14,6 +15,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 
 /** One publisher menu hierarchy. Blocks and carts carry different opening
  * data, but their own factories read it and enforce different validity rules. */
@@ -48,8 +50,24 @@ public final class RailMenus implements DesktopServerWindowHandler<AbstractConta
                     }
                 }, null);
                 DesktopServerApi.registerWindow(type, new RailMenus());
+                RailFilterWire.bind(type);
             }
         });
+    }
+
+    // The publisher supports ghost targets on any of its menus with an
+    // active phantom slot. Never redirect a sample to the player's inventory.
+    static void sample(DesktopServerPayloadContext<AbstractContainerMenu> context, int index, ItemStack sample) {
+        var menu = context.menu();
+        if (!context.visible() || context.player().isSpectator() || !menu.stillValid(context.player())
+                || !context.carriedStack().isEmpty() || index < 0 || index >= menu.slots.size()
+                || !(menu.getSlot(index) instanceof RailcraftSlot slot) || !slot.isPhantom() || !slot.isActive()
+                || sample.isEmpty() || sample.getCount() > sample.getMaxStackSize() || !slot.mayPlace(sample)) {
+            context.reject("Invalid Railcraft filter target");
+            return;
+        }
+        slot.set(sample);
+        context.broadcastChanges();
     }
 
     @Override public boolean supports(ServerPlayer player, AbstractContainerMenu menu) {

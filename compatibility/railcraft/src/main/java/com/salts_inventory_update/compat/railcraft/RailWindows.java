@@ -37,6 +37,8 @@ public final class RailWindows extends CompactNativeTemplate<Void> {
         LIVE.remove(context.sessionId(), context.model().getType());
     }
 
+    @Override public boolean supportsGhostIngredients() { return true; }
+
     public static AbstractContainerMenu widgetOwner(AbstractContainerMenu ordinary, int windowId) {
         if (ordinary.containerId == windowId) return ordinary;
         var type = LIVE.get(windowId);

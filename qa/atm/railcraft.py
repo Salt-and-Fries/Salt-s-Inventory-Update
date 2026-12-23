@@ -38,7 +38,7 @@ ALIASES = {
 def routes(mc, scenario):
     if scenario == "railworks":
         return {"rail-formed-" + name: (MOD + ":" + name, MOD + ":" + menu) for name, menu in WORKS.items()}
-    stations = MACHINES + (() if mc == "1.20.1" else ENGINES) + TRACKS
+    stations = ("item_loader",) if scenario == "railfilters" else MACHINES + (() if mc == "1.20.1" else ENGINES) + TRACKS
     return {"rail-" + name: (MOD + ":" + name, MOD + ":" + ALIASES.get(name, name)) for name in stations}
 
 
