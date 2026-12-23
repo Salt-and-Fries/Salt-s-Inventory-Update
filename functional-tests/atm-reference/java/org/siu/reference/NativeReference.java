@@ -38,6 +38,7 @@ import org.siu.fixture.DecorationFixture;
 import org.siu.fixture.CreativeSectionsFixture;
 import org.siu.fixture.CreativeCategoriesFixture;
 import org.siu.fixture.StarlightFixture;
+import org.siu.fixture.MahouFixture;
 import org.siu.fixture.TransmogFixture;
 import org.siu.fixture.RelicsFixture;
 import org.siu.fixture.CreativeInput;
@@ -120,6 +121,7 @@ final class NativeReference {
         }
         if (plan.scenario.equals("sections")) creativeSections();
         if (plan.scenario.equals("categories")) creativeCategories();
+        if (plan.scenario.equals("mahou")) mahou();
         if (plan.scenario.equals("overlays")) searchOverlays();
         if (plan.scenario.equals("relics")) relics();
         if (plan.scenario.equals("fastbench")) fastbench();
@@ -526,6 +528,46 @@ final class NativeReference {
         close("lights-creative", false);
         steps.add(new Step("lights-survival", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
             () -> !mc.player.isCreative(), 8, () -> {}));
+    }
+
+    private void mahou() {
+        steps.add(new Step("mahou-seed", () -> server(p -> {
+            MahouFixture.seed(p, Client::item);
+            var server = mc.getSingleplayerServer();
+            var source = server.createCommandSourceStack().withSuppressedOutput();
+            for (var effect : MahouFixture.EFFECTS) server.getCommands().performPrefixedCommand(source, effect);
+        }), () -> MahouFixture.effects(mc.player) && mc.player.getMainHandItem().is(Client.item(MahouFixture.CODE)),
+            10, () -> {}));
+        inventory("mahou-effects", 10);
+        for (var hand : List.of(InteractionHand.MAIN_HAND, InteractionHand.OFF_HAND)) {
+            boolean main = hand == InteractionHand.MAIN_HAND;
+            String label = main ? "mahou-code" : "mahou-offhand";
+            if (!main) steps.add(new Step("mahou-equip", () -> server(p -> {
+                p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                p.setItemInHand(hand, new ItemStack(Client.item(MahouFixture.SPECIAL)));
+                p.inventoryMenu.broadcastFullState();
+            }), () -> mc.player.getOffhandItem().is(Client.item(MahouFixture.SPECIAL)), 8, () -> {}));
+            steps.add(new Step(label + "-sneak", () -> mc.options.keyShift.setDown(true),
+                () -> mc.player.isCrouching(), 6, () -> {}));
+            steps.add(new Step(label + "-use", () -> mc.gameMode.useItem(mc.player, hand),
+                () -> Client.screen(mc) != null && Client.screen(mc).getClass().getName().equals(MahouFixture.SCREEN),
+                10, () -> {
+                    mc.options.keyShift.setDown(false);
+                    capture(label, "");
+                }));
+            if (main) {
+                steps.add(new Step("mahou-take", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(4)),
+                    () -> mc.player.containerMenu.getCarried().is(Client.item(MahouFixture.SCROLL)), 7, () -> {}));
+                steps.add(new Step("mahou-insert", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(2)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty() && MahouFixture.balanced(
+                        mc.player.containerMenu, mc.player, Client.item(MahouFixture.SCROLL), true), 9,
+                    () -> capture("mahou-scroll", "")));
+                steps.add(new Step("mahou-server", () -> server(p -> require(
+                    MahouFixture.balanced(p.containerMenu, p, Client.item(MahouFixture.SCROLL), true), "Scroll lost")),
+                    () -> true, 5, () -> {}));
+            }
+            close(label, false);
+        }
     }
 
     private void creativeCategories() {

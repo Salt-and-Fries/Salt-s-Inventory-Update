@@ -27,6 +27,7 @@ import org.siu.fixture.DecorationFixture;
 import org.siu.fixture.CreativeSectionsFixture;
 import org.siu.fixture.CreativeCategoriesFixture;
 import org.siu.fixture.StarlightFixture;
+import org.siu.fixture.MahouFixture;
 import org.siu.fixture.TransmogFixture;
 import org.siu.fixture.RelicsFixture;
 import org.siu.fixture.CreativeInput;
@@ -3887,7 +3888,7 @@ public final class InWorldGameplayHarness {
             || SCENARIO.equals("mobile") || SCENARIO.equals("backpack") || SCENARIO.equals("wornpack") || SCENARIO.equals("stash") || SCENARIO.equals("decoration")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
             || SCENARIO.equals("energized") || SCENARIO.equals("enderio") || SCENARIO.equals("endfilter") || SCENARIO.equals("tweaks") || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii")
-            || SCENARIO.equals("refoxed") || SCENARIO.equals("fuel") || SCENARIO.equals("essentials") || SCENARIO.equals("transmog") || SCENARIO.equals("relics") || SCENARIO.equals("scans") || SCENARIO.equals("lights") || SCENARIO.equals("witchery") || SCENARIO.equals("lootr") || SCENARIO.equals("fastbench") || SCENARIO.equals("stations") || SCENARIO.equals("tooltips") || SCENARIO.equals("patchouli") || SCENARIO.equals("overlays") || SCENARIO.equals("sections") || SCENARIO.equals("categories") || SCENARIO.equals("starlight")
+            || SCENARIO.equals("refoxed") || SCENARIO.equals("fuel") || SCENARIO.equals("essentials") || SCENARIO.equals("transmog") || SCENARIO.equals("relics") || SCENARIO.equals("scans") || SCENARIO.equals("lights") || SCENARIO.equals("witchery") || SCENARIO.equals("lootr") || SCENARIO.equals("fastbench") || SCENARIO.equals("stations") || SCENARIO.equals("tooltips") || SCENARIO.equals("patchouli") || SCENARIO.equals("overlays") || SCENARIO.equals("sections") || SCENARIO.equals("categories") || SCENARIO.equals("starlight") || SCENARIO.equals("mahou")
             || SCENARIO.equals("toolbelt") || SCENARIO.equals("beltslot")
             || SCENARIO.equals("darkmode") || SCENARIO.equals("attributes") || SCENARIO.equals("trashslot");
     }
@@ -5268,6 +5269,10 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("fuel")) {
             FuelProbe.schedule();
+            return;
+        }
+        if (SCENARIO.equals("mahou")) {
+            MahouProbe.schedule();
             return;
         }
         if (SCENARIO.equals("starlight")) {
@@ -8715,6 +8720,101 @@ public final class InWorldGameplayHarness {
                     && (count == 0 ? other.isEmpty() : other.is(fuel) && other.getCount() == count);
             }), InWorldGameplayHarness::taskDone,
                 () -> check(name + "-server", Boolean.TRUE.equals(task.join()) && carried() == 0), 5);
+        }
+    }
+
+    private static final class MahouProbe {
+        private static net.minecraft.world.item.Item item(String id) {
+            return (net.minecraft.world.item.Item) registryValue("ITEM", id);
+        }
+        private static boolean locked(net.minecraft.world.entity.player.Player player, boolean main) {
+            return main ? com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player)
+                        : com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(player);
+        }
+        private static void inventoryCell(int slot) {
+            var point = slotPoint(0, slot, windowKind("INVENTORY"));
+            clickAt(point[0], point[1]);
+        }
+        private static void open(String label, boolean main) {
+            var hand = main ? net.minecraft.world.InteractionHand.MAIN_HAND : net.minecraft.world.InteractionHand.OFF_HAND;
+            add(label + "-sneak", () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(), () -> {}, 6);
+            add(label + "-use", () -> mc.gameMode.useItem(mc.player, hand), () -> sessions().size() == 1, () -> {
+                mc.options.keyShift.setDown(false);
+                activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
+                if (activeWindow == null || field(activeWindow, "apiDefinition") == null
+                        || currentSession().menu().getType() != registryValue("MENU", MahouFixture.MENU))
+                    throw new IllegalStateException("Expected hosted Mystic Code in " + label);
+            }, 10);
+            add(label + "-owner", () -> server(() -> locked(player(), main)), InWorldGameplayHarness::taskDone, () -> {
+                check(label + "-locked", Boolean.TRUE.equals(task.join()) && locked(mc.player, main));
+                if (!label.equals("mahou-reopen")) capture(label);
+            }, 6);
+        }
+        static void schedule() {
+            add("mahou-seed", () -> server(() -> {
+                MahouFixture.seed(player(), MahouProbe::item);
+                for (var effect : MahouFixture.EFFECTS) command(effect);
+                return null;
+            }), () -> taskDone() && MahouFixture.effects(mc.player)
+                && mc.player.getMainHandItem().is(item(MahouFixture.CODE)), () -> {}, 10);
+            add("mahou-character", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
+                () -> windowKind("CHARACTER") != null, () -> {
+                    var effects = com.salts_inventory_update.platform.InventoryEffects.sorted(mc.player.getActiveEffects());
+                    check("mahou-hidden", MahouFixture.effects(mc.player)
+                        && effects.stream().anyMatch(e -> e.getDescriptionId().equals("effect.minecraft.speed"))
+                        && effects.stream().noneMatch(e -> e.getDescriptionId().equals("effect.mahoutsukai.ba_cooldown")));
+                    capture("mahou-effects");
+                }, 10);
+            add("mahou-close-character", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
+            open("mahou-code", true);
+            add("mahou-inventory", () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> windowKind("INVENTORY") != null, () -> {
+                var a = slotPoint(0);
+                var b = slotPoint(1);
+                var d = slotPoint(2);
+                check("mahou-layout", a[1] == b[1] && b[1] == d[1] && b[0] - a[0] == 36 && d[0] - b[0] == 36);
+                check("mahou-source", locked(mc.player, true) && !locked(mc.player, false));
+            }, 8);
+            add("mahou-dirt", () -> inventoryCell(9), () -> carried() == 3, () -> {}, 7);
+            add("mahou-reject", () -> clickSlot(0, left()), () -> !DesktopContainerClient.hasPendingSlotMutations(),
+                () -> check("mahou-invalid", carried() == 3 && !currentSession().menu().getSlot(0).hasItem()), 6);
+            add("mahou-put", () -> inventoryCell(9), () -> carried() == 0, () -> {}, 6);
+            add("mahou-take", () -> inventoryCell(10), () -> carried() == 1, () -> {}, 6);
+            add("mahou-insert", () -> clickSlot(2, left()), () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                && MahouFixture.balanced(currentSession().menu(), mc.player, item(MahouFixture.SCROLL), true),
+                () -> capture("mahou-scroll"), 10);
+            add("mahou-authority", () -> server(() -> locked(player(), true) && player().inventoryMenu.getCarried().isEmpty()
+                && MahouFixture.balanced(serverMenu(), player(), item(MahouFixture.SCROLL), true)),
+                InWorldGameplayHarness::taskDone, () -> check("mahou-conservation", Boolean.TRUE.equals(task.join())), 5);
+            add("mahou-close-code", InWorldGameplayHarness::closeWindows,
+                () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 8);
+            add("mahou-unlock", () -> server(() -> !locked(player(), true)), InWorldGameplayHarness::taskDone,
+                () -> check("mahou-release", Boolean.TRUE.equals(task.join()) && !locked(mc.player, true)), 5);
+            open("mahou-reopen", true);
+            add("mahou-saved", () -> server(() -> MahouFixture.balanced(serverMenu(), player(), item(MahouFixture.SCROLL), true)),
+                InWorldGameplayHarness::taskDone, () -> check("mahou-persistence", Boolean.TRUE.equals(task.join())
+                    && MahouFixture.balanced(currentSession().menu(), mc.player, item(MahouFixture.SCROLL), true)), 5);
+            add("mahou-close-again", InWorldGameplayHarness::closeWindows,
+                () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 6);
+            add("mahou-equip", () -> server(() -> {
+                player().getInventory().setItem(11, player().getMainHandItem());
+                player().setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                player().setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new ItemStack(item(MahouFixture.SPECIAL)));
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getOffhandItem().is(item(MahouFixture.SPECIAL)), () -> {}, 8);
+            open("mahou-offhand", false);
+            add("mahou-offhand-confirm", () -> {}, () -> locked(mc.player, false),
+                () -> check("mahou-offhand-lock", !locked(mc.player, true) && !currentSession().menu().getSlot(2).hasItem()), 7);
+            add("mahou-replace", () -> server(() -> {
+                player().setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new ItemStack(item(MahouFixture.SPECIAL)));
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && sessions().isEmpty(), () -> check("mahou-replacement",
+                !locked(mc.player, false) && mc.player.getOffhandItem().is(item(MahouFixture.SPECIAL))), 10);
+            add("mahou-end", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 5);
         }
     }
 

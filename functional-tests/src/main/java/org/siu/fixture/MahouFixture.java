@@ -1,0 +1,44 @@
+package org.siu.fixture;
+
+import java.util.List;
+import java.util.function.Function;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+public final class MahouFixture {
+    public static final String MENU = "mahoutsukai:mystic_code_inventory";
+    public static final String CODE = "mahoutsukai:mystic_code";
+    public static final String SPECIAL = "mahoutsukai:mystic_code_first_sorcery";
+    public static final String SCROLL = "mahoutsukai:scroll_ascension";
+    public static final String SCREEN = "stepsword.mahoutsukai.render.gui.MysticCodeInventoryGui";
+    public static final List<String> EFFECTS = List.of("effect give @a minecraft:speed 120",
+        "effect give @a mahoutsukai:ba_cooldown 120");
+
+    private MahouFixture() {}
+
+    public static void seed(ServerPlayer player, Function<String, Item> item) {
+        player.getInventory().clearContent();
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item.apply(CODE)));
+        player.getInventory().setItem(9, new ItemStack(Items.DIRT, 3));
+        player.getInventory().setItem(10, new ItemStack(item.apply(SCROLL)));
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    public static boolean effects(Player player) {
+        var active = player.getActiveEffects().stream().map(effect -> effect.getDescriptionId()).toList();
+        return active.contains("effect.minecraft.speed") && active.contains("effect.mahoutsukai.ba_cooldown");
+    }
+
+    public static boolean balanced(AbstractContainerMenu menu, Player player, Item scroll, boolean inserted) {
+        return menu.slots.size() == 39 && menu.getSlot(0).getItem().isEmpty() && menu.getSlot(1).getItem().isEmpty()
+            && player.getInventory().getItem(9).is(Items.DIRT) && player.getInventory().getItem(9).getCount() == 3
+            && player.getInventory().getItem(10).isEmpty()
+            && (inserted ? menu.getSlot(2).getItem().is(scroll) && menu.getSlot(2).getItem().getCount() == 1
+                         : menu.getSlot(2).getItem().isEmpty());
+    }
+}

@@ -38,6 +38,7 @@ public final class ReviewedNativeWindows {
             DesktopServerApi.registerPayload(MenuType.CRAFTING, ResourceIds.of("salts_inventory_compat", "craftingtweaks/table"), CraftingGridActions.bind(null)));
         CompatibilityRegistrations.register("energizedpower", EnergizedPowerSources::initialize);
         CompatibilityRegistrations.register("toolbelt", ToolBeltSources::initialize);
+        CompatibilityRegistrations.register(MysticCodeSources.MOD, MysticCodeSources::initialize);
         if (DesktopEnvironment.isModLoaded("invtweaks")) CompatibilityRegistrations.register("invtweaks", () -> {
             var playerSort = RefoxedSort.bind(true);
             DesktopServerApi.registerPlayerPayload(ResourceIds.of("salts_inventory_compat", "invtweaks/player"), playerSort::handle);
@@ -125,6 +126,11 @@ public final class ReviewedNativeWindows {
             CraftingControls.install(ResourceIds.of("salts_inventory_compat", "craftingtweaks/table"),
                 ResourceIds.of("craftingtweaks", "gui.png"), false));
         CompatibilityRegistrations.register("toolbelt", ToolBeltWindows::install);
+        if (DesktopEnvironment.isModLoaded(MysticCodeSources.MOD)) {
+            DesktopClientApi.onClientStarted(client -> DesktopEnvironment.registerIntegration(
+                MysticCodeSources.MOD, MysticCodeSources::install));
+            NativeWindowPolish.install(MysticCodeSources.MOD, MysticCodeSources.MENU, NativeWindowPolish::slots);
+        }
         CompatibilityRegistrations.register("computercraft", ComputerCraftWindows::install);
         EnergizedPowerWindows.install(types -> DesktopClientApi.registerNativeMatcher(
                 ResourceIds.of("salts_inventory_compat", "energizedpower/machines"),

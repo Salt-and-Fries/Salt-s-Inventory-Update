@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aearcane, aeflux, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, overlays, refined, sections, categories, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "powah-", "tanks-", "aeaddons-", "aenet-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "powah-", "tanks-", "aeaddons-", "aenet-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -116,7 +116,7 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return client.PANELS["lootr"].blocks(minecraft)
     if scenario == "stash":
         return {"stash-chest": "minecraft:chest"}
-    if scenario in ("mounted", "mountedpack", "backpack", "overlays", "relics", "scans", "lights", "witchery", "tooltips", "patchouli", "sections", "categories", "sticks"):
+    if scenario in ("mounted", "mountedpack", "backpack", "overlays", "relics", "scans", "lights", "witchery", "tooltips", "patchouli", "sections", "categories", "mahou", "sticks"):
         return {}
     if scenario == "mekdevices":
         return {}
@@ -321,6 +321,10 @@ def verify(plan, expected, output):
         required["patchouli-inventory"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
         required["patchouli-hover"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
         required["patchouli-book"] = "vazkii.patchouli.client.book.gui.GuiBook"
+    elif plan["scenario"] == "mahou":
+        required["mahou-effects"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
+        required.update(dict.fromkeys(client.PANELS["mahou"].FRAMES - {"mahou-effects"},
+            "stepsword.mahoutsukai.render.gui.MysticCodeInventoryGui"))
     elif plan["scenario"] == "categories":
         frames = categories.NATIVE_FRAMES | (categories.STAR_FRAMES if plan["minecraft"] == "1.21.1" else set())
         required.update(dict.fromkeys(frames, "net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen"))
