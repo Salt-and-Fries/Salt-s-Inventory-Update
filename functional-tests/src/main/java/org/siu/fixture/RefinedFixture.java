@@ -238,6 +238,24 @@ public final class RefinedFixture {
     private static void place(ServerPlayer player, ServerLevel level, BlockPos pos, Block block) {
         if (block == null || block == Blocks.AIR) throw new IllegalStateException("Missing Refined Storage block");
         if (level.getBlockState(pos).is(block)) return;
+        if (block.getClass().getName().startsWith("com.refinedmods.refinedstorage.block.")) {
+            // RS 1.12.4 discovers new network nodes in Forge's EntityPlaceEvent.
+            // Direct setBlock bypasses that event, leaving a disconnected manager.
+            var support = pos.below();
+            level.setBlock(support, Blocks.DIRT.defaultBlockState(), 3);
+            var hit = new BlockHitResult(new Vec3(pos.getX() + .5, pos.getY(), pos.getZ() + .5),
+                    Direction.UP, support, false);
+            var previous = player.getMainHandItem();
+            try {
+                var stack = new ItemStack(block.asItem());
+                player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+                stack.useOn(new net.minecraft.world.item.context.UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+                if (!level.getBlockState(pos).is(block)) throw new IllegalStateException("Could not place " + block);
+            } finally {
+                player.setItemInHand(InteractionHand.MAIN_HAND, previous);
+            }
+            return;
+        }
         level.setBlock(pos, block.defaultBlockState(), 3);
         block.setPlacedBy(level, pos, level.getBlockState(pos), player, new ItemStack(block.asItem()));
     }
