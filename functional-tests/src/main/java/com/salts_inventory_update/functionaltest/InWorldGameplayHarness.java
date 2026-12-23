@@ -16070,7 +16070,13 @@ public final class InWorldGameplayHarness {
         if (LaserFixture.edited(label)) add(label + "-toggle",
                 () -> clickProjected(new DesktopWindowBounds(13, 13, 1, 1), -1),
                 () -> LaserFixture.changed(label, field(field(activeWindow, "apiState"), "screen")),
-                () -> capture(label + "-toggle"), 6);
+                () -> {
+                    var center = projectedPoint(new DesktopWindowBounds(5, 5, 16, 16), -1);
+                    int width = mc.getWindow().getGuiScaledWidth();
+                    CAPTURE_CHECKS.put(label + "-toggle", path -> verifyCellChange(path, label, label + "-mode-pixels",
+                            (int) center[0] - 8, (int) center[1] - 8, width));
+                    capture(label + "-toggle");
+                }, 6);
         if (mining || LaserFixture.FILTER.equals(label)) addGhostFilter(label);
         if (label.startsWith("id-")) dynamicsActions(label);
         if (itemId.equals(RouterFixture.PULLER)) RouterProbe.held();

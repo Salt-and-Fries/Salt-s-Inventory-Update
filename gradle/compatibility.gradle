@@ -93,10 +93,24 @@ subprojects { target ->
             }
         }
     }
+    def justDireThings = ['1.21.1': 7463040, '26.1.2': 8251776][target.parent.name]
+    if (target.name == 'neoforge' && justDireThings != null) target.afterEvaluate {
+        target.sourceSets.main.java.srcDir(rootProject.file('compatibility/just-dire-things/src/main/java'))
+        target.sourceSets.test.java.srcDir(rootProject.file('compatibility/just-dire-things/src/test/java'))
+        target.repositories.maven {
+            url = 'https://www.cursemaven.com'
+            content { includeModule('curse.maven', 'just-dire-things-1002348') }
+        }
+        target.dependencies.add('compileOnly', "curse.maven:just-dire-things-1002348:${justDireThings}") { transitive = false }
+    }
     def laserio = ['1.20.1': [forge: 5074767], '1.21.1': [neoforge: 5730007],
                    '26.1.2': [neoforge: 8030110]][target.parent.name]?.get(target.name)
     if (laserio != null) target.afterEvaluate {
-        ['main', target.name, target.parent.name.startsWith('1.') ? 'legacy' : 'modern'].each { part ->
+        def pointer = target.parent.name.startsWith('1.') ? 'legacy' : 'modern'
+        target.sourceSets.main.java.srcDir(rootProject.file("compatibility/dire/src/${pointer}/java"))
+        if (pointer == 'legacy') target.sourceSets.main.java.srcDir(rootProject.file('compatibility/laserio/src/legacy/java'))
+        if (target.parent.name == '1.21.1') target.sourceSets.main.java.srcDir(rootProject.file('compatibility/laserio/src/1.21.1/java'))
+        ['main', target.name].each { part ->
             target.sourceSets.main.java.srcDir(rootProject.file("compatibility/laserio/src/${part}/java"))
         }
         target.sourceSets.test.java.srcDir(rootProject.file('compatibility/laserio/src/test/java'))

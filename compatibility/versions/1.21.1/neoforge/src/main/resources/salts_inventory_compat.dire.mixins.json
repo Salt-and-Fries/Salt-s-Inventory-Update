@@ -2,6 +2,8 @@
   "required": true,
   "package": "com.salts_inventory_update.compat.dire.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["LaserInputMixin", "LaserEditorMixin", "LaserSettingsMixin", "LaserWheelMixin"],
+  "client": ["LaserInputMixin", "LaserEditorMixin", "LaserSettingsMixin", "LaserWheelMixin",
+    "LaserPoseMixin", "LaserChemicalPoseMixin",
+    "DireSlotMixin", "DireToolMixin"],
   "injectors": { "defaultRequire": 1 }
 }
