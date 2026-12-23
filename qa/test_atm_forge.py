@@ -1,5 +1,8 @@
 """Staged Forge clients must trace every loaded copy to its shipping artifact."""
 import hashlib
+import importlib.util
+import io
+import zipfile
 import json
 import subprocess
 from pathlib import Path
@@ -15,6 +18,34 @@ class ForgeFixtureTests(unittest.TestCase):
         root = tempfile.TemporaryDirectory()
         self.addCleanup(root.cleanup)
         self.directory = Path(root.name)
+
+    def test_named_remap_keeps_only_unmodified_published_ec_companions(self):
+        spec = importlib.util.spec_from_file_location(
+            "forge_remap", Path(__file__).resolve().parents[1] / "tools/remap-controlify-forge-qa.py")
+        remap = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(remap)
+
+        def archive(files):
+            buffer = io.BytesIO()
+            with zipfile.ZipFile(buffer, "w") as output:
+                for name, data in files.items():
+                    output.writestr(name, data)
+            return buffer
+
+        sf, ec = "META-INF/KO316.SF", "META-INF/KO316.EC"
+        assets = {"gui.png": b"art", "Menu.class": b"class"}
+        publisher = assets | {sf: b"metadata", ec: b"companion"}
+        mapped = assets | {"Menu.class": b"named"}
+        retained = mapped | {ec: b"companion"}
+        for good in (retained, mapped):
+            remap.verify_resources(archive(publisher), archive(good))
+        for bad in (retained | {ec: b"changed"}, retained | {sf: b"metadata"},
+                    retained | {"META-INF/OTHER.EC": b"companion"}, retained | {"gui.png": b"changed"},
+                    {ec: b"companion"}):
+            with self.subTest(bad=bad), self.assertRaises(AssertionError):
+                remap.verify_resources(archive(publisher), archive(bad))
+        with self.assertRaises(AssertionError):
+            remap.verify_resources(archive(retained), archive(retained))
 
     def test_neoforge_modal_dependency_failure_stops_client_even_across_log_reads(self):
         log = self.directory / "launch.log"

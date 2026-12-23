@@ -1341,11 +1341,10 @@ final class NativeReference {
     }
 
     private void readLore() {
-        var sample = Client.item(AetherFixture.SAMPLE);
         steps.add(new Step("aether-lore-take", () -> Client.click(containerScreen(), playerSource(9)),
-                () -> mc.player.containerMenu.getCarried().is(sample), 5, () -> {}));
+                () -> mc.player.containerMenu.getCarried().is(Client.item(AetherFixture.SAMPLE)), 5, () -> {}));
         steps.add(new Step("aether-lore-loaded", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
-                () -> mc.player.containerMenu.getSlot(0).getItem().is(sample)
+                () -> mc.player.containerMenu.getSlot(0).getItem().is(Client.item(AetherFixture.SAMPLE))
                         && mc.player.containerMenu.getCarried().isEmpty() && AetherFixture.page(containerScreen()) == 0,
                 9, () -> capture("aether-lore-loaded", AetherFixture.BOOK)));
         for (boolean next : new boolean[]{true, false}) {
@@ -1355,9 +1354,9 @@ final class NativeReference {
                     8, () -> capture(label, AetherFixture.BOOK)));
         }
         steps.add(new Step("aether-lore-return", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
-                () -> mc.player.containerMenu.getCarried().is(sample), 5, () -> {}));
+                () -> mc.player.containerMenu.getCarried().is(Client.item(AetherFixture.SAMPLE)), 5, () -> {}));
         steps.add(new Step("aether-lore-store", () -> Client.click(containerScreen(), playerSource(9)),
-                () -> mc.player.containerMenu.getCarried().isEmpty() && playerSource(9).getItem().is(sample), 5, () -> {}));
+                () -> mc.player.containerMenu.getCarried().isEmpty() && playerSource(9).getItem().is(Client.item(AetherFixture.SAMPLE)), 5, () -> {}));
     }
 
     private void heldItem(String name, String id) {

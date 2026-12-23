@@ -39,7 +39,7 @@ final class QuarryWindowsTest {
         retain("quarry", 8, 20, 150, 25);
         retain("adv_pump", 8, 20, 140, 48);
         retain("adv_quarry", 8, 16, 160, 88);
-        retain("debug_storage", 6, 18, 205, 74);
+        retain("debug_storage", 6, 17, 205, 76);
         retain("y_setter", 68, 15, 40, 53);
         retain("chunk_marker", 32, 15, 152, 53);
         retain("chunk_marker", 96, 6, 24, 9);

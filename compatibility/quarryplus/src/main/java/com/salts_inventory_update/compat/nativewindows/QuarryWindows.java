@@ -30,7 +30,7 @@ public final class QuarryWindows {
             case "adv_quarry" -> surface(7, 15, 162, 90);
             case "chunk_marker" -> withReadout(31, 154, 69, 90, 15);
             case "flexible_marker" -> withReadout(7, 203, 119, 90, 15);
-            case "debug_storage" -> surface(6, 18, 205, 74);
+            case "debug_storage" -> surface(6, 17, 205, 76);
             case "y_setter" -> DesktopNativeLayout.builder().canvas(104, 53)
                     .keep("level", new DesktopWindowBounds(67, 15, 42, 53), 31, 0).build();
             case "filter_module" -> surface(7, 17, 162, filterRows * 18);

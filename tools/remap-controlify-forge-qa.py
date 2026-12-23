@@ -85,8 +85,17 @@ def verify_resources(source, mapped, label=None):
         found = set(output.namelist())
         signatures = {name for name in expected if name.upper().startswith("META-INF/")
                       and name.upper().endswith((".SF", ".RSA", ".DSA", ".EC"))}
-        assert expected - signatures == found, f"Remapping changed JAR entries: {label}"
-        for name in expected - signatures:
+        # Some Forge InstallerTools versions remove the SF but retain the EC
+        # companion (e.g. QuarryPlus 1201.1.136). Treat that original entry as
+        # a regular resource, including the byte-for-byte check below.
+        retained = {name for name in signatures & found if name.upper().endswith(".EC")
+                    and name[:-3] + ".SF" in signatures}
+        signatures -= retained
+        resources = expected - signatures
+        assert resources == found, (f"Remapping changed JAR entries: {label}, "
+                                    f"missing={sorted(resources - found)[:10]}, "
+                                    f"unexpected={sorted(found - resources)[:10]}")
+        for name in resources:
             if name.endswith(".class") or name == "META-INF/MANIFEST.MF":
                 continue
             if name.endswith(".jar"):
