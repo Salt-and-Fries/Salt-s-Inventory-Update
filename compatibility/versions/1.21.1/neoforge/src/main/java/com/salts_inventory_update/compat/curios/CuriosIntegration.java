@@ -49,6 +49,7 @@ public final class CuriosIntegration {
     public static void initializeCommon() {
         OccultismEquipment.register();
         CuriosEquipment.register("ars_elemental", "curio_holder", "caster_holder");
+        com.salts_inventory_update.compat.nativewindows.ArsLecternSources.equipment(CuriosEquipment::acquire);
         NeuralEquipment.register();
         var type = MENU.get();
         DesktopMenuBindings.register(type, menu -> menu.slots.size(), true,

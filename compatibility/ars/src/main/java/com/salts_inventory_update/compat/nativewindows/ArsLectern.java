@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.salts_inventory_update.api.desktop.DesktopExternalItemSources;
 import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadContext;
@@ -36,6 +37,7 @@ public final class ArsLectern {
             var type = NativeMenuSupport.type(ID);
             if (type == null || !BOUND.add(type)) return;
             NativeMenuSupport.bindNative(type, false);
+            DesktopExternalItemSources.register(type, ArsLecternSources::acquire);
             ArsLecternWire.register(type);
         });
     }
@@ -79,12 +81,13 @@ public final class ArsLectern {
         return menu.getClass().getName().equals(MENU) && context.sessionId() == menu.containerId
                 && !player.isSpectator() && context.visible()
                 && DesktopSessions.activeNetworkMenu(player).orElse(null) == menu
-                && member(menu, "te") instanceof BlockEntity tile && !tile.isRemoved()
-                // A Stabilized Warp Index can legitimately open a loaded lectern in another
-                // dimension. The source is the server menu's own tile, never an input position.
-                && tile.getLevel() instanceof ServerLevel owner && owner.getServer() == player.level().getServer()
+                && member(menu, "te") instanceof BlockEntity tile && live(player, tile) && menu.stillValid(player);
+    }
+
+    static boolean live(ServerPlayer player, BlockEntity tile) {
+        return !tile.isRemoved() && tile.getLevel() instanceof ServerLevel owner && owner.getServer() == player.level().getServer()
                 && owner.getServer().getLevel(owner.dimension()) == owner && owner.hasChunkAt(tile.getBlockPos())
-                && owner.getBlockEntity(tile.getBlockPos()) == tile && menu.stillValid(player);
+                && owner.getBlockEntity(tile.getBlockPos()) == tile;
     }
 
     static boolean validSettings(AbstractContainerMenu menu, int mode, int sort, int search, String tab) {

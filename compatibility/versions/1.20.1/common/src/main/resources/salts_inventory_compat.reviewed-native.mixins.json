@@ -27,6 +27,7 @@
     "ArsOffhandMixin",
     "ArsLecternReplyMixin",
     "ArsWarpIndexMixin",
+    "ArsLecternSourceMixin",
     "ArsJarValidityMixin",
     "ClassicAmuletHandMixin",
     "OccultRemoteMixin",

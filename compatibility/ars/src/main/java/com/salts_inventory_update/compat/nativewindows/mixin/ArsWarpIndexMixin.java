@@ -2,7 +2,7 @@ package com.salts_inventory_update.compat.nativewindows.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
+import com.salts_inventory_update.compat.nativewindows.ArsLecternSources;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -18,7 +18,7 @@ abstract class ArsWarpIndexMixin {
     @WrapMethod(method = "activateTerminal", remap = false)
     private InteractionResult siu$open(Level level, ItemStack index, Player owner, InteractionHand hand,
                                        Operation<InteractionResult> original) {
-        return DesktopMenuBindings.openFromItem(owner, index, InteractionResult.FAIL,
+        return ArsLecternSources.index(owner, index,
                 () -> original.call(level, index, owner, hand));
     }
 }
