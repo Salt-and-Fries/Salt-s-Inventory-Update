@@ -5593,6 +5593,7 @@ public final class InWorldGameplayHarness {
                 if (item.equals("vigor_bow") && VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) continue;
                 addItemIntegration("bhc-" + item, "bhc:" + item);
             }
+            if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) heartOffhand();
             return;
         }
         if (SCENARIO.equals("apotheosis")) {
@@ -12793,6 +12794,59 @@ public final class InWorldGameplayHarness {
         },12);
         add("close-mount-"+id,InWorldGameplayHarness::closeWindows,()->sessions().isEmpty(),()->{},5);
     }
+    private static void heartOffhand() {
+        add("bhc-two-amulets", () -> server(() -> {
+            var item = (net.minecraft.world.item.Item) registryValue("ITEM", "bhc:heart_amulet");
+            player().setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(item));
+            player().setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new ItemStack(item));
+            player().inventoryMenu.broadcastFullState();
+            return null;
+        }), () -> taskDone() && mc.player.getMainHandItem().getItem() == registryValue("ITEM", "bhc:heart_amulet")
+            && ItemStack.matches(mc.player.getMainHandItem(), mc.player.getOffhandItem()), () -> {}, 7);
+        add("bhc-offhand-open", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.OFF_HAND),
+            () -> sessions().size() == 1, () -> check("bhc-offhand-client",
+                sessions().get(0).menu().getType() == registryValue("MENU", "bhc:heart_amulet")
+                && com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(mc.player, 40)
+                && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)), 9);
+        add("bhc-offhand-check", () -> server(() ->
+                com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(player(), 40)
+                && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
+            InWorldGameplayHarness::taskDone, () -> check("bhc-offhand-server", Boolean.TRUE.equals(task.join())), 4);
+        add("bhc-offhand-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 5);
+        add("bhc-offhand-release", () -> server(() ->
+                !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(player(), 40)),
+            InWorldGameplayHarness::taskDone, () -> check("bhc-offhand-released", Boolean.TRUE.equals(task.join())
+                && !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(mc.player, 40)), 6);
+    }
+
+    private static void bladeSourceSwitch() {
+        // Legacy BHC serializes the menu into the active hand in removed().
+        // Keep the opening blade in slot zero, select an unrelated stack, then
+        // close and verify that only the blade received the heart NBT.
+        add("bhc-sentinel", () -> server(() -> {
+            if (hudSelected(player().getInventory()) != 0)
+                throw new IllegalStateException("Expected the opening blade in slot zero");
+            player().getInventory().setItem(1, new ItemStack(Items.STONE));
+            player().inventoryMenu.broadcastFullState();
+            return null;
+        }), () -> taskDone() && mc.player.getInventory().getItem(1).is(Items.STONE), () -> {}, 6);
+        add("bhc-switch-hand", () -> call(screen(), "selectHotbarSlot", 1),
+            () -> mc.player.getMainHandItem().is(Items.STONE), () -> hudServerSelected("bhc-stone", 1), 6);
+    }
+
+    private static void bladeSourceRestore() {
+        add("bhc-check-sentinel", () -> server(() -> ItemStack.matches(player().getMainHandItem(),
+                new ItemStack(Items.STONE)) && !com.salts_inventory_update.api.desktop.DesktopItemSources
+                    .isInventorySlotLocked(player(), 0)), InWorldGameplayHarness::taskDone, () ->
+                check("bhc-sentinel-clean", Boolean.TRUE.equals(task.join()) && ItemStack.matches(
+                    mc.player.getMainHandItem(), new ItemStack(Items.STONE))), 6);
+        add("bhc-selector", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+            () -> windowKind("INVENTORY") != null, () -> {}, 5);
+        add("bhc-reselect", () -> call(screen(), "selectHotbarSlot", 0),
+            () -> hudSelected(mc.player.getInventory()) == 0, () -> hudServerSelected("bhc-blade", 0), 6);
+        add("bhc-selector-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 5);
+    }
+
     private static void insertAndReopen(String label, String menuId, BooleanSupplier ready, String insert,
                                        int target, boolean sneak, Runnable open) {
         BooleanSupplier stored = () -> currentSession().menu().getSlot(target).getItem().getItem() == registryValue("ITEM", insert)
@@ -12807,8 +12861,11 @@ public final class InWorldGameplayHarness {
             () -> check(label + "-wrong-tier", !currentSession().menu().getSlot(1).hasItem()), 6);
         add(label + "-insert", () -> clickSlot(target, left()),
                 () -> !DesktopContainerClient.hasPendingSlotMutations() && stored.getAsBoolean(), () -> {}, 8);
+        boolean blade = label.equals("bhc-blade_of_vitality") && VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
+        if (blade) bladeSourceSwitch();
         add(label + "-save", InWorldGameplayHarness::closeWindows,
                 () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 8);
+        if (blade) bladeSourceRestore();
         if (sneak) add(label + "-resneak", () -> mc.options.keyShift.setDown(true),
                 () -> mc.player.isShiftKeyDown(), () -> {}, 6);
         add(label + "-reopen", open,
