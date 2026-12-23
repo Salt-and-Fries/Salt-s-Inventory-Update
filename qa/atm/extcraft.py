@@ -18,6 +18,8 @@ FRAMES = set(BLOCKS)
 CHECKS = {name + "-" + suffix for name in BLOCKS
           for suffix in ("menu-type", "slot-count", "api-definition", "captured-session", "session-closed", "inventory")}
 
+CHECKS.update({"ec-craft", "ec-running", "ec-limit", "ec-memory-save", "ec-memory-select", "ec-memory-clear"})
+
 STANDALONE = {
     "1.20.1": {"project": 268387, "file": 6880322, "path": "mods/ExtendedCrafting-1.20.1-6.0.10.jar",
                "size": 657943, "sha512": "850d2be87962541567f06a59f28839287418012d6d993afda22dbafa9cc04c29"

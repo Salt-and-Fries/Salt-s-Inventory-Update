@@ -79,6 +79,7 @@ public final class ExtendedCraftingMenus {
         }
     }
 
+    // The native SAVE button is a toggle. Shift-clicking a used memory clears it.
     private static void apply(DesktopServerPayloadContext<AbstractContainerMenu> context,
                               Control control, byte[] data, int offset) {
         var menu = context.menu();
@@ -100,15 +101,17 @@ public final class ExtendedCraftingMenus {
             else return;
         } else if (machine instanceof AutoTableTileEntity table) {
             if (control == Control.RUN) table.toggleRunning();
-            else if (control == Control.SAVE) table.saveRecipe(index);
             else if (control == Control.SELECT) table.selectRecipe(index);
-            else return;
+            else if (table.getRecipeStorage().hasRecipe(index)) table.deleteRecipe(index);
+            else table.saveRecipe(index);
         } else if (recipe && machine instanceof AutoEnderCrafterTileEntity ender) {
-            if (control == Control.SAVE) ender.saveRecipe(index);
-            else ender.selectRecipe(index);
+            if (control == Control.SELECT) ender.selectRecipe(index);
+            else if (ender.getRecipeStorage().hasRecipe(index)) ender.deleteRecipe(index);
+            else ender.saveRecipe(index);
         } else if (recipe && machine instanceof AutoFluxCrafterTileEntity flux) {
-            if (control == Control.SAVE) flux.saveRecipe(index);
-            else flux.selectRecipe(index);
+            if (control == Control.SELECT) flux.selectRecipe(index);
+            else if (flux.getRecipeStorage().hasRecipe(index)) flux.deleteRecipe(index);
+            else flux.saveRecipe(index);
         } else return;
         context.broadcastChanges();
     }

@@ -19,8 +19,9 @@ public final class ExtendedCraftingWindows {
 
     static DesktopNativeLayout layout(String name, DesktopNativeView view) {
         if (name.equals("flux_alternator")) {
-            // Its only instrument is the vertical energy gauge.
-            return DesktopNativeLayout.automatic(new DesktopWindowBounds(7, 17, 14, 78));
+            // Center the gauge in SIU's minimum 54px frame, including its 8px edges.
+            return DesktopNativeLayout.builder().canvas(38, 78)
+                    .keep("energy", new DesktopWindowBounds(7, 17, 14, 78), 12, 0).build();
         }
         // All four grid sizes end 13 pixels above the first player cell.
         // Preserve the original spacing between inputs, results, charge and progress.

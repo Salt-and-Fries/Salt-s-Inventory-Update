@@ -3834,6 +3834,10 @@ public final class InWorldGameplayHarness {
                 level.setBlock(pos,(net.minecraft.world.level.block.state.BlockState)call(block,"defaultBlockState"),3);
                 // Preserve native placement initialization (including third-party ownership checks).
                 call(block,"setPlacedBy",level,pos,level.getBlockState(pos),p,new ItemStack((net.minecraft.world.item.Item)call(block,"asItem")));
+                if (label.equals("ec-basic_table") || label.equals("ec-basic_auto_table")) {
+                    p.getInventory().setItem(9, new ItemStack(Items.OAK_LOG));
+                    p.inventoryMenu.broadcastFullState();
+                }
                 if (label.equals("mek-qio-linked")) prepareQio(pos);
                 if (label.equals("mr-router")) RouterFixture.prepare(p, RouterProbe.module(), RouterProbe.filter());
                 if (connectedCable) {
@@ -4356,6 +4360,7 @@ public final class InWorldGameplayHarness {
         if (label.equals("mek-qio_dashboard")) mekanismSort();
         if (label.startsWith("mek-mm-wireless_")) moreMachine(label, position);
         if (label.equals("mek-qio-linked")) qioTransfers();
+        if (label.startsWith("ec-")) extendedCrafting(label);
         for (var control : org.siu.fixture.FramingFixture.actions(label)) {
             add(control.name(), () -> clickProjected(new DesktopWindowBounds(
                     control.x() - 1, control.y() - 1, 2, 2), -1),
@@ -8225,6 +8230,69 @@ public final class InWorldGameplayHarness {
 
     // Re-select the destination after depositing the cursor in the inventory.
     // The focused player inventory intentionally shift-clicks to the hotbar.
+    private static void extendedCrafting(String label) {
+        if (label.equals("ec-compressor")) {
+            machineSwitch("ec-limit", 95, 80, "isLimitingInput");
+            return;
+        }
+        boolean automatic = label.equals("ec-basic_auto_table");
+        if (!automatic && !label.equals("ec-basic_table")) return;
+        if (automatic) machineSwitch("ec-running", 136, 65, "isRunning");
+        add(label + "-open-player", () -> {
+            if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+        }, () -> windowKind("INVENTORY") != null && mc.player.getInventory().getItem(9).is(Items.OAK_LOG),
+                () -> screen().workspaceAccess().windows().stream()
+                        .filter(w -> w.kind() == DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY)
+                        .forEach(w -> w.handle().moveTo(330, 250)), 6);
+        add(label + "-take-log", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 5);
+        add(label + "-place-log", () -> clickSlot(1, left()), () -> carried() == 0
+                && currentSession().menu().getSlot(1).getItem().is(Items.OAK_LOG)
+                && currentSession().menu().getSlot(0).getItem().is(Items.OAK_PLANKS), () -> {}, 8);
+        if (automatic) {
+            for (String action : List.of("save", "select", "clear")) {
+                String name = "ec-memory-" + action;
+                add(name, () -> {
+                    var point = projectedPoint(new DesktopWindowBounds(149, 11, 2, 2), -1);
+                    if (action.equals("select")) clickAt(point[0], point[1]);
+                    else HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+                }, () -> memoryState(mc.level.getBlockEntity(origin), action), () -> {}, 8);
+                add(name + "-server", () -> server(() -> memoryState(serverLevel().getBlockEntity(origin), action)),
+                        InWorldGameplayHarness::taskDone, () -> check(name, Boolean.TRUE.equals(task.join())), 4);
+            }
+            return;
+        }
+        add("ec-take-planks", () -> clickSlot(0, left()), () -> carried() == 4, () -> {}, 6);
+        add("ec-store-planks", () -> pickPlayer(9), () -> carried() == 0
+                && mc.player.getInventory().getItem(9).getCount() == 4, () -> {}, 6);
+        add("ec-craft-server", () -> server(() -> {
+            var result = player().getInventory().getItem(9);
+            return result.is(Items.OAK_PLANKS) && result.getCount() == 4 && serverMenu().getSlot(1).getItem().isEmpty();
+        }), InWorldGameplayHarness::taskDone, () -> check("ec-craft", Boolean.TRUE.equals(task.join())), 4);
+    }
+
+    private static boolean memoryState(Object block, String action) {
+        var storage = call(block, "getRecipeStorage");
+        boolean saved = (boolean) call(storage, "hasRecipe", 1);
+        int selected = (int) call(storage, "getSelected");
+        return switch (action) {
+            case "save" -> saved;
+            case "select" -> saved && selected == 1;
+            case "clear" -> !saved && selected == -1;
+            default -> throw new IllegalArgumentException(action);
+        };
+    }
+
+    private static void machineSwitch(String name, int x, int y, String getter) {
+        var before = new boolean[1];
+        add(name, () -> {
+            before[0] = (boolean) call(mc.level.getBlockEntity(origin), getter);
+            clickProjected(new DesktopWindowBounds(x - 1, y - 1, 2, 2), -1);
+        }, () -> (boolean) call(mc.level.getBlockEntity(origin), getter) != before[0], () -> {}, 8);
+        add(name + "-server", () -> server(() ->
+                (boolean) call(serverLevel().getBlockEntity(origin), getter) != before[0]),
+                InWorldGameplayHarness::taskDone, () -> check(name, Boolean.TRUE.equals(task.join())), 4);
+    }
+
     private static void addTransferFocus(String label) {
         add(label + "-focus", () -> screen().workspaceAccess().windows().stream().map(DesktopWorkspaceWindow::handle)
                 .filter(handle -> handle.state().instanceId().equals(field(activeWindow, "apiInstanceId")))
