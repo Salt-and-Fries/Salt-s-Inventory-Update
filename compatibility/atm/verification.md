@@ -1422,3 +1422,48 @@ interaction coverage, dedicated-server behavior or performance parity.
   [Hosted staging and retry tests](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51264246252) cover retry exhaustion,
   missing artifacts and rejection after task execution.
 
+
+### Attachments, item sources and machine state
+
+* **Easy Villagers** at `5d1680bf`. The [ATM10 target](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51267730308)
+  and [ATM11 target](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51267723998) passed the packaged routes, including
+  server checks after both Auto Trader order arrows, populated machines
+  and cycling the merchant. [Layout and control contracts](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51267718512)
+  also passed. The trader uses the ordinary merchant menu. Its cycle
+  attachment receives keys only on the owning foreground window. The
+  [earlier reference validator](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51267147238) mistook the second capture
+  for a different menu. Both views now require the vanilla merchant ID.
+* **Iron's Arms ’n Artifice** at `37e2d1d6`. [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51268053064)
+  and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51268039930) exercised both firearms, held-slot locks,
+  socket restoration, selection and clearing from inventory and storage.
+  Compare the [original musket and flintlock](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51268046518) with the complete
+  176-pixel preview aperture. A barrel can approach the left edge as the
+  preview rotates. [Forge original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51268064805) also passed.
+* **Desktop API**. The [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51268028985), [26.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51268034439)
+  and [26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51267125241) Fabric contracts passed after the test fixture
+  supplied item components for headless wheel checks. The first two
+  targets also needed the live attachment list on the owner. The
+  [26.3 window controls](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51267747867) exercised world clicks and holding
+  an attack. [Vigor Bow](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51267753199) separately timed out entering sneak
+  before its punch. The hosted driver now sends the actual Shift binding.
+* **Mekanism** at `d02c0213`. The [machine run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51267136321) and
+  [devices without Generators](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51267130693) passed on NeoForge 1.21.1.
+  Afterward, `d8166668` shared the viewer and transport state across both
+  loaders. [QIO framing tests](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51268397835) cover ordered assembly.
+  Retest both endpoints together because the new fragments carry an offset.
+  The [first Forge compilation](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51267741767) rejected injection into
+  an interface. `da5bd229` moved caption handling to the owning screen.
+* **Industrial Foregoing**. The [26.1.2 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51266126074)
+  confirms that filter edits reach the server before the source client
+  refreshes. Reloading the chunk reveals the correct result. The desktop
+  requires an immediate update. See [interaction notes](industrial.md).
+* **XyCraft**. [Forge 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51268023372), [ATM10 target](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51268012205)
+  and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51268017646) originals at `37e2d1d6` opened the Fabricator,
+  Soaryn Box and Collector. Both NeoForge releases also opened Buffer.
+  The driver used the installed blocks and separately confirmed that the
+  engineering table was disabled by the world feature set. On NeoForge
+  the same restriction applied to Proto and Charger. The driver records
+  blocked interactions separately and checks both logical sides. These
+  observations do not establish experimental-world support. The unrelated
+  26.1.2 release is tested outside ATM11.
+
