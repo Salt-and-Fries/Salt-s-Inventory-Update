@@ -190,11 +190,14 @@ public final class InWorldGameplayHarness {
             if(event.level()==com.salts_inventory_update.api.integration.DesktopDiagnostics.Level.ERROR)
                 record("api-error-"+event.operation(),"FAIL",event.owner()+": "+event.message());
         });
+        boolean observers = SCENARIO.equals("dynamics") && VersionInfo.MINECRAFT_VERSION.equals("26.2");
+        if (observers) ObserverRestart.firstWorld();
         add("world-create-and-connect", InWorldGameplayHarness::createWorld,
             () -> mc.player != null && mc.level != null && mc.getSingleplayerServer() != null,
             () -> {worldConnected=true;check("integrated-server-connected", mc.player != null);}, 40);
         add("desktop-handshake", () -> setNativeScreen(null), DesktopContainerClient::canUseServerSessions,
             () -> check("authenticated-desktop-ready", DesktopContainerClient.canUseServerSessions()), 15);
+        if (observers) ObserverRestart.probe("id-observer-restarted", true);
         if (SCENARIO.equals("ae2-atlas")) {
             System.setProperty("ae2.desktop.qa.variants", "true");
             System.setProperty("ae2.desktop.qa.populated", "true");
@@ -19289,6 +19292,39 @@ public final class InWorldGameplayHarness {
             if(DESKTOP_LOAD || DESKTOP_LIFECYCLE || mc.player==null || requiredHandshakeFailed || SCENARIO.equals("ae2-atlas")){finish();}
         }
     }
+    /** The observer pool survives integrated world unloads. Check work actually completes on both servers. */
+    private static final class ObserverRestart {
+        private static java.util.concurrent.ExecutorService firstPool;
+
+        static void firstWorld() {
+            add("id-observer-first-world", InWorldGameplayHarness::createWorld,
+                    () -> mc.player != null && mc.level != null && mc.getSingleplayerServer() != null
+                            && DesktopContainerClient.canUseServerSessions(),
+                    () -> worldConnected = true, 40);
+            probe("id-observer-initial", false);
+            add("id-observer-disconnect", () -> {
+                if (mc.player == null || mc.getSingleplayerServer() == null)
+                    throw new IllegalStateException("First world unexpectedly disconnected");
+                worldConnected = false;
+                call(mc, "disconnectFromWorld", net.minecraft.network.chat.Component.literal("Observer restart"));
+            }, () -> mc.player == null && mc.level == null && mc.getSingleplayerServer() == null,
+                    () -> check("id-observer-unloaded", !firstPool.isShutdown()), 20);
+        }
+
+        static void probe(String label, boolean rejoined) {
+            add(label, () -> {
+                var pool = (java.util.concurrent.ExecutorService) field(ClassFor(
+                        "org.cyclops.integrateddynamics.core.network.IngredientObserver"), "WORKER_POOL");
+                if (rejoined) check("id-observer-same-pool", firstPool == pool);
+                else firstPool = pool;
+                task = CompletableFuture.supplyAsync(() -> Thread.currentThread().isDaemon(), pool);
+            }, () -> task.isDone(), () -> {
+                if (!Boolean.TRUE.equals(task.join()) || mc.player == null || mc.getSingleplayerServer() == null)
+                    throw new IllegalStateException("Expected a daemon observer in a live integrated world");
+            }, 1);
+        }
+    }
+
     private static void createWorld() {
         mc.options.pauseOnLostFocus=false;
         mc.options.renderDistance().set(2);
@@ -19514,7 +19550,6 @@ public final class InWorldGameplayHarness {
         if(mods.containsKey("salts_inventory_compat"))report.put("compatibilityCodeSource",ClassFor("com.salts_inventory_update.compat.CompatibilityBootstrap").getProtectionDomain().getCodeSource().getLocation().toString());
         try{Files.writeString(output.resolve("results.json"),new GsonBuilder().setPrettyPrinting().create().toJson(report));}catch(Exception e){SaltsInventoryUpdate.LOGGER.error("Cannot save QA result",e);}
         SaltsInventoryUpdate.LOGGER.info("SIU_GAMEPLAY_SUMMARY status={} failures={} records={} output={}",failures==0?"PASS":"FAIL",failures,RESULTS.size(),output);
-        if (isStagedClient()) org.siu.fixture.ShutdownTrace.observe(VersionInfo.MINECRAFT_VERSION);
         mc.stop();
     }
     private static Map<String,String> loadedMods(){

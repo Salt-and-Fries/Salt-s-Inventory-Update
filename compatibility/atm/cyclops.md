@@ -69,6 +69,12 @@ Forge 1.20.1 exposed two drawing differences. The first desktop runs [5131444077
 
 The Forge originals are [51314446620](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51314446620) and [51308449866](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51308449866). On 26.3, IDNet original [51317334473](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51317334473) and desktop [51317329205](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51317329205) at `d870727d` captured 43 and 44 frames respectively, with 281 desktop checks. The earlier 26.2 Dynamics originals [51308438982](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51308438982) and [51315735417](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51315735417) completed their 18 captures but hung at shutdown. Captures alone do not count as a passing run.
 
+## NeoForge 26.2 shutdown
+
+Both the originals and the hosted windows completed their routes but failed to exit. The original [thread snapshot](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51320467978) showed four idle non-daemon workers. The [thread creation recording](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51326096719) traced them to `IngredientObserver.observe`, called by `PositionedAddonsNetworkIngredients.update`. The original [IDNet](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51320481640) and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51320474479) results remain failures.
+
+Integrated Dynamics 1.33.4-2132 creates a static pool that stays alive across integrated worlds. Its stop handler explicitly shuts the pool down only for dedicated servers. Compatibility backports the named daemon thread factory from 26.3 release 1.33.4-2454 only at that 26.2 allocation. This retains the configured size, waits for submitted observations, and leaves the pool available for the next world. No teardown code interrupts workers or forces the client to exit. The temporary recorder and stack sampler have been removed.
+
 ## Limits
 
 These are isolated hosted clients. Full pack interactions, alternate GUI scales, concurrent players, large storage networks and bulk cancellation require additional evidence. The terminal's four internal presets are independent of Minecraft's GUI scale. A blank script does not establish editor persistence.

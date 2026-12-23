@@ -6,7 +6,7 @@
   "mixins": [
     "CyclopsSyncMixin", "DynamicsOwnerMixin", "WrenchOwnerMixin", "EvilOwnerMixin", "ValueFields",
     "PortableOwnerMixin", "TerminalTabMixin", "TerminalRecipeMixin", "TerminalSelection", "TerminalClick", "TerminalRequest",
-    "ScriptSelection", "ScriptFile", "ScriptSyncMixin"
+    "ScriptSelection", "ScriptFile", "ScriptSyncMixin", "ObserverThreadsMixin"
   ],
   "client": ["TerminalReplyMixin"],
   "injectors": { "defaultRequire": 1 }

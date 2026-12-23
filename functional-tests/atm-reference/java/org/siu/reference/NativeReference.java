@@ -5957,7 +5957,6 @@ final class NativeReference {
         } catch (IOException failure) {
             throw new IllegalStateException("Unable to record native observations", failure);
         } finally {
-            org.siu.fixture.ShutdownTrace.observe(plan.minecraft);
             mc.stop();
         }
     }

@@ -231,8 +231,6 @@ public final class ChestCloseQaMod { public ChestCloseQaMod() {} }
             }
             jvmArgs = (run.jvmArgs + run.jvmArgumentProviders.collectMany { it.asArguments().toList() })
                 .findAll { !it.startsWith('-Dfabric.classPathGroups=') && !it.startsWith('-Dfml.modFolders=') }
-            if (stagedClient && loader == 'neoforge' && mc == '26.2')
-                jvmArgs += ["-XX:StartFlightRecording=name=siuShutdown,disk=false,settings=" + root.file('functional-tests/shutdown.jfc')]
             if (loader == 'fabric') {
                 // Loom writes this development classpath only in the original task's action.
                 def loomClasspath = target.layout.buildDirectory.file('loom-cache/argFiles/' + run.name).get().asFile.canonicalFile
