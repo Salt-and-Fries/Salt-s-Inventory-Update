@@ -37,10 +37,11 @@ and tooltips at the new position.
 
 | Target | Original | SIU | Checks and comparison |
 | --- | --- | --- | --- |
-| 1.21.1 | [51255992474](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51255992474) | [51257253362](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51257253362) at `19a1caab` | 541 checks and 72 frames |
+| 1.20.1 | [51260132841](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51260132841) | [51264308435](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51264308435) at `f5a6e6c7` | 583 checks and 79 frames. Includes Black Hole Unit, Tank and Controller. |
+| 1.21.1 | [51260595598](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51260595598) | [51264302981](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51264302981) at `f5a6e6c7` | 547 checks and 74 frames. Includes MIFA and tint checks. |
 | 26.1.2 | [51255998137](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51255998137) | [51256003248](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51256003248) at `07980fc9` | 541 checks and 72 frames |
 
-These clients cover 64 forms, including the Souls laser base. Compare
+Both NeoForge clients cover 64 forms, including the Souls laser base. Compare
 `industrial-dissolution_chamber-sides`, `-top` and `-upgraded` against the
 same upstream version. The fixture changes redstone from IGNORE to NO_REDSTONE,
 sets only the input's TOP face to PUSH, exits the selector and installs the
@@ -54,7 +55,23 @@ The two enchantment help frames show the translated tooltip above the right
 control. The Soul Laser Base retains its lens indicator, arrow, large gauge,
 side selector, redstone button and augment rail on both releases. The focused
 input ring needed one more row at y=14. The layout unit [51258497996](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51258497996) at
-`c8104545` covers this adjustment. The earlier desktop captures predate it.
+`c8104545` covers this adjustment. The Forge and ATM10 clients at `f5a6e6c7`
+also show the complete ring.
+
+The Forge and ATM10 Mycelial Generators previously left a white rectangle on
+the captured surface. IF sets a color blend function which changes the alpha
+of the otherwise opaque machine. Keep the original color factors and use
+source-over alpha during the generator background draw on a hosted target.
+The desktop evidence above shows the full generator family with its original
+gray panel, tinted slots and gauges. A pixel check on the Furnace generator
+protects against an opaque white overlay returning.
+
+MIFA files 5849860 and 6288756 extend Titanium's augment system. The two
+`f5a6e6c7` clients installed a recipe-equivalent tier-three Processing augment
+alongside Speed. The tooltip reads `Processing: x4.0` in the second socket.
+Check both player and machine inventories after the click. This exercises
+the native item, component or NBT and tooltip path. Actual recipe throughput
+and additional MIFA tiers remain unmeasured.
 
 ## Infinity equipment
 
@@ -86,6 +103,28 @@ voxel shape. On a transporter the center toggles direction, so use a visible
 rim. After the click, compare the menu facing to the installed part. The
 title comes from the exact publisher key for that upgrade and follows the
 current language resources.
+
+ATM10 [51264286740](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51264286740) at `f5a6e6c7` opens all ten controls, tests the
+splitter ratio in both directions and toggles whitelist and regulated mode.
+Desktop [51261298910](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51261298910) at `6f0f0586` passed 270 checks before ghost copy
+was added. Both runs include actual placement of the Infinity Backpack and
+charging toggles while placed.
+
+The 26.1.2 beta shipped a stale connector map. The original
+[51261915416](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51261915416) missed an installed part, then [51264292068](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51264292068) showed no live
+filter after real item placement. The server had changed the connector, but
+Titanium's annotated block update omitted the unannotated Transporters map.
+Use the block's own full update tag. Reconcile only client connectors that
+were removed or replaced and retain each matching part for its open menu.
+Original [51266126074](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51266126074) at `601148c7` reproduces both stale frames and
+requires the client to catch up after leaving and reentering the chunk.
+Compare `transporter-item-ghost-reloaded` and `-cleared-reloaded` to
+SIU [51264297648](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51264297648) at `f5a6e6c7` (292 checks, 35 frames). The desktop
+must show the ghost and clear immediately, retain the carried item, return all
+13 stone to the inventory and reflect replacement and removal without travel.
+Its body keeps the original five-by-three filter and buttons in place and
+the hover shows the native count adjustment hint. A second ghost test covers
+the separate conveyor extraction upgrade.
 
 ## Acceptance still open
 

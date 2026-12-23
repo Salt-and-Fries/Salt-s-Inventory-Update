@@ -7,8 +7,8 @@ The comparison uses an isolated world at GUI scale 2.
 
 | NeoForge target | Jewelry | Original | SIU |
 | --- | --- | --- | --- |
-| 1.21.1 | 2.0.2 | [6f0f0586](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51261279901) | [1f241eed](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51262975679) |
-| 26.1.2 | 2.0.2.1 | [6f0f0586](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51261284520) | [1f241eed](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51262981583) |
+| 1.21.1 | 2.0.2 | [6f0f0586](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51261279901) | [d02c0213](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51267141910) |
+| 26.1.2 | 2.0.2.1 | [6f0f0586](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51261284520) | [601148c7](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51266136522) |
 
 ## Station and guide
 
@@ -25,6 +25,7 @@ remain visible. The 1.21.1 model rotates and 26.1.2 shows the item sprite.
 The first comparison exposed a clipped lower border on the rotating preview.
 The template now measures 1.21.1 tooltip components individually and 26.1.2
 text lines with their original heading gap whenever Jewelry refreshes its cache.
+The updated captures above show the complete lower border on both versions.
 
 ## Server behavior
 

@@ -13,7 +13,7 @@ respective pack locks. The other releases use the hashes in
 | 1.21.11 NeoForge | 1.6.0 | Shared artwork | [56cbba75](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51260574953) |
 | 26.1.2 NeoForge | 1.9.0 | [571d3806](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51259342563) | [571d3806](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51259347252) |
 | 26.2 NeoForge | 1.8.0 | Shared artwork | [56cbba75](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51260580412) |
-| 26.3 NeoForge | 1.9.0 | [f5a6e6c7](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51264275102) | [f5a6e6c7](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51264281170) |
+| 26.3 NeoForge | 1.9.0 | [f5a6e6c7](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51264275102) | [601148c7](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51266142000) |
 
 ## Openings and visuals
 
@@ -37,7 +37,8 @@ the real punch to the server where BHC opens its Vigor Bow menu. A comparison
 of `bhc-vigor_bow-loaded` revealed a missing bottom border on the blue tier
 stripe. Both that stripe and the basic amulet's stripe extend through row 78
 of the original texture. The corrected aperture includes that row plus two
-pixels of margin.
+pixels of margin. The 26.3 desktop capture at 601148c7 shows a complete
+outline and the original bar colors on both items.
 
 ## Authority and limitations
 
