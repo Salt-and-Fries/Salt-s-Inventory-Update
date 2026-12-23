@@ -77,6 +77,7 @@ import org.siu.fixture.MoreMachineFixture;
 import org.siu.fixture.AetherFixture;
 import org.siu.fixture.AutomationFixture;
 import org.siu.fixture.ColonyFixture;
+import org.siu.fixture.ColonistFixture;
 import org.siu.fixture.FieldNetworkFixture;
 import org.siu.fixture.CircuitFixture;
 import org.siu.fixture.CrashUtilitiesFixture;
@@ -251,7 +252,10 @@ final class NativeReference {
         if (plan.scenario.equals("energized")) for (var cart : EnergizedFixture.Cart.values()) batteryCart(cart);
         if (!infinity) plan.items.forEach(this::heldItem);
         if (plan.items.containsKey("logic-array")) noteBoard();
-        if (plan.scenario.equals("colony")) blockUi();
+        if (plan.scenario.equals("colony")) {
+            blockUi();
+            settlement();
+        }
         if (plan.scenario.equals("crashui")) {
             steps.add(new Step("cu-prepare", () -> server(CrashUtilitiesFixture::prepare),
                     () -> pending.isDone() && CrashUtilitiesFixture.conserved(mc.player), 7, () -> {}));
@@ -3955,6 +3959,21 @@ final class NativeReference {
         }
         steps.add(new Step("rf-survival", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
                 () -> !mc.player.isCreative(), 6, () -> {}));
+    }
+
+    private void settlement() {
+        var settlement = new ColonistFixture(plan.minecraft);
+        steps.add(new Step("colony-settle", () -> server(p ->
+                settlement.settle(p, Client.level(p), origin, Client::block)),
+                () -> settlement.synced(mc, origin), 20, () -> {}));
+        for (var route : ColonistFixture.Route.values()) {
+            steps.add(new Step(route.label, () -> settlement.open(mc, origin, route),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> screen
+                            && screen.getMenu() == mc.player.containerMenu && screen.getMenu() != mc.player.inventoryMenu
+                            && route.menu.equals(String.valueOf(BuiltInRegistries.MENU.getKey(screen.getMenu().getType()))),
+                    12, () -> capture(route.label, route.menu)));
+            close(route.label, false);
+        }
     }
 
     private void blockUi() {

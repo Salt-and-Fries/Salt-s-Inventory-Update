@@ -553,6 +553,11 @@ def verify(plan, expected, output):
             frame = report["frames"][label]
             if (frame["block"], frame["menu"], frame["slots"]) != (source, "", 0):
                 raise RuntimeError(f"Unexpected BlockUI owner for {label}: {frame}")
+        for label, menu in colony.SETTLEMENT.items():
+            required[label] = colony.SCREENS["minecolonies"]
+            frame = report["frames"][label]
+            if frame["menu"] != menu or frame["slots"] <= 0:
+                raise RuntimeError(f"Unexpected settlement screen for {label}: {frame}")
     if plan["scenario"] in ("fieldnet", "fieldchem"):
         item_screens.update(dict.fromkeys(plan["items"].values(), "com.benbenlaw.routers.screen.ConfigScreen"))
         routes = client.fieldnet.frames if plan["scenario"] == "fieldnet" else client.fieldnet.pages

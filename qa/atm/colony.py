@@ -31,6 +31,13 @@ MENUS = {
     "colony-grave": "minecolonies:grave_inv",
     "colony-cutter": "domum_ornamentum:architects_cutter",
 }
+SETTLEMENT = {
+    "colony-building": "minecolonies:building_inv",
+    "colony-citizen": "minecolonies:citizen_inv",
+    "colony-crafting": "minecolonies:crafting_building",
+    "colony-furnace": "minecolonies:crafting_furnace",
+    "colony-brewing": "minecolonies:crafting_brewingstand",
+}
 BLOCK_UI = {
     "colony-piston": "multipiston:multipistonblock",
     "colony-range": "multipiston:multipistonblock",

@@ -1,0 +1,144 @@
+package org.siu.fixture;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.function.Supplier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+
+/** Build a small owned colony on the integrated server and use the same inventory
+ * requests and crafting-module commands as the MineColonies client. */
+public final class ColonistFixture {
+    private static final String ROOT = "com.minecolonies.";
+    private final boolean forge;
+    private int citizenId;
+    private String citizenName;
+
+    public ColonistFixture(String minecraft) {
+        forge = minecraft.equals("1.20.1");
+    }
+
+    public enum Route {
+        BUILDING("building", "building_inv", null),
+        CITIZEN("citizen", "citizen_inv", null),
+        CRAFTING("crafting", "crafting_building", "LARGE_CRAFTING"),
+        FURNACE("furnace", "crafting_furnace", "SMELTING"),
+        BREWING("brewing", "crafting_brewingstand", "BREWING");
+
+        public final String label, menu;
+        final String recipe;
+
+        Route(String name, String menu, String recipe) {
+            this.label = "colony-" + name;
+            this.menu = "minecolonies:" + menu;
+            this.recipe = recipe;
+        }
+    }
+
+    public void settle(ServerPlayer player, ServerLevel level, BlockPos origin, Function<String, Block> block) {
+        try {
+            player.getInventory().clearContent();
+            player.inventoryMenu.broadcastFullState();
+            level.setBlockAndUpdate(origin, block.apply("minecolonies:blockhuttownhall").defaultBlockState());
+            Object manager = manager();
+            var colony = manager.getClass().getMethod("createColony", forge ? Level.class : ServerLevel.class,
+                    BlockPos.class, Player.class, String.class, String.class)
+                    .invoke(manager, level, origin, player, "Oak Valley", "Colonial");
+            var buildings = read(colony, "getServerBuildingManager");
+            register(buildings, level, origin);
+            for (boolean brewer : new boolean[]{false, true}) {
+                var site = brewer ? origin.west() : origin.east();
+                level.setBlockAndUpdate(site, block.apply(brewer ? "minecolonies:blockhutalchemist"
+                        : "minecolonies:blockhutbaker").defaultBlockState());
+                register(buildings, level, site);
+            }
+
+            // CommandCitizenSpawnNew uses this same API with force=true.
+            var citizens = read(colony, "getCitizenManager");
+            var choices = new ArrayList<>(List.of(origin.south()));
+            var data = citizens.getClass().getMethod("spawnOrCreateCivilian", type("api.colony.ICivilianData"),
+                    Level.class, List.class, boolean.class).invoke(citizens, null, level, choices, true);
+            var citizen = (Entity) ((Optional<?>) read(data, "getEntity")).orElseThrow();
+            citizenId = citizen.getId();
+            citizenName = (String) read(data, "getName");
+            read(read(colony, "getPackageManager"), "sendColonyViewPackets");
+            buildings.getClass().getMethod("sendPackets", Set.class, Set.class)
+                    .invoke(buildings, Set.of(player), Set.of(player));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot create the MineColonies settlement", failure);
+        }
+    }
+
+    private static void register(Object manager, ServerLevel level, BlockPos site) throws ReflectiveOperationException {
+        var building = manager.getClass().getMethod("addNewBuilding", type("api.tileentities.AbstractTileEntityColonyBuilding"),
+                Level.class).invoke(manager, level.getBlockEntity(site), level);
+        // Bakery crafting and smelting unlock together at level three.
+        building.getClass().getMethod("setBuildingLevel", int.class).invoke(building, 3);
+    }
+
+    public boolean synced(Minecraft mc, BlockPos origin) {
+        try {
+            return citizenId > 0 && mc.level.getEntity(citizenId) != null
+                    && view(mc, origin.east()) != null && view(mc, origin.west()) != null;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect the synchronized building views", failure);
+        }
+    }
+
+    public void open(Minecraft mc, BlockPos origin, Route route) {
+        try {
+            var view = view(mc, route == Route.BREWING ? origin.west() : origin.east());
+            if (route.recipe == null) {
+                var packet = type("core.network.messages.server.colony.OpenInventoryMessage");
+                Object request = route == Route.CITIZEN
+                        ? packet.getConstructor(type("api.colony.IColonyView"), String.class, int.class)
+                                .newInstance(read(view, "getColony"), citizenName, citizenId)
+                        : packet.getConstructor(type("api.colony.buildings.views.IBuildingView")).newInstance(view);
+                if (forge) {
+                    var network = type("core.Network").getMethod("getNetwork").invoke(null);
+                    network.getClass().getMethod("sendToServer", type("api.network.IMessage")).invoke(network, request);
+                } else read(request, "sendToServer");
+                return;
+            }
+            var moduleType = type("core.colony.buildings.moduleviews.CraftingModuleView");
+            var kind = ((Supplier<?>) type("api.crafting.ModCraftingTypes").getField(route.recipe).get(null)).get();
+            for (var module : (List<?>) read(view, "getAllModuleViews")) {
+                if (moduleType.isInstance(module) && ((Set<?>) read(module, "getSupportedCraftingTypes")).contains(kind)) {
+                    read(module, "openCraftingGUI");
+                    return;
+                }
+            }
+            throw new IllegalStateException("No building module for " + route.recipe);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot open " + route.label, failure);
+        }
+    }
+
+    private static Object view(Minecraft mc, BlockPos site) throws ReflectiveOperationException {
+        var manager = manager();
+        return manager.getClass().getMethod("getBuildingView", ResourceKey.class, BlockPos.class)
+                .invoke(manager, mc.level.dimension(), site);
+    }
+
+    private static Object manager() throws ReflectiveOperationException {
+        return type("api.colony.IColonyManager").getMethod("getInstance").invoke(null);
+    }
+
+    private static Class<?> type(String name) throws ClassNotFoundException {
+        return Class.forName(ROOT + name);
+    }
+
+    private static Object read(Object instance, String name) throws ReflectiveOperationException {
+        return instance.getClass().getMethod(name).invoke(instance);
+    }
+}
