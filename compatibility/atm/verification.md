@@ -1835,3 +1835,41 @@ interaction coverage, dedicated-server behavior or performance parity.
   also handles an explicit single test task. All aggregate requests still
   resolve the full set of projects.
 
+
+### Pack terminals, pipe attachments and native editors
+
+* At `77797819` [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51312265588) and [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51312204774) both reached
+  256 checks and 40 frames on the Cyclops network, including the compact grid,
+  recipe planner and delivery. [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51313154434) and its [baseline](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51313160211)
+  cover the smaller legacy case. Job cancellation and the newer protocol split
+  require fresh evidence. A [1.21.11 terminal callback](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51313147903) used a different lambda.
+* [Classic Pipes on Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51308736105), [NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51308743525),
+  [NeoForge 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51312211657), [Fabric 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51313453414) and
+  [Fabric 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51313460363) exercised provider, filter and requester.
+  The transfer label [1.21.1 desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51312246134) and [26.1.2 desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51312218906)
+  worked. The reference driver looked up the held item before registration.
+  The [aim check](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51313441445) exposed the mismatch. Retest with live item lookup.
+* Modern Dynamics originals [1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51309372484), [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51307870705)
+  and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51307877099) provided actual pipe arm hits. On the desktop the
+  test first had to focus the destination after opening inventory. The
+  [server had the correct sample](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51312484951) but the ghost cell was empty.
+  The publisher reads the attachment directly and fluid slots never contain
+  an item stack. Replicate changed filter resources per session. The
+  [26.1.2 retest](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51314123449) confirmed the five unlocked wells, ghost,
+  redstone selection and all 13 diamonds. [26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51314142888) required a newer
+  loader. Only the dedicated fixture now asks for 26.3.0.102.
+* The early attachment creation fix passed the [26.1.2 machine run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51312185386)
+  with 630 checks and 66 frames, and [26.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51313277858). On
+  [26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51313284014) RFTools Base 9.0.4 asked McJtyLib 11.0.6 for an
+  IndexModifier on a player inventory wrapper while creating a locked hotbar slot.
+  Exercise the targeted card fix separately. Visual review and data reload remain open.
+* See [Amendments](amendments.md) and [FTB Filter System](ftb-filter.md).
+  [Forbidden 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51312232380) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51312225699) used normal feature
+  flags. The [preview](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51313304439) was a separate opt-in. Retest the revised layout.
+
+* The delayed registry lookup restored the [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51314419757) and [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51314427223)
+  Transfer Labels baselines. Modern Dynamics now passed on [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51314117340)
+  and [1.20.1 Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51314129740). The attached Clibano layout passed
+  [unit](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51314397332), [regular](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51314405137) and [preview](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51314412201).
+  The ATM10 [job controls](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51314235392) and [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51314229984) both passed.
+
