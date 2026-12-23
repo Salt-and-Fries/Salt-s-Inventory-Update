@@ -1006,6 +1006,9 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
         context.state().mouseY = y;
         if (context.state().card != null && context.state().card.tooltip(context, x, y)) return true;
         context.state().content.extractDesktopTooltip(context.nativeGraphics(), x, y);
+        var content = context.state().content;
+        if (content.getClass().getName().equals("com.ultramega.appliedflowanalytics.screen.FlowTerminalScreen"))
+            content.extractRenderState(context.nativeGraphics(), x, y, 0);
         return true;
     }
 

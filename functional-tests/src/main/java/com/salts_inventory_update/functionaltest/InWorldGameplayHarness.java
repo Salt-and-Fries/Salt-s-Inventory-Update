@@ -3938,6 +3938,34 @@ public final class InWorldGameplayHarness {
             }
         }
 
+        private static void flowPointer(int localX, int localY, int button) {
+            double x = (int) call(content(), "getGuiLeft") + localX;
+            double y = (int) call(content(), "getGuiTop") + localY;
+            hudPointerAt(x, y);
+            call(screen(), "mouseMoved", x, y);
+            if (button >= 0) {
+                mouse("mouseClicked", x, y, button, 0, 0);
+                mouse("mouseReleased", x, y, button, 0, 0);
+            }
+        }
+
+        static void flowHistory() {
+            add("ae2-flow-stock", () -> server(() -> {
+                AePartFixture.insertCopper(mc.getSingleplayerServer(), origin);
+                return null;
+            }), () -> taskDone() && AePartFixture.flowListed(content()), () -> {}, 4);
+            add("ae2-flow-list", () -> flowPointer(30, 31, -1), () -> AePartFixture.flowListed(content()),
+                    () -> capture("ae2-flow-list"), 5);
+            add("ae2-flow-details", () -> flowPointer(30, 31, left()), () -> AePartFixture.flowDetailed(content()), () -> {
+                check("ae2-flow-history", sessions().size() == 1 && AePartFixture.flowDetailed(content()));
+                capture("ae2-flow-details");
+            }, 6);
+            add("ae2-flow-estimates", () -> flowPointer(176, 162, -1), () -> AePartFixture.flowDetailed(content()),
+                    () -> capture("ae2-flow-estimates"), 5);
+            add("ae2-flow-return", () -> flowPointer(30, 31, 3), () -> AePartFixture.flowListed(content()),
+                    () -> capture("ae2-flow-return"), 5);
+        }
+
         static void wirelessActions(String source, String item) {
             if (item.equals(AeCardFixture.ITEM)) {
                 for (var action : AeCardFixture.steps(source)) {
@@ -9624,6 +9652,7 @@ public final class InWorldGameplayHarness {
             add(label + "-refresh", () -> {}, () -> AePartFixture.receivedFlowSnapshot(AdvancedAeProbe.content()),
                     () -> check(label + "-snapshot", sessions().size() == 1
                             && mc.player.containerMenu == mc.player.inventoryMenu), 6);
+            AdvancedAeProbe.flowHistory();
         }
         if (aeTool) AdvancedAeProbe.checkHeader(label);
         if (aeTool) AdvancedAeProbe.wirelessActions(label, itemId);

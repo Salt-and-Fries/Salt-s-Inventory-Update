@@ -8,6 +8,7 @@
     "CardAmountPickerMixin",
     "CardUpgradeScreenMixin",
     "FlowTerminalScreenMixin",
+    "FlowTooltipMixin",
     "TerminalSelectionPanelMixin",
     "MEStorageScrollAccessor",
     "ScrollbarRangeAccessor",

@@ -624,6 +624,18 @@ final class NativeReference {
                             && mc.player.containerMenu != mc.player.inventoryMenu && view.getMenu() == mc.player.containerMenu
                             && (!AePartFixture.FLOW_TERMINAL.equals(id) || AePartFixture.receivedFlowSnapshot(view)),
                     15, () -> capture(name, id)));
+            if (AePartFixture.FLOW_TERMINAL.equals(id)) {
+                steps.add(new Step("ae2-flow-stock", () -> server(p -> AePartFixture.insertCopper(mc.getSingleplayerServer(), origin)),
+                        () -> AePartFixture.flowListed(containerScreen()), 4, () -> {}));
+                steps.add(new Step("ae2-flow-list", () -> Client.hover(mc, containerScreen(), 30, 31),
+                        () -> AePartFixture.flowListed(containerScreen()), 5, () -> capture("ae2-flow-list", id)));
+                steps.add(new Step("ae2-flow-details", () -> Client.click(containerScreen(), 30, 31),
+                        () -> AePartFixture.flowDetailed(containerScreen()), 6, () -> capture("ae2-flow-details", id)));
+                steps.add(new Step("ae2-flow-estimates", () -> Client.hover(mc, containerScreen(), 176, 162),
+                        () -> AePartFixture.flowDetailed(containerScreen()), 5, () -> capture("ae2-flow-estimates", id)));
+                steps.add(new Step("ae2-flow-return", () -> Client.click(containerScreen(), 30, 31, 3),
+                        () -> AePartFixture.flowListed(containerScreen()), 5, () -> capture("ae2-flow-return", id)));
+            }
             terminalActions(name, id);
             close(name, false);
             return;
