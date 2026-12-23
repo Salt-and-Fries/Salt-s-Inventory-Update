@@ -3954,6 +3954,7 @@ public final class InWorldGameplayHarness {
                     }
                     return null;
                 }
+                if (SCENARIO.equals("miaddons")) return null;
                 if (blockId.equals("tempad:metronome")) {
                     TempadFixture.power(p, level.getBlockEntity(pos));
                     return null;
@@ -4360,10 +4361,11 @@ public final class InWorldGameplayHarness {
                 check(label + "-title", translatedTitle(key));
                 check(label + "-height", number(activeWindow, "height") == (bin ? 80 : 75) + DesktopInsets.SALT.vertical());
             }
+            if (SCENARIO.equals("miaddons")) RouterProbe.layout(label, "native-working-body");
             if (label.equals("tp-metronome")) RouterProbe.layout(label, "meter");
             if (label.startsWith("nv-")) RouterProbe.layout(label, "face");
             if (label.startsWith("ec-") || label.startsWith("shell-") || label.startsWith("ht-") || label.startsWith("nv-")
-                    || label.equals("tp-metronome") || label.startsWith("fish-")) {
+                    || label.equals("tp-metronome") || label.startsWith("fish-") || SCENARIO.equals("miaddons")) {
                 var menu = currentSession().menu();
                 check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
@@ -7565,6 +7567,13 @@ public final class InWorldGameplayHarness {
             add("ep-restored", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                     () -> windowKind("INVENTORY") != null && EpitaphFixture.restored(mc.player),
                     () -> capture("ep-restored"), 8);
+            return;
+        }
+        if (SCENARIO.equals("miaddons")) {
+            for (String entry : System.getenv("SIU_QA_STATIONS").split(",")) {
+                String[] fields = entry.split("=");
+                addContainer(fields[0], fields[1], 0, fields[2]);
+            }
             return;
         }
         if (SCENARIO.equals("tombstone")) {
