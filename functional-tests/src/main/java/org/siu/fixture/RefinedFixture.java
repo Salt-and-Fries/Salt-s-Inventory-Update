@@ -246,13 +246,20 @@ public final class RefinedFixture {
             var hit = new BlockHitResult(new Vec3(pos.getX() + .5, pos.getY(), pos.getZ() + .5),
                     Direction.UP, support, false);
             var previous = player.getMainHandItem();
+            var pose = player.getPose();
+            boolean crouching = player.isShiftKeyDown();
             try {
+                // Portable grid opens the held screen unless placed while crouching.
+                player.setShiftKeyDown(true);
+                player.setPose(net.minecraft.world.entity.Pose.CROUCHING);
                 var stack = new ItemStack(block.asItem());
                 player.setItemInHand(InteractionHand.MAIN_HAND, stack);
                 stack.useOn(new net.minecraft.world.item.context.UseOnContext(player, InteractionHand.MAIN_HAND, hit));
                 if (!level.getBlockState(pos).is(block)) throw new IllegalStateException("Could not place " + block);
             } finally {
                 player.setItemInHand(InteractionHand.MAIN_HAND, previous);
+                player.setPose(pose);
+                player.setShiftKeyDown(crouching);
             }
             return;
         }

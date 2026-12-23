@@ -143,7 +143,8 @@ final class ClassicPackets {
             packet(CraftingMonitorContainerMenu.class, CraftingMonitorUpdateMessage.class,
                     CraftingMonitorUpdateMessage::encode, CraftingMonitorUpdateMessage::decode, CraftingMonitorUpdateMessage::handle),
             packet(BaseContainerMenu.class, BlockEntitySynchronizationParameterMessage.class,
-                    BlockEntitySynchronizationParameterMessage::encode, BlockEntitySynchronizationParameterMessage::decode, BlockEntitySynchronizationParameterMessage::handle),
+                    BlockEntitySynchronizationParameterMessage::encode, BlockEntitySynchronizationParameterMessage::decode,
+                    (message, context) -> BlockEntitySynchronizationParameterMessage.handle(context)),
             packet(BaseContainerMenu.class, FluidFilterSlotUpdateMessage.class,
                     FluidFilterSlotUpdateMessage::encode, FluidFilterSlotUpdateMessage::decode, FluidFilterSlotUpdateMessage::handle));
 }
