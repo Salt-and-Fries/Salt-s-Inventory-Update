@@ -19,7 +19,16 @@ CONFIG_PORT = {
     "1.21.1": ("N5qzq0XV", "ForgeConfigAPIPort-v21.1.6-1.21.1-Fabric.jar",
                "cd9296e78ba969f7aed6e3692aa25eb61c102c79c55ca5f9592576bacaa26feab5d5d48fa30cf07ca852e0f1d42afc4d4558feff69a67b225183d2bc15898cf9"),
 }
+REFINED = {
+    "1.21.1": ("PMoDGaFz", "refinedstorage-fabric-2.0.9.jar",
+               "d19c3091c71b1ac5d987d6c6b68b7081ebd145f40c10e25b7054d528f8fc2b3a"
+               "873adb5bd34baeca0fc1516d03fdf5d66f635238626c86b87663277a9c361e78"),
+    "26.1.2": ("kRu67Bk2", "refinedstorage-fabric-3.2.1.jar",
+               "551e089e2af692239c90c852f6754d0fe5f3c5b308f7b232ad37b0893339891e"
+               "3b6ad67fb2bcf93ee65681a9792ec7bf332cc86edcdff439d88dd233763dfebe"),
+}
 PROFILES = tuple(f"{scenario}-{mc}-fabric" for scenario in FEATURES for mc in CONFIG_PORT)
+PROFILES += tuple(f"refined-{mc}-fabric" for mc in REFINED)
 PROFILES += ("aefabric-1.20.1-fabric", "powah-1.20.1-fabric")
 
 CLOTH_CONFIG = ("9s6osm5g", "2xQdCMyG", "cloth-config-11.1.136-fabric.jar",
@@ -57,7 +66,12 @@ AE_RELEASES = (
 def selection(mc, scenario):
     target, = [t for t in json.loads(LOCK.read_bytes())["targets"]
                if t["minecraft"] == mc and t["loader"] == "fabric"]
-    if scenario in ("aefabric", "powah"):
+    if scenario == "refined":
+        if mc not in REFINED:
+            raise ValueError("No matching Refined Storage Fabric release")
+        release, filename, digest = REFINED[mc]
+        files = [{"project_id": "KDvYkUg3", "version_id": release, "filename": filename, "sha512": digest}]
+    elif scenario in ("aefabric", "powah"):
         if mc != "1.20.1":
             if scenario == "powah":
                 raise ValueError("Powah Fabric requires Minecraft 1.20.1")
@@ -138,7 +152,7 @@ def native_inputs(game, fixture):
 
 
 def verify(staged, game, report):
-    """Fabric Loader remaps intermediary JARs under the game directory before class loading."""
+    """Check original 26.x JARs directly and the loader's remapped pre-26.x archives."""
     mods = game / "mods"
     if {p.name for p in mods.glob("*.jar")} != {entry["filename"] for entry in staged}:
         raise RuntimeError("Fabric fixture contains unexpected or missing mods")
@@ -154,8 +168,16 @@ def verify(staged, game, report):
         entry, = [r for r in staged if r["family"] == family]
         source = urlsplit(report[family + "CodeSource"])
         path = Path(unquote(source.path))
-        if (source.scheme != "file" or source.netloc or path.resolve() != path or path.suffix != ".jar"
-                or path.parent != game / ".fabric/processedMods" or not path.name.startswith(mod + "-")):
+        if source.scheme != "file" or source.netloc or path.resolve() != path or path.suffix != ".jar":
+            raise RuntimeError(f"Unexpected Fabric code source for {mod}: {path}")
+        if report.get("minecraft") == "26.1.2":
+            # Published modern JARs already use the runtime namespace.
+            if path != mods / entry["filename"] or metadata(path)[0] != mod:
+                raise RuntimeError(f"Unexpected unmapped code source for {mod}: {path}")
+            sources[family] = {"original": entry["filename"], "originalSha256": entry["sha256"],
+                               "loaded": path.name, "loadedSha256": sha256(path)}
+            continue
+        if path.parent != game / ".fabric/processedMods" or not path.name.startswith(mod + "-"):
             raise RuntimeError(f"Unexpected remap location for {mod}: {path}")
         original = metadata(mods / entry["filename"])
         if original[0] != mod or metadata(path) != original:

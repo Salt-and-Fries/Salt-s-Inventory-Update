@@ -64,7 +64,7 @@ gradle.projectsEvaluated {
         def stagedForge = mc == '1.20.1' && loader == 'forge'
         def stagedFabric = loader == 'fabric' && (fullScenario + '-' + mc + '-fabric') in [
                 'powah-1.20.1-fabric', 'aefabric-1.20.1-fabric', 'backpack-1.20.1-fabric', 'backpack-1.21.1-fabric',
-                'decoration-1.20.1-fabric', 'decoration-1.21.1-fabric']
+                'decoration-1.20.1-fabric', 'decoration-1.21.1-fabric', 'refined-1.21.1-fabric', 'refined-26.1.2-fabric']
         if ((!stagedForge && !stagedFabric && loader != 'neoforge') || dedicatedServer || System.getenv('RUNNER_ENVIRONMENT') != 'github-hosted')
             throw new GradleException('Unsupported hosted client target')
         stagedDir = new File(System.getenv('RUNNER_TEMP'), fullScenario + '/game').canonicalFile

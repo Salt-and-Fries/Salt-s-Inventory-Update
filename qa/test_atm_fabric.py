@@ -16,6 +16,12 @@ def write_jar(path, mod, version="1.0"):
 
 
 class FabricFixtureTests(unittest.TestCase):
+    def test_refined_fabric_targets_have_pack_equivalent_releases(self):
+        self.assertEqual({p for p in fabric.PROFILES if p.startswith("refined-")},
+                         {"refined-1.21.1-fabric", "refined-26.1.2-fabric"})
+        with self.assertRaises(ValueError):
+            fabric.selection("1.20.1", "refined")
+
     def test_only_required_port_and_its_dependencies_are_staged(self):
         for profile in fabric.PROFILES:
             with self.subTest(profile=profile), tempfile.TemporaryDirectory() as temp:
@@ -43,6 +49,10 @@ class FabricFixtureTests(unittest.TestCase):
                 self.assertEqual(data["runtime"]["fabric_api"], expected["fabric-api"])
                 if profile.startswith("aefabric-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", *ae.values()})
+                elif profile.startswith("refined-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "refinedstorage"})
+                    release = {"1.21.1": "PMoDGaFz", "26.1.2": "kRu67Bk2"}[mc]
+                    self.assertEqual(data["artifacts"][0]["coordinate"], f"maven.modrinth:KDvYkUg3:{release}")
                 elif profile.startswith("powah-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "powah", "architectury", "cloth-config"})
                 else:
@@ -95,3 +105,8 @@ class FabricFixtureTests(unittest.TestCase):
             report["compatibilityCodeSource"] = archive.as_uri()
             with self.assertRaisesRegex(RuntimeError, "Unexpected remap location"):
                 fabric.verify(staged, game, report)
+            report["minecraft"] = "26.1.2"
+            with self.assertRaisesRegex(RuntimeError, "Unexpected unmapped code source"):
+                fabric.verify(staged, game, report)
+            report["coreCodeSource"] = (game / "mods/core.jar").as_uri()
+            self.assertEqual(fabric.verify(staged, game, report)["core"]["loadedSha256"], staged[0]["sha256"])
