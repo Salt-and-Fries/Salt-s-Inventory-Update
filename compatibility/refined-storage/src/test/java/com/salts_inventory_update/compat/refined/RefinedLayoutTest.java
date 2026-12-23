@@ -79,6 +79,22 @@ final class RefinedLayoutTest {
         assertTrue(view.exteriorSourceAt(-12, 51).isEmpty());
     }
 
+    @Test void portableBatteryAndItsTooltipMoveWithTheActiveMeterOnly() {
+        var meter = new DesktopNativeView.Widget("battery", "rs.ProgressWidget", null,
+                new DesktopWindowBounds(172, 96, 16, 70), true, true);
+        var player = slot(8, 151, 93, true);
+        var view = layout("PortableGridScreen", 193, 176, List.of(player), List.of(meter));
+        assertTrue(view.placements(player.bounds()).isEmpty());
+        var plate = view.placements(meter.bounds()).getFirst();
+        assertTrue(plate.exterior());
+        var hover = view.exteriorSourceAt(plate.bounds().x() + 8, plate.bounds().y() + 35).orElseThrow();
+        assertEquals("battery", hover.regionId());
+        assertEquals(180, hover.x());
+        assertEquals(131, hover.y());
+        var noEnergy = layout("PortableGridScreen", 193, 176, List.of(player), List.of());
+        assertTrue(noEnergy.placements(meter.bounds()).isEmpty());
+    }
+
     @Test void wirelessGridKeepsAllConfiguredColumnsWithoutInventingEmptySlots() {
         for (int count : List.of(0, 1, 4, 6, 7, 12, 17)) {
             var cells = new ArrayList<DesktopNativeView.Slot>();
@@ -122,6 +138,7 @@ final class RefinedLayoutTest {
     @Test void taskManagerKeepsSelectionAndCancelTargetsWithoutAnyPlayerSlots() {
         var view = layout("AutocraftingMonitorScreen", 254, 231, List.of(), List.of(widget(256, 6, 18, 18)));
         assertEquals("tasks", view.sourceAt(14, 44).orElseThrow().regionId());
+        assertTrue(view.sourceAt(87 + 180, 4).isEmpty(), "long wireless monitor title fully trimmed");
         assertEquals(1, view.placements(new DesktopWindowBounds(120, 204, 100, 20)).size());
         assertEquals("action-0", view.exteriorSourceAt(view.width() + 20, 27).orElseThrow().regionId());
     }

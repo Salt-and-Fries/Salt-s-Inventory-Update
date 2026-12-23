@@ -1056,10 +1056,13 @@ public final class DesktopContainerClient {
     }
 
     private static DesktopServerPayloadHandler<?> nativePayloadHandler(int sessionId, Identifier channel) {
-        var scope = com.salts_inventory_update.client.automatic.AutomaticNativeScope.current();
-        if (scope == null || scope.input() == null || scope.input().sessionId() != sessionId) return null;
-        return com.salts_inventory_update.api.server.desktop.DesktopServerApi.findPayloadHandler(
-            scope.screen().getMenu().getType(), channel);
+        // Use the same owner as NativeSessionPayloadMixin. A local editor
+        // can emit a sequence of ordered changes outside the window's input frame.
+        var input = NativeContainerView.input();
+        if (input == null || input.sessionId() != sessionId) return null;
+        var type = NativeContainerView.registeredMenuType(input.screen().getMenu());
+        return type == null ? null
+            : com.salts_inventory_update.api.server.desktop.DesktopServerApi.findPayloadHandler(type, channel);
     }
 
     public static boolean syncCarried(ItemStack carried) {

@@ -27,14 +27,26 @@ final class RefinedLayout {
         var plan = DesktopNativeLayout.builder().keep("work", body, left, 0);
         if (!view.screenType().endsWith(".AutocrafterScreen")) {
             int right = view.widgets().stream().map(DesktopNativeView.Widget::bounds)
-                    .filter(w -> w.x() > 6 && w.y() <= 15 && w.y() + w.height() > 6)
-                    .mapToInt(DesktopWindowBounds::x).min().orElse(168);
+                    .filter(w -> w.x() > 6 && w.x() < width - 6 && w.y() <= 15 && w.y() + w.height() > 6)
+                    .mapToInt(DesktopWindowBounds::x).min().orElse(width - 6);
             if (right > 7) plan.hide(new DesktopWindowBounds(6, 5, right - 6, 12));
         }
         if (monitor) plan.keep("tasks", new DesktopWindowBounds(-87, 0, 91, 183), 0, 0);
         if (portable)
             plan.exterior("disk", new DesktopWindowBounds(-27, 3, 30, 26), -29, DesktopInsets.SALT.top());
         int rightEdge = left + body.width() + DesktopInsets.SALT.horizontal();
+        if (portable) {
+            // Both held and placed portable grids draw their battery beside
+            // the removed player inventory. Preserve the meter and its tooltip.
+            for (var widget : view.widgets()) {
+                var meter = widget.bounds();
+                if (!widget.visible() || !widget.type().endsWith(".ProgressWidget") || meter.y() < height) continue;
+                var plate = new DesktopWindowBounds(meter.x() - 3, meter.y() - 4, meter.width() + 8, meter.height() + 8);
+                plan.exterior("battery", plate, rightEdge, DesktopInsets.SALT.top());
+                rightEdge += plate.width();
+                break;
+            }
+        }
         if (upgradePanel) {
             int bottom = view.slots().stream().filter(s -> !s.player() && s.bounds().x() >= 176)
                     .mapToInt(s -> s.bounds().y() + s.bounds().height() + 5).max().orElse(82);
