@@ -42,6 +42,17 @@ subprojects { target ->
         }
         target.dependencies.add('compileOnly', "curse.maven:pipez-443900:${pipez}") { transitive = false }
     }
+    def pen = ['1.20.1': [forge: 5242883, fabric: 5241814],
+               '1.21.1': [neoforge: 6102752, fabric: 6124552]][target.parent.name]?.get(target.name)
+    if (pen) target.afterEvaluate {
+        target.sourceSets.main.java.srcDir(rootProject.file('compatibility/redstonepen/src/main/java'))
+        target.repositories.maven {
+            url = 'https://www.cursemaven.com'
+            content { includeModule('curse.maven', 'redstone-pen-461710') }
+        }
+        target.dependencies.add(target.name == 'fabric' ? 'modCompileOnly' : 'compileOnly',
+                "curse.maven:redstone-pen-461710:${pen}") { transitive = false }
+    }
     def dank = ['1.20.1': [forge: '7300650', fabric: '7300644'],
                 '1.21.1': [neoforge: '7539725', fabric: '7539722'],
                 '26.1.2': [neoforge: '9262867', fabric: '9262860']][target.parent.name]?.get(target.name)

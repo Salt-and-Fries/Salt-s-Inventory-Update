@@ -73,6 +73,8 @@
   ],
   "client": [
     "ClassicPipeAmountMixin",
+    "ControlBoxEditorMixin",
+    "ControlBoxPollingMixin",
     "ClassicPipeSendMixin",
     "AuraCacheMixin",
     "ArsLecternMenuMixin",
