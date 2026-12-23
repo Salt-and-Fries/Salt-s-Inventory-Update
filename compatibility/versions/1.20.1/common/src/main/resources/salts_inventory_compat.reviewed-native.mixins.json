@@ -32,6 +32,7 @@
     "OccultRemoteMixin",
     "OccultCheckMixin",
     "OccultUpdateMixin",
+    "MagicaSourceMixin",
     "StationResultMixin",
     "ChargerTickMixin",
     "LootrOpenersMixin",

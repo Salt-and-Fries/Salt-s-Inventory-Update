@@ -26,6 +26,7 @@
     "OccultRemoteMixin",
     "OccultCheckMixin",
     "OccultUpdateMixin",
+    "MagicaSourceMixin",
     "StationResultMixin",
     "RefinedSourceMixin",
     "RefinedRecipeSourceMixin",

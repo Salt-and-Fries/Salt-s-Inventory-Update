@@ -26,6 +26,8 @@ The 1.20.1 edition has its own menus and texture coordinates. The Filler’s mod
 
 In the original Forge filter, saving the initial stack creates an item list without setting the expansion key. The next read of the missing integer yields zero, making the stored contents inaccessible. The correction uses two rows only for a zero result on the actual filter item with no explicit row key. It changes no serialized data. The same rule is needed for a regular Forge screen and for a hosted menu.
 
+The [desktop rerun](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51284950539) at `b897a33c` passed all 15 block opens, the Enchantment Mover transfer, reversible machine controls and both module reopens. I checked both loaded frames. The first slot retained one coal in the two-row default module and in the four-row expanded module. The legacy explicit zero-byte opening writer is accepted only for this filter. Its ordinary source, ownership and item-lock checks still apply.
+
 Forge remapping uses a QA derivative. InstallerTools can leave the original EC companion after it removes the paired SF entry. The [verification helper](../tools/remap-controlify-forge-qa.py) checks that retained resource byte for byte and still requires the original publisher digest. [Fixture tests](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51278052755) cover missing or added entries, changed content, unpaired companions and retained SF files.
 
 ## Verification scope

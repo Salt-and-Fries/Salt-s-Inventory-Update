@@ -7,6 +7,7 @@ import me.desht.modularrouters.container.RouterMenu;
 import me.desht.modularrouters.item.module.ModuleItem;
 import me.desht.modularrouters.item.smartfilter.SmartFilterItem;
 import me.desht.modularrouters.util.MFLocator;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -51,9 +52,19 @@ final class RouterLinks {
             } else {
                 for (int installed = 0; installed < 9; installed++)
                     if (RouterControls.same(requested, MFLocator.filterInInstalledModule(pos, installed, slot)))
-                        return requested.getModuleStack(owner) == module
+                        return sameSocket(current, pos, installed)
                                 && requested.getTargetItem(owner).getItem() instanceof SmartFilterItem;
             }
+        }
+        return false;
+    }
+
+    private static boolean sameSocket(MFLocator current, BlockPos pos, int installed) {
+        // Resource handlers on 26.x materialize new stacks on every read. Compare
+        // the exact socket instead. Back can leave the filter locator on its parent.
+        if (RouterControls.same(current, MFLocator.moduleInRouter(pos, installed))) return true;
+        for (int filter = 0; filter < 9; filter++) {
+            if (RouterControls.same(current, MFLocator.filterInInstalledModule(pos, installed, filter))) return true;
         }
         return false;
     }

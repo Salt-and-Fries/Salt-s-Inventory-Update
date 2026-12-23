@@ -5413,7 +5413,10 @@ public final class InWorldGameplayHarness {
             }, () -> carried() == 1, () -> {}, 5);
             add("mr-nested-copy", () -> clickSlot(0, left()),
                     () -> RouterFixture.nested(currentSession().menu(), filter()) && carried() == 1, () -> {}, 7);
-            add("mr-nested-put", InWorldGameplayHarness::storeInPlayer, () -> carried() == 0, () -> {}, 5);
+            add("mr-nested-put", () -> {
+                var p = slotPoint(0, 10, windowKind("INVENTORY"));
+                clickAt(p[0], p[1]);
+            }, () -> carried() == 0 && mc.player.getInventory().getItem(10).is(filter()), () -> {}, 5);
             machinePage("mr-nested", () -> clickSlot(0, 2), RouterFixture.MOD_FILTER, "editor");
             machinePage("mr-parent", () -> clickProjected(new DesktopWindowBounds(-5, 7, 2, 2), -1),
                     RouterFixture.BASIC, "editor");
@@ -6263,6 +6266,15 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("villagers")) {
             for (var block : EasyVillagerFixture.blocks(VersionInfo.MINECRAFT_VERSION))
                 addContainer("villager-" + block, EasyVillagerFixture.blockId(block), 0, EasyVillagerFixture.menu(block));
+            return;
+        }
+        if (SCENARIO.equals("laserio")) {
+            addContainer("laser-node", "laserio:laser_node", 0, "laserio:lasernode");
+            for (String path : List.of("card_item", "card_fluid", "card_energy", "card_redstone", "card_chemical",
+                    "filter_basic", "filter_mod", "filter_count", "filter_tag", "filter_nbt", "card_holder")) {
+                if (path.equals("card_chemical") && !VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) continue;
+                addItemIntegration("laser-" + path, "laserio:" + path);
+            }
             return;
         }
         if (SCENARIO.equals("gadgets")) {
@@ -15400,6 +15412,7 @@ public final class InWorldGameplayHarness {
         boolean chisel = itemId.equals("rechiseled:chisel");
         boolean carving = label.equals("carving-tool");
         boolean module = itemId.equals(QuarryFixture.FILTER);
+        boolean laser = itemId.startsWith("laserio:");
         boolean mining = itemId.equals(GadgetFixture.LASER);
         boolean pocket = label.startsWith("pocket-");
         boolean book = label.startsWith("cookbook-");
@@ -15409,7 +15422,7 @@ public final class InWorldGameplayHarness {
         boolean artifice = SCENARIO.equals("artifice");
         boolean ars = SCENARIO.equals("ars");
         boolean magica = SCENARIO.equals("magica");
-        boolean protect = heldMenu != null || mining || energy || filter || device || magnet || chisel || carving || learner || book || pocket || module || infinity || hearts || artifice || ars || magica;
+        boolean protect = heldMenu != null || laser || mining || energy || filter || device || magnet || chisel || carving || learner || book || pocket || module || infinity || hearts || artifice || ars || magica;
         boolean sneak = mining || magnet || filter || itemId.equals(EnergizedFixture.TELEPORTER)
                 || itemId.equals(MekanismDevices.DICTIONARY) || IndustrialFixture.sneak(itemId) || HeartFixture.sneak(itemId)
                 || MagicaFixture.book(itemId);
@@ -15528,6 +15541,7 @@ public final class InWorldGameplayHarness {
                         : artifice ? ArtificeFixture.MENU
                         : magica ? (sneak ? MagicaFixture.BOOK : MagicaFixture.BAG)
                         : ars ? ArsFixture.menu(itemId)
+                        : laser ? itemId.replace("filter_mod", "filter_basic").replace("_", "")
                         : mining ? GadgetFixture.FILTER_MENU
                         : module ? QuarryFixture.FILTER_MENU
                         : pocket ? "pocketstorage:psu_container"

@@ -36,11 +36,13 @@ def stage(version, game):
                 for project, file, name, size, digest in (FORGE, gecko, patchouli)]
         expected = {MOD: "1.20.1-1.5.0", "geckolib": "4.8.6", "patchouli": "1.20.1-85-FORGE"}
     else:
-        pins = [pin for pin in pack.read_lock(runtime)["files"] if pin["project"] in (350734, 388172, 306770)]
+        lock = pack.read_lock(runtime)
+        runtime = lock["neoforge"]
+        pins = [pin for pin in lock["files"] if pin["project"] in (350734, 388172, 306770)]
         expected = {MOD: "1.7.1", "geckolib": "5.5.3", "patchouli": "26.1-94"}
     for pin in pins:
         pack.download(pin, game)
-    return runtime, expected, {"source": "forge" if version == "1.20.1" else runtime, "files": pins}
+    return runtime, expected, {"source": "forge" if version == "1.20.1" else PROFILES[version], "files": pins}
 
 
 FRAMES = {"magica-table"}
