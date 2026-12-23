@@ -41,6 +41,7 @@ import org.siu.fixture.RelicsFixture;
 import org.siu.fixture.CreativeInput;
 import org.siu.fixture.LightsFixture;
 import org.siu.fixture.WitcheryFixture;
+import org.siu.fixture.FastBenchFixture;
 import org.siu.fixture.LootrFixture;
 import org.siu.fixture.ScanFixture;
 import org.siu.fixture.MovingStorageFixture;
@@ -110,6 +111,7 @@ final class NativeReference {
         if (plan.scenario.equals("sections")) creativeSections();
         if (plan.scenario.equals("overlays")) searchOverlays();
         if (plan.scenario.equals("relics")) relics();
+        if (plan.scenario.equals("fastbench")) fastbench();
         if (plan.scenario.equals("witchery")) witchery();
         if (plan.scenario.equals("lights")) lights();
         if (plan.scenario.equals("scans")) scans();
@@ -430,6 +432,23 @@ final class NativeReference {
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException(failure);
         }
+    }
+
+    private void fastbench() {
+        for (boolean visible : new boolean[]{false, true}) {
+            String name = "fastbench-character" + (visible ? "-restored" : "");
+            steps.add(new Step(name, () -> {
+                require(FastBenchFixture.hidden(), "Expected the default FastWorkbench setting");
+                if (visible) FastBenchFixture.hide(false);
+                Client.screen(mc, new InventoryScreen(mc.player));
+            }, () -> Client.screen(mc) instanceof InventoryScreen, 10, () -> {
+                FastBenchFixture.assertNativeButton(containerScreen(), visible);
+                capture(name, "");
+            }));
+            close(name, false);
+        }
+        steps.add(new Step("fastbench-reset", () -> FastBenchFixture.hide(true),
+            FastBenchFixture::hidden, 4, () -> {}));
     }
 
     private void witchery() {
@@ -930,7 +949,10 @@ final class NativeReference {
             mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
         }, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                 && mc.player.containerMenu != mc.player.inventoryMenu && view.getMenu() == mc.player.containerMenu,
-                12, () -> capture(name, id)));
+                12, () -> {
+                    if (name.startsWith("fastbench-")) FastBenchFixture.assertNativeButton(containerScreen(), false);
+                    capture(name, id);
+                }));
         if (name.startsWith("loot-")) {
             steps.add(new Step(name + "-settle", () -> {}, () -> true, 25, () -> {
                 new LootrFixture().remember(mc.player.containerMenu);

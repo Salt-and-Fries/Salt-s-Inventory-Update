@@ -30,6 +30,7 @@ import org.siu.fixture.RelicsFixture;
 import org.siu.fixture.CreativeInput;
 import org.siu.fixture.LightsFixture;
 import org.siu.fixture.WitcheryFixture;
+import org.siu.fixture.FastBenchFixture;
 import org.siu.fixture.LootrFixture;
 import org.siu.fixture.ScanFixture;
 import org.siu.fixture.MovingStorageFixture;
@@ -3809,7 +3810,7 @@ public final class InWorldGameplayHarness {
             || SCENARIO.equals("mobile") || SCENARIO.equals("backpack") || SCENARIO.equals("wornpack") || SCENARIO.equals("stash") || SCENARIO.equals("decoration")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
             || SCENARIO.equals("energized") || SCENARIO.equals("enderio") || SCENARIO.equals("endfilter") || SCENARIO.equals("tweaks") || SCENARIO.equals("sticks") || SCENARIO.equals("advancements") || SCENARIO.equals("aetherii")
-            || SCENARIO.equals("refoxed") || SCENARIO.equals("fuel") || SCENARIO.equals("essentials") || SCENARIO.equals("transmog") || SCENARIO.equals("relics") || SCENARIO.equals("scans") || SCENARIO.equals("lights") || SCENARIO.equals("witchery") || SCENARIO.equals("lootr") || SCENARIO.equals("tooltips") || SCENARIO.equals("patchouli") || SCENARIO.equals("overlays") || SCENARIO.equals("sections")
+            || SCENARIO.equals("refoxed") || SCENARIO.equals("fuel") || SCENARIO.equals("essentials") || SCENARIO.equals("transmog") || SCENARIO.equals("relics") || SCENARIO.equals("scans") || SCENARIO.equals("lights") || SCENARIO.equals("witchery") || SCENARIO.equals("lootr") || SCENARIO.equals("fastbench") || SCENARIO.equals("tooltips") || SCENARIO.equals("patchouli") || SCENARIO.equals("overlays") || SCENARIO.equals("sections")
             || SCENARIO.equals("toolbelt") || SCENARIO.equals("beltslot")
             || SCENARIO.equals("darkmode") || SCENARIO.equals("attributes") || SCENARIO.equals("trashslot");
     }
@@ -4790,6 +4791,10 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("essentials")) {
             new EssentialsProbe().schedule();
+            return;
+        }
+        if (SCENARIO.equals("fastbench")) {
+            FastBenchProbe.schedule();
             return;
         }
         if (SCENARIO.equals("lootr")) {
@@ -6789,6 +6794,54 @@ public final class InWorldGameplayHarness {
         } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
     }
 
+    private static final class FastBenchProbe {
+        private static Object rect() { return call(screen(), "recipeBookButtonRect", activeWindow); }
+        private static boolean open() { return call(screen(), "visibleRecipeBook", activeWindow) != null; }
+
+        private static void click(Object rect) {
+            clickAt(((Number) call(rect, "x")).doubleValue() + 6, ((Number) call(rect, "y")).doubleValue() + 6);
+        }
+
+        static void schedule() {
+            for (String kind : List.of("character", "crafting", "furnace")) {
+                String name = "fastbench-" + kind;
+                if (kind.equals("character")) {
+                    add(name, () -> { closeWindows(); InventoryDesktopScreen.openOrToggleCharacter(mc); },
+                        () -> windowKind("CHARACTER") != null, () -> {
+                            activeWindow = windowKind("CHARACTER");
+                            capture(name);
+                        }, 10);
+                } else {
+                    addContainer(name, kind.equals("crafting") ? "minecraft:crafting_table" : "minecraft:furnace", 0);
+                    if (!STEPS.removeLast().name().equals("close-" + name))
+                        throw new IllegalStateException("Expected close step for " + name);
+                }
+                add(name + "-test-hidden", () -> {
+                    check(name + "-suppressed", FastBenchFixture.hidden() && rect() == null && !open());
+                    FastBenchFixture.hide(false);
+                    Object target = rect();
+                    FastBenchFixture.hide(true);
+                    click(target);
+                }, () -> true, () -> check(name + "-inert", !open() && carried() == 0), 6);
+                add(name + "-show", () -> FastBenchFixture.hide(false), () -> true, () -> {
+                    check(name + "-restored", rect() != null && !open());
+                    capture(name + "-restored");
+                }, 8);
+                add(name + "-toggle", () -> click(rect()), () -> true, () -> {
+                    check(name + "-opens", open());
+                    click(rect());
+                    check(name + "-closes", !open());
+                    FastBenchFixture.hide(true);
+                    check(name + "-reset", rect() == null && !open() && carried() == 0);
+                }, 6);
+                if (kind.equals("crafting")) addCrafting();
+                if (kind.equals("furnace")) addSmelting();
+                add(name + "-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null
+                        && sessions().isEmpty() && carried() == 0, () -> {}, 6);
+            }
+        }
+    }
+
     private static final class LootrProbe {
         private final String name;
         private final String block;
@@ -6804,7 +6857,11 @@ public final class InWorldGameplayHarness {
             String label = name + "-" + stage + (open ? "-open" : "-closed");
             // Count after several native five-tick rechecks, not during the click itself.
             add(label + "-settle", () -> {}, () -> true, () -> {}, open ? 25 : 10);
-            add(label + "-server", () -> server(() -> LootrFixture.openers(serverLevel(), origin)),
+            add(label + "-server", () -> server(() -> {
+                    if (player().containerMenu != player().inventoryMenu)
+                        throw new IllegalStateException("Lootr recount leaked a hosted server menu at " + label);
+                    return LootrFixture.openers(serverLevel(), origin);
+                }),
                 InWorldGameplayHarness::taskDone, () -> {
                     int count = (int) task.join();
                     record(label, count == (open ? 1 : 0) ? "PASS" : "FAIL", "Server physical openers " + count);

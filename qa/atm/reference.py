@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, overlays, refined, sections, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "refined-", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "tooltips-", "patchouli-", "sections-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "refined-", "powah-", "tanks-", "aeaddons-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "tooltips-", "patchouli-", "sections-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -87,6 +87,8 @@ def blocks(scenario, minecraft, cable_boundary=False):
         if minecraft == "1.21.11":
             return {}
         return {"sophisticated-netherite-tank": "sophisticatedstorage:netherite_tank"}
+    if scenario == "fastbench":
+        return {"fastbench-crafting": "minecraft:crafting_table", "fastbench-furnace": "minecraft:furnace"}
     if scenario == "lootr":
         return client.PANELS["lootr"].blocks(minecraft)
     if scenario == "stash":
@@ -210,6 +212,10 @@ def verify(plan, expected, output):
     elif plan["scenario"] == "enderio":
         for name in enderio.controls(plan["minecraft"]):
             required[name] = SCREEN_PACKAGES["enderio"]
+    elif plan["scenario"] == "fastbench":
+        required["fastbench-furnace"] = "net.minecraft.client.gui.screens.inventory.FurnaceScreen"
+        required["fastbench-character"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
+        required["fastbench-character-restored"] = required["fastbench-character"]
     elif plan["scenario"] == "witchery":
         witchery = client.PANELS["witchery"]
         required.update(dict.fromkeys(witchery.INVENTORY, "net.minecraft.client.gui.screens.inventory.InventoryScreen"))

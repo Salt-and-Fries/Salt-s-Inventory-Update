@@ -7,6 +7,7 @@
   "plugin": "com.salts_inventory_update.compat.nativewindows.mixin.NativeWindowsMixinPlugin",
   "mixins": [
     "ChargerTickMixin",
+    "LootrOpenersMixin",
     "LegacyPortableStationOpeningMixin",
     "GeckoLibStackSyncMixin",
     "AdAstraMachinePacketMixin",

@@ -39,8 +39,8 @@ abstract class ModernGame {
     }
 
     static void click(AbstractContainerScreen<?> screen, int localX, int localY) {
-        double x = screen.getLeftPos() + localX;
-        double y = screen.getTopPos() + localY;
+        double x = (int) NativeReference.screenField(screen, "leftPos") + localX;
+        double y = (int) NativeReference.screenField(screen, "topPos") + localY;
         clickAbsolute(screen, x, y);
     }
 
@@ -54,7 +54,8 @@ abstract class ModernGame {
     }
 
     static void click(AbstractContainerScreen<?> screen, int localX, int localY, int button) {
-        clickAbsolute(screen, screen.getLeftPos() + localX, screen.getTopPos() + localY, button);
+        clickAbsolute(screen, (int) NativeReference.screenField(screen, "leftPos") + localX,
+                (int) NativeReference.screenField(screen, "topPos") + localY, button);
     }
 
     static void clickAbsolute(net.minecraft.client.gui.screens.Screen screen, double x, double y) {
@@ -69,6 +70,7 @@ abstract class ModernGame {
     }
 
     static void hover(Minecraft mc, AbstractContainerScreen<?> screen, int localX, int localY) {
-        NativeReference.pointer(mc, screen, screen.getLeftPos() + localX, screen.getTopPos() + localY);
+        NativeReference.pointer(mc, screen, (int) NativeReference.screenField(screen, "leftPos") + localX,
+                (int) NativeReference.screenField(screen, "topPos") + localY);
     }
 }

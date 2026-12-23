@@ -11,6 +11,7 @@
     "RefinedPatternSource",
     "RefinedPatternGridMixin",
     "ChargerTickMixin",
+    "LootrOpenersMixin",
     "PortableStationOpeningMixin",
     "PortableStationStorageMixin",
     "ProminentUpgradeCloseMixin",

@@ -65,10 +65,11 @@ public final class RefinedFixture {
             properties.setAccessible(true);
             var map = (java.util.Map<?, ?>) properties.get(menu);
             var types = Class.forName(root + "storage.StoragePropertyTypes");
-            var value = Class.forName(root + "support.containermenu.Property").getMethod("getValue");
+            // ServerProperty.getValue() is intentionally unsupported. DataSlot.get()
+            // observes the live backing supplier and the client's last synchronized integer.
             for (String field : List.of("INSERT_PRIORITY", "EXTRACT_PRIORITY")) {
-                var property = map.get(types.getField(field).get(null));
-                if (!Integer.valueOf(expected).equals(value.invoke(property))) return false;
+                var property = (net.minecraft.world.inventory.DataSlot) map.get(types.getField(field).get(null));
+                if (property.get() != expected) return false;
             }
             return true;
         } catch (ReflectiveOperationException failure) {

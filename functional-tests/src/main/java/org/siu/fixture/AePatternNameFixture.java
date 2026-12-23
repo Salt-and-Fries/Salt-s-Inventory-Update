@@ -16,21 +16,27 @@ public final class AePatternNameFixture {
 
     private AePatternNameFixture() {}
 
-    // Minecraft sets AWT headless even under Xvfb. Deliver the modifier to
-    // GLFW's own X11 connection, with the keycode supplied by that instance.
-    private record Control(Object display, int scan, Object event, Object sync) {
+    // XTest installs extension hooks on the connection it uses. Own that
+    // connection and close it while Xtst is still loaded. Never install its
+    // callbacks on the display GLFW closes during JVM shutdown.
+    private record Control(Object display, int scan, Object event, Object sync, Object closeDisplay)
+            implements AutoCloseable {
         static Control open(Class<?> glfw) throws ReflectiveOperationException {
             var library = Class.forName("com.sun.jna.NativeLibrary");
             var instance = library.getMethod("getInstance", String.class);
             var function = library.getMethod("getFunction", String.class);
-            long handle = (long) Class.forName("org.lwjgl.glfw.GLFWNativeX11").getMethod("glfwGetX11Display").invoke(null);
             int key = glfw.getField("GLFW_KEY_LEFT_CONTROL").getInt(null);
             int scan = (int) glfw.getMethod("glfwGetKeyScancode", int.class).invoke(null, key);
-            if (handle == 0 || scan < 0) throw new IllegalStateException("Missing hosted X11 display or control key");
-            var display = Class.forName("com.sun.jna.Pointer").getConstructor(long.class).newInstance(handle);
-            return new Control(display, scan,
-                    function.invoke(instance.invoke(null, "Xtst"), "XTestFakeKeyEvent"),
-                    function.invoke(instance.invoke(null, "X11"), "XSync"));
+            if (scan < 0) throw new IllegalStateException("Missing hosted control key");
+            var x11 = instance.invoke(null, "X11");
+            var event = function.invoke(instance.invoke(null, "Xtst"), "XTestFakeKeyEvent");
+            var sync = function.invoke(x11, "XSync");
+            var close = function.invoke(x11, "XCloseDisplay");
+            var open = function.invoke(x11, "XOpenDisplay");
+            var display = Class.forName("com.sun.jna.Function").getMethod("invokePointer", Object[].class)
+                    .invoke(open, (Object) new Object[] {null});
+            if (display == null) throw new IllegalStateException("Missing hosted X11 display");
+            return new Control(display, scan, event, sync, close);
         }
 
         void set(boolean down) throws ReflectiveOperationException {
@@ -38,6 +44,16 @@ public final class AePatternNameFixture {
             if ((int) invoke.invoke(event, (Object) new Object[] {display, scan, down ? 1 : 0, 0L}) == 0)
                 throw new IllegalStateException("Hosted X server rejected Ctrl event");
             invoke.invoke(sync, (Object) new Object[] {display, 0});
+        }
+
+        @Override
+        public void close() throws ReflectiveOperationException {
+            try {
+                Class.forName("com.sun.jna.Function").getMethod("invokeInt", Object[].class)
+                        .invoke(closeDisplay, (Object) new Object[] {display});
+            } finally {
+                java.lang.ref.Reference.reachabilityFence(event);
+            }
         }
     }
 
@@ -56,15 +72,16 @@ public final class AePatternNameFixture {
             var glfw = Class.forName("org.lwjgl.glfw.GLFW");
             var poll = glfw.getMethod("glfwPollEvents");
             var down = Class.forName("lu.kolja.expandedae.api.misc.KeybindUtil").getMethod("isCtrlDown");
-            var control = Control.open(glfw);
-            try {
-                control.set(true);
-                poll.invoke(null);
-                if (!(boolean) down.invoke(null)) throw new IllegalStateException("GLFW did not receive Ctrl");
-                pick.accept(slot);
-            } finally {
-                control.set(false);
-                poll.invoke(null);
+            try (var control = Control.open(glfw)) {
+                try {
+                    control.set(true);
+                    poll.invoke(null);
+                    if (!(boolean) down.invoke(null)) throw new IllegalStateException("GLFW did not receive Ctrl");
+                    pick.accept(slot);
+                } finally {
+                    control.set(false);
+                    poll.invoke(null);
+                }
             }
             if ((boolean) down.invoke(null)) throw new IllegalStateException("Ctrl still pressed");
         } catch (ReflectiveOperationException failure) {
