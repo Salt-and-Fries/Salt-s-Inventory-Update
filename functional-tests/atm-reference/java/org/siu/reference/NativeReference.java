@@ -4113,6 +4113,21 @@ final class NativeReference {
                         () -> DynamicsFixture.AMOUNT.equals(String.valueOf(BuiltInRegistries.MENU.getKey(
                                 mc.player.containerMenu.getType()))), 8, () -> capture("idnet-amount", id)));
                 machinePage("idnet-plan", id, 106, 43, DynamicsFixture.PLAN);
+                steps.add(new Step("idnet-valid", () -> {},
+                        () -> DynamicsFixture.confirm(containerScreen()).active, 5, () -> {}));
+                steps.add(new Step("idnet-start", () -> {
+                    var owner = containerScreen();
+                    var button = DynamicsFixture.confirm(owner);
+                    Client.clickAbsolute(owner, button.getX() + button.getWidth() / 2,
+                            button.getY() + button.getHeight() / 2);
+                }, () -> mc.player.containerMenu != mc.player.inventoryMenu && DynamicsFixture.TERMINAL.equals(
+                        String.valueOf(BuiltInRegistries.MENU.getKey(mc.player.containerMenu.getType()))),
+                        8, () -> capture("idnet-start", id)));
+                steps.add(new Step("idnet-delivered", () -> {}, () -> DynamicsFixture.selected(mc.player.containerMenu, 1),
+                        9, () -> capture("idnet-delivered", id)));
+                steps.add(new Step("idnet-delivered-server", () -> server(p -> require(
+                        DynamicsFixture.delivered(p, Client.level(p), origin), "Missing network craft or unconsumed planks")),
+                        () -> true, 4, () -> {}));
             }
             if (name.equals("idnet-stocked")) {
                 steps.add(new Step("idnet-selected", () -> Client.click(containerScreen(), 33, 11),

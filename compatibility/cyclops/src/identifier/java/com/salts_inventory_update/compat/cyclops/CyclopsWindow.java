@@ -14,7 +14,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import org.cyclops.cyclopscore.inventory.container.ContainerExtended;
 import org.cyclops.cyclopscore.network.packet.ValueNotifyPacket;
 
-final class CyclopsWindow extends CompactNativeTemplate<OrderedFrames> {
+class CyclopsWindow extends CompactNativeTemplate<OrderedFrames> {
     CyclopsWindow(Function<DesktopNativeView, DesktopNativeLayout> layout) {
         super(layout);
     }

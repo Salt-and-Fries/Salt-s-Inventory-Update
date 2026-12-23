@@ -3,6 +3,7 @@ package org.siu.fixture;
 import java.util.List;
 import java.util.function.Function;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -29,6 +30,7 @@ public record DynamicsFixture(String label, int x, int y, boolean programmer) {
     public static final String PORTABLE = "integratedterminals:terminal_storage_portable";
     public static final String AMOUNT = "integratedterminals:part_terminal_storage_crafting_option_amount_part";
     public static final String PLAN = "integratedterminals:part_terminal_storage_crafting_plan_part";
+    public static final String TERMINAL = "integratedterminals:part_terminal_storage_part";
 
     /** Page numbers restart at zero in each section. */
     public record BookPage(Object section, int page) {}
@@ -168,6 +170,24 @@ public record DynamicsFixture(String label, int x, int y, boolean programmer) {
     public static boolean extracted(ServerPlayer player, ServerLevel level, BlockPos pos) {
         return level.getBlockEntity(pos.east()) instanceof Container chest && chest.isEmpty()
                 && player.getInventory().countItem(Items.DIAMOND) == 13 && player.inventoryMenu.getCarried().isEmpty();
+    }
+
+    public static AbstractWidget confirm(Object screen) {
+        try {
+            var type = Class.forName("org.cyclops.integratedterminals.client.gui.container.ContainerScreenTerminalStorageCraftingPlan");
+            var field = type.getDeclaredField("buttonConfirm");
+            field.setAccessible(true);
+            return (AbstractWidget) field.get(screen);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing planner confirmation", failure);
+        }
+    }
+
+    public static boolean delivered(ServerPlayer player, ServerLevel level, BlockPos pos) {
+        return level.getBlockEntity(pos.east()) instanceof Container chest
+                && chest.countItem(Items.CHEST) == 1 && chest.countItem(Items.OAK_PLANKS) == 0
+                && player.getInventory().countItem(Items.CHEST) == 0
+                && player.inventoryMenu.getCarried().isEmpty();
     }
 
     /** Find the recipe entry among the stored ingredients even when sort order changes. */

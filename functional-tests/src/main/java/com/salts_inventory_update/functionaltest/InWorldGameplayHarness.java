@@ -5596,6 +5596,20 @@ public final class InWorldGameplayHarness {
                     38 + 18 * DynamicsFixture.chestOption(currentSession().menu()), 47, 2, 2), -1), DynamicsFixture.AMOUNT);
             machinePage("idnet-plan", () -> clickProjected(new DesktopWindowBounds(
                     105, 42, 2, 2), -1), DynamicsFixture.PLAN);
+            add("idnet-valid", () -> {},
+                    () -> DynamicsFixture.confirm(field(field(activeWindow, "apiState"), "screen")).active, () -> {}, 5);
+            machinePage("idnet-start", () -> {
+                var gui = field(field(activeWindow, "apiState"), "screen");
+                var button = DynamicsFixture.confirm(gui);
+                clickProjected(new DesktopWindowBounds(button.getX() - number(gui, "leftPos") + button.getWidth() / 2,
+                        button.getY() - number(gui, "topPos") + button.getHeight() / 2, 1, 1), -1);
+            }, DynamicsFixture.TERMINAL);
+            add("idnet-delivered", () -> {}, () -> DynamicsFixture.selected(currentSession().menu(), 1),
+                    () -> capture("idnet-delivered"), 9);
+            add("idnet-check-delivery", () -> server(() ->
+                            DynamicsFixture.delivered(player(), serverLevel(), position.get())),
+                    InWorldGameplayHarness::taskDone,
+                    () -> check("idnet-delivered-server", Boolean.TRUE.equals(task.join())), 5);
         }
         if (label.equals("idnet-stocked")) {
             add("idnet-selected", () -> clickProjected(new DesktopWindowBounds(32, 10, 2, 2), -1),

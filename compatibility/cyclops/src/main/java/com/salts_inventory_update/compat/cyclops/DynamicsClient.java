@@ -4,7 +4,11 @@ import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
+import com.salts_inventory_update.compat.OrderedFrames;
 import com.salts_inventory_update.compat.nativewindows.NativeWindowPolish;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 
 public final class DynamicsClient {
     private DynamicsClient() {}
@@ -20,7 +24,22 @@ public final class DynamicsClient {
 
     private static void network(String id) {
         NativeWindowPolish.installTemplate(id.substring(0, id.indexOf(':')), id,
-                () -> new CyclopsWindow(view -> NetworkLayouts.layout(view, id)));
+                () -> new CyclopsWindow(view -> NetworkLayouts.layout(view, id)) {
+                    // The publisher opens both request pages with empty names.
+                    // The live status stays in the graph, including failed plans.
+                    private final Component fallback = switch (id) {
+                        case DynamicsMenus.PART_AMOUNT, DynamicsMenus.ITEM_AMOUNT ->
+                                Component.translatable("gui.integratedterminals.amount");
+                        case DynamicsMenus.PART_PLAN -> Component.translatable("parttype.integratedterminals.terminal_storage");
+                        case DynamicsMenus.ITEM_PLAN -> Component.translatable("item.integratedterminals.terminal_storage_portable");
+                        default -> null;
+                    };
+
+                    @Override public Component title(DesktopWindowContext<AbstractContainerMenu, OrderedFrames> context) {
+                        var original = context.originalTitle();
+                        return fallback != null && original.getString().isBlank() ? fallback : original;
+                    }
+                });
     }
 
     private static void install(String name, String region) {

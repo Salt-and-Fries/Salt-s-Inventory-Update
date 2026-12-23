@@ -17,6 +17,7 @@ TOOLS = {
 PLANNER = {
     "idnet-amount": (TERM + "part_terminal_storage_crafting_option_amount_part", TERMINAL + "CraftingOptionAmount"),
     "idnet-plan": (TERM + "part_terminal_storage_crafting_plan_part", TERMINAL + "CraftingPlan"),
+    "idnet-start": (TERM + "part_terminal_storage_part", TERMINAL),
 }
 PAGES = {
     "idnet-settings": (MOD + "part_settings", SETTINGS + "PartSettings"),
@@ -87,6 +88,7 @@ def interactions(mc):
                             "idnet-recipe", "idnet-result"), "idnet-stocked")
     if mc != "1.20.1":
         result["idnet-options"] = "idnet-request"
+        result["idnet-delivered"] = "idnet-request"
     result["idnet-created"] = "idnet-disk"
     return result
 
