@@ -3679,9 +3679,11 @@ public final class InWorldGameplayHarness {
                     if (label.equals("xy-fabricator")) p.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 4));
                     p.inventoryMenu.broadcastFullState();
                     var tile = (net.minecraft.world.level.block.Block) block;
-                    level.setBlock(pos, tile.defaultBlockState(), 3);
-                    tile.setPlacedBy(level, pos, level.getBlockState(pos), p, new ItemStack(tile.asItem()));
-                    if (label.startsWith("rf-")) McJtyFixture.placed(p, level, pos, tile);
+                    if (label.startsWith("rf-")) McJtyFixture.place(p, level, pos, tile, label);
+                    else {
+                        level.setBlock(pos, tile.defaultBlockState(), 3);
+                        tile.setPlacedBy(level, pos, level.getBlockState(pos), p, new ItemStack(tile.asItem()));
+                    }
                     if (label.startsWith("drawer-")) DrawerFixture.seed(level, pos, p, blockId,
                             (net.minecraft.world.item.Item) registryValue("ITEM", DrawerFixture.COPPER));
                     if (label.equals("ars-lectern")) ArsFixture.connect(p, level, pos);

@@ -11,7 +11,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.Level;
@@ -41,13 +40,27 @@ public final class McJtyFixture {
         };
     }
 
-    /** These stations are set up by the integrated server without a placement
-     * packet. Send the same final state that an ordinary use-on request returns
-     * to the placing player before another use tries to open the machine. */
-    public static void placed(ServerPlayer player, Level level, BlockPos pos, Block block) {
+    /** Projectors must go through the publisher's placement and component
+     * handling. Both clients wait for normal chunk tracking, with no synthetic
+     * block update packets to conceal a lost update. */
+    public static void place(ServerPlayer player, Level level, BlockPos pos, Block block, String name) {
+        if (name.startsWith("rf-shield_block")) {
+            var stack = new ItemStack(block.asItem());
+            var hand = InteractionHand.MAIN_HAND;
+            var before = player.getItemInHand(hand);
+            player.setItemInHand(hand, stack);
+            try {
+                stack.useOn(new UseOnContext(player, hand, new BlockHitResult(
+                        Vec3.atCenterOf(pos.below()).add(0, 0.5, 0), Direction.UP, pos.below(), false)));
+            } finally {
+                player.setItemInHand(hand, before);
+            }
+        } else {
+            level.setBlock(pos, block.defaultBlockState(), 3);
+            block.setPlacedBy(level, pos, level.getBlockState(pos), player, new ItemStack(block.asItem()));
+        }
         if (!ready(level, pos, block)) throw new IllegalStateException(
-                "Missing server machine at " + pos + " state " + level.getBlockState(pos));
-        player.connection.send(new ClientboundBlockUpdatePacket(level, pos));
+                "Missing server machine " + name + " at " + pos + " state " + level.getBlockState(pos));
     }
 
     public static boolean ready(Level level, BlockPos pos, Block block) {
@@ -105,9 +118,7 @@ public final class McJtyFixture {
             var station = origin.east(12);
             var block = ((BlockItem) items.apply(scanner ? "rftoolsstorage:storage_scanner"
                     : label.endsWith("_creative") ? "rftoolsutility:creative_screen" : "rftoolsutility:screen")).getBlock();
-            level.setBlock(station, block.defaultBlockState(), 3);
-            block.setPlacedBy(level, station, level.getBlockState(station), player, new ItemStack(block.asItem()));
-            placed(player, level, station, block);
+            place(player, level, station, block, label);
             player.setItemInHand(hand, card);
             card.useOn(new UseOnContext(player, hand, new BlockHitResult(
                     Vec3.atCenterOf(station), Direction.NORTH, station, false)));

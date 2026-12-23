@@ -3413,25 +3413,10 @@ final class NativeReference {
                 var block = Client.block(id);
                 var level = Client.level(p);
                 var station = McJtyFixture.position(origin, name);
-                level.setBlock(station, block.defaultBlockState(), 3);
-                block.setPlacedBy(level, station, level.getBlockState(station), p, new ItemStack(block.asItem()));
-                if (name.startsWith("rf-")) {
-                    // Rely on ordinary chunk tracking so fixture setup cannot mask
-                    // a dropped update and leave a ghost block on the next break.
-                    require(McJtyFixture.ready(level, station, block), "Invalid server machine " + name);
-                    var chunk = level.getChunkAt(station);
-                    String flags = "";
-                    for (var field : level.getClass().getFields()) {
-                        if (!field.getName().equals("captureBlockSnapshots")
-                                && !field.getName().equals("restoringBlockSnapshots")) continue;
-                        try {
-                            flags += " " + field.getName() + "=" + field.getBoolean(level);
-                        } catch (IllegalAccessException ex) {
-                            throw new IllegalStateException(ex);
-                        }
-                    }
-                    System.out.println("ATM_PROJECTOR " + name + " at " + station
-                            + " chunk " + chunk.getFullStatus() + flags + " tick " + level.getGameTime());
+                if (name.startsWith("rf-")) McJtyFixture.place(p, level, station, block, name);
+                else {
+                    level.setBlock(station, block.defaultBlockState(), 3);
+                    block.setPlacedBy(level, station, level.getBlockState(station), p, new ItemStack(block.asItem()));
                 }
                 if (name.startsWith("xy-")) {
                     var state = level.getBlockState(origin);
