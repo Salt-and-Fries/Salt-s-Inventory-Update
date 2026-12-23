@@ -9,6 +9,8 @@ gradle.projectsEvaluated {
     def forge = mc == '1.20.1' && loader == 'forge'
     def fabric = loader == 'fabric' && (scenario + '-' + mc + '-fabric') in [
             'reborn-1.20.1-fabric', 'reborn-1.21.1-fabric', 'reborn-1.21.11-fabric', 'reborn-26.1.2-fabric', 'reborn-26.2-fabric', 'reborn-26.3-fabric',
+            'cookbook-1.20.1-fabric', 'cookbook-1.21.1-fabric', 'cookbook-1.21.11-fabric', 'cookbook-26.1.2-fabric', 'cookbook-26.2-fabric', 'cookbook-26.3-fabric',
+            'kitchen-1.20.1-fabric', 'kitchen-1.21.1-fabric', 'kitchen-1.21.11-fabric', 'kitchen-26.1.2-fabric', 'kitchen-26.2-fabric', 'kitchen-26.3-fabric',
             'corelib-1.20.1-fabric', 'corelib-1.21.1-fabric', 'corelib-1.21.11-fabric', 'corelib-26.1.2-fabric', 'corelib-26.2-fabric', 'corelib-26.3-fabric',
             'powah-1.20.1-fabric', 'aefabric-1.20.1-fabric', 'aenet-1.20.1-fabric', 'backpack-1.20.1-fabric', 'backpack-1.21.1-fabric',
             'decoration-1.20.1-fabric', 'decoration-1.21.1-fabric', 'refined-1.21.1-fabric', 'refined-26.1.2-fabric',

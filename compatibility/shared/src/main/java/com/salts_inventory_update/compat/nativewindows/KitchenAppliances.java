@@ -4,8 +4,12 @@ import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import com.salts_inventory_update.compat.RegistrationSet;
+import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.Slot;
 
 /** Cooking for Blockheads machines and the ordinary grids behind its colored blocks. */
 public enum KitchenAppliances {
@@ -17,8 +21,10 @@ public enum KitchenAppliances {
     COOKIE_JAR("cookie_jar", "CookieJarMenu"),
     CHICKEN_SINK("chicken_sink", "ChickenSinkMenu");
 
-    static final RegistrationSet<MenuType<?>> INSTALLED = RegistrationSet.identity();
+    private static final RegistrationSet<MenuType<?>> INSTALLED = RegistrationSet.identity();
     static final String MOD = "cookingforblockheads";
+    static final List<String> BOOKS = List.of(MOD + ":cooking_table", MOD + ":recipe_book",
+            MOD + ":crafting_book", MOD + ":no_filter_book");
     final String menu;
     private final String owner;
 
@@ -29,6 +35,23 @@ public enum KitchenAppliances {
 
     public static void initializeCommon() {
         DesktopEnvironment.onServerStarting(server -> CompatibilityRegistrations.register(MOD, KitchenAppliances::install));
+    }
+
+    static synchronized void installBooks(boolean tablePosition, boolean bookData,
+                                         Consumer<MenuType<AbstractContainerMenu>> channels) {
+        for (String name : BOOKS) {
+            var type = NativeMenuSupport.type(name);
+            if (type == null || !INSTALLED.add(type)) continue;
+            boolean openingData = name.endsWith(":cooking_table") ? tablePosition : bookData;
+            NativeMenuSupport.bindNative(type, openingData, new DesktopMenuBindings.SlotAccess() {
+                @Override public int size(AbstractContainerMenu menu) { return menu.slots.size(); }
+                @Override public boolean isVirtualSlot(AbstractContainerMenu menu, Slot slot) {
+                    return slot.index >= 0 && slot.index < 21;
+                }
+            }, null);
+            DesktopMenuBindings.registerStorage(type, (menu, slot) -> false);
+            channels.accept(type);
+        }
     }
 
     static synchronized void install() {

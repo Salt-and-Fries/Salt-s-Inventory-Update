@@ -16,7 +16,7 @@ public final class KitchenClient {
         DesktopClientApi.onClientStarted(client -> CompatibilityRegistrations.register(
                 KitchenAppliances.MOD, KitchenSessions::install));
         NativeWindowPolish.installTemplate(KitchenAppliances.MOD, KitchenAppliances.OVEN.menu, KitchenView::new);
-        for (String menu : KitchenSessions.MENUS)
+        for (String menu : KitchenAppliances.BOOKS)
             NativeWindowPolish.installTemplate(KitchenAppliances.MOD, menu, KitchenView::new);
     }
 

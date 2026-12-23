@@ -6,6 +6,9 @@
   "refmap": "salts_inventory_compat.refmap.json",
   "plugin": "com.salts_inventory_update.compat.nativewindows.mixin.NativeWindowsMixinPlugin",
   "mixins": [
+    "KitchenNetworkMixin",
+    "KitchenBookMixin",
+    "KitchenProviderMixin",
     "DankGhostMixin",
     "OccultSatchelMixin",
     "OccultRemoteMixin",
@@ -48,6 +51,8 @@
     "GallerySourceMixin"
   ],
   "client": [
+    "KitchenActionMixin",
+    "KitchenScreenMixin",
     "DankFrequencyMixin",
     "DankScreenMixin",
     "OccultMenuMixin",

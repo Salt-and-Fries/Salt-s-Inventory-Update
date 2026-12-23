@@ -27,7 +27,8 @@ subprojects { target ->
             transitive = false
         }
     }
-    def kitchen = ['1.21.1': [neoforge: 'kwme0Brg', fabric: 'XhMuHJNc'],
+    def kitchen = ['1.20.1': [forge: 'TnEc2M44', fabric: 'TYDAFm7r'],
+                   '1.21.1': [neoforge: 'kwme0Brg', fabric: 'XhMuHJNc'],
                    '1.21.11': [neoforge: 'vmS7g5mF', fabric: '5Ykn1jsb'],
                    '26.1.2': [neoforge: 'RW5riyYJ', fabric: '5Yk2KfIq'],
                    '26.2': [neoforge: 'Bf4mky5K', fabric: 'K5ilzY20'],
@@ -35,7 +36,8 @@ subprojects { target ->
     if (kitchen != null) target.afterEvaluate {
         def formats = target.parent.name == '1.21.1' ? 'classic' : 'modern'
         def input = target.parent.name.startsWith('1.') ? 'click-type' : 'container-input'
-        ['main', formats, input].each { part ->
+        def parts = target.parent.name == '1.20.1' ? ['legacy', input] : ['main', formats, input]
+        parts.each { part ->
             target.sourceSets.main.java.srcDir(rootProject.file("compatibility/kitchen/src/${part}/java"))
         }
         def mapped = target.name == 'fabric' && target.parent.name.startsWith('1.')
