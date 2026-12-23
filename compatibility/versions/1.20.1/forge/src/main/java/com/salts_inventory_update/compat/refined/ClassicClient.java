@@ -1,5 +1,8 @@
 package com.salts_inventory_update.compat.refined;
 
+import com.refinedmods.refinedstorage.network.grid.GridCraftingPreviewResponseMessage;
+import com.refinedmods.refinedstorage.network.grid.GridCraftingStartResponseMessage;
+import com.refinedmods.refinedstorage.screen.grid.CraftingSettingsScreen;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import com.salts_inventory_update.compat.ResourceIds;
@@ -65,6 +68,11 @@ public final class ClassicClient {
                 var update = ClassicPackets.UPDATES.get(buffer.readUnsignedByte());
                 if (!update.owner().isInstance(context.model()))
                     throw new IllegalArgumentException("RS update for another menu");
+                // A delayed response must not replace the desktop or another grid's dialog.
+                if ((update.type() == GridCraftingPreviewResponseMessage.class
+                        || update.type() == GridCraftingStartResponseMessage.class)
+                        && (!(context.minecraft().screen instanceof CraftingSettingsScreen amount)
+                        || amount.getParent() != screen || DesktopClientApi.currentNativeMenu() != context.model())) return;
                 RECEIVING.with(owner, () -> update.receive(buffer, context.minecraft().getConnection().getConnection(),
                         NetworkDirection.PLAY_TO_CLIENT));
             } finally {

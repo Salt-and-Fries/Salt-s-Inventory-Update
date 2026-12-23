@@ -103,6 +103,46 @@ passed on 1.21.1 ([51215141275](https://github.com/Salt-and-Fries/Salt-s-Invento
 recorded 134 passed checks and 15 PNGs. The focused layout checks also
 passed at [51215135108](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51215135108).
 
+The same preview sequence passed with Fabric at
+`603b02b3dbda55cc681785b5b2ff9a920c93938e` on 1.21.1
+([51216858186](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51216858186) and [51216863904](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51216863904)) and
+26.1.2 ([51216869569](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51216869569) and [51216875263](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51216875263)).
+
+### Wireless ownership and add-ons
+
+The publisher uses a disabled player-slot index on one menu and a direct
+item reference on another. Inferring the item from fields made entering
+the Magnet editor fail even though the server received the correct click.
+The [source declaration](../versions/native-shared/src/main/java/com/salts_inventory_update/api/desktop/DesktopNativeItemSource.java)
+now identifies that exact inventory object. The desktop still checks stack
+identity and lock ownership. The tests install Insert, Export and Magnet,
+open each editor, select a target, return and inspect the server's item.
+They also check all four Pattern Grid modes, Flow Detector, Flow Monitor,
+the Flow Grid initial response, and the Quartz Arsenal crafting grid.
+NeoForge also opens the Refined Types network energizer.
+
+These SIU runs used `84ad49ed78ea0fae1f8074ff1afbbde465fa6cfa`.
+The NeoForge originals used `560c8c14860f5ad5aa7c40b7e75a31073bac9e44`.
+The Fabric originals used `98534934f10ac1e6df2356e34fcb068f15a7ba3a`.
+
+| Client | Original add-ons | SIU add-ons | SIU checks and PNGs | SIU held and mounted routes |
+|---|---|---|---|---|
+| 1.21.1 NeoForge | [51214048884](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51214048884) | [51218855347](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51218855347) | 118 and 21 | [51218961082](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51218961082) |
+| 26.1.2 NeoForge | [51214075626](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51214075626) | [51218860692](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51218860692) | 118 and 21 | [51218979239](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51218979239) |
+| 1.21.1 Fabric | [51214695414](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51214695414) | [51218954589](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51218954589) | 109 and 20 | [51218967557](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51218967557) |
+| 26.1.2 Fabric | [51214688414](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51214688414) | [51218973528](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51218973528) | 109 and 20 | [51218985228](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51218985228) |
+
+The source lock checks passed on [51218841909](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51218841909) and [51218847365](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51218847365).
+In the [1.21.1 comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51220262553) and
+[26.1.2 comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51220267606) the marked selector cells,
+equipment choices and upgrade rail remain visible. Magnet's Pickup Filter
+label and Back both fit. Residual native borders at the equipment junction
+and right edge prompted a trim. Both NeoForge clients passed again at
+`bb4836db852bc0a408f06c99d6eb738960c2671b`
+([51220835454](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51220835454) and [51220851430](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51220851430)).
+Full-size review caught a two-pixel strip beside each 6×6 mass selector.
+The follow-up crop excludes those strips and keeps both hit regions.
+
 ## Limits
 
 These profiles isolate the menu and its direct dependencies. They do not
