@@ -20,6 +20,10 @@ final class NativeOnlyMenus {
         // Steve's Carts exposes no inventory in these two control panels.
         // The distributor keeps PolyLib's original menu-addressed listeners.
         "stevescarts:activator", "stevescarts:distributor",
+        // Slotless Oritech dashboards and the in-station upgrade tree keep
+        // their own input and synchronization. The station inventory is separate.
+        "oritech:modifier_screen", "oritech:inventory_proxy_screen",
+        "oritech:reactor_screen", "oritech:redstone_addon_screen",
         // TemPad apps replace one another by redirecting a live held or
         // workstation context. Their 36 slots all belong to the player.
         "tempad:teleport", "tempad:new_location", "tempad:settings", "tempad:timeline",

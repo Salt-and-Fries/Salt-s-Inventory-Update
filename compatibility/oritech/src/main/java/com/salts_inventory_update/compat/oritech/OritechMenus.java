@@ -17,11 +17,17 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import rearth.oritech.api.networking.NetworkManager;
+import rearth.oritech.block.entity.pipes.ItemFilterBlockEntity;
+import rearth.oritech.block.entity.pipes.ItemFilterBlockEntity.ItemFilterPayload;
 import rearth.oritech.client.ui.OritechScreenHandler;
 import rearth.oritech.client.ui.OritechScreenHandler.FluidContainerInteractionPacket;
 
 public final class OritechMenus implements DesktopServerWindowHandler<AbstractContainerMenu, Void> {
     static final String MOD = "oritech";
+    static final String FILTER = "item_filter";
+    public interface FilterSource {
+        ItemFilterBlockEntity siuOritechFilter();
+    }
     static final List<String> MACHINES = List.of(
             "tank", "storage", "charger", "equipmentcharger", "drone", "unstable_container", "schrodingers_safe",
             "power_pole", "energy_transmission_pole", "treefeller", "tree_cutter", "laser", "shrinker", "addon_splicer",
@@ -43,6 +49,13 @@ public final class OritechMenus implements DesktopServerWindowHandler<AbstractCo
 
     static void bind() {
         CompatibilityRegistrations.register(MOD, () -> {
+            var filter = NativeMenuSupport.type(menuId(FILTER));
+            if (filter != null && BOUND.add(filter)) {
+                NativeMenuSupport.bindNative(filter, true);
+                DesktopServerApi.registerWindow(filter, new OritechMenus());
+                DesktopServerApi.registerNativePayload(filter, ItemFilterPayload.FILTER_PACKET_ID.id(),
+                        (DesktopServerPayloadHandler.Ordered<AbstractContainerMenu>) OritechMenus::filter);
+            }
             for (String key : MACHINES) {
                 var type = NativeMenuSupport.type(menuId(key));
                 if (type == null || !BOUND.add(type)) continue;
@@ -52,6 +65,28 @@ public final class OritechMenus implements DesktopServerWindowHandler<AbstractCo
                         (DesktopServerPayloadHandler.Ordered<AbstractContainerMenu>) OritechMenus::transfer);
             }
         });
+    }
+
+    // The publisher's filter payload holds a complete filter snapshot.
+    // Its handler resolves the block by position alone. A detached menu
+    // must never update a replacement filter at the same coordinates.
+    private static void filter(DesktopServerPayloadContext<AbstractContainerMenu> context) {
+        var player = context.player();
+        if (!(context.menu() instanceof FilterSource source) || !context.visible() || player.isSpectator()
+                || !context.menu().stillValid(player)) {
+            context.reject("Inactive Oritech filter");
+            return;
+        }
+        var block = source.siuOritechFilter();
+        var payload = DesktopPayloadCodecs.decode(player.registryAccess(), ItemFilterPayload.PACKET_CODEC, context.data());
+        if (block.isRemoved() || !payload.pos().equals(block.getBlockPos())
+                || player.level().getBlockEntity(payload.pos()) != block || payload.data().items().entrySet().stream()
+                .anyMatch(e -> e.getKey() < 0 || e.getKey() >= 12 || e.getValue().getCount() != 1)) {
+            context.reject("Invalid Oritech filter snapshot");
+            return;
+        }
+        block.setFilterSettings(payload.data());
+        context.broadcastChanges();
     }
 
     @SuppressWarnings("unchecked") // Oritech exposes its own registry-aware codec as raw StreamCodec.
@@ -76,9 +111,11 @@ public final class OritechMenus implements DesktopServerWindowHandler<AbstractCo
     }
 
     @Override public boolean supports(ServerPlayer player, AbstractContainerMenu menu) {
-        return menu instanceof OritechScreenHandler;
+        return menu instanceof OritechScreenHandler || menu instanceof FilterSource;
     }
 
     @Override public boolean usesNativeOpening() { return true; }
-    @Override public boolean usesNativePlayerInventoryQuickMove(AbstractContainerMenu menu) { return true; }
+    @Override public boolean usesNativePlayerInventoryQuickMove(AbstractContainerMenu menu) {
+        return menu instanceof OritechScreenHandler;
+    }
 }

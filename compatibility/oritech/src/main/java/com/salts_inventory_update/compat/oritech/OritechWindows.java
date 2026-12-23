@@ -11,18 +11,27 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import rearth.oritech.client.ui.OritechScreenHandler;
 
 public final class OritechWindows extends CompactNativeTemplate<Void> {
-    private OritechWindows() {
+    private final boolean filter;
+
+    private OritechWindows(boolean filter) {
         super(view -> OritechLayout.machine(view, 0));
+        this.filter = filter;
     }
 
     public static void initializeClient() {
         DesktopClientApi.onClientStarted(client -> OritechMenus.bind());
+        NativeWindowPolish.installTemplate(OritechMenus.MOD, OritechMenus.menuId(OritechMenus.FILTER),
+                () -> new OritechWindows(true));
         for (var key : OritechMenus.MACHINES)
             NativeWindowPolish.installTemplate(OritechMenus.MOD, OritechMenus.menuId(key),
-                    OritechWindows::new);
+                    () -> new OritechWindows(false));
     }
 
+    @Override public boolean supportsGhostIngredients() { return filter; }
+
     @Override public Component title(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+        if (context.model() instanceof OritechMenus.FilterSource source)
+            return source.siuOritechFilter().getBlockState().getBlock().getName();
         return ((OritechScreenHandler) context.model()).machineBlock.getBlock().getName();
     }
 
@@ -31,7 +40,8 @@ public final class OritechWindows extends CompactNativeTemplate<Void> {
     }
 
     @Override public boolean retainPlayerSlot(DesktopNativeContext<AbstractContainerMenu, Void> context, int id) {
-        var armor = ((OritechScreenHandler) context.model()).armorSlots;
+        if (!(context.model() instanceof OritechScreenHandler machine)) return false;
+        var armor = machine.armorSlots;
         return armor != null && armor.contains(id);
     }
 }

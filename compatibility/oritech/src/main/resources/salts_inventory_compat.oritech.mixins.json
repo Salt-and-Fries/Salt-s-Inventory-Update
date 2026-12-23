@@ -3,6 +3,7 @@
   "minVersion": "0.8",
   "package": "com.salts_inventory_update.compat.oritech.mixin",
   "compatibilityLevel": "JAVA_21",
+  "mixins": ["ItemFilterSourceMixin"],
   "client": ["OritechWidgetMixin"],
   "injectors": { "defaultRequire": 1 }
 }
