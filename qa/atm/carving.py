@@ -28,7 +28,10 @@ class Tool:
     def stage(self, version, game):
         loader = "forge" if version == "1.20.1" else "neoforge"
         runtime = "47.4.0"
-        if loader == "neoforge":
+        if version in ("1.21.1", "26.1.2"):
+            # CTM on 1.21.1 requires NeoForge 21.1.264 or later.
+            runtime = pack.read_lock("atm10" if version == "1.21.1" else "atm11")["neoforge"]
+        elif loader == "neoforge":
             target, = [t for t in json.loads(fabric.LOCK.read_bytes())["targets"]
                        if t["minecraft"] == version and t["loader"] == loader]
             runtime = target["qa_runtime"]["neoforge"]

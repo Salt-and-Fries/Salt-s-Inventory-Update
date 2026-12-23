@@ -700,6 +700,7 @@ def run_client(command, log):
             stdout=writer, stderr=subprocess.STDOUT) as process:
         # A failed Forge lifecycle can leave a modal error screen open indefinitely.
         fatal = (b"#@!@# Game crashed!", b"java.lang.Exception: Mod Loading has failed",
+                 b"-- Mod loading issue for: ",
                  b"ModLoader/LOADING]: Failed to complete lifecycle event")
         overlap = max(map(len, fatal)) - 1
         tail = b""

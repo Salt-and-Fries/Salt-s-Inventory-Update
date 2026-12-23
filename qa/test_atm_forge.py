@@ -1,6 +1,7 @@
 """Staged Forge clients must trace every loaded copy to its shipping artifact."""
 import hashlib
 import json
+import subprocess
 from pathlib import Path
 import tempfile
 import unittest
@@ -14,6 +15,24 @@ class ForgeFixtureTests(unittest.TestCase):
         root = tempfile.TemporaryDirectory()
         self.addCleanup(root.cleanup)
         self.directory = Path(root.name)
+
+    def test_neoforge_modal_dependency_failure_stops_client_even_across_log_reads(self):
+        log = self.directory / "launch.log"
+        with patch.object(client.subprocess, "Popen") as start:
+            process = start.return_value.__enter__.return_value
+            parts = iter((b"startup\n-- Mod load", b"ing issue for: ctm --\n"))
+
+            def wait(timeout=None):
+                if timeout is None:
+                    return -15
+                with log.open("ab") as output:
+                    output.write(next(parts))
+                raise subprocess.TimeoutExpired("game", timeout)
+
+            process.wait.side_effect = wait
+            with self.assertRaisesRegex(RuntimeError, "Minecraft crashed"):
+                client.run_client(["game"], log)
+            process.terminate.assert_called_once_with()
 
     def test_native_crash_retains_only_bounded_sanitized_stack_frames(self):
         game = self.directory / "game"
