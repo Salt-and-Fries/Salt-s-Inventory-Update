@@ -100,12 +100,22 @@ public final class MekanismClient {
         int edge = firstRow == view.imageBounds().height() ? firstRow - 4 : firstRow - 12;
         bottom = Math.max(bottom, edge);
         var body = new DesktopWindowBounds(4, top, width - 8, bottom - top);
-        int contentWidth = Math.max(body.width(), titleWidth);
-        var plan = DesktopNativeLayout.builder().keep("machine", body, (contentWidth - body.width()) / 2, 0);
+        var panels = view.widgets().stream().filter(w -> w.visible() && w.id().startsWith("mek-window-")).toList();
+        int minX = body.x(), minY = body.y(), maxX = body.x() + body.width();
+        for (var panel : panels) {
+            var b = panel.bounds();
+            minX = Math.min(minX, b.x());
+            minY = Math.min(minY, b.y());
+            maxX = Math.max(maxX, b.x() + b.width());
+        }
+        int contentWidth = Math.max(maxX - minX, titleWidth);
+        int originX = (contentWidth - (maxX - minX)) / 2 - minX;
+        int originY = -minY;
+        var plan = DesktopNativeLayout.builder().keep("machine", body, body.x() + originX, body.y() + originY);
         var left = new ArrayList<DesktopWindowBounds>();
         var right = new ArrayList<DesktopWindowBounds>();
         for (var widget : view.widgets()) {
-            if (!widget.visible()) continue;
+            if (!widget.visible() || widget.id().startsWith("mek-window-")) continue;
             var b = widget.bounds();
             if (b.x() + b.width() <= 0) left.add(b);
             if (b.x() >= width && equipment.stream().noneMatch(slot ->
@@ -116,13 +126,20 @@ public final class MekanismClient {
         // beneath the gauge instead of reserving a second inventory's height.
         equipment.sort(Comparator.comparingInt(DesktopWindowBounds::y));
         int x = (contentWidth - 18 * equipment.size()) / 2;
+        int rows = bottom + originY;
         for (int i = 0; i < equipment.size(); i++)
-            plan.keep("equipment-" + i, equipment.get(i), x + 18 * i, body.height() + 4);
-        int rows = body.height() + (equipment.isEmpty() ? 0 : 22);
+            plan.keep("equipment-" + i, equipment.get(i), x + 18 * i, rows + 4);
+        if (!equipment.isEmpty()) rows += 22;
         int height = Math.max(rows, Math.max(railHeight(left), railHeight(right)) - 14);
         // The surface has six pixels of horizontal inset on each side.
         attach(plan, left, 0);
         attach(plan, right, contentWidth + 12);
+        // A native frame already contains these pixels. Move each panel
+        // once, masking fragments from lower layers and the compact rails.
+        for (var panel : panels) {
+            var b = panel.bounds();
+            plan.move(panel.id(), b, b.x() + originX, b.y() + originY);
+        }
         return plan.canvas(contentWidth, height).build();
     }
 

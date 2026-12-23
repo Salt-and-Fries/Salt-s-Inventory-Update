@@ -9523,6 +9523,18 @@ public final class InWorldGameplayHarness {
         });
     }
 
+    private static com.salts_inventory_update.api.client.desktop.DesktopNativeLayout machineLayout() {
+        return (com.salts_inventory_update.api.client.desktop.DesktopNativeLayout)
+                call(field(activeWindow, "apiDefinition"), "layout");
+    }
+
+    private static void machineTab(int sourceX, int sourceY) {
+        var button = machineLayout().regions().stream().filter(r -> r.exterior()
+                && r.source().x() == sourceX && r.source().y() == sourceY).findFirst().orElseThrow();
+        clickAt(number(activeWindow, "x") + button.x() + button.source().width() / 2,
+                number(activeWindow, "y") + button.y() + button.source().height() / 2);
+    }
+
     private static void mekanismSmelter() {
         // Two upgrade cells precede the first physical machine slot. A slot
         // background widget must not intercept the real pickup at (64,17).
@@ -9550,18 +9562,57 @@ public final class InWorldGameplayHarness {
         Object[] previous = new Object[1];
         add("mek-smelter-toggle", () -> {
             previous[0] = call(call(currentSession().menu(), "getTileEntity"), "getControlType");
-            var plan = (com.salts_inventory_update.api.client.desktop.DesktopNativeLayout)
-                    call(field(activeWindow, "apiDefinition"), "layout");
-            var button = plan.regions().stream().filter(r -> r.exterior() && r.source().x() == 176 && r.source().y() == 137)
-                    .findFirst().orElseThrow();
-            clickAt(number(activeWindow, "x") + button.x() + button.source().width() / 2,
-                    number(activeWindow, "y") + button.y() + button.source().height() / 2);
+            machineTab(176, 137);
         }, () -> previous[0] != call(call(currentSession().menu(), "getTileEntity"), "getControlType"),
                 () -> capture("mek-smelter-redstone"), 8);
         add("mek-smelter-sync", () -> server(() -> call(call(serverMenu(), "getTileEntity"), "getControlType")),
                 InWorldGameplayHarness::taskDone, () -> check("mek-smelter-redstone-server",
                         previous[0] != task.join() && call(call(currentSession().menu(), "getTileEntity"),
                                 "getControlType") == task.join()), 4);
+        add("mek-smelter-panel", () -> machineTab(176, 6),
+                () -> machineLayout().regions().stream().anyMatch(r -> r.id().equals("mek-window-0")), () -> {
+                    slotPoint(0);
+                    slotPoint(1);
+                    check("mek-upgrade-window", "UPGRADE".equals(String.valueOf(field(
+                            call(currentSession().menu(), "getSelectedWindow"), "type"))));
+                    capture("mek-smelter-panel");
+                }, 8);
+        // The machine installs eight upgrades. The ninth must remain a real,
+        // transferable stack in the floating input after the progress cycle.
+        add("mek-upgrade-feed", () -> server(() -> {
+            var menu = serverMenu();
+            var selected = call(menu, "getSelectedWindow", player().getUUID());
+            if (selected == null || !"UPGRADE".equals(String.valueOf(field(selected, "type")))
+                    || !((java.util.Map<?, ?>)field(menu, "specificTrackedData")).containsKey(2))
+                throw new IllegalStateException("Server did not attach the upgrade tracker");
+            var speed = (net.minecraft.world.item.Item) registryValue("ITEM", "mekanism:upgrade_speed");
+            var stack = new ItemStack(speed, 9);
+            if (!menu.getSlot(0).mayPlace(stack)) throw new IllegalStateException("Not an upgrade input");
+            menu.getSlot(0).set(stack);
+            return true;
+        }), () -> taskDone() && currentSession().menu().getSlot(0).getItem().getCount() == 1,
+                () -> capture("mek-smelter-installed"), 6);
+        for (boolean take : new boolean[]{true, false}) {
+            var step = take ? "mek-upgrade-take" : "mek-upgrade-return";
+            add(step, () -> clickSlot(0, left()), () -> !DesktopContainerClient.hasPendingSlotMutations()
+                    && carried() == (take ? 1 : 0), () -> {}, 6);
+            add(step + "-server", () -> server(() -> {
+                var cell = serverMenu().getSlot(0).getItem();
+                var cursor = player().inventoryMenu.getCarried();
+                var stack = take ? cursor : cell;
+                return (take ? cell : cursor).isEmpty() && stack.getCount() == 1
+                        && stack.getItem() == registryValue("ITEM", "mekanism:upgrade_speed");
+            }), InWorldGameplayHarness::taskDone, () -> check(step + "-balance", Boolean.TRUE.equals(task.join())), 4);
+        }
+        add("mek-panel-dismiss", () -> {
+            var panel = machineLayout().regions().stream().filter(r -> r.id().equals("mek-window-0")).findFirst().orElseThrow();
+            var context = call(screen(), "apiContext", activeWindow, null, 0, 0);
+            clickAt((int) call(context, "contentX") + panel.x() + 10, (int) call(context, "contentY") + panel.y() + 12);
+        }, () -> machineLayout().regions().stream().noneMatch(r -> r.id().startsWith("mek-window-")),
+                () -> slotPoint(input), 6);
+        add("mek-panel-closed", () -> server(() -> call(serverMenu(), "getSelectedWindow", player().getUUID()) == null
+                        && !((java.util.Map<?, ?>) field(serverMenu(), "specificTrackedData")).containsKey(2)),
+                InWorldGameplayHarness::taskDone, () -> check("mek-upgrade-untracked", Boolean.TRUE.equals(task.join())), 4);
     }
 
     private static void addBatteryCart(EnergizedFixture.Cart cart) {
