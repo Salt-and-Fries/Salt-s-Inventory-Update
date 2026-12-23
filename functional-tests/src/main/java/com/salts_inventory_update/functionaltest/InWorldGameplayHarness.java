@@ -8884,9 +8884,16 @@ public final class InWorldGameplayHarness {
                         .findFirst().orElseThrow();
                     var handle = inventory.handle();
                     boolean locked = handle.state().locked();
-                    if (locked) check(label + "-unlock-inventory", handle.request(DesktopWindowAction.UNLOCK));
+                    if (locked) {
+                        check(label + "-unlock-inventory", handle.request(DesktopWindowAction.UNLOCK));
+                        restoreLock[0] = handle;
+                    }
                     check(label + "-move", handle.moveTo(215, 283));
-                    if (locked) check(label + "-restore-lock", handle.request(DesktopWindowAction.LOCK) && handle.state().locked());
+                    var moved = handle.state();
+                    int x = number(activeWindow, "x"), y = number(activeWindow, "y");
+                    check(label + "-separate", moved.x() == 215 && moved.y() == 283
+                        && (moved.y() >= y + number(activeWindow, "height") || moved.x() >= x + number(activeWindow, "width")
+                            || moved.x() + moved.width() <= x || moved.y() + moved.height() <= y));
                 }, 6);
                 if (fixture.ritual() || fixture.tablet()) {
                     add(label + "-dirt", () -> accessoryPlayerClick(10, left()), () -> carried() == 4, () -> {}, 6);
@@ -8905,6 +8912,13 @@ public final class InWorldGameplayHarness {
             add(label + "-server", () -> server(() -> fixture.balanced(serverMenu(), player(), item(fixture.content()))
                     && (ender || held(fixture, player()) && beltLocked() == worn)),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 6);
+            // In the default configuration locking resets the window position.
+            if (!fixture.persisted()) add(label + "-restore", () -> {
+                var handle = restoreLock[0];
+                if (handle != null) check(label + "-restore-lock", handle.request(DesktopWindowAction.LOCK)
+                    && handle.state().locked());
+                restoreLock[0] = null;
+            }, () -> true, () -> {}, 3);
             if (worn) add(label + "-replace", () -> server(() -> {
                 SatchelFixture.BELT.exchange(player());
                 return null;
