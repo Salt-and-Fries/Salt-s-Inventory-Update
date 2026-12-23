@@ -700,7 +700,7 @@ public final class DesktopContainerClient {
     }
 
     public static boolean canSortInventory() {
-        // Keep protocol 5 backwards compatible: older servers simply do not advertise this channel.
+        // The server advertises this optional channel independently of protocol version.
         return canSortWindows() && canSendType(DesktopPackets.DesktopSortInventoryPayload.TYPE);
     }
 
@@ -1135,6 +1135,10 @@ public final class DesktopContainerClient {
     }
 
     public static void closeSession(int sessionId) {
+        closeSession(sessionId, false);
+    }
+
+    static void closeSession(int sessionId, boolean individualClose) {
         if (!isGameplayActive()) return;
         // A rejected opening (duplicate source, refused embedded handler, failed transition)
         // has an announced token but no attached local menu or state revision.
@@ -1142,7 +1146,7 @@ public final class DesktopContainerClient {
             ? playerSessionToken : SESSION_TOKENS.getOrDefault(sessionId, 0L);
         if (token == 0L) return;
         DesktopDebug.log("client send close session={}", sessionId);
-        send(new DesktopCloseSessionPayload(CONNECTION.connectionNonce(), sessionId, token), "close");
+        send(new DesktopCloseSessionPayload(CONNECTION.connectionNonce(), sessionId, token, individualClose), "close");
     }
 
     public static void finishWorkspace() {

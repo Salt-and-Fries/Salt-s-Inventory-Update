@@ -697,11 +697,11 @@ public final class DesktopPackets {
         }
     }
 
-    public record DesktopCloseSessionPayload(int sessionId) implements DesktopPacket {
+    public record DesktopCloseSessionPayload(int sessionId, boolean individualClose) implements DesktopPacket {
         public static final ResourceLocation TYPE = DesktopPackets.id("desktop_close_session");
 
         public DesktopCloseSessionPayload(FriendlyByteBuf buf) {
-            this(buf.readVarInt());
+            this(buf.readVarInt(), buf.readBoolean());
         }
 
         @Override
@@ -712,6 +712,7 @@ public final class DesktopPackets {
         @Override
         public void write(FriendlyByteBuf buf) {
             buf.writeVarInt(this.sessionId);
+            buf.writeBoolean(this.individualClose);
         }
     }
 

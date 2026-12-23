@@ -1046,8 +1046,12 @@ public final class DesktopContainerClient {
     }
 
     public static void closeSession(int sessionId) {
+        closeSession(sessionId, false);
+    }
+
+    static void closeSession(int sessionId, boolean individualClose) {
         DesktopDebug.log("client send close session={}", sessionId);
-        send(new DesktopCloseSessionPayload(sessionId), "close");
+        send(new DesktopCloseSessionPayload(sessionId, individualClose), "close");
     }
 
     public static void finishWorkspace() {

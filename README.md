@@ -152,7 +152,7 @@ Standalone release notes: [Core 0.1.6](changelogs/changelog-0.1.6.md), [Compatib
 
 ## Public API for 0.1.7
 
-The [API guide](docs/markdown/desktop_window_api.md) covers optional providers, menu and client-only windows, native UI reuse, shared real-inventory companions, original-surface management controls and session-aware actions. [Compilable examples](api-examples/README.md) include a standalone nine-slot companion consumer and a built-in subview consumer. The public integration API is version 7 and desktop wire protocol is version 5. Install matching rebuilt JARs. See [Migrating to API 7](docs/markdown/desktop_window_api.md#migrating-to-api-7).
+The [API guide](docs/markdown/desktop_window_api.md) covers optional providers, menu and client-only windows, native UI reuse, shared real-inventory companions, original-surface management controls and session-aware actions. [Compilable examples](api-examples/README.md) include a standalone nine-slot companion consumer and a built-in subview consumer. The public integration API is version 7 and desktop wire protocol is version 6. Install matching rebuilt JARs. See [Migrating to API 7](docs/markdown/desktop_window_api.md#migrating-to-api-7).
 
 `./gradlew verifyApiExamples` compiles the examples against all twelve loader/version targets. `build` also verifies these examples and checks that every release jar contains the redesigned API.
 

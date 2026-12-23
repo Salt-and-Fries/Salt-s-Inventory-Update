@@ -188,7 +188,7 @@ public final class RemoteClient implements ClientModInitializer {
             }
             case "close" -> {if(!window(command).handle().close())throw new IllegalStateException("Close refused");}
             case "forged-close" -> ClientPlayNetworking.send(new DesktopPackets.DesktopCloseSessionPayload(
-                command.get("connectionNonce").getAsLong(),number(command,"session",1),command.get("sessionToken").getAsLong()));
+                command.get("connectionNonce").getAsLong(),number(command,"session",1),command.get("sessionToken").getAsLong(),true));
             case "finish" -> {stopped=true;mc.stop();}
             default -> throw new IllegalArgumentException("Unsupported remote QA action");
         }

@@ -3671,11 +3671,11 @@ public final class DesktopContainerSessions {
         ));
     }
 
-    private static void closeSession(ServerPlayer player, int sessionId, boolean notifyClient) {
+    private static void closeSession(ServerPlayer player, int sessionId, boolean notifyClient, boolean individualClose) {
         PlayerSessions sessions = existingSessions(player);
         if (sessions != null) {
             DesktopDebug.log("server close request player={} session={} notify={}", player.getName().getString(), sessionId, notifyClient);
-            sessions.close(player, sessionId, notifyClient);
+            sessions.close(player, sessionId, notifyClient, individualClose);
         }
     }
 
@@ -3699,7 +3699,7 @@ public final class DesktopContainerSessions {
             return;
         }
         if(payload.sessionId()==DesktopPackets.PLAYER_MENU_SESSION){returnCharacterGrid(player,sessions);sessions.broadcastAll(player);return;}
-        closeSession(player, payload.sessionId(), true);
+        closeSession(player, payload.sessionId(), true, payload.individualClose());
     }
 
 
@@ -4145,6 +4145,10 @@ public final class DesktopContainerSessions {
         }
 
         private void close(ServerPlayer player, int sessionId, boolean notifyClient) {
+            close(player, sessionId, notifyClient, false);
+        }
+
+        private void close(ServerPlayer player, int sessionId, boolean notifyClient, boolean individualClose) {
             try (SessionCleanup cleanup = new SessionCleanup()) {
                 // A preview can borrow ingredients from the closing window.
                 cleanup.attempt(() -> endRecipeHover(player, this));
@@ -4164,7 +4168,7 @@ public final class DesktopContainerSessions {
                         if (ownership != null) cleanup.attempt(ownership::close);
                     }
                     DesktopDebug.log("server session close player={} session={} title={} notify={}", player.getName().getString(), sessionId, session.title.getString(), notifyClient);
-                    cleanup.attempt(() -> session.dispatchClosed(player, this));
+                    cleanup.attempt(() -> session.dispatchClosed(player, this, individualClose));
                     // removed() must never settle a mirror of the canonical player cursor.
                     boolean cleared = cleanup.attempt(() -> session.menu.setCarried(ItemStack.EMPTY));
                     if (cleared) cleanup.removeMenu(session.menu, player);
@@ -4491,7 +4495,7 @@ public final class DesktopContainerSessions {
             }
         }
 
-        private void dispatchClosed(ServerPlayer player, PlayerSessions sessions) {
+        private void dispatchClosed(ServerPlayer player, PlayerSessions sessions, boolean individualClose) {
             if (this.serverHandler == null) {
                 return;
             }
@@ -4500,7 +4504,7 @@ public final class DesktopContainerSessions {
                 sessions.invokeServerHandlerCallback(
                     player,
                     () -> withCanonicalCarried(player, sessions, this.menu, () -> {
-                        handler.closed(new ServerSessionContext(player, sessions, this));
+                        handler.closed(new ServerSessionContext(player, sessions, this, individualClose));
                         return null;
                     })
                 );
@@ -4733,8 +4737,13 @@ public final class DesktopContainerSessions {
     private record ServerSessionContext(
         ServerPlayer player,
         PlayerSessions sessions,
-        Session session
+        Session session,
+        boolean individualClose
     ) implements DesktopServerSessionContext<AbstractContainerMenu, Object> {
+        private ServerSessionContext(ServerPlayer player, PlayerSessions sessions, Session session) {
+            this(player, sessions, session, false);
+        }
+
         @Override public java.util.Optional<com.salts_inventory_update.api.server.desktop.DesktopCompanionLease> acquireCompanion(
             com.salts_inventory_update.api.server.desktop.DesktopCompanionSpec spec) {
             return DesktopContainerSessions.acquireCompanion(player, sessions, session, spec);

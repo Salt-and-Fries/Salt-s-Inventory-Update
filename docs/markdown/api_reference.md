@@ -2456,6 +2456,7 @@ public interface DesktopServerSessionContext<T extends AbstractContainerMenu, S>
     int sessionId();
     String sourceKey();
     boolean visible();
+    default boolean individualClose();
     S state();
     void sendToClient(Identifier channel, byte[] data);
     default <P> void sendToClient(Identifier channel, P payload, StreamCodec<? super RegistryFriendlyByteBuf, P> codec);

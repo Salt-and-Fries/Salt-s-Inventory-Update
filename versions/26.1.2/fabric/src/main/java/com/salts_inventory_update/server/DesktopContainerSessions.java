@@ -4663,7 +4663,7 @@ public final class DesktopContainerSessions {
         Session closing = sessions.sessions.get(payload.sessionId());
         if (closing != null && closing.companion != null) return;
         DesktopDebug.log("server close request player={} session={}", player.getName().getString(), payload.sessionId());
-        sessions.close(player, payload.sessionId(), true);
+        sessions.close(player, payload.sessionId(), true, payload.individualClose());
     }
 
     private static void finishWorkspace(ServerPlayer player, DesktopFinishWorkspacePayload payload) {
@@ -5138,6 +5138,10 @@ public final class DesktopContainerSessions {
         }
 
         private void close(ServerPlayer player, int sessionId, boolean notifyClient) {
+            close(player, sessionId, notifyClient, false);
+        }
+
+        private void close(ServerPlayer player, int sessionId, boolean notifyClient, boolean individualClose) {
             try (SessionCleanup cleanup = new SessionCleanup()) {
                 // A preview can borrow ingredients from the closing window.
                 cleanup.attempt(() -> endRecipeHover(player, this));
@@ -5157,7 +5161,7 @@ public final class DesktopContainerSessions {
                         if (ownership != null) cleanup.attempt(ownership::close);
                     }
                     DesktopDebug.log("server session close player={} session={} title={} notify={}", player.getName().getString(), sessionId, session.title.getString(), notifyClient);
-                    cleanup.attempt(() -> session.dispatchClosed(player, this));
+                    cleanup.attempt(() -> session.dispatchClosed(player, this, individualClose));
                     // removed() must never settle a mirror of the canonical player cursor.
                     boolean cleared = cleanup.attempt(() -> session.menu.setCarried(ItemStack.EMPTY));
                     if (session.nativeLoaderEvents) {
@@ -5414,13 +5418,13 @@ public final class DesktopContainerSessions {
             }
         }
 
-        private void dispatchClosed(ServerPlayer player, PlayerSessions sessions) {
+        private void dispatchClosed(ServerPlayer player, PlayerSessions sessions, boolean individualClose) {
             if (this.serverHandler == null) {
                 return;
             }
             sessions.beginHandlerCallback();
             try {
-                this.serverHandler.closed(new ServerSessionContext(player, sessions, this));
+                this.serverHandler.closed(new ServerSessionContext(player, sessions, this, individualClose));
             } catch (RuntimeException exception) {
                 this.quarantineServerHandler(player, "closed", exception);
             } finally {
@@ -5564,8 +5568,13 @@ public final class DesktopContainerSessions {
     private record ServerSessionContext(
         ServerPlayer player,
         PlayerSessions sessions,
-        Session session
+        Session session,
+        boolean individualClose
     ) implements DesktopServerSessionContext<AbstractContainerMenu, Object> {
+        private ServerSessionContext(ServerPlayer player, PlayerSessions sessions, Session session) {
+            this(player, sessions, session, false);
+        }
+
         @Override public java.util.Optional<com.salts_inventory_update.api.server.desktop.DesktopCompanionLease> acquireCompanion(
             com.salts_inventory_update.api.server.desktop.DesktopCompanionSpec spec) {
             return DesktopContainerSessions.acquireCompanion(player, sessions, session, spec);

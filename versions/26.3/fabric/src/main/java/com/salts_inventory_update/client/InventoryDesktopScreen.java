@@ -2211,7 +2211,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             case FOCUS -> { return this.apiWindowHandle(window).focus(); }
             case USER_CLOSE -> {
                 if (this.maximizeModifierHeld() && this.canMaximize(window)) this.maximize(window);
-                else this.closeWindow(window, "api-user-close");
+                else this.closeWindow(window, "api-user-close", false, true);
             }
             case MANAGEMENT_MENU -> this.activateControl(window, WindowControl.ELLIPSIS);
 
@@ -2345,7 +2345,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 requireThread();
                 if (!isOpen() || InventoryDesktopScreen.this.isCompanion(window)
                     || InventoryDesktopScreen.this.externallyPresented() && workspaceProtectedWindows.contains(window.apiInstanceId)) return false;
-                InventoryDesktopScreen.this.closeWindow(window, "api-handle-close", true);
+                InventoryDesktopScreen.this.closeWindow(window, "api-handle-close", true, true);
                 return true;
             }
         };
@@ -5412,7 +5412,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (this.apiKeyPressed(event)) return true;
         InventoryWindow modal = this.apiModalWindow();
         if (modal != null) {
-            if (event.isEscape() && this.apiOptions(modal).closable()) this.closeWindow(modal, "modal-escape");
+            if (event.isEscape() && this.apiOptions(modal).closable()) this.closeWindow(modal, "modal-escape", false, true);
             return true;
         }
         if (!event.isEscape() && this.apiWantsTextInput()) return true;
@@ -8992,7 +8992,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             case SORT_INVENTORY -> this.sortInsideWindow(window);
             case CLOSE -> {
                 if (this.maximizeModifierHeld() && this.canMaximize(window)) this.maximize(window);
-                else this.closeWindow(window, "control-close");
+                else this.closeWindow(window, "control-close", false, true);
             }
 
             case FOCUS -> {
@@ -9116,6 +9116,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private void closeWindow(InventoryWindow window, String reason, boolean forcePermanent) {
+        this.closeWindow(window, reason, forcePermanent, false);
+    }
+
+    private void closeWindow(InventoryWindow window, String reason, boolean forcePermanent, boolean individualClose) {
         if (window.apiDisposed) return;
         if (this.externallyPresented() && this.workspaceProtectedWindows.contains(window.apiInstanceId)) return;
         if (this.isCompanion(window)) return; // Its server ownership, rather than desktop user cleanup, owns disposal.
@@ -9138,7 +9142,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (window.apiDefinition instanceof com.salts_inventory_update.client.automatic.AutomaticNativeWindow)
             this.apiClosed(window);
         if (window.session != null) {
-            DesktopContainerClient.closeSession(window.session.sessionId());
+            DesktopContainerClient.closeSession(window.session.sessionId(), individualClose);
             this.sessions.remove(window.session);
             window.session.close();
         } else if (window.legacyMenu != null) {

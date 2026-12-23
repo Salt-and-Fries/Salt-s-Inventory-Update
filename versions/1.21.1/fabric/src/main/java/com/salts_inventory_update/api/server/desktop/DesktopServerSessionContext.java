@@ -17,6 +17,13 @@ public interface DesktopServerSessionContext<T extends AbstractContainerMenu, S>
 
     boolean visible();
 
+    /**
+     * True only during closed() for an authenticated request to close this individual window.
+     * Workspace cleanup, linked windows, replacement and invalidation report false.
+     * Client intent is advisory. Revalidate the player and source before offering a parent menu.
+     */
+    default boolean individualClose() { return false; }
+
     S state();
 
     void sendToClient(ResourceLocation channel, byte[] data);

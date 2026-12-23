@@ -1078,7 +1078,7 @@ public final class DesktopPackets {
         }
     }
 
-    public record DesktopCloseSessionPayload(long connectionNonce, int sessionId, long sessionToken) implements CustomPacketPayload {
+    public record DesktopCloseSessionPayload(long connectionNonce, int sessionId, long sessionToken, boolean individualClose) implements CustomPacketPayload {
         public static final Type<DesktopCloseSessionPayload> TYPE = new Type<>(id("desktop_close_session"));
         public static final StreamCodec<RegistryFriendlyByteBuf, DesktopCloseSessionPayload> CODEC = CustomPacketPayload.codec(
             DesktopCloseSessionPayload::write,
@@ -1086,13 +1086,14 @@ public final class DesktopPackets {
         );
 
         private DesktopCloseSessionPayload(RegistryFriendlyByteBuf buf) {
-            this(buf.readLong(), buf.readVarInt(), buf.readLong());
+            this(buf.readLong(), buf.readVarInt(), buf.readLong(), buf.readBoolean());
         }
 
         private void write(RegistryFriendlyByteBuf buf) {
             buf.writeLong(this.connectionNonce);
             buf.writeVarInt(this.sessionId);
             buf.writeLong(this.sessionToken);
+            buf.writeBoolean(this.individualClose);
         }
 
         @Override
