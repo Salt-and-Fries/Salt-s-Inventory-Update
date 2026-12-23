@@ -10,6 +10,8 @@ import com.salts_inventory_update.api.client.desktop.DesktopWindowRegion;
 import com.salts_inventory_update.compat.nativewindows.CompactNativeTemplate;
 import com.salts_inventory_update.compat.nativewindows.NativeWindowPolish;
 import java.util.List;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 
 public final class BblWindows {
     private BblWindows() {}
@@ -53,6 +55,10 @@ public final class BblWindows {
         }
 
         @Override public boolean supportsGhostIngredients() { return filters; }
+        @Override public Component title(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+            return BblControls.title(context.model(), context.originalTitle(), context.minecraft().level);
+        }
+
         @Override public List<DesktopWindowRegion> externalRegions(DesktopWindowContext<?, ?> context) {
             return tabs(((DesktopNativeContext<?, ?>) context).nativeView())
                     ? List.of(DesktopWindowRegion.visualAndInteractive(0, -28, 54, 28)) : List.of();

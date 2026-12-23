@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.fieldnet;
 
+import com.benbenlaw.routers.api.NamedRouter;
 import com.benbenlaw.routers.api.screen.IdFilterSlot;
 import com.benbenlaw.routers.networking.packets.BackMenu;
 import com.benbenlaw.routers.networking.packets.OpenMenu;
@@ -12,9 +13,11 @@ import com.benbenlaw.routers.screen.ImporterExporterMenu;
 import com.benbenlaw.routers.screen.ImporterMenu;
 import com.benbenlaw.routers.screen.upgrade.FilterMenu;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.level.Level;
 
 final class BblControls {
     private BblControls() {}
@@ -44,13 +47,29 @@ final class BblControls {
         }
     }
 
+    static Component title(AbstractContainerMenu menu, Component original, Level level) {
+        var title = menu instanceof ImporterExporterMenu hybrid
+                ? Component.translatable("gui.routers.importer_exporter.title." + (hybrid.importerSide ? "importer" : "exporter"))
+                : original;
+        // Keep the publisher's "(custom name)" suffix live, but let the host
+        // truncate the whole label against the actual available title bar.
+        var pos = position(menu);
+        if (pos == null || level == null || !(level.getBlockEntity(pos) instanceof NamedRouter named)) return title;
+        String name = named.getRouterName();
+        return name.isEmpty() ? title : title.copy().append(" (").append(name).append(")");
+    }
+
     private static boolean endpoint(AbstractContainerMenu menu, BlockPos pos) {
+        return pos.equals(position(menu));
+    }
+
+    private static BlockPos position(AbstractContainerMenu menu) {
         return switch (menu) {
-            case ExporterMenu exporter -> pos.equals(exporter.getBlockPos());
-            case ImporterMenu importer -> pos.equals(importer.getBlockPos());
-            case ImporterExporterMenu hybrid -> pos.equals(hybrid.getBlockPos());
-            case DistributorMenu distributor -> pos.equals(distributor.getBlockPos());
-            default -> false;
+            case ExporterMenu exporter -> exporter.getBlockPos();
+            case ImporterMenu importer -> importer.getBlockPos();
+            case ImporterExporterMenu hybrid -> hybrid.getBlockPos();
+            case DistributorMenu distributor -> distributor.getBlockPos();
+            default -> null;
         };
     }
 }

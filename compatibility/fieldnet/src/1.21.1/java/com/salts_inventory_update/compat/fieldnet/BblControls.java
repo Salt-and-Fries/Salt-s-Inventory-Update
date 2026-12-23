@@ -8,12 +8,18 @@ import com.benbenlaw.routers.screen.RouterExportMenu;
 import com.benbenlaw.routers.screen.RouterImportMenu;
 import com.benbenlaw.routers.screen.util.GhostSlot;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.level.Level;
 
 final class BblControls {
     private BblControls() {}
+
+    static Component title(AbstractContainerMenu menu, Component original, Level level) {
+        return original;
+    }
 
     static boolean virtual(Slot slot) { return slot instanceof GhostSlot; }
 

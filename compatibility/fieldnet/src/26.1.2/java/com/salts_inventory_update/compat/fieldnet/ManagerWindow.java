@@ -11,6 +11,7 @@ import com.salts_inventory_update.compat.OrderedFrames;
 import com.salts_inventory_update.compat.nativewindows.CompactNativeTemplate;
 import com.salts_inventory_update.compat.nativewindows.NativeWindowPolish;
 import io.netty.buffer.Unpooled;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
@@ -26,6 +27,10 @@ public final class ManagerWindow extends CompactNativeTemplate<OrderedFrames> {
 
     @Override public OrderedFrames createState(DesktopWindowSetupContext<AbstractContainerMenu> context) {
         return new OrderedFrames();
+    }
+
+    @Override public Component title(DesktopWindowContext<AbstractContainerMenu, OrderedFrames> context) {
+        return Component.translatable("gui.routers.manager.title");
     }
 
     @Override public void customPayload(DesktopWindowContext<AbstractContainerMenu, OrderedFrames> context,

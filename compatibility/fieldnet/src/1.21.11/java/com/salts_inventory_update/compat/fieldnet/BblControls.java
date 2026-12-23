@@ -5,12 +5,25 @@ import com.benbenlaw.routers.networking.packets.OpenMenu;
 import com.benbenlaw.routers.screen.ExporterMenu;
 import com.benbenlaw.routers.screen.upgrade.FilterMenu;
 import com.salts_inventory_update.compat.fieldnet.mixin.RouterPosition;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.level.Level;
 
 final class BblControls {
     private BblControls() {}
+
+    static Component title(AbstractContainerMenu menu, Component original, Level level) {
+        // Routers 1.3.0 omits these keys. Keep resource-pack translations if present.
+        if (!(menu instanceof FilterMenu)) return original;
+        return switch (original.getString()) {
+            case "tooltip.routers.menu.item" -> Component.translatableWithFallback("tooltip.routers.menu.item", "Item Filter");
+            case "tooltip.routers.menu.fluid" -> Component.translatableWithFallback("tooltip.routers.menu.fluid", "Fluid Filter");
+            case "tooltip.routers.menu.energy" -> Component.translatableWithFallback("tooltip.routers.menu.energy", "Energy");
+            default -> original;
+        };
+    }
 
     static boolean virtual(Slot slot) { return CoreFilters.virtual(slot); }
 
