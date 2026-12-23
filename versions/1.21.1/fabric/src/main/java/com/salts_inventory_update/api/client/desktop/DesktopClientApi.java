@@ -155,13 +155,13 @@ public final class DesktopClientApi {
         registerBuiltinAttachment(id, kind, null, factory);
     }
 
-    /** The optional menu predicate runs before constructing any contribution for a window. */
+    /** The menu predicate runs before constructing the attachment and is required for OTHER. */
     public static synchronized void registerBuiltinAttachment(ResourceLocation id, DesktopWorkspaceWindow.Kind kind,
             @Nullable Predicate<AbstractContainerMenu> accepts,
             java.util.function.Supplier<DesktopBuiltinAttachment> factory) {
         Objects.requireNonNull(id); Objects.requireNonNull(kind); Objects.requireNonNull(factory);
-        if (kind == DesktopWorkspaceWindow.Kind.OTHER)
-            throw new IllegalArgumentException("Choose a character, player inventory, storage or crafting window");
+        if (kind == DesktopWorkspaceWindow.Kind.OTHER && accepts == null)
+            throw new IllegalArgumentException("Other container windows require an explicit menu predicate");
         var registration = new BuiltinRegistration(kind, accepts, factory);
         if (BUILTIN_ATTACHMENTS.putIfAbsent(id, registration) != null)
             throw DesktopRegistrationScope.conflict("Built-in attachment already registered: " + id);
