@@ -4901,8 +4901,7 @@ public final class InWorldGameplayHarness {
                         new DesktopWindowBounds(page.x() - 1, page.y() - 1, 2, 2), -1), page.target());
             }
             if (label.equals("bbl-importer_exporter")) {
-                add("bbl-switched", () -> machineClick(161, 13),
-                        () -> FieldNetworkFixture.importing(activeSession.menu()), () -> capture("bbl-switched"), 10);
+                machinePage("bbl-switched", () -> machineClick(161, 13), "routers:importer_exporter_menu");
                 add("bbl-side", () -> server(() -> FieldNetworkFixture.importing(serverMenu())),
                         InWorldGameplayHarness::taskDone, () -> check("bbl-importing", Boolean.TRUE.equals(task.join())), 4);
             }

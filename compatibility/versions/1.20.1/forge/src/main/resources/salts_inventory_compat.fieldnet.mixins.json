@@ -4,6 +4,6 @@
   "refmap": "salts_inventory_compat.refmap.json",
   "package": "com.salts_inventory_update.compat.fieldnet.mixin",
   "compatibilityLevel": "JAVA_17",
-  "client": ["ModeMixin", "SampleMixin"],
+  "client": ["FortronLabelsMixin", "ModeMixin", "SampleMixin"],
   "injectors": { "defaultRequire": 1 }
 }

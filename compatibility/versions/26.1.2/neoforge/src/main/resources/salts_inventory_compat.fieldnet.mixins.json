@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "com.salts_inventory_update.compat.fieldnet.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["RouterManagerMixin"],
+  "client": ["FortronLabelsMixin", "RouterManagerMixin"],
   "injectors": { "defaultRequire": 1 }
 }

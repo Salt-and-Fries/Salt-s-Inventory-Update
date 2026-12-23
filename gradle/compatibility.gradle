@@ -486,6 +486,8 @@ gradle.projectsEvaluated {
         ][extension.parent.name + ':' + extension.name]
         if (mffs != null) {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/fieldnet/src/main/java'))
+            if (extension.parent.name != '26.1.2')
+                extension.sourceSets.main.java.srcDir(root.file('compatibility/fieldnet/src/graphics/java'))
             extension.sourceSets.main.java.srcDir(root.file("compatibility/fieldnet/src/${extension.name}/java"))
             extension.repositories.maven {
                 url = 'https://cursemaven.com'

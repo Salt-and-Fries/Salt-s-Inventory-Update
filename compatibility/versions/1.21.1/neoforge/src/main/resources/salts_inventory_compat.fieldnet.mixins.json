@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.salts_inventory_update.compat.fieldnet.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["FortronLabelsMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

@@ -686,7 +686,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if mc in ("1.21.11", "26.1.2"):
             required.add("bbl-installed")
         if mc == "26.1.2":
-            required.update(("bbl-importing", "bbl-live-chart"))
+            required.update(("bbl-importing", "bbl-live-chart", "bbl-switched-replaced", "bbl-switched-authority"))
     elif scenario == "automation":
         menus = set(automation.blocks(mc)) - {"sfm-manager", "sfm-tunnel"}
         frames.update(("sfm-manager", "sfm-tunnel", "sfm-take", "sfm-label", *automation.PAGES))
