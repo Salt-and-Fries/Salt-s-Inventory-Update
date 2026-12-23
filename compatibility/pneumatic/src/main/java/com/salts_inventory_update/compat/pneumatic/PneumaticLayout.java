@@ -26,7 +26,7 @@ final class PneumaticLayout {
             int top = switch (machine) {
                 case "pressure_chamber_valve", "security_station_hacking" -> 4; // dynamic status captions
                 case "charging_armor", "charging_drone", "charging_jackhammer",
-                     "charging_minigun", "charging_amadron" -> 4; // return button starts at y=5
+                     "charging_minigun", "charging_amadron" -> 15;
                 case "reinforced_chest", "tag_workbench", "security_station_main",
                      "thermopneumatic_processing_plant" -> 15;
                 default -> 9;
@@ -37,6 +37,10 @@ final class PneumaticLayout {
                     .mapToInt(s -> s.bounds().y()).min().orElse(image.height() - 4);
             width = image.width() - 8;
             layout.keep("machine", new DesktopWindowBounds(4, top, width, bottom - top), 0, 0);
+            // Upgrade panels center the same device name already on the title bar.
+            // Recover the back button separately, above the enlarged device preview.
+            if (machine.startsWith("charging_") && !machine.equals("charging_station"))
+                layout.move("return", new DesktopWindowBounds(8, 5, 16, 16), 4, 0);
         }
         for (var widget : view.widgets()) {
             if (!widget.type().equals("pnc-tab") || !widget.visible()) continue;

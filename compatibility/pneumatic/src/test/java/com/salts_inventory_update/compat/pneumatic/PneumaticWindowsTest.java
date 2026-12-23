@@ -57,7 +57,9 @@ final class PneumaticWindowsTest {
     @Test void upgradeManagersKeepTheirReturnButtonAndAllNineSlots() {
         for (String device : List.of("armor", "drone", "minigun", "jackhammer", "amadron")) {
             var layout = PneumaticLayout.compose("charging_" + device, view(176, 182, 100));
+            assertTrue(layout.placements(new DesktopWindowBounds(26, 5, 124, 9)).isEmpty());
             retained(layout, new DesktopWindowBounds(8, 5, 16, 16));
+            retained(layout, new DesktopWindowBounds(6, 44, 32, 32));
             retained(layout, new DesktopWindowBounds(43, 33, 54, 54));
             assertTrue(layout.placements(new DesktopWindowBounds(7, 99, 162, 76)).isEmpty());
         }
