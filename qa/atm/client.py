@@ -371,7 +371,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(aekeys.checks(mc))
     elif scenario == "aearcane":
         menus = set(aearcane.BLOCKS) | set(aearcane.ITEMS)
-        frames.add("ae2-essentia-hover")
+        frames.update(("ae2-essentia-hover", "ae2-arcane-primal", "ae2-arcane-available"))
         required.update(aearcane.CHECKS)
     elif scenario == "aefabric":
         menus = set(ae2.FABRIC_BLOCKS) | set(ae2.FABRIC_ITEMS)

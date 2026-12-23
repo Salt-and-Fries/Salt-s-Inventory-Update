@@ -184,6 +184,8 @@ def verify(plan, expected, output):
     if plan["scenario"] == "aearcane":
         item_screens.update(aearcane.SCREENS)
         required["ae2-essentia-hover"] = aekeys.TERMINAL
+        required.update(dict.fromkeys(("ae2-arcane-primal", "ae2-arcane-available"),
+                                      SCREEN_PACKAGES["appliedthaumaturge"]))
     if plan["scenario"] == "aekeys":
         item_screens.update(dict.fromkeys(plan["items"].values(), aekeys.TERMINAL))
         required.update({label + "-hover": aekeys.TERMINAL for label in plan["items"]})

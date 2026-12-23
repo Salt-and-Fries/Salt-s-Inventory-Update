@@ -3667,6 +3667,19 @@ public final class InWorldGameplayHarness {
         if(label.equals("sophisticated-netherite-tank")) addTankPumpInteractions();
         if (label.equals("ae2-reaction-action")) AdvancedAeProbe.transfer();
         if (label.equals("ae2-radio")) AeNetworkProbe.radio();
+        if (label.equals("ae2-arcane_assembler")) {
+            for (boolean available : List.of(false, true)) {
+                String hover = available ? "ae2-arcane-available" : "ae2-arcane-primal";
+                add(hover, () -> {
+                    var content = AdvancedAeProbe.content();
+                    int x = (int) call(content, "getGuiLeft") + (available ? 134 : 12);
+                    int y = (int) call(content, "getGuiTop") + (available ? 41 : 31);
+                    hudPointerAt(x, y);
+                    call(screen(), "mouseMoved", (double) x, (double) y);
+                }, () -> currentSession().menu().getType() == registryValue("MENU", blockId),
+                        () -> capture(hover), 8);
+            }
+        }
         if (label.equals("ae2-flux-provider")) AeFluxProbe.provider();
         if (label.equals("ae2-giga_pattern_provider")) AdvancedAeProbe.gigaPages();
         if (label.equals("ae2-vacuum_interface")) AdvancedAeProbe.workArea();

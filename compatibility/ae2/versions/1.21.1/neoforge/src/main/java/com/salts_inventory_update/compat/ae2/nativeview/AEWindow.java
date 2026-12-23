@@ -1033,6 +1033,9 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
         context.state().mouseY = y;
         if (context.state().card != null && context.state().card.tooltip(context, x, y)) return true;
         context.state().content.extractDesktopTooltip(com.salts_inventory_update.api.client.gui.GuiGraphicsExtractor.wrap(context.nativeGraphics()), x, y);
+        var content = context.state().content;
+        if (content.getClass().getName().equals("com.traverse.appliedthaumaturge.client.ArcaneAssemblerScreen"))
+            content.render(context.nativeGraphics(), x, y, 0);
         return true;
     }
 

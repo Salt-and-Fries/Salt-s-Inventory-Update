@@ -1258,6 +1258,13 @@ final class NativeReference {
                     () -> true, 3, () -> {}));
         }
         if (name.equals("ae2-radio")) radio(id);
+        if (name.equals("ae2-arcane_assembler")) {
+            for (boolean available : List.of(false, true)) {
+                String label = available ? "ae2-arcane-available" : "ae2-arcane-primal";
+                steps.add(new Step(label, () -> Client.hover(mc, containerScreen(), available ? 134 : 12,
+                        available ? 41 : 31), () -> true, 8, () -> capture(label, id)));
+            }
+        }
         if (id.equals(AeFluxFixture.PROVIDER)) fluxUpgrade(id);
         if (id.equals(AeFluxFixture.ACCESSOR)) fluxSettings(id);
         if (name.equals("mek-formed-matrix") || name.equals("mek-formed-boiler")) {

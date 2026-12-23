@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from zipfile import ZipFile
 
-from qa.atm import ae2, aeflux, aekeys, pack
+from qa.atm import ae2, aearcane, aeflux, aekeys, pack
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -113,6 +113,8 @@ class AtmAddonStylesTest(unittest.TestCase):
             self.check_flow(styles, desktop)
         elif pin["project"] == CARDS:
             self.check_cards(styles, desktop, loader)
+        elif pin["project"] == aearcane.PORT["project"]:
+            self.check_arcane(styles, desktop)
         elif pin["project"] == CHEMICAL:
             name = "terminals/portable_chemical_cell.json"
             self.assertEqual(set(styles), {name})
@@ -160,6 +162,33 @@ class AtmAddonStylesTest(unittest.TestCase):
                 self.assertIn(name, include_paths("desktop/" + name, overlay))
                 self.assertTrue(overlay["desktop"]["preserveAeLayout"])
         print(f"{pin['path']}: {len(styles) - len(fragments)} desktop documents and {len(fragments)} fragments")
+
+    def check_arcane(self, styles, desktop):
+        equivalents = {
+            "arcane_assembler": "molecular_assembler",
+            "essentia_level_emitter": "level_emitter",
+            "terminals/portable_essentia_cell": "terminals/portable_fluid_cell",
+            "terminals/arcane_terminal": "terminals/crafting_terminal",
+            "terminals/arcane_inscriber": "terminals/crafting_terminal",
+            "terminals/wireless_arcane_terminal": "terminals/crafting_terminal",
+            "terminals/wireless_essentia_terminal": "terminals/wireless_terminal",
+        }
+        self.assertEqual(set(styles), {name + ".json" for name in equivalents})
+        for name, base in equivalents.items():
+            layout = desktop(name + ".json")
+            self.assertEqual(set(layout), {"desktop", "includes"})
+            self.assertEqual(layout["desktop"], desktop(base + ".json")["desktop"])
+        for kind in ("arcane_terminal", "arcane_inscriber"):
+            style = styles[f"terminals/{kind}.json"]
+            self.assertEqual(style["terminalStyle"]["bottom"]["srcRect"], [0, 71, 195, 180])
+            for slot in style["slots"].values():
+                self.assertGreaterEqual(slot["bottom"] - 91, 17)
+        for kind in ("arcane", "essentia"):
+            style = styles[f"terminals/wireless_{kind}_terminal.json"]
+            self.assertIn("../wtlib/universal_terminal.json", style["includes"])
+        assembler = styles["arcane_assembler.json"]
+        self.assertEqual(assembler["background"]["srcRect"], [0, 0, 176, 199])
+        self.assertLessEqual(assembler["slots"]["APPLIEDTHAUMATURGE_ARCANE_WAND"]["top"] + 17, 108)
 
     def check_cards(self, styles, desktop, loader):
         legacy = loader == "forge"
@@ -454,9 +483,10 @@ class AtmAddonStylesTest(unittest.TestCase):
                     self.assertTrue(methods.isdisjoint({"drawDesktopBottomEdge", "drawDesktopOverlayHints"}))
 
     def test_pack_addons(self):
+        self.exercise("1.21.1", "neoforge", aearcane.PORT)
         for name, projects in (("atm10", (ADVANCED, EXTENDEDAE, EXPANDEDAE, MEGACELLS, WIRELESS, CRAFTING_TREE, CARDS,
                                           aeflux.FLUX, CHEMICAL)),
-                               ("atm11", (ADVANCED, EXTENDEDAE, WIRELESS, OMNI, FLOW, CARDS))):
+                               ("atm11", (ADVANCED, EXTENDEDAE, WIRELESS, OMNI, FLOW, CARDS, aearcane.PORT["project"]))):
             lock = pack.read_lock(name)
             files = {entry["project"]: entry for entry in lock["files"]}
             for project in projects:
