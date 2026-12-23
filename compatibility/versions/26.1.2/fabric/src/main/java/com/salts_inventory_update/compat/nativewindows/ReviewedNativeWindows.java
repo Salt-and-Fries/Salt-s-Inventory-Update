@@ -37,6 +37,8 @@ public final class ReviewedNativeWindows {
         CompatibilityRegistrations.register("toolbelt", ToolBeltSources::initialize);
         if (DesktopEnvironment.isModLoaded(FurnitureAppliance.MOD))
             DesktopEnvironment.onServerStarting(server -> bindAppliances());
+        if (DesktopEnvironment.isModLoaded(MagnetControls.MOD))
+            DesktopEnvironment.onServerStarting(server -> bindMagnets());
         CompatibilityRegistrations.register(MysticCodeSources.MOD, MysticCodeSources::initialize);
         CompatibilityRegistrations.register("energizedpower", EnergizedPowerActions::initialize);
         if (DesktopEnvironment.isModLoaded("invtweaks")) CompatibilityRegistrations.register("invtweaks", () -> {
@@ -85,6 +87,11 @@ public final class ReviewedNativeWindows {
     private static void bindAppliances() {
         CompatibilityRegistrations.register(FurnitureAppliance.MOD, () -> FurnitureAppliance.bind((type, action) ->
             DesktopServerApi.registerNativePayload(type, Identifier.fromNamespaceAndPath("salts_inventory_compat", "refurbished_furniture/machine"), action)));
+    }
+
+    private static void bindMagnets() {
+        CompatibilityRegistrations.register(MagnetControls.MOD, () -> MagnetControls.bind((type, action) ->
+            DesktopServerApi.registerNativePayload(type, Identifier.fromNamespaceAndPath(MagnetControls.MOD, "main"), action)));
     }
 
     public static void initializeClient() {
@@ -149,6 +156,11 @@ public final class ReviewedNativeWindows {
                 }));
         }
         CompatibilityRegistrations.register("toolbelt", ToolBeltWindows::install);
+        if (DesktopEnvironment.isModLoaded(MagnetControls.MOD)) {
+            DesktopClientApi.onClientStarted(client -> bindMagnets());
+            for (var panel : MagnetControls.values())
+                NativeWindowPolish.install(MagnetControls.MOD, panel.id, panel::layout);
+        }
         if (DesktopEnvironment.isModLoaded(MysticCodeSources.MOD)) {
             DesktopClientApi.onClientStarted(client -> DesktopEnvironment.registerIntegration(
                 MysticCodeSources.MOD, MysticCodeSources::install));
