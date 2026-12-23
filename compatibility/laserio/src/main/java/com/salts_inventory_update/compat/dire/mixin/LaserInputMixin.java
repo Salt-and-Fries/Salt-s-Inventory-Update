@@ -9,7 +9,7 @@ import com.direwolf20.laserio.common.items.filters.BaseFilter;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeRegion;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeWidgetInput;
-import com.salts_inventory_update.compat.nativewindows.DirePointer;
+import com.salts_inventory_update.compat.nativewindows.NativePointer;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -50,7 +50,7 @@ abstract class LaserInputMixin extends AbstractContainerScreen<AbstractContainer
             hoveredSlot = slot;
             menu.setCarried(cursor.copy());
             try {
-                DirePointer.click(this, leftPos + point.x(), topPos + point.y(), button);
+                NativePointer.click(this, leftPos + point.x(), topPos + point.y(), button, false);
             } finally {
                 menu.setCarried(carried);
                 hoveredSlot = previous;

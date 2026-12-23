@@ -106,9 +106,7 @@ subprojects { target ->
     def laserio = ['1.20.1': [forge: 5074767], '1.21.1': [neoforge: 5730007],
                    '26.1.2': [neoforge: 8030110]][target.parent.name]?.get(target.name)
     if (laserio != null) target.afterEvaluate {
-        def direPointer = target.parent.name.startsWith('1.') ? 'legacy' : 'modern'
-        target.sourceSets.main.java.srcDir(rootProject.file("compatibility/dire/src/${direPointer}/java"))
-        if (direPointer == 'legacy') target.sourceSets.main.java.srcDir(rootProject.file('compatibility/laserio/src/legacy/java'))
+        if (target.parent.name.startsWith('1.')) target.sourceSets.main.java.srcDir(rootProject.file('compatibility/laserio/src/legacy/java'))
         if (target.parent.name == '1.21.1') target.sourceSets.main.java.srcDir(rootProject.file('compatibility/laserio/src/1.21.1/java'))
         ['main', target.name].each { part ->
             target.sourceSets.main.java.srcDir(rootProject.file("compatibility/laserio/src/${part}/java"))
