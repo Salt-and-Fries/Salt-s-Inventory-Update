@@ -16,7 +16,7 @@ from . import advancements, ae2, aearcane, aeflux, aekeys, aenet, aetherii, attr
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "build/ci-reports"
 PANELS = {"tweaks": craftingtweaks, "advancements": advancements, "attributes": attributes, "darkmode": darkmode, "refoxed": refoxed, "fuel": fuel, "overlays": overlays, "transmog": transmog, "relics": relics, "scans": scans, "lights": lights, "witchery": witchery, "lootr": lootr, "fastbench": fastbench, "stations": stations, "tooltips": tooltips, "patchouli": patchouli, "essentials": essentials, "sections": sections, "categories": categories, "starlight": starlight, "toolbelt": toolbelt, "beltslot": beltslot, "trashslot": trashslot, "sticks": sticks}
-PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.21.1", "refined-1.21.1", "refined-26.1.2",
+PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.21.1", "mekdevices-1.21.1", "refined-1.21.1", "refined-26.1.2",
             "rsclassic-1.20.1", "rsroutes-1.21.1", "rsroutes-26.1.2", "rsaddons-1.21.1", "rsaddons-26.1.2",
             "powah-1.20.1", "powah-1.21.1", "powah-26.1.2", "powah-26.2", "powah-26.3",
             "aeaddons-26.2", "aeaddons-26.3", "aenet-1.20.1", "aenet-1.21.1", "aenet-26.1.2", "aenet-26.2", "aenet-26.3",
@@ -187,6 +187,10 @@ def prepare(profile, directory):
         (game / "mods").mkdir(parents=True)
         artifacts = forge.artifacts(destination, receipt["files"])
         write(EVIDENCE / "rsclassic-fixtures.json", receipt)
+    elif scenario == "mekdevices":
+        mc = version
+        runtime, expected, receipt = mekanism.stage(version, game, devices=True)
+        write(EVIDENCE / "mekdevices-fixtures.json", receipt)
     elif scenario in ("mekanism", "refined", "rsroutes"):
         mc = version
         runtime, expected, receipt = (mekanism if scenario == "mekanism" else refined).stage(version, game)
@@ -242,7 +246,14 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     required = {"integrated-server-connected", "authenticated-desktop-ready", "extension-present",
                 "desktop-ready-after-resource-reload", "inventory-after-resource-reload", "final-state-and-save"}
     frames = {"inventory-after-resource-reload"}
-    if scenario == "mekanism":
+    if scenario == "mekdevices":
+        menus = set(mekanism.DEVICES)
+        frames.update(mekanism.DEVICE_PAGES)
+        required.update(name + suffix for name in menus for suffix in (
+            "-menu-type", "-client-lock", "-server-lock", "-released"))
+        required.update(name + suffix for name in mekanism.DEVICE_PAGES for suffix in (
+            "-replaced", "-authority", "-retained"))
+    elif scenario == "mekanism":
         menus = set(mekanism.BLOCKS)
         frames.update(mekanism.PAGES)
         required.update(name + "-formed" for name in mekanism.STRUCTURES)
@@ -579,8 +590,9 @@ def launch(profile):
     receipt = {"sha": os.environ["GITHUB_SHA"], "profile": profile, "status": "started"}
     write(EVIDENCE / "run.json", receipt)
     mc, fixture, expected = prepare(profile, directory)
-    if scenario in ("energized", "enderio", "endfilter", "mekanism"):
-        stations = (mekanism.BLOCKS if scenario == "mekanism" else
+    if scenario in ("energized", "enderio", "endfilter", "mekanism", "mekdevices"):
+        stations = (mekanism.DEVICES if scenario == "mekdevices" else
+                    mekanism.BLOCKS if scenario == "mekanism" else
                     enderio.filters(mc) if scenario == "endfilter" else
                     enderio.blocks(mc) if scenario == "enderio" else energized.BLOCKS)
         os.environ["SIU_QA_STATIONS"] = ",".join(f"{label}={block}" for label, block in stations.items())

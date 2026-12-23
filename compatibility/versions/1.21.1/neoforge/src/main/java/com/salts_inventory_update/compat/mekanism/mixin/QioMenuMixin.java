@@ -10,7 +10,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Pseudo
-@Mixin(targets = "mekanism.common.inventory.container.tile.QIODashboardContainer", remap = false)
+@Mixin(targets = {"mekanism.common.inventory.container.tile.QIODashboardContainer",
+        "mekanism.common.inventory.container.item.PortableQIODashboardContainer"}, remap = false)
 abstract class QioMenuMixin implements QioDashboard.Subscription {
     @Unique private QioDashboard.Viewer siu$viewer;
 

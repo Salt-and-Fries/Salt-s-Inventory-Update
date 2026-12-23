@@ -38,6 +38,7 @@ import org.siu.fixture.LootrFixture;
 import org.siu.fixture.ScanFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.MekanismStructures;
+import org.siu.fixture.MekanismDevices;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
 import org.siu.fixture.EnergizedFixture;
@@ -3882,7 +3883,7 @@ public final class InWorldGameplayHarness {
         add("furnace-store-result",InWorldGameplayHarness::storeInPlayer,()->carried()==0,()->{},5);
     }
     private static boolean isStagedClient() {
-        return SCENARIO.equals("atm10") || SCENARIO.equals("atm11") || SCENARIO.equals("powah") || SCENARIO.equals("refined") || SCENARIO.equals("rsclassic") || SCENARIO.equals("rsroutes") || SCENARIO.equals("rsaddons") || SCENARIO.equals("mekanism")
+        return SCENARIO.equals("atm10") || SCENARIO.equals("atm11") || SCENARIO.equals("powah") || SCENARIO.equals("refined") || SCENARIO.equals("rsclassic") || SCENARIO.equals("rsroutes") || SCENARIO.equals("rsaddons") || SCENARIO.equals("mekanism") || SCENARIO.equals("mekdevices")
             || AE_ADDONS || SCENARIO.equals("aenet") || SCENARIO.equals("waystones") || SCENARIO.equals("tanks") || SCENARIO.startsWith("mounted")
             || SCENARIO.equals("mobile") || SCENARIO.equals("backpack") || SCENARIO.equals("wornpack") || SCENARIO.equals("stash") || SCENARIO.equals("decoration")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
@@ -5049,10 +5050,10 @@ public final class InWorldGameplayHarness {
             addContainer("table-workbench", "minecraft:crafting_table", 0);
             return;
         }
-        if (SCENARIO.equals("mekanism") || SCENARIO.equals("energized") || SCENARIO.equals("enderio") || SCENARIO.equals("endfilter")) {
+        if (SCENARIO.equals("mekanism") || SCENARIO.equals("mekdevices") || SCENARIO.equals("energized") || SCENARIO.equals("enderio") || SCENARIO.equals("endfilter")) {
             for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 var pair = entry.split("=", 2);
-                if (SCENARIO.equals("endfilter")) addItemIntegration(pair[0], pair[1]);
+                if (SCENARIO.equals("endfilter") || SCENARIO.equals("mekdevices")) addItemIntegration(pair[0], pair[1]);
                 else addContainer(pair[0], pair[1], 0);
             }
             if (SCENARIO.equals("mekanism")) addContainer("mek-qio-linked", "mekanism:qio_dashboard", 1);
@@ -10498,6 +10499,8 @@ public final class InWorldGameplayHarness {
                 && sessions().get(0).menu().getType() == registryValue("MENU", target), () -> {
             activeSession = sessions().get(0);
             activeWindow = windowSession(activeSession.sessionId());
+            if (name.startsWith("mek-portable-"))
+                check(name + "-retained", com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
             check(name + "-replaced", activeWindow != null && windowSession(previous[0]) == null
                     && machineLayout().regions().stream().anyMatch(r -> r.id().equals("machine")));
             capture(name);
@@ -10745,8 +10748,9 @@ public final class InWorldGameplayHarness {
     private static void addItemIntegration(String label,String itemId){
         boolean energy = SCENARIO.equals("energized");
         boolean filter = SCENARIO.equals("endfilter");
-        boolean protect = energy || filter;
-        boolean sneak = filter || itemId.equals(EnergizedFixture.TELEPORTER);
+        boolean device = SCENARIO.equals("mekdevices");
+        boolean protect = energy || filter || device;
+        boolean sneak = filter || itemId.equals(EnergizedFixture.TELEPORTER) || itemId.equals(MekanismDevices.DICTIONARY);
         boolean aeTool = AE_ADDONS;
         boolean mounted = aeTool && (label.startsWith("ae2-part-") || itemId.equals(AeKeyFixture.SOULS));
         BooleanSupplier ready = () -> {
@@ -10774,6 +10778,9 @@ public final class InWorldGameplayHarness {
                     return null;
                 }
                 ItemStack stack=new ItemStack((net.minecraft.world.item.Item)item);
+                if (itemId.equals(MekanismDevices.READER))
+                    MekanismDevices.powerReader(serverLevel(p), p, stack,
+                            (net.minecraft.world.level.block.Block) registryValue("BLOCK", "mekanism:seismic_vibrator"));
                 if (filter && EnderIoFixture.edit(itemId) != null)
                     p.getInventory().setItem(9, EnderIoFixture.edit(itemId).sample());
                 if (energy) p.getInventory().setItem(9, new ItemStack(
@@ -10791,6 +10798,10 @@ public final class InWorldGameplayHarness {
             });
         },()->taskDone() && ready.getAsBoolean(),
                 ()->{},mounted ? 14 : WirelessTerminalFixture.startsGrid(itemId) ? 35 : 8);
+        // A new unowned device claims its user on first use and opens on second use.
+        if (device && MekanismDevices.claim(itemId)) add("claim-" + label,
+                () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                () -> sessions().isEmpty() && ready.getAsBoolean(), () -> {}, 10);
         if (sneak) add("sneak-" + label, () -> mc.options.keyShift.setDown(true),
                 () -> mc.player.isShiftKeyDown(), () -> {}, 6);
         add("open-"+label,()->{
@@ -10814,6 +10825,7 @@ public final class InWorldGameplayHarness {
                 check(label + "-captured-session", activeWindow != null && currentSession().menu() != null);
                 String menu = SCENARIO.equals("aekeys") ? AeKeyFixture.menu(itemId)
                         : SCENARIO.equals("aearcane") ? AeKeyFixture.arcaneMenu(itemId)
+                        : device ? MekanismDevices.menu(itemId)
                         : filter ? EnderIoFixture.filterMenu(itemId) : energy ? itemId : mounted ? AePartFixture.menu(itemId, VersionInfo.MINECRAFT_VERSION)
                         : WirelessTerminalFixture.menu(itemId, VersionInfo.MINECRAFT_VERSION);
                 check(label + (protect ? "-menu-type" : "-item-menu"), currentSession().menu().getType() == registryValue("MENU", menu)
@@ -10853,6 +10865,10 @@ public final class InWorldGameplayHarness {
                     () -> capture(signal.label), 8);
             add(signal.label + "-sync", () -> server(() -> signal.stored(serverMenu())), InWorldGameplayHarness::taskDone,
                     () -> check(signal.label + "-server", Boolean.TRUE.equals(task.join())), 6);
+        }
+        if (itemId.equals(MekanismDevices.DASHBOARD)) {
+            machinePage("mek-portable-frequency", () -> machineTab(-26, 6), "mekanism:qio_frequency_select_item");
+            machinePage("mek-portable-return", () -> machineClick(13, 13), "mekanism:portable_qio_dashboard");
         }
         if (energy) insertAndReopen(label, itemId, ready);
         if (label.equals("ae2-pattern_modifier")) AdvancedAeProbe.patternPages(itemId);

@@ -16,7 +16,7 @@ import java.util.Comparator;
 import java.util.List;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.slot.VirtualInventoryContainerSlot;
-import mekanism.common.inventory.container.tile.QIODashboardContainer;
+import mekanism.common.inventory.container.QIOItemViewerContainer;
 import mekanism.common.network.to_client.container.PacketUpdateContainer;
 import mekanism.common.network.to_client.qio.PacketUpdateItemViewer;
 import net.minecraft.resources.ResourceLocation;
@@ -66,7 +66,7 @@ public final class MekanismClient {
                                             ResourceLocation channel, byte[] data) {
             var player = context.minecraft().player;
             if (player == null) return;
-            if (context.model() instanceof QIODashboardContainer dashboard && channel.equals(PacketUpdateItemViewer.TYPE.id())) {
+            if (context.model() instanceof QIOItemViewerContainer dashboard && channel.equals(PacketUpdateItemViewer.TYPE.id())) {
                 if (qioStream == null) qioStream = new QioStream();
                 qioStream.receive(dashboard, player.registryAccess(), data);
                 return;
@@ -101,7 +101,7 @@ public final class MekanismClient {
         }
         // The QIO viewer changes its grid height in-place. Its detached player
         // slots retain their original coordinates and do not define the new crop.
-        if (menu instanceof QIODashboardContainer) firstRow = view.imageBounds().height() - 82;
+        if (menu instanceof QIOItemViewerContainer) firstRow = view.imageBounds().height() - 82;
         // Keep the entire row above the inventory. Gas-mode buttons, owner
         // names, the current conversion mode and QIO's sort selector live here.
         for (var widget : view.widgets()) {

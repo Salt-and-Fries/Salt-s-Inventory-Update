@@ -88,13 +88,31 @@ def menu(label):
     return "mekanism:" + name
 
 
-def stage(version, game):
+DEVICES = {"mek-held-" + path: "mekanism:" + path for path in (
+    "personal_chest", "personal_barrel", "dictionary", "portable_teleporter", "portable_qio_dashboard", "seismic_reader",
+)}
+DEVICE_SCREENS = {
+    "mekanism:personal_chest": "mekanism.client.gui.item.GuiPersonalStorageItem",
+    "mekanism:personal_barrel": "mekanism.client.gui.item.GuiPersonalStorageItem",
+    "mekanism:dictionary": "mekanism.client.gui.item.GuiDictionary",
+    "mekanism:portable_teleporter": "mekanism.client.gui.item.GuiPortableTeleporter",
+    "mekanism:portable_qio_dashboard": "mekanism.client.gui.qio.GuiPortableQIODashboard",
+    "mekanism:seismic_reader": "mekanism.client.gui.item.GuiSeismicReader",
+}
+DEVICE_PAGES = {"mek-portable-frequency": "mekanism:qio_frequency_select_item",
+                "mek-portable-return": "mekanism:portable_qio_dashboard"}
+
+
+def stage(version, game, devices=False):
     lock = pack.read_lock("atm10")
     pins = []
-    for filename in (f"Mekanism-{version}-10.7.19.85.jar", f"MekanismGenerators-{version}-10.7.19.85.jar",
-                     f"mekmm-{version}-1.4.2.jar"):
+    jars = [f"Mekanism-{version}-10.7.19.85.jar"]
+    expected = {"mekanism": "10.7.19"}
+    if not devices:
+        jars.extend([f"MekanismGenerators-{version}-10.7.19.85.jar", f"mekmm-{version}-1.4.2.jar"])
+        expected.update({"mekanismgenerators": "10.7.19", "mekmm": "1.4.2"})
+    for filename in jars:
         pin, = [f for f in lock["files"] if f["path"] == "mods/" + filename]
         pack.download(pin, game)
         pins.append(pin)
-    expected = {"mekanism": "10.7.19", "mekanismgenerators": "10.7.19", "mekmm": "1.4.2"}
     return lock["neoforge"], expected, {"source": "atm10", "files": pins}

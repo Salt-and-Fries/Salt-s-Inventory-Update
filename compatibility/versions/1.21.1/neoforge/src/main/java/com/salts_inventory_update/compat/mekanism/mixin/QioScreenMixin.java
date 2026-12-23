@@ -4,7 +4,6 @@ import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import mekanism.client.gui.GuiMekanism;
 import mekanism.common.config.MekanismConfig;
 import mekanism.common.inventory.container.QIOItemViewerContainer;
-import mekanism.common.inventory.container.tile.QIODashboardContainer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import org.spongepowered.asm.mixin.Mixin;
@@ -22,7 +21,7 @@ abstract class QioScreenMixin extends GuiMekanism<QIOItemViewerContainer> {
     }
 
     @Unique private boolean siu$hosted() {
-        return menu instanceof QIODashboardContainer && DesktopClientApi.findHostedMenu(menu.containerId, menu.getType()) == menu;
+        return DesktopClientApi.findHostedMenu(menu.containerId, menu.getType()) == menu;
     }
 
     @Override protected void addSlots() {

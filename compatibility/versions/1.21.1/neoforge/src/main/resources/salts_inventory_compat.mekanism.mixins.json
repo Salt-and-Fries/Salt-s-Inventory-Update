@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "GuiInteractionAccess",
+    "HeldMenuAccess",
     "MachineMenuMixin",
     "QioFrequencyMixin",
     "QioMenuMixin",

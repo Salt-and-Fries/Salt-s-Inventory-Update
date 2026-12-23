@@ -9,6 +9,8 @@ import io.netty.buffer.ByteBuf;
 import java.util.Set;
 import mekanism.api.security.SecurityMode;
 import mekanism.common.content.qio.QIOFrequency;
+import mekanism.common.inventory.container.QIOItemViewerContainer;
+import mekanism.common.inventory.container.item.PortableQIODashboardContainer;
 import mekanism.common.inventory.container.tile.QIODashboardContainer;
 import mekanism.common.lib.frequency.FrequencyType;
 import mekanism.common.network.IMekanismPacket;
@@ -37,11 +39,15 @@ public final class QioDashboard implements DesktopServerWindowHandler<AbstractCo
         void siu$bind(Viewer viewer);
     }
 
-    public record Viewer(ServerPlayer player, int sessionId, QIODashboardContainer menu, QIOFrequency frequency) {
+    public record Viewer(ServerPlayer player, int sessionId, QIOItemViewerContainer menu, QIOFrequency frequency) {
         public boolean valid() {
-            if (menu.getFrequency() != frequency || !menu.canPlayerAccess(player)
-                    || !menu.getTileEntity().getBlockPos().closerToCenterThan(player.position(), 8)
-                    || menu.getTileEntity().getLevel() != player.level()) return false;
+            if (menu.getFrequency() != frequency || !menu.canPlayerAccess(player)) return false;
+            if (menu instanceof QIODashboardContainer placed) {
+                var tile = placed.getTileEntity();
+                if (tile.getLevel() != player.level() || tile.isRemoved()
+                        || !tile.getBlockPos().closerToCenterThan(player.position(), 8)) return false;
+            } else if (!(menu instanceof PortableQIODashboardContainer portable)
+                    || player.getItemInHand(portable.getHand()) != portable.getStack()) return false;
             if (frequency == null) return true;
             if (!frequency.isValid() || frequency.isRemoved()) return false;
             if (frequency.getSecurity() == SecurityMode.PUBLIC || frequency.ownerMatches(player.getUUID())) return true;
@@ -64,7 +70,12 @@ public final class QioDashboard implements DesktopServerWindowHandler<AbstractCo
         // Keep opening data constant size. A populated network can exceed the desktop
         // opening packet limit. Its initial contents follow the menu snapshot.
         DesktopServerApi.registerOpeningData(type, (player, menu, buffer) -> {
-            buffer.writeBlockPos(((QIODashboardContainer) menu).getTileEntity().getBlockPos());
+            if (menu instanceof PortableQIODashboardContainer portable) {
+                buffer.writeEnum(portable.getHand());
+                ItemStack.STREAM_CODEC.encode(buffer, portable.getStack());
+            } else {
+                buffer.writeBlockPos(((QIODashboardContainer) menu).getTileEntity().getBlockPos());
+            }
             BulkQIOData.encodeToPacket(buffer, null);
         });
         DesktopServerApi.registerWindow(type, new QioDashboard());
@@ -97,14 +108,14 @@ public final class QioDashboard implements DesktopServerWindowHandler<AbstractCo
     }
 
     @Override public boolean supports(ServerPlayer player, AbstractContainerMenu menu) {
-        return menu instanceof QIODashboardContainer dashboard && dashboard.stillValid(player)
+        return menu instanceof QIOItemViewerContainer dashboard && dashboard.stillValid(player)
                 && new Viewer(player, -1, dashboard, dashboard.getFrequency()).valid();
     }
 
     @Override public boolean usesNativePlayerInventoryQuickMove(AbstractContainerMenu menu) { return true; }
 
     @Override public Viewer createState(DesktopServerSessionContext<AbstractContainerMenu, Viewer> context) {
-        var menu = (QIODashboardContainer) context.menu();
+        var menu = (QIOItemViewerContainer) context.menu();
         var viewer = new Viewer(context.player(), context.sessionId(), menu, menu.getFrequency());
         ((Subscription) menu).siu$bind(viewer);
         return viewer;

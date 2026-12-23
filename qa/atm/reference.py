@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aearcane, aeflux, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, overlays, refined, sections, categories, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "powah-", "tanks-", "aeaddons-", "aenet-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "powah-", "tanks-", "aeaddons-", "aenet-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -118,6 +118,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return {"stash-chest": "minecraft:chest"}
     if scenario in ("mounted", "mountedpack", "backpack", "overlays", "relics", "scans", "lights", "witchery", "tooltips", "patchouli", "sections", "categories", "sticks"):
         return {}
+    if scenario == "mekdevices":
+        return {}
     if scenario == "mekanism":
         return mekanism.BLOCKS
     if scenario == "rsaddons":
@@ -188,6 +190,10 @@ def verify(plan, expected, output):
         required.update({name: ae2.FABRIC_PREFIX + "client.gui." for name, block in plan["blocks"].items()
                          if block.startswith("extendedae:")})
         required.update(dict.fromkeys(ae2.FORGE_PAGES, item_screens["extendedae:pattern_modifier"]))
+    if plan["scenario"] == "mekdevices":
+        item_screens.update(mekanism.DEVICE_SCREENS)
+        required["mek-portable-frequency"] = "mekanism.client.gui.qio.GuiQIOItemFrequencySelect"
+        required["mek-portable-return"] = "mekanism.client.gui.qio.GuiPortableQIODashboard"
     if plan["scenario"] == "aearcane":
         item_screens.update(aearcane.SCREENS)
         required.update({label: aearcane.SCREENS[item] for label, item in aearcane.ACTIONS.items()})
@@ -347,6 +353,12 @@ def verify(plan, expected, output):
             raise RuntimeError("Wrong fixture block for " + label)
         item = plan["items"].get(label.removesuffix("-loaded") if plan["scenario"] in ("energized", "endfilter") else label)
         expected_item_menu = ae2.ITEM_MENUS.get(item, sticks.MENUS.get(item, item))
+        if plan["scenario"] == "mekdevices":
+            if label in mekanism.DEVICE_PAGES:
+                item = "mekanism:portable_qio_dashboard"
+                expected_item_menu = mekanism.DEVICE_PAGES[label]
+            elif item in ("mekanism:personal_chest", "mekanism:personal_barrel"):
+                expected_item_menu = "mekanism:personal_storage_item"
         if item == aenet.ANALYSER and plan["minecraft"] == "1.20.1":
             expected_item_menu = "ae2:network_analyser"
         if plan["scenario"] == "aekeys" and label != "inventory-after-resource-reload":
@@ -541,6 +553,7 @@ def launch(profile, cable_boundary=False):
                      refined.ADDON_ITEMS if scenario == "rsaddons" else
                      refined.ITEMS if scenario == "rsroutes" else
                      sticks.ITEMS if scenario == "sticks" else
+                     mekanism.DEVICES if scenario == "mekdevices" else
                      energized.ITEMS if scenario == "energized" else {}}
     client.write(output / "plan.json", plan)
     run = "reference-" + os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"]

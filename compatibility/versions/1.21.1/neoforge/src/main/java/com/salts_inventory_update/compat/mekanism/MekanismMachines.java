@@ -81,12 +81,13 @@ public final class MekanismMachines {
     }
 
     public static boolean isRegisteredMachine(AbstractContainerMenu menu) {
-        return owner(menu) != null && BOUND.contains(menu.getType());
+        return menu instanceof MekanismContainer && BOUND.contains(menu.getType());
     }
 
     static boolean accessible(ServerPlayer player, AbstractContainerMenu menu) {
         var tile = owner(menu);
-        return tile != null && tile.getLevel() == player.level() && menu.stillValid(player)
+        if (tile == null) return HeldDevices.accessible(player, menu);
+        return !tile.isRemoved() && tile.getLevel() == player.level() && menu.stillValid(player)
                 && tile.getBlockPos().closerToCenterThan(player.position(), 8)
                 && ((MekanismContainer) menu).canPlayerAccess(player);
     }
@@ -94,6 +95,7 @@ public final class MekanismMachines {
     static Set<MenuType<?>> bind() {
         Set<MenuType<?>> types = new LinkedHashSet<>();
         bind("mekanism", TILES, types);
+        bind("mekanism", HeldDevices.MENUS, types);
         bind("mekanismgenerators", GENERATORS, types);
         bind("mekmm", MORE_MACHINES, types);
         return types;
@@ -109,6 +111,11 @@ public final class MekanismMachines {
                     return slot instanceof VirtualInventoryContainerSlot;
                 }
             }, null);
+            bindWindowSelection(type);
+            if (namespace.equals("mekanism") && HeldDevices.MENUS.contains(path)) {
+                HeldDevices.bind(type, path);
+                continue;
+            }
             if (path.equals("qio_dashboard")) QioDashboard.bind(type);
             else DesktopServerApi.registerWindow(type, new DesktopServerWindowHandler<AbstractContainerMenu, Void>() {
                 @Override public boolean supports(ServerPlayer player, AbstractContainerMenu menu) {
@@ -160,13 +167,16 @@ public final class MekanismMachines {
         });
     }
 
-    private static void bindControls(MenuType<AbstractContainerMenu> type) {
+    private static void bindWindowSelection(MenuType<AbstractContainerMenu> type) {
         DesktopServerApi.registerNativePayload(type, PacketWindowSelect.TYPE.id(), (DesktopServerPayloadHandler.Ordered<AbstractContainerMenu>) context -> {
             var player = context.player();
             if (!context.visible() || !accessible(player, context.menu())) return;
             var packet = DesktopPayloadCodecs.decode(player.registryAccess(), PacketWindowSelect.STREAM_CODEC, context.data());
             ((MekanismContainer) context.menu()).setSelectedWindow(player.getUUID(), packet.selectedWindow());
         });
+    }
+
+    private static void bindControls(MenuType<AbstractContainerMenu> type) {
         DesktopServerApi.registerNativePayload(type, PacketGuiInteract.TYPE.id(), (DesktopServerPayloadHandler.Ordered<AbstractContainerMenu>) context -> {
             var player = context.player();
             if (!context.visible() || player.isSpectator() || !accessible(player, context.menu())) return;

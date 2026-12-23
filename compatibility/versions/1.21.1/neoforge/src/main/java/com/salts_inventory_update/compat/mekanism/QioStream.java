@@ -7,7 +7,7 @@ import com.salts_inventory_update.compat.mekanism.mixin.QioUpdateAccess;
 import io.netty.buffer.Unpooled;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 import java.nio.ByteBuffer;
-import mekanism.common.inventory.container.tile.QIODashboardContainer;
+import mekanism.common.inventory.container.QIOItemViewerContainer;
 import mekanism.common.lib.inventory.HashedItem.UUIDAwareHashedItem;
 import mekanism.common.network.to_client.qio.PacketUpdateItemViewer;
 import net.minecraft.core.RegistryAccess;
@@ -45,7 +45,7 @@ final class QioStream {
         }
     }
 
-    void receive(QIODashboardContainer menu, RegistryAccess registries, byte[] data) {
+    void receive(QIOItemViewerContainer menu, RegistryAccess registries, byte[] data) {
         var part = ByteBuffer.wrap(data);
         int length = part.getInt();
         if (length <= 0 || length > LIMIT || pending != null && pending.capacity() != length) {

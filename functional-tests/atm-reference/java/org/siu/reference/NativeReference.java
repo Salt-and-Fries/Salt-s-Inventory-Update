@@ -49,6 +49,7 @@ import org.siu.fixture.LootrFixture;
 import org.siu.fixture.ScanFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.MekanismStructures;
+import org.siu.fixture.MekanismDevices;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
 import org.siu.fixture.EnergizedFixture;
@@ -810,13 +811,20 @@ final class NativeReference {
                 WirelessTerminalFixture.prepare(mc.getSingleplayerServer(), p, origin, id, name, plan.minecraft, false, Client::item);
                 return;
             }
-            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Client.item(id)));
+            var held = new ItemStack(Client.item(id));
+            if (id.equals(MekanismDevices.READER))
+                MekanismDevices.powerReader(Client.level(p), p, held, Client.block("mekanism:seismic_vibrator"));
+            p.setItemInHand(InteractionHand.MAIN_HAND, held);
             if (plan.scenario.equals("energized"))
                 p.getInventory().setItem(9, new ItemStack(Client.item(EnergizedFixture.insert(id))));
             if (EnderIoFixture.edit(id) != null) p.getInventory().setItem(9, EnderIoFixture.edit(id).sample());
             p.inventoryMenu.broadcastFullState();
         }), () -> mc.player.getMainHandItem().is(Client.item(id)), WirelessTerminalFixture.startsGrid(id) ? 35 : 8, () -> {}));
-        boolean sneak = id.equals(EnergizedFixture.TELEPORTER) || plan.scenario.equals("endfilter");
+        if (plan.scenario.equals("mekdevices") && MekanismDevices.claim(id))
+            steps.add(new Step("claim-" + name, () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                    () -> mc.player.containerMenu == mc.player.inventoryMenu, 10, () -> {}));
+        boolean sneak = id.equals(EnergizedFixture.TELEPORTER) || plan.scenario.equals("endfilter")
+                || id.equals(MekanismDevices.DICTIONARY);
         if (sneak) steps.add(new Step("sneak-" + name,
                 () -> mc.options.keyShift.setDown(true), () -> mc.player.isShiftKeyDown(), 6, () -> {}));
         steps.add(new Step("open-" + name, () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
@@ -827,6 +835,10 @@ final class NativeReference {
                     require(mc.player.getMainHandItem().is(Client.item(id)), "Held item changed at " + name);
                     capture(name, id);
                 }));
+        if (id.equals(MekanismDevices.DASHBOARD)) {
+            machinePage("mek-portable-frequency", id, -13, 15, "mekanism:qio_frequency_select_item");
+            machinePage("mek-portable-return", id, 13, 13, "mekanism:portable_qio_dashboard");
+        }
         if (id.equals(AeNetworkFixture.ANALYSER) && !plan.minecraft.equals("1.20.1")) {
             steps.add(new Step("ae2-color", () -> Client.click(containerScreen(), 207, 26),
                     () -> AeNetworkFixture.nativeScreen(Client.screen(mc), "ae2-color"), 5, () -> capture("ae2-color", id)));
