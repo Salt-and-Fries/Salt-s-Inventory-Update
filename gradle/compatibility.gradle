@@ -176,6 +176,20 @@ subprojects { target ->
         }
         target.dependencies.add('modCompileOnly', 'curse.maven:modern-dynamics-552758:4760048') { transitive = false }
     }
+    def securityCraft = ['1.20.1': [forge: 8336490], '1.21.1': [neoforge: 8336498],
+                         '1.21.11': [neoforge: 8336503], '26.1.2': [neoforge: 8336505],
+                         '26.2': [neoforge: 8611828], '26.3': [neoforge: 9139293]][target.parent.name]?.get(target.name)
+    if (securityCraft != null) target.afterEvaluate {
+        ['main', target.name].each { part ->
+            target.sourceSets.main.java.srcDir(rootProject.file("compatibility/security-craft/src/${part}/java"))
+        }
+        target.sourceSets.test.java.srcDir(rootProject.file('compatibility/security-craft/src/test/java'))
+        target.repositories.maven {
+            url = 'https://www.cursemaven.com'
+            content { includeModule('curse.maven', 'security-craft-64760') }
+        }
+        target.dependencies.add('compileOnly', "curse.maven:security-craft-64760:${securityCraft}") { transitive = false }
+    }
     def pneumatic = ['1.20.1': [forge: 8411196], '1.21.1': [neoforge: 9363728]][target.parent.name]?.get(target.name)
     if (pneumatic != null) target.afterEvaluate {
         ['main', target.name].each { part ->

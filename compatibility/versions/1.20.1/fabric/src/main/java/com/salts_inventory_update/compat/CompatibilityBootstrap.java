@@ -64,6 +64,8 @@ public final class CompatibilityBootstrap {
         initialize("classicpipes", "com.salts_inventory_update.compat.nativewindows.ClassicPipeMenus", "initializeCommon");
         if (DesktopEnvironment.isModLoaded("fabricloader")) initialize("moderndynamics", "com.salts_inventory_update.compat.nativewindows.FlowMenus", "initializeCommon");
         initialize("farmingforblockheads", "com.salts_inventory_update.compat.nativewindows.FarmMenus", "initializeCommon");
+        if (DesktopEnvironment.isModLoaded("forge"))
+            initialize("securitycraft", "com.salts_inventory_update.compat.nativewindows.SecurityCraftMenus", "initializeCommon");
         initialize("quarryplus", "com.salts_inventory_update.compat.nativewindows.ClassicQuarryMenus", "initializeCommon");
         if (DesktopEnvironment.isModLoaded("forge")) {
             initialize("easy_villagers", "com.salts_inventory_update.compat.nativewindows.VillagerMenus", "initializeCommon");
@@ -154,6 +156,8 @@ public final class CompatibilityBootstrap {
         initialize("classicpipes", "com.salts_inventory_update.compat.nativewindows.ClassicPipeWindows", "initializeClient");
         if (DesktopEnvironment.isModLoaded("fabricloader")) initialize("moderndynamics", "com.salts_inventory_update.compat.nativewindows.FlowWindow", "initializeClient");
         initialize("farmingforblockheads", "com.salts_inventory_update.compat.nativewindows.FarmWindows", "initializeClient");
+        if (DesktopEnvironment.isModLoaded("forge"))
+            initialize("securitycraft", "com.salts_inventory_update.compat.nativewindows.SecurityCraftWindows", "initializeClient");
         initialize("quarryplus", "com.salts_inventory_update.compat.nativewindows.ClassicQuarryWindows", "initializeClient");
         if (DesktopEnvironment.isModLoaded("forge")) {
             initialize("easy_villagers", "com.salts_inventory_update.compat.nativewindows.VillagerWindows", "initializeClient");

@@ -1,0 +1,61 @@
+package com.salts_inventory_update.compat.nativewindows;
+
+import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+final class SecurityCraftWindowsTest {
+    private static DesktopNativeLayout layout(SecurityCraftDevice device, int width, int playerY) {
+        var image = new DesktopWindowBounds(0, 0, width, playerY + 82);
+        var cell = new DesktopWindowBounds(7, playerY - 1, 18, 18);
+        return new SecurityCraftWindows(device).layout(new DesktopNativeView("device", image, image,
+                List.of(new DesktopNativeView.Slot(10, cell, true, true)), List.of()));
+    }
+
+    private static void cell(DesktopNativeLayout layout, int x, int y) {
+        var placements = layout.placements(new DesktopWindowBounds(x, y, 18, 18));
+        assertEquals(1, placements.size());
+        var bounds = placements.get(0).bounds();
+        var hit = layout.sourceAt(bounds.x() + 9, bounds.y() + 9).orElseThrow();
+        assertEquals(x + 9, hit.x());
+        assertEquals(y + 9, hit.y());
+    }
+
+    @Test void onlyThreeFactoriesReacquireTheHeldContainerWithoutOpeningData() {
+        assertEquals(18, SecurityCraftDevice.values().length);
+        assertEquals(List.of(SecurityCraftDevice.BRIEFCASE, SecurityCraftDevice.DISGUISE, SecurityCraftDevice.HOLDER),
+                java.util.Arrays.stream(SecurityCraftDevice.values()).filter(SecurityCraftDevice::handContainer).toList());
+    }
+
+    @Test void fullSelectorAndPageControlsSurviveTheOriginalInventoryBoundary() {
+        for (var device : List.of(SecurityCraftDevice.PROJECTOR, SecurityCraftDevice.DISGUISE)) {
+            var layout = layout(device, 176, device == SecurityCraftDevice.PROJECTOR ? 153 : 84);
+            assertEquals(1, layout.placements(new DesktopWindowBounds(-190, 7, 193, 150)).size());
+            cell(layout, 79, device == SecurityCraftDevice.PROJECTOR ? 22 : 19);
+            assertTrue(layout.placements(new DesktopWindowBounds(7, 152, 18, 18)).isEmpty());
+        }
+    }
+
+    @Test void scannerStorageAndTradeRowsRemainSeparatedFromInventory() {
+        var scanner = layout(SecurityCraftDevice.SCANNER, 246, 115);
+        for (int i = 0; i < 10; ++i) cell(scanner, 5 + i * 18, 19);
+        for (int i = 0; i < 27; ++i) cell(scanner, 187 + i % 3 * 18, 28 + i / 3 * 18);
+        cell(scanner, 158, 88);
+        assertTrue(scanner.placements(new DesktopWindowBounds(14, 114, 18, 18)).isEmpty());
+        var trade = layout(SecurityCraftDevice.TRADE, 176, 167);
+        cell(trade, 146, 132);
+        assertTrue(trade.placements(new DesktopWindowBounds(7, 166, 18, 18)).isEmpty());
+    }
+
+    @Test void titleCutKeepsTheTopRightLensAndAllStorageCells() {
+        var trophy = layout(SecurityCraftDevice.TROPHY, 176, 167);
+        cell(trophy, 153, 5);
+        assertTrue(trophy.placements(new DesktopWindowBounds(26, 6, 110, 9)).isEmpty());
+        var pocket = layout(SecurityCraftDevice.POCKET, 256, 158);
+        for (int i = 0; i < 56; ++i) cell(pocket, 123 + i % 7 * 18, 7 + i / 7 * 18);
+    }
+}

@@ -1,0 +1,86 @@
+package com.salts_inventory_update.compat.nativewindows;
+
+import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeTemplate;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+
+/** Retain each original device and its overlays without a second player grid. */
+public record SecurityCraftWindows(SecurityCraftDevice device)
+        implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
+    public static void initializeClient() {
+        SecurityCraftMenus.install();
+        for (var device : SecurityCraftDevice.values())
+            NativeWindowPolish.installTemplate(SecurityCraftDevice.MOD, device.id, () -> new SecurityCraftWindows(device));
+    }
+
+    @Override public boolean supportsGhostIngredients() {
+        return device == SecurityCraftDevice.SCANNER;
+    }
+
+    @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
+        return NativeBatchLayouts.center(layout(context.nativeView()), context.fontWidth(title(context)) + 100);
+    }
+
+    DesktopNativeLayout layout(DesktopNativeView view) {
+        return switch (device) {
+            case HOLDER, BRIEFCASE, LENS -> DesktopNativeView.union(view.slots().stream()
+                    .filter(s -> !s.player() && s.active()).map(DesktopNativeView.Slot::bounds).toList())
+                    .map(cells -> DesktopNativeLayout.builder().keep("editor", cells, 0, 0).build())
+                    .orElseGet(() -> NativeWindowPolish.machine(view));
+            case REINFORCER -> face(4, 16, 168, 76);
+            case FURNACE, SMOKER, BLAST -> face(45, 14, 96, 58);
+            case MODULES, ENTITY -> face(3, 14, 170, 58);
+            case DISGUISE, PROJECTOR -> selector(device == SecurityCraftDevice.PROJECTOR);
+            case TRADE -> face(4, 15, 168, firstPlayerRow(view) - 26);
+            case LASER -> titled(176, 161);
+            case TROPHY, READER -> titled(176, 155);
+            case CHANGES -> DesktopNativeLayout.builder()
+                    .keep("editor", box(4, 3, 192, 136), 0, 0)
+                    .hide(box(17, 3, 151, 14))
+                    .keep("history", box(4, 139, 166, 33), 0, 136).build();
+            case SCANNER -> scanner(view.imageBounds().width() > 190);
+            case POCKET -> view.imageBounds().width() == 256
+                    ? DesktopNativeLayout.builder().keep("editor", box(4, 4, 248, 148), 0, 0)
+                            .hide(box(4, 4, 118, 13)).build()
+                    : face(6, 18, 164, 172);
+        };
+    }
+
+    // Foreground state controls can extend 190 pixels beyond getGuiLeft().
+    // Preserve the whole in-place selector, including its bottom page buttons.
+    private static DesktopNativeLayout selector(boolean projector) {
+        return DesktopNativeLayout.builder()
+                .keep("selector", box(-190, 7, 193, 150), 0, 0)
+                .keep("editor", box(3, 16, projector ? 169 : 109, projector ? 135 : 66),
+                        193, projector ? 9 : 42).build();
+    }
+
+    private static DesktopNativeLayout scanner(boolean storage) {
+        var builder = DesktopNativeLayout.builder().keep("editor", box(4, 4, 182, 103), 0, 0);
+        // The 27 real confiscated-item slots sit beside the player inventory.
+        if (storage) builder.keep("storage", box(186, 5, 56, 186), 182, 0);
+        return builder.build();
+    }
+
+    private static int firstPlayerRow(DesktopNativeView view) {
+        return view.slots().stream().filter(DesktopNativeView.Slot::player)
+                .mapToInt(s -> s.bounds().y()).min().orElse(101);
+    }
+
+    // Retain manual buttons and the trophy's real lens socket either side of the title.
+    private static DesktopNativeLayout titled(int width, int bottom) {
+        return DesktopNativeLayout.builder().keep("editor", box(3, 3, width - 6, bottom - 3), 0, 0)
+                .hide(box(23, 3, width - 46, 13)).build();
+    }
+
+    private static DesktopNativeLayout face(int x, int y, int width, int height) {
+        return DesktopNativeLayout.builder().keep("editor", box(x, y, width, height), 0, 0).build();
+    }
+
+    private static DesktopWindowBounds box(int x, int y, int width, int height) {
+        return new DesktopWindowBounds(x, y, width, height);
+    }
+}
