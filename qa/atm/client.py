@@ -883,9 +883,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                     controls.update((name + "-range", name + "-signal"))
                     required.add(name + "-blocked")
             required.update(label + "-authority" for label in draconic.GEAR)
-            required.add("de-toolConfig-selector")
+            required.update(("de-toolConfig-selector", "de-hud-return", "de-chest-placed"))
             frames.update(("de-toolConfig-select", "de-toolConfig-pick", "de-modules-install", "de-modules-shovel",
-                           "de-modules-pick", "de-dislocator-fuel", "de-dislocator-blink"))
+                           "de-modules-pick", "de-hud-editor", "de-dislocator-fuel", "de-dislocator-blink"))
             required.add("de-sky-server")
             frames.update(("de-sky-time", "de-sky-panel", "de-sky-mode", "de-sky-weather"))
             required.update("de-reactor_stabilizer-" + phase for phase in ("layout", "captured-session", "session-closed"))
@@ -898,7 +898,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                              "de-chest-jei", "de-chest-conserved"))
             if mc == "1.21.1":
                 required.add("de-hidden-result")
-            frames.update(("de-chest-palette", "de-chest-feed", "de-chest-craft", "de-chest-recipe"))
+            frames.update(("de-chest-palette", "de-chest-feed", "de-chest-craft", "de-chest-full", "de-chest-recipe"))
             controls.update(("de-chest-rs", "de-chest-mode", "de-chest-colour"))
             required.update("de-energy_core-" + phase for phase in ("layout", "captured-session", "session-closed"))
             required.update(("de-palette", "de-palette-restored"))

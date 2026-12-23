@@ -13148,6 +13148,19 @@ public final class InWorldGameplayHarness {
             return call(field(owner, "screen"), "desktopNativeModalBounds") != null;
         }
 
+        private static String chestContents(AbstractContainerMenu menu) {
+            var slots = new java.util.ArrayList<String>();
+            for (int i = 296; i < 306; i++) slots.add(i + "=" + menu.getSlot(i).getItem());
+            return String.join(", ", slots);
+        }
+
+        private static boolean hasChestRecipe(AbstractContainerMenu menu) {
+            if (!menu.getSlot(296).getItem().is(Items.OAK_PLANKS) || menu.getSlot(296).getItem().getCount() != 4
+                    || !menu.getSlot(297).getItem().is(Items.OAK_LOG) || menu.getSlot(297).getItem().getCount() != 1) return false;
+            for (int slot = 298; slot < 306; slot++) if (!menu.getSlot(slot).getItem().isEmpty()) return false;
+            return true;
+        }
+
         private static void chest(String name) {
             change("de-chest-rs", "redstone", 469, 218, false);
             add("de-chest-palette", () -> press(469, 205), DraconicProbe::chestPopup,
@@ -13176,24 +13189,32 @@ public final class InWorldGameplayHarness {
                     && DesktopContainerClient.canDispatchOptimisticMutationNow(),
                     () -> capture("de-chest-craft"), 7);
             add("de-chest-constrain", () -> server(() -> {
+                var menu = serverMenu();
+                var before = java.util.Map.entry(hasChestRecipe(menu), chestContents(menu));
                 for (int i = 0; i < 36; i++) player().getInventory().setItem(i, new ItemStack(Items.STONE, 64));
                 player().getInventory().setItem(9, new ItemStack(Items.OAK_PLANKS, 63));
                 player().inventoryMenu.broadcastFullState();
-                return null;
+                return before;
             }), () -> taskDone() && mc.player.getInventory().countItem(Items.OAK_PLANKS) == 63
                     && mc.player.getInventory().countItem(Items.STONE) == 35 * 64
-                    && DesktopContainerClient.canDispatchOptimisticMutationNow(), () -> {}, 8);
+                    && DesktopContainerClient.canDispatchOptimisticMutationNow(), () -> {
+                var before = (java.util.Map.Entry<?, ?>) task.join();
+                var menu = currentSession().menu();
+                record("de-chest-placed", Boolean.TRUE.equals(before.getKey()) && hasChestRecipe(menu) ? "PASS" : "FAIL",
+                        "server " + before.getValue() + " client " + chestContents(menu));
+                capture("de-chest-full");
+            }, 8);
             add("de-chest-reject", () -> chestShift(296),
                     () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 8);
             add("de-chest-capacity", () -> server(() -> {
                 var menu = serverMenu();
                 var inventory = player().getInventory();
                 boolean intact = inventory.countItem(Items.OAK_PLANKS) == 63 && inventory.countItem(Items.STONE) == 35 * 64
-                        && menu.getSlot(296).getItem().getCount() == 4 && menu.getSlot(297).getItem().is(Items.OAK_LOG)
+                        && hasChestRecipe(menu)
                         && menu.getSlot(36).getItem().isEmpty() && player().inventoryMenu.getCarried().isEmpty();
                 boolean duplicate = menu.slots.size() == 313 && (menu.getSlot(306).isActive() || menu.getSlot(306).mayPickup(player()));
                 var audit = "planks=" + inventory.countItem(Items.OAK_PLANKS) + " stone=" + inventory.countItem(Items.STONE)
-                        + " result=" + menu.getSlot(296).getItem() + " log=" + menu.getSlot(297).getItem()
+                        + " grid=" + chestContents(menu)
                         + " storage=" + menu.getSlot(36).getItem() + " carried=" + player().inventoryMenu.getCarried()
                         + " duplicate=" + duplicate;
                 inventory.setItem(10, ItemStack.EMPTY);
@@ -13529,6 +13550,15 @@ public final class InWorldGameplayHarness {
                     () -> nativeScreen() == null && gear.returned(mc.player, tool.get()) && sessions().isEmpty(), () -> {}, 7);
             add(name + "-closed", () -> server(() -> gear.returned(player(), tool.get())),
                     InWorldGameplayHarness::taskDone, () -> check(name + "-return", Boolean.TRUE.equals(task.join())), 6);
+            if (gear == DraconicFixture.Gear.MODULES) {
+                add("de-hud-reopen", gear::open, () -> gear.shown(nativeScreen(), mc.player) && sessions().isEmpty(), () -> {}, 9);
+                nativeButton("de-hud-editor", 10, 9, () -> nativeScreen() != null && nativeScreen().getClass().getName()
+                        .equals("com.brandon3055.brandonscore.client.gui.HudConfigGui$Screen"));
+                add("de-hud-close", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
+                        () -> nativeScreen() == null && gear.returned(mc.player, tool.get()) && sessions().isEmpty(), () -> {}, 7);
+                add("de-hud-closed", () -> server(() -> gear.returned(player(), tool.get())),
+                        InWorldGameplayHarness::taskDone, () -> check("de-hud-return", Boolean.TRUE.equals(task.join())), 6);
+            }
         }
 
         private static Object selected(AbstractContainerMenu menu) {
@@ -13552,7 +13582,11 @@ public final class InWorldGameplayHarness {
         private static void nativeButton(String name, int x, int y, boolean shift, java.util.function.BooleanSupplier changed) {
             var pointer = new double[2];
             add(name + "-hover", () -> {
-                var root = call(call(nativeScreen(), "getModularGui"), "getRoot");
+                var gui = call(nativeScreen(), "getModularGui");
+                // Configuration uses a full-screen canvas. The movable
+                // main panel, not the viewport, owns its selector cells.
+                var root = name.startsWith("de-toolConfig-") ? field(call(gui, "getProvider"), "mainUI")
+                        : call(gui, "getRoot");
                 pointer[0] = ((Number) call(root, "xMin")).doubleValue() + x;
                 pointer[1] = ((Number) call(root, y < 0 ? "yMax" : "yMin")).doubleValue() + y;
                 hudPointerAt(pointer[0], pointer[1]);
