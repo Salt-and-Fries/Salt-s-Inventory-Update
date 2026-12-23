@@ -1298,7 +1298,7 @@ def verify(plan, expected, output):
             kind = label.split("-")[2]
             if (frame["block"] != client.flow.BLOCKS[label] or frame["menu"] != f"moderndynamics:{kind}_io"
                     or frame["screen"] != SCREEN_PACKAGES["moderndynamics"] + kind.title() + "AttachedIoScreen"
-                    or frame["slots"] != 40):
+                    or frame["slots"] != 55):
                 raise RuntimeError("Unexpected Modern Dynamics attachment " + label)
         if plan["scenario"] == "pipez" and label in client.pipez.FRAMES:
             owner = "pipe-item" if label == "pipe-item" else "pipe-universal"

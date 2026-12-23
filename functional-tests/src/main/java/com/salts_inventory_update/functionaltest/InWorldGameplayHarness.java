@@ -3975,8 +3975,10 @@ public final class InWorldGameplayHarness {
             if (label.startsWith("rf-")) checkMcJtyLayout(label);
             if (label.startsWith("pipe-md-")) {
                 var slots = currentSession().menu().slots;
-                check(label + "-inventory", slots.size() == 40 && slots.subList(36, 40).stream()
+                check(label + "-inventory", slots.size() == 55 && slots.subList(36, 40).stream()
                         .allMatch(slot -> slot.getClass().getSimpleName().equals("UpgradeSlot"))
+                        && slots.subList(40, 55).stream().allMatch(slot ->
+                                slot.getClass().getSimpleName().endsWith("ConfigSlot"))
                         && inventoryClearOfActiveWindow());
             }
             if (label.startsWith("neural-")) {
