@@ -1429,9 +1429,9 @@ final class NativeReference {
             var slot = mc.player.containerMenu.getSlot(KitchenFixture.recipe(mc.player.containerMenu, label));
             HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + slot.x + 8,
                     (int) screenField(owner, "topPos") + slot.y + 8);
-        }, () -> plan.minecraft.startsWith("1.") ? KitchenFixture.cursorBread(mc.player.containerMenu.getCarried())
+        }, () -> KitchenFixture.cursorBatch(plan.minecraft) ? KitchenFixture.cursorBread(mc.player.containerMenu.getCarried())
                 : KitchenFixture.crafted(mc.player), 12, () -> {}));
-        if (plan.minecraft.startsWith("1.")) {
+        if (KitchenFixture.cursorBatch(plan.minecraft)) {
             steps.add(new Step(label + "-server-cursor", () -> server(p -> require(
                     KitchenFixture.cursorBread(p.containerMenu.getCarried()), "Wrong bread on cursor")), () -> true, 3, () -> {}));
             steps.add(new Step(label + "-deposit", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(21)),

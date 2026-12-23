@@ -302,7 +302,7 @@ def verify(plan, expected, output):
         required.update(dict.fromkeys(("ae2-arcane-primal", "ae2-arcane-available"),
                                       SCREEN_PACKAGES["appliedthaumaturge"]))
     if plan["scenario"] == "cookbook":
-        screen = kitchen.PACKAGE + "KitchenScreen"
+        screen = kitchen.PACKAGE + ("RecipeBookScreen" if plan["minecraft"] == "1.20.1" else "KitchenScreen")
         item_screens.update(dict.fromkeys(kitchen.BOOKS.values(), screen))
         for label in kitchen.TABLE | kitchen.BOOKS:
             required[label] = required[label + "-selected"] = screen

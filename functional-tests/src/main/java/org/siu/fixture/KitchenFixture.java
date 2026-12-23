@@ -44,6 +44,20 @@ public enum KitchenFixture {
         return valueOf(label.substring("kitchen-".length()).toUpperCase(Locale.ROOT));
     }
 
+    public String block(String version) {
+        if (!version.equals("1.20.1")) return block;
+        return switch (this) {
+            case FRIDGE, DOUBLE_FRIDGE -> PREFIX + "fridge";
+            case ELECTRIC_OVEN -> PREFIX + "oven";
+            default -> block;
+        };
+    }
+
+    // Both 1.20.1 and 26.x deliver directly to inventory. 1.21.x uses the cursor.
+    public static boolean cursorBatch(String version) {
+        return version.startsWith("1.21.");
+    }
+
     public boolean supported(String version) {
         return version.startsWith("26.") || (this != COOKIE_JAR && this != CHICKEN_SINK);
     }

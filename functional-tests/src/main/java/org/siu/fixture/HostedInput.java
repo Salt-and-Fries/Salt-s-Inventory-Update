@@ -20,7 +20,7 @@ public final class HostedInput {
             // native mod controls can still query the physical Shift key.
             var info = Class.forName("net.minecraft.client.input.MouseButtonInfo");
             var type = Class.forName("net.minecraft.client.input.MouseButtonEvent");
-            var button = info.getConstructor(int.class, int.class).newInstance(0, 1);
+            var button = info.getConstructor(int.class, int.class).newInstance(InputConstants.MOUSE_BUTTON_LEFT, 1);
             var event = type.getConstructor(double.class, double.class, info).newInstance(x, y, button);
             Screen.class.getMethod("mouseClicked", type, boolean.class).invoke(screen, event, false);
             Screen.class.getMethod("mouseReleased", type).invoke(screen, event);

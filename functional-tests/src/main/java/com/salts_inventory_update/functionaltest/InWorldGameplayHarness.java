@@ -5663,7 +5663,7 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("kitchen")) {
             for (var fixture : KitchenFixture.values()) if (fixture.supported(VersionInfo.MINECRAFT_VERSION))
-                addContainer(fixture.label, fixture.block, 0, fixture.menu);
+                addContainer(fixture.label, fixture.block(VersionInfo.MINECRAFT_VERSION), 0, fixture.menu);
             return;
         }
         if (SCENARIO.equals("neural")) {
@@ -6516,11 +6516,10 @@ public final class InWorldGameplayHarness {
         add(label + "-craft", () -> {
             var point = slotPoint(KitchenFixture.recipe(currentSession().menu(), label));
             HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
-        }, () -> VersionInfo.MINECRAFT_VERSION.startsWith("1.")
+        }, () -> KitchenFixture.cursorBatch(VersionInfo.MINECRAFT_VERSION)
                 ? KitchenFixture.cursorBread((ItemStack) field(screen(), "sharedCarried"))
                 : KitchenFixture.crafted(mc.player) && carried() == 0, () -> {}, 12);
-        // The older kitchen returns a batch to the cursor. 26.x deposits it directly.
-        if (VersionInfo.MINECRAFT_VERSION.startsWith("1.")) {
+        if (KitchenFixture.cursorBatch(VersionInfo.MINECRAFT_VERSION)) {
             add(label + "-cursor", () -> server(() -> KitchenFixture.cursorBread(player().inventoryMenu.getCarried())),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-server-cursor", Boolean.TRUE.equals(task.join())), 4);
             add(label + "-inventory", () -> {

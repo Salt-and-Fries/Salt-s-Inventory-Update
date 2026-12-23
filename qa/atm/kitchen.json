@@ -1,0 +1,162 @@
+{
+  "1.20.1": {
+    "fabric": [
+      {
+        "filename": "cookingforblockheads-fabric-1.20.1-16.0.17.jar",
+        "project_id": "vJnhuDde",
+        "sha512": "65f0c6734d1c09be6b0f108a5fbc1f3a8eb8ef051de16902dcd609dea88622dd8da6901fa7f437702f0f407add4ffc67cfedab8f560e4eabdb5aa907fb36c89d",
+        "version_id": "TYDAFm7r"
+      },
+      {
+        "filename": "balm-fabric-1.20.1-7.3.44.jar",
+        "project_id": "MBAkmtvl",
+        "sha512": "8c7e8056d470fcfcd37fe5116e643a7eab84c2dd4ebf476e8bd3ca101a6508e6905c1b4eabb2516d0a0e83114ae97930bd9556dd95e752e5ed57eda5b71f962b",
+        "version_id": "R0jLIYXC"
+      }
+    ],
+    "forge": [
+      {
+        "filename": "cookingforblockheads-forge-1.20.1-16.0.17.jar",
+        "project_id": "vJnhuDde",
+        "release": "16.0.17",
+        "sha512": "62e917f02460eb194d1ba09ed0ca91f0a32bf2eb8f5fe957f40c4f7facdac70a284f66b18aec0b2bb32b8fcb64969ff6f8499cc3a3a794c22af18e2383942135",
+        "version_id": "TnEc2M44"
+      },
+      {
+        "filename": "balm-forge-1.20.1-7.3.44.jar",
+        "project_id": "MBAkmtvl",
+        "release": "7.3.44",
+        "sha512": "bdabc656c7f60d6476a7d8c3d1f7a3d174854c9c4a466a9ff9b220737b717bc8069229471f7cf7eac574ba15e1263b76da8fef2ed1a5273d53e1c9cbf041ad9b",
+        "version_id": "dDN38ae7"
+      }
+    ]
+  },
+  "1.21.1": {
+    "fabric": [
+      {
+        "filename": "cookingforblockheads-fabric-1.21.1-21.1.26.jar",
+        "project_id": "vJnhuDde",
+        "sha512": "bb16794c140f8fe1df16ccaf2873df4f95276aa2f9249173c61e3799447a0916f48789c0c85e84fda54f00dfb8b7a32e6f506dfa99493ae1bc6de5e0f40b2d3e",
+        "version_id": "XhMuHJNc"
+      },
+      {
+        "filename": "balm-fabric-1.21.1-21.0.68.jar",
+        "project_id": "MBAkmtvl",
+        "sha512": "4be80c0bffabfc1299191b094d9d1455e2edefc040e2d5c107d5d80495bc3f3890304de1ee1fc97d74288e38b1fed24a0c6685ae5b01d46d7fbbedd00dce7e59",
+        "version_id": "miz9Tmdt"
+      }
+    ]
+  },
+  "1.21.11": {
+    "fabric": [
+      {
+        "filename": "cookingforblockheads-fabric-1.21.11-21.11.6.jar",
+        "project_id": "vJnhuDde",
+        "sha512": "a34106d544de434fc486c7d990008820b6f39f4bc484edc448e418fb2b9609300d4f774a56301522bf286753301d16e4863c6b82430a2d538bae8ec452fbfec3",
+        "version_id": "5Ykn1jsb"
+      },
+      {
+        "filename": "balm-fabric-1.21.11-21.11.9.1.jar",
+        "project_id": "MBAkmtvl",
+        "sha512": "8c1d759a5abb065da25b395c166c82435417ad456995930cff7bba6c12067206efa57c8ca2c9accd3beb2e40c35982238519fc2a3697794998929c37a20377e2",
+        "version_id": "5POKgjJn"
+      }
+    ],
+    "neoforge": [
+      {
+        "filename": "cookingforblockheads-neoforge-1.21.11-21.11.6.jar",
+        "project_id": "vJnhuDde",
+        "release": "21.11.6",
+        "sha512": "d9c2a9122f52613d78a30e91e8b3fbf93b24cd7546d0a0e32127d9042ccb8f0c2a9d0c02fcacebe640bc13425017bee1e3ebbcbe01923a9e087cd628b5a9d5b7",
+        "version_id": "vmS7g5mF"
+      },
+      {
+        "filename": "balm-neoforge-1.21.11-21.11.9.1.jar",
+        "project_id": "MBAkmtvl",
+        "release": "21.11.9.1",
+        "sha512": "f99cefde0b81c854f79f404c0bc78fdef6e1f7abd2d55a860362167d0288a71ec327c27f23954e7c7945970bf0a849b40a197a733853077da54c858ea5a63841",
+        "version_id": "tKWaiIeW"
+      }
+    ]
+  },
+  "26.1.2": {
+    "fabric": [
+      {
+        "filename": "cookingforblockheads-fabric-26.1.2-26.1.2.8.jar",
+        "project_id": "vJnhuDde",
+        "sha512": "6eef5d8136fa1cc0214ef72bf873d2140fec1971bd333a184683fafeabdf3890b6f81f8a485114860c2b2d5ef45c19ba03317b61a228d09c12594e306edb3dd8",
+        "version_id": "5Yk2KfIq"
+      },
+      {
+        "filename": "balm-fabric-26.1.2-26.1.2.16.jar",
+        "project_id": "MBAkmtvl",
+        "sha512": "6467883bc55c90fad838ab6689d991f5ca717cbd462129260cad1329cfe690521dda4c077850c5c63a18d1ee70a685004adc863476e99ac6e7e9ad878b731682",
+        "version_id": "sJqLDx6z"
+      }
+    ]
+  },
+  "26.2": {
+    "fabric": [
+      {
+        "filename": "cookingforblockheads-fabric-26.2-26.2.0.8.jar",
+        "project_id": "vJnhuDde",
+        "sha512": "b954b313ae37605d2a80e9757ddfdaad942d149884bc28717014b26efe858a07f930be3691c888cef0b8aac8095a0cd9397c929515e9795fdf05dbd1ca1cd9ee",
+        "version_id": "K5ilzY20"
+      },
+      {
+        "filename": "balm-fabric-26.2-26.2.0.10.jar",
+        "project_id": "MBAkmtvl",
+        "sha512": "a16be67911c7aad128b5a3800bb94f311e1a44f3ff4af393b7d3079c141eb9c08bd9798536bdd6c3c390d749838858e4c9afe85ad288e63a6c9b0238b04b4a79",
+        "version_id": "Rc8wIC7l"
+      }
+    ],
+    "neoforge": [
+      {
+        "filename": "cookingforblockheads-neoforge-26.2-26.2.0.8.jar",
+        "project_id": "vJnhuDde",
+        "release": "26.2.0.8",
+        "sha512": "cca52084bf010b0c22dde21f818ead921ca90f2bb4171fbb305aa233d12d3549ca64476b890ff0034fc60c85c2edd953a4c121a000cdb379538f184aee97a24d",
+        "version_id": "Bf4mky5K"
+      },
+      {
+        "filename": "balm-neoforge-26.2-26.2.0.10.jar",
+        "project_id": "MBAkmtvl",
+        "release": "26.2.0.10",
+        "sha512": "f6dbf843d2b7a349a8cf0e83e7d67ccc3eaea5f6f3c355ea5db435248da99f5b821f1d96da236b34f5c66e8b7baacc9ddac4900d9626eb7276171b8802079f68",
+        "version_id": "Wtqz0kdH"
+      }
+    ]
+  },
+  "26.3": {
+    "fabric": [
+      {
+        "filename": "cookingforblockheads-fabric-26.3-26.3.0.4.jar",
+        "project_id": "vJnhuDde",
+        "sha512": "b7ab685b078fb59b6a3c8c7a46df71f0f8539dd2e50737ff84cc58d8b4aea21858e89b31759ba13cfbe8c0eda2e4a55c394aac6d9b7610ab9ecb76c3b096c22b",
+        "version_id": "7yd3ioem"
+      },
+      {
+        "filename": "balm-fabric-26.3-26.3.0.4.jar",
+        "project_id": "MBAkmtvl",
+        "sha512": "00fa0120319852015172ca378b6d920bd0d80d7f40863acf468dfa8160ac9f1068cf7f4a8c3f56cfcebd70e83bb3e38110fd0168ae8f75f1f0010e4026686e16",
+        "version_id": "Y4W5Ikou"
+      }
+    ],
+    "neoforge": [
+      {
+        "filename": "cookingforblockheads-neoforge-26.3-26.3.0.4.jar",
+        "project_id": "vJnhuDde",
+        "release": "26.3.0.4",
+        "sha512": "1592a61c5ca315ea78d8238f698d67ca3227cea804d115ee6f2be7606abb82e9871a46ec7daf47a4f5e39948aec88fd932f3739daeae4343b9ed28672e866199",
+        "version_id": "eSmZcLWW"
+      },
+      {
+        "filename": "balm-neoforge-26.3-26.3.0.4.jar",
+        "project_id": "MBAkmtvl",
+        "release": "26.3.0.4",
+        "sha512": "f778be18bc029672951b5f0143cb17721eca0b4e0b33bc4f06305d245985685751ddc1957d48237fab6e472981f6cda83e433167d4cdfe033175921f87095112",
+        "version_id": "7DRZpQu0"
+      }
+    ]
+  }
+}

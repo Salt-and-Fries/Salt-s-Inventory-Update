@@ -1,8 +1,12 @@
-"""Use Cooking for Blockheads and Balm from the corresponding original pack."""
+"""Use original ATM kitchen builds on NeoForge and pinned publisher ports elsewhere."""
+import json
+from pathlib import Path
 
-from . import pack
+from . import fabric, pack
 
-PROFILES = {"1.21.1": ("atm10", "21.1.26", "21.0.68"), "26.1.2": ("atm11", "26.1.2.8", "26.1.2.16")}
+PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
+PROFILES = tuple(PINS)
+PACKS = {"1.21.1": ("atm10", "21.1.26", "21.0.68"), "26.1.2": ("atm11", "26.1.2.8", "26.1.2.16")}
 MOD = "cookingforblockheads"
 PACKAGE = "net.blay09.mods.cookingforblockheads.client.gui.screen."
 # Match the publisher's menu IDs independently of block color, height and upgrade.
@@ -18,7 +22,8 @@ ENERGY = "kitchen-electric_oven-energy"
 
 
 def blocks(version):
-    return {"kitchen-" + key: MOD + ":" + block for key, (block, _) in APPLIANCES.items()
+    legacy = {"fridge": "fridge", "double_fridge": "fridge", "electric_oven": "oven"} if version == "1.20.1" else {}
+    return {"kitchen-" + key: MOD + ":" + legacy.get(key, block) for key, (block, _) in APPLIANCES.items()
             if version.startswith("26.") or key not in ("cookie_jar", "chicken_sink")}
 
 
@@ -31,7 +36,26 @@ def screen(label):
 
 
 def stage(version, game):
-    source, release, balm = PROFILES[version]
+    if version not in PACKS:
+        loader = "forge" if version == "1.20.1" else "neoforge"
+        runtime = "47.4.0"
+        if loader == "neoforge":
+            target, = [t for t in json.loads(fabric.LOCK.read_bytes())["targets"]
+                       if t["minecraft"] == version and t["loader"] == loader]
+            runtime = target["qa_runtime"]["neoforge"]
+        files = PINS[version][loader]
+        mods = game / "mods"
+        mods.mkdir(parents=True, exist_ok=True)
+        expected = {}
+        for pin in files:
+            name = pin["filename"]
+            mod = name.split("-", 1)[0]
+            if not name == f"{mod}-{loader}-{version}-{pin['release']}.jar" or mod not in {MOD, "balm"}:
+                raise ValueError("Unexpected kitchen archive " + name)
+            fabric.download(pin, mods / name)
+            expected[mod] = pin["release"]
+        return runtime, expected, {"source": "modrinth", "files": files}
+    source, release, balm = PACKS[version]
     lock = pack.read_lock(source)
     expected = {MOD: release, "balm": balm}
     files = []
