@@ -51,6 +51,17 @@ subprojects { target ->
         }
         target.dependencies.add('compileOnly', "curse.maven:pocket-storage-367734:${pocket}") { transitive = false }
     }
+    def villagers = ['1.20.1': [forge: 'mmqcSSvf'], '1.21.1': [neoforge: 'Z8Z2WZUm'],
+                     '1.21.11': [neoforge: 'LKGozrqK'], '26.1.2': [neoforge: 'EKDaA6hI'],
+                     '26.2': [neoforge: 'b6BHxxuy'], '26.3': [neoforge: 'OrdSOsKe']][target.parent.name]?.get(target.name)
+    if (villagers != null) target.afterEvaluate {
+        def format = target.parent.name in ['1.20.1', '1.21.1'] ? 'classic' : 'modern'
+        ['main', format].each { part ->
+            target.sourceSets.main.java.srcDir(rootProject.file("compatibility/easy-villagers/src/${part}/java"))
+        }
+        target.sourceSets.test.java.srcDir(rootProject.file('compatibility/easy-villagers/src/test/java'))
+        target.dependencies.add('compileOnly', "maven.modrinth:Kaov2qgi:${villagers}") { transitive = false }
+    }
     def farming = ['1.20.1': [forge: 'xPw564r6', fabric: 'NXk5RySI'],
                    '1.21.1': [neoforge: 'ljWZyuzV', fabric: 'Zgw3iAXG'],
                    '1.21.11': [neoforge: 'Jr3wtpwS', fabric: 'SxzXKjMO'],

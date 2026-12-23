@@ -10890,9 +10890,28 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         }
     }
 
+    private @Nullable InventoryWindow apiKeyOwner() {
+        var owner = this.apiKeyboardFocusWindow;
+        if (owner != null && (owner.kind != WindowKind.CONTAINER || owner.apiDefinition != null)) return owner;
+        // Ordinary container windows can own controls even without an API definition.
+        // Never send their shortcuts through a text field, popup or another window.
+        for (int i = this.windows.size() - 1; i >= 0; i--) {
+            var window = this.windows.get(i);
+            if (window.persistentHidden || window.companionHidden) continue;
+            if (window.kind != WindowKind.CONTAINER || window.apiDefinition != null
+                || (owner == null ? !window.focused : window != owner)
+                || window.apiDisposed || window.apiClosedDelivered || window.builtinAttachments.isEmpty()
+                || window.session == null || !this.sessions.contains(window.session)
+                || this.popupWindow != null || this.cameraControl || this.hotbarOnly
+                || !DesktopContainerClient.isDesktopVisible(this.minecraft) || this.isTextInputActive()) return null;
+            return window;
+        }
+        return null;
+    }
+
     @SuppressWarnings({"rawtypes", "unchecked"})
     private boolean apiKeyPressed(KeyEvent event) {
-        InventoryWindow window = this.apiKeyboardFocusWindow;
+        InventoryWindow window = this.apiKeyOwner();
         if (window == null || !this.windows.contains(window) || window.persistentHidden || window.companionHidden) return false;
         for (var attachment : this.builtinAttachments(window)) if (attachment.keyPressed(this.apiContext(window, null, Integer.MIN_VALUE, Integer.MIN_VALUE), event)) return true;
         if (window.apiDefinition == null) return false;
@@ -10928,7 +10947,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     private boolean apiKeyReleased(KeyEvent event) {
-        InventoryWindow window = this.apiKeyboardFocusWindow;
+        InventoryWindow window = this.apiKeyOwner();
         if (window == null || !this.windows.contains(window) || window.persistentHidden || window.companionHidden) return false;
         for (var attachment : this.builtinAttachments(window)) if (attachment.keyReleased(this.apiContext(window, null, Integer.MIN_VALUE, Integer.MIN_VALUE), event)) return true;
         if (window.apiDefinition == null) return false;

@@ -45,6 +45,10 @@ public interface DesktopBuiltinAttachment {
      * cancels pending native slot distribution. A mouse release or cancellation disarms it. */
     default boolean inventoryMouseDragged(DesktopInputContext<AbstractContainerMenu, Void> c, int slotId,
                                           MouseButtonEvent event) { return false; }
+    /** Dispatch with attachment keyboard focus, or to the foremost focused built-in
+     * container when no modal, search field or other editor owns the keyboard. */
+    default boolean keyPressed(DesktopInputContext<AbstractContainerMenu, Void> c, net.minecraft.client.input.KeyEvent event) { return false; }
+    default boolean keyReleased(DesktopInputContext<AbstractContainerMenu, Void> c, net.minecraft.client.input.KeyEvent event) { return false; }
     /** Opt-in content replacement. Core retains its frame, guide and effects. */
     default boolean replacesContent(DesktopWindowContext<AbstractContainerMenu, Void> context) { return false; }
     default void renderContent(DesktopRenderContext<AbstractContainerMenu, Void> context) { }
