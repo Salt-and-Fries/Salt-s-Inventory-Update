@@ -443,6 +443,16 @@ class AtmAddonStylesTest(unittest.TestCase):
                               if node["op"] == 183 and node["name"] != "<init>"],
                              [(base, "keyPressed"), ("net/minecraft/client/gui/screens/inventory/AbstractContainerScreen", name)])
 
+    def test_legacy_access_point_has_a_separate_link_panel(self):
+        path = "appeng/client/gui/implementations/WirelessAccessPointScreen.json"
+        for loader in ("fabric", "forge"):
+            for namespace in ("ae2-native-patches", "ae2-native-patches-runtime"):
+                with self.subTest(loader=loader, namespace=namespace):
+                    delta = VERSIONS / "1.20.1" / loader / "src/main/resources" / namespace / path
+                    methods = {method["name"] for method in json.loads(delta.read_bytes())["methods"]}
+                    self.assertIn("drawBG", methods)
+                    self.assertTrue(methods.isdisjoint({"drawDesktopBottomEdge", "drawDesktopOverlayHints"}))
+
     def test_pack_addons(self):
         for name, projects in (("atm10", (ADVANCED, EXTENDEDAE, EXPANDEDAE, MEGACELLS, WIRELESS, CRAFTING_TREE, CARDS,
                                           aeflux.FLUX, CHEMICAL)),

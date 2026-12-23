@@ -56,6 +56,15 @@ public final class LegacyFrameRendering {
         var body = screen.desktopContentBounds();
         var segments = screen.desktopSurfaceSegments();
         int width = segments.get(segments.size() - 1).getWidth();
+        if (screen.getMenu() instanceof appeng.menu.implementations.WirelessAccessPointMenu) {
+            // Preserve the plain strip below the booster well, covering the old
+            // inventory row. The linking panel has its own complete frame.
+            width = body.getWidth();
+            if (body.getHeight() > 74) {
+                source.copy().src(source.getSrcX(), source.getSrcY() + 70, width, 1)
+                        .dest(body.getX(), body.getY() + 70, width, body.getHeight() - 74).blit(graphics.unwrap());
+            }
+        }
         // AE2 15's player-inventory footer is 176 pixels wide even when its
         // terminal atlas region is 195 pixels wide. Stretch its plain center.
         DesktopFrameEdges.bottom(graphics, source, Math.min(176, source.getSrcWidth()),

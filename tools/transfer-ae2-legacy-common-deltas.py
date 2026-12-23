@@ -814,6 +814,11 @@ def main():
         if (name.startswith('appeng/client/') and not ((args.include_style and style) or (args.include_factories and (factory or catalog)) or (args.include_input and input_contract) or navigation or machine or panel or field_widget or crafting or status_screen or terminal)) or (name.endswith('/InitNetwork') and not args.include_network): continue
         raw_base = json.loads((g.BASE / (name + '.json')).read_text())
         raw_patch = json.loads((source / (name + '.json')).read_text())
+        if name == 'appeng/client/gui/implementations/WirelessAccessPointScreen':
+            # AE2 15 uses a separate linking panel. The modern edge and overlay
+            # connect its frame to the body across a deliberately empty gap.
+            raw_patch['methods'] = [method for method in raw_patch['methods']
+                                    if method['name'] not in {'drawDesktopBottomEdge', 'drawDesktopOverlayHints'}]
         if catalog and not terminal:
             # The default geometry is independent of the screen/input port.
             # Carry only that new helper until the rest of this screen is ported.
