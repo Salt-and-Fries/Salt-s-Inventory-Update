@@ -1294,18 +1294,8 @@ final class NativeReference {
         }
         if (id.equals(AeFluxFixture.PROVIDER)) fluxUpgrade(id);
         if (id.equals(AeFluxFixture.ACCESSOR)) fluxSettings(id);
-        if (name.equals("mek-formed-matrix") || name.equals("mek-formed-boiler")) {
-            String machine = name.substring("mek-formed-".length());
-            machinePage("mek-" + machine + "-stats", id, -13, 19, machine + "_stats");
-            machinePage("mek-" + machine + "-main", id, -13, 19, machine.equals("matrix") ? "induction_matrix" : "thermoelectric_boiler");
-        }
-        if (name.equals("mek-digital_miner")) {
-            machinePage("mek-miner-settings", id, 117, 61, "digital_miner_config");
-            machinePage("mek-miner-return", id, 10, 11, "digital_miner");
-        }
-        if (name.equals("mek-qio_drive_array")) {
-            machinePage("mek-drive-frequency", id, -13, 19, "qio_frequency_select_tile");
-            machinePage("mek-drive-return", id, 13, 13, "qio_drive_array");
+        for (var page : MekanismStructures.pages(name)) {
+            machinePage(page.label(), id, page.x(), page.y(), page.menu());
         }
         if (name.equals("mek-energized_smelter")) {
             steps.add(new Step("mek-smelter-panel", () -> Client.click(containerScreen(), 189, 19),
@@ -1343,7 +1333,7 @@ final class NativeReference {
     private void machinePage(String name, String source, int x, int y, String menu) {
         steps.add(new Step(name, () -> Client.click(containerScreen(), x, y),
                 () -> mc.player.containerMenu != mc.player.inventoryMenu
-                        && ("mekanism:" + menu).equals(String.valueOf(BuiltInRegistries.MENU.getKey(mc.player.containerMenu.getType()))),
+                        && menu.equals(String.valueOf(BuiltInRegistries.MENU.getKey(mc.player.containerMenu.getType()))),
                 6, () -> capture(name, source)));
     }
 

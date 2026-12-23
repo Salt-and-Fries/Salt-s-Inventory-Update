@@ -3712,19 +3712,11 @@ public final class InWorldGameplayHarness {
         if (label.equals("mek-electrolytic_separator")) mekanismSeparator();
         if (label.equals("mek-qio_dashboard")) mekanismSort();
         if (label.equals("mek-qio-linked")) qioTransfers();
-        if (label.equals("mek-formed-matrix") || label.equals("mek-formed-boiler")) {
-            String machine = label.substring("mek-formed-".length());
-            machinePage("mek-" + machine + "-stats", () -> machineTab(-26, 6), machine + "_stats");
-            machinePage("mek-" + machine + "-main", () -> machineTab(-26, 6),
-                    machine.equals("matrix") ? "induction_matrix" : "thermoelectric_boiler");
-        }
-        if (label.equals("mek-digital_miner")) {
-            machinePage("mek-miner-settings", () -> machineClick(117, 61), "digital_miner_config");
-            machinePage("mek-miner-return", () -> machineClick(10, 11), "digital_miner");
-        }
-        if (label.equals("mek-qio_drive_array")) {
-            machinePage("mek-drive-frequency", () -> machineTab(-26, 6), "qio_frequency_select_tile");
-            machinePage("mek-drive-return", () -> machineClick(13, 13), "qio_drive_array");
+        for (var page : MekanismStructures.pages(label)) {
+            machinePage(page.label(), () -> {
+                if (page.x() < 0) machineTab(-26, page.y() - 13);
+                else machineClick(page.x(), page.y());
+            }, page.menu());
         }
         if (label.equals("rs-pattern_grid")) addRefinedPatterns();
         if (powah) for (var action : PowahFixture.actions(label)) addPowahInteraction(action);
@@ -10375,14 +10367,14 @@ public final class InWorldGameplayHarness {
             previous[0] = currentSession().sessionId();
             press.run();
         }, () -> sessions().size() == 1 && sessions().get(0).sessionId() != previous[0]
-                && sessions().get(0).menu().getType() == registryValue("MENU", "mekanism:" + target), () -> {
+                && sessions().get(0).menu().getType() == registryValue("MENU", target), () -> {
             activeSession = sessions().get(0);
             activeWindow = windowSession(activeSession.sessionId());
             check(name + "-replaced", activeWindow != null && windowSession(previous[0]) == null
                     && machineLayout().regions().stream().anyMatch(r -> r.id().equals("machine")));
             capture(name);
         }, 8);
-        add(name + "-server", () -> server(() -> serverMenu().getType() == registryValue("MENU", "mekanism:" + target)
+        add(name + "-server", () -> server(() -> serverMenu().getType() == registryValue("MENU", target)
                         && player().containerMenu == player().inventoryMenu),
                 InWorldGameplayHarness::taskDone, () -> check(name + "-authority", Boolean.TRUE.equals(task.join())), 4);
     }

@@ -148,7 +148,7 @@ def verify(plan, expected, output):
             raise RuntimeError(f"Expected {mod} {version}, observed {mods.get(mod)}")
     required = {name: SCREEN_PACKAGES[block.split(":")[0]] for name, block in plan["blocks"].items()}
     if plan["scenario"] == "mekanism":
-        required.update(dict.fromkeys(mekanism.PAGES, SCREEN_PACKAGES["mekanism"]))
+        required.update({label: SCREEN_PACKAGES[menu_id.split(":")[0]] for label, menu_id in mekanism.PAGES.items()})
         required["mek-smelter-panel"] = SCREEN_PACKAGES["mekanism"]
         # More Machine registers both of these menus with Mekanism's stock screen.
         for label in ("mek-mm-cnc_lathe", "mek-mm-cnc_rolling_mill"):
@@ -429,7 +429,7 @@ def verify(plan, expected, output):
                 menu = menu.replace("expandedae:", "ae2:")
             if frame["menu"] != menu or frame["screen"] != prefix:
                 raise RuntimeError("Wrong Expanded AE menu or screen for " + label)
-        if label in mekanism.PAGES and frame["menu"] != "mekanism:" + mekanism.PAGES[label]:
+        if label in mekanism.PAGES and frame["menu"] != mekanism.PAGES[label]:
             raise RuntimeError(f"Wrong Mekanism page for {label}: {frame['menu']}")
         if label in mekanism.BLOCKS and frame["menu"] != mekanism.menu(label):
             raise RuntimeError(f"Wrong Mekanism menu for {label}: {frame['menu']}")

@@ -97,9 +97,13 @@ gradle.projectsEvaluated {
         if (extension.parent.name == '1.21.1' && extension.name == 'neoforge') {
             extension.repositories.maven {
                 url = 'https://cursemaven.com'
-                content { includeModule('curse.maven', 'mekanism-268560') }
+                content {
+                    includeModule('curse.maven', 'mekanism-268560')
+                    includeModule('curse.maven', 'mekanism-generators-268566')
+                }
             }
             extension.dependencies.add('compileOnly', 'curse.maven:mekanism-268560:7904058') { transitive = false }
+            extension.dependencies.add('compileOnly', 'curse.maven:mekanism-generators-268566:7904061') { transitive = false }
         }
         def witchery = ['1.21.1': '10229313', '26.1.2': '10392152'][extension.parent.name]
         if (extension.name == 'neoforge' && witchery != null) {

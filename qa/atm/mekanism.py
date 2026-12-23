@@ -43,7 +43,14 @@ STRUCTURES = {
     "mek-formed-evaporation": ("thermal_evaporation_controller", "thermal_evaporation_controller"),
     "mek-formed-sps": ("sps_casing", "sps_casing"),
 }
+GENERATOR_STRUCTURES = {
+    "mek-formed-turbine": ("turbine_casing", "industrial_turbine"),
+    "mek-formed-fusion": ("fusion_reactor_controller", "fusion_reactor_controller"),
+    "mek-formed-fission": ("fission_reactor_casing", "fission_reactor"),
+}
 BLOCKS.update({label: "mekanism:" + pair[0] for label, pair in STRUCTURES.items()})
+BLOCKS.update({label: "mekanismgenerators:" + pair[0] for label, pair in GENERATOR_STRUCTURES.items()})
+STRUCTURES.update(GENERATOR_STRUCTURES)
 
 PAGES = {
     "mek-matrix-stats": "matrix_stats", "mek-matrix-main": "induction_matrix",
@@ -53,10 +60,23 @@ PAGES = {
 }
 
 
+PAGES = {label: "mekanism:" + menu_id for label, menu_id in PAGES.items()}
+PAGES.update({
+    "mek-turbine-stats": "mekanismgenerators:turbine_stats",
+    "mek-turbine-main": "mekanismgenerators:industrial_turbine",
+    "mek-fission-stats": "mekanismgenerators:fission_reactor_stats",
+    "mek-fission-main": "mekanismgenerators:fission_reactor",
+    "mek-fusion-heat": "mekanismgenerators:fusion_reactor_heat",
+    "mek-fusion-fuel": "mekanismgenerators:fusion_reactor_fuel",
+    "mek-fusion-stats": "mekanismgenerators:fusion_reactor_stats",
+    "mek-fusion-main": "mekanismgenerators:fusion_reactor_controller",
+})
+
+
 def menu(label):
-    if label in STRUCTURES:
-        return "mekanism:" + STRUCTURES[label][1]
     namespace, block = BLOCKS[label].split(":")
+    if label in STRUCTURES:
+        return f"{namespace}:{STRUCTURES[label][1]}"
     if namespace == "mekmm":
         name = {"basic_mid_chemical_tank": "chemical_tank", "basic_recycling_factory": "factory",
                 "advanced_crystallizing_factory": "advanced_factory"}.get(block, block)

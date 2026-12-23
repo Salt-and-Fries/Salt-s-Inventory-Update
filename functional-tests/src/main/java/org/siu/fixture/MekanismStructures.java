@@ -2,6 +2,7 @@ package org.siu.fixture;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.List;
 import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
@@ -18,6 +19,10 @@ public final class MekanismStructures {
     }
 
     public void build(Level level, BlockPos origin, String name, Function<String, Block> block) {
+        if (name.endsWith("turbine") || name.endsWith("fusion") || name.endsWith("fission")) {
+            buildGenerator(level, origin, name, block);
+            return;
+        }
         boolean evaporation = name.endsWith("evaporation");
         boolean sps = name.endsWith("sps");
         boolean matrix = name.endsWith("matrix");
@@ -47,6 +52,84 @@ public final class MekanismStructures {
                 }
             }
         }
+    }
+
+    private void buildGenerator(Level level, BlockPos origin, String name, Function<String, Block> block) {
+        boolean fusion = name.endsWith("fusion");
+        boolean turbine = name.endsWith("turbine");
+        int width = fusion || turbine ? 5 : 3;
+        int height = fusion || turbine ? 5 : 4;
+        BlockPos base = fusion ? origin.offset(-2, -4, -2) : origin;
+        var shell = block.apply("mekanismgenerators:" + (fusion ? "fusion_reactor_frame" :
+                turbine ? "turbine_casing" : "fission_reactor_casing")).defaultBlockState();
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                for (int z = 0; z < width; z++) {
+                    var pos = base.offset(x, y, z);
+                    boolean wall = x == 0 || x == width - 1 || z == 0 || z == width - 1;
+                    boolean center = x == 2 && z == 2;
+                    boolean interior = !wall && y > 0 && y < height - 1;
+                    var state = interior ? Blocks.AIR.defaultBlockState() : shell;
+                    if (fusion) {
+                        // A partial 5x5x5 frame with a controller in the middle of the roof.
+                        if (Math.abs(x - 2) + Math.abs(y - 2) + Math.abs(z - 2) > 4) continue;
+                        if (pos.equals(origin)) state = block.apply("mekanismgenerators:fusion_reactor_controller").defaultBlockState();
+                    } else if (turbine) {
+                        if (y == 2 && !wall && !center) state = block.apply("mekanism:pressure_disperser").defaultBlockState();
+                        if (center && y > 0) {
+                            String piece = switch (y) {
+                                case 1 -> "turbine_rotor";
+                                case 2 -> "rotational_complex";
+                                case 3 -> "electromagnetic_coil";
+                                default -> "turbine_vent";
+                            };
+                            state = block.apply("mekanismgenerators:" + piece).defaultBlockState();
+                        }
+                    } else if (interior) {
+                        state = block.apply("mekanismgenerators:" + (y == 1 ? "fission_fuel_assembly" :
+                                "control_rod_assembly")).defaultBlockState();
+                    }
+                    previous.put(pos, level.getBlockState(pos));
+                    level.setBlock(pos, state, 3);
+                    if (turbine && center && y == 1) {
+                        var rotor = level.getBlockEntity(pos);
+                        try {
+                            if (rotor == null || !(boolean) rotor.getClass().getMethod("addBlade", boolean.class).invoke(rotor, true))
+                                throw new IllegalStateException("Unable to fit turbine blade");
+                        } catch (ReflectiveOperationException failure) {
+                            throw new IllegalStateException("Turbine rotor at " + pos, failure);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    public record Page(String label, int x, int y, String menu) {
+        static Page tab(String label, int y, String path) {
+            return new Page("mek-" + label, -13, y + 13, "mekanismgenerators:" + path);
+        }
+    }
+
+    public static List<Page> pages(String name) {
+        return switch (name) {
+            case "mek-formed-matrix" -> List.of(new Page("mek-matrix-stats", -13, 19, "mekanism:matrix_stats"),
+                    new Page("mek-matrix-main", -13, 19, "mekanism:induction_matrix"));
+            case "mek-formed-boiler" -> List.of(new Page("mek-boiler-stats", -13, 19, "mekanism:boiler_stats"),
+                    new Page("mek-boiler-main", -13, 19, "mekanism:thermoelectric_boiler"));
+            case "mek-formed-turbine" -> List.of(Page.tab("turbine-stats", 6, "turbine_stats"),
+                    Page.tab("turbine-main", 6, "industrial_turbine"));
+            case "mek-formed-fission" -> List.of(Page.tab("fission-stats", 6, "fission_reactor_stats"),
+                    Page.tab("fission-main", 6, "fission_reactor"));
+            case "mek-formed-fusion" -> List.of(Page.tab("fusion-heat", 6, "fusion_reactor_heat"),
+                    Page.tab("fusion-fuel", 34, "fusion_reactor_fuel"), Page.tab("fusion-stats", 62, "fusion_reactor_stats"),
+                    new Page("mek-fusion-main", 13, 13, "mekanismgenerators:fusion_reactor_controller"));
+            case "mek-digital_miner" -> List.of(new Page("mek-miner-settings", 117, 61, "mekanism:digital_miner_config"),
+                    new Page("mek-miner-return", 10, 11, "mekanism:digital_miner"));
+            case "mek-qio_drive_array" -> List.of(new Page("mek-drive-frequency", -13, 19, "mekanism:qio_frequency_select_tile"),
+                    new Page("mek-drive-return", 13, 13, "mekanism:qio_drive_array"));
+            default -> List.of();
+        };
     }
 
     public static boolean formed(Level level, BlockPos origin) {
