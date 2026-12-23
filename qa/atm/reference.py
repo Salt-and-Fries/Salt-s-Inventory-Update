@@ -455,6 +455,11 @@ def verify(plan, expected, output):
     if plan["scenario"] == "magica":
         for name, item in client.magica.items(plan["minecraft"]).items():
             item_screens[item] = required[name + "-loaded"] = client.magica.screen(plan["minecraft"], name)
+        for name in client.magica.RIFT:
+            required[name] = client.magica.screen(plan["minecraft"], "magica-rift")
+            frame = report["frames"][name]
+            if (frame["block"], frame["menu"], frame["slots"]) != ("arsmagicalegacy:spell", "arsmagicalegacy:rift", 45):
+                raise RuntimeError(f"Incorrect Rift menu {name}: {frame}")
         machines = client.magica.blocks(plan["minecraft"])
         for name, owner in {**machines, "magica-name": machines["magica-table"]}.items():
             role = "magica-table" if name == "magica-name" else name
@@ -882,7 +887,7 @@ def verify(plan, expected, output):
             expected_item_menu = quarry.FILTER_MENU
             if frame["slots"] != (72 if label.startswith("expanded-") else 54):
                 raise RuntimeError("Wrong filter size")
-        if plan["scenario"] == "laserio":
+        if label.startswith("laser-"):
             expected_item_menu, _, count = client.laserio.route(plan["minecraft"], label)
             expected_source = client.laserio.BLOCKS.get(label, item)
             if (frame["block"], frame["menu"], frame["slots"]) != (expected_source, expected_item_menu, count):

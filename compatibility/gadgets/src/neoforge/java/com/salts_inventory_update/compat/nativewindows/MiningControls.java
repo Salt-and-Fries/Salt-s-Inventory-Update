@@ -12,6 +12,18 @@ import net.minecraft.world.inventory.MenuType;
 final class MiningControls {
     private MiningControls() {}
 
+    static AbstractContainerMenu createFilter(MenuType<AbstractContainerMenu> type, int id,
+            net.minecraft.world.entity.player.Inventory player, byte[] bytes) {
+        var buffer = DesktopPayloadCodecs.wrap(io.netty.buffer.Unpooled.wrappedBuffer(bytes), player.player.registryAccess());
+        try {
+            var editor = new com.direwolf20.mininggadgets.common.containers.FilterContainer(id, player, buffer);
+            if (editor.getType() != type || buffer.isReadable()) throw new IllegalArgumentException("Invalid Mining Gadgets editor");
+            return editor;
+        } finally {
+            buffer.release();
+        }
+    }
+
     static void bindFilter(MenuType<AbstractContainerMenu> type) {
         MiningFilter.bind(type, SaltsInventoryCompatibilityNeoForge.ITEM_SLOTS, true);
     }

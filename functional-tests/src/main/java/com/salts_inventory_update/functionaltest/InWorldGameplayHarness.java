@@ -6109,6 +6109,7 @@ public final class InWorldGameplayHarness {
             return;
         }
         if (SCENARIO.equals("magica")) {
+            magicaRift();
             addContainer("magica-table", MagicaFixture.TABLE, 0, MagicaFixture.TABLE);
             if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
                 addContainer("magica-obelisk", MagicaFixture.OBELISK, 1, MagicaFixture.OBELISK);
@@ -10847,6 +10848,36 @@ public final class InWorldGameplayHarness {
         add(label + "-remove", () -> server(() -> serverLevel().removeBlock(position.get(), false)),
                 () -> taskDone() && sessions().isEmpty() && mc.level.isEmptyBlock(position.get()),
                 () -> check(label + "-invalidated", Boolean.TRUE.equals(task.join()) && carried() == 0), 8);
+    }
+
+    private static void magicaRift() {
+        add("rift-seed", () -> server(() -> {
+            MagicaFixture.rift(player(), VersionInfo.MINECRAFT_VERSION,
+                (net.minecraft.world.item.Item) registryValue("ITEM", MagicaFixture.SPELL));
+            return null;
+        }), () -> taskDone() && mc.player.getMainHandItem().getItem() == registryValue("ITEM", MagicaFixture.SPELL),
+                () -> {}, 12);
+        add("rift-cast", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                () -> sessions().size() == 1, () -> {
+                    activeSession = sessions().get(0);
+                    activeWindow = windowSession(activeSession.sessionId());
+                    check("magica-rift-session", activeWindow != null && currentSession().menu().slots.size() == 45
+                            && currentSession().menu().getType() == registryValue("MENU", MagicaFixture.RIFT));
+                    for (int i = 0; i < 9; i++) slotPoint(i);
+                    capture("magica-rift");
+                }, 12);
+        addTankInventory("magica-rift");
+        add("rift-pick", () -> pickPlayer(9),
+                () -> carried() == 3 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+        add("rift-insert", () -> clickSlot(0, left()),
+                () -> carried() == 0 && currentSession().menu().getSlot(0).getItem().getCount() == 3
+                        && !DesktopContainerClient.hasPendingSlotMutations(), () -> capture("magica-rift-loaded"), 6);
+        add("rift-storage", () -> server(() -> serverMenu().getSlot(0).getItem().getCount() == 3
+                        && serverMenu().getSlot(0).getItem().is(Items.DIAMOND)
+                        && player().getInventory().getItem(9).isEmpty() && player().inventoryMenu.getCarried().isEmpty()),
+                InWorldGameplayHarness::taskDone, () -> check("magica-rift-server", Boolean.TRUE.equals(task.join())), 5);
+        add("rift-dismiss", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(),
+                () -> check("magica-rift-return", carried() == 0 && mc.player.inventoryMenu.getCarried().isEmpty()), 6);
     }
 
     private static void arsNexus() {

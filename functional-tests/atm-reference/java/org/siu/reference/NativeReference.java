@@ -169,6 +169,7 @@ final class NativeReference {
         if (plan.scenario.equals("boats")) boats();
         if (plan.scenario.equals("jewelry")) jewelryGuide();
         if (plan.scenario.equals("spells")) spellResearch();
+        if (plan.scenario.equals("magica")) magicaRift();
         if (plan.scenario.equals("ars")) for (var page : ArsFixture.Page.values()) arsPage(page);
         if (plan.scenario.equals("spirits")) {
             spirits(SpiritFixture.FOLIOT);
@@ -797,6 +798,26 @@ final class NativeReference {
                 () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu
                         && mc.player.inventoryMenu.getCarried().isEmpty()
                         && mc.player.getMainHandItem().is(Client.item(page.item())), 7, () -> {}));
+    }
+
+    private void magicaRift() {
+        steps.add(new Step("rift-seed", () -> server(p ->
+                MagicaFixture.rift(p, plan.minecraft, Client.item(MagicaFixture.SPELL))),
+                () -> mc.player.getMainHandItem().is(Client.item(MagicaFixture.SPELL)), 12, () -> {}));
+        steps.add(new Step("rift-cast", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> screen
+                        && screen.getMenu() == mc.player.containerMenu && screen.getMenu().slots.size() == 45,
+                12, () -> capture("magica-rift", MagicaFixture.SPELL)));
+        steps.add(new Step("rift-pick", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().getCount() == 3, 6, () -> {}));
+        steps.add(new Step("rift-insert", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                () -> mc.player.containerMenu.getCarried().isEmpty()
+                        && mc.player.containerMenu.getSlot(0).getItem().getCount() == 3,
+                6, () -> capture("magica-rift-loaded", MagicaFixture.SPELL)));
+        steps.add(new Step("rift-storage", () -> server(p -> require(p.containerMenu.getSlot(0).getItem().getCount() == 3
+                && p.getInventory().getItem(9).isEmpty() && p.containerMenu.getCarried().isEmpty(),
+                "Unexpected Rift contents")), () -> true, 6, () -> {}));
+        close("magica-rift", false);
     }
 
     private void arsRemote(String block) {
@@ -1933,6 +1954,13 @@ final class NativeReference {
     private void miningFilter(String name, String id) {
         for (boolean set : new boolean[]{true, false}) {
             String label = name + (set ? "-sample" : "-clear");
+            // The original checks the previous frame's hoveredSlot before delegating player clicks.
+            steps.add(new Step(label + "-inventory", () -> {
+                var screen = containerScreen();
+                var slot = mc.player.containerMenu.getSlot(9);
+                pointer(mc, screen, (int) screenField(screen, "leftPos") + slot.x + 8,
+                        (int) screenField(screen, "topPos") + slot.y + 8);
+            }, () -> screenField(containerScreen(), "hoveredSlot") == mc.player.containerMenu.getSlot(9), 6, () -> {}));
             steps.add(new Step(label + "-cursor", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(9)),
                     () -> mc.player.containerMenu.getCarried().getCount() == (set ? 3 : 0), 5, () -> {}));
             steps.add(new Step(label + "-aim", () -> {

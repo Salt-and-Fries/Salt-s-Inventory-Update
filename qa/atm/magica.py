@@ -7,7 +7,7 @@ PACKAGES = {"1.20.1": "com.github.minecraftschurlimods.", "26.1.2": "at.minecraf
 BOOK = MOD + ":spell_book"
 BAG = MOD + ":rune_bag"
 ITEMS = {"magica-runes": BAG, "magica-book": BOOK}
-SCREENS = {"magica-table": "inscriptiontable.InscriptionTableScreen", "magica-obelisk": "ObeliskScreen",
+SCREENS = {"magica-rift": "RiftScreen", "magica-table": "inscriptiontable.InscriptionTableScreen", "magica-obelisk": "ObeliskScreen",
            "magica-book": "SpellBookScreen", "magica-arcane": "SpellBookScreen", "magica-runes": "RuneBagScreen"}
 FORGE = (350734, 5581795, "arsmagicalegacy-1.20.1-1.5.0.jar", 20759106,
          "db300dcec330705cbba41c5f69cfece56c078270759d4b2cc68b10516158157ca"
@@ -45,7 +45,9 @@ def stage(version, game):
     return runtime, expected, {"source": "forge" if version == "1.20.1" else PROFILES[version], "files": pins}
 
 
-FRAMES = {"magica-table", "magica-name"}
-CHECKS = {"magica-table-api-definition", "magica-name-server"}
+RIFT = {"magica-rift", "magica-rift-loaded"}
+FRAMES = {"magica-table", "magica-name"} | RIFT
+CHECKS = {"magica-table-api-definition", "magica-name-server", "magica-rift-session",
+          "magica-rift-server", "magica-rift-return"}
 ITEM_PHASES = ("captured-session", "client-lock", "server-lock", "released", "menu-type", "api-definition",
                "slots", "restored", "server-restored", "session-closed")

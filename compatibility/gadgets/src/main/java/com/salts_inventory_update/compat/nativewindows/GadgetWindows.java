@@ -2,6 +2,8 @@ package com.salts_inventory_update.compat.nativewindows;
 
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.desktop.DesktopInsets;
+import com.salts_inventory_update.api.client.desktop.DesktopMenuFactories;
+import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeTemplate;
@@ -14,7 +16,15 @@ public final class GadgetWindows {
     private GadgetWindows() {}
 
     public static void initializeMining() {
-        DesktopClientApi.onClientStarted(client -> GadgetMenus.install(GadgetMenus.MINING));
+        DesktopClientApi.onClientStarted(client -> {
+            GadgetMenus.install(GadgetMenus.MINING);
+            // Ghost-only menus may not qualify for automatic native reconstruction.
+            CompatibilityRegistrations.register(GadgetMenus.MINING, () -> {
+                var type = NativeMenuSupport.type(GadgetMenus.FILTER);
+                if (type != null) DesktopMenuFactories.register(type, (mc, player, id, bytes) ->
+                        MiningControls.createFilter(type, id, player.getInventory(), bytes));
+            });
+        });
         NativeWindowPolish.installTemplate(GadgetMenus.MINING, GadgetMenus.FILTER,
                 () -> new Machine("mininggadgets.tooltip.single.filters",
                         DesktopNativeLayout.automatic(new DesktopWindowBounds(7, 17, 162, 54))));
