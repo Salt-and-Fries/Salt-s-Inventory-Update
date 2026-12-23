@@ -71,11 +71,25 @@ public final class HostedInput {
         }
     }
 
-    static void modified(String modifier, Action action) {
+    private static void requireHostedDisplay() {
         if (!"github-hosted".equals(System.getenv("RUNNER_ENVIRONMENT"))
                 || !"true".equals(System.getenv("GITHUB_ACTIONS"))
                 || System.getenv("DISPLAY") == null)
             throw new IllegalStateException("Physical modifiers require the isolated hosted display");
+    }
+
+    /** Hold across native input ticks on SDL, where GLFW polling does not exist. */
+    public static void shift(boolean down) {
+        requireHostedDisplay();
+        try (var shift = Modifier.open(null, "SHIFT")) {
+            shift.set(down);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot change hosted Shift state", failure);
+        }
+    }
+
+    static void modified(String modifier, Action action) {
+        requireHostedDisplay();
         try {
             var glfw = Class.forName("org.lwjgl.glfw.GLFW");
             var poll = glfw.getMethod("glfwPollEvents");
@@ -103,9 +117,7 @@ public final class HostedInput {
             var library = Class.forName("com.sun.jna.NativeLibrary");
             var instance = library.getMethod("getInstance", String.class);
             var function = library.getMethod("getFunction", String.class);
-            int key = glfw.getField("GLFW_KEY_LEFT_" + modifier).getInt(null);
-            int scan = (int) glfw.getMethod("glfwGetKeyScancode", int.class).invoke(null, key);
-            if (scan < 0) throw new IllegalStateException("Missing hosted modifier key");
+            int scan = 0;
             var x11 = instance.invoke(null, "X11");
             var event = function.invoke(instance.invoke(null, "Xtst"), "XTestFakeKeyEvent");
             var sync = function.invoke(x11, "XSync");
@@ -114,7 +126,22 @@ public final class HostedInput {
             var display = Class.forName("com.sun.jna.Function").getMethod("invokePointer", Object[].class)
                     .invoke(open, (Object) new Object[] {null});
             if (display == null) throw new IllegalStateException("Missing hosted X11 display");
-            return new Modifier(display, scan, event, sync, close);
+            try {
+                if (glfw != null) {
+                    int key = glfw.getField("GLFW_KEY_LEFT_" + modifier).getInt(null);
+                    scan = (int) glfw.getMethod("glfwGetKeyScancode", int.class).invoke(null, key);
+                } else {
+                    // XK_Shift_L. Resolve the actual X11 keycode on the hosted display.
+                    var lookup = function.invoke(x11, "XKeysymToKeycode");
+                    scan = (int) Class.forName("com.sun.jna.Function").getMethod("invokeInt", Object[].class)
+                        .invoke(lookup, (Object) new Object[] {display, 0xffe1L});
+                }
+                if (scan <= 0) throw new IllegalStateException("Missing hosted modifier key");
+                return new Modifier(display, scan, event, sync, close);
+            } catch (ReflectiveOperationException | RuntimeException failure) {
+                new Modifier(display, scan, event, sync, close).close();
+                throw failure;
+            }
         }
 
         void set(boolean down) throws ReflectiveOperationException {

@@ -13433,19 +13433,18 @@ public final class InWorldGameplayHarness {
             add("bhc-attack-camera", InWorldGameplayHarness::spatialAlt, () -> screen().isCameraControlActive(),
                 () -> check("bhc-air-target", mc.hitResult != null
                     && mc.hitResult.getType() == net.minecraft.world.phys.HitResult.Type.MISS), 8);
-            add("bhc-attack-sneak", () -> {
-                // Movement mode polls physical keyboard bindings each tick. Use an unbound
-                // input so keyShift follows our staged press until the real packet arrives.
-                mc.options.keyShift.setKey(com.mojang.blaze3d.platform.InputConstants.UNKNOWN);
-                mc.options.keyShift.setDown(true);
-            }, () -> mc.player.isShiftKeyDown(), () -> {}, 8);
-            add("bhc-desktop-punch", () -> clickAt(mc.getWindow().getGuiScaledWidth() / 2.0,
-                mc.getWindow().getGuiScaledHeight() / 2.0), () -> sessions().size() == 1, () -> {
-                    mc.options.keyShift.setDown(false);
-                    mc.options.keyShift.setKey(mc.options.keyShift.getDefaultKey());
-                    if (screen().isCameraControlActive()) spatialAlt();
-                    check("bhc-real-punch", sessions().get(0).menu().getType() == registryValue("MENU", "bhc:vigor_bow"));
-                }, 10);
+            add("bhc-attack-sneak", () -> org.siu.fixture.HostedInput.shift(true),
+                () -> mc.player.isShiftKeyDown(), () -> {}, 8);
+            add("bhc-desktop-punch", () -> {
+                try {
+                    clickAt(mc.getWindow().getGuiScaledWidth() / 2.0, mc.getWindow().getGuiScaledHeight() / 2.0);
+                } finally {
+                    org.siu.fixture.HostedInput.shift(false);
+                }
+            }, () -> sessions().size() == 1, () -> {
+                if (screen().isCameraControlActive()) spatialAlt();
+                check("bhc-real-punch", sessions().get(0).menu().getType() == registryValue("MENU", "bhc:vigor_bow"));
+            }, 10);
             add("bhc-attack-authority", () -> server(() ->
                 com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
                 InWorldGameplayHarness::taskDone, () -> check("bhc-attack-owner", Boolean.TRUE.equals(task.join())), 5);
