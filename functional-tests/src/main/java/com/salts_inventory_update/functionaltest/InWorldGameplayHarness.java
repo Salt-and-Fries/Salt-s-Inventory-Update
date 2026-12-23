@@ -3943,6 +3943,14 @@ public final class InWorldGameplayHarness {
         if (label.startsWith("apoth-")) apothControls(label);
         if (label.startsWith("drawer-")) addDrawerActions(label, blockId);
         if (label.equals(IndustrialFixture.CHAMBER)) chamberActions(label);
+        for (var control : IndustrialFixture.controls(label)) {
+            var action = label + "-" + control.setting();
+            var hit = new DesktopWindowBounds(control.x() - 1, control.y() - 1, 2, 2);
+            add(action, () -> clickProjected(hit, -1), () -> true, () -> capture(action), 9);
+            add(action + "-authority", () -> server(() -> control.applied(serverLevel(), position.get(), serverMenu(),
+                    label, VersionInfo.MINECRAFT_VERSION)), InWorldGameplayHarness::taskDone,
+                    () -> check(action + "-server", Boolean.TRUE.equals(task.join())), 3);
+        }
         if (IndustrialFixture.help(label, VersionInfo.MINECRAFT_VERSION)) add(label + "-help", () -> {
             var point = projectedPoint(new DesktopWindowBounds(158, 4, 14, 14), -1);
             hudPointerAt(point[0], point[1]);

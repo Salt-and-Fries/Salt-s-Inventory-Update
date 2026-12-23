@@ -14,6 +14,13 @@ TRANSPORT = {f"{family}-{part}": MOD + ":" + family for family, parts in (
     ("conveyor", ("splitting", "extraction", "insertion", "detector", "bouncing", "dropping", "blinking")),
     ("transporter", ("item", "fluid", "world")),
 ) for part in parts}
+TRANSPORT_CONTROLS = {label + "-" + control: TRANSPORT[label] for label, controls in (
+    ("conveyor-splitting", ("increase", "decrease")),
+    ("transporter-item", ("whitelist", "regulate")),
+) for control in controls}
+DISPLAY_CONTROLS = {label + "-" + state: label
+                    for label in ("industrial-simple_black_hole_unit", "industrial-simple_black_hole_tank")
+                    for state in ("hide", "show")}
 
 
 def transport_screen(block):
@@ -47,6 +54,8 @@ def frames(version):
     if version != "1.20.1":
         for label in ("industrial-enchantment_factory", "industrial-enchantment_applicator"):
             controls[label + "-help"] = label
+    else:
+        controls.update(DISPLAY_CONTROLS)
     return controls
 
 

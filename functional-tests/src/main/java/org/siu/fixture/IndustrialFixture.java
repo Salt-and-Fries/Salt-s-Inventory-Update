@@ -1,5 +1,6 @@
 package org.siu.fixture;
 
+import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
@@ -18,6 +19,24 @@ public final class IndustrialFixture {
     public static final String BAG = "infinity-backpack";
 
     private IndustrialFixture() {}
+
+    public record Control(String setting, int x, int y) {
+        public boolean applied(Level level, BlockPos pos, AbstractContainerMenu menu, String label, String version) {
+            if (TransportFixture.matches(label))
+                return TransportFixture.adjusted(level, pos, menu, label, setting, version);
+            return (boolean) read(level.getBlockEntity(pos), "shouldDisplay") == setting.equals("show");
+        }
+    }
+
+    public static List<Control> controls(String label) {
+        return switch (label) {
+            case "conveyor-splitting" -> List.of(new Control("increase", 67, 33), new Control("decrease", 83, 33));
+            case "transporter-item" -> List.of(new Control("whitelist", 142, 29), new Control("regulate", 142, 49));
+            case UNIT, "industrial-simple_black_hole_tank" ->
+                    List.of(new Control("hide", 151, 89), new Control("show", 151, 89));
+            default -> List.of();
+        };
+    }
 
     public static boolean help(String name, String version) {
         return !version.equals("1.20.1") && (name.equals("industrial-enchantment_applicator")

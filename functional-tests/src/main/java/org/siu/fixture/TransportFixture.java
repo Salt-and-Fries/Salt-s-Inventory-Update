@@ -82,6 +82,25 @@ public final class TransportFixture {
         return correctPart(attachments(level, pos, name).get(read(menu, "getFacing")), name);
     }
 
+    static boolean adjusted(Level level, BlockPos pos, AbstractContainerMenu menu, String name, String setting, String version) {
+        var part = attachments(level, pos, name).get(read(menu, "getFacing"));
+        if (!correctPart(part, name)) return false;
+        if (conveyor(name)) {
+            try {
+                var ratio = part.getClass().getDeclaredField("ratio");
+                ratio.setAccessible(true);
+                return ratio.getInt(part) == (setting.equals("increase") ? 2 : 1);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot inspect splitting ratio", failure);
+            }
+        }
+        boolean classic = version.equals("1.20.1");
+        var owner = classic ? part : read(part, "getFilter");
+        return (boolean) read(owner, classic ? "isWhitelist" : "isWhitelisted")
+                && (boolean) read(owner, "isRegulated") == setting.equals("regulate")
+                && ((Enum<?>) read(part, "getAction")).name().equals("EXTRACT");
+    }
+
     public static boolean ready(Level level, BlockPos pos, String name) {
         var parts = attachments(level, pos, name);
         return parts.size() == 1 && correctPart(parts.values().iterator().next(), name);

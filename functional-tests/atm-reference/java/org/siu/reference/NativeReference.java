@@ -2369,6 +2369,14 @@ final class NativeReference {
                     "Incorrect server-side filter")), () -> true, 5, () -> {}));
         }
         if (name.equals(IndustrialFixture.CHAMBER)) chamber(name, id);
+        for (var control : IndustrialFixture.controls(name)) {
+            var action = name + "-" + control.setting();
+            steps.add(new Step(action, () -> Client.click(containerScreen(), control.x(), control.y()),
+                    () -> true, 9, () -> capture(action, id)));
+            steps.add(new Step(action + "-server", () -> server(p -> require(
+                    control.applied(Client.level(p), origin, p.containerMenu, name, plan.minecraft),
+                    "Wrong setting after " + action)), () -> true, 3, () -> {}));
+        }
         if (IndustrialFixture.help(name, plan.minecraft))
             steps.add(new Step(name + "-help", () -> Client.hover(mc, containerScreen(), 165, 11),
                     () -> true, 8, () -> capture(name + "-help", id)));

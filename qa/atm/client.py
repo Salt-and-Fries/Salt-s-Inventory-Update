@@ -323,10 +323,14 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                         "-menu-type", "-client-lock", "-server-lock", "-released"))
         menus.update(industrial.TRANSPORT)
         required.update(name + suffix for name in industrial.TRANSPORT for suffix in ("-menu-type", "-selected"))
+        frames.update(industrial.TRANSPORT_CONTROLS)
+        required.update(name + "-server" for name in industrial.TRANSPORT_CONTROLS)
     elif scenario == "industrial":
         menus = set(industrial.blocks(mc))
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition"))
         frames.update(industrial.frames(mc))
+        if mc == "1.20.1":
+            required.update(name + "-server" for name in industrial.DISPLAY_CONTROLS)
         required.update(industrial.CHAMBER + suffix for suffix in ("-baseline", "-redstone-server", "-sides",
                         "-top-server", "-close-sides", "-pickup", "-upgraded", "-upgrade-server"))
     elif scenario == "drawers":
