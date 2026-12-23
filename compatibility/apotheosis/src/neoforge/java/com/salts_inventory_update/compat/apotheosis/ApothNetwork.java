@@ -6,6 +6,7 @@ import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadContext
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadHandler;
 import com.salts_inventory_update.api.server.desktop.DesktopServerSessionContext;
 import com.salts_inventory_update.compat.nativewindows.ForeignMenuAccess;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -46,6 +47,18 @@ final class ApothNetwork {
 
     static void register(ApothMenus.Handler handler, MenuType<AbstractContainerMenu> menu) {
         var route = handler.route();
+        if (route.table()) {
+            // 1.21.1 writes these fields as openMenu extras. In 26.1.2 they live
+            // on the provider, which is bypassed by an explicit session factory.
+            DesktopServerApi.registerOpeningData(menu, (player, table, data) -> {
+                data.writeBlockPos((BlockPos) ApothUpdates.field(table, "pos"));
+                if (route != ApothMenus.RAVEN) return;
+                var stats = ForeignMenuAccess.invoke(table, "getRavenStats");
+                data.writeInt((int) ForeignMenuAccess.invoke(stats, "eterna"));
+                data.writeInt((int) ForeignMenuAccess.invoke(stats, "quanta"));
+                data.writeInt((int) ForeignMenuAccess.invoke(stats, "arcana"));
+            });
+        }
         if (route == ApothMenus.LIBRARY || route == ApothMenus.GEM_CASE) {
             DesktopServerPayloadHandler.Ordered<AbstractContainerMenu> action = context ->
                 handler.button(context, (int) ForeignMenuAccess.invoke(request(context, BUTTON), "button"));
