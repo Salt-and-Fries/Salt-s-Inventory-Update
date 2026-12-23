@@ -13334,6 +13334,7 @@ public final class InWorldGameplayHarness {
             if (label.equals("bin-energy")) return;
             addTankInventory(label);
             add(label + "-supply", () -> server(() -> {
+                player().getInventory().clearContent();
                 player().getInventory().setItem(9, new ItemStack(Items.EMERALD, 7));
                 player().getInventory().setItem(10, new ItemStack(Items.WATER_BUCKET));
                 player().inventoryMenu.broadcastFullState();
@@ -13378,7 +13379,13 @@ public final class InWorldGameplayHarness {
                     () -> check(label + "-denied", carried() == 7 && Boolean.TRUE.equals(task.join())), 7);
             add(label + "-store", () -> pickPlayer(9), () -> carried() == 0, () -> {}, 6);
             control(label + "-items", 184, 72, "isItemFilterWhitelist", Boolean.TRUE);
-            if (!ultimate) add(label + "-retry", () -> pickPlayer(9), () -> carried() == 7, () -> {}, 6);
+            if (ultimate) {
+                // SIU Shift-click uses the explicitly focused destination.
+                // The default player target would move the stack to the hotbar.
+                add(label + "-focus", () -> {
+                    if (call(screen(), "focusedWindow") != activeWindow) clickControl("FOCUS");
+                }, () -> call(screen(), "focusedWindow") == activeWindow, () -> {}, 5);
+            } else add(label + "-retry", () -> pickPlayer(9), () -> carried() == 7, () -> {}, 6);
             add(label + "-dispose", () -> {
                 if (ultimate) {
                     var point = slotPoint(DesktopPackets.PLAYER_MENU_SESSION, 9, windowKind("INVENTORY"));

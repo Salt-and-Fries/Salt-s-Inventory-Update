@@ -49,6 +49,8 @@ public final class ReviewedNativeWindows {
             DesktopServerApi.registerPayload(MenuType.CRAFTING, ResourceIds.of("salts_inventory_compat", "craftingtweaks/table"), CraftingGridActions.bind(null)));
         CompatibilityRegistrations.register("energizedpower", EnergizedPowerSources::initialize);
         CompatibilityRegistrations.register("toolbelt", ToolBeltSources::initialize);
+        if (DesktopEnvironment.isModLoaded(DisenchantMenus.MOD))
+            DesktopEnvironment.onServerStarting(server -> bindDisenchanting());
         if (DesktopEnvironment.isModLoaded(TrashCanMenus.MOD))
             DesktopEnvironment.onServerStarting(server -> bindTrashCans());
         if (DesktopEnvironment.isModLoaded(MagnetControls.MOD))
@@ -136,6 +138,10 @@ public final class ReviewedNativeWindows {
     private static void bindChisels() {
         CompatibilityRegistrations.register(ChiselControls.MOD, () -> ChiselControls.bind((type, action) ->
             DesktopServerApi.registerNativePayload(type, ResourceIds.of(ChiselControls.MOD, "main"), action)));
+    }
+
+    private static void bindDisenchanting() {
+        CompatibilityRegistrations.register(DisenchantMenus.MOD, DisenchantMenus::legacy);
     }
 
     private static void bindTrashCans() {
@@ -264,6 +270,11 @@ public final class ReviewedNativeWindows {
         if (DesktopEnvironment.isModLoaded(ChiselControls.MOD)) {
             DesktopClientApi.onClientStarted(client -> bindChisels());
             NativeWindowPolish.installTemplate(ChiselControls.MOD, ChiselControls.MENU, ChiselWindow::new);
+        }
+        if (DesktopEnvironment.isModLoaded(DisenchantMenus.MOD)) {
+            DesktopClientApi.onClientStarted(client -> bindDisenchanting());
+            NativeWindowPolish.install(DisenchantMenus.MOD, DisenchantMenus.TABLE, DisenchantWindow::layout);
+            NativeWindowPolish.install(DisenchantMenus.MOD, DisenchantMenus.MANUAL, DisenchantWindow::layout);
         }
         if (DesktopEnvironment.isModLoaded(TrashCanMenus.MOD)) {
             DesktopClientApi.onClientStarted(client -> bindTrashCans());

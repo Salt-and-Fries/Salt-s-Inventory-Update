@@ -46,6 +46,8 @@ public final class ReviewedNativeWindows {
         CompatibilityRegistrations.register("toolbelt", ToolBeltSources::initialize);
         if (DesktopEnvironment.isModLoaded(FurnitureAppliance.MOD))
             DesktopEnvironment.onServerStarting(server -> bindAppliances());
+        if (DesktopEnvironment.isModLoaded(DisenchantMenus.MOD))
+            DesktopEnvironment.onServerStarting(server -> bindDisenchanting());
         if (DesktopEnvironment.isModLoaded(TrashCanMenus.MOD))
             DesktopEnvironment.onServerStarting(server -> bindTrashCans());
         if (DesktopEnvironment.isModLoaded(MagnetControls.MOD))
@@ -129,6 +131,11 @@ public final class ReviewedNativeWindows {
     private static void bindChisels() {
         CompatibilityRegistrations.register(ChiselControls.MOD, () -> ChiselControls.bind((type, action) ->
             DesktopServerApi.registerNativePayload(type, Identifier.fromNamespaceAndPath(ChiselControls.MOD, "main"), action)));
+    }
+
+    private static void bindDisenchanting() {
+        CompatibilityRegistrations.register(DisenchantMenus.MOD, () -> DisenchantMenus.modern((type, action) ->
+            DesktopServerApi.registerNativePayload(type, Identifier.fromNamespaceAndPath(DisenchantMenus.MOD, "mode_toggle"), action)));
     }
 
     private static void bindTrashCans() {
@@ -272,6 +279,10 @@ public final class ReviewedNativeWindows {
         if (DesktopEnvironment.isModLoaded(ChiselControls.MOD)) {
             DesktopClientApi.onClientStarted(client -> bindChisels());
             NativeWindowPolish.installTemplate(ChiselControls.MOD, ChiselControls.MENU, ChiselWindow::new);
+        }
+        if (DesktopEnvironment.isModLoaded(DisenchantMenus.MOD)) {
+            DesktopClientApi.onClientStarted(client -> bindDisenchanting());
+            NativeWindowPolish.install(DisenchantMenus.MOD, DisenchantMenus.TABLE, DisenchantWindow::layout);
         }
         if (DesktopEnvironment.isModLoaded(TrashCanMenus.MOD)) {
             DesktopClientApi.onClientStarted(client -> bindTrashCans());
