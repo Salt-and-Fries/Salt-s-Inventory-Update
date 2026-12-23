@@ -11337,10 +11337,12 @@ public final class InWorldGameplayHarness {
                         activeWindow = windowSession(activeSession.sessionId());
                         check("aura-eye-source", source(mc.player) && activeSession.menu().slots.size() == 63
                                 && activeSession.menu().getType() == registryValue("MENU", AuraFixture.EYE));
-                        cacheCapture("aura-eye", true);
                     }, 12);
             add("aura-charge-check", () -> server(() -> source(player()) && AuraFixture.paid(player(), item(AuraFixture.CACHE))),
-                    InWorldGameplayHarness::taskDone, () -> check("aura-charge", Boolean.TRUE.equals(task.join())), 6);
+                    InWorldGameplayHarness::taskDone, () -> {
+                        check("aura-charge", Boolean.TRUE.equals(task.join()));
+                        cacheCapture("aura-eye", true);
+                    }, 6);
             var registration = new java.util.concurrent.atomic.AtomicReference<com.salts_inventory_update.api.integration.DesktopSubscription>();
             add("aura-clearance", () -> registration.set(DesktopHudApi.register("qa:aura_clearance", 100,
                     (viewport, layout) -> layout.mapSlots(slot -> slot.kind() == DesktopHudSlot.Kind.OFFHAND
