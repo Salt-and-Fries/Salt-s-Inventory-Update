@@ -19,17 +19,19 @@ public final class ArsLecternWindow implements DesktopNativeTemplate<AbstractCon
     }
 
     @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, SessionFragments> context) {
+        // The settings ribbons cover five pixels of parchment, and the slider
+        // grows with the grid. Keep both intact under the same native transform.
         var frame = DesktopNativeLayout.builder()
-                .keep("ledger", new DesktopWindowBounds(0, 0, 186, 153), 0, 0)
-                .keep("binding", new DesktopWindowBounds(0, 235, 186, 13), 0, 153)
-                .exterior("settings", new DesktopWindowBounds(-18, 12, 18, 46), -18, 32)
-                .exterior("slider", new DesktopWindowBounds(186, 16, 16, 133), 194, 36);
-        // Up to twelve network tabs extend down the original player panel.
-        // Wrap the last five beside the first seven, preserving their native actions.
+                .keep("ledger", new DesktopWindowBounds(-18, 0, 220, 153), 0, 0)
+                .keep("binding", new DesktopWindowBounds(0, 235, 186, 13), 18, 153);
+        // A network can expose twelve tabs. Wrap any below the divider into a
+        // second column. Keep the book edge under the first column intact.
         int tabs = (int) context.nativeView().widgets().stream()
                 .filter(widget -> widget.visible() && widget.type().endsWith("StorageTabButton")).count();
-        if (tabs > 0) frame.exterior("tabs", new DesktopWindowBounds(-18, 58, 18, 15 * Math.min(7, tabs)), -18, 78);
-        if (tabs > 7) frame.exterior("more", new DesktopWindowBounds(-18, 163, 18, 15 * (tabs - 7)), -36, 78);
+        if (tabs > 6) {
+            var overflow = new DesktopWindowBounds(-18, 148, 23, 15 * (tabs - 6));
+            frame.hide(overflow).exterior("more", overflow, -23, 78);
+        }
         return frame.build();
     }
 

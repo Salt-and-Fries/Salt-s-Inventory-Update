@@ -2,6 +2,7 @@ package org.siu.fixture;
 
 import java.util.List;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
@@ -57,6 +58,28 @@ public final class ArsFixture {
             tile.getClass().getMethod("updateItems").invoke(tile);
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Cannot connect storage to the lectern", error);
+        }
+    }
+
+    /** Both the typed text and the filtered list matter. Amethyst is first even without a filter. */
+    public static boolean filtered(Object screen, AbstractContainerMenu menu) {
+        try {
+            var type = screen.getClass();
+            try {
+                var sorted = type.getDeclaredField("itemsSorted");
+                sorted.setAccessible(true);
+                var search = type.getDeclaredField("searchField");
+                search.setAccessible(true);
+                return ((List<?>) sorted.get(screen)).size() == 1 &&
+                        ((EditBox) search.get(screen)).getValue().equals("amethyst");
+            } catch (NoSuchFieldException legacy) {
+                var search = type.getSuperclass().getDeclaredField("searchField");
+                search.setAccessible(true);
+                return ((List<?>) menu.getClass().getField("itemListClientSorted").get(menu)).size() == 1 &&
+                        ((EditBox) search.get(screen)).getValue().equals("amethyst");
+            }
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect the lectern filter", failure);
         }
     }
 

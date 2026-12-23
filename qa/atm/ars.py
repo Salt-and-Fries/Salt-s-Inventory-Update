@@ -25,6 +25,7 @@ OFFHAND = {"ars-curio-offhand", "ars-caster-offhand"}
 FRAMES.update(OFFHAND)
 CHECKS.update(label + "-" + phase for label in OFFHAND for phase in ("server", "client", "released"))
 FRAMES.update(NETWORK)
+CHECKS.add("ars-filtered")
 CHECKS.update("ars-" + phase + "-authority" for phase in ("taken", "restored", "full", "grid"))
 FRAMES.update(ITEMS)
 FRAMES.update(label + "-loaded" for label in ITEMS)

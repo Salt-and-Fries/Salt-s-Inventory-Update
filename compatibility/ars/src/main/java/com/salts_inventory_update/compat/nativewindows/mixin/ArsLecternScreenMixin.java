@@ -2,10 +2,12 @@ package com.salts_inventory_update.compat.nativewindows.mixin;
 
 import com.salts_inventory_update.api.client.desktop.DesktopInputContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeRegion;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeTextInput;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeWidgetInput;
 import com.salts_inventory_update.compat.nativewindows.ArsLecternWindow;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Unique;
@@ -34,6 +36,16 @@ abstract class ArsLecternScreenMixin implements DesktopNativeTextInput, DesktopN
         var point = context.nativeSourceAt(x, y).orElse(null);
         boolean collapsed = context.nativeView().slots().stream().anyMatch(s -> s.menuSlotId() == 0 && s.active());
         if (point != null && point.regionId().equals("ledger")) {
+            // The native lectern registers an inactive search field and wakes it
+            // on the first typed character. Desktop shortcuts have priority until
+            // an editable control takes focus, so wake it on the actual field hit.
+            if (siu$search != null && (button == 0 || button == 1) &&
+                    context.nativeView().widgets().stream().anyMatch(widget -> widget.visible()
+                            && widget.type().endsWith("NoShadowTextField")
+                            && DesktopNativeRegion.contains(widget.bounds(), point.x(), point.y()))) {
+                siu$search.active = true;
+                ((Screen) (Object) this).setFocused(siu$search);
+            }
             int col = (int) Math.floor((point.x() - 12) / 18);
             int row = (int) Math.floor((point.y() - 20) / 18);
             if (col >= 0 && col < 9 && row >= 0 && row < (collapsed ? 3 : 7)) slot = row * 9 + col;

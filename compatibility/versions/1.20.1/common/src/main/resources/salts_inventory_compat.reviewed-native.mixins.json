@@ -10,6 +10,7 @@
     "MysticalMachineMixin",
     "ClassicQuarryPositionMixin",
     "ClassicQuarryFilterMixin",
+    "ClassicQuarryRowsMixin",
     "ClassicQuarryMoverMixin",
     "KitchenNetworkMixin",
     "KitchenBookMixin",

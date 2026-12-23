@@ -778,7 +778,8 @@ final class NativeReference {
         steps.add(new Step("ars-search", () -> {
             Client.click(containerScreen(), 145, 10);
             CreativeInput.type(containerScreen(), "amethyst", true);
-        }, () -> true, 8, () -> capture("ars-filter", block)));
+        }, () -> ArsFixture.filtered(containerScreen(), mc.player.containerMenu),
+                8, () -> capture("ars-filter", block)));
         steps.add(new Step("ars-cell", () -> Client.hover(mc, containerScreen(), 21, 29),
                 () -> true, 5, () -> {}));
         steps.add(new Step("ars-pull", () -> Client.click(containerScreen(), 21, 29), () ->

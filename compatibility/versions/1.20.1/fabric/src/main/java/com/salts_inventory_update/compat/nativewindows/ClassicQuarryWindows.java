@@ -35,8 +35,8 @@ public final class ClassicQuarryWindows {
                     .keep("level", new DesktopWindowBounds(67, 15, 42, 53), 31, 0).build();
             case "quarry" -> surface(7, 19, 162, 12);
             case "mover" -> surface(7, 20, 162, 60);
-            case "book_mover" -> surface(12, 34, 122, 18);
-            case "solid_fuel_quarry" -> readout(7, 162, 45, 99, 16);
+            case "book_mover" -> surface(12, 30, 125, 26);
+            case "solid_fuel_quarry" -> surface(7, 16, 162, 29);
             case "quarry_module" -> readout(7, 162, 45, 112, 16);
             case "workbench" -> DesktopNativeLayout.builder()
                     .keep("workbench", new DesktopWindowBounds(7, 17, 162, 120), 0, 0)

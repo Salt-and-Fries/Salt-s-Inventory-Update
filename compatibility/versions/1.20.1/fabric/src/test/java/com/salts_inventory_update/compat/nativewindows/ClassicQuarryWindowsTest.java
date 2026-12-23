@@ -30,6 +30,7 @@ final class ClassicQuarryWindowsTest {
         retain("mover", 7, 39, 162, 18);
         retain("mover", 28, 20, 120, 60);
         retain("book_mover", 12, 34, 122, 18);
+        retain("book_mover", 111, 30, 26, 26);
         retain("solid_fuel_quarry", 43, 26, 18, 18);
         retain("quarry_module", 43, 26, 90, 18);
         retain("workbench", 7, 17, 162, 108);

@@ -10417,10 +10417,10 @@ public final class InWorldGameplayHarness {
     private static void arsTerminal(java.util.function.Supplier<BlockPos> position) {
         add("ars-contents", () -> {}, () -> ArsFixture.catalog(currentSession().menu(), 2),
                 () -> capture("ars-listed"), 12);
-        add("ars-search", () -> {
-            arsControl(145, 10);
-            CreativeInput.type(screen(), "amethyst", true);
-        }, () -> true, () -> capture("ars-filter"), 8);
+        add("ars-focus", () -> arsControl(145, 10), () -> true, () -> {}, 4);
+        add("ars-search", () -> CreativeInput.type(screen(), "amethyst", true),
+                () -> ArsFixture.filtered(field(field(activeWindow, "apiState"), "screen"), currentSession().menu()),
+                () -> { check("ars-filtered", true); capture("ars-filter"); }, 8);
         add("ars-pull", () -> arsControl(21, 29), () -> carried() == 7
                 && ArsFixture.catalog(currentSession().menu(), 1) && !DesktopContainerClient.hasPendingSlotMutations(),
                 () -> capture("ars-withdrawn"), 16);
@@ -10441,7 +10441,8 @@ public final class InWorldGameplayHarness {
         var region = machineLayout().regions().stream().filter(r -> r.id().equals("ledger")).findFirst().orElseThrow();
         if (!region.contains(x, y)) throw new IllegalStateException("Clipped lectern control " + x + "," + y);
         var context = call(screen(), "apiContext", activeWindow, null, 0, 0);
-        clickAt((int) call(context, "contentX") + x, (int) call(context, "contentY") + y);
+        clickAt((int) call(context, "contentX") + region.x() + x - region.source().x(),
+                (int) call(context, "contentY") + region.y() + y - region.source().y());
     }
 
     private static void arsStored(String name, java.util.function.Supplier<BlockPos> position, int count, boolean expanded) {
