@@ -45,7 +45,7 @@ public final class OwnedDeviceFixture {
 
     public static Transfer transfer(String id, Function<String, Item> items) {
         return switch (id) {
-            case "securitycraft:alarm" -> new Transfer(36, () -> items.apply("securitycraft:smart_module"), 1);
+            case "securitycraft:alarm", BOAT -> new Transfer(36, () -> items.apply("securitycraft:smart_module"), 1);
             case "securitycraft:inventory_scanner" -> new Transfer(0, () -> Items.DIAMOND, 3, 1);
             case "securitycraft:secure_trading_station" -> new Transfer(0, () -> Items.EMERALD, 3);
             case "securitycraft:projector" -> new Transfer(0, () -> Items.OAK_STAIRS, 1);
@@ -53,6 +53,52 @@ public final class OwnedDeviceFixture {
             case "securitycraft:keycard_reader" -> new Transfer(36, () -> items.apply("securitycraft:keycard_lv1"), 1);
             default -> null;
         };
+    }
+
+    public static final String BOAT = "securitycraft:oak_security_sea_boat";
+    public static final String TOOL = "securitycraft:universal_block_modifier";
+
+    public static int boat(ServerPlayer player, net.minecraft.server.level.ServerLevel level, BlockPos pos,
+                           String version, Function<String, Item> items) {
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(pos.below(), Blocks.STONE.defaultBlockState(), 3);
+        double x = pos.getX() + 0.5, y = pos.getY(), z = pos.getZ() + 0.5;
+        var hit = new net.minecraft.world.phys.BlockHitResult(new net.minecraft.world.phys.Vec3(x, y, z),
+                Direction.UP, pos.below(), false);
+        var item = items.apply(BOAT);
+        try {
+            net.minecraft.world.entity.Entity boat;
+            if (version.equals("1.20.1")) {
+                // Forge's factory predates the player argument and only takes the hit coordinates.
+                var type = Class.forName("net.geforcemods.securitycraft.entity.SecuritySeaBoat");
+                boat = (net.minecraft.world.entity.Entity) type.getConstructor(Level.class, double.class,
+                        double.class, double.class).newInstance(level, x, y, z);
+                type.getMethod("setOwner", Player.class).invoke(boat, player);
+            } else {
+                boat = (net.minecraft.world.entity.Entity) item.getClass().getMethod("getBoat", Level.class,
+                        net.minecraft.world.phys.HitResult.class, ItemStack.class, Player.class)
+                        .invoke(item, level, hit, new ItemStack(item), player);
+            }
+            if (!level.addFreshEntity(boat)) throw new IllegalStateException("Could not spawn the security sea boat");
+            player.getInventory().clearContent();
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(items.apply(TOOL)));
+            player.getInventory().setItem(9, new ItemStack(items.apply("securitycraft:smart_module")));
+            player.inventoryMenu.broadcastFullState();
+            return boat.getId();
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Could not place a security sea boat", failure);
+        }
+    }
+
+    public static boolean editingBoat(AbstractContainerMenu menu, net.minecraft.world.entity.Entity boat) {
+        if (boat == null || !menu.getClass().getName().equals("net.geforcemods.securitycraft.inventory.CustomizeBlockMenu"))
+            return false;
+        try {
+            return menu.getClass().getField("entityId").getInt(menu) == boat.getId()
+                    && menu.getClass().getField("moduleInv").get(menu) == boat;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing entity module inventory", failure);
+        }
     }
 
     private static void dyeLens(ItemStack stack, String version) {
@@ -116,7 +162,7 @@ public final class OwnedDeviceFixture {
         }
         if (id.equals("securitycraft:alarm")) {
             player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
-                    new ItemStack(items.apply("securitycraft:universal_block_modifier")));
+                    new ItemStack(items.apply(TOOL)));
         }
         var transfer = transfer(id, items);
         if (transfer != null) {

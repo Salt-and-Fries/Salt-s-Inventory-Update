@@ -1,0 +1,51 @@
+package com.salts_inventory_update.compat.oritech;
+
+import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+final class OritechLayoutTest {
+    private static DesktopNativeLayout layout(int height, int titleWidth) {
+        var image = new DesktopWindowBounds(0, 0, 176, height);
+        var widgets = List.of(
+                new DesktopNativeView.Widget("left", "oritech:panel", null,
+                        new DesktopWindowBounds(-26, -6, 30, 106), true, true),
+                new DesktopNativeView.Widget("right", "oritech:panel", null,
+                        new DesktopWindowBounds(166, 8, 85, 113), true, true),
+                new DesktopNativeView.Widget("ori-help", "oritech:help", null,
+                        new DesktopWindowBounds(-11, height - 15, 18, 18), true, true));
+        return OritechLayout.machine(new DesktopNativeView("machine", image, image, List.of(), widgets), titleWidth);
+    }
+
+    @Test void slotsAndOutputSliderStopAtTheTrayBoundaryOnBothHeights() {
+        for (int height : List.of(166, 186)) {
+            var layout = layout(height, 80);
+            assertEquals(1, layout.placements(new DesktopWindowBounds(143, height - 102, 18, 18)).size());
+            assertEquals(1, layout.placements(new DesktopWindowBounds(35, height - 92, 134, 8)).size());
+            for (int x = 7; x < 160; x += 18)
+                assertTrue(layout.placements(new DesktopWindowBounds(x, height - 83, 18, 18)).isEmpty());
+        }
+    }
+
+    @Test void bothTraysAndHelpRemainInteractiveWhenTheTitleWidens() {
+        var layout = layout(166, 205);
+        assertEquals(277, layout.width());
+        for (int row = 0; row < 5; row++) {
+            var cell = new DesktopWindowBounds(-21, row * 19 - 1, 18, 18);
+            var placement = layout.placements(cell);
+            assertEquals(1, placement.size());
+            assertTrue(placement.get(0).exterior());
+            var hit = layout.exteriorSourceAt(-12, placement.get(0).bounds().y() + 9).orElseThrow();
+            assertEquals("left", hit.regionId());
+            assertEquals(cell.y() + 9, hit.y());
+        }
+        var addon = layout.exteriorSourceAt(layout.width() + 22, 93).orElseThrow();
+        assertEquals("right", addon.regionId());
+        assertEquals(186, addon.x());
+        assertEquals("help", layout.exteriorSourceAt(-5, 9).orElseThrow().regionId());
+        assertTrue(layout.exteriorSourceAt(0, 9).isEmpty());
+    }
+}

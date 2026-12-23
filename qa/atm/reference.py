@@ -982,6 +982,7 @@ def verify(plan, expected, output):
     if plan["scenario"] == "security":
         item_screens.update({item: client.security.screen(item) for item in plan["items"].values()})
         required.update({label: client.security.screen(block) for label, block in plan["blocks"].items()})
+        required.update(dict.fromkeys(("security-boat", "security-boat-active"), client.security.ROOT + "CustomizeBlockScreen"))
         required.update({name + "-active": client.security.screen(plan["blocks"][name]) for name in client.security.ACTIVE})
     if plan["scenario"] == "forcecraft":
         item_screens.update({item: client.forcecraft.screen(item, plan["minecraft"]) for item in plan["items"].values()})
@@ -1486,6 +1487,9 @@ def verify(plan, expected, output):
             expected_item_menu = quarry.FILTER_MENU
             if frame["slots"] != (72 if label.startswith("expanded-") else 54):
                 raise RuntimeError("Wrong filter size")
+        if label in ("security-boat", "security-boat-active") and (frame["block"], frame["menu"]) != (
+                "securitycraft:oak_security_sea_boat", "securitycraft:customize_entity"):
+            raise RuntimeError(f"Wrong sea boat editor for {label}")
         if plan["scenario"] == "security" and label.startswith("sc-"):
             source = item or plan["blocks"][label.removesuffix("-active")]
             expected_item_menu = client.security.menu(source)

@@ -29,6 +29,7 @@
     "salts_inventory_compat.chipped.mixins.json",
     "salts_inventory_compat.simplyswords.mixins.json",
     "salts_inventory_compat.reviewed-native.mixins.json",
+    "salts_inventory_compat.oritech.mixins.json",
     "salts_inventory_compat.techreborn.mixins.json"
   ],
   "entrypoints": {

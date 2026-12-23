@@ -216,6 +216,7 @@ final class NativeReference {
         if (plan.scenario.equals("sections")) creativeSections();
         if (plan.scenario.equals("categories")) creativeCategories();
         if (plan.scenario.equals("mahou")) mahou();
+        if (plan.scenario.equals("security")) securityBoat();
         if (plan.scenario.equals("boats")) boats();
         if (plan.scenario.equals("stellarcraft")) for (var vehicle : StellarVehicle.values()) stellarVehicle(vehicle);
         if (plan.scenario.equals("jewelry")) jewelryGuide();
@@ -2735,6 +2736,22 @@ final class NativeReference {
                         require(editor.saved(p) && p.containerMenu == p.inventoryMenu && p.getMainHandItem().is(Client.item(id)),
                                 "ForceCraft standalone action failed " + name))));
         }
+    }
+
+    private void securityBoat() {
+        var id = new java.util.concurrent.atomic.AtomicInteger(-1);
+        steps.add(new Step("security-boat-spawn", () -> server(player -> id.set(OwnedDeviceFixture.boat(
+                player, Client.level(player), origin, plan.minecraft, Client::item))),
+                () -> mc.level.getEntity(id.get()) != null && mc.player.getMainHandItem().is(Client.item(OwnedDeviceFixture.TOOL)),
+                10, () -> {}));
+        steps.add(new Step("security-boat-modifier", () -> HostedInput.interact(mc, id.get(), plan.minecraft),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
+                        && OwnedDeviceFixture.editingBoat(mc.player.containerMenu, mc.level.getEntity(id.get())),
+                8, () -> capture("security-boat", OwnedDeviceFixture.BOAT)));
+        securityControls("security-boat", OwnedDeviceFixture.BOAT);
+        close("security-boat", false);
+        steps.add(new Step("security-boat-remove", () -> server(player -> Client.level(player).getEntity(id.get()).discard()),
+                () -> mc.level.getEntity(id.get()) == null, 5, () -> {}));
     }
 
     private void securityControls(String name, String id) {

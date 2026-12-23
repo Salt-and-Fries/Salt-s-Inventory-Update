@@ -7727,6 +7727,7 @@ public final class InWorldGameplayHarness {
             for (var vehicle : StellarVehicle.values()) StellarProbe.vehicle(vehicle);
             return;
         }
+        if (SCENARIO.equals("security")) securityBoat();
         if (SCENARIO.equals("boats")) {
             boats();
             return;
@@ -11082,6 +11083,35 @@ public final class InWorldGameplayHarness {
                             && player().getMainHandItem().is((net.minecraft.world.item.Item) registryValue("ITEM", id))),
                     InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 5);
         }
+    }
+
+    private static void securityBoat() {
+        var id = new java.util.concurrent.atomic.AtomicInteger(-1);
+        String version = VersionInfo.MINECRAFT_VERSION;
+        add("security-boat-spawn", () -> server(() -> {
+            id.set(OwnedDeviceFixture.boat(player(), serverLevel(player()), origin, version,
+                    key -> (net.minecraft.world.item.Item) registryValue("ITEM", key)));
+            return null;
+        }), () -> taskDone() && mc.level.getEntity(id.get()) != null
+                && mc.player.getMainHandItem().is((net.minecraft.world.item.Item) registryValue("ITEM", OwnedDeviceFixture.TOOL)),
+                () -> {}, 10);
+        add("security-boat-modifier", () -> HostedInput.interact(mc, id.get(), version), () -> {
+            if (sessions().size() != 1) return false;
+            activeSession = sessions().get(0);
+            activeWindow = windowSession(activeSession.sessionId());
+            return activeWindow != null && OwnedDeviceFixture.editingBoat(currentSession().menu(), mc.level.getEntity(id.get()));
+        }, () -> {
+            check("security-boat-menu-type", currentSession().menu().getType() == registryValue("MENU", "securitycraft:customize_entity")
+                    && field(activeWindow, "apiDefinition") != null);
+            capture("security-boat");
+        }, 8);
+        securityControls("security-boat", OwnedDeviceFixture.BOAT);
+        add("security-boat-close", InWorldGameplayHarness::closeWindows,
+                () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 7);
+        add("security-boat-remove", () -> server(() -> {
+            serverLevel(player()).getEntity(id.get()).discard();
+            return null;
+        }), () -> taskDone() && mc.level.getEntity(id.get()) == null, () -> {}, 5);
     }
 
     private static void securityControls(String name, String id) {

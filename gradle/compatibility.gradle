@@ -55,6 +55,20 @@ subprojects { target ->
         target.dependencies.add('compileOnly', 'curse.maven:stellaris-1036270:9651292') { transitive = false }
         target.dependencies.add('compileOnly', 'curse.maven:architectury-api-419699:9793489') { transitive = false }
     }
+    def oritech = ['1.21.1': [neoforge: 9872030, fabric: 9872041],
+                   '26.1.2': [neoforge: 10168071]][target.parent.name]?.get(target.name)
+    if (oritech) target.afterEvaluate {
+        target.sourceSets.main.java.srcDir(rootProject.file('compatibility/oritech/src/main/java'))
+        target.sourceSets.main.java.srcDir(rootProject.file("compatibility/oritech/src/${target.parent.name}/java"))
+        target.sourceSets.main.resources.srcDir(rootProject.file('compatibility/oritech/src/main/resources'))
+        target.sourceSets.test.java.srcDir(rootProject.file('compatibility/oritech/src/test/java'))
+        target.repositories.maven {
+            url = 'https://www.cursemaven.com'
+            content { includeModule('curse.maven', 'oritech-1030830') }
+        }
+        target.dependencies.add(target.name == 'fabric' ? 'modCompileOnly' : 'compileOnly',
+                "curse.maven:oritech-1030830:${oritech}") { transitive = false }
+    }
     def pen = ['1.20.1': [forge: 5242883, fabric: 5241814],
                '1.21.1': [neoforge: 6102752, fabric: 6124552]][target.parent.name]?.get(target.name)
     if (pen) target.afterEvaluate {

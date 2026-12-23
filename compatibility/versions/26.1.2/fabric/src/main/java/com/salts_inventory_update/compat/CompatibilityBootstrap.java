@@ -26,6 +26,7 @@ public final class CompatibilityBootstrap {
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("powah", "com.salts_inventory_update.compat.powah.PowahWindows", "initializeCommon");
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("enderio", "com.salts_inventory_update.compat.enderio.EnderMachines", "initializeCommon");
         initialize("dankstorage", "com.salts_inventory_update.compat.dank.DankWindows", "initializeCommon");
+        if (DesktopEnvironment.isModLoaded("neoforge")) initialize("oritech", "com.salts_inventory_update.compat.oritech.OritechMenus", "initializeCommon");
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("functionalstorage", "com.salts_inventory_update.compat.drawers.DrawerWindows", "initializeCommon");
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("industrialforegoing", "com.salts_inventory_update.compat.titanium.TitaniumWindows", "initializeCommon");
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("sushigocrafting", "com.salts_inventory_update.compat.titanium.TitaniumWindows", "initializeSushi");
@@ -91,6 +92,7 @@ public final class CompatibilityBootstrap {
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("powah", "com.salts_inventory_update.compat.powah.PowahClient", "initializeClient");
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("enderio", "com.salts_inventory_update.compat.enderio.EnderClient", "initializeClient");
         initialize("dankstorage", "com.salts_inventory_update.compat.dank.DankClient", "initializeClient");
+        if (DesktopEnvironment.isModLoaded("neoforge")) initialize("oritech", "com.salts_inventory_update.compat.oritech.OritechWindows", "initializeClient");
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("functionalstorage", "com.salts_inventory_update.compat.drawers.DrawerClient", "initializeClient");
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("industrialforegoing", "com.salts_inventory_update.compat.titanium.IndustrialClient", "initializeClient");
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("sushigocrafting", "com.salts_inventory_update.compat.titanium.SushiClient", "initializeClient");

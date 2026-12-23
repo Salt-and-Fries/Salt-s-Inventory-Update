@@ -1,0 +1,85 @@
+package com.salts_inventory_update.compat.oritech.mixin;
+
+import com.salts_inventory_update.api.client.desktop.DesktopNativeModal;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeSlotGeometry;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.Rect2i;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import org.jspecify.annotations.Nullable;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Pseudo;
+import org.spongepowered.asm.mixin.Shadow;
+import rearth.oritech.api.screen.UIComponent;
+import rearth.oritech.api.screen.widgets.ButtonWidget;
+import rearth.oritech.api.screen.widgets.OverlayWidget;
+
+/** The publisher's components are separate from Screen.children(). Its
+ * recipe viewer exclusions already describe each visible extension panel. */
+@Pseudo
+@Mixin(targets = "rearth.oritech.client.ui.OritechWidgetScreen", remap = false)
+abstract class OritechWidgetMixin extends AbstractContainerScreen<AbstractContainerMenu>
+        implements DesktopNativeSlotGeometry, DesktopNativeModal {
+    @Shadow @Final protected List<UIComponent> components;
+    @Shadow public abstract List<Rect2i> getExclusionZones();
+    @Shadow protected abstract boolean hasActiveOverlay();
+
+    protected OritechWidgetMixin(AbstractContainerMenu menu, Inventory player, Component title) {
+        super(menu, player, title);
+    }
+
+    @Override public DesktopWindowBounds desktopSlotBounds(int id, DesktopWindowBounds original) {
+        return original;
+    }
+
+    @Override public int desktopSlotAt(double x, double y) {
+        if (hasActiveOverlay()) return -1;
+        for (var slot : menu.slots)
+            if (slot.isActive() && x >= slot.x - 1 && x < slot.x + 17
+                    && y >= slot.y - 1 && y < slot.y + 17) return slot.index;
+        return -1;
+    }
+
+    @Override public List<DesktopNativeView.Widget> prepareDesktopPanels() {
+        var panels = new ArrayList<DesktopNativeView.Widget>(3);
+        for (var zone : getExclusionZones()) {
+            int x = zone.getX() - leftPos;
+            if (x >= 0 && x + zone.getWidth() <= imageWidth) continue;
+            var bounds = new DesktopWindowBounds(x, zone.getY() - topPos, zone.getWidth(), zone.getHeight());
+            panels.add(new DesktopNativeView.Widget("ori-panel-" + panels.size(), "oritech:panel", null, bounds, true, true));
+        }
+        for (var component : components) {
+            if (component instanceof ButtonWidget && component.isVisible()
+                    && component.getX() == -10 && component.getY() == imageHeight - 13) {
+                var bounds = new DesktopWindowBounds(component.paddedX(), component.paddedY(),
+                        component.paddedWidth(), component.paddedHeight());
+                panels.add(new DesktopNativeView.Widget("ori-help", "oritech:help", null, bounds, true, true));
+                break;
+            }
+        }
+        return panels;
+    }
+
+    @Override public @Nullable DesktopWindowBounds desktopNativeModalBounds() {
+        if (!hasActiveOverlay()) return null;
+        // The backdrop extends over the entire physical screen. Its actual
+        // children define the movable modal, including the addon preview.
+        for (int i = components.size() - 1; i >= 0; i--) {
+            if (!(components.get(i) instanceof OverlayWidget popup) || !popup.isVisible()) continue;
+            var bounds = new ArrayList<DesktopWindowBounds>();
+            for (var child : popup.getChildren()) {
+                if (child.isVisible() && child.getWidth() > 0 && child.getHeight() > 0)
+                    bounds.add(new DesktopWindowBounds(child.paddedX(), child.paddedY(),
+                            child.paddedWidth(), child.paddedHeight()));
+            }
+            return DesktopNativeView.union(bounds).orElse(null);
+        }
+        return null;
+    }
+}
