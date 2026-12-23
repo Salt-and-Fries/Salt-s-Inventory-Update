@@ -67,6 +67,7 @@ import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.MekanismStructures;
 import org.siu.fixture.MoreMachineFixture;
 import org.siu.fixture.AetherFixture;
+import org.siu.fixture.DynamicsFixture;
 import org.siu.fixture.RouterFixture;
 import org.siu.fixture.MekanismDevices;
 import org.siu.fixture.MagnetFixture;
@@ -1430,6 +1431,15 @@ final class NativeReference {
         close(name, false);
     }
 
+    private void dynamicsActions(String label, String id) {
+        for (var action : DynamicsFixture.actions(label)) {
+            steps.add(new Step(action.label(), () -> Client.click(containerScreen(), action.x(), action.y()),
+                    () -> action.matches(mc.player.containerMenu), 8, () -> capture(action.label(), id)));
+            steps.add(new Step(action.label() + "-server", () -> server(p -> require(action.matches(p.containerMenu),
+                    "Server did not apply " + action.label())), () -> true, 5, () -> {}));
+        }
+    }
+
     private void routerSettings(String id) {
         boolean[] initial = new boolean[1];
         steps.add(new Step("mr-eco", () -> {
@@ -1761,6 +1771,7 @@ final class NativeReference {
                 }));
         if (id.equals(GadgetFixture.LASER)) miningFilter(name, id);
         if (id.equals(AetherFixture.BOOK)) readLore();
+        if (id.equals("integrateddynamics:portable_logic_programmer")) dynamicsActions("id-portable_logic_programmer", id);
         if (id.equals(RouterFixture.PULLER)) routerFilter(id);
         if (id.equals(RouterFixture.MOD_FILTER)) routerModFilter(id);
         var chemical = RouterFixture.Chemical.forItem(id);
@@ -3431,6 +3442,7 @@ final class NativeReference {
                         () -> true, 4, () -> {}));
             }
         }
+        if (name.startsWith("id-")) dynamicsActions(name, id);
         if (name.equals("mr-router")) routerSettings(id);
         if (name.startsWith("mek-mm-wireless_")) moreMachine(name, id);
         if (name.startsWith("mek-formed-logic-")) {

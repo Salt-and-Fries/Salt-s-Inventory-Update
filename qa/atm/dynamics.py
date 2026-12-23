@@ -9,6 +9,9 @@ BLOCKS = {"id-" + name: MOD + ":" + name for name in (
     "proxy", "variablestore", "logic_programmer")}
 ITEMS = {"id-" + name: MOD + ":" + name for name in (
     "labeller", "portable_logic_programmer", "on_the_dynamics_of_integration")}
+ACTIONS = {"id-interval": BLOCKS["id-delay"], "id-capacity": BLOCKS["id-delay"],
+           "id-logic_programmer-item": BLOCKS["id-logic_programmer"],
+           "id-portable_logic_programmer-item": ITEMS["id-portable_logic_programmer"]}
 
 
 def menu(source):

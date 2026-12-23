@@ -434,6 +434,7 @@ def verify(plan, expected, output):
         required[mekanism.CRAFTING] = required["mek-portable-return"]
     if plan["scenario"] == "dynamics":
         item_screens.update(dict.fromkeys(client.dynamics.ITEMS.values(), client.dynamics.PACKAGE))
+        required.update(dict.fromkeys(client.dynamics.ACTIONS, client.dynamics.PACKAGE))
     if plan["scenario"] == "modular":
         devices = client.modular.items(plan["minecraft"])
         item_screens.update({item: screen for item, (_, screen) in devices.items()})
@@ -815,7 +816,9 @@ def verify(plan, expected, output):
             item = ae2.REQUESTER
         expected_item_menu = ae2.ITEM_MENUS.get(item, sticks.MENUS.get(item, item))
         if plan["scenario"] == "dynamics" and label.startswith("id-"):
-            source = (client.dynamics.BLOCKS | client.dynamics.ITEMS)[label]
+            source = (client.dynamics.BLOCKS | client.dynamics.ITEMS | client.dynamics.ACTIONS)[label]
+            if source in client.dynamics.ITEMS.values():
+                item = source
             expected_item_menu = client.dynamics.menu(source)
             if (frame["block"], frame["menu"]) != (source, expected_item_menu):
                 raise RuntimeError("Wrong Integrated Dynamics menu or source for " + label)

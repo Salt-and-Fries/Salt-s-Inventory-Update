@@ -56,6 +56,7 @@ import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.MekanismStructures;
 import org.siu.fixture.MoreMachineFixture;
 import org.siu.fixture.AetherFixture;
+import org.siu.fixture.DynamicsFixture;
 import org.siu.fixture.RouterFixture;
 import org.siu.fixture.MekanismDevices;
 import org.siu.fixture.MagnetFixture;
@@ -4116,6 +4117,7 @@ public final class InWorldGameplayHarness {
                         InWorldGameplayHarness::taskDone, () -> check(state + "-server", Boolean.valueOf(pause).equals(task.join())), 4);
             }
         }
+        if (label.startsWith("id-")) dynamicsActions(label);
         if (label.equals("mr-router")) RouterProbe.placed();
         if (label.startsWith("mek-formed-logic-")) {
             boolean fusion = label.endsWith("fusion");
@@ -5385,6 +5387,17 @@ public final class InWorldGameplayHarness {
                     () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
                             && mc.player.inventoryMenu.getSlot(9).getItem().is(Items.WATER_BUCKET),
                     () -> {}, 6);
+        }
+    }
+
+    private static void dynamicsActions(String label) {
+        for (var action : DynamicsFixture.actions(label)) {
+            add(action.label(), () -> clickProjected(new DesktopWindowBounds(
+                            action.x() - 1, action.y() - 1, 2, 2), -1),
+                    () -> action.matches(currentSession().menu()), () -> capture(action.label()), 8);
+            add(action.label() + "-owner", () -> server(() -> action.matches(serverMenu())),
+                    InWorldGameplayHarness::taskDone,
+                    () -> check(action.label() + "-server", Boolean.TRUE.equals(task.join())), 5);
         }
     }
 
@@ -15674,6 +15687,7 @@ public final class InWorldGameplayHarness {
             editEnderFilter(label, EnderIoFixture.edit(itemId));
         if (label.equals(IndustrialFixture.DRILL) || label.equals(IndustrialFixture.BAG)) infinityActions(label);
         if (mining) addMiningFilter(label);
+        if (label.startsWith("id-")) dynamicsActions(label);
         if (itemId.equals(RouterFixture.PULLER)) RouterProbe.held();
         if (itemId.equals(RouterFixture.MOD_FILTER)) RouterProbe.modFilter();
         var chemical = RouterFixture.Chemical.forItem(itemId);

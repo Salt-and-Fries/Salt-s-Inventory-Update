@@ -6,6 +6,7 @@ import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadHandler;
 import com.salts_inventory_update.api.server.desktop.DesktopServerSessionContext;
 import com.salts_inventory_update.api.server.desktop.DesktopServerWindowHandler;
+import com.salts_inventory_update.api.server.desktop.DesktopSessions;
 import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.compat.nativewindows.NativeMenuSupport;
 import java.util.function.BiPredicate;
@@ -78,13 +79,16 @@ final class CyclopsMenus implements DesktopServerWindowHandler<AbstractContainer
                 (DesktopServerPayloadHandler.Ordered<AbstractContainerMenu>) context -> {
             var player = context.player();
             var menu = context.menu();
-            if (!context.visible() || player.isSpectator() || !menu.stillValid(player) || player.containerMenu != menu) return;
+            if (!context.visible() || player.isSpectator() || !menu.stillValid(player)) return;
             P packet = DesktopPayloadCodecs.decode(player.registryAccess(), codec, context.data());
             if (!(packet instanceof PacketBase<?> message) || !valid.test(menu, packet)) {
                 context.reject("Invalid Cyclops editor control");
                 return;
             }
-            message.actionServer(player.level(), player);
+            // Publisher handlers read player.containerMenu. Expose this exact
+            // authenticated menu only for the duration of that synchronous call.
+            DesktopSessions.withSessionTransition(player, context.sessionId(),
+                    () -> message.actionServer(player.level(), player));
             context.broadcastChanges();
         });
     }
