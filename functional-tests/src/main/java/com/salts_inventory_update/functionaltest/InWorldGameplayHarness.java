@@ -6895,6 +6895,28 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class FastBenchProbe {
+        private static void playerRecipe() {
+            add("fastbench-seed-grid", () -> server(() -> {
+                var menu = player().inventoryMenu;
+                menu.getSlot(1).set(new ItemStack(Items.OAK_LOG));
+                menu.broadcastChanges();
+                return null;
+            }), () -> taskDone() && mc.player.inventoryMenu.getSlot(0).getItem().is(Items.OAK_PLANKS)
+                    && mc.player.inventoryMenu.getSlot(0).getItem().getCount() == 4,
+                () -> capture("fastbench-character-output"), 9);
+            add("fastbench-take-grid", () -> {
+                var source = slotPoint(0, 0, windowKind("CHARACTER"));
+                clickAt(source[0], source[1]);
+            }, () -> carried() == 4 && !mc.player.inventoryMenu.getSlot(0).hasItem(), () -> {}, 6);
+            add("fastbench-check-grid", () -> server(() -> {
+                var menu = player().inventoryMenu;
+                return !menu.getSlot(0).hasItem() && !menu.getSlot(1).hasItem()
+                    && menu.getCarried().is(Items.OAK_PLANKS) && menu.getCarried().getCount() == 4;
+            }), InWorldGameplayHarness::taskDone,
+                () -> check("fastbench-character-consumed", Boolean.TRUE.equals(task.join())), 5);
+            add("fastbench-store-grid", InWorldGameplayHarness::storeInPlayer, () -> carried() == 0, () -> {}, 6);
+        }
+
         private static Object rect() { return call(screen(), "recipeBookButtonRect", activeWindow); }
         private static boolean open() { return call(screen(), "visibleRecipeBook", activeWindow) != null; }
 
@@ -6934,6 +6956,7 @@ public final class InWorldGameplayHarness {
                     FastBenchFixture.hide(true);
                     check(name + "-reset", rect() == null && !open() && carried() == 0);
                 }, 6);
+                if (kind.equals("character")) playerRecipe();
                 if (kind.equals("crafting")) addCrafting();
                 if (kind.equals("furnace")) addSmelting();
                 add(name + "-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null

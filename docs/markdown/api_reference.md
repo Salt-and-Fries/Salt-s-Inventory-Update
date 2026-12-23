@@ -1019,6 +1019,7 @@ public record DesktopInspection(int sessionId, int slotId, ItemStack target, int
 `com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopMenuFactories.java).
 
 ```java
+import com.salts_inventory_update.api.integration.DesktopSubscription;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -1027,8 +1028,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.Slot;
 public final class DesktopMenuFactories {
     public static void register(MenuType<?> menuType, Factory factory);
+    public static DesktopSubscription synchronizeResult(Class<? extends Slot> slotType, int menuIndex);
     public static synchronized void registerTransition(MenuType<?> menuType, TransitionFactory factory);
     public static @Nullable AbstractContainerMenu create( MenuType<?> menuType, Minecraft minecraft, LocalPlayer player, int containerId, byte[] openingData, @Nullable AbstractContainerMenu previous );
     public static synchronized boolean hasFactory(MenuType<?> menuType);

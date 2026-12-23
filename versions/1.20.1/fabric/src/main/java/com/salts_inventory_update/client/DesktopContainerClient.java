@@ -1318,7 +1318,9 @@ public final class DesktopContainerClient {
             return true;
         }
         void apply(DesktopOpenSessionPayload payload) {
-            menu.initializeContents(payload.stateId(), payload.items(), payload.carried());
+            var items = payload.items();
+            menu.initializeContents(payload.stateId(), items, payload.carried());
+            com.salts_inventory_update.internal.desktop.DesktopResultSnapshots.full(menu, items);
             int[] data = payload.data();
             for (int i = 0; i < data.length; i++) {
                 try { menu.setData(i, data[i]); } catch (IndexOutOfBoundsException ignored) { break; }

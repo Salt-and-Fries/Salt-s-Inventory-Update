@@ -115,6 +115,7 @@ public final class DesktopContainerSession {
             );
         }
         menu.initializeContents(payload.stateId(), items, payload.carried());
+        com.salts_inventory_update.internal.desktop.DesktopResultSnapshots.full(menu, items);
         int initializedLogicalSlots = DesktopMenuBindings.size(menu);
         if (items.size() != initializedLogicalSlots) {
             throw new IllegalArgumentException(
@@ -347,6 +348,7 @@ public final class DesktopContainerSession {
     public void updateSlot(int slotIndex, int stateId, ItemStack stack) {
         if (slotIndex >= 0 && slotIndex < DesktopMenuBindings.size(this.menu)) {
             this.menu.setItem(slotIndex, stateId, stack);
+            com.salts_inventory_update.internal.desktop.DesktopResultSnapshots.delta(this.menu, slotIndex, stack);
         }
     }
 

@@ -25,6 +25,7 @@ import com.salts_inventory_update.api.server.desktop.DesktopItemInspector;
 import com.salts_inventory_update.internal.desktop.ItemInspections;
 import com.salts_inventory_update.api.server.desktop.DesktopTransferDecision;
 import com.salts_inventory_update.api.server.desktop.DesktopTransferHandler;
+import com.salts_inventory_update.internal.desktop.DesktopResultSnapshots;
 import com.salts_inventory_update.internal.desktop.DesktopSortSlots;
 import com.salts_inventory_update.api.server.desktop.DesktopServerWindowHandler;
 import com.salts_inventory_update.integration.DesktopRegistrationScope;
@@ -56,6 +57,48 @@ final class DesktopApiContractTest {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
         com.salts_inventory_update.functionaltest.HeadlessItemDefaults.bindStackCapacity();
+    }
+
+    @Test void resultSnapshotsRequireAnExactRegistrationAndPreserveTheSlot() {
+        class Output extends Slot {
+            Output(net.minecraft.world.Container container) { super(container, 0, 0, 0); }
+            @Override public void set(ItemStack value) { /* upstream uses a separate result packet */ }
+        }
+        var menu = new TestMenu(menuType("result_snapshots"));
+        var result = new Output(new net.minecraft.world.inventory.ResultContainer());
+        var incoming = new ItemStack(net.minecraft.world.item.Items.COAL, 3);
+        menu.slots.set(0, result);
+        result.index = 0;
+        assertThrows(IllegalArgumentException.class, () -> DesktopMenuFactories.synchronizeResult(Slot.class, 0));
+        assertThrows(IllegalArgumentException.class, () -> DesktopMenuFactories.synchronizeResult(Output.class, -1));
+        DesktopResultSnapshots.delta(menu, 0, incoming);
+        assertFalse(result.hasItem());
+        try (var scope = DesktopMenuFactories.synchronizeResult(Output.class, 0)) {
+            DesktopResultSnapshots.full(menu, List.of(incoming, ItemStack.EMPTY));
+            assertSame(result, menu.getSlot(0));
+            incoming.shrink(1);
+            assertEquals(3, result.getItem().getCount());
+            DesktopResultSnapshots.delta(menu, 1, ItemStack.EMPTY);
+            assertEquals(3, result.getItem().getCount());
+            DesktopResultSnapshots.delta(menu, 0, ItemStack.EMPTY);
+            assertFalse(result.hasItem());
+            var plain = new Output(new SimpleContainer(1));
+            menu.slots.set(0, plain);
+            DesktopResultSnapshots.delta(menu, 0, incoming);
+            assertFalse(plain.hasItem());
+            var child = new Output(new net.minecraft.world.inventory.ResultContainer()) {};
+            menu.slots.set(0, child);
+            DesktopResultSnapshots.delta(menu, 0, incoming);
+            assertFalse(child.hasItem());
+        }
+        menu.slots.set(0, result);
+        assertThrows(IllegalStateException.class, () ->
+            com.salts_inventory_update.api.integration.DesktopEnvironment.registerIntegration("result-snapshots", () -> {
+                DesktopMenuFactories.synchronizeResult(Output.class, 0);
+                throw new IllegalStateException("Abort registration");
+            }));
+        DesktopResultSnapshots.delta(menu, 0, incoming);
+        assertFalse(result.hasItem());
     }
 
     @Test void standardRecipeButtonSuppressionFollowsConfigurationAndOwnerLifetime() {

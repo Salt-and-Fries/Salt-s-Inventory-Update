@@ -2822,6 +2822,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             }
 
             playerMenu.setItem(slotIndex, stateId, stack);
+            com.salts_inventory_update.internal.desktop.DesktopResultSnapshots.delta(playerMenu, slotIndex, stack);
             DesktopDebug.trace("client player slot update desktop={} slot={} stack={}", this.desktopId, slotIndex, stack);
             return;
         }

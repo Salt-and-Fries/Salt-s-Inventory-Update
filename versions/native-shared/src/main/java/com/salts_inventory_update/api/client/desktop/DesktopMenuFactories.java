@@ -1,5 +1,7 @@
 package com.salts_inventory_update.api.client.desktop;
 
+import com.salts_inventory_update.api.integration.DesktopSubscription;
+import com.salts_inventory_update.internal.desktop.DesktopResultSnapshots;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -10,6 +12,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.Slot;
 
 /** Client reconstruction for menus that require opening data. Register from a client integration provider. */
 public final class DesktopMenuFactories {
@@ -21,6 +24,16 @@ public final class DesktopMenuFactories {
     public static void register(MenuType<?> menuType, Factory factory) {
         Objects.requireNonNull(factory, "factory");
         registerTransition(menuType, (minecraft, player, id, data, previous) -> factory.create(minecraft, player, id, data));
+    }
+
+    /**
+     * Preserve the server's displayed result in client menus whose output slot ignores ordinary
+     * writes. Only the exact slot class and menu index over a single ResultContainer cell match.
+     * Does not change predictions, slot permissions, recipes, or any server mutation. Closing the
+     * subscription or rolling back the integration removes this rule.
+     */
+    public static DesktopSubscription synchronizeResult(Class<? extends Slot> slotType, int menuIndex) {
+        return DesktopResultSnapshots.register(slotType, menuIndex);
     }
 
     /** Opt in when native reconstruction relies on a menu being replaced. */

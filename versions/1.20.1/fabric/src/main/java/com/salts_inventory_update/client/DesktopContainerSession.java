@@ -94,6 +94,7 @@ public final class DesktopContainerSession {
             throw new IllegalArgumentException("Desktop session slot snapshot mismatch: expected=" + DesktopMenuBindings.size(menu) + ", actual=" + items.size());
         }
         menu.initializeContents(payload.stateId(), items, payload.carried());
+        com.salts_inventory_update.internal.desktop.DesktopResultSnapshots.full(menu, items);
         int[] data = payload.data();
         for (int i = 0; i < data.length; i++) {
             try {
@@ -257,6 +258,7 @@ public final class DesktopContainerSession {
     public void updateSlot(int slotIndex, int stateId, ItemStack stack) {
         if (slotIndex >= 0 && slotIndex < DesktopMenuBindings.size(this.menu)) {
             this.menu.setItem(slotIndex, stateId, stack);
+            com.salts_inventory_update.internal.desktop.DesktopResultSnapshots.delta(this.menu, slotIndex, stack);
         }
     }
 
