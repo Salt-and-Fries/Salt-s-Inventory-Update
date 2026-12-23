@@ -320,6 +320,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set()
         fixture = PANELS[scenario]
         frames.update(fixture.FRAMES)
+        if scenario == "stations":
+            frames.update(stations.TRANSFER_FRAMES)
         required.update(fixture.CHECKS)
         if scenario == "relics" and mc == "1.21.1":
             frames.update(relics.SATCHEL_FRAMES)
@@ -563,7 +565,7 @@ def launch(profile):
         f"-PqaScenario={scenario}", f"-PqaRunId={run}", "-PqaIntegrationOnly=true",
         "-PincludeFunctionalTests=false", "-PsaltsSmokeRun=true", f"-PsaltsSmokeProfile={run}",
         "-PsaltsDesktopRunDiagnostics=false", "-PsaltsDesktopRunTrace=false",
-        *(["-PqaTrace=true"] if scenario == "stations" else []),
+        *(["-PqaTrace=true"] if scenario in ("stations", "rsaddons") else []),
         f":{mc}:{loader}:runFullGameplayQa",
     ]
     try:

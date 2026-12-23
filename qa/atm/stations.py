@@ -11,15 +11,26 @@ MOD = "justenoughcraftingtables"
 MENU = MOD + ":crafting_station"
 BLOCKS = {"station-full": MENU, "station-slab": MENU + "_slab"}
 FRAMES = {*BLOCKS, "station-east", "station-cleared", "station-north", "station-rediscovered"}
+TRANSFER_FRAMES = {"station-jei-missing", "station-jei-ready", "station-jei-filled"}
 CHECKS = {key + "-" + suffix for key in BLOCKS for suffix in ("captured-session", "menu", "hosted", "server", "closed")}
 CHECKS.update(("station-west", "station-east-confirmed", "station-neighbor-pickup", "station-neighbor-return",
                "station-grid-cleared", "station-result-taken", "station-north-available",
                "station-north-selected", "station-reselected", "station-rediscovered-server",
-               "station-output-identity", "station-changed-identity", "station-full-identity", "station-slab-identity"))
+               "station-output-identity", "station-changed-identity", "station-full-identity", "station-slab-identity",
+               "station-jei-missing-target", "station-jei-ready-target", "station-jei-missing-inert",
+               "station-jei-server", "station-jei-closed"))
 
 
 def stage(version, game):
     lock = pack.read_lock(PROFILES[version])
     pin = PORT if version == "1.21.1" else next(entry for entry in lock["files"] if entry["project"] == PORT["project"])
-    pack.download(pin, game)
-    return lock["neoforge"], {MOD: version + "-1.0.4"}, {"source": PROFILES[version], "files": [pin]}
+    files = [pin]
+    for project in (238222, 1689768):
+        dependency, = [entry for entry in lock["files"] if entry["project"] == project]
+        files.append(dependency)
+    for file in files:
+        pack.download(file, game)
+    expected = {"jei": "19.76.1.484", "mezz_config": "0.7.5"} if version == "1.21.1" else {
+        "jei": "29.54.0.123", "mezz_config": "0.7.6"}
+    expected[MOD] = version + "-1.0.4"
+    return lock["neoforge"], expected, {"source": PROFILES[version], "files": files}

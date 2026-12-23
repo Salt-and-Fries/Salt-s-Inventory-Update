@@ -5510,7 +5510,12 @@ public final class InWorldGameplayHarness {
         var region = layout.placements(new com.salts_inventory_update.api.client.desktop.DesktopWindowBounds(
                 button.getX() - number(owner, "leftPos"), button.getY() - number(owner, "topPos"), 18, 18)).get(0);
         if (!region.exterior()) throw new IllegalStateException("Wireless action should be outside the grid");
-        clickAt(number(activeWindow, "x") + region.bounds().x() + 9, number(activeWindow, "y") + region.bounds().y() + 9);
+        double x = number(activeWindow, "x") + region.bounds().x() + 9;
+        double y = number(activeWindow, "y") + region.bounds().y() + 9;
+        check(upgrade.action() + (magnetTarget ? "-toggle-hit" : "-editor-hit"), button.active
+                && Boolean.TRUE.equals(call(screen(), "apiExternalRegionContains", activeWindow, x, y))
+                && call(screen(), "windowAt", x, y) == activeWindow);
+        clickAt(x, y);
     }
 
     private static void clickPriorityDialog(int x, int y) {
@@ -7303,7 +7308,63 @@ public final class InWorldGameplayHarness {
             }, 5);
         }
 
+        private static boolean trapdoor(AbstractContainerMenu menu) {
+            int iron = 0;
+            for (int index = 1; index <= 9; index++) {
+                var stack = menu.getSlot(index).getItem();
+                if (stack.isEmpty()) continue;
+                if (!stack.is(Items.IRON_INGOT) || stack.getCount() != 1) return false;
+                iron++;
+            }
+            return iron == 4 && menu.getSlot(0).getItem().is(Items.IRON_TRAPDOOR)
+                && menu.getSlot(10).getItem().is(Items.IRON_INGOT) && menu.getSlot(10).getItem().getCount() == 1;
+        }
+
+        private static void recipe(boolean ready, com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[] transfer) {
+            String label = ready ? "station-jei-ready" : "station-jei-missing";
+            var point = new double[2];
+            add(label + "-open", () -> {
+                if (windowKind("JEI") == null) InventoryDesktopScreen.openOrToggleJei(mc);
+                var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
+                access.setFilterText("");
+                var item = new ItemStack(ready ? Items.IRON_TRAPDOOR : Items.IRON_BLOCK);
+                call(screen(), "enterJeiRecipeView", windowKind("JEI"), access.entryForItemStack(item),
+                    com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode.RECIPES);
+            }, () -> windowKind("JEI") != null && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 8);
+            add(label + "-hover", () -> {
+                var window = windowKind("JEI");
+                var category = call(screen(), "selectedRecipeBrowserCategory", window);
+                var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
+                for (var placement : (List<?>) call(screen(), "visibleJeiRecipePlacements", window, category)) {
+                    var recipe = (com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserRecipe) call(placement, "recipe");
+                    var plan = access.recipeTransferPlan(recipe, currentSession().menu());
+                    if (plan == null || plan.nativeAction() == null || plan.nativeAction().enabled() != ready) continue;
+                    var rect = call(screen(), "jeiRecipeTransferButtonRect", placement, plan);
+                    double x = number(rect, "x") + number(rect, "width") / 2.0;
+                    double y = number(rect, "y") + number(rect, "height") / 2.0;
+                    var hit = call(screen(), "jeiRecipeTransferButtonAt", window, x, y);
+                    if (hit == null || (boolean) call(call(hit, "availability"), "craftable") != ready) continue;
+                    check(label + "-target", call(call(hit, "target"), "menu") == currentSession().menu()
+                        && call(screen(), "windowAt", x, y) == window && !plan.nativeAction().tooltip().get().isEmpty());
+                    point[0] = x;
+                    point[1] = y;
+                    transfer[0] = plan.nativeAction();
+                    hudPointerAt(x, y);
+                    return;
+                }
+                throw new IllegalStateException("Missing native recipe action for " + label);
+            }, () -> true, () -> capture(label), 6);
+            add(label + "-click", () -> clickAt(point[0], point[1]),
+                () -> !DesktopContainerClient.hasPendingSlotMutations() && (!ready || trapdoor(currentSession().menu())),
+                () -> {
+                    if (ready) capture("station-jei-filled");
+                    else check("station-jei-missing-inert", carried() == 0 && StationFixture.cleared(currentSession().menu())
+                        && StationFixture.side(currentSession().menu(), net.minecraft.core.Direction.EAST));
+                }, 8);
+        }
+
         static void schedule(boolean slab) {
+            var transfer = new com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[1];
             String label = slab ? "station-slab" : "station-full";
             addContainer(label, StationFixture.ID + (slab ? "_slab" : ""), 0);
             if (!STEPS.removeLast().name().equals("close-" + label)) throw new IllegalStateException("Expected station close");
@@ -7364,9 +7425,28 @@ public final class InWorldGameplayHarness {
                 add("station-rediscovered-authority", () -> server(() ->
                     StationFixture.rediscovered(serverMenu()) && player().inventoryMenu.getCarried().isEmpty()),
                     InWorldGameplayHarness::taskDone, () -> check("station-rediscovered-server", Boolean.TRUE.equals(task.join())), 5);
+                var east = net.minecraft.core.Direction.EAST;
+                add("station-restore-east", () -> {
+                    if (!StationFixture.side(currentSession().menu(), east)) button(east);
+                }, () -> StationFixture.side(currentSession().menu(), east), () -> {}, 8);
+                recipe(false, transfer);
+                recipe(true, transfer);
+                add("station-jei-authority", () -> server(() -> trapdoor(serverMenu())
+                    && player().inventoryMenu.getCarried().isEmpty()
+                    && ((Container) serverLevel().getBlockEntity(origin.east())).getItem(0).getCount() == 1),
+                    InWorldGameplayHarness::taskDone, () -> check("station-jei-server", Boolean.TRUE.equals(task.join())), 5);
+                add("station-jei-close", () -> InventoryDesktopScreen.openOrToggleJei(mc),
+                    () -> windowKind("JEI") == null, () -> {}, 4);
             }
             add(label + "-finish", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(),
                 () -> check(label + "-closed", nativeScreen() == null && carried() == 0), 6);
+            if (!slab) add("station-stale-recipe", () -> {
+                if (transfer[0] == null || !transfer[0].enabled()) throw new IllegalStateException("No prior ready recipe");
+                transfer[0].transfer().accept(false);
+                transfer[0] = null;
+                server(() -> ((Container) serverLevel().getBlockEntity(origin.east())).getItem(0).getCount());
+            }, InWorldGameplayHarness::taskDone, () -> check("station-jei-closed",
+                task.join().equals(1) && sessions().isEmpty() && !DesktopContainerClient.hasPendingSlotMutations()), 5);
         }
     }
 
