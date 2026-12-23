@@ -118,6 +118,7 @@ import org.siu.fixture.OwnedDeviceFixture;
 import org.siu.fixture.ForceEditor;
 import org.siu.fixture.VitaeFixture;
 import org.siu.fixture.SellingFixture;
+import org.siu.fixture.TempadFixture;
 import org.siu.fixture.SilentFixture;
 import org.siu.fixture.DireFixture;
 import org.siu.fixture.McJtyFixture;
@@ -6650,6 +6651,10 @@ final class NativeReference {
         block.setPlacedBy(level, origin, level.getBlockState(origin), player, new ItemStack(block.asItem()));
         if (VitaeFixture.SEAL.equals(id)) {
             VitaeFixture.seal(player, level, origin, Client.item(VitaeFixture.KEY));
+            return;
+        }
+        if (id.equals("tempad:metronome")) {
+            TempadFixture.power(player, level.getBlockEntity(origin));
             return;
         }
         if (plan.scenario.equals("fishing")) {

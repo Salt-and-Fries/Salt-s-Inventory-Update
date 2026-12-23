@@ -107,6 +107,7 @@ import org.siu.fixture.OwnedDeviceFixture;
 import org.siu.fixture.ForceEditor;
 import org.siu.fixture.VitaeFixture;
 import org.siu.fixture.SellingFixture;
+import org.siu.fixture.TempadFixture;
 import org.siu.fixture.SilentFixture;
 import org.siu.fixture.DireFixture;
 import org.siu.fixture.McJtyFixture;
@@ -3934,6 +3935,10 @@ public final class InWorldGameplayHarness {
                         p.getInventory().setItem(9, new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", FishingProbe.ROD)));
                         p.inventoryMenu.broadcastFullState();
                     }
+                    return null;
+                }
+                if (blockId.equals("tempad:metronome")) {
+                    TempadFixture.power(p, level.getBlockEntity(pos));
                     return null;
                 }
                 if (SCENARIO.equals("vitae")) {
