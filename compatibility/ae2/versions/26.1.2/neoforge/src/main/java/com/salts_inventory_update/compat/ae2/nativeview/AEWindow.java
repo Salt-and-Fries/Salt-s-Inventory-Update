@@ -11,6 +11,7 @@ import com.salts_inventory_update.api.client.desktop.DesktopChromeMetrics;
 import com.salts_inventory_update.api.client.desktop.DesktopControlState;
 import com.salts_inventory_update.api.client.desktop.DesktopHitRole;
 import com.salts_inventory_update.api.client.desktop.DesktopInputContext;
+import com.salts_inventory_update.api.client.desktop.DesktopInspection;
 import com.salts_inventory_update.api.client.desktop.DesktopRenderContext;
 import com.salts_inventory_update.api.client.desktop.DesktopResizePolicy;
 import com.salts_inventory_update.api.client.desktop.DesktopSlotContext;
@@ -47,7 +48,8 @@ import appeng.menu.slot.CraftingTermSlot;
 import appeng.menu.slot.FakeSlot;
 
 /** A native window of AE content and controls. Never renders or installs a container screen. */
-public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWindow.State>, DesktopWindowPresentation {
+public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWindow.State>, DesktopWindowPresentation,
+        DesktopInspection.Catalog<AEBaseMenu, AEWindow.State> {
     @Override public List<com.salts_inventory_update.api.client.desktop.DesktopScrollRegion> controllerScrollRegions(DesktopWindowContext<AEBaseMenu,State> context) {
         var content=context.state().content;
         if(!(content instanceof appeng.client.gui.me.common.MEStorageScreen<?>)) return List.of();
@@ -789,6 +791,16 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
             return null;
         }
         return context.menuSlotHit(slot.index, content.getGuiLeft() + slot.x, content.getGuiTop() + slot.y, x, y);
+    }
+
+    @Override
+    public DesktopInspection inspectCatalog(DesktopInputContext<AEBaseMenu, State> context, double x, double y) {
+        if (!(context.model() instanceof com.salts_inventory_update.compat.ae2.menu.ArcaneScanner scanner)) return null;
+        layout(context);
+        return ArcaneInspection.sample(context, x, y, serial -> input(context, () -> {
+            scanner.scanStoredItem(serial);
+            return true;
+        }));
     }
 
     private boolean input(DesktopInputContext<AEBaseMenu, State> context, java.util.function.BooleanSupplier callback) {

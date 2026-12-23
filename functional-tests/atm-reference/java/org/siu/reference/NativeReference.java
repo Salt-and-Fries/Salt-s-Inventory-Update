@@ -840,6 +840,23 @@ final class NativeReference {
                     && p.containerMenu.getSlot(36).getItem().is(Client.item(item)), "Lost or duplicated " + item)),
                     () -> true, 3, () -> {}));
         }
+        if (id.equals(AeKeyFixture.ARCANE_WT)) {
+            steps.add(new Step("ae2-arcane-hold", () -> Client.click(containerScreen(), playerSource(ScanFixture.HELD)),
+                    () -> mc.player.containerMenu.getCarried().is(Client.item(ScanFixture.TOOL)), 6, () -> {}));
+            steps.add(new Step("ae2-arcane-scan", () -> {
+                var slot = WirelessTerminalFixture.firstCell(mc.player.containerMenu.slots);
+                Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+            }, () -> true, 9, () -> capture("ae2-arcane-scan", id)));
+            steps.add(new Step("ae2-arcane-learned", () -> {}, () -> ScanFixture.known(mc.player, Items.CLAY_BALL),
+                    10, () -> capture("ae2-arcane-learned", id)));
+            steps.add(new Step("ae2-arcane-sync", () -> server(p -> require(ScanFixture.known(p, Items.CLAY_BALL)
+                            && p.containerMenu.getCarried().is(Client.item(ScanFixture.TOOL))
+                            && WirelessTerminalFixture.serverStock(mc.getSingleplayerServer(), origin, Items.CLAY_BALL,
+                                    WirelessTerminalFixture.STOCK), "Arcane scan did not preserve server state")),
+                    () -> true, 5, () -> {}));
+            steps.add(new Step("ae2-arcane-put-away", () -> Client.click(containerScreen(), playerSource(ScanFixture.HELD)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty(), 6, () -> {}));
+        }
         if (id.equals(WirelessTerminalFixture.CRAFTING) || id.equals(WirelessTerminalFixture.OMNI)) wirelessStock(id);
         if (id.equals("extendedae:void_cell")) {
             steps.add(new Step("ae2-void-matter", () -> ExtendedAeFixture.selectMatterBalls(containerScreen(),

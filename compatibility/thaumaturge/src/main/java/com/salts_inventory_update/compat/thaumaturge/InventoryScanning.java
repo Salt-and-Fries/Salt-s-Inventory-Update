@@ -22,7 +22,12 @@ import org.jspecify.annotations.Nullable;
 
 /** Thaumaturge's native scan interaction for the desktop, with no synthetic container screen or slot clicks. */
 public final class InventoryScanning {
-    private @Nullable DesktopInspection focus;
+    // A catalog request may close over a live window. Keep only the identity
+    // and the stack snapshot between samples.
+    private @Nullable ItemStack focus;
+    private int sessionId;
+    private int slotId;
+    private long entrySerial;
     private AspectList aspects = AspectList.EMPTY;
     private @Nullable Component hint;
     private int ticks;
@@ -51,8 +56,8 @@ public final class InventoryScanning {
     }
 
     private boolean sameTarget(@Nullable DesktopInspection sample) {
-        return focus != null && sample != null && focus.sessionId() == sample.sessionId()
-            && focus.slotId() == sample.slotId() && ItemStack.matches(focus.target(), sample.target());
+        return focus != null && sample != null && sessionId == sample.sessionId() && slotId == sample.slotId()
+            && entrySerial == sample.entrySerial() && ItemStack.matches(focus, sample.target());
     }
 
     private void tick(ClientTickEvent.Post event) {
@@ -64,7 +69,10 @@ public final class InventoryScanning {
             return;
         }
         if (!sameTarget(hit)) ticks = 0;
-        focus = hit;
+        focus = hit.target();
+        sessionId = hit.sessionId();
+        slotId = hit.slotId();
+        entrySerial = hit.entrySerial();
         aspects = Thaumometer.aspects(player, hit.target());
         hint = Thaumometer.studyHint(player, aspects);
         if (hint != null || !ScanningManager.isStillScannable(player, Thaumometer.resolve(player, hit.target()))) {

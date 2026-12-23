@@ -6,6 +6,7 @@
   "mixins": ["AddonServerPacketsMixin", "FlowTerminalMenuMixin", "FlowSnapshotServiceMixin"],
   "client": [
     "ArcaneAssemblerTooltipMixin",
+    "ArcaneTermMenuMixin",
     "CardAmountPickerMixin",
     "CardUpgradeScreenMixin",
     "FlowTerminalScreenMixin",

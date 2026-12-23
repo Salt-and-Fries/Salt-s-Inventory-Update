@@ -7839,6 +7839,36 @@ public final class InWorldGameplayHarness {
             return carried() == 0 && mc.player.getInventory().getItem(ScanFixture.HELD).is(tool());
         }
 
+        private static double[] arcaneEntry() {
+            var screen = AdvancedAeProbe.content();
+            var slot = AdvancedAeProbe.wirelessCell();
+            return new double[] { (int) call(screen, "getGuiLeft") + slot.x + 8,
+                    (int) call(screen, "getGuiTop") + slot.y + 8 };
+        }
+
+        static void arcane() {
+            addTankInventory("ae2-arcane");
+            add("ae2-arcane-hold", ScansProbe::toolClick, () -> carried() == 1, () -> {}, 7);
+            add("ae2-arcane-partial", () -> hover(arcaneEntry()), () -> true, () -> {}, 8);
+            add("ae2-arcane-interrupt", () -> hudPointerAt(4, 4), () -> true,
+                    () -> check("ae2-arcane-interrupted", !ScanFixture.known(mc.player, Items.CLAY_BALL) && carried() == 1), 27);
+            add("ae2-arcane-scan", () -> hover(arcaneEntry()), () -> true, () -> {
+                var entry = sample(arcaneEntry());
+                check("ae2-arcane-virtual", entry != null && entry.sessionId() == activeSession.sessionId()
+                        && entry.catalogRequest() != null && entry.target().is(Items.CLAY_BALL));
+                capture("ae2-arcane-scan");
+            }, 9);
+            add("ae2-arcane-learned", () -> {}, () -> ScanFixture.known(mc.player, Items.CLAY_BALL),
+                    () -> capture("ae2-arcane-learned"), 10);
+            add("ae2-arcane-sync", () -> server(() -> ScanFixture.known(player(), Items.CLAY_BALL)
+                            && player().inventoryMenu.getCarried().is(tool())
+                            && player().getInventory().getItem(ScanFixture.CLAY).getCount() == 7
+                            && WirelessTerminalFixture.serverStock(mc.getSingleplayerServer(), origin, Items.CLAY_BALL,
+                                    WirelessTerminalFixture.STOCK)),
+                    InWorldGameplayHarness::taskDone, () -> check("ae2-arcane-scan-authority", Boolean.TRUE.equals(task.join())), 5);
+            add("ae2-arcane-put-away", ScansProbe::toolClick, ScansProbe::returnTool, () -> {}, 7);
+        }
+
         static void schedule() {
             add("scans-seed", () -> server(() -> { ScanFixture.seed(player(), tool()); return null; }),
                 () -> taskDone() && mc.player.getInventory().getItem(ScanFixture.HELD).is(tool()), () -> {}, 8);
@@ -10746,6 +10776,7 @@ public final class InWorldGameplayHarness {
         }
         if (aeTool) AdvancedAeProbe.checkHeader(label);
         if (SCENARIO.equals("aekeys") || itemId.equals(AeKeyFixture.ESSENTIA)) AdvancedAeProbe.keyCatalog(label, itemId);
+        if (itemId.equals(AeKeyFixture.ARCANE_WT)) ScansProbe.arcane();
         if (aeTool) AdvancedAeProbe.wirelessActions(label, itemId);
         if(label.equals("sophisticated-backpack")){
             addDrag("backpack-left-drag",left(),30,List.of(10,10,10));

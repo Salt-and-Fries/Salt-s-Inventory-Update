@@ -72,7 +72,10 @@ public final class WirelessTerminalFixture {
 
     public static void prepare(MinecraftServer server, ServerPlayer player, BlockPos access,
                                String item, String label, String version, boolean integrated, Function<String, Item> lookup) {
-        if (startsGrid(item)) createGrid(server, access, lookup);
+        if (AeKeyFixture.ARCANE_WT.equals(item)) {
+            ScanFixture.seed(player, lookup.apply(ScanFixture.TOOL));
+            createGrid(server, access, lookup, Items.CLAY_BALL);
+        } else if (CRAFTING.equals(item)) createGrid(server, access, lookup);
         // Use the public linking and charging APIs. These work with both the
         // Forge release's tags and the newer AE2 data components.
         var terminal = new ItemStack(lookup.apply(item));
@@ -115,6 +118,10 @@ public final class WirelessTerminalFixture {
     }
 
     static void createGrid(MinecraftServer server, BlockPos access, Function<String, Item> lookup) {
+        createGrid(server, access, lookup, Items.IRON_INGOT);
+    }
+
+    private static void createGrid(MinecraftServer server, BlockPos access, Function<String, Item> lookup, Item contents) {
         var commands = server.getCommands();
         var source = server.createCommandSourceStack().withSuppressedOutput();
         int x = access.getX(), y = access.getY(), z = access.getZ();
@@ -123,12 +130,16 @@ public final class WirelessTerminalFixture {
         commands.performPrefixedCommand(source, "setblock " + x + " " + y + " " + z + " ae2:wireless_access_point[facing=north]");
         commands.performPrefixedCommand(source, "setblock " + x + " " + y + " " + (z + 1) + " ae2:drive[facing=east]");
         commands.performPrefixedCommand(source, "setblock " + x + " " + y + " " + (z + 2) + " ae2:creative_energy_cell");
-        loadDrive(server, access, lookup.apply("ae2:item_storage_cell_1k"));
+        loadDrive(server, access, lookup.apply("ae2:item_storage_cell_1k"), contents);
     }
 
     private static Object key() throws ReflectiveOperationException {
+        return key(Items.IRON_INGOT);
+    }
+
+    private static Object key(Item item) throws ReflectiveOperationException {
         return Class.forName("appeng.api.stacks.AEItemKey").getMethod("of", ItemStack.class)
-                .invoke(null, new ItemStack(Items.IRON_INGOT));
+                .invoke(null, new ItemStack(item));
     }
 
     static Object storage(ItemStack stack) throws ReflectiveOperationException {
@@ -148,12 +159,12 @@ public final class WirelessTerminalFixture {
         type.getMethod("persist").invoke(cell);
     }
 
-    private static void loadDrive(MinecraftServer server, BlockPos access, Item item) {
+    private static void loadDrive(MinecraftServer server, BlockPos access, Item item, Item contents) {
         // Populate a real cell before mounting it so the first network update
         // advertises its stock. All subsequent changes must come from clicks.
         var stack = new ItemStack(item);
         try {
-            stockCell(stack, key());
+            stockCell(stack, key(contents));
             var drive = server.overworld().getBlockEntity(access.south());
             var inventory = drive.getClass().getMethod("getInternalInventory").invoke(drive);
             Class.forName("appeng.api.inventories.InternalInventory")
@@ -164,9 +175,13 @@ public final class WirelessTerminalFixture {
     }
 
     public static boolean serverStock(MinecraftServer server, BlockPos access, int expected) {
+        return serverStock(server, access, Items.IRON_INGOT, expected);
+    }
+
+    public static boolean serverStock(MinecraftServer server, BlockPos access, Item item, int expected) {
         try {
             var drive = server.overworld().getBlockEntity(access.south());
-            return hasStock(drive.getClass().getMethod("getCellInventory", int.class).invoke(drive, 0), key(), expected);
+            return hasStock(drive.getClass().getMethod("getCellInventory", int.class).invoke(drive, 0), key(item), expected);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot read AE2 drive contents", failure);
         }

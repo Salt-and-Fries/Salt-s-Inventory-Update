@@ -29,6 +29,8 @@ SCREENS = {CELL: aekeys.TERMINAL, NS + "arcane_terminal": CLIENT + "ArcaneTermSc
            NS + "essentia_level_emitter": STANDARD + "StorageLevelEmitterScreen",
            NS + "essentia_terminal": aekeys.TERMINAL}
 CHECKS = {key + "-item-menu" for key in ITEMS} | {"ae2-essentia-key", "ae2-essentia-authority"}
+CHECKS.update({"ae2-arcane-interrupted", "ae2-arcane-virtual", "ae2-arcane-scan-authority"})
+SCANS = {"ae2-arcane-scan", "ae2-arcane-learned"}
 
 
 def stage(version, game):

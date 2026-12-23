@@ -1072,6 +1072,16 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
                 var window = screen.windowAt(x, y);
                 if (player == null || player.isSpectator() || window == null || window.kind == WindowKind.CREATIVE)
                     return java.util.Optional.empty();
+                if (window.apiDefinition instanceof DesktopInspection.Catalog<?, ?> catalog
+                        && !window.apiDisposed && !window.apiClosedDelivered && window.containerMenu() != null) {
+                    @SuppressWarnings("unchecked")
+                    DesktopInspection sample = catalog.inspectCatalog(screen.apiContext(window, null, (int) x, (int) y), x, y);
+                    if (sample != null) {
+                        if (sample.sessionId() != window.sessionId() || sample.target().isEmpty() || sample.catalogRequest() == null)
+                            return java.util.Optional.empty();
+                        return java.util.Optional.of(sample);
+                    }
+                }
                 var hit = screen.slotAt(x, y);
                 if (hit != null) {
                     var slot = hit.slot();

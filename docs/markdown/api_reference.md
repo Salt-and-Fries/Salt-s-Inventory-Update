@@ -1011,8 +1011,14 @@ public record DesktopHelpPage(String title, String iconText, List<Section> secti
 
 ```java
 import java.nio.ByteBuffer;
+import java.util.function.BooleanSupplier;
 import net.minecraft.world.item.ItemStack;
-public record DesktopInspection(int sessionId, int slotId, ItemStack target, int ownerTop) {
+import org.jspecify.annotations.Nullable;
+public record DesktopInspection(int sessionId, int slotId, ItemStack target, int ownerTop, long entrySerial, @Nullable BooleanSupplier catalogRequest) {
+    public DesktopInspection(int sessionId, int slotId, ItemStack target, int ownerTop);
+    public interface Catalog<T, S> {
+        @Nullable DesktopInspection inspectCatalog(DesktopInputContext<T, S> context, double x, double y);
+    }
     public boolean request();
 }
 ```
