@@ -17,7 +17,7 @@ final class NativeOnlyMenus {
         // SFM's IDE layers logs, examples and editors over its one live ManagerContainerMenu.
         // The server resolves program analysis, inspections and log subscriptions through it.
         "sfm:manager",
-        // Notes are pinned at HUD coordinates across the whole screen, with no player slots.
+        // Notes use the whole viewport as a canvas around the anchored inventory.
         "little_big_redstone:note_board",
         // Backup cells are snapshots. The preview owns paging, avatar and
         // permission-checked copy actions, with no live player slots.

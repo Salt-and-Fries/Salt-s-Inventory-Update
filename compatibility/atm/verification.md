@@ -2039,3 +2039,20 @@ interaction coverage, dedicated-server behavior or performance parity.
   Use matching client and server Core builds. These checks do not invoke
   gameplay handlers.
 
+
+### Backup recovery, network close and editor return
+
+* Epitaphs at `a5a3e722` saved and restored the player inventory, boots and
+  offhand on [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51333374643) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51333368134) alongside
+  [original 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51333361010) and [original 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51333353656).
+  Only 2.4.0 has the operator preview. Death and denied access are separate cases.
+* [Dedicated multiplayer](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51332459708) passed at `aa52ae7d` with two
+  Fabric 26.3 players on protocol 6. For PneumaticCraft at `d9bd28da`,
+  [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51332711584) and [NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51332699863) confirmed practice
+  board close returns to the station and closing the desktop leaves it shut.
+  See [PneumaticCraft](pneumatic.md) for machine, tool and editor scope.
+* [Shells on 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51332719661) now reuse the client registration on the
+  integrated server. Both machines open and close. Production is a separate test.
+* [26.1.2 circuitry](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51332802229) passed with [native reference](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51332817657)
+  at `12b22ecd`. Control Box edits on other builds remain under investigation.
+
