@@ -22,6 +22,10 @@ final class ChiselWindow implements DesktopNativeTemplate<AbstractContainerMenu,
         return NativeBatchLayouts.center(layout, context.fontWidth(title(context)) + 72);
     }
 
+    @Override public DesktopWindowBounds nativeSlotBounds(int index, DesktopWindowBounds cell) {
+        return index == 0 ? new DesktopWindowBounds(185, 112, 18, 18) : cell;
+    }
+
     @Override public DesktopSlotHit slotAt(DesktopSlotContext<AbstractContainerMenu, Void> c, double x, double y) {
         if (!(c instanceof DesktopNativeContext<?, ?> context)) return null;
         var point = context.nativeSourceAt(x, y).orElse(null);

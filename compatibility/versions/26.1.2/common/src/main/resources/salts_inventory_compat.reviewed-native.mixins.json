@@ -46,6 +46,7 @@
     "UniversalGravesMenuMixin"
   ],
   "client": [
+    "CoreLibPictureMixin",
     "JadeCatalogMixin",
     "FurnitureWorkshopInput",
     "StationRepliesMixin",

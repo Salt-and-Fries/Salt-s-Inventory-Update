@@ -12,6 +12,12 @@ import net.minecraft.client.gui.navigation.ScreenRectangle;
  */
 public interface DesktopNativePicture<T> {
     /**
+     * Resolve the full, unclipped rectangle in native screen coordinates.
+     * Override for renderers that submit local coordinates with a separate pose.
+     */
+    default ScreenRectangle desktopPictureBounds(ScreenRectangle raw) { return raw; }
+
+    /**
      * Return a new instance of the same state type, retaining the original
      * model, pose and animation data. The two rectangles are in GUI pixels.
      *

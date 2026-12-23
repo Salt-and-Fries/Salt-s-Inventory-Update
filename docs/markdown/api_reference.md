@@ -1212,6 +1212,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 public interface DesktopNativeTemplate<T extends AbstractContainerMenu,S> extends DesktopWindowDefinition<T,S> {
     default DesktopNativeLayout nativeLayout(DesktopNativeContext<T,S> context);
     default void renderNativeUnderlay(DesktopRenderContext<T,S> context);
+    default DesktopWindowBounds nativeSlotBounds(int menuSlotId, DesktopWindowBounds cell);
     default boolean nativeSlotBackground(DesktopNativeContext<T,S> context,int menuSlotId);
     default boolean retainPlayerSlot(DesktopNativeContext<T,S> context,int menuSlotId);
 }
@@ -2212,6 +2213,7 @@ public interface DesktopEmbeddedSessionHandler<T extends AbstractContainerMenu> 
 ```java
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 public interface DesktopNativePicture<T> {
+    default ScreenRectangle desktopPictureBounds(ScreenRectangle raw);
     T moveDesktopPicture(ScreenRectangle area, ScreenRectangle scissor);
 }
 ```

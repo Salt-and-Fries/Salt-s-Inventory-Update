@@ -44,6 +44,7 @@
     "GallerySourceMixin"
   ],
   "client": [
+    "CoreLibScissorMixin",
     "FurnitureWorkshopInput",
     "StationRepliesMixin",
     "StationRequestsMixin",

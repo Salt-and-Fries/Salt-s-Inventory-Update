@@ -67,7 +67,9 @@ final class CoreLibChannel {
     }
 
     int readIndex(ByteBuffer data) {
-        if (legacyForge) return data.hasRemaining() ? Byte.toUnsignedInt(data.get()) : -1;
+        // Forge wraps every Core Lib message in SimpleChannel's sole Payload
+        // discriminator. The following four-byte action is common to all loaders.
+        if (legacyForge && (!data.hasRemaining() || data.get() != 0)) return -1;
         return data.remaining() >= Integer.BYTES ? data.getInt() : -1;
     }
 

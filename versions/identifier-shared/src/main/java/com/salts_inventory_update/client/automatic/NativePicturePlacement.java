@@ -7,11 +7,11 @@ import org.jspecify.annotations.Nullable;
 
 /** A custom picture keeps its full geometry even when a region shows only one fragment. */
 record NativePicturePlacement(ScreenRectangle area, ScreenRectangle scissor) {
-    static @Nullable NativePicturePlacement place(int left, int top, int right, int bottom,
+    static @Nullable NativePicturePlacement place(DesktopNativePicture<?> adapter, int left, int top, int right, int bottom,
             @Nullable ScreenRectangle nativeScissor, Matrix3x2fc transform, ScreenRectangle clip) {
         if (right <= left || bottom <= top) return null;
         var source = new ScreenRectangle(left, top, Math.subtractExact(right, left), Math.subtractExact(bottom, top));
-        var area = source.transformMaxBounds(transform);
+        var area = adapter.desktopPictureBounds(source).transformMaxBounds(transform);
         var visible = area.intersection(NativeFrameBuffer.clip(nativeScissor, transform, clip));
         return visible == null || visible.width() <= 0 || visible.height() <= 0
             ? null : new NativePicturePlacement(area, visible);

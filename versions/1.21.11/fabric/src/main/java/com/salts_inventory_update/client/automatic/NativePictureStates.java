@@ -7,7 +7,7 @@ final class NativePictureStates {
     private NativePictureStates(){}
     static @org.jspecify.annotations.Nullable PictureInPictureRenderState move(PictureInPictureRenderState source,Matrix3x2fc transform,ScreenRectangle clip) {
         if (source instanceof com.salts_inventory_update.api.client.desktop.DesktopNativePicture<?> adapter) {
-            var target = NativePicturePlacement.place(source.x0(), source.y0(), source.x1(), source.y1(),
+            var target = NativePicturePlacement.place(adapter, source.x0(), source.y0(), source.x1(), source.y1(),
                 source.scissorArea(), transform, clip);
             if (target == null) return null;
             var moved = (PictureInPictureRenderState) target.move(adapter);

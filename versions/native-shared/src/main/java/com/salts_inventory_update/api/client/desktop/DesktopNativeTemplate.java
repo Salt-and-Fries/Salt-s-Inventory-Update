@@ -12,6 +12,12 @@ public interface DesktopNativeTemplate<T extends AbstractContainerMenu,S> extend
     }
     /** Draw before native pixels. render() adds controls/artwork above the composed native regions and slots. */
     default void renderNativeUnderlay(DesktopRenderContext<T,S> context) { }
+    /**
+     * Position a real slot's 18 by 18 cell within custom artwork. The native
+     * screen has already positioned any dynamic cells. Do not mutate the menu.
+     * Override slotAt as well when the item's entire well is interactive.
+     */
+    default DesktopWindowBounds nativeSlotBounds(int menuSlotId, DesktopWindowBounds cell) { return cell; }
     /** False replaces only this real cell's captured background with the standard SIU slot frame. */
     default boolean nativeSlotBackground(DesktopNativeContext<T,S> context,int menuSlotId) { return true; }
     /**

@@ -29,6 +29,7 @@
     "UniversalGravesMenuMixin"
   ],
   "client": [
+    "CoreLibPictureMixin",
     "FurnitureWorkshopInput",
     "EasyAnvilsRenameMixin",
     "EasyAnvilsFormattingArgumentMixin",

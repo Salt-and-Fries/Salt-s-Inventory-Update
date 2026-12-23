@@ -30,6 +30,7 @@
     "UniversalGravesMenuMixin"
   ],
   "client": [
+    "CoreLibPictureMixin",
     "JadeCatalogMixin",
     "StationRepliesMixin",
     "StationRequestsMixin",

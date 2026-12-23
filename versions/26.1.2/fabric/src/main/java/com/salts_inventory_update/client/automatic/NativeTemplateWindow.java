@@ -44,6 +44,7 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
             var original=new DesktopWindowBounds(slot.x-1,slot.y-1,18,18);
             var cell=template!=null && s.screen instanceof DesktopNativeSlotGeometry geometry
                     ? geometry.desktopSlotBounds(i,original) : original;
+            if(template!=null && cell!=null)cell=template.nativeSlotBounds(i,cell);
             slots.add(new DesktopNativeView.Slot(i,cell==null?original:cell,
                 com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(s.screen.getMenu(),slot,com.salts_inventory_update.internal.desktop.PhysicalPlayerInventory.get(net.minecraft.client.Minecraft.getInstance().player)),cell!=null&&slot.isActive()));
         }
