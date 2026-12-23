@@ -200,6 +200,14 @@ Both clients checked the original items after closing. SIU also verified
 source locks and that changing one of two identical storage windows to
 priority 1 left the independent window at priority 0.
 
+A second Forge pass [51227650597](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51227650597) at
+`8e16341b503479fdeba29efa6c71da687c05a5ea` passed all 331 checks.
+The paired review [51229065945](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51229065945) covered all 35 original
+frames, including the Interface labels, five held items and the
+Grid's amount dialog. The remaining stepped frame edge on two
+Grid variants prompted a further two-pixel trim in the empty margin
+below their controls. The earlier review does not verify that trim.
+
 ### Cable Tiers, Extra Storage, Extra Disks and Universal Grid
 
 `rstiers` covers seven machine families at each of four Cable Tiers
@@ -223,6 +231,27 @@ only that constructor lookup and requires the actual Disk Interface ID.
 The correction stops applying when the publisher removes the wrong lookup.
 The initial cross-target unit checks [51227156650](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51227156650)
 passed at `fa275be4bc11d51a198efaf5e1ca79f439718b25`.
+
+The first SIU trial showed that the constructor selector had reached
+only the server overload. The corrected selector covers both overloads,
+limited to one matching invocation. NeoForge 1.21.1 [51229511172](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51229511172)
+and 26.1.2 [51229516322](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51229516322) at
+`757916105682895bbe98f103cc291b2fd1ef0341` each passed 376 checks
+with 44 captures. The original 1.21.1 [51229931512](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51229931512) at
+`38c705688beda1f58ee1628d1d60bdca12a4931d` passed after moving
+the actual pointer over the filter before clicking. The Elite Disk
+Interface retains both labeled transfer stacks, direction arrow, filter
+rows, buttons and right upgrade sockets. Creative has no upgrade sockets.
+
+The Elite Importer exercise first copies stone to a ghost filter,
+returns the source, opens the tag editor with an empty cursor, checks a
+real tag and presses Done. The editor runs as a native temporary
+dialog. Only its named server response may start that dialog on an
+active owning window. Confirm sends the selection before restoring
+that window so the packet has the same owner as the original filter.
+The packaged runs checked both the selected tag on the server and
+the unchanged 32 stone. The 1.21.1 checkbox view matches the original,
+including the publisher's clipping of the long first English tag name.
 
 ## Limits
 

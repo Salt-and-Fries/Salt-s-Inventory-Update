@@ -250,6 +250,8 @@ def verify(plan, expected, output):
         required.update(dict.fromkeys(refined.CLASSIC_CABLES, "com.ultramega.cabletiers.screen."))
         required.update(dict.fromkeys(refined.CLASSIC_DISKS, "de.melanx.extradisks.blocks."))
         for label, item in refined.CLASSIC_TIER_ITEMS.items():
+            if label.endswith("_upgrade"):
+                required[label + "-selected"] = "com.ultramega.rsinsertexportupgrade.screen.UpgradeScreen"
             item_screens[item] = ("com.ultramega.rsinsertexportupgrade.screen.UpgradeScreen" if label.endswith("_upgrade")
                                   else "com.refinedmods.refinedstorage.screen.grid.GridScreen")
     if plan["scenario"] == "rsclassic":
@@ -501,9 +503,11 @@ def verify(plan, expected, output):
             expected_item_menu = refined.UPGRADE_MENUS[label]
         elif plan["scenario"] == "rsaddons" and item:
             expected_item_menu = refined.WIRELESS_MENU
+        if plan["scenario"] == "rstiers" and label.endswith("_upgrade-selected"):
+            item = refined.CLASSIC_TIER_ITEMS[label.removesuffix("-selected")]
         if plan["scenario"] == "rstiers" and item:
             expected_item_menu = ("refinedstorage:wireless_grid" if plan["minecraft"] != "1.20.1"
-                                  else item if label.endswith("_upgrade") else "refinedstorage:grid")
+                                  else item if item.endswith("_upgrade") else "refinedstorage:grid")
         if plan["scenario"] == "rsclassic" and item:
             expected_item_menu = refined.classic_menu(label.removeprefix("rs-classic-"))
         if plan["scenario"] == "rsroutes" and item:

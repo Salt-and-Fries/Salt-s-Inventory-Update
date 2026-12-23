@@ -865,12 +865,24 @@ final class NativeReference {
                     require(mc.player.getMainHandItem().is(Client.item(id)), "Held item changed at " + name);
                     capture(name, id);
                 }));
+        if (RefinedFixture.classicUpgrade(name)) {
+            steps.add(new Step(name + "-ready", () -> {
+                var slot = RefinedFixture.classicSelector(mc.player.containerMenu);
+                Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+            }, () -> mc.player.containerMenu.getCarried().isEmpty(), 25, () -> {}));
+            steps.add(new Step(name + "-select", () ->
+                    Client.click(containerScreen(), RefinedFixture.classicSelector(mc.player.containerMenu)),
+                    () -> RefinedFixture.classicSelected(mc.player.getMainHandItem())
+                            && mc.player.containerMenu.getCarried().isEmpty(),
+                    8, () -> capture(name + "-selected", id)));
+        }
         if (name.equals(RefinedFixture.CRAFTING))
             for (var upgrade : RefinedFixture.UPGRADES) refinedUpgrade(id, upgrade);
         close(name, false);
         steps.add(new Step("retained-" + name, () -> server(p -> require(
                 p.getMainHandItem().is(Client.item(id)) && p.containerMenu == p.inventoryMenu
-                        && (!RefinedFixture.wireless(name) || RefinedFixture.bound(p.getMainHandItem())),
+                        && (!RefinedFixture.wireless(name) || RefinedFixture.bound(p.getMainHandItem()))
+                        && (!RefinedFixture.classicUpgrade(name) || RefinedFixture.classicSelected(p.getMainHandItem())),
                 "Refined Storage item was not retained after " + name)), () -> true, 3, () -> {}));
     }
 

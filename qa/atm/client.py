@@ -307,6 +307,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + "-menu-type" for name in menus)
         if loader == "forge":
             required.add("rs-classic-wireless_universal_grid-bound")
+            for label in refined.CLASSIC_TIER_ITEMS:
+                if label.endswith("_upgrade"):
+                    frames.add(label + "-selected")
+                    required.add(label + "-server")
             required.update(label + key for label in refined.CLASSIC_TIER_ITEMS for key in ("-retained", "-locked"))
         else:
             frames.update(refined.TAG_FRAMES)

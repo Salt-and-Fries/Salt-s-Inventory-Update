@@ -5801,6 +5801,22 @@ public final class InWorldGameplayHarness {
         if (label.startsWith("rs-classic-")) add(label + "-lock", () -> server(() ->
                 com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-locked", Boolean.TRUE.equals(task.join())), 3);
+        if (RefinedFixture.classicUpgrade(label)) {
+            // The publisher ignores releases during the first 20 renders.
+            add(label + "-ready", () -> {}, () -> carried() == 0, () -> {}, 25);
+            add(label + "-select", () -> {
+                var slot = RefinedFixture.classicSelector(activeSession.menu());
+                var context = call(screen(), "apiContext", activeWindow, null, 0, 0);
+                // ClassicLayout removes the image's four-pixel border.
+                clickAt(((Number) call(context, "contentX")).intValue() + slot.x + 4,
+                        ((Number) call(context, "contentY")).intValue() + slot.y + 4);
+            }, () -> RefinedFixture.classicSelected(mc.player.getMainHandItem()) && carried() == 0,
+                    () -> capture(label + "-selected"), 8);
+            add(label + "-authority", () -> server(() -> RefinedFixture.classicSelected(player().getMainHandItem())
+                    && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
+                    && serverMenu().getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
+                    () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 4);
+        }
         if (label.equals(RefinedFixture.CRAFTING))
             for (var upgrade : RefinedFixture.UPGRADES) addRefinedUpgrade(upgrade);
         add(label + "-session-closed", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 5);
@@ -5808,6 +5824,7 @@ public final class InWorldGameplayHarness {
             var hand = player().getMainHandItem();
             return hand.is((net.minecraft.world.item.Item) registryValue("ITEM", id))
                     && (!RefinedFixture.wireless(label) || RefinedFixture.bound(hand))
+                    && (!RefinedFixture.classicUpgrade(label) || RefinedFixture.classicSelected(hand))
                     && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
                     && player().containerMenu == player().inventoryMenu && player().inventoryMenu.getCarried().isEmpty();
         }), InWorldGameplayHarness::taskDone, () -> check(label + "-retained", Boolean.TRUE.equals(task.join())), 3);
