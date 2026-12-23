@@ -202,7 +202,12 @@ def selection(mc, scenario):
         release, version, size, digest = dank.FABRIC[mc]
         files = [{"project_id": "335673", "version_id": str(release), "filename": f"dankstorage-fabric-{mc}-{version}.jar",
                   "size": size, "sha512": digest, "curseforge": True}]
-        if mc == "1.21.1":
+        if mc == "1.20.1":
+            # v16 calls ForgeConfigRegistry.register on startup despite omitting
+            # Forge Config API Port from its fabric.mod.json dependencies.
+            release, filename, digest = CONFIG_PORT[mc]
+            files.append({"project_id": "ohNO6lps", "version_id": release, "filename": filename, "sha512": digest})
+        elif mc == "1.21.1":
             project, config, filename, digest = next(pin for pin in REFINED_ADDONS[mc] if pin[0] == "9s6osm5g")
             files.append({"project_id": project, "version_id": config, "filename": filename, "sha512": digest})
         elif mc == "26.1.2":

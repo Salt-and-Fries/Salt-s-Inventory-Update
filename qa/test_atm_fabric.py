@@ -92,7 +92,7 @@ class FabricFixtureTests(unittest.TestCase):
                     required = {"fabric-api", "fabricloader", "dankstorage"}
                     if mc == "1.21.1":
                         required.add("cloth-config")
-                    if mc == "26.1.2":
+                    if mc in ("1.20.1", "26.1.2"):
                         required.add("forgeconfigapiport")
                     self.assertEqual(set(expected), required)
                     self.assertTrue(data["artifacts"][0]["coordinate"].startswith("curseforge:335673:"))
