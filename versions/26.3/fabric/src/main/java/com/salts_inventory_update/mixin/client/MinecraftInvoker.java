@@ -16,6 +16,12 @@ public interface MinecraftInvoker {
     @Invoker("startUseItem")
     void salts_inventory_update$startUseItem();
 
+    @Accessor("missTime")
+    int salts_inventory_update$getMissTime();
+
+    @Accessor("missTime")
+    void salts_inventory_update$setMissTime(int ticks);
+
     @Accessor("rightClickDelay")
     int salts_inventory_update$getRightClickDelay();
 }

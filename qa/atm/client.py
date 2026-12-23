@@ -386,6 +386,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + "-server" for name in refined.STEP_GRID)
     elif scenario == "bhearts":
         menus = set(bhearts.items(mc))
+        if mc == "26.3":
+            required.update(("bhc-air-target", "bhc-real-punch", "bhc-attack-owner"))
         required.update({"bhc-sentinel-clean", "hud-server-bhc-stone", "hud-server-bhc-blade"} if mc == "1.20.1"
                         else {"bhc-offhand-client", "bhc-offhand-server", "bhc-offhand-released"})
         frames.update(name + "-loaded" for name in menus)

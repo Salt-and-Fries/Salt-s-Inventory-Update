@@ -991,6 +991,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     private @Nullable BookModel enchantmentBookModel;
     private @Nullable BannerFlagModel loomBannerFlagModel;
     private final MapRenderState cartographyMapRenderState = new MapRenderState();
+    private final CursorWorldInteraction.Attack worldAttack = new CursorWorldInteraction.Attack();
     private boolean attackingWorld;
     private boolean usingWorld;
     private int recipePlacementSessionId = Integer.MIN_VALUE;
@@ -3161,14 +3162,14 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
         if (this.attackingWorld && this.minecraft != null) {
             if (this.cameraControl) {
-                CursorWorldInteraction.continueAttackAtCrosshair(this.minecraft);
+                this.worldAttack.atCrosshair(this.minecraft, false);
             } else {
                 double mouseX = this.minecraft.mouseHandler.getScaledXPos(this.minecraft.getWindow());
                 double mouseY = this.minecraft.mouseHandler.getScaledYPos(this.minecraft.getWindow());
                 if (this.isPointOverInteractiveUi(mouseX, mouseY)) {
                     this.stopWorldAttack();
                 } else {
-                    CursorWorldInteraction.continueAttackAtCursor(this.minecraft, mouseX, mouseY);
+                    this.worldAttack.atCursor(this.minecraft, mouseX, mouseY, false);
                 }
             }
         }
@@ -4240,7 +4241,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         DesktopDebug.trace("client cursor-world click desktop={} button={} x={} y={} alt={}", this.desktopId, event.button(), event.x(), event.y(), this.cameraControl);
         if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             this.attackingWorld = true;
-            CursorWorldInteraction.startAttackAtCursor(this.minecraft, event.x(), event.y());
+            this.worldAttack.atCursor(this.minecraft, event.x(), event.y(), true);
         } else {
             this.usingWorld = true;
             CursorWorldInteraction.useAtCursor(this.minecraft, event.x(), event.y());
@@ -4259,7 +4260,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         DesktopDebug.trace("client gameplay passthrough click desktop={} button={}", this.desktopId, event.button());
         if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             this.attackingWorld = true;
-            CursorWorldInteraction.startAttackAtCrosshair(this.minecraft);
+            this.worldAttack.atCrosshair(this.minecraft, true);
         } else {
             this.usingWorld = true;
             CursorWorldInteraction.useAtCrosshair(this.minecraft);

@@ -2302,6 +2302,7 @@ public final class InWorldGameplayHarness {
             call(ClassFor("net.minecraft.client.KeyMapping"), "resetMapping");
             SaltsInventoryConfig.update(config -> config.toggleMovementControl = false);
         }, () -> true, () -> {}, 2);
+        if (VersionInfo.MINECRAFT_VERSION.equals("26.3")) DesktopAttackProbe.blocks();
     }
 
     private static void addKeybindsRegression() {
@@ -5693,6 +5694,7 @@ public final class InWorldGameplayHarness {
                 addItemIntegration("bhc-" + item, "bhc:" + item);
             }
             if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) heartOffhand();
+            if (VersionInfo.MINECRAFT_VERSION.equals("26.3")) DesktopAttackProbe.bow();
             return;
         }
         if (SCENARIO.equals("apotheosis")) {
@@ -13302,6 +13304,110 @@ public final class InWorldGameplayHarness {
         },12);
         add("close-mount-"+id,InWorldGameplayHarness::closeWindows,()->sessions().isEmpty(),()->{},5);
     }
+    /** Native 26.3 uses a separate punch packet for an actual attack. */
+    private static final class DesktopAttackProbe {
+        private static double[] world;
+
+        private static boolean attacking() {
+            return (boolean) field(screen(), "attackingWorld") && (boolean) call(mc.gameMode, "isDestroying");
+        }
+
+        private static void press() {
+            hudPointerAt(world[0], world[1]);
+            mouse("mouseClicked", world[0], world[1], left(), 0, 0);
+        }
+
+        private static void release() {
+            mouse("mouseReleased", world[0], world[1], left(), 0, 0);
+        }
+
+        static void blocks() {
+            add("attack-target", () -> {
+                closeWindows();
+                server(() -> {
+                    command("gamemode survival");
+                    player().getInventory().clearContent();
+                    player().inventoryMenu.broadcastFullState();
+                    for (int y = 0; y < 5; y++) for (int z = -2; z <= 2; z++) {
+                        serverLevel().setBlock(origin.offset(0, y, z),
+                            net.minecraft.world.level.block.Blocks.OBSIDIAN.defaultBlockState(), 3);
+                    }
+                    return null;
+                });
+                mc.player.setYRot(-90);
+                mc.player.setXRot(0);
+            }, () -> taskDone() && mc.level.getBlockState(origin.above()).is(net.minecraft.world.level.block.Blocks.OBSIDIAN),
+                () -> {}, 12);
+            add("attack-desktop", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                () -> windowKind("INVENTORY") != null, () -> {
+                    int w = mc.getWindow().getGuiScaledWidth(), h = mc.getWindow().getGuiScaledHeight();
+                    for (int y = h / 2; y > h / 8; y -= 15) for (int x = w / 5; x < w * 4 / 5; x += 15) {
+                        if ((boolean) call(screen(), "isPointOverInteractiveUi", (double) x, (double) y)) continue;
+                        com.salts_inventory_update.client.CursorWorldInteraction.updateHitResultAtCursor(mc, x, y);
+                        if (mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit
+                                && hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
+                                && mc.level.getBlockState(hit.getBlockPos()).is(net.minecraft.world.level.block.Blocks.OBSIDIAN)) {
+                            world = new double[]{x, y};
+                            return;
+                        }
+                    }
+                    throw new IllegalStateException("No clear sight line to the world attack fixture");
+                }, 9);
+            add("attack-slot", () -> pickPlayer(12), () -> true, () -> check("attack-ui-protected",
+                !(boolean) field(screen(), "attackingWorld") && !(boolean) call(mc.gameMode, "isDestroying")), 6);
+            add("attack-hold", DesktopAttackProbe::press, DesktopAttackProbe::attacking,
+                () -> check("attack-block-progress", ((Number) field(mc.gameMode, "destroyProgress")).doubleValue() > 0.0), 8);
+            add("attack-release", DesktopAttackProbe::release, () -> !(boolean) call(mc.gameMode, "isDestroying"),
+                () -> check("attack-release-stops", !(boolean) field(screen(), "attackingWorld")), 6);
+            add("attack-again", DesktopAttackProbe::press, DesktopAttackProbe::attacking, () -> {}, 6);
+            add("attack-over-ui", () -> {
+                var slot = slotPoint(0, 12, windowKind("INVENTORY"));
+                hudPointerAt(slot[0], slot[1]);
+            }, () -> !(boolean) field(screen(), "attackingWorld"), () -> {
+                check("attack-drag-stops", !(boolean) call(mc.gameMode, "isDestroying"));
+                release();
+                closeWindows();
+            }, 6);
+        }
+
+        static void bow() {
+            add("bhc-attack-seed", () -> {
+                SaltsInventoryConfig.update(config -> config.toggleMovementControl = true);
+                mc.player.setXRot(-75);
+                server(() -> {
+                    var bow = (net.minecraft.world.item.Item) registryValue("ITEM", "bhc:vigor_bow");
+                    player().setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(bow));
+                    player().inventoryMenu.broadcastFullState();
+                    return null;
+                });
+            }, () -> taskDone() && mc.player.getMainHandItem().getItem() == registryValue("ITEM", "bhc:vigor_bow"), () -> {}, 10);
+            add("bhc-attack-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                () -> windowKind("INVENTORY") != null, () -> {}, 6);
+            add("bhc-attack-camera", InWorldGameplayHarness::spatialAlt, () -> screen().isCameraControlActive(),
+                () -> check("bhc-air-target", mc.hitResult != null
+                    && mc.hitResult.getType() == net.minecraft.world.phys.HitResult.Type.MISS), 8);
+            add("bhc-attack-sneak", () -> {
+                // Movement mode polls physical keyboard bindings each tick. Use an unbound
+                // input so keyShift follows our staged press until the real packet arrives.
+                mc.options.keyShift.setKey(com.mojang.blaze3d.platform.InputConstants.UNKNOWN);
+                mc.options.keyShift.setDown(true);
+            }, () -> mc.player.isShiftKeyDown(), () -> {}, 8);
+            add("bhc-desktop-punch", () -> clickAt(mc.getWindow().getGuiScaledWidth() / 2.0,
+                mc.getWindow().getGuiScaledHeight() / 2.0), () -> sessions().size() == 1, () -> {
+                    mc.options.keyShift.setDown(false);
+                    mc.options.keyShift.setKey(mc.options.keyShift.getDefaultKey());
+                    if (screen().isCameraControlActive()) spatialAlt();
+                    check("bhc-real-punch", sessions().get(0).menu().getType() == registryValue("MENU", "bhc:vigor_bow"));
+                }, 10);
+            add("bhc-attack-authority", () -> server(() ->
+                com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
+                InWorldGameplayHarness::taskDone, () -> check("bhc-attack-owner", Boolean.TRUE.equals(task.join())), 5);
+            add("bhc-attack-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {
+                SaltsInventoryConfig.update(config -> config.toggleMovementControl = false);
+            }, 6);
+        }
+    }
+
     private static void heartOffhand() {
         add("bhc-two-amulets", () -> server(() -> {
             var item = (net.minecraft.world.item.Item) registryValue("ITEM", "bhc:heart_amulet");

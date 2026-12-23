@@ -3,15 +3,11 @@ package com.salts_inventory_update.client;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.core.BlockPos;
 import net.minecraft.world.MenuProvider;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
@@ -24,22 +20,36 @@ public final class CursorWorldInteraction {
     private CursorWorldInteraction() {
     }
 
-    public static boolean startAttackAtCursor(Minecraft minecraft, double mouseX, double mouseY) {
-        updateHitResultAtCursor(minecraft, mouseX, mouseY);
-        return startAttack(minecraft);
-    }
+    /** A desktop owns the delay from its own swings. Minecraft sets missTime to a
+     * screen sentinel every tick, including when the desktop allows world input. */
+    static final class Attack {
+        private static final int SCREEN_DELAY = 10000;
+        private int missUntil;
 
-    public static void continueAttackAtCursor(Minecraft minecraft, double mouseX, double mouseY) {
-        updateHitResultAtCursor(minecraft, mouseX, mouseY);
-        continueAttack(minecraft);
-    }
+        void atCursor(Minecraft minecraft, double mouseX, double mouseY, boolean start) {
+            updateHitResultAtCursor(minecraft, mouseX, mouseY);
+            atCrosshair(minecraft, start);
+        }
 
-    public static boolean startAttackAtCrosshair(Minecraft minecraft) {
-        return startAttack(minecraft);
-    }
+        void atCrosshair(Minecraft minecraft, boolean start) {
+            var player = minecraft.player;
+            if (player == null || minecraft.level == null || minecraft.gameMode == null
+                || minecraft.hitResult == null || player.isUsingItem()) return;
 
-    public static void continueAttackAtCrosshair(Minecraft minecraft) {
-        continueAttack(minecraft);
+            var access = (MinecraftInvoker) minecraft;
+            int outside = access.salts_inventory_update$getMissTime();
+            int remaining = Math.max(outside == SCREEN_DELAY ? 0 : outside, missUntil - player.tickCount);
+            access.salts_inventory_update$setMissTime(remaining);
+            try {
+                // Keep vanilla weapon/range rules, mod callbacks and the 26.3 punch packet together.
+                if (start) access.salts_inventory_update$startAttack();
+                else access.salts_inventory_update$continueAttack(true);
+            } finally {
+                int after = access.salts_inventory_update$getMissTime();
+                if (after != SCREEN_DELAY) missUntil = player.tickCount + after;
+                access.salts_inventory_update$setMissTime(outside);
+            }
+        }
     }
 
     public static void stopAttack(Minecraft minecraft) {
@@ -144,74 +154,6 @@ public final class CursorWorldInteraction {
         }
 
         return true;
-    }
-
-    private static boolean startAttack(Minecraft minecraft) {
-        LocalPlayer player = minecraft.player;
-        if (player == null || minecraft.level == null || minecraft.gameMode == null || minecraft.hitResult == null) {
-            return false;
-        }
-        if (player.isHandsBusy()) {
-            return false;
-        }
-
-        if (minecraft.gameMode.isSpectator()) {
-            if (minecraft.hitResult instanceof EntityHitResult entityHit) {
-                minecraft.gameMode.spectate(entityHit.getEntity());
-            }
-            return true;
-        }
-
-        ItemStack stack = player.getItemInHand(InteractionHand.MAIN_HAND);
-        if (!stack.isItemEnabled(minecraft.level.enabledFeatures()) || player.cannotAttackWithItem(stack, 0)) {
-            return false;
-        }
-
-        if (minecraft.hitResult instanceof EntityHitResult entityHit) {
-            minecraft.gameMode.attack(player, entityHit.getEntity());
-            player.swing(InteractionHand.MAIN_HAND, stack.getAttackAnimation(), true);
-            return true;
-        }
-
-        if (minecraft.hitResult instanceof BlockHitResult blockHit && blockHit.getType() == HitResult.Type.BLOCK) {
-            BlockPos pos = blockHit.getBlockPos();
-            BlockState state = minecraft.level.getBlockState(pos);
-            if (!state.isAir()) {
-                minecraft.gameMode.startDestroyBlock(pos, blockHit.getDirection());
-                player.swing(InteractionHand.MAIN_HAND, stack.getAttackAnimation(), true);
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private static void continueAttack(Minecraft minecraft) {
-        LocalPlayer player = minecraft.player;
-        if (player == null || minecraft.level == null || minecraft.gameMode == null) {
-            return;
-        }
-        if (player.isUsingItem()) {
-            return;
-        }
-
-        ItemStack stack = player.getItemInHand(InteractionHand.MAIN_HAND);
-        if (stack.has(net.minecraft.core.component.DataComponents.PIERCING_WEAPON)) {
-            return;
-        }
-
-        if (minecraft.hitResult instanceof BlockHitResult blockHit && blockHit.getType() == HitResult.Type.BLOCK) {
-            BlockPos pos = blockHit.getBlockPos();
-            if (!minecraft.level.getBlockState(pos).isAir()) {
-                if (minecraft.gameMode.continueDestroyBlock(pos, blockHit.getDirection())) {
-                    minecraft.level.addBreakingBlockEffects(pos, blockHit.getDirection(), true);
-                    player.swing(InteractionHand.MAIN_HAND, stack.getAttackAnimation(), true);
-                }
-                return;
-            }
-        }
-
-        minecraft.gameMode.stopDestroyBlock();
     }
 
     private static Vec3 cursorDirection(Minecraft minecraft, Camera camera, double mouseX, double mouseY) {
