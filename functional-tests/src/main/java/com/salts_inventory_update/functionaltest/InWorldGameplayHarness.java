@@ -67,6 +67,7 @@ import org.siu.fixture.AetherFixture;
 import org.siu.fixture.AutomationFixture;
 import org.siu.fixture.FieldNetworkFixture;
 import org.siu.fixture.CircuitFixture;
+import org.siu.fixture.LogicFixture;
 import org.siu.fixture.DynamicsFixture;
 import org.siu.fixture.CyclopsRecipe;
 import org.siu.fixture.EvilFixture;
@@ -3654,6 +3655,7 @@ public final class InWorldGameplayHarness {
                     ForbiddenProbe.place(blockId);
                     return null;
                 }
+                if (label.equals("logic-table")) p.getInventory().setItem(9, PeripheralProbe.stack(LogicFixture.GATE));
                 if (SCENARIO.equals("fieldnet")) {
                     FieldNetworkFixture.place(p, level, pos, label, (net.minecraft.world.level.block.Block) block,
                             id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id),
@@ -4465,6 +4467,7 @@ public final class InWorldGameplayHarness {
         if (label.startsWith("mffs-")) FieldProbe.opened(label);
         if (label.startsWith("bbl-")) FieldProbe.router(label);
         if (label.equals("pen-box")) FieldProbe.controlBox();
+        if (label.equals("logic-table")) FieldProbe.board();
         if(label.equals("ap-inventory")) PeripheralProbe.card();
         if(label.equals("ftb-machine")) FtbProbe.machineOnly();
         if (label.startsWith("occult-")) occultism(OccultismFixture.find(blockId));
@@ -4915,6 +4918,58 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class FieldProbe {
+        static void notes() {
+            add("logic-open-notes", LogicFixture::openNotes,
+                    () -> nativeScreen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> view
+                            && view.getMenu() == mc.player.containerMenu && mc.player.containerMenu != mc.player.inventoryMenu
+                            && view.getMenu().getType() == registryValue("MENU", LogicFixture.NOTES),
+                    () -> {
+                        check("logic-native-notes", sessions().isEmpty()
+                                && nativeScreen().getClass().getName().endsWith(".NoteBoardScreen"));
+                        capture("logic-notes");
+                    }, 12);
+            add("logic-own-notes", () -> server(() -> player().containerMenu != player().inventoryMenu
+                            && player().containerMenu.getType() == registryValue("MENU", LogicFixture.NOTES)),
+                    InWorldGameplayHarness::taskDone, () -> check("logic-notes-server", Boolean.TRUE.equals(task.join())), 4);
+            add("logic-close-notes", () -> call(nativeScreen(), "onClose"),
+                    () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu && sessions().isEmpty(),
+                    () -> {}, 8);
+        }
+
+        static void board() {
+            addTankInventory("logic-inventory");
+            add("logic-grab", () -> {
+                var from = slotPoint(0, 9, windowKind("INVENTORY"));
+                clickAt(from[0], from[1]);
+            }, () -> carried() == 1 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+            add("logic-place", () -> machineClick(LogicFixture.BOARD_X, LogicFixture.BOARD_Y),
+                    () -> carried() == 0 && LogicFixture.oneComponent(currentSession().menu()),
+                    () -> capture("logic-table-loaded"), 12);
+            add("logic-read", () -> server(() -> LogicFixture.oneComponent(serverMenu())
+                            && player().getInventory().getItem(9).isEmpty() && player().inventoryMenu.getCarried().isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check("logic-board-server", Boolean.TRUE.equals(task.join())), 4);
+        }
+
+        static void mode() {
+            add("logic-mode", () -> clickProjected(new DesktopWindowBounds(
+                    LogicFixture.MODE_X - 1, LogicFixture.MODE_Y - 1, 2, 2), -1),
+                    () -> true, () -> capture("logic-mode"), 8);
+            add("logic-save", () -> clickProjected(new DesktopWindowBounds(
+                    LogicFixture.SAVE_X - 1, LogicFixture.SAVE_Y - 1, 2, 2), -1),
+                    () -> sessions().isEmpty(), () -> {}, 8);
+            add("logic-reopen", () -> {
+                closeWindows();
+                mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
+            }, () -> sessions().size() == 1, () -> {
+                activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
+                check("logic-saved-mode", LogicFixture.strong(activeSession.menu()));
+                capture("logic-restored");
+            }, 12);
+            add("logic-check-mode", () -> server(() -> LogicFixture.strong(serverMenu())),
+                    InWorldGameplayHarness::taskDone, () -> check("logic-mode-server", Boolean.TRUE.equals(task.join())), 4);
+        }
+
         static void controlBox() {
             add("pen-focus", () -> clickProjected(new DesktopWindowBounds(
                     CircuitFixture.EDIT_X - 1, CircuitFixture.EDIT_Y - 1, 2, 2), -1), () -> true, () -> {}, 4);
@@ -6700,6 +6755,7 @@ public final class InWorldGameplayHarness {
                                 "logic-array", "logic-sequencer").contains(route[0]))
                     addItemIntegration(route[0], route[1], route[2]);
                 else addContainer(route[0], route[1], 0, route[2]);
+                if (route[0].equals("logic-sequencer")) FieldProbe.notes();
             }
             return;
         }
@@ -13298,42 +13354,110 @@ public final class InWorldGameplayHarness {
                     () -> (net.minecraft.world.item.Item) registryValue("ITEM", gear.item);
             add(name + "-equip", () -> server(() -> {
                 gear.equip(player(), tool.get());
+                if (gear == DraconicFixture.Gear.DISLOCATOR) {
+                    player().getInventory().setItem(9, new ItemStack(Items.ENDER_PEARL, 3));
+                } else {
+                    player().getInventory().setItem(9, new ItemStack(deItem("wyvern_shovel")));
+                    if (gear == DraconicFixture.Gear.MODULES)
+                        player().getInventory().setItem(10, new ItemStack(deItem("item_wyvern_speed")));
+                }
+                player().inventoryMenu.broadcastFullState();
                 return null;
             }), () -> taskDone() && gear.returned(mc.player, tool.get()), () -> {}, 7);
             add(name + "-open", gear::open, () -> gear.shown(nativeScreen(), mc.player) && sessions().isEmpty(),
                     () -> capture(name), 12);
+            if (gear == DraconicFixture.Gear.DISLOCATOR) {
+                nativeButton("de-dislocator-fuel", 150, 164, () -> dislocatorFuel(mc.player) == 1);
+                nativeButton("de-dislocator-blink", 186, 107, () -> blinking(mc.player));
+            } else if (gear == DraconicFixture.Gear.CONFIG) {
+                var previous = new Object[1];
+                add("de-toolConfig-initial", () -> previous[0] = selected(mc.player.containerMenu),
+                        () -> previous[0] != null, () -> {}, 6);
+                nativeButton("de-toolConfig-select", 37, -73, () -> !selected(mc.player.containerMenu).equals(previous[0]));
+                add("de-toolConfig-change", () -> server(() -> selected(player().containerMenu)), InWorldGameplayHarness::taskDone,
+                        () -> check("de-toolConfig-selector", selected(mc.player.containerMenu).equals(task.join())
+                                && mc.player.containerMenu.getCarried().isEmpty()), 6);
+                nativeButton("de-toolConfig-pick", 37, -16, () -> selected(mc.player.containerMenu).equals(previous[0]));
+            } else {
+                nativeButton("de-modules-install", 55, -73, true, () -> mc.player.getInventory().getItem(10).isEmpty());
+                nativeButton("de-modules-shovel", 37, -73, () -> gear.shown(nativeScreen(), mc.player)
+                        && ((ItemStack) field(mc.player.containerMenu, "hostStack")).is(deItem("wyvern_shovel")));
+                nativeButton("de-modules-pick", 37, -16, () -> gear.shown(nativeScreen(), mc.player)
+                        && ((ItemStack) field(mc.player.containerMenu, "hostStack")).is(deItem("wyvern_pickaxe")));
+            }
+            add(name + "-verify", () -> server(() -> {
+                var p = player();
+                if (!p.containerMenu.getCarried().isEmpty() || !p.getMainHandItem().is(tool.get())) return false;
+                if (gear == DraconicFixture.Gear.DISLOCATOR)
+                    return dislocatorFuel(p) == 1 && blinking(p) && p.getInventory().countItem(Items.ENDER_PEARL) == 2;
+                if (!p.getInventory().getItem(9).is(deItem("wyvern_shovel")) || p.getInventory().countItem(tool.get()) != 1)
+                    return false;
+                if (gear == DraconicFixture.Gear.CONFIG) return true;
+                var host = call(p.containerMenu, "getModuleHost");
+                try {
+                    return ((ItemStack) field(p.containerMenu, "hostStack")).is(tool.get())
+                            && p.getInventory().countItem(deItem("item_wyvern_speed")) == 0
+                            && ((java.util.stream.Stream<?>) call(host, "getModules")).count() == 1;
+                } finally {
+                    if (host instanceof AutoCloseable) call(host, "close");
+                }
+            }), InWorldGameplayHarness::taskDone, () -> check(name + "-authority", Boolean.TRUE.equals(task.join())
+                    && mc.player.containerMenu.getCarried().isEmpty() && sessions().isEmpty()), 6);
             add(name + "-close", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
                     () -> nativeScreen() == null && gear.returned(mc.player, tool.get()) && sessions().isEmpty(), () -> {}, 7);
             add(name + "-closed", () -> server(() -> gear.returned(player(), tool.get())),
                     InWorldGameplayHarness::taskDone, () -> check(name + "-return", Boolean.TRUE.equals(task.join())), 6);
         }
 
-        private static void skyButton(String name, int x, int y, java.util.function.BooleanSupplier changed) {
+        private static Object selected(AbstractContainerMenu menu) {
+            return call(menu, VersionInfo.MINECRAFT_VERSION.equals("1.20.1") ? "getSelectedId" : "getSelectedIdentity");
+        }
+
+        private static int dislocatorFuel(net.minecraft.world.entity.player.Player p) {
+            var stack = p.getMainHandItem();
+            return ((Number) call(stack.getItem(), "getFuel", stack)).intValue();
+        }
+
+        private static boolean blinking(net.minecraft.world.entity.player.Player p) {
+            var stack = p.getMainHandItem();
+            return Boolean.TRUE.equals(call(stack.getItem(), "getBlinkMode", stack));
+        }
+
+        private static void nativeButton(String name, int x, int y, java.util.function.BooleanSupplier changed) {
+            nativeButton(name, x, y, false, changed);
+        }
+
+        private static void nativeButton(String name, int x, int y, boolean shift, java.util.function.BooleanSupplier changed) {
             var pointer = new double[2];
             add(name + "-hover", () -> {
                 var root = call(call(nativeScreen(), "getModularGui"), "getRoot");
                 pointer[0] = ((Number) call(root, "xMin")).doubleValue() + x;
-                pointer[1] = ((Number) call(root, "yMin")).doubleValue() + y;
+                pointer[1] = ((Number) call(root, y < 0 ? "yMax" : "yMin")).doubleValue() + y;
                 hudPointerAt(pointer[0], pointer[1]);
             }, () -> true, () -> {}, 6);
             add(name, () -> {
+                if (shift) {
+                    HostedInput.shiftClick((net.minecraft.client.gui.screens.Screen) nativeScreen(), VersionInfo.MINECRAFT_VERSION,
+                            pointer[0], pointer[1]);
+                    return;
+                }
                 mouseOn(nativeScreen(), "mouseClicked", pointer[0], pointer[1], left(), 0, 0);
                 mouseOn(nativeScreen(), "mouseReleased", pointer[0], pointer[1], left(), 0, 0);
             }, () -> changed.getAsBoolean() && sessions().isEmpty(), () -> capture(name), 7);
         }
 
         private static void celestial() {
-            skyButton("de-sky-time", 150, 24, () -> Boolean.FALSE.equals(value(mc.player.containerMenu, "weatherMode")));
-            skyButton("de-sky-panel", 209, 10, () -> Boolean.TRUE.equals(field(
+            nativeButton("de-sky-time", 150, 24, () -> Boolean.FALSE.equals(value(mc.player.containerMenu, "weatherMode")));
+            nativeButton("de-sky-panel", 209, 10, () -> Boolean.TRUE.equals(field(
                     call(call(nativeScreen(), "getModularGui"), "getProvider"), "isRSActive")));
-            skyButton("de-sky-mode", 229, 29, () -> ((Number) value(mc.player.containerMenu, "rsMode")).intValue() == 1);
+            nativeButton("de-sky-mode", 229, 29, () -> ((Number) value(mc.player.containerMenu, "rsMode")).intValue() == 1);
             add("de-sky-verify", () -> server(() -> {
                 var menu = player().containerMenu;
                 return menu.slots.isEmpty() && Boolean.FALSE.equals(value(menu, "weatherMode"))
                         && ((Number) value(menu, "rsMode")).intValue() == 1
                         && menu.getCarried().isEmpty() && field(menu, "tile") == serverLevel().getBlockEntity(origin);
             }), InWorldGameplayHarness::taskDone, () -> check("de-sky-server", Boolean.TRUE.equals(task.join())), 5);
-            skyButton("de-sky-weather", 50, 24, () -> Boolean.TRUE.equals(value(mc.player.containerMenu, "weatherMode")));
+            nativeButton("de-sky-weather", 50, 24, () -> Boolean.TRUE.equals(value(mc.player.containerMenu, "weatherMode")));
         }
 
         private static void machine(String name, String block, String menu, int slots) {
@@ -18525,6 +18649,7 @@ public final class InWorldGameplayHarness {
                 if (magica) MagicaFixture.held(p, VersionInfo.MINECRAFT_VERSION, itemId,
                         id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                 if (itemId.equals(EvilFixture.CRAFTER)) p.getInventory().setItem(9, new ItemStack(Items.OAK_LOG));
+                if (label.equals("logic-array")) p.getInventory().setItem(9, PeripheralProbe.stack(LogicFixture.GATE));
                 if (label.startsWith("idnet-tool-")) DynamicsFixture.prepareTool(p, serverLevel(p), origin, stack,
                         id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                 if (ars) p.getInventory().setItem(9, new ItemStack(
@@ -18652,6 +18777,9 @@ public final class InWorldGameplayHarness {
         if (itemId.equals(DireFixture.TOOL)) direToolControls();
         if (label.startsWith("id-") || itemId.equals(EvilFixture.BOOK)) dynamicsActions(label);
         if (itemId.equals(EvilFixture.CRAFTER)) evilCrafting();
+        if (label.equals("logic-array")) insertAndReopen(label, heldMenu, ready, LogicFixture.GATE, 0, false,
+                () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND));
+        if (label.equals("logic-sequencer")) FieldProbe.mode();
         if (itemId.equals(RouterFixture.PULLER)) RouterProbe.held();
         if (label.equals("mr-flinger_module") && VersionInfo.MINECRAFT_VERSION.equals("26.2")) RouterProbe.flingerSpeed();
         if (itemId.equals(RouterFixture.MOD_FILTER)) RouterProbe.modFilter();

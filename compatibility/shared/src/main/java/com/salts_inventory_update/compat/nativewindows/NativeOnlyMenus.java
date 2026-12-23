@@ -17,6 +17,8 @@ final class NativeOnlyMenus {
         // SFM's IDE layers logs, examples and editors over its one live ManagerContainerMenu.
         // The server resolves program analysis, inspections and log subscriptions through it.
         "sfm:manager",
+        // Notes are pinned at HUD coordinates across the whole screen, with no player slots.
+        "little_big_redstone:note_board",
         "aether_ii:guidebook", "exposure:album", "exposure:lectern_album",
         "waystones:waystone_selection", "waystones:sharestone_selection",
         "waystones:warp_scroll_selection", "waystones:portal_scroll_selection",

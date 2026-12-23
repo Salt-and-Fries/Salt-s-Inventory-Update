@@ -15,6 +15,9 @@ PEN_FRAMES = ("pen-code", "pen-run", "pen-pause")
 MOD = "little_big_redstone:"
 TABLE = MOD + "white_microchip"
 TOOLS = {MOD + "white_logic_array": MOD + "logic_array", MOD + "sequencer": MOD + "logic_config"}
+LOGIC_FRAMES = {"logic-table-loaded": MOD + "microchip", "logic-array-loaded": MOD + "logic_array",
+                "logic-mode": MOD + "logic_config", "logic-restored": MOD + "logic_config",
+                "logic-notes": MOD + "note_board"}
 MENUS = {PEN: "redstonepen:ct_control_box", TABLE: MOD + "microchip", **TOOLS}
 
 

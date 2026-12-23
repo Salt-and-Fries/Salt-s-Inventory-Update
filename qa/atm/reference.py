@@ -508,6 +508,11 @@ def verify(plan, expected, output):
         required["mek-portable-return"] = "mekanism.client.gui.qio.GuiPortableQIODashboard"
         required[mekanism.CRAFTING] = required["mek-portable-return"]
     if plan["scenario"] == "circuitry":
+        if "logic-table" in plan["blocks"]:
+            for label, menu in client.circuitry.LOGIC_FRAMES.items():
+                if report["frames"][label]["menu"] != menu:
+                    raise RuntimeError(f"Unexpected editor for {label}")
+                required[label] = SCREEN_PACKAGES["little_big_redstone"]
         if "pen-box" in plan["blocks"]:
             for label in client.circuitry.PEN_FRAMES:
                 frame = report["frames"][label]

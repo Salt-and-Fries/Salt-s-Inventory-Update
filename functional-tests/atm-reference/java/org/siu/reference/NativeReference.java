@@ -78,6 +78,7 @@ import org.siu.fixture.AetherFixture;
 import org.siu.fixture.AutomationFixture;
 import org.siu.fixture.FieldNetworkFixture;
 import org.siu.fixture.CircuitFixture;
+import org.siu.fixture.LogicFixture;
 import org.siu.fixture.DynamicsFixture;
 import org.siu.fixture.CyclopsRecipe;
 import org.siu.fixture.EvilFixture;
@@ -241,6 +242,7 @@ final class NativeReference {
         if (plan.scenario.equals("transmog")) transmogCharacter();
         if (plan.scenario.equals("energized")) for (var cart : EnergizedFixture.Cart.values()) batteryCart(cart);
         if (!infinity) plan.items.forEach(this::heldItem);
+        if (plan.items.containsKey("logic-array")) noteBoard();
         if (plan.scenario.equals("pncwork")) pneumaticHelmet();
         if (plan.refinedStick) refinedStick();
         if (plan.scenario.equals("mekdevices")) {
@@ -1745,6 +1747,42 @@ final class NativeReference {
         close(name, false);
     }
 
+    private void noteBoard() {
+        steps.add(new Step("logic-notes", LogicFixture::openNotes,
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                        && mc.player.containerMenu != mc.player.inventoryMenu && view.getMenu() == mc.player.containerMenu
+                        && LogicFixture.NOTES.equals(String.valueOf(BuiltInRegistries.MENU.getKey(view.getMenu().getType()))),
+                12, () -> capture("logic-notes", LogicFixture.NOTES)));
+        close("logic-notes", false);
+    }
+
+    private void logicGate(String label, String id, boolean board) {
+        steps.add(new Step(label + "-grab", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().is(Client.item(LogicFixture.GATE)), 6, () -> {}));
+        steps.add(new Step(label + "-place", () -> {
+            if (board) Client.click(containerScreen(), LogicFixture.BOARD_X, LogicFixture.BOARD_Y);
+            else Client.click(containerScreen(), mc.player.containerMenu.getSlot(0));
+        }, () -> mc.player.containerMenu.getCarried().isEmpty() && (board
+                ? LogicFixture.oneComponent(mc.player.containerMenu)
+                : mc.player.containerMenu.getSlot(0).getItem().is(Client.item(LogicFixture.GATE))),
+                12, () -> capture(label + "-loaded", id)));
+        steps.add(new Step(label + "-server", () -> server(p ->
+                require(p.getInventory().getItem(9).isEmpty() && p.containerMenu.getCarried().isEmpty() && (board
+                        ? LogicFixture.oneComponent(p.containerMenu)
+                        : p.containerMenu.getSlot(0).getItem().is(Client.item(LogicFixture.GATE))), "Missing gate")),
+                () -> true, 4, () -> {}));
+    }
+
+    private void logicMode(String id) {
+        steps.add(new Step("logic-mode", () -> Client.click(containerScreen(), LogicFixture.MODE_X, LogicFixture.MODE_Y),
+                () -> true, 8, () -> capture("logic-mode", id)));
+        steps.add(new Step("logic-save", () -> Client.click(containerScreen(), LogicFixture.SAVE_X, LogicFixture.SAVE_Y),
+                () -> mc.player.containerMenu == mc.player.inventoryMenu && Client.screen(mc) == null, 8, () -> {}));
+        steps.add(new Step("logic-reopen", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && view.getMenu() == mc.player.containerMenu
+                        && LogicFixture.strong(view.getMenu()), 8, () -> capture("logic-restored", id)));
+    }
+
     private void controlBox(String id) {
         steps.add(new Step("pen-focus", () -> Client.click(containerScreen(), CircuitFixture.EDIT_X, CircuitFixture.EDIT_Y),
                 () -> true, 4, () -> {}));
@@ -2092,6 +2130,7 @@ final class NativeReference {
             if (name.startsWith("rf-item-tablet_"))
                 held = McJtyFixture.linkedTablet(name, p, Client.level(p), origin, Client::item);
             if (name.startsWith("idnet-tool-")) DynamicsFixture.prepareTool(p, Client.level(p), origin, held, Client::item);
+            if (name.equals("logic-array")) p.getInventory().setItem(9, new ItemStack(Client.item(LogicFixture.GATE)));
             if (id.equals(QuarryFixture.FILTER)) QuarryFixture.seedFilter(Client.level(p), origin, p, held, name);
             if (name.startsWith("pocket-")) PocketFixture.seed(p);
             if (name.startsWith("cookbook-")) KitchenFixture.ingredients(p);
@@ -2157,6 +2196,8 @@ final class NativeReference {
                     require(mc.player.getMainHandItem().is(Client.item(id)), "Held item changed at " + name);
                     capture(name, id);
                 }));
+        if (name.equals("logic-array")) logicGate(name, id, false);
+        if (name.equals("logic-sequencer")) logicMode(id);
         if (LaserFixture.edited(name)) {
             steps.add(new Step(name + "-control", () -> Client.hover(mc, containerScreen(), 13, 13),
                     () -> screenField(containerScreen(), "hoveredSlot") == null, 5, () -> {}));
@@ -3802,6 +3843,7 @@ final class NativeReference {
                     ForbiddenFixture.insert(Client.level(p), origin, plan.minecraft, 2);
                 return;
             }
+            if (name.equals("logic-table")) p.getInventory().setItem(9, new ItemStack(Client.item(LogicFixture.GATE)));
             if (plan.scenario.equals("fieldnet")) {
                 FieldNetworkFixture.place(p, Client.level(p), origin, name, Client.block(id), Client::block, Client::item);
                 return;
@@ -4495,6 +4537,7 @@ final class NativeReference {
         }
         if (name.startsWith("bbl-")) fieldPages(name, id);
         if (name.equals("pen-box")) controlBox(id);
+        if (name.equals("logic-table")) logicGate(name, id, true);
         if (name.equals("sfm-manager")) managerPages(id);
         if (name.startsWith("id-")) dynamicsActions(name, id);
         if (name.equals("mr-router")) routerSettings(id);

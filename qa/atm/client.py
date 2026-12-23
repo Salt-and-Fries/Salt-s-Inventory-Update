@@ -693,6 +693,12 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if "pen-box" in menus:
             frames.update(circuitry.PEN_FRAMES)
             required.update(name + "-server" for name in circuitry.PEN_FRAMES)
+        if "logic-table" in menus:
+            frames.update(circuitry.LOGIC_FRAMES)
+            required.update({"logic-array-restored", "logic-array-server-restored", "logic-board-server",
+                             "logic-saved-mode", "logic-mode-server", "logic-native-notes", "logic-notes-server",
+                             "logic-close-notes"})
+            required.update(name + suffix for name in circuitry.items(loader) for suffix in ("-client-lock", "-server-lock"))
     elif scenario == "fieldnet":
         menus = set(fieldnet.blocks(mc))
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition", "-layout"))
@@ -861,6 +867,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 else:
                     controls.update((name + "-range", name + "-signal"))
                     required.add(name + "-blocked")
+            required.update(label + "-authority" for label in draconic.GEAR)
+            required.add("de-toolConfig-selector")
+            frames.update(("de-toolConfig-select", "de-toolConfig-pick", "de-modules-install", "de-modules-shovel",
+                           "de-modules-pick", "de-dislocator-fuel", "de-dislocator-blink"))
             required.add("de-sky-server")
             frames.update(("de-sky-time", "de-sky-panel", "de-sky-mode", "de-sky-weather"))
             required.update("de-reactor_stabilizer-" + phase for phase in ("layout", "captured-session", "session-closed"))

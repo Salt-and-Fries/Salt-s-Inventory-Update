@@ -8,6 +8,9 @@ import com.salts_inventory_update.api.client.desktop.DesktopWindowSetupContext;
 import com.salts_inventory_update.compat.OrderedFrames;
 import com.salts_inventory_update.compat.nativewindows.CompactNativeTemplate;
 import io.netty.buffer.Unpooled;
+import net.minecraft.locale.Language;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.swedz.little_big_redstone.gui.microchip.MicrochipMenu;
 import net.swedz.little_big_redstone.gui.microchip.MicrochipScreen;
@@ -21,6 +24,18 @@ abstract class BoardWindow extends CompactNativeTemplate<OrderedFrames> {
 
     BoardWindow() {
         super(view -> BOARD);
+    }
+
+    @Override public Component title(DesktopWindowContext<AbstractContainerMenu, OrderedFrames> context) {
+        var original = context.originalTitle();
+        // The block supplies a block.* key while the shipped color labels are item.* only.
+        if (original.getContents() instanceof TranslatableContents text
+                && text.getKey().startsWith("block.little_big_redstone.") && text.getKey().endsWith("_microchip")
+                && !Language.getInstance().has(text.getKey())) {
+            String item = "item." + text.getKey().substring("block.".length());
+            if (Language.getInstance().has(item)) return Component.translatable(item);
+        }
+        return original;
     }
 
     private static DesktopNativeLayout board(boolean array) {
