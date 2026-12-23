@@ -205,6 +205,8 @@ config="salts_inventory_compat.reviewed-native.mixins.json"
 [[mixins]]
 config="salts_inventory_compat.modular.mixins.json"
 [[mixins]]
+config="salts_inventory_compat.cyclops.mixins.json"
+[[mixins]]
 config="salts_inventory_compat.neural.mixins.json"
 [[mixins]]
 config="salts_inventory_compat.pocket.mixins.json"

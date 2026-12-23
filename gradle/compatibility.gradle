@@ -351,6 +351,23 @@ gradle.projectsEvaluated {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/energized-power/src/main/java'))
         if (extension.parent.name in ['1.21.11', '26.1.2'])
             extension.sourceSets.main.java.srcDir(root.file('compatibility/aether-ii/src/main/java'))
+        def cyclops = [
+            '1.21.1:neoforge': [10361318, 8859298, 10380335],
+            '26.1.2:neoforge': [10351539, 9866548, 10352003]
+        ][extension.parent.name + ':' + extension.name]
+        if (cyclops != null) {
+            extension.sourceSets.main.java.srcDir(root.file('compatibility/cyclops/src/main/java'))
+            def channel = extension.parent.name.startsWith('1.') ? 'location' : 'identifier'
+            extension.sourceSets.main.java.srcDir(root.file("compatibility/cyclops/src/${channel}/java"))
+            def modules = ['cyclops-core-232758', 'common-capabilities-247007', 'integrated-dynamics-236307']
+            extension.repositories.maven {
+                url = 'https://cursemaven.com'
+                content { modules.each { module -> includeModule('curse.maven', module) } }
+            }
+            modules.eachWithIndex { module, i ->
+                extension.dependencies.add('compileOnly', "curse.maven:${module}:${cyclops[i]}") { transitive = false }
+            }
+        }
         def modular = [
             '1.20.1:forge': 5056687, '1.21.1:neoforge': 9119568,
             '26.1.2:neoforge': 8210018, '26.2:neoforge': 8281270

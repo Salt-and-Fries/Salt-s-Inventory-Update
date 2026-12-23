@@ -1,0 +1,51 @@
+package com.salts_inventory_update.compat.cyclops;
+
+import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import com.salts_inventory_update.compat.nativewindows.NativeWindowPolish;
+
+public final class DynamicsClient {
+    private DynamicsClient() {}
+
+    public static void initializeClient() {
+        DesktopClientApi.onClientStarted(client -> DynamicsMenus.bind());
+        DynamicsMenus.BLOCKS.forEach(name -> install(name, "machine"));
+        DynamicsMenus.ITEMS.forEach(name -> install(name, "editor"));
+    }
+
+    private static void install(String name, String region) {
+        NativeWindowPolish.installTemplate(DynamicsMenus.MOD, DynamicsMenus.MOD + ":" + name,
+                () -> new CyclopsWindow(view -> layout(view, name, region)));
+    }
+
+    private static DesktopNativeLayout layout(DesktopNativeView view, String name, String region) {
+        var plan = DesktopNativeLayout.builder();
+        if (name.equals("on_the_dynamics_of_integration"))
+            return plan.keep(region, new DesktopWindowBounds(0, 0, 283, 180), 0, 0).build();
+
+        var image = view.imageBounds();
+        int bottom = view.slots().stream().filter(DesktopNativeView.Slot::player)
+                .mapToInt(slot -> slot.bounds().y()).min().orElse(image.height() - 82) - 1;
+        int top = switch (name) {
+            case "delay", "materializer", "proxy", "variablestore" -> 16;
+            default -> 4;
+        };
+        if (name.equals("variablestore")) bottom = 107;
+        plan.keep(region, new DesktopWindowBounds(4, top, image.width() - 8, bottom - top), 0, 0);
+        switch (name) {
+            case "coal_generator" -> plan.hide(new DesktopWindowBounds(4, 4, 74, 11));
+            case "mechanical_squeezer", "mechanical_drying_basin" ->
+                    plan.hide(new DesktopWindowBounds(4, 4, 150, 10));
+            case "materializer" ->
+                    plan.exterior("clipboard", new DesktopWindowBounds(-22, 0, 22, 38), -22, 20);
+            case "logic_programmer", "logic_programmer_portable" -> {
+                // Search, operations and all three variable filters are one native
+                // panel. It extends below the input area and moves with the frame.
+                plan.exterior("operations", new DesktopWindowBounds(-79, 0, 79, 239), -79, 0);
+            }
+        }
+        return plan.build();
+    }
+}
