@@ -54,7 +54,6 @@ public final class RelicsSatchel implements DesktopBuiltinAttachment {
             DesktopWorkspaceWindow.Kind.CHARACTER, () -> new RelicsSatchel(bridge));
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, bridge::press);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, bridge::key);
-        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, bridge::drag);
         NeoForge.EVENT_BUS.addListener(bridge::render);
         NeoForge.EVENT_BUS.addListener(bridge::closing);
     }
@@ -126,14 +125,21 @@ public final class RelicsSatchel implements DesktopBuiltinAttachment {
             size();
         }
 
+        private double lastX = Double.NaN;
+        private double lastY = Double.NaN;
+
         void size() { width = desktop.width; height = desktop.height; }
         void point(double x, double y) {
+            lastX = x;
+            lastY = y;
             int id = owner.playerSlotAt(x, y);
             hoveredSlot = id < 0 ? null : menu.getSlot(id);
         }
 
-        // Native drag distribution calls findSlot(), which uses these vanilla slot coordinates.
+        // Relics consumes drag at HIGHEST. Its findSlot scan can precede the next render,
+        // so resolve the event coordinates once here, without racing or replaying the drag.
         @Override protected boolean isHovering(int x, int y, int w, int h, double mouseX, double mouseY) {
+            if (mouseX != lastX || mouseY != lastY) point(mouseX, mouseY);
             return hoveredSlot != null && hoveredSlot.x == x && hoveredSlot.y == y;
         }
 
@@ -250,12 +256,6 @@ public final class RelicsSatchel implements DesktopBuiltinAttachment {
             var forwarded = new ScreenEvent.KeyPressed.Pre(mirror, event.getKeyCode(), event.getScanCode(), event.getModifiers());
             invoke(key, forwarded);
             if (forwarded.isCanceled()) event.setCanceled(true);
-        }
-
-        // Relics already receives drag, release and scroll from the real event bus. Supply only
-        // the live slot mapping before its drag callback. Never replay those inputs a second time.
-        void drag(ScreenEvent.MouseDragged.Pre event) {
-            if (live(event.getScreen())) mirror.point(event.getMouseX(), event.getMouseY());
         }
 
         void preview(DesktopRenderContext<AbstractContainerMenu, Void> c) {
