@@ -179,6 +179,7 @@ public final class ArsFixture {
             player.setShiftKeyDown(true);
             player.setItemInHand(InteractionHand.MAIN_HAND, stack);
             stack.getItem().useOn(new UseOnContext(target, player, InteractionHand.MAIN_HAND, stack, hit) {});
+            player.getInventory().setItem(12, stack.copy());
             player.inventoryMenu.broadcastFullState();
         } finally {
             player.setShiftKeyDown(shift);

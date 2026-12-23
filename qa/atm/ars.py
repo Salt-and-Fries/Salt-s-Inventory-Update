@@ -45,7 +45,7 @@ CHECKS.update({"spirits-filter-rule", "spirits-filter-server", "spirits-filter-r
                "spirits-tag-focus", "spirits-tag-edited"})
 FRAMES.update({"ars-installed", "ars-destination"})
 CHECKS.update({"ars-nexus-rejected", "ars-nexus-server", "ars-destination-native", "ars-destination-return"})
-CHECKS.update({"ars-filtered", "ars-index-session", "ars-index-withdrawn", "ars-index-restored"})
+CHECKS.update({"ars-filtered", "ars-index-session", "ars-index-lock", "ars-index-withdrawn", "ars-index-restored"})
 CHECKS.update("ars-" + phase + "-authority" for phase in ("taken", "restored", "full", "grid"))
 FRAMES.update(ITEMS)
 FRAMES.update(label + "-loaded" for label in ITEMS)

@@ -10807,6 +10807,7 @@ public final class InWorldGameplayHarness {
     }
 
     private static void arsNexus() {
+        addTankInventory("ars-nexus");
         // Both stacks use the same item id. Only the one recorded at a real destination is allowed.
         add("ars-unbound", () -> pickPlayer(10), () -> carried() == 1, () -> {}, 5);
         add("ars-denied", () -> clickSlot(1, left()), () -> carried() == 1
@@ -10841,12 +10842,16 @@ public final class InWorldGameplayHarness {
                     activeSession = sessions().get(0);
                     activeWindow = windowSession(activeSession.sessionId());
                     check("ars-index-session", activeWindow != null && activeSession.menu().getType() == registryValue("MENU", type));
+                    check("ars-index-lock", com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)
+                            && !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(mc.player, 12));
                 }, 12);
         add("ars-remote-pull", () -> arsControl(21, 29), () -> carried() == 7
                 && ArsFixture.catalog(currentSession().menu(), 1) && !DesktopContainerClient.hasPendingSlotMutations(),
                 () -> capture("ars-remote"), 14);
         add("ars-remote-check", () -> server(() -> ArsFixture.stored(ArsFixture.remote(serverLevel()), ArsFixture.REMOTE, 0, false)
-                && player().inventoryMenu.getCarried().getCount() == 7),
+                && player().inventoryMenu.getCarried().getCount() == 7
+                && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
+                && !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(player(), 12)),
                 InWorldGameplayHarness::taskDone, () -> check("ars-index-withdrawn", Boolean.TRUE.equals(task.join())), 4);
         add("ars-remote-fill", () -> arsControl(21, 29), () -> carried() == 0
                 && ArsFixture.catalog(currentSession().menu(), 2) && !DesktopContainerClient.hasPendingSlotMutations(),
@@ -10854,6 +10859,7 @@ public final class InWorldGameplayHarness {
         add("ars-remote-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 6);
         add("ars-release", () -> server(() -> {
             boolean restored = ArsFixture.stored(ArsFixture.remote(serverLevel()), ArsFixture.REMOTE, 7, false)
+                    && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
                     && player().inventoryMenu.getCarried().isEmpty();
             ArsFixture.release(serverLevel());
             return restored;
@@ -14870,6 +14876,8 @@ public final class InWorldGameplayHarness {
                         number(activeWindow, "y") + control.y() + (expand ? 9 : 30));
             }, () -> screen() != null && !sessions().isEmpty() && qioHeight() == height[0] + (expand ? 18 : 0), () -> {
                 check(step + "-preserved", currentSession().sessionId() == id[0] && qioCount() == total && qioResults() == 1);
+                var viewer = field(field(activeWindow, "apiState"), "screen");
+                check(step + "-query", "1000".equals(call(field(viewer, "searchField"), "getText")));
                 capture(step);
             }, 7);
         }
