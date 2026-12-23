@@ -16,7 +16,8 @@ final class RefinedLayout {
         boolean monitor = view.screenType().endsWith(".AutocraftingMonitorScreen");
         boolean portable = view.screenType().endsWith(".PortableGridScreen");
         boolean upgradePanel = image.width() == 210 || image.width() == 211;
-        int width = upgradePanel ? 176 : image.width();
+        // Flow draws a 255px frame in its 256px image.
+        int width = upgradePanel ? 176 : view.screenType().endsWith(".FlowGridScreen") ? 255 : image.width();
         int height = view.slots().stream().filter(DesktopNativeView.Slot::player)
                 .mapToInt(slot -> slot.bounds().y() - 13).min().orElse(image.height() - 4);
         int left = monitor ? 83 : 0;
@@ -102,7 +103,13 @@ final class RefinedLayout {
         int width = 172;
         var plan = DesktopNativeLayout.builder()
                 .keep("work", new DesktopWindowBounds(19, 4, width, 155), 0, 0)
-                .hide(new DesktopWindowBounds(21, 5, 160, 12));
+                .hide(new DesktopWindowBounds(21, 5, 160, 12))
+                // Remove the old equipment junction and right-hand border,
+                // preserving both mass controls at (183,76) and (183,134).
+                .hide(new DesktopWindowBounds(19, 68, 2, 76))
+                .hide(new DesktopWindowBounds(188, 4, 3, 72))
+                .hide(new DesktopWindowBounds(188, 82, 3, 52))
+                .hide(new DesktopWindowBounds(188, 140, 3, 19));
         int y = DesktopInsets.SALT.top(), index = 0;
         for (var widget : view.widgets()) {
             var w = widget.bounds();

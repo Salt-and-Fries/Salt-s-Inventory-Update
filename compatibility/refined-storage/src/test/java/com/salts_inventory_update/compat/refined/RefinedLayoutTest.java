@@ -147,6 +147,13 @@ final class RefinedLayoutTest {
         }
     }
 
+    @Test void flowGridKeepsScrollAndDoneWithoutAnInnerRightBorder() {
+        var view = layout("FlowGridScreen", 256, 231, List.of(), List.of());
+        assertEquals(1, view.placements(new DesktopWindowBounds(234, 19, 14, 181)).size());
+        assertEquals(1, view.placements(new DesktopWindowBounds(198, 205, 46, 20)).size());
+        assertTrue(view.sourceAt(247, 100).isEmpty());
+    }
+
     @Test void wirelessSelectorsKeepEquipmentFiltersHotbarAndCuriosSeparate() {
         var cells = new ArrayList<DesktopNativeView.Slot>();
         for (int row : List.of(80, 98, 116, 138))
@@ -167,6 +174,9 @@ final class RefinedLayoutTest {
         assertEquals("equipment", view.exteriorSourceAt(-9, 90).orElseThrow().regionId());
         assertEquals("curios-button", view.exteriorSourceAt(-10, 82).orElseThrow().regionId());
         assertEquals(1, view.placements(new DesktopWindowBounds(183, 76, 6, 6)).size());
+        assertEquals(1, view.placements(new DesktopWindowBounds(183, 134, 6, 6)).size());
+        assertTrue(view.sourceAt(0, 82).isEmpty());
+        assertTrue(view.sourceAt(169, 94).isEmpty());
         assertTrue(view.placements(new DesktopWindowBounds(22, 19, 162, 36)).getFirst().interactive());
     }
 
