@@ -1744,7 +1744,7 @@ final class NativeReference {
                     StepCrafterFixture.attach(p, Client.level(p), origin, Client.block("stepcrafter:step_crafter"));
                 return;
             }
-            if (name.startsWith("occult-") || name.startsWith("drawer-")) {
+            if (name.startsWith("occult-") || name.startsWith("drawer-") || name.startsWith("pylon-")) {
                 p.getInventory().clearContent();
                 p.inventoryMenu.broadcastFullState();
                 var block = Client.block(id);

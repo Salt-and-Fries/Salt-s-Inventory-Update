@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aearcane, aeflux, dank, drawers, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "magnets-", "chisel-", "corelib-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "magnets-", "chisel-", "corelib-", "pylons-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -64,6 +64,7 @@ SCREEN_PACKAGES = {
     "megacells": "appeng.client.",
     "sophisticatedstorage": "net.p3pp3rf1y.",
     "powah": "owmii.powah.",
+    "pylons": "net.permutated.pylons.machines.",
     "chisel": "io.github.chiselteam.chisel.client.gui.AutoChiselScreen",
     "simplemagnets": "com.supermartijn642.core.gui.WidgetContainerScreen",
     "mekanism": "mekanism.client.gui.",
@@ -125,6 +126,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         if minecraft == "1.21.11":
             return {}
         return {"sophisticated-netherite-tank": "sophisticatedstorage:netherite_tank"}
+    if scenario == "pylons":
+        return client.pylons.blocks(minecraft)
     if scenario == "tabfocus":
         return {}
     if scenario in ("reborn", "teamchisel"):
@@ -736,6 +739,11 @@ def verify(plan, expected, output):
         if plan["scenario"] == "decoration" and label != "inventory-after-resource-reload":
             if frame["menu"] != "sophisticatedstorage:decoration_table" or frame["block"] != frame["menu"]:
                 raise RuntimeError("Wrong decoration table menu for " + label)
+        if plan["scenario"] == "pylons" and label in plan["blocks"]:
+            kind = label.removeprefix("pylon-")
+            expected_screen = SCREEN_PACKAGES["pylons"] + kind + "." + kind.title() + "PylonScreen"
+            if frame["screen"] != expected_screen or not frame["block"] == frame["menu"] == plan["blocks"][label]:
+                raise RuntimeError("Unexpected Pylon owner or menu for " + label)
         if plan["scenario"] == "stash" and label in tanks.STASH_CHEST:
             if frame["menu"] != "minecraft:generic_9x3" or frame["block"] != "minecraft:chest" or frame["slots"] != 63:
                 raise RuntimeError("Wrong chest for the stash fixture")

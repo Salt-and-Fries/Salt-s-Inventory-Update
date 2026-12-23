@@ -3522,7 +3522,7 @@ public final class InWorldGameplayHarness {
                                 registryValue("BLOCK", "stepcrafter:step_crafter"));
                     return null;
                 }
-                if (label.startsWith("occult-") || label.startsWith("drawer-")) {
+                if (label.startsWith("occult-") || label.startsWith("drawer-") || label.startsWith("pylon-")) {
                     p.getInventory().clearContent();
                     p.inventoryMenu.broadcastFullState();
                     var tile = (net.minecraft.world.level.block.Block) block;
@@ -3665,6 +3665,9 @@ public final class InWorldGameplayHarness {
             if (label.startsWith("drawer-")) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
+            }
+            if (label.startsWith("pylon-")) {
+                check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", blockId));
             }
             if (label.startsWith("neural-")) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", blockId));
@@ -5381,6 +5384,14 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("lootr")) {
             for (String kind : List.of("chest", "barrel")) new LootrProbe(kind).schedule();
+            return;
+        }
+        if (SCENARIO.equals("pylons")) {
+            for (var kind : List.of("harvester", "infusion", "interdiction", "expulsion", "protection")) {
+                if (kind.equals("protection") && VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) continue;
+                String id = "pylons:" + kind + "_pylon";
+                addContainer("pylon-" + kind, id, 0, id);
+            }
             return;
         }
         if (SCENARIO.equals("tabfocus")) {
