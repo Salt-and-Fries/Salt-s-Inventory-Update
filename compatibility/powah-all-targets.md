@@ -6,8 +6,8 @@ the installed Powah menus. Core and the public API are unchanged by these ports.
 
 | Minecraft | Loader | Reviewed Powah release | Evidence at the time of the port |
 | --- | --- | --- | --- |
-| 1.20.1 | Fabric | 5.0.11 | Prior focused live checks retained |
-| 1.20.1 | Forge | 5.0.11 | Prior focused live checks retained |
+| 1.20.1 | Fabric | [5.0.11](https://modrinth.com/mod/KZO4S4DO/version/6beFT60p) | 151 hosted checks and 22 frame pairs |
+| 1.20.1 | Forge | [5.0.11](https://www.curseforge.com/minecraft/mc-mods/powah-rearchitected/files/6828054) | 151 hosted checks and 22 frame pairs |
 | 1.21.1 | NeoForge | [6.2.10](https://www.curseforge.com/minecraft/mc-mods/powah-rearchitected/files/8011715) | ATM10 8.8 version, 145 hosted checks including a cable face edit |
 | 26.1.2 | NeoForge | [7.0.4-alpha](https://www.curseforge.com/minecraft/mc-mods/powah-rearchitected/files/8025339) | ATM11 1.0.0 version, 145 hosted checks including a cable face edit |
 | 26.2 | NeoForge | [8.0.1-alpha](https://www.curseforge.com/minecraft/mc-mods/powah-rearchitected/files/9549141) | Packaged client and native comparison passed at `c3e7f28a` |
@@ -166,6 +166,38 @@ version, adding `-fabric` for Fabric. Still check draining partially filled
 machines, binding a card and rejoining, Shift-moving Ender Cell upgrades
 and dragging an open reactor against screen edges at other GUI scales.
 These focused runs do not establish full-pack or dedicated-server play.
+
+## Minecraft 1.20.1 live comparisons
+
+The loader versions use separate published binaries. Forge 47.4.0 ran with
+Architectury 9.2.14 and Cloth Config 11.1.165. Fabric Loader 0.19.5 used Fabric
+API 0.92.11+1.20.1, Architectury 9.2.14, Cloth Config 11.1.136 and the embedded
+Team Reborn Energy 2.2.0. Both runs used the regular mod's opening actions.
+
+| Loader | Original | Packaged client | Paired evidence |
+| --- | --- | --- | --- |
+| Fabric | [bdf4ce12](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51198163927) | [1dee5119](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51200130429) | [22 pairs](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51201392877) |
+| Forge | [1dee5119](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51200136408) | [4a9a0cff](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51202261148) | [22 pairs](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51203614762) |
+
+Reviewed all 21 Powah pairs and the post-reload inventory pair on each loader.
+The SIU-only final world frame confirms desktop dismissal. The generator
+fixtures use a bucket on the block, then reopen the menu. Powah 5 lacks the
+later tank action packet. A dismantled Furnator can return coal to the selected
+slot, so the Forge fixture stows it before equipping the next bucket. The
+reactor check requires the complete structure and consumption of all 36
+pieces even if another drop lands in the hand.
+
+Both versions kept the cable direction, side controls, Ender Gate title,
+channel selector, discharge cells, generator gauges and reactor controls.
+Changing the South cable face left the other faces alone. The active reactor
+shows a green bar with the generation tab attached to its left. Lava, water
+and fuel were visible in the same places as the originals, with the player
+inventory separate. Forge showed 80% (48 FE/t) on the active Thermo Generator.
+Fabric showed 66% (2 FE/t). Each matched its own reference. Empty-generator
+animation samples differed in brightness, and Fabric's empty Thermo Generator
+showed a zero rate in SIU while the reference had a blank panel. The loaded
+rates, tank state and returned buckets were verified. Other scales, resource
+packs and separate remote players remain outside these focused runs.
 
 ## Historical baseline
 

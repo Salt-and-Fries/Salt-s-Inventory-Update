@@ -600,3 +600,54 @@ Each run records its own tested revision. A passed case applies to that configur
   not return the cursor through an obscured cell. Pattern Grid also consulted a client
   property during server slot classification.
 
+
+## Pack workstations and control regressions
+
+- `826b3f37` passed the [ATM10 client](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51205339285) with 138 checks and 19 frames
+  and [ATM11 client](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51205345651) with 85 checks and 15 frames. These use the complete
+  locks and overrides, with a bounded set of actions. Both opened the Macaw drawer
+  counter as a three-row chest, moved a stack of 32 and checked its server balance.
+  ATM10 also covered the Handcrafted drawer and smoker and two Storage Delight blocks.
+  [Original ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51205120034) and the [paired captures](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51207501539) show the
+  separate inventories. The [ATM11 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51205125762) now records the block
+  frames but still fails on Creative with Theurgy's duplicate Mercurial List Filter.
+  No successful paired run is claimed for the failed baseline.
+- [Mekanism](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51202610728) showed that a successful open could still leave an automatic
+  layout. Dormant virtual slots at the origin intersected the template. `21096cad`
+  uses screen-supplied slot geometry and hit testing. [508 checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51204904503) passed,
+  including the smelter cursor round trip, redstone mode and a non-fallback layout on
+  each of 54 station routes. [Comparing the four overview sheets](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51206443858)
+  revealed duplicate headings and omitted rows for separator modes, QIO sorting and
+  other status text. Those cases and the upgrade panel need their own action checks.
+- `ea732d9d` restored Refined Storage grid transfers, pattern mode and the cursor
+  path on [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51203962837) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51203968690). The first priority
+  comparison used an unsupported server property getter. Reading the synchronized
+  data slot instead passed on original NeoForge [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51206163131) and
+  [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51206168978) and Fabric [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51206175067) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51206181734).
+  [Fabric 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51205187260) exposed a missing grid watcher target. The grid
+  callback belongs only to the newer release. Desktop priority editing still left
+  the parent on [NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51206188774), [NeoForge 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51206195352)
+  and [Fabric 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51206206607). These runs failed.
+- [Lootr 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51204178993) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51204184631) counted zero viewers
+  during an open session and minus one on close. The original predicate compares
+  the player's current menu. `a99b5ec8` applies that synchronous test to visible
+  desktop chest menus and restores the prior menu in a finally block. The
+  [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51206125337) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51206131965) recount and close probes passed.
+- `a73c93ff` restores Witchery's creative group name when the desktop supplies a
+  stack copy. [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51206725901) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51206731516) passed at `b961fcb0`.
+  Relics' drag listener observed the previous cell when another handler consumed
+  the move. Querying the mapped cell at the actual lookup restored the two-cell
+  preview and 36 + 36 server result at `3a4bdf35` ([original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51205038839),
+  [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51206858462)).
+- FastWorkbench passed original [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51206150547) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51206157294)
+  cases but failed on desktop [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51206138295) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51206144174).
+  Its result slot ignores normal writes. The real output can be taken even when
+  the client shows nothing. `09a452a7` adds the scoped result-container update.
+- [Ender IO 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51203299018) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51203305204) passed at `661f2c78`.
+  The checks cover the picker backdrop and center as well as the station frames.
+  [Filter pairs on 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51203621582) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51203628174) are separate.
+- AE card and Curios cases passed [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51205549033) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51205554692)
+  at `0b17c453`. After changing the hosted modifier fixture to own its X11 connection,
+  [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51206118755) also exited cleanly at `a99b5ec8` with 667 checks and 117
+  frames. The later [style test](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51207973591) includes the picker's footer.
+
