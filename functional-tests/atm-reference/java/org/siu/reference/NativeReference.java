@@ -2502,6 +2502,11 @@ final class NativeReference {
             String name = fluid ? "pnc-fluid-" : "pnc-item-";
             steps.add(new Step(name + "open", () -> {
                 owner[0] = containerScreen();
+                // 6.0.23 reads the creative display lists as-is. The stock comparison
+                // needs the same populated catalog as after opening Creative once.
+                if (!fluid && plan.minecraft.equals("1.20.1"))
+                    net.minecraft.world.item.CreativeModeTabs.tryRebuildTabContents(mc.level.enabledFeatures(),
+                            mc.player.canUseGameMasterBlocks(), mc.level.registryAccess());
                 Client.click(owner[0], 16, fluid ? 109 : 37);
             }, () -> PneumaticTools.picker(Client.screen(mc), fluid), 6, () -> {}));
             steps.add(new Step(name + "picker", () -> {

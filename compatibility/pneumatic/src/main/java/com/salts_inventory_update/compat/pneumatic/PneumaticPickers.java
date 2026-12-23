@@ -11,6 +11,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.CreativeModeTabs;
 
 /** The stock picker temporarily installs a client menu on the player. Keep
  * those display slots local and return the choice to the exact frame instead. */
@@ -24,7 +25,13 @@ public final class PneumaticPickers {
 
     public static void items(AbstractLogisticsScreen<?> owner, int slot) {
         var mc = Minecraft.getInstance();
-        if (mc.player != null) mc.setScreen(new Items(owner, slot, mc.player.getInventory()));
+        if (mc.player == null || mc.level == null) return;
+        // The 6.x searcher permanently caches an empty result on a new survival
+        // world unless the player has already populated the creative catalog.
+        if (CreativeModeTabs.searchTab().getDisplayItems().isEmpty())
+            CreativeModeTabs.tryRebuildTabContents(mc.level.enabledFeatures(),
+                    mc.player.canUseGameMasterBlocks(), mc.level.registryAccess());
+        mc.setScreen(new Items(owner, slot, mc.player.getInventory()));
     }
 
     public static void fluids(AbstractLogisticsScreen<?> owner, int slot) {
