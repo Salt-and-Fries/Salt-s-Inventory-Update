@@ -1,8 +1,11 @@
 package com.salts_inventory_update.mixin.client;
 
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.salts_inventory_update.client.automatic.AutomaticNativeScope;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.resources.ResourceLocation;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -37,6 +40,23 @@ abstract class AutomaticScrollPanelMixin {
     private void salts_inventory_update$restoreClip(GuiGraphics graphics, int mouseX, int mouseY, float tick) {
         if (AutomaticNativeScope.capturingFrame()) graphics.disableScissor();
         else RenderSystem.disableScissor();
+    }
+
+    // The desktop composites this framebuffer again. Preserve destination alpha
+    // where the panel's translucent background covers an opaque native plate.
+    @Redirect(method = "drawBackground", require = 1, at = @At(value = "INVOKE", target =
+            "Lnet/minecraft/client/gui/screens/Screen;renderMenuBackgroundTexture(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/resources/ResourceLocation;IIFFII)V"))
+    private void salts_inventory_update$panelBackground(GuiGraphics graphics, ResourceLocation texture,
+            int left, int top, float u, float v, int width, int height) {
+        boolean capture = AutomaticNativeScope.capturingFrame();
+        if (capture) RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA,
+                GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SourceFactor.ONE,
+                GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+        try {
+            Screen.renderMenuBackgroundTexture(graphics, texture, left, top, u, v, width, height);
+        } finally {
+            if (capture) RenderSystem.defaultBlendFunc();
+        }
     }
 
     @ModifyArg(method = "render", index = 0, require = 1, at = @At(value = "INVOKE",

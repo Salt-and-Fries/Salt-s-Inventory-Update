@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "com.salts_inventory_update.compat.dire.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["GadgetPreviewMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

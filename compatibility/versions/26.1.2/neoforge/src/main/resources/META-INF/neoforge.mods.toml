@@ -159,6 +159,8 @@ config="salts_inventory_compat.modular.mixins.json"
 [[mixins]]
 config="salts_inventory_compat.neural.mixins.json"
 [[mixins]]
+config="salts_inventory_compat.dire.mixins.json"
+[[mixins]]
 config="salts_inventory_compat.apotheosis.mixins.json"
 [[mixins]]
 config="salts_inventory_compat.jewelry.mixins.json"
