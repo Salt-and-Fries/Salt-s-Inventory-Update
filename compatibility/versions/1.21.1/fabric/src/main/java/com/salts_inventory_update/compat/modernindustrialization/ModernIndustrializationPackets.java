@@ -38,13 +38,19 @@ public final class ModernIndustrializationPackets {
             Class<?> api=Class.forName("net.neoforged.neoforge.network.handling.IPayloadContext");
             Class<?> context=Class.forName(contextName);
             var ownerConstructor=context.getConstructor(Class.class,api);
-            var syncId=packetType.getMethod("syncId");
+            // MI 2.5.14 exposes three distinct accessor names for the same
+            // menu identity. "containedId" is the publisher's literal spelling.
+            var menuId=packetType.getMethod(switch (action.getKey()) {
+                case "move_recipe", "rei_lock_slots" -> "containedId";
+                case "do_slot_dragging", "lock_all" -> "containerId";
+                default -> "syncId";
+            });
             var handle=packetType.getMethod("handle",context);
             var codec=(StreamCodec<?,?>)packetType.getField("STREAM_CODEC").get(null);
             DesktopServerApi.registerNativePayload(type,ResourceLocation.fromNamespaceAndPath(namespace,action.getKey()),c->{
                 Object packet;
                 try{packet=NativePayloads.decode(codec,c.data(),c.player());
-                    if((Integer)syncId.invoke(packet)!=c.menu().containerId){c.reject("MI action belongs to a different menu");return;}}
+                    if((Integer)menuId.invoke(packet)!=c.menu().containerId){c.reject("MI action belongs to a different menu");return;}}
                 catch(ReflectiveOperationException|RuntimeException invalid){c.reject("Invalid MI action");return;}
                 DesktopSessions.withSessionTransition(c.player(),c.sessionId(),()->{
                     try{

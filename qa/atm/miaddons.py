@@ -12,6 +12,8 @@ BLOCKS = {"mi-hammer": MI + "forge_hammer", "mi-furnace": MI + "electric_furnace
           "mi-tesla": EI + "tesla_coil", "mi-multi": IO + "multi_processing_array"}
 BLOCKS.update({"mi-" + kind + "-" + flow: IO + "me_" + kind + "_" + flow + "_hatch"
                for kind in ("item", "fluid", "mixed") for flow in ("input", "output")})
+
+
 def blocks(mc):
     if mc == "1.20.1":
         return {**{k: v for k, v in BLOCKS.items() if v.startswith(MI)},

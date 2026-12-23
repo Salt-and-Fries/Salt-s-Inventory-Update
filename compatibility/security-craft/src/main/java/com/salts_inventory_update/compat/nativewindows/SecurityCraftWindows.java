@@ -44,7 +44,7 @@ public record SecurityCraftWindows(SecurityCraftDevice device)
     }
 
     @Override public void closed(DesktopWindowContext<AbstractContainerMenu, Void> context) {
-        if (device == SecurityCraftDevice.DISGUISE && context.menu() instanceof DisguiseSelection selection)
+        if (device == SecurityCraftDevice.DISGUISE && context.model() instanceof DisguiseSelection selection)
             selection.siu$observeDisguise(null, null);
     }
 
