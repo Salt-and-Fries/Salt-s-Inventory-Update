@@ -1854,6 +1854,18 @@ public interface DesktopMerchantAccess {
 }
 ```
 
+## DesktopNativeItemSource
+
+`com.salts_inventory_update.api.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/desktop/DesktopNativeItemSource.java).
+
+```java
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+public interface DesktopNativeItemSource {
+    ItemStack desktopSourceItem(ServerPlayer owner);
+}
+```
+
 ## DesktopSynchronization
 
 `com.salts_inventory_update.api.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/desktop/DesktopSynchronization.java).

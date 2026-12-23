@@ -5465,6 +5465,7 @@ public final class InWorldGameplayHarness {
             var hand = player().getMainHandItem();
             return hand.is((net.minecraft.world.item.Item) registryValue("ITEM", id))
                     && (!RefinedFixture.wireless(label) || RefinedFixture.bound(hand))
+                    && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
                     && player().containerMenu == player().inventoryMenu && player().inventoryMenu.getCarried().isEmpty();
         }), InWorldGameplayHarness::taskDone, () -> check(label + "-retained", Boolean.TRUE.equals(task.join())), 3);
     }
@@ -5475,6 +5476,8 @@ public final class InWorldGameplayHarness {
     }
 
     private static void adoptRefinedMenu() {
+        if (activeSession.sourceKey().isEmpty() || !activeSession.sourceKey().equals(sessions().get(0).sourceKey()))
+            throw new IllegalStateException("Lost the wireless grid source while changing menus");
         activeSession = sessions().get(0);
         activeWindow = windowSession(activeSession.sessionId());
     }
@@ -5523,6 +5526,7 @@ public final class InWorldGameplayHarness {
         add(action + "-open", () -> clickRefinedUpgradeButton(upgrade, false), () -> refinedMenu(upgrade.id()), () -> {
             adoptRefinedMenu();
             check(action + "-owned", field(activeWindow, "apiDefinition") != null && carried() == 0);
+            check(action + "-editor-lock", com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
             capture(upgrade.label() + "-upgrade");
         }, 10);
         add(action + "-select", () -> {
@@ -5543,6 +5547,7 @@ public final class InWorldGameplayHarness {
         }, () -> refinedMenu(RefinedFixture.menu(RefinedFixture.CRAFTING)), InWorldGameplayHarness::adoptRefinedMenu, 10);
         add(action + "-authority", () -> server(() -> upgrade.stored(serverMenu(),
                 (net.minecraft.world.item.Item) registryValue("ITEM", upgrade.id()))
+                && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
                 && player().getInventory().getItem(upgrade.source()).isEmpty() && player().inventoryMenu.getCarried().isEmpty()),
                 InWorldGameplayHarness::taskDone, () -> check(action + "-server", Boolean.TRUE.equals(task.join())), 4);
     }

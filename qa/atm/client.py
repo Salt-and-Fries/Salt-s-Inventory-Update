@@ -264,7 +264,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + "-retained" for name in refined.ADDON_ITEMS)
         required.update({"rs-wireless_crafting_grid-bound", "rs-pattern-grid-authority", "rs-flow-initial-snapshot"})
         required.update(action + suffix for action in refined.UPGRADE_ACTIONS
-                        for suffix in ("-owned", "-install", "-select", "-return", "-server"))
+                        for suffix in ("-owned", "-install", "-editor-hit", "-editor-lock", "-select", "-return", "-server"))
+        required.add("rs-magnet-toggle-hit")
         frames.update(refined.UPGRADE_MENUS)
     elif scenario == "rsclassic":
         menus = set(refined.CLASSIC)
@@ -578,7 +579,6 @@ def launch(profile):
         f"-PqaScenario={scenario}", f"-PqaRunId={run}", "-PqaIntegrationOnly=true",
         "-PincludeFunctionalTests=false", "-PsaltsSmokeRun=true", f"-PsaltsSmokeProfile={run}",
         "-PsaltsDesktopRunDiagnostics=false", "-PsaltsDesktopRunTrace=false",
-        *(["-PqaTrace=true"] if scenario == "rsaddons" else []),
         f":{mc}:{loader}:runFullGameplayQa",
     ]
     try:

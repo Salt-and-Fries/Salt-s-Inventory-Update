@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import com.salts_inventory_update.api.desktop.DesktopExternalItemSources;
 import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
+import com.salts_inventory_update.api.desktop.DesktopNativeItemSource;
 import com.salts_inventory_update.api.integration.DesktopDiagnostics;
 import com.salts_inventory_update.functionaltest.HeadlessFixtures;
 import com.salts_inventory_update.functionaltest.HeadlessItemDefaults;
@@ -43,6 +44,51 @@ final class DesktopItemSourceLocksTest {
             @Override public boolean stillValid(Player player) { return true; }
             @Override public ItemStack quickMoveStack(Player player, int index) { return ItemStack.EMPTY; }
         };
+    }
+
+    @Test
+    void nativeReferencesAndDirectStackMenusShareOnlyTheExactPhysicalOwner() throws Exception {
+        var owner = player();
+        var inventory = owner.getInventory();
+        inventory.setItem(2, inventory.getItem(1).copy());
+        var backing = inventory.getItem(2);
+        class Grid extends AbstractContainerMenu implements DesktopNativeItemSource {
+            // A different live stack on the menu must not override the declared reference.
+            final ItemStack other = inventory.getItem(1);
+            Grid() { super(MenuType.CRAFTING, 1); }
+            @Override public ItemStack desktopSourceItem(ServerPlayer player) { return player.getInventory().getItem(2); }
+            @Override public boolean stillValid(Player player) { return true; }
+            @Override public ItemStack quickMoveStack(Player player, int index) { return ItemStack.EMPTY; }
+        }
+        var grid = new Grid();
+        var editor = new AbstractContainerMenu(MenuType.CRAFTING, 2) {
+            final ItemStack direct = backing;
+            @Override public boolean stillValid(Player player) { return true; }
+            @Override public ItemStack quickMoveStack(Player player, int index) { return ItemStack.EMPTY; }
+        };
+        var copy = new Grid() {
+            @Override public ItemStack desktopSourceItem(ServerPlayer player) { return backing.copy(); }
+        };
+        var provider = new net.minecraft.world.SimpleMenuProvider((id, inv, p) -> grid,
+                net.minecraft.network.chat.Component.empty());
+        try {
+            String key = AutomaticContainerSources.bind(owner, grid, provider);
+            assertNotNull(key);
+            assertEquals(2, DesktopMenuBindings.itemSourceSlot(grid));
+            assertFalse(DesktopItemSources.isInventorySlotLocked(owner, 1));
+            assertTrue(DesktopItemSources.isInventorySlotLocked(owner, 2));
+            assertNull(AutomaticContainerSources.bind(owner, copy, provider));
+            assertEquals(key, AutomaticContainerSources.bind(owner, editor, provider));
+            AutomaticContainerSources.release(grid);
+            assertTrue(DesktopItemSources.isInventorySlotLocked(owner, 2));
+            inventory.setItem(2, backing.copy());
+            assertFalse(AutomaticContainerSources.valid(editor));
+        } finally {
+            AutomaticContainerSources.release(grid);
+            AutomaticContainerSources.release(editor);
+            AutomaticContainerSources.release(copy);
+        }
+        assertFalse(DesktopItemSources.hasLockedSourceInRange(owner, 0, 3));
     }
 
     @Test
