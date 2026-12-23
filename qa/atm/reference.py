@@ -1059,6 +1059,8 @@ def verify(plan, expected, output):
         required.update({name: required[owner] for name, owner in client.shell.STATES.items()})
     if plan["scenario"] == "crashui":
         required.update(client.crashui.SCREENS)
+        if plan["minecraft"] == "1.20.1":
+            required["cu-open"] = required["cu-player"]
     if plan["scenario"] == "epitaphs":
         required["ep-restored"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
         if plan["minecraft"] == "26.1.2":
@@ -1076,7 +1078,7 @@ def verify(plan, expected, output):
         auto_scaled = plan["scenario"] == "relics" and label == "relics-research" and plan["minecraft"] == "1.20.1"
         if not frame["screen"].startswith(prefix) or frame["guiScale"] != (3 if auto_scaled else 2):
             raise RuntimeError(f"Unexpected native screen or scale for {label}: {frame}")
-        if label == "cu-player" and (frame["menu"] or frame["slots"] != 82):
+        if prefix == client.crashui.SCREENS["cu-player"] and (frame["menu"] or frame["slots"] != 82):
             raise RuntimeError("Expected the unregistered dual inventory screen including equipment")
         if label == "ep-preview" and (frame["menu"] != "epitaphs:preview" or frame["slots"] < 36):
             raise RuntimeError(f"Unexpected backup preview {frame}")

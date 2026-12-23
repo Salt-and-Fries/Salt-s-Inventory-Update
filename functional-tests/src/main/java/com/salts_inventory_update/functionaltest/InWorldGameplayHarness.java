@@ -7018,16 +7018,22 @@ public final class InWorldGameplayHarness {
                     () -> nativeScreen() == null && CrashUtilitiesFixture.conserved(mc.player), () -> {}, 8);
             for (boolean ender : new boolean[]{false, true}) {
                 String name = ender ? "cu-ender" : "cu-open";
+                // Forge redirects the inventory command to the packet viewer if installed on the client.
+                boolean viewer = !ender && VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
                 add(name, () -> server(() -> {
                     CrashUtilitiesFixture.inspectByCommand(mc.getSingleplayerServer(), player(), ender);
                     return null;
-                }), () -> taskDone() && sessions().size() == 1 && windowSession(sessions().get(0).sessionId()) != null
-                        && CrashUtilitiesFixture.commandMenu(sessions().get(0).menu(), ender), () -> {
-                    activeSession = sessions().get(0);
-                    activeWindow = windowSession(activeSession.sessionId());
-                    capture(name);
-                }, 10);
-                add(name + "-close", InWorldGameplayHarness::closeWindows,
+                }), () -> taskDone() && (viewer
+                        ? sessions().isEmpty() && nativeScreen() != null
+                                && nativeScreen().getClass().getName().equals(CrashUtilitiesFixture.VIEWER)
+                                && CrashUtilitiesFixture.inspecting(mc.player)
+                        : sessions().size() == 1 && windowSession(sessions().get(0).sessionId()) != null
+                                && CrashUtilitiesFixture.commandMenu(sessions().get(0).menu(), ender)),
+                        () -> capture(name), 10);
+                add(name + "-close", () -> {
+                    if (viewer) call(nativeScreen(), "onClose");
+                    else closeWindows();
+                },
                         () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 8);
             }
             add("cu-verify", () -> server(() -> CrashUtilitiesFixture.conserved(player())

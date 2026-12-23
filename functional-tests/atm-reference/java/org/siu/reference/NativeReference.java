@@ -263,19 +263,16 @@ final class NativeReference {
             }));
             steps.add(new Step("cu-player", () -> CrashUtilitiesFixture.request(mc.player),
                     () -> Client.screen(mc) != null && Client.screen(mc).getClass().getName().equals(CrashUtilitiesFixture.VIEWER)
-                            && CrashUtilitiesFixture.inspecting(mc.player), 12, () -> {
-                // The packet creates an unregistered menu. It has no MenuType to look up.
-                frames.put("cu-player", new Frame("", Client.screen(mc).getClass().getName(), "", mc.player.containerMenu.slots.size(),
-                        mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
-                saveFrame("cu-player");
-            }));
+                            && CrashUtilitiesFixture.inspecting(mc.player), 12, () -> capture("cu-player", "")));
             close("cu-player", false);
             for (boolean ender : new boolean[]{false, true}) {
                 String name = ender ? "cu-ender" : "cu-open";
+                boolean viewer = !ender && plan.minecraft.equals("1.20.1");
                 steps.add(new Step(name, () -> server(p ->
                         CrashUtilitiesFixture.inspectByCommand(mc.getSingleplayerServer(), p, ender)),
                         () -> pending.isDone() && Client.screen(mc) instanceof AbstractContainerScreen<?>
-                                && CrashUtilitiesFixture.commandMenu(mc.player.containerMenu, ender),
+                                && (viewer ? CrashUtilitiesFixture.inspecting(mc.player)
+                                        : CrashUtilitiesFixture.commandMenu(mc.player.containerMenu, ender)),
                         10, () -> capture(name, "")));
                 close(name, false);
             }
@@ -6110,6 +6107,7 @@ final class NativeReference {
         }
         String key = menu == mc.player.inventoryMenu ? "minecraft:inventory"
                 : screen instanceof CreativeModeInventoryScreen ? "minecraft:creative"
+                : screen.getClass().getName().equals(CrashUtilitiesFixture.VIEWER) ? ""
                 : BuiltInRegistries.MENU.getKey(menu.getType()).toString();
         frames.put(name, new Frame(block, screen.getClass().getName(), key, menu.slots.size(),
                 mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
