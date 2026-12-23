@@ -3587,6 +3587,11 @@ public final class InWorldGameplayHarness {
                 Object block=registryValue("BLOCK",blockId);
                 if (block==null) throw new IllegalStateException("Missing fixture block "+blockId);
                 var level=serverLevel(p);
+                if (label.startsWith("idnet-")) {
+                    DynamicsFixture.place(p, level, pos, label, (net.minecraft.world.level.block.Block) block,
+                            id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                    return null;
+                }
                 if (structure != null) {
                     structure.build(level, pos, label, id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
                     return null;
@@ -3765,7 +3770,7 @@ public final class InWorldGameplayHarness {
             add(label + "-aim", () -> HostedInput.aim(mc, TransportFixture.hit(mc, position.get(), label).getLocation()),
                     () -> true, () -> {}, 7);
         }
-        if (label.startsWith("drawer-") || label.startsWith("xy-") || label.startsWith("pipe-")) add(label + "-aim",
+        if (label.startsWith("drawer-") || label.startsWith("idnet-") || label.startsWith("xy-") || label.startsWith("pipe-")) add(label + "-aim",
                 () -> HostedInput.aim(mc, label.startsWith("pipe-") ? PipeFixture.hit(position.get()).getLocation()
                         : net.minecraft.world.phys.Vec3.atCenterOf(position.get())),
                 () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId), () -> {}, 7);
@@ -3797,7 +3802,7 @@ public final class InWorldGameplayHarness {
                         net.minecraft.world.level.ClipContext.Block.OUTLINE,
                         net.minecraft.world.level.ClipContext.Fluid.NONE, mc.player))
                         : label.startsWith("pipe-") ? PipeFixture.hit(pos)
-                        : label.startsWith("drawer-") || label.startsWith("xy-") ? HostedInput.hit(mc, pos)
+                        : label.startsWith("drawer-") || label.startsWith("idnet-") || label.startsWith("xy-") ? HostedInput.hit(mc, pos)
                         : TransportFixture.matches(label) ? TransportFixture.hit(mc, pos, label)
                         : label.equals(KitchenFixture.FRUIT_BASKET.label) ? KitchenFixture.basketHit(mc, pos)
                         : label.startsWith("rs-") ? RefinedFixture.blockHit(label, pos)
@@ -3836,7 +3841,7 @@ public final class InWorldGameplayHarness {
                 RouterProbe.layout(label, "router");
             }
             if (label.startsWith("mek-") || label.startsWith("aether-") || label.startsWith("magnet-")
-                    || label.startsWith("id-") || label.equals("carving-auto")) {
+                    || label.startsWith("id-") || label.startsWith("idnet-") || label.equals("carving-auto")) {
                 check(label + "-menu-type", currentSession().menu().getType()
                         == registryValue("MENU", Objects.requireNonNull(expectedMenu, label)));
                 var definition = field(activeWindow, "apiDefinition");
@@ -5879,7 +5884,7 @@ public final class InWorldGameplayHarness {
             PortableStations.schedule();
             return;
         }
-        if (SCENARIO.equals("dynamics")) {
+        if (SCENARIO.equals("dynamics") || SCENARIO.equals("idnet")) {
             for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 String[] route = entry.split("=", 3);
                 if (List.of("id-labeller", "id-portable_logic_programmer", "id-on_the_dynamics_of_integration").contains(route[0]))

@@ -2990,6 +2990,10 @@ final class NativeReference {
                 () -> server(p -> TransportFixture.clear(Client.level(p), origin)),
                 () -> mc.level.isEmptyBlock(origin) && mc.level.getBlockEntity(origin) == null, 4, () -> {}));
         steps.add(new Step("fixture-" + name, () -> server(p -> {
+            if (name.startsWith("idnet-")) {
+                DynamicsFixture.place(p, Client.level(p), origin, name, Client.block(id), Client::item);
+                return;
+            }
             if (structure != null) {
                 structure.build(Client.level(p), origin, name, Client::block);
                 return;
@@ -3154,7 +3158,7 @@ final class NativeReference {
             steps.add(new Step(name + "-aim", () -> HostedInput.aim(mc, TransportFixture.hit(mc, origin, name).getLocation()),
                     () -> true, 7, () -> {}));
         }
-        if (name.startsWith("drawer-") || name.startsWith("xy-") || name.startsWith("pipe-")) steps.add(new Step(name + "-aim",
+        if (name.startsWith("drawer-") || name.startsWith("idnet-") || name.startsWith("xy-") || name.startsWith("pipe-")) steps.add(new Step(name + "-aim",
                 () -> HostedInput.aim(mc, name.startsWith("pipe-") ? PipeFixture.hit(origin).getLocation()
                         : Vec3.atCenterOf(origin)), () -> true, 7, () -> {}));
         boolean crouch = id.equals(ArsFixture.JAR) || name.equals("ars-nexus") || name.equals("rf-screen") || name.equals("rs-storage_monitor") || name.equals("rs-classic-storage_monitor")
@@ -3182,7 +3186,7 @@ final class NativeReference {
             var hit = name.equals(CABLE) ? mc.level.clip(new ClipContext(mc.player.getEyePosition(),
                     Vec3.atCenterOf(origin).add(0, 0, 0.25), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player))
                     : name.startsWith("pipe-") ? PipeFixture.hit(origin)
-                    : name.startsWith("drawer-") || name.startsWith("xy-") ? HostedInput.hit(mc, origin)
+                    : name.startsWith("drawer-") || name.startsWith("idnet-") || name.startsWith("xy-") ? HostedInput.hit(mc, origin)
                     : TransportFixture.matches(name) ? TransportFixture.hit(mc, origin, name)
                     : name.equals(KitchenFixture.FRUIT_BASKET.label) ? KitchenFixture.basketHit(mc, origin)
                     : name.startsWith("rs-") ? RefinedFixture.blockHit(name, origin)

@@ -1,0 +1,51 @@
+"""Real cable-mounted Integrated Dynamics family screens and their owning menu types."""
+from . import dynamics, pack
+
+PROFILES = dynamics.PROFILES
+CABLE = dynamics.MOD + ":cable"
+MOD = dynamics.MOD + ":"
+TERM = "integratedterminals:"
+SCRIPT = "integratedscripting:"
+CRAFT = "integratedcrafting:"
+
+
+def routes(mc):
+    """Map mounted item to the menu it must open and the publisher's own screen."""
+    pairs = {
+        MOD + "part_block_reader": (MOD + "part_reader", "PartReader"),
+        MOD + "part_redstone_writer": (MOD + "part_writer", "PartWriter"),
+        MOD + "part_display_panel": (MOD + "part_display", "PartDisplay"),
+        "integratedtunnels:part_importer_item": (MOD + "part_writer", "PartWriter"),
+        CRAFT + "part_crafting_writer": (MOD + "part_writer", "PartWriter"),
+        CRAFT + "part_interface_crafting": (CRAFT + "part_interface_crafting", "PartInterfaceCrafting"),
+        TERM + "part_terminal_storage": (TERM + "part_terminal_storage_part", "TerminalStorage"),
+        TERM + "part_terminal_crafting_job": (TERM + "part_terminal_crafting_jobs", "TerminalCraftingJobs"),
+    }
+    if mc == "1.21.1":
+        pairs[SCRIPT + "part_terminal_scripting"] = (SCRIPT + "part_terminal_scripting", "TerminalScripting")
+        pairs[SCRIPT + "scripting_drive"] = (SCRIPT + "scripting_drive", "ScriptingDrive")
+    result = {}
+    for item, (menu, kind) in pairs.items():
+        owner = menu.split(":")[0]
+        prefix = f"org.cyclops.{owner}.client.gui."
+        if owner != "integratedcrafting":
+            prefix += "container."
+        block = item if item.endswith(":scripting_drive") else CABLE
+        result["idnet-" + item.replace(":", "-")] = (block, menu, prefix + "ContainerScreen" + kind)
+    return result
+
+
+def stage(mc, game):
+    runtime, expected, record = dynamics.stage(mc, game)
+    lock = pack.read_lock(record["source"])
+    projects = [251389, 287357, 295910]
+    versions = ("1.13.2", "1.8.3", "1.11.4") if mc == "1.21.1" else ("1.13.4", "1.8.4", "1.11.4")
+    expected.update(zip(("integratedtunnels", "integratedcrafting", "integratedterminals"), versions, strict=True))
+    if mc == "1.21.1":
+        projects.append(889785)
+        expected["integratedscripting"] = "1.1.1"
+    for project in projects:
+        entry, = [f for f in lock["files"] if f["project"] == project]
+        pack.download(entry, game)
+        record["files"].append(entry)
+    return runtime, expected, record
