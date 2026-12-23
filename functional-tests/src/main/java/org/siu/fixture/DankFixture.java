@@ -25,25 +25,6 @@ public final class DankFixture {
         player.getInventory().setItem(10, new ItemStack(Items.STONE, 33));
     }
 
-    public static void shift(Screen screen, String version, double x, double y) {
-        HostedInput.modified("SHIFT", () -> {
-            screen.mouseMoved(x, y);
-            if (version.startsWith("1.")) {
-                for (String action : new String[]{"mouseClicked", "mouseReleased"})
-                    Screen.class.getMethod(action, double.class, double.class, int.class).invoke(screen, x, y, 0);
-                return;
-            }
-            // Modern vanilla checks modifiers carried by the mouse event, while
-            // native mod controls can still query the physical Shift key.
-            var info = Class.forName("net.minecraft.client.input.MouseButtonInfo");
-            var type = Class.forName("net.minecraft.client.input.MouseButtonEvent");
-            var button = info.getConstructor(int.class, int.class).newInstance(0, 1);
-            var event = type.getConstructor(double.class, double.class, info).newInstance(x, y, button);
-            Screen.class.getMethod("mouseClicked", type, boolean.class).invoke(screen, event, false);
-            Screen.class.getMethod("mouseReleased", type).invoke(screen, event);
-        });
-    }
-
     public static void lock(Screen screen, String version) {
         try {
             CreativeInput.key(screen, LOCK_KEY, version.startsWith("1."));

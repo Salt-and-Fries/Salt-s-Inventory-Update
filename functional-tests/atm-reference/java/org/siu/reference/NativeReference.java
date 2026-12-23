@@ -67,6 +67,7 @@ import org.siu.fixture.NeuralFixture;
 import org.siu.fixture.RefinedGear;
 import org.siu.fixture.StepCrafterFixture;
 import org.siu.fixture.DankFixture;
+import org.siu.fixture.HostedInput;
 import org.siu.fixture.DrawerFixture;
 import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.EnderIoFixture;
@@ -1498,7 +1499,7 @@ final class NativeReference {
             steps.add(new Step("dank-transfer-" + source, () -> {
                 var slot = playerSource(source);
                 var owner = containerScreen();
-                DankFixture.shift(owner, plan.minecraft, (int) screenField(owner, "leftPos") + slot.x + 8,
+                HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + slot.x + 8,
                         (int) screenField(owner, "topPos") + slot.y + 8);
             },
                     () -> DankFixture.contains(mc.player.containerMenu, source == 9 ? 64 : 97), 7, () -> {}));

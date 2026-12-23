@@ -2,10 +2,30 @@ package org.siu.fixture;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.screens.Screen;
 
 /** Real modifier state on the hosted display and temporary bindings for unbound controls. */
-final class HostedInput {
+public final class HostedInput {
     private HostedInput() {}
+
+    public static void shiftClick(Screen screen, String version, double x, double y) {
+        modified("SHIFT", () -> {
+            screen.mouseMoved(x, y);
+            if (version.equals("1.20.1") || version.equals("1.21.1")) {
+                for (String action : new String[]{"mouseClicked", "mouseReleased"})
+                    Screen.class.getMethod(action, double.class, double.class, int.class).invoke(screen, x, y, 0);
+                return;
+            }
+            // Modern vanilla checks modifiers carried by the mouse event, while
+            // native mod controls can still query the physical Shift key.
+            var info = Class.forName("net.minecraft.client.input.MouseButtonInfo");
+            var type = Class.forName("net.minecraft.client.input.MouseButtonEvent");
+            var button = info.getConstructor(int.class, int.class).newInstance(0, 1);
+            var event = type.getConstructor(double.class, double.class, info).newInstance(x, y, button);
+            Screen.class.getMethod("mouseClicked", type, boolean.class).invoke(screen, event, false);
+            Screen.class.getMethod("mouseReleased", type).invoke(screen, event);
+        });
+    }
 
     @FunctionalInterface
     interface Action {

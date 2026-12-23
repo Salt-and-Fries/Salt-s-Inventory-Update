@@ -56,6 +56,7 @@ import org.siu.fixture.NeuralFixture;
 import org.siu.fixture.RefinedGear;
 import org.siu.fixture.StepCrafterFixture;
 import org.siu.fixture.DankFixture;
+import org.siu.fixture.HostedInput;
 import org.siu.fixture.DrawerFixture;
 import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.EnderIoFixture;
@@ -6057,7 +6058,7 @@ public final class InWorldGameplayHarness {
                 if (call(screen(), "focusedWindow") != activeWindow)
                     throw new IllegalStateException("Wrong Dank transfer target");
                 var point = slotPoint(0, source, windowKind("INVENTORY"));
-                DankFixture.shift(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
             }, () -> DankFixture.contains(activeSession.menu(), source == 9 ? 64 : 97) && carried() == 0,
                     () -> {}, 7);
         }
@@ -6456,9 +6457,8 @@ public final class InWorldGameplayHarness {
         add(label + "-return", () -> clickSlot(fixture.slot, left()), () -> carried() == 0
                 && fixture.loaded(currentSession().menu()), () -> {}, 6);
         add(label + "-transfer", () -> {
-            syntheticShift = true;
-            try { clickSlot(fixture.slot, left()); }
-            finally { syntheticShift = false; }
+            var point = slotPoint(fixture.slot);
+            HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
         }, () -> carried() == 0 && !currentSession().menu().getSlot(fixture.slot).hasItem(), () -> {}, 6);
         add(label + "-verify", () -> server(() -> fixture.transferred(serverMenu(), player())),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server-transfer", Boolean.TRUE.equals(task.join())), 4);
@@ -12921,9 +12921,7 @@ public final class InWorldGameplayHarness {
                     () -> call(screen(), "focusedWindow") == activeWindow, () -> {}, 4);
             add(label + "-insert", () -> {
                 var point = slotPoint(0, 9, windowKind("INVENTORY"));
-                syntheticShift = true;
-                try { clickAt(point[0], point[1]); }
-                finally { syntheticShift = false; }
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
             }, () -> currentSession().menu().getSlot(0).getItem().is(Items.IRON_HOE)
                     && mc.player.getInventory().getItem(9).isEmpty() && carried() == 0, () -> capture(label + "-tool"), 7);
         }
@@ -12935,9 +12933,8 @@ public final class InWorldGameplayHarness {
         }), InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 5);
         if (label.equals("pylon-harvester")) {
             add(label + "-extract", () -> {
-                syntheticShift = true;
-                try { clickSlot(0, left()); }
-                finally { syntheticShift = false; }
+                var point = slotPoint(0);
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
             }, () -> !currentSession().menu().getSlot(0).hasItem() && carried() == 0
                     && mc.player.getInventory().countItem(Items.IRON_HOE) == 1, () -> {}, 6);
         }
