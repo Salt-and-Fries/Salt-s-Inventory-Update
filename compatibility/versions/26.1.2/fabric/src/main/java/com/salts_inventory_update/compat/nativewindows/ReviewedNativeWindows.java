@@ -32,6 +32,7 @@ public final class ReviewedNativeWindows {
         ProductiveMenus.initialize();
         ModularBeeMenus.initialize();
         ForceCraftMenus.initialize(null);
+        AgritechMenus.initialize();
         SilentGearMenus.initialize(SilentGearMenus.WorkChannel.WORK_MODE);
         TheurgyMenus.initialize(TheurgyMenus.MODERN);
         StellarMenus.initialize(true);
@@ -166,6 +167,7 @@ public final class ReviewedNativeWindows {
         ProductiveWindow.install();
         ModularBeeWindow.install();
         ForceCraftWindow.install(null);
+        AgritechWindow.install();
         SilentGearWindow.install();
         TheurgyWindow.install(TheurgyMenus.MODERN);
         StellarWindow.install(true);

@@ -34,6 +34,7 @@ public final class ReviewedNativeWindows {
         MobGrindingMenus.initialize(false);
         ModularBeeMenus.initialize();
         ForceCraftMenus.initialize(ForceCardMessages::bind);
+        AgritechMenus.initialize();
         SilentGearMenus.initialize(SilentGearMenus.WorkChannel.WORK_MODE);
         TheurgyMenus.initialize(TheurgyMenus.LEGACY);
         StellarMenus.initialize(false);
@@ -182,6 +183,7 @@ public final class ReviewedNativeWindows {
         MobGrindingWindow.install(false);
         ModularBeeWindow.install();
         ForceCraftWindow.install(ForceCardMessages::bind);
+        AgritechWindow.install();
         SilentGearWindow.install();
         TheurgyWindow.install(TheurgyMenus.LEGACY);
         StellarWindow.install(false);
