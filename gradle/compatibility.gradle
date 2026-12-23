@@ -259,6 +259,7 @@ gradle.projectsEvaluated {
         if (extension.parent.name in ['1.21.11', '26.1.2'])
             extension.sourceSets.main.java.srcDir(root.file('compatibility/aether-ii/src/main/java'))
         if (extension.parent.name == '1.21.1' && extension.name == 'neoforge') {
+            extension.sourceSets.main.java.srcDir(root.file('compatibility/mekanism/src/main/java'))
             extension.repositories.maven {
                 url = 'https://cursemaven.com'
                 content {

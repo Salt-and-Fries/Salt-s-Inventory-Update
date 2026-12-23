@@ -1,54 +1,39 @@
 package com.salts_inventory_update.compat.mekanism;
 
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
-import com.salts_inventory_update.api.client.desktop.DesktopMenuFactories;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
-import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 import com.salts_inventory_update.compat.CompatibilityRegistrations;
+import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.compat.nativewindows.CompactNativeTemplate;
-import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.ModuleTweakerContainer;
 import mekanism.common.inventory.container.slot.VirtualInventoryContainerSlot;
 import mekanism.common.inventory.container.QIOItemViewerContainer;
-import mekanism.common.network.to_client.container.PacketUpdateContainer;
-import mekanism.common.network.to_client.qio.PacketUpdateItemViewer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
 public final class MekanismClient {
-    private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", "mekanism/tiles");
+    private static final ResourceLocation ID = ResourceIds.of("salts_inventory_compat", "mekanism/tiles");
 
     private MekanismClient() {}
 
     public static void initializeClient() {
         DesktopClientApi.onClientStarted(client -> CompatibilityRegistrations.register("mekanism", () -> {
             var types = MekanismMachines.bind();
-            for (var type : types) {
-                if (!MekanismMachines.requiresOpeningData(type)) continue;
-                DesktopMenuFactories.register(type, (minecraft, player, id, data) -> {
-                    var buf = DesktopPayloadCodecs.wrap(Unpooled.wrappedBuffer(data), player.registryAccess());
-                    try {
-                        return type.create(id, player.getInventory(), buf);
-                    } finally {
-                        buf.release();
-                    }
-                });
-            }
+            for (var type : types) MachinePayloads.registerFactory(type);
             DesktopClientApi.registerNativeMatcher(ID, 100, types, lookup -> MekanismMachines.isRegisteredMachine(lookup.menu()),
                     lookup -> new Machine(lookup.menu()));
         }));
     }
 
     private static final class Machine extends CompactNativeTemplate<Void> {
-        private QioStream qioStream;
+        private final MachinePayloads payloads = new MachinePayloads();
 
         Machine(AbstractContainerMenu menu) {
             super(view -> layout(view, menu, 0));
@@ -67,17 +52,7 @@ public final class MekanismClient {
 
         @Override public void customPayload(DesktopWindowContext<AbstractContainerMenu, Void> context,
                                             ResourceLocation channel, byte[] data) {
-            var player = context.minecraft().player;
-            if (player == null) return;
-            if (context.model() instanceof QIOItemViewerContainer dashboard && channel.equals(PacketUpdateItemViewer.TYPE.id())) {
-                if (qioStream == null) qioStream = new QioStream();
-                qioStream.receive(dashboard, player.registryAccess(), data);
-                return;
-            }
-            if (!channel.equals(PacketUpdateContainer.TYPE.id()) || !(context.model() instanceof MekanismContainer menu)) return;
-            var packet = DesktopPayloadCodecs.decode(player.registryAccess(), PacketUpdateContainer.STREAM_CODEC, data);
-            if (packet.windowId() == menu.containerId)
-                for (var field : packet.data()) field.handleWindowProperty(menu);
+            payloads.receive(context, channel, data);
         }
     }
 
