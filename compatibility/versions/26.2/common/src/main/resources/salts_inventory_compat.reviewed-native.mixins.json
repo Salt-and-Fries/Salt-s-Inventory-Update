@@ -7,6 +7,9 @@
   "mixins": [
     "OccultSatchelMixin",
     "OccultRemoteMixin",
+    "OccultMenuMixin",
+    "OccultCheckMixin",
+    "OccultUpdateMixin",
     "ChargerTickMixin",
     "LootrOpenersMixin",
     "FurnitureOpenersMixin",
@@ -33,6 +36,8 @@
     "UniversalGravesMenuMixin"
   ],
   "client": [
+    "OccultScreenMixin",
+    "OccultReplyMixin",
     "RebornChiselScreenMixin",
     "CoreLibPictureMixin",
     "FurnitureWorkshopInput",

@@ -7,6 +7,9 @@
   "mixins": [
     "OccultSatchelMixin",
     "OccultRemoteMixin",
+    "OccultMenuMixin",
+    "OccultCheckMixin",
+    "OccultUpdateMixin",
     "StationResultMixin",
     "RefinedSourceMixin",
     "RefinedRecipeSourceMixin",
@@ -56,6 +59,8 @@
     "GallerySourceMixin"
   ],
   "client": [
+    "OccultScreenMixin",
+    "OccultReplyMixin",
     "RebornChiselScreenMixin",
     "CoreLibScissorMixin",
     "FurnitureWorkshopInput",

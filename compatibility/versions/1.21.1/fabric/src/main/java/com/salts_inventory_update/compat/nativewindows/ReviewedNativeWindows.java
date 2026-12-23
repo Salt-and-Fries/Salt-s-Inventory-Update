@@ -28,6 +28,7 @@ public final class ReviewedNativeWindows {
     private ReviewedNativeWindows() { }
 
     public static void initializeCommon() {
+        CompatibilityRegistrations.register(OccultStorage.MOD, OccultStorage::initialize);
         if (DesktopEnvironment.isModLoaded(StationSupport.MOD))
             CompatibilityRegistrations.register(StationSupport.MOD, StationSupport::initialize);
         CompatibilityRegistrations.register("transmog", TransmogOpening::initialize);
@@ -121,6 +122,12 @@ public final class ReviewedNativeWindows {
 
     public static void initializeClient() {
         OccultismWindow.install();
+        OccultStorageWindow.install(() -> new OccultStorageWindow() {
+            @Override public void customPayload(DesktopWindowContext<AbstractContainerMenu, com.salts_inventory_update.compat.SessionFragments> c,
+                                                ResourceLocation key, byte[] data) {
+                receive(c, key, data);
+            }
+        });
         if (DesktopEnvironment.isModLoaded(FurnitureAppliance.MOD)) CompatibilityRegistrations.register(FurnitureAppliance.MOD, () -> {
             DesktopClientApi.onClientStarted(client -> bindAppliances());
             var channel = ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", "refurbished_furniture/machine");

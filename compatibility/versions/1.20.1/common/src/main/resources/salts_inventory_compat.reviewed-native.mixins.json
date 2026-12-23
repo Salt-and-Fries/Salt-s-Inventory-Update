@@ -8,6 +8,9 @@
   "mixins": [
     "OccultSatchelMixin",
     "OccultRemoteMixin",
+    "OccultMenuMixin",
+    "OccultCheckMixin",
+    "OccultUpdateMixin",
     "StationResultMixin",
     "ChargerTickMixin",
     "LootrOpenersMixin",
@@ -45,6 +48,8 @@
     "GallerySourceMixin"
   ],
   "client": [
+    "OccultScreenMixin",
+    "OccultReplyMixin",
     "RebornChiselScreenMixin",
     "ChiselRecipeMixin",
     "CoreLibScissorMixin",
