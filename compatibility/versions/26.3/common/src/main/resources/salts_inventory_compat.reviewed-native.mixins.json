@@ -51,6 +51,8 @@
     "UniversalGravesMenuMixin"
   ],
   "client": [
+    "DisguiseSelectionMixin",
+    "DisguiseModuleScreenMixin",
     "SilentBlueprintInput",
     "ForceInfuserGuideMixin",
     "SilentMachineTextMixin",

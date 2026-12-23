@@ -106,7 +106,19 @@ public final class OritechMenus implements DesktopServerWindowHandler<AbstractCo
             context.reject("Invalid Oritech tank target");
             return;
         }
-        DesktopSessions.withSessionTransition(player, context.sessionId(), () -> FluidTransfer.apply(action, player));
+        DesktopSessions.withSessionTransition(player, context.sessionId(), () -> {
+            // Both upstream handlers read the active menu's cursor. The
+            // desktop keeps its canonical stack outside the detached menu.
+            var previous = menu.getCarried();
+            menu.setCarried(context.carriedStack());
+            try {
+                FluidTransfer.apply(action, player);
+                context.setCarriedStack(menu.getCarried());
+            } catch (RuntimeException | Error failure) {
+                menu.setCarried(previous);
+                throw failure;
+            }
+        });
         context.broadcastChanges();
     }
 

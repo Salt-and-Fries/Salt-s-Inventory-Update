@@ -76,6 +76,8 @@
     "GallerySourceMixin"
   ],
   "client": [
+    "DisguiseSelectionMixin",
+    "DisguiseModuleScreenMixin",
     "CrashInventoryOwner",
     "CrashInventoryLabels",
     "SilentBlueprintInput",

@@ -94,6 +94,8 @@
     "GallerySourceMixin"
   ],
   "client": [
+    "DisguiseSelectionMixin",
+    "DisguiseModuleScreenMixin",
     "MetronomeScreenMixin",
     "CrashInventoryOwner",
     "CrashInventoryLabels",

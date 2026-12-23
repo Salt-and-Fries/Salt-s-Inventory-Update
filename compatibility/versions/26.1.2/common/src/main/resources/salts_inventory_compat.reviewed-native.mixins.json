@@ -80,6 +80,8 @@
     "UniversalGravesMenuMixin"
   ],
   "client": [
+    "DisguiseSelectionMixin",
+    "DisguiseModuleScreenMixin",
     "StellarTabCloseMixin",
     "StellarEnergyUsageMixin",
     "SilentBlueprintInput",
