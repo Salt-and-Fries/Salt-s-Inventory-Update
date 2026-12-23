@@ -411,6 +411,7 @@ def verify(plan, expected, output):
             required.update(dict.fromkeys(villagers.frames(label), villagers.screen(label)))
     if plan["scenario"] == "quarry":
         required.update({"quarry-" + name: quarry.PACKAGE + screen for name, screen in quarry.SCREENS.items()})
+        required.update(quarry.CHANGES)
     if plan["scenario"] == "mystical":
         for label, block in plan["blocks"].items():
             required[label] = mystical.screen(block)

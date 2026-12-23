@@ -3933,6 +3933,7 @@ public final class InWorldGameplayHarness {
         if (label.equals("rs-step_crafting_monitor")) addStepCancel();
         if (label.equals("rs-cable-elite_importer")) addRefinedTag();
         if (label.startsWith("villager-")) addVillagerControls(label);
+        if (label.startsWith("quarry-")) addQuarryControls(label);
         if (label.startsWith("mystical-")) {
             addMysticalControls(label);
             if (label.equals("mystical-enchanter") || label.equals("mystical-harvester"))
@@ -7003,6 +7004,25 @@ public final class InWorldGameplayHarness {
                     && com.salts_inventory_update.internal.desktop.AutomaticContainerSources.valid(player().inventoryMenu);
         }), () -> taskDone() && sessions().isEmpty(),
                 () -> check(action + "-closed", Boolean.TRUE.equals(task.join())), 6);
+    }
+
+    private static void addQuarryControls(String name) {
+        var control = QuarryFixture.control(name);
+        if (control == null) return;
+        int[] initial = new int[1];
+        for (boolean changed : new boolean[]{true, false}) {
+            String label = name + (changed ? "-changed" : "-restored");
+            add(label, () -> {
+                if (changed) initial[0] = control.current(currentSession().menu());
+                int x = changed ? control.x() : control.resetX();
+                int y = changed ? control.y() : control.resetY();
+                clickProjected(new DesktopWindowBounds(x, y, 1, 1), -1);
+            }, () -> control.current(currentSession().menu()) == control.expected(initial[0], changed),
+                    () -> capture(label), 8);
+            add(label + "-verify", () -> server(() -> control.current(serverMenu())),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-server",
+                            Integer.valueOf(control.expected(initial[0], changed)).equals(task.join())), 5);
+        }
     }
 
     private static void addMysticalControls(String name) {

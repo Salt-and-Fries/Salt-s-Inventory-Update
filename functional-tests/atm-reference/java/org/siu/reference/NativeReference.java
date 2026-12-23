@@ -1666,6 +1666,24 @@ final class NativeReference {
                 restored, 7, () -> {}));
     }
 
+    private void quarryControls(String name, String id) {
+        var control = QuarryFixture.control(name);
+        if (control == null) return;
+        int[] initial = new int[1];
+        for (boolean changed : new boolean[]{true, false}) {
+            String label = name + (changed ? "-changed" : "-restored");
+            steps.add(new Step(label, () -> {
+                if (changed) initial[0] = control.current(mc.player.containerMenu);
+                Client.click(containerScreen(), changed ? control.x() : control.resetX(),
+                        changed ? control.y() : control.resetY());
+            }, () -> control.current(mc.player.containerMenu) == control.expected(initial[0], changed),
+                    8, () -> capture(label, id)));
+            steps.add(new Step(label + "-server", () -> server(p -> require(
+                    control.current(p.containerMenu) == control.expected(initial[0], changed),
+                    "Wrong quarry setting " + label)), () -> true, 4, () -> {}));
+        }
+    }
+
     private void mysticalControls(String name, String id) {
         var selector = MysticalFixture.selector(name);
         if (selector != null) for (int value : new int[]{selector.selected(), 0}) {
@@ -2747,6 +2765,7 @@ final class NativeReference {
         }
         if (name.startsWith("cookbook-")) cookbookControls(name, id);
         if (name.startsWith("villager-")) villagerControls(name, id);
+        if (name.startsWith("quarry-")) quarryControls(name, id);
         if (name.startsWith("mystical-")) mysticalControls(name, id);
         if (name.startsWith("farm-")) farmControls(name, id);
         if (name.equals(KitchenFixture.BOARD)) cuttingBoardControls(name, id);

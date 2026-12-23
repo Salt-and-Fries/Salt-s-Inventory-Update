@@ -19,6 +19,11 @@ SCREENS = {
 }
 
 
+CONTROLS = ("remote_placer", "chunk_marker", "flexible_marker", "adv_pump", "adv_quarry", "y_setter")
+CHANGES = {"quarry-" + name + "-" + suffix: PACKAGE + SCREENS[name]
+           for name in CONTROLS for suffix in ("changed", "restored")}
+
+
 def blocks():
     return {"quarry-" + name: MOD + ":" + ("quarry" if name in ("quarry_module", "y_setter") else name)
             for name in SCREENS}

@@ -423,6 +423,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                         ("captured-session", "window-size-positive", "merchant", "session-closed"))
     elif scenario == "quarry":
         menus = set(quarry.blocks())
+        frames.update(quarry.CHANGES)
+        required.update(frame + "-server" for frame in quarry.CHANGES)
         required.update(name + "-menu-type" for name in menus)
     elif scenario == "mystical":
         menus = set(mystical.blocks(mc))
