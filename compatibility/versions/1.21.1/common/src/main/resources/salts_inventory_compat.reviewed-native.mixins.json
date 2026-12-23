@@ -96,6 +96,7 @@
   "client": [
     "DisguiseSelectionMixin",
     "DisguiseModuleScreenMixin",
+    "SecurityModuleBlendMixin",
     "MetronomeScreenMixin",
     "CrashInventoryOwner",
     "CrashInventoryLabels",

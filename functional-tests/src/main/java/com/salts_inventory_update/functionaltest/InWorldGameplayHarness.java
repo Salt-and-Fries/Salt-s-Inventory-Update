@@ -14869,6 +14869,17 @@ public final class InWorldGameplayHarness {
                 default -> "machine";
             };
             checkNativeCells(label, expectedMenu, region);
+            if (VersionInfo.MINECRAFT_VERSION.equals("26.1.2")) {
+                String key = switch (expectedMenu) {
+                    case "stellaris:engine_upgrade" -> "engine_upgrader";
+                    case "stellaris:rocket_station" -> "rocket_station";
+                    case "stellaris:space_station_planner" -> "space_station_planner";
+                    case "stellaris:laboratory_vaccine" -> "vaccine";
+                    case "stellaris:laboratory_research" -> "research";
+                    default -> null;
+                };
+                if (key != null) check(label + "-caption", translatedTitle("stellaris.screen." + key));
+            }
         }
 
         static void tab(String label, int index, String page) {

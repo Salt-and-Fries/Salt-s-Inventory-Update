@@ -6,7 +6,9 @@ import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeTemplate;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /** Both generations use 180-wide dark panels with a 14-pixel title and
@@ -20,9 +22,22 @@ record StellarWindow(String name, boolean modern) implements DesktopNativeTempla
                 StellarMenus.MOD + ":" + name, () -> new StellarWindow(name, modern)));
     }
 
+    @Override public Component title(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+        if (!modern) return context.originalTitle();
+        // Both workbenches reuse a single block title for every subpage.
+        // Stellaris draws a localized page name over that generic title.
+        return switch (name) {
+            case "rocket_station", "space_station_planner" -> Component.translatable("stellaris.screen." + name);
+            case "engine_upgrade" -> Component.translatable("stellaris.screen.engine_upgrader");
+            case "laboratory_research" -> Component.translatable("stellaris.screen.research");
+            case "laboratory_vaccine" -> Component.translatable("stellaris.screen.vaccine");
+            default -> context.originalTitle();
+        };
+    }
+
     @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
         int height = context.nativeView().imageBounds().height();
-        int minimum = context.fontWidth(context.originalTitle()) + 100;
+        int minimum = context.fontWidth(title(context)) + 100;
         return layout(height, minimum);
     }
 
