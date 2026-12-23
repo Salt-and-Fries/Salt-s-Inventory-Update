@@ -27,6 +27,7 @@
     "ArsLecternReplyMixin",
     "ArsWarpIndexMixin",
     "ArsLecternSourceMixin",
+    "VestSourceMixin",
     "ArsJarValidityMixin",
     "OccultRemoteMixin",
     "OccultCheckMixin",

@@ -38,6 +38,7 @@ import org.siu.fixture.HeartFixture;
 import org.siu.fixture.ArtificeFixture;
 import org.siu.fixture.ArsFixture;
 import org.siu.fixture.MagicaFixture;
+import org.siu.fixture.VestFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.OccultGuide;
@@ -6137,6 +6138,10 @@ public final class InWorldGameplayHarness {
             addContainer("jewelry-station", JewelryFixture.BLOCK, 0, JewelryFixture.MENU);
             return;
         }
+        if (SCENARIO.equals("vest")) {
+            VestProbe.run();
+            return;
+        }
         if (SCENARIO.equals("magica")) {
             magicaRift();
             addContainer("magica-table", MagicaFixture.TABLE, 0, MagicaFixture.TABLE);
@@ -10880,6 +10885,103 @@ public final class InWorldGameplayHarness {
         add(label + "-remove", () -> server(() -> serverLevel().removeBlock(position.get(), false)),
                 () -> taskDone() && sessions().isEmpty() && mc.level.isEmptyBlock(position.get()),
                 () -> check(label + "-invalidated", Boolean.TRUE.equals(task.join()) && carried() == 0), 8);
+    }
+
+    private static final class VestProbe {
+        private static net.minecraft.world.item.Item vest(boolean filter) {
+            return (net.minecraft.world.item.Item) registryValue("ITEM", filter ? VestFixture.SMALL : VestFixture.LARGE);
+        }
+
+        private static boolean locked() {
+            return (boolean) call(ClassFor("com.salts_inventory_update.compat.curios.CurioItemSources"),
+                    "locked", player(), VestFixture.BODY.group(), VestFixture.BODY.index());
+        }
+
+        private static net.minecraft.client.gui.screens.Screen view() {
+            return (net.minecraft.client.gui.screens.Screen) nativeScreen();
+        }
+
+        static void run() {
+            held(false);
+            add("vest-equip", () -> server(() -> {
+                VestFixture.BODY.exchange(player());
+                return null;
+            }), () -> taskDone() && VestFixture.BODY.equipped(mc.player).is(vest(false))
+                    && mc.player.getMainHandItem().isEmpty(), () -> {}, 9);
+            add("vest-worn-open", VestFixture::worn,
+                    () -> sessions().size() == 1 && VestFixture.contents(sessions().get(0).menu(), false, true),
+                    () -> {
+                        activeSession = sessions().get(0);
+                        activeWindow = windowSession(activeSession.sessionId());
+                        capture("vest-worn");
+                    }, 12);
+            add("vest-worn-lock", () -> server(() -> locked()
+                    && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
+                    && VestFixture.stored(player(), serverMenu(), false, true)), InWorldGameplayHarness::taskDone,
+                    () -> check("vest-worn-source", Boolean.TRUE.equals(task.join())), 6);
+            add("vest-close-worn", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty()
+                    && nativeScreen() == null, () -> {}, 7);
+            add("vest-unlocked", () -> server(() -> !locked()), InWorldGameplayHarness::taskDone,
+                    () -> check("vest-worn-release", Boolean.TRUE.equals(task.join())), 5);
+            add("vest-hold", () -> VestFixture.wheel(true), () -> VestFixture.row(view(), true),
+                    () -> capture("vest-wheel"), 9);
+            add("vest-scroll", () -> VestFixture.scroll(view()), () -> VestFixture.row(view(), false),
+                    () -> capture("vest-next"), 7);
+            add("vest-release", () -> VestFixture.wheel(false), () -> nativeScreen() == null,
+                    () -> check("vest-wheel-return", sessions().isEmpty()), 6);
+            held(true);
+        }
+
+        private static void held(boolean filter) {
+            String name = filter ? "vest-filter" : "vest-banks";
+            String type = filter ? VestFixture.FILTER : VestFixture.BANKS;
+            add(name + "-seed", () -> server(() -> {
+                VestFixture.seed(player(), vest(filter));
+                return null;
+            }), () -> taskDone() && mc.player.getMainHandItem().is(vest(filter)), () -> {}, 9);
+            if (filter) add("vest-crouch", () -> mc.options.keyShift.setDown(true),
+                    () -> mc.player.isShiftKeyDown(), () -> {}, 8);
+            add(name + "-open", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                    () -> sessions().size() == 1 && VestFixture.contents(sessions().get(0).menu(), filter, false), () -> {
+                mc.options.keyShift.setDown(false);
+                activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
+                var menu = currentSession().menu();
+                check(name + "-source", activeWindow != null && menu.getType() == registryValue("MENU", type)
+                        && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)
+                        && com.salts_inventory_update.api.desktop.DesktopMenuBindings.isVirtualSlot(menu, menu.getSlot(0)) == filter);
+                for (int i = 0; i < menu.slots.size() - 36; i++) slotPoint(i);
+                capture(name);
+            }, 12);
+            addTankInventory(name);
+            add(name + "-pick", () -> pickPlayer(9),
+                    () -> carried() == 3 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 7);
+            add(name + "-insert", () -> clickSlot(0, left()),
+                    () -> carried() == (filter ? 3 : 0) && !DesktopContainerClient.hasPendingSlotMutations()
+                            && VestFixture.contents(currentSession().menu(), filter, true), () -> {}, 7);
+            if (filter) add(name + "-put-back", () -> pickPlayer(9), () -> carried() == 0
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 7);
+            String loaded = filter ? "vest-template" : "vest-stored";
+            add(name + "-verify", () -> server(() -> VestFixture.stored(player(), serverMenu(), filter, true)
+                        && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
+                    InWorldGameplayHarness::taskDone, () -> {
+                        check(loaded + "-server", Boolean.TRUE.equals(task.join()));
+                        capture(loaded);
+                    }, 6);
+            if (filter) {
+                add("vest-clear", () -> clickSlot(0, left()), () -> carried() == 0
+                        && !DesktopContainerClient.hasPendingSlotMutations()
+                        && VestFixture.contents(currentSession().menu(), true, false), () -> {}, 7);
+                add("vest-clear-verify", () -> server(() -> VestFixture.stored(player(), serverMenu(), true, false)),
+                        InWorldGameplayHarness::taskDone, () -> check("vest-clear-server", Boolean.TRUE.equals(task.join())), 5);
+            }
+            add(name + "-close", InWorldGameplayHarness::closeWindows,
+                    () -> nativeScreen() == null && sessions().isEmpty(), () -> {
+                        if (filter) check("vest-return", !com.salts_inventory_update.api.desktop.DesktopItemSources
+                                .isSelectedSlotLocked(mc.player) && VestFixture.three(mc.player.getInventory().getItem(9))
+                                && mc.player.inventoryMenu.getCarried().isEmpty());
+                    }, 7);
+        }
     }
 
     private static void magicaRift() {

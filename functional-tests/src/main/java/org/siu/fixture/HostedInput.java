@@ -99,6 +99,17 @@ public final class HostedInput {
         }
     }
 
+    /** Hold or release an existing binding across a hosted capture. */
+    static void hold(KeyMapping mapping, boolean down) throws ReflectiveOperationException {
+        requireHostedDisplay();
+        var key = (InputConstants.Key) KeyMapping.class.getMethod("getKey").invoke(mapping);
+        var glfw = Class.forName("org.lwjgl.glfw.GLFW");
+        try (var control = Modifier.open(glfw, key.getValue())) {
+            control.set(down);
+            glfw.getMethod("glfwPollEvents").invoke(null);
+        }
+    }
+
     /** Hold across native input ticks on SDL, where GLFW polling does not exist. */
     public static void shift(boolean down) {
         requireHostedDisplay();
