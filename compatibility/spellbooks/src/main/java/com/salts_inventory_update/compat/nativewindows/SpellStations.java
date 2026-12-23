@@ -63,6 +63,8 @@ public final class SpellStations {
                     case "scroll_forge" -> {
                         NativeMenuSupport.bindNative(type, true);
                         DesktopServerApi.registerWindow(type, new ForgeHandler());
+                        DesktopServerApi.registerOpeningData(type,
+                            (player, menu, buffer) -> buffer.writeBlockPos(tile(menu).getBlockPos()));
                         var channel = ResourceLocation.tryParse(MOD + (legacy ? ":messages" : ":scroll_forge_select_spell"));
                         DesktopServerPayloadHandler.Ordered<AbstractContainerMenu> select = context -> select(context, legacy);
                         DesktopServerApi.registerNativePayload(type, Objects.requireNonNull(channel), select);
@@ -71,6 +73,26 @@ public final class SpellStations {
                 }
             }
         });
+    }
+
+    private static BlockEntity tile(AbstractContainerMenu menu) {
+        try {
+            return (BlockEntity) Access.TILE.get(menu);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot resolve the scroll forge", failure);
+        }
+    }
+
+    static AbstractContainerMenu open(int id, Player player, byte[] data) {
+        if (data.length != Long.BYTES) throw new IllegalArgumentException("Invalid scroll forge position");
+        var tile = player.level().getBlockEntity(BlockPos.of(ByteBuffer.wrap(data).getLong()));
+        if (!Access.TILE.getType().isInstance(tile) || tile.isRemoved())
+            throw new IllegalStateException("Missing scroll forge at opening position");
+        try {
+            return (AbstractContainerMenu) Access.FORGE_MENU.newInstance(id, player.getInventory(), tile);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot open scroll forge", failure);
+        }
     }
 
     public static boolean matches(Player player, Slot slot) {
@@ -143,6 +165,7 @@ public final class SpellStations {
     private static final class Access {
         static final Method EQUIPPED, SPELL, NONE, ID, SELECT, ENABLED, LEARNED;
         static final Field TILE, VIEWER;
+        static final java.lang.reflect.Constructor<?> FORGE_MENU;
 
         static {
             try {
@@ -157,6 +180,7 @@ public final class SpellStations {
                 LEARNED = spell.getMethod("canBeCraftedBy", Player.class);
                 SELECT = forge.getMethod("setRecipeSpell", spell);
                 TILE = forge.getField("blockEntity");
+                FORGE_MENU = forge.getConstructor(int.class, net.minecraft.world.entity.player.Inventory.class, BlockEntity.class);
                 VIEWER = TILE.getType().getDeclaredField("menu");
                 VIEWER.setAccessible(true);
             } catch (ReflectiveOperationException failure) {

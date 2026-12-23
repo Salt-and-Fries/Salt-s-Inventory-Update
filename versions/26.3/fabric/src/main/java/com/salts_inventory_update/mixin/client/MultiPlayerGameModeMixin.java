@@ -22,7 +22,7 @@ public abstract class MultiPlayerGameModeMixin {
         var scope = com.salts_inventory_update.client.NativeContainerView.input();
         if (scope != null && scope.screen().getMenu().containerId == menu) {
             if (scope.context().inventoryAvailable())
-                com.salts_inventory_update.client.DesktopContainerClient.clickButton(scope.sessionId(), button);
+                com.salts_inventory_update.client.DesktopContainerClient.queueNativeButton(scope, button);
             ci.cancel();
         }
     }

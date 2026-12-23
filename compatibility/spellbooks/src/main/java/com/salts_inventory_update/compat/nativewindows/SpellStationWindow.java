@@ -1,6 +1,9 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
+import com.salts_inventory_update.api.client.desktop.DesktopMenuFactories;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
+import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeTemplate;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
@@ -11,6 +14,12 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 /** Spell cards, crystals and the extraction page belong to the original station. */
 record SpellStationWindow(String path) implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
     static void install() {
+        if (!DesktopEnvironment.isModLoaded(SpellStations.MOD)) return;
+        DesktopClientApi.onClientStarted(client -> DesktopEnvironment.registerIntegration(SpellStations.MOD, () -> {
+            var type = NativeMenuSupport.type(SpellStations.menuId("scroll_forge"));
+            if (type != null) DesktopMenuFactories.register(type,
+                (minecraft, player, id, data) -> SpellStations.open(id, player, data));
+        }));
         for (var path : SpellStations.PATHS)
             NativeWindowPolish.installTemplate(SpellStations.MOD, SpellStations.menuId(path),
                 () -> new SpellStationWindow(path));

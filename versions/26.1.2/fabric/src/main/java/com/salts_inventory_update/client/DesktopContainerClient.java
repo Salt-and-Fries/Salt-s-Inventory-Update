@@ -797,21 +797,34 @@ public final class DesktopContainerClient {
     }
 
     public static boolean clickButton(int sessionId, int buttonId) {
-        if (sessionAuth(sessionId) == null || !canDispatchOptimisticMutationNow()) {
-            return false;
+        SessionAuth owner = sessionAuth(sessionId);
+        if (owner == null || !canDispatchOptimisticMutationNow()) return false;
+        return immediateMutationDispatched("button", enqueueButton(sessionId, buttonId, owner.token()));
+    }
+
+    /** A native control can send several ordered buttons from one press, such as selecting a
+     * destination and then inscribing it. Retain the owner, but use its acknowledged state at dispatch. */
+    public static void queueNativeButton(NativeContainerView.Input input, int buttonId) {
+        int sessionId = input.sessionId();
+        if (sessionId == DesktopPackets.PLAYER_MENU_SESSION) {
+            clickButton(sessionId, buttonId);
+            return;
         }
-        boolean queued = queueMutation("button", Set.of(sessionId), mutationId -> {
+        if (!canAcceptMutationIntent() || hostedMenu(sessionId) != input.screen().getMenu()) return;
+        SessionAuth owner = sessionAuth(sessionId);
+        if (owner != null) enqueueButton(sessionId, buttonId, owner.token());
+    }
+
+    private static boolean enqueueButton(int sessionId, int buttonId, long token) {
+        return queueMutation("button", Set.of(sessionId), mutationId -> {
             SessionAuth auth = sessionAuth(sessionId);
-            if (auth == null) {
-                return null;
-            }
+            if (auth == null || auth.token() != token) return null;
             DesktopDebug.trace("client dispatch mutation={} button session={} button={}", mutationId, sessionId, buttonId);
             return new DesktopButtonPayload(
                 CONNECTION.connectionNonce(), mutationId, playerSessionToken,
                 sessionId, auth.token(), auth.stateId(), buttonId
             );
         });
-        return immediateMutationDispatched("button", queued);
     }
 
     public static boolean placeRecipe(int sessionId, RecipeDisplayId recipeId, boolean useMaxItems) {
