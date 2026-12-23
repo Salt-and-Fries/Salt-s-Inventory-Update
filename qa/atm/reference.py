@@ -496,6 +496,11 @@ def verify(plan, expected, output):
         required["mek-portable-return"] = "mekanism.client.gui.qio.GuiPortableQIODashboard"
         required[mekanism.CRAFTING] = required["mek-portable-return"]
     if plan["scenario"] == "fieldnet":
+        for label, menu in client.fieldnet.frames(plan["minecraft"]).items():
+            frame = report["frames"][label]
+            if frame["menu"] != menu:
+                raise RuntimeError(f"Unexpected router page for {label}: {frame}")
+            required[label] = "com.benbenlaw.routers.screen."
         for label, source in client.fieldnet.blocks(plan["minecraft"]).items():
             frame = report["frames"][label]
             if (frame["block"], frame["menu"]) != (source, client.fieldnet.menu(source)):
@@ -511,6 +516,8 @@ def verify(plan, expected, output):
             frame = report["frames"][label]
             if (frame["block"], frame["menu"]) != (source, automation.menu(label)):
                 raise RuntimeError(f"Unexpected automation source or menu for {label}: {frame}")
+            if frame["slots"] != (83 if label == "ap-glasses" else 37):
+                raise RuntimeError(f"Unexpected automation slot count for {label}: {frame}")
     if plan["scenario"] == "idnet":
         item_screens.update({item: screen for item, (_, screen) in client.idnet.TOOLS.items()})
         for label, (menu, screen) in client.idnet.pages(plan["minecraft"]).items():

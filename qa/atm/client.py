@@ -677,6 +677,12 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update("mffs-" + name + "-personal" for name in fieldnet.MACHINES)
         required.update(("mffs-enabled-server", "mffs-disabled-server"))
         frames.update(("mffs-enabled", "mffs-disabled"))
+        frames.update(fieldnet.frames(mc))
+        required.update(name + suffix for name in fieldnet.pages(mc) for suffix in ("-replaced", "-authority"))
+        if mc in ("1.21.11", "26.1.2"):
+            required.add("bbl-installed")
+        if mc == "26.1.2":
+            required.update(("bbl-importing", "bbl-live-chart"))
     elif scenario == "automation":
         menus = set(automation.blocks(mc)) - {"sfm-manager", "sfm-tunnel"}
         frames.update(("sfm-manager", "sfm-tunnel", "sfm-take", "sfm-label", *automation.PAGES))

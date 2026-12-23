@@ -3634,7 +3634,9 @@ public final class InWorldGameplayHarness {
                     return null;
                 }
                 if (SCENARIO.equals("fieldnet")) {
-                    FieldNetworkFixture.place(p, level, pos, label, (net.minecraft.world.level.block.Block) block);
+                    FieldNetworkFixture.place(p, level, pos, label, (net.minecraft.world.level.block.Block) block,
+                            id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id),
+                            id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                     return null;
                 }
                 if (SCENARIO.equals("automation")) {
@@ -4419,6 +4421,7 @@ public final class InWorldGameplayHarness {
         if (powah) for (var action : PowahFixture.actions(label)) addPowahInteraction(action);
         if(label.startsWith("cc-")) ComputerCraftProbe.media(label);
         if (label.startsWith("mffs-")) FieldProbe.opened(label);
+        if (label.startsWith("bbl-")) FieldProbe.router(label);
         if(label.equals("ap-inventory")) PeripheralProbe.card();
         if(label.equals("ftb-machine")) FtbProbe.machineOnly();
         if (label.startsWith("occult-")) occultism(OccultismFixture.find(blockId));
@@ -4869,6 +4872,38 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class FieldProbe {
+        static void router(String label) {
+            if (label.equals("bbl-exporter")) {
+                addTankInventory("bbl-inventory");
+                add("bbl-grab", () -> {
+                    var from = slotPoint(0, 9, windowKind("INVENTORY"));
+                    clickAt(from[0], from[1]);
+                }, () -> carried() == 1, () -> {}, 6);
+                add("bbl-upgrade", () -> clickSlot(FieldNetworkFixture.upgrade(activeSession.menu()).index, left()),
+                        () -> carried() == 0 && FieldNetworkFixture.upgrade(activeSession.menu()).hasItem(),
+                        () -> capture("bbl-upgrade"), 12);
+                add("bbl-upgrade-read", () -> server(() -> FieldNetworkFixture.upgrade(serverMenu()).getItem()
+                        .is((net.minecraft.world.item.Item) registryValue("ITEM", FieldNetworkFixture.UPGRADE))
+                        && player().getInventory().getItem(9).isEmpty()), InWorldGameplayHarness::taskDone,
+                        () -> check("bbl-installed", Boolean.TRUE.equals(task.join())), 4);
+            }
+            for (var page : FieldNetworkFixture.pages(label)) {
+                machinePage(page.label(), () -> clickProjected(
+                        new DesktopWindowBounds(page.x() - 1, page.y() - 1, 2, 2), -1), page.target());
+            }
+            if (label.equals("bbl-importer_exporter")) {
+                add("bbl-switched", () -> machineClick(161, 13),
+                        () -> FieldNetworkFixture.importing(activeSession.menu()), () -> capture("bbl-switched"), 10);
+                add("bbl-side", () -> server(() -> FieldNetworkFixture.importing(serverMenu())),
+                        InWorldGameplayHarness::taskDone, () -> check("bbl-importing", Boolean.TRUE.equals(task.join())), 4);
+            }
+            if (label.equals("bbl-router_manager")) {
+                add("bbl-live", () -> {}, () -> FieldNetworkFixture.chart(field(field(activeWindow, "apiState"), "screen")),
+                        () -> { check("bbl-live-chart", FieldNetworkFixture.chart(field(field(activeWindow, "apiState"), "screen")));
+                                capture("bbl-chart"); }, 6);
+            }
+        }
+
         static void opened(String label) {
             add(label + "-slots", () -> server(() -> {
                 var menu = serverMenu();

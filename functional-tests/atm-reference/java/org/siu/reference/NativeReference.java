@@ -1742,6 +1742,31 @@ final class NativeReference {
         close(name, false);
     }
 
+    private void fieldPages(String label, String id) {
+        if (label.equals("bbl-exporter")) {
+            steps.add(new Step("bbl-grab", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> mc.player.containerMenu.getCarried().is(Client.item(FieldNetworkFixture.UPGRADE)), 5, () -> {}));
+            steps.add(new Step("bbl-upgrade", () -> Client.click(containerScreen(),
+                    FieldNetworkFixture.upgrade(mc.player.containerMenu)), () -> mc.player.containerMenu.getCarried().isEmpty()
+                    && FieldNetworkFixture.upgrade(mc.player.containerMenu).getItem().is(Client.item(FieldNetworkFixture.UPGRADE)),
+                    12, () -> capture("bbl-upgrade", id)));
+        }
+        for (var page : FieldNetworkFixture.pages(label)) {
+            steps.add(new Step(page.label(), () -> Client.click(containerScreen(), page.x(), page.y()),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                            && BuiltInRegistries.MENU.getKey(view.getMenu().getType()).toString().equals(page.target()),
+                    9, () -> capture(page.label(), id)));
+        }
+        if (label.equals("bbl-importer_exporter")) {
+            steps.add(new Step("bbl-switched", () -> Client.click(containerScreen(), 161, 13),
+                    () -> FieldNetworkFixture.importing(mc.player.containerMenu), 10, () -> capture("bbl-switched", id)));
+        }
+        if (label.equals("bbl-router_manager")) {
+            steps.add(new Step("bbl-chart", () -> {}, () -> FieldNetworkFixture.chart(containerScreen()),
+                    6, () -> capture("bbl-chart", id)));
+        }
+    }
+
     private void managerPages(String id) {
         var menu = new net.minecraft.world.inventory.AbstractContainerMenu[1];
         for (var page : AutomationFixture.Page.values()) {
@@ -3686,7 +3711,7 @@ final class NativeReference {
                 return;
             }
             if (plan.scenario.equals("fieldnet")) {
-                FieldNetworkFixture.place(p, Client.level(p), origin, name, Client.block(id));
+                FieldNetworkFixture.place(p, Client.level(p), origin, name, Client.block(id), Client::block, Client::item);
                 return;
             }
             if (plan.scenario.equals("automation")) {
@@ -4365,6 +4390,7 @@ final class NativeReference {
                         require(DynamicsFixture.created(p.containerMenu), "Missing server file")), () -> true, 3, () -> {}));
             }
         }
+        if (name.startsWith("bbl-")) fieldPages(name, id);
         if (name.equals("sfm-manager")) managerPages(id);
         if (name.startsWith("id-")) dynamicsActions(name, id);
         if (name.equals("mr-router")) routerSettings(id);

@@ -47,6 +47,23 @@ def menu(source):
     return ("routers:exporter" if source == "routers:router_block" else source.removesuffix("_block")) + "_menu"
 
 
+def pages(mc):
+    if mc == "1.21.1":
+        return {"bbl-import-page": "routers:importer_menu", "bbl-export-page": "routers:exporter_menu"}
+    if mc in ("1.21.11", "26.1.2"):
+        return {"bbl-item-filter": "routers:item_filter_menu", "bbl-back": "routers:exporter_menu"}
+    return {}
+
+
+def frames(mc):
+    expected = pages(mc)
+    if mc in ("1.21.11", "26.1.2"):
+        expected["bbl-upgrade"] = "routers:exporter_menu"
+    if mc == "26.1.2":
+        expected.update({"bbl-switched": "routers:importer_exporter_menu", "bbl-chart": "routers:router_manager_menu"})
+    return expected
+
+
 def stage(mc, game):
     target, mffs, routers = RELEASES[mc]
     expected = {"mffs": mffs}
