@@ -433,6 +433,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(label + "-server" for label in editors)
         required.update(label + "-" + suffix for action, label in actions.items() if action.endswith("-loaded")
                         for suffix in ("restored", "server-restored"))
+        required.update(label + "-" + side for label in ("fc-furnace", "fc-engine") for side in ("client", "server"))
         if "fc-infuser-guide" in actions:
             required.add("fc-infuser-guide-server")
         required.update(label + "-" + suffix for label in menus

@@ -30,6 +30,7 @@ def items(version):
 def interactions(version):
     loaded = {label + "-loaded": label for label, item in items(version).items()
               if item in ("forcecraft:force_pack", "forcecraft:force_belt", "forcecraft:item_card")}
+    loaded.update({"fc-furnace-active": "fc-furnace", "fc-engine-active": "fc-engine"})
     if version.startswith("26."):
         loaded.update({"fc-infuser-guide": "fc-infuser", "fc-infuser-guide-entry": "fc-infuser"})
     return loaded

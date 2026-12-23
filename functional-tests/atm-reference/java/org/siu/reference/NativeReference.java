@@ -2281,7 +2281,7 @@ final class NativeReference {
             }
             var held = name.equals(IndustrialFixture.DRILL) && plan.minecraft.equals("1.20.1")
                     ? IndustrialFixture.forgeDrill(Client.item(id)) : new ItemStack(Client.item(id));
-            if (plan.scenario.equals("forcecraft")) ForceCraftFixture.prepare(p, id, Client::item);
+            if (plan.scenario.equals("forcecraft")) ForceCraftFixture.prepare(p, id, plan.minecraft, Client::item);
             if (plan.scenario.equals("theurgy")) TheurgyFixture.prepare(p);
             if (LaserFixture.FILTER.equals(name)) p.getInventory().setItem(9, new ItemStack(Items.COAL, 3));
             if (PneumaticWork.MARKET.equals(name)) PneumaticWork.charge(held);
@@ -2671,6 +2671,25 @@ final class NativeReference {
                         require(editor.saved(p) && p.containerMenu == p.inventoryMenu && p.getMainHandItem().is(Client.item(id)),
                                 "ForceCraft standalone action failed " + name))));
         }
+    }
+
+    private void forceMachine(String label, String id) {
+        var actions = ForceCraftFixture.actions(id, plan.minecraft);
+        if (actions.isEmpty()) return;
+        for (var action : actions) {
+            String name = label + "-" + action.target();
+            steps.add(new Step(name + "-pick", () -> Client.click(containerScreen(), playerSource(action.playerSlot())),
+                    () -> mc.player.containerMenu.getCarried().is(Client.item(action.input())), 6, () -> {}));
+            steps.add(new Step(name + "-insert",
+                    () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(action.target())),
+                    () -> mc.player.containerMenu.getCarried().isEmpty()
+                            && action.delivered(mc.player.containerMenu, mc.player, Client::item), 9, () -> {}));
+        }
+        steps.add(new Step(label + "-verify", () -> server(p -> require(
+                ForceCraftFixture.complete(id, plan.minecraft, p.containerMenu, p, Client::item),
+                "Incomplete ForceCraft machine transfer " + label)),
+                () -> ForceCraftFixture.complete(id, plan.minecraft, mc.player.containerMenu, mc.player, Client::item),
+                10, () -> capture(label + "-active", id)));
     }
 
     private void forceGuide(String id) {
@@ -4695,6 +4714,7 @@ final class NativeReference {
                         "Shell sample was not conserved, displayed yield " + shown));
             }, () -> true, 5, () -> {}));
         }
+        if (plan.scenario.equals("forcecraft")) forceMachine(name, id);
         if (name.equals("fc-infuser") && plan.minecraft.startsWith("26.")) forceGuide(id);
         if (name.startsWith("mgu-")) {
             if (name.equals(GrindingFixture.SAW)) {
@@ -6550,7 +6570,7 @@ final class NativeReference {
             return;
         }
         if (plan.scenario.equals("forcecraft")) {
-            ForceCraftFixture.prepare(player, id, Client::item);
+            ForceCraftFixture.prepare(player, id, plan.minecraft, Client::item);
             return;
         }
         if (plan.scenario.equals("mgu")) {

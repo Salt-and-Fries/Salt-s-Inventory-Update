@@ -45,6 +45,7 @@ SCREEN_PACKAGES = {
     client.astral.MOD: client.astral.ROOT,
     client.fa.MOD: client.fa.ROOT,
     client.draconic.MOD: client.draconic.SCREEN,
+    "bigreactors": client.reactors.PREFIX,
     "envirocore": "com.valoryk.envirocore.",
     "envirotech": "com.valoryk.envirotech.",
     client.actual.MOD: client.actual.ROOT,

@@ -3914,7 +3914,7 @@ public final class InWorldGameplayHarness {
                     return null;
                 }
                 if (SCENARIO.equals("forcecraft")) {
-                    ForceCraftFixture.prepare(p, blockId, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                    ForceCraftFixture.prepare(p, blockId, VersionInfo.MINECRAFT_VERSION, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                     return null;
                 }
                 if (SCENARIO.equals("mgu")) {
@@ -4474,6 +4474,7 @@ public final class InWorldGameplayHarness {
         if (label.equals(ClassicPipeFixture.PROVIDER)) classicProvider();
         if (label.startsWith("tl-") && TransferLabelFixture.edits(label)) transferLabelControls(label);
         if (label.equals(PneumaticWork.PUZZLE)) pneumaticBoard();
+        if (SCENARIO.equals("forcecraft")) forceMachine(label, blockId);
         if (label.equals("fc-infuser") && VersionInfo.MINECRAFT_VERSION.startsWith("26.")) forceGuide();
         if (label.startsWith("mgu-")) grindingControls(label);
         if (label.equals(ModularBeeFixture.FILTER)) modularBeeFilter();
@@ -10910,6 +10911,27 @@ public final class InWorldGameplayHarness {
                             && player().getMainHandItem().is((net.minecraft.world.item.Item) registryValue("ITEM", id))),
                     InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 5);
         }
+    }
+
+    private static void forceMachine(String label, String id) {
+        String version = VersionInfo.MINECRAFT_VERSION;
+        var actions = ForceCraftFixture.actions(id, version);
+        if (actions.isEmpty()) return;
+        java.util.function.Function<String, net.minecraft.world.item.Item> items =
+                key -> (net.minecraft.world.item.Item) registryValue("ITEM", key);
+        addTankInventory(label);
+        for (var action : actions) {
+            String name = label + "-" + action.target();
+            add(name + "-pick", () -> pickPlayer(action.playerSlot()), () -> carried() == 1, () -> {}, 6);
+            add(name + "-insert", () -> clickSlot(action.target(), left()), () -> carried() == 0
+                    && action.delivered(currentSession().menu(), mc.player, items), () -> {}, 9);
+        }
+        add(label + "-verify", () -> server(() -> ForceCraftFixture.complete(id, version, serverMenu(), player(), items)
+                        && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone, () -> {
+                    check(label + "-server", Boolean.TRUE.equals(task.join()));
+                    check(label + "-client", ForceCraftFixture.complete(id, version, currentSession().menu(), mc.player, items));
+                    capture(label + "-active");
+                }, 10);
     }
 
     private static void forceGuide() {
@@ -20518,7 +20540,7 @@ public final class InWorldGameplayHarness {
                             id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                 if (module) QuarryFixture.seedFilter(serverLevel(p), origin, p, stack, label);
                 if (SCENARIO.equals("forcecraft"))
-                    ForceCraftFixture.prepare(p, itemId, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                    ForceCraftFixture.prepare(p, itemId, VersionInfo.MINECRAFT_VERSION, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                 if (SCENARIO.equals("theurgy")) TheurgyFixture.prepare(p);
                 if (pocket) PocketFixture.seed(p);
                 if (book) KitchenFixture.ingredients(p);

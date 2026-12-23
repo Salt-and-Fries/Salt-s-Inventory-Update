@@ -23,10 +23,12 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 
 public final class EngineeringClient extends CompactNativeTemplate<SessionFragments> {
     private static final Component EMPTY = Component.translatable("gui.immersiveengineering.empty");
+    private final String name;
     private final String titleKey;
 
     private EngineeringClient(String name) {
         super(view -> layout(name, view));
+        this.name = name;
         titleKey = name.equals("toolbox") ? "item.immersiveengineering.toolbox" : "block.immersiveengineering." + switch (name) {
             case "woodencrate", "cart_crate" -> "crate";
             case "circuittable" -> "circuit_table";
@@ -60,8 +62,15 @@ public final class EngineeringClient extends CompactNativeTemplate<SessionFragme
         return NativeBatchLayouts.center(super.nativeLayout(context), context.fontWidth(title(context)) + 72);
     }
 
+    @Override public boolean supportsGhostIngredients() {
+        return switch (name) {
+            case "assembler", "item_batcher", "sorter", "fluidsorter" -> true;
+            default -> false;
+        };
+    }
+
     @Override public void render(DesktopRenderContext<AbstractContainerMenu, SessionFragments> context) {
-        if (!titleKey.equals("block.immersiveengineering.shelf")) return;
+        if (!name.equals("shelf")) return;
         // IE draws only installed crates. Slot pairs alternate front and back
         // and all 27 cells of a given crate share the same visibility.
         var menu = context.model();
