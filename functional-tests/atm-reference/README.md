@@ -771,6 +771,12 @@ exercises the missing-ingredient state. It does not establish successful
 craft completion, multiple concurrent requesters or persistence through
 a world restart.
 
+Fabric clients on `c3a951db` ran the same 133 checks on 1.21.1
+([51242186764](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51242186764)) and 26.1.2 ([51242191629](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51242191629)). In both captures the plank
+badges, requester and pattern tooltips, missing-log task and Cancel
+buttons matched the NeoForge layouts. These runs used the Fabric ports
+with SIU. They do not supply a Fabric original.
+
 ## Adding a case
 
 Add a case label and block ID to `qa/atm/reference.py` and its integrated counterpart
