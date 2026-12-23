@@ -140,6 +140,8 @@ class AeNetworkFixtures(unittest.TestCase):
                 for drive_type in ("item", "fluid"):
                     self.assertIn(f"ender-{drive_type}-authority", aeflux.checks(version))
                     self.assertEqual(aeflux.actions(version)[f"ender-{drive_type}-reopen"], aeflux.END_SCREEN)
+                    self.assertIn(f"ender-{drive_type}-personal-authority", aeflux.checks(version))
+                    self.assertEqual(aeflux.actions(version)[f"ender-{drive_type}-personal-reopen"], aeflux.END_SCREEN)
 
     def test_only_released_resource_keys_are_selected(self):
         for mc, keys in (("1.20.1", {"chemical", "source"}), ("1.21.1", {"chemical", "source", "souls"}),

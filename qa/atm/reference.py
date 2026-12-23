@@ -440,7 +440,7 @@ def verify(plan, expected, output):
         if item == aeflux.PORTABLE:
             expected_item_menu = "ae2:portable_fe_cell" if plan["minecraft"] == "1.20.1" else "appflux:portable_fe_cell"
         if plan["scenario"] == "aeflux" and label.startswith("ender-"):
-            source = label.removesuffix("-edit").removesuffix("-reopen")
+            source = label.removesuffix("-edit").removesuffix("-reopen").removesuffix("-personal")
             if (frame["block"], frame["menu"], frame["slots"]) != (aeflux.DRIVES[source], "", 0):
                 raise RuntimeError("Incorrect native frequency selector for " + label)
         if (plan["scenario"] in ("aeaddons", "aefabric") and plan["minecraft"] == "1.20.1" and item

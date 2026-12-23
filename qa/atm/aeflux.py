@@ -32,7 +32,8 @@ VERSIONS = {"1.20.1": "1.20-1.4.1-forge", "1.21.1": "1.21-2.2.1-neoforge", "26.1
 
 
 def actions(version):
-    frames = {name + suffix: END_SCREEN for name in DRIVES for suffix in ("", "-edit", "-reopen")}
+    frames = {name + suffix: END_SCREEN for name in DRIVES
+              for suffix in ("", "-edit", "-reopen", "-personal-edit", "-personal-reopen")}
     frames["ae2-flux-upgraded"] = "appeng.client.gui.implementations.PatternProviderScreen"
     if version != "1.20.1":
         frames.update(dict.fromkeys(("ae2-flux-accessor", "ae2-flux-fast", "ae2-flux-output"), FLUX_SCREEN))
@@ -41,7 +42,7 @@ def actions(version):
 
 def checks(version):
     checks = {"ae2-fe-cell-item-menu", "ae2-flux-toolbox", "ae2-flux-upgrade-authority",
-              "ae2-flux-toolbox-closed", *(name + "-authority" for name in DRIVES)}
+              "ae2-flux-toolbox-closed", *(name + suffix for name in DRIVES for suffix in ("-authority", "-personal-authority"))}
     if version != "1.20.1":
         checks.update({"ae2-flux-fast-authority", "ae2-flux-output-authority"})
     return checks

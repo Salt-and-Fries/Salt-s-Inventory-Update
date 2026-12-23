@@ -4195,15 +4195,18 @@ public final class InWorldGameplayHarness {
             }), () -> taskDone() && mc.player.getMainHandItem().is(AeNetworkProbe.item(disk.id)), () -> {}, 6);
             Runnable open = () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
             add(disk.name, open, () -> disk.open(nativeScreen()) && sessions().isEmpty(), () -> capture(disk.name), 8);
-            add(disk.name + "-edit", () -> disk.edit(nativeScreen(), (x, y) -> {
-                mouseOn(nativeScreen(), "mouseClicked", x, y, left(), 0, 0);
-                mouseOn(nativeScreen(), "mouseReleased", x, y, left(), 0, 0);
-            }), () -> disk.reopened(nativeScreen()), () -> capture(disk.name + "-edit"), 5);
-            add(disk.name + "-save", () -> call(nativeScreen(), "onClose"),
-                    () -> nativeScreen() == null && disk.stored(mc.player.getMainHandItem()), () -> {}, 6);
-            add(disk.name + "-server", () -> server(() -> disk.stored(player().getMainHandItem())),
-                    InWorldGameplayHarness::taskDone, () -> check(disk.name + "-authority", Boolean.TRUE.equals(task.join())), 3);
-            add(disk.name + "-reopen", open, () -> disk.reopened(nativeScreen()), () -> capture(disk.name + "-reopen"), 8);
+            for (var setting : AeFluxFixture.DiskSetting.values()) {
+                String label = disk.name + setting.suffix;
+                add(label + "-edit", () -> setting.edit(nativeScreen(), (x, y) -> {
+                    mouseOn(nativeScreen(), "mouseClicked", x, y, left(), 0, 0);
+                    mouseOn(nativeScreen(), "mouseReleased", x, y, left(), 0, 0);
+                }, VersionInfo.MINECRAFT_VERSION), () -> setting.reopened(nativeScreen()), () -> capture(label + "-edit"), 5);
+                add(label + "-save", () -> call(nativeScreen(), "onClose"),
+                        () -> nativeScreen() == null && setting.stored(mc.player.getMainHandItem()), () -> {}, 6);
+                add(label + "-server", () -> server(() -> setting.stored(player().getMainHandItem())),
+                        InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 3);
+                add(label + "-reopen", open, () -> setting.reopened(nativeScreen()), () -> capture(label + "-reopen"), 8);
+            }
             add(disk.name + "-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null, () -> {}, 6);
         }
     }

@@ -1,7 +1,9 @@
 package org.siu.fixture;
 
 import java.util.List;
+import java.util.function.BiConsumer;
 import java.util.function.Function;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -62,7 +64,6 @@ public final class AeFluxFixture {
     public static final class Disk {
         public final String name;
         public final String id;
-        private int edited;
 
         public Disk(String name, String id) {
             this.name = name;
@@ -72,34 +73,59 @@ public final class AeFluxFixture {
         public boolean open(Object screen) {
             return screen != null && screen.getClass().getName().equals(DISK_SCREEN);
         }
+    }
 
-        private static int number(Object screen, String field) {
+    /** Continue from the previous save with the same held disk, including its scope and transfer mode. */
+    public enum DiskSetting {
+        GLOBAL("", 256, 0), PERSONAL("-personal", 2567, 1);
+
+        public final String suffix;
+        private final int frequency, transfer;
+
+        DiskSetting(String suffix, int frequency, int transfer) {
+            this.suffix = suffix;
+            this.frequency = frequency;
+            this.transfer = transfer;
+        }
+
+        private static Object value(Object screen, String field) {
             try {
                 var member = screen.getClass().getDeclaredField(field);
                 member.setAccessible(true);
-                return member.getInt(screen);
+                return member.get(screen);
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("Cannot read EnderDrives " + field, failure);
             }
         }
 
-        public void edit(Object screen, java.util.function.BiConsumer<Integer, Integer> click) {
-            int before = number(screen, "frequency");
-            click.accept(number(screen, "leftPos") + 38, number(screen, "topPos") + 26);
-            edited = number(screen, "frequency");
-            if (before == edited) throw new IllegalStateException("EnderDrives did not change frequency");
+        public void edit(Object screen, BiConsumer<Integer, Integer> click, String version) {
+            int x = (int) value(screen, "leftPos"), y = (int) value(screen, "topPos");
+            if (this == GLOBAL) {
+                if ((int) value(screen, "frequency") != 0) throw new IllegalStateException("Expected a fresh disk");
+                click.accept(x + 38, y + 26);
+            } else {
+                click.accept(x + 145, y + 94);
+                click.accept(x + 109, y + 94);
+                click.accept(x + 58, y + 93);
+                CreativeInput.type((Screen) screen, "7", version.startsWith("1."));
+            }
         }
 
         public boolean stored(ItemStack stack) {
             try {
-                return edited == (int) stack.getItem().getClass().getMethod("getFrequency", ItemStack.class).invoke(null, stack);
+                var item = stack.getItem().getClass();
+                return frequency == (int) item.getMethod("getFrequency", ItemStack.class).invoke(null, stack)
+                        && transfer == (int) item.getMethod("getTransferMode", ItemStack.class).invoke(null, stack)
+                        && name().equals(((Enum<?>) item.getMethod("getScope", ItemStack.class).invoke(null, stack)).name());
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("Cannot read EnderDrives frequency", failure);
             }
         }
 
         public boolean reopened(Object screen) {
-            return open(screen) && number(screen, "frequency") == edited;
+            return screen != null && screen.getClass().getName().equals(DISK_SCREEN)
+                    && (int) value(screen, "frequency") == frequency && (int) value(screen, "transferMode") == transfer
+                    && name().equals(((Enum<?>) value(screen, "currentScope")).name());
         }
     }
 }

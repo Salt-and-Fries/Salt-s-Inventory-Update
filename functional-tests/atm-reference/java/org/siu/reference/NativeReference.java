@@ -1653,15 +1653,18 @@ final class NativeReference {
         }), () -> mc.player.getMainHandItem().is(Client.item(disk.id)), 6, () -> {}));
         Runnable open = () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
         steps.add(new Step(disk.name, open, () -> disk.open(Client.screen(mc)), 8, () -> diskFrame(disk, "")));
-        steps.add(new Step(disk.name + "-edit", () -> disk.edit(Client.screen(mc),
-                (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)), () -> disk.reopened(Client.screen(mc)),
-                5, () -> diskFrame(disk, "-edit")));
-        steps.add(new Step(disk.name + "-save", () -> Client.screen(mc).onClose(),
-                () -> Client.screen(mc) == null && disk.stored(mc.player.getMainHandItem()), 6, () -> {}));
-        steps.add(new Step(disk.name + "-server", () -> server(p -> require(disk.stored(p.getMainHandItem()),
-                "Server lost " + disk.name + " frequency")), () -> true, 3, () -> {}));
-        steps.add(new Step(disk.name + "-reopen", open, () -> disk.reopened(Client.screen(mc)), 8,
-                () -> diskFrame(disk, "-reopen")));
+        for (var setting : AeFluxFixture.DiskSetting.values()) {
+            String label = disk.name + setting.suffix;
+            steps.add(new Step(label + "-edit", () -> setting.edit(Client.screen(mc),
+                    (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y), plan.minecraft), () -> setting.reopened(Client.screen(mc)),
+                    5, () -> diskFrame(disk, setting.suffix + "-edit")));
+            steps.add(new Step(label + "-save", () -> Client.screen(mc).onClose(),
+                    () -> Client.screen(mc) == null && setting.stored(mc.player.getMainHandItem()), 6, () -> {}));
+            steps.add(new Step(label + "-server", () -> server(p -> require(setting.stored(p.getMainHandItem()),
+                    "Server lost " + label + " settings")), () -> true, 3, () -> {}));
+            steps.add(new Step(label + "-reopen", open, () -> setting.reopened(Client.screen(mc)), 8,
+                    () -> diskFrame(disk, setting.suffix + "-reopen")));
+        }
         steps.add(new Step(disk.name + "-close", () -> Client.screen(mc).onClose(), () -> Client.screen(mc) == null, 6, () -> {}));
     }
 
