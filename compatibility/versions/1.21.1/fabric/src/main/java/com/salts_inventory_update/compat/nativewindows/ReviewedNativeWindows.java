@@ -29,6 +29,7 @@ public final class ReviewedNativeWindows {
 
     public static void initializeCommon() {
         FishingMenus.initialize();
+        TempadMenus.initialize();
         ProductiveMenus.initialize();
         MobGrindingMenus.initialize(false);
         ModularBeeMenus.initialize();
@@ -36,6 +37,8 @@ public final class ReviewedNativeWindows {
         SilentGearMenus.initialize(SilentGearMenus.WorkChannel.WORK_MODE);
         TheurgyMenus.initialize(TheurgyMenus.LEGACY);
         StellarMenus.initialize(false);
+        if (DesktopEnvironment.isModLoaded(StellarMenus.MOD))
+            DesktopEnvironment.onServerStarting(server -> StellarVehicleSources.install());
         ArsenalMenus.initialize();
         ReliquaryMenus.initialize(true);
         ActuallyMenus.initialize();
@@ -174,6 +177,7 @@ public final class ReviewedNativeWindows {
 
     public static void initializeClient() {
         FishingWindows.install();
+        TempadWindows.install();
         ProductiveWindow.install();
         MobGrindingWindow.install(false);
         ModularBeeWindow.install();

@@ -4349,8 +4349,10 @@ public final class InWorldGameplayHarness {
                 check(label + "-title", translatedTitle(key));
                 check(label + "-height", number(activeWindow, "height") == (bin ? 80 : 75) + DesktopInsets.SALT.vertical());
             }
+            if (label.equals("tp-metronome")) RouterProbe.layout(label, "meter");
             if (label.startsWith("nv-")) RouterProbe.layout(label, "face");
-            if (label.startsWith("ec-") || label.startsWith("shell-") || label.startsWith("ht-") || label.startsWith("nv-") || label.startsWith("fish-")) {
+            if (label.startsWith("ec-") || label.startsWith("shell-") || label.startsWith("ht-") || label.startsWith("nv-")
+                    || label.equals("tp-metronome") || label.startsWith("fish-")) {
                 var menu = currentSession().menu();
                 check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
@@ -4666,6 +4668,17 @@ public final class InWorldGameplayHarness {
         if (label.startsWith("dyson-")) {
             dysonSubscription(label, true);
             dysonSubscription(label, false);
+        }
+        if (label.equals("tp-metronome")) {
+            var prior = new java.util.concurrent.atomic.AtomicBoolean();
+            add("tp-before", () -> server(() -> call(serverLevel().getBlockEntity(position.get()), "getLocked")),
+                    InWorldGameplayHarness::taskDone, () -> prior.set((boolean) task.join()), 5);
+            add("tp-toggle", () -> clickProjected(new DesktopWindowBounds(166, 24, 1, 1), -1),
+                    () -> currentSession() != null && !DesktopContainerClient.hasPendingSlotMutations(),
+                    () -> capture("tp-lock"), 8);
+            add("tp-authority", () -> server(() -> call(serverLevel().getBlockEntity(position.get()), "getLocked")),
+                    InWorldGameplayHarness::taskDone,
+                    () -> check("tp-lock-server", prior.get() != (boolean) task.join() && currentSession() != null), 6);
         }
         if (label.equals("fish-box")) FishingProbe.rod(label);
         if (label.equals("fish-bin")) FishingProbe.sell(label);
@@ -7541,6 +7554,29 @@ public final class InWorldGameplayHarness {
             add("ep-restored", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                     () -> windowKind("INVENTORY") != null && EpitaphFixture.restored(mc.player),
                     () -> capture("ep-restored"), 8);
+            return;
+        }
+        if (SCENARIO.equals("tempad")) {
+            boolean legacy = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
+            if (!legacy) {
+                addContainer("tp-metronome", "tempad:metronome", 0, "tempad:metronome", 44);
+                addItemIntegration("tp-wallet", "tempad:card_wallet", "tempad:wallet");
+            }
+            String id = "tempad:tempad";
+            String type = legacy ? "me.codexadrian.tempad.client.gui.ConsolidatedScreen"
+                    : "earth.terrarium.tempad.client.screen.tempad.TeleportScreen";
+            ActuallyProbe.equip("tp-map", id);
+            add("tp-map-open", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                    () -> nativeScreen() != null && nativeScreen().getClass().getName().equals(type)
+                            && sessions().isEmpty(), () -> {
+                        check("tp-map-menu", legacy ? mc.player.containerMenu == mc.player.inventoryMenu
+                                : mc.player.containerMenu.getType() == registryValue("MENU", "tempad:teleport")
+                                && mc.player.containerMenu.slots.size() == 36);
+                        capture("tp-map");
+                    }, 10);
+            add("tp-map-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null,
+                    () -> check("tp-map-return", mc.player.getMainHandItem().getItem() == registryValue("ITEM", id)
+                            && mc.player.containerMenu == mc.player.inventoryMenu && sessions().isEmpty()), 8);
             return;
         }
         if (SCENARIO.equals("fishing")) {

@@ -14,6 +14,7 @@ import dev.architectury.networking.NetworkManager;
 import dev.architectury.utils.Env;
 import java.util.List;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
@@ -71,12 +72,18 @@ final class StellarStationActions {
         return target;
     }
 
+    // Architectury's NetworkAggregator transmits BufCustomPacketPayload on
+    // both loaders. Its outer BYTE_ARRAY must be decoded before the mod codec.
+    private static byte[] body(DesktopServerPayloadContext<AbstractContainerMenu> context) {
+        return DesktopPayloadCodecs.decode(context.player().registryAccess(), ByteBufCodecs.BYTE_ARRAY, context.data());
+    }
+
     private static void switchTab(DesktopServerPayloadContext<AbstractContainerMenu> context) {
         var block = owner(context);
         if (block == null) return;
         var player = context.player();
         var request = DesktopPayloadCodecs.decode(player.registryAccess(),
-                OpenBlockEntityMenusPacket.STREAM_CODEC, context.data());
+                OpenBlockEntityMenusPacket.STREAM_CODEC, body(context));
         var fields = (StellarTabFields) request;
         if (!block.getBlockPos().equals(fields.siu$position())) return;
         var next = fields.siu$destination();
@@ -99,7 +106,7 @@ final class StellarStationActions {
         if (!(context.menu() instanceof ResearchMenu lab) || owner(context) == null) return;
         var player = context.player();
         var request = DesktopPayloadCodecs.decode(player.registryAccess(),
-                InfectionResearchPacket.STREAM_CODEC, context.data());
+                InfectionResearchPacket.STREAM_CODEC, body(context));
         if (!lab.blockEntity.getBlockPos().equals(request.laboratoryPos())) return;
         DesktopSessions.withSessionTransition(player, context.sessionId(),
                 () -> InfectionResearchPacket.handle(request, new HandlerContext(player)));
@@ -108,7 +115,7 @@ final class StellarStationActions {
     private static void plan(DesktopServerPayloadContext<AbstractContainerMenu> context) {
         if (!(context.menu() instanceof SpaceStationPlannerMenu) || owner(context) == null) return;
         var player = context.player();
-        var request = DesktopPayloadCodecs.decode(player.registryAccess(), PlanSpaceStationPacket.STREAM_CODEC, context.data());
+        var request = DesktopPayloadCodecs.decode(player.registryAccess(), PlanSpaceStationPacket.STREAM_CODEC, body(context));
         DesktopSessions.withSessionTransition(player, context.sessionId(),
                 () -> PlanSpaceStationPacket.handle(request, new HandlerContext(player)));
     }

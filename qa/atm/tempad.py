@@ -3,7 +3,7 @@ from . import pack
 
 PROFILES = ("1.20.1", "1.21.1")
 FRAMES = {"tp-map"}
-CHECKS = {"tp-map-return"}
+CHECKS = {"tp-map-return", "tp-map-menu"}
 MAP = "tempad:tempad"
 WALLET = "tempad:card_wallet"
 METRONOME = "tempad:metronome"

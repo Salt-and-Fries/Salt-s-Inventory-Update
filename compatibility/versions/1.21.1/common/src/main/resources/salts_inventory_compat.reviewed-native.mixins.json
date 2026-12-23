@@ -6,10 +6,12 @@
   "plugin": "com.salts_inventory_update.compat.nativewindows.mixin.NativeWindowsMixinPlugin",
   "mixins": [
     "TackleBoxOpeningMixin",
+    "WalletSourceMixin",
     "SilentBookSourceMixin",
     "SecurityContainerSourceMixin",
     "ForceCardSourceMixin",
     "TheurgyPayloadMixin",
+    "StellarVehicleInventory",
     "AmendmentsPickupMixin",
     "ActuallySourceMixin",
     "ActuallyFilterCursorMixin",
@@ -92,6 +94,7 @@
     "GallerySourceMixin"
   ],
   "client": [
+    "MetronomeScreenMixin",
     "CrashInventoryOwner",
     "CrashInventoryLabels",
     "ActuallySackScreenMixin",

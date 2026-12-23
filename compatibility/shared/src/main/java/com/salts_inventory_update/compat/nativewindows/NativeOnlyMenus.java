@@ -20,6 +20,10 @@ final class NativeOnlyMenus {
         // Steve's Carts exposes no inventory in these two control panels.
         // The distributor keeps PolyLib's original menu-addressed listeners.
         "stevescarts:activator", "stevescarts:distributor",
+        // TemPad apps replace one another by redirecting a live held or
+        // workstation context. Their 36 slots all belong to the player.
+        "tempad:teleport", "tempad:new_location", "tempad:settings", "tempad:timeline",
+        "tempad:portal_setup", "tempad:guide",
         // Notes use the whole viewport as a canvas around the anchored inventory.
         "little_big_redstone:note_board",
         // Backup cells are snapshots. The preview owns paging, avatar and
