@@ -6004,6 +6004,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     }
 
     private void showWindow(WindowKind kind) {
+        this.showWindow(kind, null);
+    }
+
+    private void showWindow(WindowKind kind, @Nullable InventoryWindow pendingContainer) {
         for (InventoryWindow window : List.copyOf(this.windows)) {
             if (window.kind == kind && window.session == null && window.legacyMenu == null) {
                 if (window.persistentHidden) {
@@ -6015,11 +6019,15 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             }
         }
 
-        this.addWindow(kind);
+        this.addWindow(kind, pendingContainer);
         this.hotbarOnly = false;
     }
 
     private void addWindow(WindowKind kind) {
+        this.addWindow(kind, null);
+    }
+
+    private void addWindow(WindowKind kind, @Nullable InventoryWindow pendingContainer) {
         InventoryWindow window;
         if (kind == WindowKind.INVENTORY) {
             int inventorySlotCount = this.inventoryVirtualSlotCount();
@@ -6087,6 +6095,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
         this.windows.add(window);
         if (!this.apiOpened(window)) return;
+        if (kind == WindowKind.INVENTORY) this.fitNewInventory(window, pendingContainer);
         this.setFocusedWindow(window);
         this.handleWindowOpened(window, "local-add");
         DesktopDebug.log("client window add desktop={} kind={} title={} windows={}", this.desktopId, kind, window.title.getString(), this.windows.size());
@@ -6475,7 +6484,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
                 this.removeStandaloneWindow(WindowKind.INVENTORY, "container-open-creative");
                 this.showWindow(WindowKind.CREATIVE);
             } else {
-                this.showWindow(WindowKind.INVENTORY);
+                this.showWindow(WindowKind.INVENTORY, containerWindow);
             }
         }
     }
@@ -8512,6 +8521,28 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     private DesktopWindowBounds recipePlacementBounds(InventoryWindow window) {
         var bounds = this.visibleWindowBounds(window);
         return new DesktopWindowBounds(bounds.x(), bounds.y(), bounds.width(), bounds.height());
+    }
+
+    private void fitNewInventory(InventoryWindow inventory, @Nullable InventoryWindow pendingContainer) {
+        if (inventory.pinMode != PinMode.UNPINNED || inventory.locked || !inventory.allowRecipePlacement
+            || inventory.persistentHidden || this.externallyPresented() || this.movingWindow != null || this.resizingWindow != null
+            || this.attachmentOwner(inventory) != null || this.attachedChild(inventory) != null) return;
+        if (pendingContainer == null && this.windows.stream().noneMatch(other -> other.kind == WindowKind.CONTAINER
+            && !other.persistentHidden && !other.companionHidden && !other.apiDisposed)) return;
+
+        var neighbors = new ArrayList<DesktopWindowBounds>();
+        for (var other : List.copyOf(this.windows)) {
+            if (other != inventory && !other.persistentHidden && !other.companionHidden && !other.apiDisposed)
+                neighbors.add(this.recipePlacementBounds(other));
+        }
+        // A container that auto-opens the inventory enters the z-order immediately afterward.
+        if (pendingContainer != null) neighbors.add(this.recipePlacementBounds(pendingContainer));
+        var before = this.recipePlacementBounds(inventory);
+        var after = com.salts_inventory_update.layout.InventoryPlacement.fit(before,
+                this.desktopWidth(), this.desktopHeight(), WINDOW_PLACEMENT_MARGIN, WINDOW_PLACEMENT_GAP,
+                neighbors, this.usesInventoryWindowHotbar() ? List.of() : this.detachedHudLayout().slots());
+        inventory.x += after.x() - before.x();
+        inventory.y += after.y() - before.y();
     }
 
     private void fitNewRecipePair(InventoryWindow opened) {

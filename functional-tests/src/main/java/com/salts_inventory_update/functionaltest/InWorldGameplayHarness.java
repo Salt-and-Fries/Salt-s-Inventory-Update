@@ -7005,7 +7005,13 @@ public final class InWorldGameplayHarness {
         addStepOrder(cell, "rs-step-batch", StepCrafterFixture.BATCH);
         add("rs-step-inventory", () -> {
             if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
-        }, () -> windowKind("INVENTORY") != null && carried() == 0, () -> {}, 5);
+        }, () -> windowKind("INVENTORY") != null && carried() == 0, () -> {
+            var inventory = windowKind("INVENTORY");
+            check("rs-step-inventory-clear", number(inventory, "x") + number(inventory, "width") <= number(activeWindow, "x")
+                    || number(activeWindow, "x") + number(activeWindow, "width") <= number(inventory, "x")
+                    || number(inventory, "y") + number(inventory, "height") <= number(activeWindow, "y")
+                    || number(activeWindow, "y") + number(activeWindow, "height") <= number(inventory, "y"));
+        }, 5);
         add("rs-step-log", () -> {
             focusRefinedInventory();
             var point = slotPoint(0, 9, windowKind("INVENTORY"));
