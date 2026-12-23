@@ -3955,6 +3955,7 @@ public final class InWorldGameplayHarness {
         }
 
         static void radio() {
+            addTankInventory("ae2-radio");
             for (var card : AeNetworkFixture.CARDS) {
                 Runnable inventorySlot = () -> {
                     var point = slotPoint(0, card.index(), windowKind("INVENTORY"));
