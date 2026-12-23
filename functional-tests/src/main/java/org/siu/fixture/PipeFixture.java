@@ -73,6 +73,35 @@ public final class PipeFixture {
         return menu.getSlot(40).getItem().is(Items.DIAMOND);
     }
 
+    /** Report native hit ownership as well as animation progress on the affected client. */
+    public static void traceTab(Object owner, String version, String stage) {
+        if (!version.equals("26.3")) return;
+        var screen = (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) owner;
+        var rect = (net.minecraft.client.renderer.Rect2i) read(screen, "redstoneTabRect");
+        int x = rect.getX();
+        int y = rect.getY();
+        System.out.printf("MD tab %s open=%s phase=%s rect=%s,%s %sx%s toggle=%s signal=%s%n",
+                stage, read(screen, "redstoneTabOpen"), read(screen, "redstoneTabCurrentOpen"),
+                x, y, rect.getWidth(), rect.getHeight(),
+                screen.getChildAt(x + 11, y + 11).map(w -> w.getClass().getName()).orElse("none"),
+                screen.getChildAt(x + 76, y + 30).map(w -> w.getClass().getName()).orElse("none"));
+    }
+
+    private static Object read(Object screen, String name) {
+        for (Class<?> type = screen.getClass(); type != null; type = type.getSuperclass()) {
+            try {
+                var field = type.getDeclaredField(name);
+                field.setAccessible(true);
+                return field.get(screen);
+            } catch (NoSuchFieldException inherited) {
+                // The three attachment types share their base class.
+            } catch (IllegalAccessException error) {
+                throw new IllegalStateException(name, error);
+            }
+        }
+        throw new IllegalStateException("Absent tab field " + name);
+    }
+
     public static boolean high(AbstractContainerMenu menu) {
         try {
             var mode = (Enum<?>) menu.getClass().getMethod("getRedstoneMode").invoke(menu);

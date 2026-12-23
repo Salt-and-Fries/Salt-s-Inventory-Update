@@ -4347,7 +4347,12 @@ public final class InWorldGameplayHarness {
                     () -> carried() == 13 && PipeFixture.sampled(currentSession().menu()), () -> {}, 6);
             add("pipe-md-sample", () -> accessoryPlayerClick(10, left()), () -> carried() == 0,
                     () -> capture("pipe-md-sample"), 6);
-            Runnable tab = () -> clickProjected(new DesktopWindowBounds(186, 14, 2, 2), -1);
+            Runnable tab = () -> {
+                var owner = field(field(activeWindow, "apiState"), "screen");
+                PipeFixture.traceTab(owner, VersionInfo.MINECRAFT_VERSION, "before");
+                clickProjected(new DesktopWindowBounds(186, 14, 2, 2), -1);
+                PipeFixture.traceTab(owner, VersionInfo.MINECRAFT_VERSION, "after");
+            };
             add("pipe-md-open-tab", tab, () -> machineLayout().regions().stream()
                     .anyMatch(r -> r.id().equals("redstone") && r.source().width() == 112), () -> {}, 9);
             add("pipe-md-signal", () -> clickProjected(new DesktopWindowBounds(251, 33, 2, 2), -1),

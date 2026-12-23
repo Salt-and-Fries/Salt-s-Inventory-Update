@@ -4223,8 +4223,13 @@ final class NativeReference {
                             && PipeFixture.sampled(mc.player.containerMenu), 6, () -> {}));
             steps.add(new Step("pipe-md-sample", () -> Client.click(containerScreen(), playerSource(10)),
                     () -> mc.player.containerMenu.getCarried().isEmpty(), 6, () -> capture("pipe-md-sample", id)));
-            Runnable tab = () -> Client.click(containerScreen(), 187, 15);
-            steps.add(new Step("pipe-md-open-tab", tab, () -> true, 9, () -> {}));
+            Runnable tab = () -> {
+                PipeFixture.traceTab(containerScreen(), plan.minecraft, "before");
+                Client.click(containerScreen(), 187, 15);
+                PipeFixture.traceTab(containerScreen(), plan.minecraft, "after");
+            };
+            steps.add(new Step("pipe-md-open-tab", tab, () -> true, 9,
+                    () -> PipeFixture.traceTab(containerScreen(), plan.minecraft, "animated")));
             steps.add(new Step("pipe-md-signal", () -> Client.click(containerScreen(), 252, 34),
                     () -> PipeFixture.high(mc.player.containerMenu), 8, () -> capture("pipe-md-signal", id)));
             steps.add(new Step("pipe-md-folded", tab, () -> true, 9, () -> capture("pipe-md-folded", id)));
