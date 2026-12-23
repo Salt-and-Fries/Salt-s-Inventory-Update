@@ -135,6 +135,8 @@
     "TravelersScreenMixin",
     "TravelersWrapperUpdateMixin",
     "TravelersPacketSenderMixin",
+    "ModularBeeActionMixin",
+    "ModularBeeFieldMixin",
     "NativeHoverAccess",
     "NativeScreenGeometryAccess",
     "NativeMerchantScreenAccess"

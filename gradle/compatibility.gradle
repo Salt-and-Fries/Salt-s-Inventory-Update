@@ -404,6 +404,8 @@ gradle.projectsEvaluated {
         } else if (extension.parent.name in ['1.20.1', '1.21.1']) {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/rftools/src/legacy/java'))
         }
+        if (extension.parent.name in ['1.21.1', '26.1.2'])
+            extension.sourceSets.main.java.srcDir(root.file('compatibility/modular-bees/src/main/java'))
         def coreLibRenderer = extension.parent.name in ['1.20.1', '1.21.1'] ? 'legacy' : 'modern'
         extension.sourceSets.main.java.srcDir(root.file("compatibility/corelib/${coreLibRenderer}/src/main/java"))
         def neural = extension.name == 'neoforge' ? ['1.21.1': [9712530, 9153039], '26.1.2': [9921384, 8502256]][extension.parent.name] : null

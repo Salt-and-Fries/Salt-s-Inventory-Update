@@ -31,9 +31,15 @@ final class ProductiveMenus {
     private ProductiveMenus() {}
 
     static void initialize() {
+        if (MENUS.keySet().stream().anyMatch(DesktopEnvironment::isModLoaded))
+            DesktopEnvironment.onServerStarting(server -> bind());
+    }
+
+    // The remote client needs these bindings even without an integrated server.
+    static void bind() {
         MENUS.forEach((mod, machines) -> {
             if (!DesktopEnvironment.isModLoaded(mod)) return;
-            DesktopEnvironment.onServerStarting(server -> CompatibilityRegistrations.register(mod, () -> {
+            CompatibilityRegistrations.register(mod, () -> {
                 for (String name : machines) {
                     var type = NativeMenuSupport.type(mod + ":" + name);
                     if (type == null || !BOUND.add(type)) continue;
@@ -43,7 +49,7 @@ final class ProductiveMenus {
                         DesktopServerApi.registerNativePayload(type, Objects.requireNonNull(BuiltInRegistries.MENU.getKey(type))
                                 .withPath("move_foundry_fluid_data"), foundry());
                 }
-            }));
+            });
         });
     }
 

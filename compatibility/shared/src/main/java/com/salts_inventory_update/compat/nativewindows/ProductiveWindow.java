@@ -9,6 +9,7 @@ final class ProductiveWindow {
     private ProductiveWindow() {}
 
     static void install() {
+        ProductiveMenus.bind();
         ProductiveMenus.MENUS.forEach((mod, machines) -> {
             for (String name : machines)
                 NativeWindowPolish.install(mod, mod + ":" + name, view -> layout(name, view));

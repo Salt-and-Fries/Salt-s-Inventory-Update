@@ -19,25 +19,25 @@ final class ColonyMenus {
     static final String CRAFT = COLONY + ":crafting_building", FURNACE = COLONY + ":crafting_furnace";
     static final String BREW = COLONY + ":crafting_brewingstand";
     static final String CUTTER = DOMUM + ":architects_cutter";
-    private static final String CONTAINER = "com.minecolonies.api.inventory.container.Container";
+    static final String CONTAINER = "com.minecolonies.api.inventory.container.Container";
     private static final RegistrationSet<MenuType<?>> BOUND = RegistrationSet.identity();
 
     private ColonyMenus() {}
 
-    static void initialize() {
+    static void initialize(ColonyLessons.Decoder reader) {
         if (DesktopEnvironment.isModLoaded(COLONY) || DesktopEnvironment.isModLoaded(DOMUM))
-            DesktopEnvironment.onServerStarting(server -> install());
+            DesktopEnvironment.onServerStarting(server -> install(reader));
     }
 
-    static void install() {
+    static void install(ColonyLessons.Decoder reader) {
         CompatibilityRegistrations.register(COLONY, () -> {
             storage(RACK, "Rack");
             storage(GRAVE, "Grave");
             storage(BUILDING, "BuildingInventory");
             storage(CITIZEN, "CitizenInventory");
-            lesson(CRAFT, "Crafting");
-            lesson(FURNACE, "CraftingFurnace");
-            lesson(BREW, "CraftingBrewingstand");
+            lesson(CRAFT, "Crafting", reader);
+            lesson(FURNACE, "CraftingFurnace", reader);
+            lesson(BREW, "CraftingBrewingstand", reader);
         });
         CompatibilityRegistrations.register(DOMUM, () -> {
             var type = NativeMenuSupport.type(CUTTER);
@@ -49,7 +49,7 @@ final class ColonyMenus {
         });
     }
 
-    private static void lesson(String name, String kind) {
+    private static void lesson(String name, String kind, ColonyLessons.Decoder reader) {
         var type = NativeMenuSupport.type(name);
         if (type == null || !BOUND.add(type)) return;
         // The building learns a recipe. Every non-player slot is a sample or
@@ -62,6 +62,7 @@ final class ColonyMenus {
         }, null);
         DesktopMenuBindings.registerStorage(type, (menu, slot) -> false);
         DesktopServerApi.registerWindow(type, new Owner(CONTAINER + kind));
+        ColonyLessons.bind(type, kind, reader);
     }
 
     private static void storage(String name, String kind) {

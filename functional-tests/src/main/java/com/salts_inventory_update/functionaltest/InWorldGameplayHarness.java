@@ -5057,7 +5057,13 @@ public final class InWorldGameplayHarness {
                         check("colony-tooltip", ColonistFixture.tooltipOwner(field(field(activeWindow, "apiState"), "screen")));
                     capture(name);
                 }, 14);
-                if (route == ColonistFixture.Route.CRAFTING) samples();
+                if (route == ColonistFixture.Route.CRAFTING) {
+                    samples();
+                    transfer("crafting", Items.EMERALD_BLOCK);
+                } else if (route == ColonistFixture.Route.FURNACE) {
+                    addTankInventory("colony-smelt");
+                    transfer("smelting", Items.GLASS);
+                }
                 add("close-" + name, InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {
                     check(name + "-session-closed", sessions().isEmpty());
                     if (route == ColonistFixture.Route.CITIZEN)
@@ -5082,6 +5088,39 @@ public final class InWorldGameplayHarness {
             add("colony-approved", () -> server(() -> ColonistFixture.recipe(serverMenu())
                             && player().getInventory().getItem(9).getCount() == 7 && player().inventoryMenu.getCarried().isEmpty()),
                     InWorldGameplayHarness::taskDone, () -> check("colony-samples", Boolean.TRUE.equals(task.join())), 5);
+        }
+
+        private static void transfer(String kind, net.minecraft.world.item.Item output) {
+            String name = "colony-jei-" + kind;
+            var action = new com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[1];
+            var point = nativeCraftingButton(name, output, true, action, () ->
+                    add(name + "-category", () -> {
+                        var window = windowKind("JEI");
+                        var categories = (List<?>) field(window, "jeiRecipeCategories");
+                        var category = categories.stream().filter(c -> ("minecraft:" + kind).equals(call(c, "uid")))
+                                .findFirst().orElseThrow();
+                        call(screen(), "selectRecipeBrowserCategory", window, category);
+                    }, () -> true, () -> {}, 4));
+            add(name + "-fill", () -> clickAt(point[0], point[1]),
+                    () -> taught(currentSession().menu(), output) && !DesktopContainerClient.hasPendingSlotMutations(),
+                    () -> capture(name + "-preview"), 12);
+            add(name + "-read", () -> server(() -> taught(serverMenu(), output)
+                            && player().getInventory().getItem(9).is(Items.WHEAT)
+                            && player().getInventory().getItem(9).getCount() == 7
+                            && player().inventoryMenu.getCarried().isEmpty() && serverMenu().getCarried().isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 6);
+            add(name + "-close", () -> InventoryDesktopScreen.openOrToggleJei(mc),
+                    () -> windowKind("JEI") == null, () -> {}, 6);
+        }
+
+        private static boolean taught(net.minecraft.world.inventory.AbstractContainerMenu menu,
+                net.minecraft.world.item.Item output) {
+            if (output == Items.GLASS) {
+                var sample = menu.getSlot(0).getItem();
+                return (sample.is(Items.SAND) || sample.is(Items.RED_SAND)) && menu.getSlot(1).getItem().is(output);
+            }
+            for (int i = 1; i <= 9; i++) if (!menu.getSlot(i).getItem().is(Items.EMERALD)) return false;
+            return menu.getSlot(0).getItem().is(output);
         }
 
         static void blockUi() {

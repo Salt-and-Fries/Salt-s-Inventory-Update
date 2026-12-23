@@ -33,7 +33,7 @@ public final class ReviewedNativeWindows {
         SilentGearMenus.initialize(SilentGearMenus.WorkChannel.FORGE);
         ReliquaryMenus.initialize(true);
         McJtyMenus.initializeCommon();
-        ColonyMenus.initialize();
+        ColonyMenus.initialize(ColonySamples::read);
         if (DesktopEnvironment.isModLoaded(UncraftingControls.MOD))
             DesktopEnvironment.onServerStarting(server -> bindUncrafting());
         CompatibilityRegistrations.register(OccultStorage.MOD, () -> {
@@ -163,7 +163,7 @@ public final class ReviewedNativeWindows {
             UncraftingWindow.install();
         }
         McJtyWindows.initializeClient(128);
-        ColonyWindows.install();
+        ColonyWindows.install(ColonySamples::read);
         PylonWindow.install();
         if (DesktopEnvironment.isModLoaded(MeterControls.MOD)) {
             DesktopClientApi.onClientStarted(client -> bindMeters());

@@ -29,6 +29,7 @@ public final class ReviewedNativeWindows {
 
     public static void initializeCommon() {
         ProductiveMenus.initialize();
+        ModularBeeMenus.initialize();
         SilentGearMenus.initialize(SilentGearMenus.WorkChannel.WORK_MODE);
         ArsenalMenus.initialize();
         ReliquaryMenus.initialize(false);
@@ -149,6 +150,7 @@ public final class ReviewedNativeWindows {
 
     public static void initializeClient() {
         ProductiveWindow.install();
+        ModularBeeWindow.install();
         SilentGearWindow.install();
         ArsenalWindows.install();
         if (DesktopEnvironment.isModLoaded(UncraftingControls.MOD)) {

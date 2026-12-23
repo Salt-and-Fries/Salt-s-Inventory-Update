@@ -100,6 +100,8 @@
     "DankFrequencyMixin",
     "DankScreenMixin",
     "OccultMenuMixin",
+    "ColonyMenuMixin",
+    "ColonyTransferMixin",
     "OccultScreenMixin",
     "OccultFilterEditMixin",
     "OccultReplyMixin",

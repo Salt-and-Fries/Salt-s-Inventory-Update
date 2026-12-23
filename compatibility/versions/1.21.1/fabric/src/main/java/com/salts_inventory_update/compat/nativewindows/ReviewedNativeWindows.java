@@ -29,12 +29,13 @@ public final class ReviewedNativeWindows {
 
     public static void initializeCommon() {
         ProductiveMenus.initialize();
+        ModularBeeMenus.initialize();
         SilentGearMenus.initialize(SilentGearMenus.WorkChannel.WORK_MODE);
         ArsenalMenus.initialize();
         ReliquaryMenus.initialize(true);
         ActuallyMenus.initialize();
         McJtyMenus.initializeCommon();
-        ColonyMenus.initialize();
+        ColonyMenus.initialize(ColonySamples::read);
         if (DesktopEnvironment.isModLoaded(UncraftingControls.MOD))
             DesktopEnvironment.onServerStarting(server -> bindUncrafting());
         CompatibilityRegistrations.register(OccultStorage.MOD, () -> {
@@ -162,6 +163,7 @@ public final class ReviewedNativeWindows {
 
     public static void initializeClient() {
         ProductiveWindow.install();
+        ModularBeeWindow.install();
         SilentGearWindow.install();
         ArsenalWindows.install();
         ActuallyWindow.install();
@@ -170,7 +172,7 @@ public final class ReviewedNativeWindows {
             UncraftingWindow.install();
         }
         McJtyWindows.initializeClient(128);
-        ColonyWindows.install();
+        ColonyWindows.install(ColonySamples::read);
         NativeWindowPolish.installTemplate("torchmaster", "torchmaster:feral_flare_lantern", LanternWindow::new);
         PylonWindow.install();
         if (DesktopEnvironment.isModLoaded(MeterControls.MOD)) {
