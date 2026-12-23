@@ -17,10 +17,16 @@ def write_jar(path, mod, version="1.0"):
 
 class FabricFixtureTests(unittest.TestCase):
     def test_refined_fabric_targets_have_pack_equivalent_releases(self):
-        self.assertEqual({p for p in fabric.PROFILES if p.startswith("refined-")},
-                         {"refined-1.21.1-fabric", "refined-26.1.2-fabric"})
-        with self.assertRaises(ValueError):
-            fabric.selection("1.20.1", "refined")
+        for scenario in ("refined", "rsroutes", "rsaddons"):
+            self.assertEqual({p for p in fabric.PROFILES if p.startswith(scenario + "-")},
+                             {f"{scenario}-{v}-fabric" for v in ("1.21.1", "26.1.2")})
+            with self.assertRaises(ValueError):
+                fabric.selection("1.20.1", scenario)
+        for mc in ("1.21.1", "26.1.2"):
+            neo = reference.blocks("rsaddons", mc, loader="neoforge")
+            ports = reference.blocks("rsaddons", mc, loader="fabric")
+            self.assertEqual(set(neo) - set(ports), {"rs-network_energizer"})
+            self.assertEqual(len(ports), 4)
 
     def test_only_required_port_and_its_dependencies_are_staged(self):
         for profile in fabric.PROFILES:
@@ -36,6 +42,8 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(len(pin["sha512"]), 128)
                     mod = "forgeconfigapiport" if pin["project_id"] == "ohNO6lps" else path.name.split("-")[0]
                     names = {**ae, "KZO4S4DO": "powah", "lhGA9TYQ": "architectury",
+                             "gnwGOmBf": "refinedstorage_quartz_arsenal", "60kmgb0W": "rsinsertexportupgrade",
+                             "VzR5wiLo": "refinedstorage_jei_integration",
                              "VQhDBNs8": "aeinfinitybooster", "961856": "ae2netanalyser"}
                     write_jar(path, names.get(pin["project_id"], mod))
 
@@ -54,8 +62,13 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "ae2", "glodium", "cloth-config",
                                                      "aeinfinitybooster", "ae2netanalyser"})
                     self.assertEqual(data["artifacts"][-1]["coordinate"], "curseforge:961856:5266839")
-                elif profile.startswith("refined-"):
-                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "refinedstorage"})
+                elif profile.startswith(("refined-", "rsroutes-", "rsaddons-")):
+                    required = {"fabric-api", "fabricloader", "refinedstorage"}
+                    if profile.startswith("rsaddons-"):
+                        required.update({"refinedstorage_quartz_arsenal", "refinedflowanalytics", "cloth-config",
+                                         "refinedfluidsubstitution", "rsinsertexportupgrade", "jei", "mezz_config",
+                                         "refinedstorage_jei_integration"})
+                    self.assertEqual(set(expected), required)
                     release = {"1.21.1": "PMoDGaFz", "26.1.2": "kRu67Bk2"}[mc]
                     self.assertEqual(data["artifacts"][0]["coordinate"], f"maven.modrinth:KDvYkUg3:{release}")
                 elif profile.startswith("powah-"):

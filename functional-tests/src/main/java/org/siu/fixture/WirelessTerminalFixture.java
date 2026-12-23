@@ -54,6 +54,8 @@ public final class WirelessTerminalFixture {
     }
 
     public static String menu(String item, String version) {
+        if (AeFluxFixture.PORTABLE.equals(item))
+            return version.equals("1.20.1") ? "ae2:portable_fe_cell" : "appflux:portable_fe_cell";
         if (AeCardFixture.ITEM.equals(item)) return "ae2:wirelessterm";
         if (OMNI.equals(item)) return "ae2:portable_universal_cell";
         if (UniversalTerminalFixture.ITEM.equals(item)) item = CRAFTING;
@@ -75,8 +77,8 @@ public final class WirelessTerminalFixture {
         // Forge release's tags and the newer AE2 data components.
         var terminal = new ItemStack(lookup.apply(item));
         try {
-            if (OMNI.equals(item)) {
-                stockCell(terminal);
+            if (OMNI.equals(item) || AeFluxFixture.PORTABLE.equals(item)) {
+                stockCell(terminal, OMNI.equals(item) ? key() : AeFluxFixture.energy());
             } else {
                 if (UniversalTerminalFixture.ITEM.equals(item))
                     UniversalTerminalFixture.install(terminal, integrated && version.equals("26.1.2"));
@@ -130,13 +132,13 @@ public final class WirelessTerminalFixture {
                 ItemStack.class, Class.forName("appeng.api.storage.cells.ISaveProvider")).invoke(null, stack, null);
     }
 
-    private static void stockCell(ItemStack stack) throws ReflectiveOperationException {
+    private static void stockCell(ItemStack stack, Object resource) throws ReflectiveOperationException {
         var cell = storage(stack);
         var mode = Class.forName("appeng.api.config.Actionable");
         var source = Class.forName("appeng.api.networking.security.IActionSource");
         var type = Class.forName("appeng.api.storage.cells.StorageCell");
         var insert = type.getMethod("insert", Class.forName("appeng.api.stacks.AEKey"), long.class, mode, source);
-        if ((long) insert.invoke(cell, key(), (long) STOCK, mode.getField("MODULATE").get(null),
+        if ((long) insert.invoke(cell, resource, (long) STOCK, mode.getField("MODULATE").get(null),
                 source.getMethod("empty").invoke(null)) != STOCK)
             throw new IllegalStateException("Could not stock the ME cell");
         type.getMethod("persist").invoke(cell);
@@ -147,7 +149,7 @@ public final class WirelessTerminalFixture {
         // advertises its stock. All subsequent changes must come from clicks.
         var stack = new ItemStack(item);
         try {
-            stockCell(stack);
+            stockCell(stack, key());
             var drive = server.overworld().getBlockEntity(access.south());
             var inventory = drive.getClass().getMethod("getInternalInventory").invoke(drive);
             Class.forName("appeng.api.inventories.InternalInventory")

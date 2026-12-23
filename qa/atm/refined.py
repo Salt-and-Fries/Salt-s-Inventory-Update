@@ -35,6 +35,12 @@ FLOW_PORT = {"project": 1733948, "file": 9617325, "path": "mods/refinedflowanaly
              "size": 602532, "sha512": "000fc5610dfa5ed824f31a69cfc4bffe7e2e8d00993c2ac395e573238bf9c677d5bdf9b6f88bd236e60bafd2f3005e252a04a2a5db60f437f6172ebd4d984760"}
 
 
+def addon_blocks(loader):
+    # Refined Types does not publish Fabric builds.
+    return {name: block for name, block in ADDON_BLOCKS.items()
+            if loader != "fabric" or not block.startswith("refinedtypes:")}
+
+
 def stage_addons(version, game):
     runtime, expected, receipt = stage(version, game)
     lock = pack.read_lock(receipt["source"])

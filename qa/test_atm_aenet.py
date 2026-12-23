@@ -3,7 +3,7 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 
-from qa.atm import aenet, client, pack, reference
+from qa.atm import aeflux, aenet, client, pack, reference
 
 
 class AeNetworkFixtures(unittest.TestCase):
@@ -33,3 +33,21 @@ class AeNetworkFixtures(unittest.TestCase):
                 name = f"ae2-radio-{item}-{action}"
                 self.assertIn(name, aenet.actions("26.3"))
                 self.assertIn(name + "-authority", aenet.checks("26.3"))
+
+    def test_flux_providers_and_disk_frequencies_use_the_matching_releases(self):
+        for version, flux, drive in (("1.20.1", 10078815, 8607931), ("1.21.1", 10326147, 8607939),
+                                     ("26.1.2", 10325816, 8607944)):
+            with self.subTest(version=version), patch.object(pack, "download") as download:
+                profile = "aeflux-" + version
+                self.assertIn(profile, client.PROFILES)
+                self.assertIn(profile, reference.PROFILES)
+                _, expected, receipt = aeflux.stage(version, Path("fixtures"))
+                files = {item["project"]: item["file"] for item in receipt["files"]}
+                self.assertEqual(download.call_count, 5)
+                self.assertEqual((files[965012], files[1226739]), (flux, drive))
+                self.assertEqual(set(expected), {"ae2", "guideme", "glodium", "appflux", "enderdrives"})
+                self.assertEqual("ae2-flux-accessor" in reference.blocks("aeflux", version), version != "1.20.1")
+                self.assertEqual("ae2-flux-output-authority" in aeflux.checks(version), version != "1.20.1")
+                for drive_type in ("item", "fluid"):
+                    self.assertIn(f"ender-{drive_type}-authority", aeflux.checks(version))
+                    self.assertEqual(aeflux.actions(version)[f"ender-{drive_type}-reopen"], aeflux.END_SCREEN)

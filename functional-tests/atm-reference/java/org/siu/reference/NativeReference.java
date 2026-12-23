@@ -62,6 +62,7 @@ import org.siu.fixture.AeCraftingTreeFixture;
 import org.siu.fixture.GigaProviderFixture;
 import org.siu.fixture.AePartFixture;
 import org.siu.fixture.AeNetworkFixture;
+import org.siu.fixture.AeFluxFixture;
 import org.siu.fixture.AePatternNameFixture;
 import org.siu.fixture.AeArmorFixture;
 import org.siu.fixture.ReactionChamberFixture;
@@ -135,6 +136,7 @@ final class NativeReference {
         if (plan.scenario.equals("transmog")) transmogCharacter();
         if (plan.scenario.equals("energized")) for (var cart : EnergizedFixture.Cart.values()) batteryCart(cart);
         plan.items.forEach(this::heldItem);
+        if (plan.scenario.equals("aeflux")) for (var disk : AeFluxFixture.disks()) enderDisk(disk);
         if (plan.scenario.equals("endfilter")) enderCoordinates();
         if (plan.scenario.equals("enderio") && !plan.minecraft.equals("1.20.1")) enderBundle();
         if (plan.scenario.equals("mobile") || plan.scenario.startsWith("mounted")) new MobileReference().schedule();
@@ -717,7 +719,8 @@ final class NativeReference {
             return;
         }
         steps.add(new Step("seed-" + name, () -> server(p -> {
-            if (WirelessTerminalFixture.items(plan.minecraft, plan.scenario.equals("aefabric")).contains(id)) {
+            if (id.equals(AeFluxFixture.PORTABLE) ||
+                    WirelessTerminalFixture.items(plan.minecraft, plan.scenario.equals("aefabric")).contains(id)) {
                 WirelessTerminalFixture.prepare(mc.getSingleplayerServer(), p, origin, id, name, plan.minecraft, false, Client::item);
                 return;
             }
@@ -1068,6 +1071,11 @@ final class NativeReference {
             if (powah && PowahFixture.prepare(name, Client.level(p), origin, p, Client.block(id),
                     Client::item, Client::block)) return;
             place(p, id);
+            if (id.equals(AeFluxFixture.PROVIDER)) AeFluxFixture.prepare(p, Client::item);
+            if (id.equals(AeFluxFixture.ACCESSOR)) {
+                p.getInventory().setItem(12, ItemStack.EMPTY);
+                p.inventoryMenu.broadcastFullState();
+            }
             if (id.equals("sophisticatedstorage:decoration_table")) DecorationFixture.seed(p, decorationBarrel());
             if (name.equals(CABLE)) {
                 var level = Client.level(p);
@@ -1207,6 +1215,8 @@ final class NativeReference {
                     () -> true, 3, () -> {}));
         }
         if (name.equals("ae2-radio")) radio(id);
+        if (id.equals(AeFluxFixture.PROVIDER)) fluxUpgrade(id);
+        if (id.equals(AeFluxFixture.ACCESSOR)) fluxSettings(id);
         if (name.equals("mek-digital_miner")) {
             machinePage("mek-miner-settings", id, 117, 61, "digital_miner_config");
             machinePage("mek-miner-return", id, 10, 11, "digital_miner");
@@ -1240,6 +1250,56 @@ final class NativeReference {
                 () -> mc.player.containerMenu != mc.player.inventoryMenu
                         && ("mekanism:" + menu).equals(String.valueOf(BuiltInRegistries.MENU.getKey(mc.player.containerMenu.getType()))),
                 6, () -> capture(name, source)));
+    }
+
+    private void fluxUpgrade(String id) {
+        steps.add(new Step("ae2-flux-select-card", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().is(Client.item(AeFluxFixture.CARD)), 4, () -> {}));
+        steps.add(new Step("ae2-flux-upgraded", () -> Client.click(containerScreen(), AeFluxFixture.upgrade(mc.player.containerMenu)),
+                () -> mc.player.containerMenu.getCarried().isEmpty()
+                        && AeFluxFixture.upgrade(mc.player.containerMenu).getItem().is(Client.item(AeFluxFixture.CARD)),
+                8, () -> capture("ae2-flux-upgraded", id)));
+        steps.add(new Step("ae2-flux-upgrade-server", () -> server(p -> require(
+                AeFluxFixture.upgrade(p.containerMenu).getItem().is(Client.item(AeFluxFixture.CARD))
+                        && p.getInventory().getItem(9).isEmpty(), "Missing server induction card")), () -> true, 3, () -> {}));
+    }
+
+    private void fluxSettings(String id) {
+        for (boolean output : new boolean[]{false, true}) {
+            String label = output ? "ae2-flux-output" : "ae2-flux-fast";
+            steps.add(new Step(label, () -> Client.click(containerScreen(), 15, output ? 86 : 31),
+                    () -> AeFluxFixture.configured(mc.player.containerMenu, output), 8, () -> capture(label, id)));
+            steps.add(new Step(label + "-server", () -> server(p -> require(
+                    AeFluxFixture.stored(Client.level(p).getBlockEntity(origin), output), "Unchanged Flux Accessor " + label)),
+                    () -> true, 3, () -> {}));
+        }
+    }
+
+    private void enderDisk(AeFluxFixture.Disk disk) {
+        steps.add(new Step(disk.name + "-seed", () -> server(p -> {
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Client.item(disk.id)));
+            p.inventoryMenu.broadcastFullState();
+        }), () -> mc.player.getMainHandItem().is(Client.item(disk.id)), 6, () -> {}));
+        Runnable open = () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+        steps.add(new Step(disk.name, open, () -> disk.open(Client.screen(mc)), 8, () -> diskFrame(disk, "")));
+        steps.add(new Step(disk.name + "-edit", () -> disk.edit(Client.screen(mc),
+                (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)), () -> disk.reopened(Client.screen(mc)),
+                5, () -> diskFrame(disk, "-edit")));
+        steps.add(new Step(disk.name + "-save", () -> Client.screen(mc).onClose(),
+                () -> Client.screen(mc) == null && disk.stored(mc.player.getMainHandItem()), 6, () -> {}));
+        steps.add(new Step(disk.name + "-server", () -> server(p -> require(disk.stored(p.getMainHandItem()),
+                "Server lost " + disk.name + " frequency")), () -> true, 3, () -> {}));
+        steps.add(new Step(disk.name + "-reopen", open, () -> disk.reopened(Client.screen(mc)), 8,
+                () -> diskFrame(disk, "-reopen")));
+        steps.add(new Step(disk.name + "-close", () -> Client.screen(mc).onClose(), () -> Client.screen(mc) == null, 6, () -> {}));
+    }
+
+    private void diskFrame(AeFluxFixture.Disk disk, String suffix) {
+        String label = disk.name + suffix;
+        require(mc.player.containerMenu == mc.player.inventoryMenu, "Frequency screen created a menu");
+        frames.put(label, new Frame(disk.id, Client.screen(mc).getClass().getName(), "", 0,
+                mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+        saveFrame(label);
     }
 
     private void radio(String source) {

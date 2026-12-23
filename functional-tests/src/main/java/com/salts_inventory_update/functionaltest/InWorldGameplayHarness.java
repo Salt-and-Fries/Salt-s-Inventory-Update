@@ -51,6 +51,7 @@ import org.siu.fixture.AeCraftingTreeFixture;
 import org.siu.fixture.GigaProviderFixture;
 import org.siu.fixture.AePartFixture;
 import org.siu.fixture.AeNetworkFixture;
+import org.siu.fixture.AeFluxFixture;
 import org.siu.fixture.AePatternNameFixture;
 import org.siu.fixture.AeArmorFixture;
 import org.siu.fixture.ReactionChamberFixture;
@@ -85,7 +86,7 @@ public final class InWorldGameplayHarness {
     private static final Map<String,Consumer<Path>> CAPTURE_CHECKS=new java.util.concurrent.ConcurrentHashMap<>();
     private static final String SCENARIO = Optional.ofNullable(System.getenv("SIU_QA_SCENARIO")).orElse("core");
     private static final boolean AE_FABRIC = SCENARIO.equals("aefabric");
-    private static final boolean AE_ADDONS = AE_FABRIC || SCENARIO.equals("aeaddons");
+    private static final boolean AE_ADDONS = AE_FABRIC || SCENARIO.equals("aeaddons") || SCENARIO.equals("aeflux");
     private static final boolean TOMS_PICKUP_ONLY = "true".equalsIgnoreCase(System.getenv("SIU_QA_TOMS_PICKUP_ONLY"));
     private static final boolean MOUSE_TWEAKS_ONLY = "true".equalsIgnoreCase(System.getenv("SIU_QA_MOUSE_TWEAKS_ONLY"));
     private static final boolean MT_ABSENT = "true".equalsIgnoreCase(System.getenv("SIU_QA_MOUSE_TWEAKS_ABSENT"));
@@ -3476,6 +3477,7 @@ public final class InWorldGameplayHarness {
                             id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                     return null;
                 }
+                if (label.equals("ae2-flux-provider")) AeFluxFixture.prepare(p, AeNetworkProbe::item);
                 if (label.startsWith("rs-")) {
                     RefinedFixture.prepare(p, level, pos, blockId, id -> (net.minecraft.world.level.block.Block)
                             registryValue("BLOCK", id));
@@ -3576,7 +3578,9 @@ public final class InWorldGameplayHarness {
                 return null;
             });
         }, () -> taskDone() && !sessions().isEmpty(), () -> {
-            activeSession=sessions().get(sessions().size()-1);
+            activeSession = label.equals("ae2-flux-provider") ? sessions().stream()
+                    .filter(s -> s.menu().getClass().getName().equals("appeng.menu.implementations.PatternProviderMenu"))
+                    .findFirst().orElseThrow() : sessions().get(sessions().size()-1);
             activeWindow=windowSession(activeSession.sessionId());
             check(label+"-captured-session",activeWindow!=null && currentSession().menu()!=null);
             if (label.startsWith("mek-")) {
@@ -3640,6 +3644,7 @@ public final class InWorldGameplayHarness {
         if(label.equals("sophisticated-netherite-tank")) addTankPumpInteractions();
         if (label.equals("ae2-reaction-action")) AdvancedAeProbe.transfer();
         if (label.equals("ae2-radio")) AeNetworkProbe.radio();
+        if (label.equals("ae2-flux-provider")) AeFluxProbe.provider();
         if (label.equals("ae2-giga_pattern_provider")) AdvancedAeProbe.gigaPages();
         if (label.equals("ae2-vacuum_interface")) AdvancedAeProbe.workArea();
         if (label.equals("ae2-quantum_crafter")) AdvancedAeProbe.rejectTankAction();
@@ -4009,6 +4014,85 @@ public final class InWorldGameplayHarness {
                     () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu, () -> {}, 6);
             add(name + "-server", () -> server(() -> player().containerMenu == player().inventoryMenu),
                     InWorldGameplayHarness::taskDone, () -> check(name + "-closed", Boolean.TRUE.equals(task.join())), 3);
+        }
+    }
+
+    private static final class AeFluxProbe {
+        static void schedule() {
+            AdvancedAeProbe.survival();
+            addContainer("ae2-flux-provider", AeFluxFixture.PROVIDER, 0);
+            add("ae2-flux-after-provider", () -> server(() -> {
+                player().getInventory().setItem(12, ItemStack.EMPTY);
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(12).isEmpty(),
+                    () -> check("ae2-flux-toolbox-closed", sessions().isEmpty() && nativeScreen() == null), 5);
+            if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) settings();
+            addItemIntegration("ae2-fe-cell", AeFluxFixture.PORTABLE);
+            for (var disk : AeFluxFixture.disks()) frequency(disk);
+        }
+
+        static void provider() {
+            add("ae2-flux-companion", () -> {}, () -> sessions().stream().anyMatch(s ->
+                    s.menu().getClass().getName().equals("appeng.menu.me.networktool.NetworkToolMenu")),
+                    () -> check("ae2-flux-toolbox", sessions().size() == 2), 7);
+            addTankInventory("ae2-flux");
+            add("ae2-flux-select-card", () -> {
+                var point = slotPoint(0, 9, windowKind("INVENTORY"));
+                clickAt(point[0], point[1]);
+            }, () -> carried() == 1 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+            add("ae2-flux-upgraded", () -> clickSlot(AeFluxFixture.upgrade(currentSession().menu()).index, left()),
+                    () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                            && AeFluxFixture.upgrade(currentSession().menu()).getItem().is(AeNetworkProbe.item(AeFluxFixture.CARD)),
+                    () -> capture("ae2-flux-upgraded"), 7);
+            add("ae2-flux-upgrade-server", () -> server(() -> AeFluxFixture.upgrade(serverMenu()).getItem()
+                    .is(AeNetworkProbe.item(AeFluxFixture.CARD)) && player().getInventory().getItem(9).isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check("ae2-flux-upgrade-authority", Boolean.TRUE.equals(task.join())), 3);
+        }
+
+        private static void settings() {
+            add("ae2-flux-place", () -> server(() -> {
+                var block = (net.minecraft.world.level.block.Block) registryValue("BLOCK", AeFluxFixture.ACCESSOR);
+                var level = serverLevel();
+                level.setBlock(origin, block.defaultBlockState(), 3);
+                block.setPlacedBy(level, origin, level.getBlockState(origin), player(), new ItemStack(block.asItem()));
+                return null;
+            }), () -> taskDone() && mc.level.getBlockState(origin).getBlock() == registryValue("BLOCK", AeFluxFixture.ACCESSOR),
+                    () -> {}, 8);
+            add("ae2-flux-accessor", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(origin),
+                            net.minecraft.core.Direction.NORTH, origin, false)),
+                    () -> nativeScreen() != null && nativeScreen().getClass().getName().equals(AeFluxFixture.ACCESSOR_SCREEN)
+                            && sessions().isEmpty(), () -> capture("ae2-flux-accessor"), 8);
+            for (boolean output : new boolean[]{false, true}) {
+                String label = output ? "ae2-flux-output" : "ae2-flux-fast";
+                add(label, () -> AeNetworkProbe.nativeClick(15, output ? 86 : 31),
+                        () -> AeFluxFixture.configured(mc.player.containerMenu, output), () -> capture(label), 8);
+                add(label + "-server", () -> server(() -> AeFluxFixture.stored(serverLevel().getBlockEntity(origin), output)),
+                        InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 3);
+            }
+            add("ae2-flux-close", () -> call(nativeScreen(), "onClose"),
+                    () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu, () -> {}, 6);
+        }
+
+        private static void frequency(AeFluxFixture.Disk disk) {
+            add(disk.name + "-seed", () -> server(() -> {
+                player().setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(AeNetworkProbe.item(disk.id)));
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getMainHandItem().is(AeNetworkProbe.item(disk.id)), () -> {}, 6);
+            Runnable open = () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
+            add(disk.name, open, () -> disk.open(nativeScreen()) && sessions().isEmpty(), () -> capture(disk.name), 8);
+            add(disk.name + "-edit", () -> disk.edit(nativeScreen(), (x, y) -> {
+                mouseOn(nativeScreen(), "mouseClicked", x, y, left(), 0, 0);
+                mouseOn(nativeScreen(), "mouseReleased", x, y, left(), 0, 0);
+            }), () -> disk.reopened(nativeScreen()), () -> capture(disk.name + "-edit"), 5);
+            add(disk.name + "-save", () -> call(nativeScreen(), "onClose"),
+                    () -> nativeScreen() == null && disk.stored(mc.player.getMainHandItem()), () -> {}, 6);
+            add(disk.name + "-server", () -> server(() -> disk.stored(player().getMainHandItem())),
+                    InWorldGameplayHarness::taskDone, () -> check(disk.name + "-authority", Boolean.TRUE.equals(task.join())), 3);
+            add(disk.name + "-reopen", open, () -> disk.reopened(nativeScreen()), () -> capture(disk.name + "-reopen"), 8);
+            add(disk.name + "-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null, () -> {}, 6);
         }
     }
 
@@ -4881,6 +4965,10 @@ public final class InWorldGameplayHarness {
             ComputerCraftProbe.schedule();
             return;
         }
+        if (SCENARIO.equals("aeflux")) {
+            AeFluxProbe.schedule();
+            return;
+        }
         if (SCENARIO.equals("aenet")) {
             AdvancedAeProbe.survival();
             addContainer("ae2-radio", AeNetworkFixture.RADIO, 0);
@@ -5072,7 +5160,8 @@ public final class InWorldGameplayHarness {
             return;
         }
         if (SCENARIO.equals("rsaddons")) {
-            addContainer("rs-network_energizer", "refinedtypes:network_energizer", 0);
+            if (!"fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER")))
+                addContainer("rs-network_energizer", "refinedtypes:network_energizer", 0);
             addContainer("rs-pattern_grid", "refinedstorage:pattern_grid", 0);
             for (var block : List.of("flow_grid", "flow_monitor", "flow_detector"))
                 addContainer("rs-" + block, "refinedflowanalytics:" + block, 0);
@@ -10059,7 +10148,8 @@ public final class InWorldGameplayHarness {
                             id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                     return null;
                 }
-                if (aeTool && WirelessTerminalFixture.items(VersionInfo.MINECRAFT_VERSION, AE_FABRIC).contains(itemId)) {
+                if (aeTool && (itemId.equals(AeFluxFixture.PORTABLE)
+                        || WirelessTerminalFixture.items(VersionInfo.MINECRAFT_VERSION, AE_FABRIC).contains(itemId))) {
                     WirelessTerminalFixture.prepare(mc.getSingleplayerServer(), p, origin, itemId, label,
                             VersionInfo.MINECRAFT_VERSION, true,
                             id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));

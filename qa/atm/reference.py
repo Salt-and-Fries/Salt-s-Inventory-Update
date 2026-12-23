@@ -8,10 +8,10 @@ import struct
 
 from . import fabric
 
-from . import ae2, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, overlays, refined, sections, sticks, tanks
+from . import ae2, aeflux, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, overlays, refined, sections, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "refined-", "rsroutes-", "rsaddons-", "powah-", "tanks-", "aeaddons-", "aenet-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "refined-", "rsroutes-", "rsaddons-", "powah-", "tanks-", "aeaddons-", "aenet-", "aeflux-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -43,6 +43,7 @@ SCREEN_PACKAGES = {
     "handcrafted": "net.minecraft.client.gui.screens.inventory.",
     "storagedelight": "net.minecraft.client.gui.screens.inventory.ContainerScreen",
     "ae2": "appeng.client.",
+    "appflux": aeflux.FLUX_SCREEN,
     "enderio": "com.enderio.",
     "energizedpower": "me.jddev0.ep.screen.",
     "aether_ii": "com.aetherteam.aetherii.client.gui.screen.inventory.",
@@ -63,7 +64,7 @@ SCREEN_PACKAGES = {
 }
 
 
-def blocks(scenario, minecraft, cable_boundary=False):
+def blocks(scenario, minecraft, cable_boundary=False, loader=None):
     if scenario == "transmog":
         return client.PANELS["transmog"].BLOCKS
     if scenario == "tweaks":
@@ -82,6 +83,11 @@ def blocks(scenario, minecraft, cable_boundary=False):
         return ae2.blocks(minecraft)
     if scenario == "aenet":
         return aenet.BLOCKS
+    if scenario == "aeflux":
+        selected = {"ae2-flux-provider": aeflux.PROVIDER}
+        if minecraft != "1.20.1":
+            selected["ae2-flux-accessor"] = aeflux.ACCESSOR
+        return selected
     if scenario == "aefabric":
         return ae2.FABRIC_BLOCKS
     if scenario == "tanks":
@@ -105,7 +111,7 @@ def blocks(scenario, minecraft, cable_boundary=False):
     if scenario == "mekanism":
         return mekanism.BLOCKS
     if scenario == "rsaddons":
-        return refined.ADDON_BLOCKS
+        return refined.addon_blocks(loader)
     if scenario == "rsroutes":
         return refined.MOUNTED
     if scenario == "refined":
@@ -138,6 +144,7 @@ def verify(plan, expected, output):
     item_screens = {
         **sticks.SCREENS,
         **aenet.SCREENS,
+        aeflux.PORTABLE: "appeng.client.gui.me.common.MEStorageScreen",
         **dict.fromkeys(refined.ITEMS.values(), SCREEN_PACKAGES["refinedstorage"]),
         **dict.fromkeys(refined.ADDON_ITEMS.values(), SCREEN_PACKAGES["refinedstorage"]),
         **dict.fromkeys(enderio.filters(plan["minecraft"]).values(), "com.enderio."),
@@ -166,6 +173,8 @@ def verify(plan, expected, output):
                      for name, item in plan["items"].items()})
     if plan["scenario"] == "aenet":
         required.update(aenet.actions(plan["minecraft"]))
+    if plan["scenario"] == "aeflux":
+        required.update(aeflux.actions(plan["minecraft"]))
     wireless = ae2.wireless_actions(plan["minecraft"]) if plan["scenario"] == "aeaddons" else {}
     if plan["scenario"] == "aefabric":
         wireless = ae2.FABRIC_ACTIONS
@@ -298,6 +307,12 @@ def verify(plan, expected, output):
         expected_item_menu = ae2.ITEM_MENUS.get(item, sticks.MENUS.get(item, item))
         if item == aenet.ANALYSER and plan["minecraft"] == "1.20.1":
             expected_item_menu = "ae2:network_analyser"
+        if item == aeflux.PORTABLE:
+            expected_item_menu = "ae2:portable_fe_cell" if plan["minecraft"] == "1.20.1" else "appflux:portable_fe_cell"
+        if plan["scenario"] == "aeflux" and label.startswith("ender-"):
+            source = label.removesuffix("-edit").removesuffix("-reopen")
+            if (frame["block"], frame["menu"], frame["slots"]) != (aeflux.DRIVES[source], "", 0):
+                raise RuntimeError("Incorrect native frequency selector for " + label)
         if (plan["scenario"] in ("aeaddons", "aefabric") and plan["minecraft"] == "1.20.1" and item
                 and item not in (ae2.OMNI, ae2.BASIC) and not item.startswith("advanced_ae:")):
             key = item.split(":")[1].removesuffix("_part")
@@ -453,9 +468,10 @@ def launch(profile, cable_boundary=False):
         fabric.native_inputs(directory / "game", fixture)
     output = directory / "reference"
     output.mkdir()
-    plan = {"scenario": scenario, "minecraft": mc, "blocks": blocks(scenario, mc, cable_boundary),
+    plan = {"scenario": scenario, "minecraft": mc, "blocks": blocks(scenario, mc, cable_boundary, loader),
             "items": ae2.items(mc) if scenario == "aeaddons" else ae2.FABRIC_ITEMS if scenario == "aefabric" else
                      aenet.items(mc) if scenario == "aenet" else
+                     aeflux.ITEMS if scenario == "aeflux" else
                      enderio.filters(mc) if scenario == "endfilter" else
                      refined.ADDON_ITEMS if scenario == "rsaddons" else
                      refined.ITEMS if scenario == "rsroutes" else

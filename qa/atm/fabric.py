@@ -28,8 +28,62 @@ REFINED = {
                "551e089e2af692239c90c852f6754d0fe5f3c5b308f7b232ad37b0893339891e"
                "3b6ad67fb2bcf93ee65681a9792ec7bf332cc86edcdff439d88dd233763dfebe"),
 }
+REFINED_ADDONS = {
+    "1.21.1": (
+        ("9s6osm5g", "cJ3qekXn", "cloth-config-15.0.166-fabric.jar",
+         "f6f45ffb35a534d86cffd04131109c5011843ce910a17599485a9658e0697528"
+         "e2735e8f2253fd7fc3ec8f46d7e0404275ff1bac2327644ed7219961aeaf9551"),
+        ("P12BuuzS", "Jd2tKGuR", "refinedflowanalytics-fabric-1.21.1-1.0.2.jar",
+         "b86993d8b7e9a11318157be8d8278d9e3125819a9c7182da3d4ff3ff155218ec"
+         "384cbd77ff67df34b65bdd97f6443c9c06198cd4969194dce09fe03d7b57325b"),
+        ("60kmgb0W", "jS1sSUa5", "refinedwirelessupgrades-fabric-1.21.1-2.1.3.jar",
+         "54e501a59e9cb066592f4eb6743171decb1b712675ac564f0e1509757267406a"
+         "f20cc642a10e6f15962a319bcd0e7a28aff0052686db36ee37f49e19c37874f9"),
+        ("gnwGOmBf", "SOkZVgzD", "refinedstorage-quartz-arsenal-fabric-1.0.8.jar",
+         "d6c2d921410a0b7571b0422e6b72527f527a0ff7b065908fd6dcfec626af89cc"
+         "b00e5df3004f6c9bd568129ab71cbfd4170dc943ee94740c618391475d4b8d7c"),
+        ("d0GLcSU4", "8rZJQZFl", "refinedfluidsubstitution-fabric-1.21.1-2.0.1.jar",
+         "d2be5acecff8dd5880830c94ef417e77916ef134a364b5d4f4da4ddd8d75da92"
+         "148890833ba64448ce065becc8b9d96850e092ec0a95cf25f16f7f3cdf1a9172"),
+        ("VzR5wiLo", "cnoKYY2R", "refinedstorage-jei-integration-fabric-1.0.0.jar",
+         "d6fd31a62af6792d5a3617792361c0a7553d6ca24849976305d3a3d6458bcb9e"
+         "4aa79700b10223983365925bf9b12ba61c1e70621c7a73444cda580bad1c7901"),
+        ("u6dRKJwZ", "VCxABAyw", "jei-1.21.1-fabric-19.76.1.484.jar",
+         "8751468c71ff32b9e6f34a9826cefb971ba84981965e76e6cec10fa65aaa22fb"
+         "2daaded42aa3a8983077917c1e3dd716b180be47ea8b7a4f0b70bc2a2a98edb2"),
+        ("7tEfOcA7", "hlx3ja31", "mezz_config-1.21.1-fabric-0.7.5.jar",
+         "943fffa88359fc3d05efe6a4b339d648d5f1386d7d1dc6ac0c7cfda8bd6db731"
+         "98804e3dcc188d2cde18aace4035d232a5770b0d7358d1d5f65f585032be4227"),
+    ),
+    "26.1.2": (
+        ("9s6osm5g", "otcy0WYn", "cloth-config-26.1.170.jar",
+         "78b51350a9a34a24f560587549a9ac63ce07b616f86cbfb80c27e68ae454cf8f"
+         "c267dd6149142988fb321592ba2751d49915583cfdae7dffd4be16a0b54e1000"),
+        ("P12BuuzS", "Gb4USrAd", "refinedflowanalytics-fabric-26.1.2-2.0.1.jar",
+         "8ae573b2c4db7cd8bdea6dd348f025250bacc2acb182e467b9c3db95dc26bb7a"
+         "014f4b47518547953af36202d1c1cddb9f577e70e87f9432224d54aa3328993d"),
+        ("60kmgb0W", "u5UHksmF", "refinedwirelessupgrades-fabric-26.1.2-3.0.2.jar",
+         "e17d0732468cb76f50aafd0750102d22a95a0d8c32e4f183248abc3692eac12c"
+         "a7db6e7436b5d2ae995d4b5c896d4ae22507bcd3eba7eba8b03ce7dbe41b2a80"),
+        ("gnwGOmBf", "E1Nzouda", "refinedstorage-quartz-arsenal-fabric-2.0.6.jar",
+         "43b33f23c30392086de9c4cd78140e7fe1a7c95986d9b241a98dde00c32a19b5"
+         "aef3d4ac56131c97ebce9e28083427391afaa34399724519c6b27087d3cd538d"),
+        ("d0GLcSU4", "OkD8axMl", "refinedfluidsubstitution-fabric-26.1.2-1.0.2.jar",
+         "e10921bd39c62567f78fb0cc7a9526e215606b0c60ff83762491fdb9a1af0873"
+         "4405cf8c2714a27a7410f6b2be023a0bb1d5959f78d3b2fa3189b43bcc6b88fd"),
+        ("VzR5wiLo", "zyeYfb2E", "refinedstorage-jei-integration-fabric-2.0.1.jar",
+         "8be13a2b2ec9117561da3b25f1cbad87a7abecb13083a585d0c4e662b8829336"
+         "9406ab99b79006aeb49db76af5b87248747c27caa8d8fdd838532489767f49c6"),
+        ("u6dRKJwZ", "J55aCpsE", "jei-26.1.2-fabric-29.54.0.123.jar",
+         "f6bb33235012e0461748c3af029e97694f271b1773166b15284621151c3e413e"
+         "730e709d66dcba190b5ae5265cbdbad825563d59ff65793eb5331f77f26fb2fb"),
+        ("7tEfOcA7", "TfW9T1B2", "mezz_config-26.1.2-fabric-0.7.6.jar",
+         "2cd92f4b7aa5e96fa917fba4dd49b065f1ed31b2173d2a689531731a89a3c7d9"
+         "c63e5002d818626b3247c332f4bd9c866d0fc22590e2cfd7c0dd9ad6eff4a548"),
+    ),
+}
 PROFILES = tuple(f"{scenario}-{mc}-fabric" for scenario in FEATURES for mc in CONFIG_PORT)
-PROFILES += tuple(f"refined-{mc}-fabric" for mc in REFINED)
+PROFILES += tuple(f"{scenario}-{mc}-fabric" for scenario in ("refined", "rsroutes", "rsaddons") for mc in REFINED)
 PROFILES += ("aefabric-1.20.1-fabric", "aenet-1.20.1-fabric", "powah-1.20.1-fabric")
 
 CLOTH_CONFIG = ("9s6osm5g", "2xQdCMyG", "cloth-config-11.1.136-fabric.jar",
@@ -87,11 +141,14 @@ ANALYSER = {
 def selection(mc, scenario):
     target, = [t for t in json.loads(LOCK.read_bytes())["targets"]
                if t["minecraft"] == mc and t["loader"] == "fabric"]
-    if scenario == "refined":
+    if scenario in ("refined", "rsroutes", "rsaddons"):
         if mc not in REFINED:
             raise ValueError("No matching Refined Storage Fabric release")
         release, filename, digest = REFINED[mc]
         files = [{"project_id": "KDvYkUg3", "version_id": release, "filename": filename, "sha512": digest}]
+        if scenario == "rsaddons":
+            files.extend({"project_id": project, "version_id": release, "filename": filename, "sha512": digest}
+                         for project, release, filename, digest in REFINED_ADDONS[mc])
     elif scenario in ("aefabric", "aenet", "powah"):
         if mc != "1.20.1":
             if scenario == "powah":

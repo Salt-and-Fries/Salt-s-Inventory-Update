@@ -10,7 +10,7 @@ import subprocess
 
 from . import fabric
 
-from . import advancements, ae2, aenet, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, essentials, overlays, pack, patchouli, tooltips, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, refined, sections, sticks, tanks, toolbelt, trashslot
+from . import advancements, ae2, aeflux, aenet, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, essentials, overlays, pack, patchouli, tooltips, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, refined, sections, sticks, tanks, toolbelt, trashslot
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -20,6 +20,7 @@ PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.21.1",
             "rsroutes-1.21.1", "rsroutes-26.1.2", "rsaddons-1.21.1", "rsaddons-26.1.2",
             "powah-1.20.1", "powah-1.21.1", "powah-26.1.2", "powah-26.2", "powah-26.3",
             "aeaddons-26.2", "aeaddons-26.3", "aenet-1.20.1", "aenet-1.21.1", "aenet-26.1.2", "aenet-26.2", "aenet-26.3",
+            "aeflux-1.20.1", "aeflux-1.21.1", "aeflux-26.1.2",
             "waystones-1.21.1", "waystones-26.1.2", "tanks-1.20.1", "tanks-1.21.1", "tanks-26.1.2", "mounted-1.21.1",
             "mounted-1.20.1", "mountedpack-1.20.1", "mountedpack-1.21.1", "mobile-1.21.11", "mobile-26.2", "mobile-26.3",
             "backpack-1.20.1", "backpack-1.21.1", "backpack-1.21.11", "backpack-26.1.2", "backpack-26.2", "backpack-26.3",
@@ -136,13 +137,15 @@ def prepare(profile, directory):
         mc = version
         runtime, expected, receipt = cc.stage(game)
         write(EVIDENCE / "cc-fixtures.json", receipt)
-    elif scenario in ("aeaddons", "aenet", "enderio", "endfilter"):
+    elif scenario in ("aeaddons", "aenet", "aeflux", "enderio", "endfilter"):
         mc = version
         destination = directory / "forge-inputs" if loader == "forge" else game
         if scenario == "aeaddons":
             runtime, expected, receipt = ae2.stage(version, destination)
         elif scenario == "aenet":
             runtime, expected, receipt = aenet.stage(version, destination)
+        elif scenario == "aeflux":
+            runtime, expected, receipt = aeflux.stage(version, destination)
         else:
             runtime, expected, receipt = enderio.stage(version, destination, with_filters=scenario == "endfilter")
         if loader == "forge":
@@ -240,7 +243,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update({"mek-smelter-pickup-balance", "mek-smelter-return-balance", "mek-smelter-redstone-server"})
         required.update(name + check for name in menus for check in ("-menu-type", "-layout"))
     elif scenario == "rsaddons":
-        menus = set(refined.ADDON_BLOCKS) | set(refined.ADDON_ITEMS)
+        menus = set(refined.addon_blocks(loader)) | set(refined.ADDON_ITEMS)
         frames.update(refined.PATTERNS)
         required.update(name + "-server" for name in refined.PATTERNS)
         required.update(name + "-menu-type" for name in menus)
@@ -332,6 +335,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set(aenet.BLOCKS)
         frames.update(set(aenet.actions(mc)) | set(aenet.items(mc)))
         required.update(aenet.checks(mc))
+    elif scenario == "aeflux":
+        menus = {"ae2-flux-provider", *aeflux.ITEMS}
+        frames.update(aeflux.actions(mc))
+        required.update(aeflux.checks(mc))
     elif scenario == "aefabric":
         menus = set(ae2.FABRIC_BLOCKS) | set(ae2.FABRIC_ITEMS)
         required.update(name + "-item-menu" for name in ae2.FABRIC_ITEMS)
