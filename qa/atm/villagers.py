@@ -31,12 +31,12 @@ def path(label):
 
 
 def screen(label):
-    return ("net.minecraft.client.gui.screens.inventory.MerchantScreen" if label == TRADER else
+    return ("net.minecraft.client.gui.screens.inventory.MerchantScreen" if path(label) == "trader" else
             PACKAGE + path(label).title().replace("_", "") + "Screen")
 
 
 def menu(label):
-    return "minecraft:merchant" if label == TRADER else MOD + ":" + path(label)
+    return "minecraft:merchant" if path(label) == "trader" else MOD + ":" + path(label)
 
 
 def stage(version, game):
