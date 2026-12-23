@@ -547,7 +547,7 @@ def verify(plan, expected, output):
                 raise RuntimeError(f"Wrong writable-book route for {label}: {frame}")
     if plan["scenario"] == "fa":
         for label, block in plan["blocks"].items():
-            if label == "fa-research" and plan["minecraft"].startswith("26."):
+            if label in ("fa-research", "fa-wand"):
                 gated.add(label)
                 del required[label]
                 continue

@@ -3870,8 +3870,8 @@ public final class InWorldGameplayHarness {
             add("powah-reactor-structure", () -> server(() -> PowahFixture.built(serverLevel(), origin, player())),
                     InWorldGameplayHarness::taskDone, () -> check("powah-reactor-consumed", Boolean.TRUE.equals(task.join())), 3);
         }
-        if (label.equals("fa-research")) {
-            ForbiddenProbe.journal();
+        if (ForbiddenFixture.gated(label, SCENARIO.equals("fapreview"))) {
+            ForbiddenProbe.disabled(label, blockId);
             return;
         }
         if (label.equals("fa-forge") && VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
@@ -11846,28 +11846,14 @@ public final class InWorldGameplayHarness {
                 ForbiddenFixture.insert(serverLevel(), origin, VERSION, 2);
         }
 
-        static void journal() {
-            if (VERSION.startsWith("26.")) {
-                add("fa-desk-use", () -> ForbiddenFixture.click(mc, origin),
-                        () -> sessions().isEmpty() && nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu,
-                        () -> {}, 12);
-                add("fa-desk-check", () -> server(() -> player().containerMenu == player().inventoryMenu
-                        && serverLevel().getBlockState(origin).getBlock() == registryValue("BLOCK", ForbiddenFixture.RESEARCH)),
-                        InWorldGameplayHarness::taskDone, () -> check("fa-no-research", Boolean.TRUE.equals(task.join())), 7);
-                return;
-            }
-            add("fa-desk-use", () -> ForbiddenFixture.click(mc, origin), () -> sessions().isEmpty()
-                    && nativeScreen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> desk
-                    && desk.getMenu() == mc.player.containerMenu && desk.getMenu().slots.isEmpty()
-                    && desk.getMenu().getType() == registryValue("MENU", ForbiddenFixture.RESEARCH),
-                    () -> {
-                        check("fa-native-research", nativeScreen().getClass().getName()
-                                .equals("com.stal111.forbidden_arcanus.client.gui.screen.research.ResearchScreen"));
-                        capture("fa-research");
-                    }, 10);
-            add("fa-desk-close", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
-                    () -> nativeScreen() == null && sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu,
-                    () -> check("fa-desk-return", mc.player.inventoryMenu.getCarried().isEmpty()), 7);
+        static void disabled(String name, String blockId) {
+            var block = (java.util.function.Supplier<net.minecraft.world.level.block.Block>) () ->
+                    (net.minecraft.world.level.block.Block) registryValue("BLOCK", blockId);
+            add(name + "-use", () -> ForbiddenFixture.click(mc, origin),
+                    () -> sessions().isEmpty() && nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu
+                            && !block.get().isEnabled(mc.player.connection.enabledFeatures()), () -> {}, 12);
+            add(name + "-check", () -> server(() -> ForbiddenFixture.denied(player(), serverLevel(), origin, block.get())),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-disabled", Boolean.TRUE.equals(task.join())), 7);
         }
 
         static void layout(String label, String expected) {
@@ -11881,7 +11867,11 @@ public final class InWorldGameplayHarness {
                     && plan.regions().stream().anyMatch(r -> r.id().equals("machine") || r.id().equals("furnace")));
             for (int i = 0; i < cells; i++) {
                 var slot = menu.getSlot(i);
-                projectedPoint(new DesktopWindowBounds(slot.x, slot.y, 16, 16), i);
+                // Hephaestus enhancer sockets unlock as the forge levels up.
+                // Even the inactive ones must still fit their original region.
+                var point = projectedPoint(new DesktopWindowBounds(slot.x, slot.y, 16, 16), slot.isActive() ? i : -1);
+                if (!slot.isActive())
+                    check(label + "-locked-" + i, call(screen(), "slotAt", point[0], point[1]) == null);
             }
         }
 

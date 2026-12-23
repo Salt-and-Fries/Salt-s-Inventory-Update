@@ -5,10 +5,10 @@
   "plugin": "com.salts_inventory_update.compat.nativewindows.mixin.NativeWindowsMixinPlugin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "InitialMachineData$Shield",
-    "InitialMachineData$Checker",
-    "InitialMachineData$Display",
-    "InitialMachineData$Transmitter"
+    "InitialShield",
+    "InitialChecker",
+    "InitialDisplay",
+    "InitialTransmitter"
   ],
   "injectors": { "defaultRequire": 1 }
 }

@@ -769,12 +769,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.update(("amendments-protected", "amendments-released"))
         if scenario == "fa":
             for label in fa.blocks(mc):
-                if label == "fa-research":
-                    if mc.startswith("26."):
-                        required.add("fa-no-research")
-                    else:
-                        frames.add(label)
-                        required.update(("fa-native-research", "fa-desk-return"))
+                if label in ("fa-research", "fa-wand"):
+                    required.add(label + "-disabled")
                     continue
                 frames.add(label)
                 required.update(label + "-" + suffix for suffix in ("menu-type", "layout", "captured-session", "session-closed"))

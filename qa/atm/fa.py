@@ -1,4 +1,4 @@
-"""Pinned Forbidden & Arcanus machines and full-screen research journal."""
+"""Forbidden & Arcanus machines and upstream desk feature gates."""
 
 from . import pack
 
@@ -54,7 +54,6 @@ def screens(mc):
         "fa-forge": ("HephaestusForgeScreen", "hephaestus_forge", 45),
         "fa-clibano": ("ClibanoScreen", "clibano", 41 if mc.startswith("26.") else 43),
         "fa-wand": ("wand.WandDeskScreen", "wand_desk", 40),
-        "fa-research": ("research.ResearchScreen", "research_desk", 0),
     }
 
 

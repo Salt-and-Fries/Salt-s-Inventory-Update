@@ -67,6 +67,17 @@ public final class ForbiddenFixture {
                 new BlockHitResult(Vec3.atCenterOf(origin), Direction.UP, origin, false));
     }
 
+    /** The 1.21.1 desk is disabled outright. The modern desks require
+     * forbidden_arcanus:preview, absent from ordinary pack worlds. */
+    public static boolean gated(String label, boolean preview) {
+        return !preview && (label.equals("fa-research") || label.equals("fa-wand"));
+    }
+
+    public static boolean denied(ServerPlayer player, ServerLevel level, BlockPos origin, Block block) {
+        return player.containerMenu == player.inventoryMenu && level.getBlockState(origin).is(block)
+                && !block.isEnabled(level.enabledFeatures());
+    }
+
     public static boolean activated(Minecraft mc, BlockPos origin) {
         var state = mc.level.getBlockState(origin);
         var property = state.getBlock().getStateDefinition().getProperty("activated");

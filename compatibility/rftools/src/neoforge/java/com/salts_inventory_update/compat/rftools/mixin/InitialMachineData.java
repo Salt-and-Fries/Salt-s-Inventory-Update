@@ -14,50 +14,46 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * Read the publisher's default while there is no level to reschedule.
  * Saved attachments and item components are applied after construction.
  */
-final class InitialMachineData {
-    private InitialMachineData() {}
+@Pseudo
+@Mixin(targets = "mcjty.rftoolsbuilder.modules.shield.blocks.ShieldProjectorTileEntity", remap = false)
+abstract class InitialShield {
+    @Shadow public abstract int getShieldColor();
 
-    @Pseudo
-    @Mixin(targets = "mcjty.rftoolsbuilder.modules.shield.blocks.ShieldProjectorTileEntity", remap = false)
-    static abstract class Shield {
-        @Shadow public abstract int getShieldColor();
-
-        @Inject(method = "<init>", at = @At("RETURN"))
-        private void siu$createAttachment(CallbackInfo info) {
-            getShieldColor();
-        }
+    @Inject(method = "<init>", at = @At("RETURN"))
+    private void siu$createAttachment(CallbackInfo info) {
+        getShieldColor();
     }
+}
 
-    @Pseudo
-    @Mixin(targets = "mcjty.rftoolsutility.modules.logic.blocks.InvCheckerTileEntity", remap = false)
-    static abstract class Checker {
-        @Shadow public abstract int getAmount();
+@Pseudo
+@Mixin(targets = "mcjty.rftoolsutility.modules.logic.blocks.InvCheckerTileEntity", remap = false)
+abstract class InitialChecker {
+    @Shadow public abstract int getAmount();
 
-        @Inject(method = "<init>", at = @At("RETURN"))
-        private void siu$createAttachment(CallbackInfo info) {
-            getAmount();
-        }
+    @Inject(method = "<init>", at = @At("RETURN"))
+    private void siu$createAttachment(CallbackInfo info) {
+        getAmount();
     }
+}
 
-    @Pseudo
-    @Mixin(targets = "mcjty.rftoolsutility.modules.screen.blocks.ScreenTileEntity", remap = false)
-    static abstract class Display {
-        @Shadow public abstract int getColor();
+@Pseudo
+@Mixin(targets = "mcjty.rftoolsutility.modules.screen.blocks.ScreenTileEntity", remap = false)
+abstract class InitialDisplay {
+    @Shadow public abstract int getColor();
 
-        @Inject(method = "<init>", at = @At("RETURN"))
-        private void siu$createAttachment(CallbackInfo info) {
-            getColor();
-        }
+    @Inject(method = "<init>", at = @At("RETURN"))
+    private void siu$createAttachment(CallbackInfo info) {
+        getColor();
     }
+}
 
-    @Pseudo
-    @Mixin(targets = "mcjty.rftoolsutility.modules.teleporter.blocks.MatterTransmitterTileEntity", remap = false)
-    static abstract class Transmitter {
-        @Shadow public abstract String getName();
+@Pseudo
+@Mixin(targets = "mcjty.rftoolsutility.modules.teleporter.blocks.MatterTransmitterTileEntity", remap = false)
+abstract class InitialTransmitter {
+    @Shadow public abstract String getName();
 
-        @Inject(method = "<init>", at = @At("RETURN"))
-        private void siu$createAttachment(CallbackInfo info) {
-            getName();
-        }
+    @Inject(method = "<init>", at = @At("RETURN"))
+    private void siu$createAttachment(CallbackInfo info) {
+        getName();
     }
 }

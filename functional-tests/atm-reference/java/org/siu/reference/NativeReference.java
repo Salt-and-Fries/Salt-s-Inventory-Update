@@ -3777,13 +3777,13 @@ final class NativeReference {
             steps.add(new Step(name + "-activate", () -> ForbiddenFixture.click(mc, origin),
                     () -> ForbiddenFixture.activated(mc, origin) && Client.screen(mc) == null, 8, () -> {}));
         }
-        if (name.equals("fa-research") && plan.minecraft.startsWith("26.")) {
-            // In F&A 2.8.0 the desk's createMenu explicitly returns null.
+        if (ForbiddenFixture.gated(name, plan.scenario.equals("fapreview"))) {
             steps.add(new Step(name + "-unavailable", () -> ForbiddenFixture.click(mc, origin),
-                    () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 12,
+                    () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu
+                            && !Client.block(id).isEnabled(mc.player.connection.enabledFeatures()), 12,
                     () -> {
-                        server(p -> require(p.containerMenu == p.inventoryMenu
-                                && Client.level(p).getBlockState(origin).is(Client.block(id)), "Unexpected research menu"));
+                        server(p -> require(ForbiddenFixture.denied(p, Client.level(p), origin, Client.block(id)),
+                                "Unexpectedly active desk " + id));
                         gated.add(name);
                     }));
             return;
