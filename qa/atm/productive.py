@@ -40,6 +40,10 @@ def blocks(version):
     return cases
 
 
+def inactive(version):
+    return {"pt-wood_worker"} if version == "1.20.1" else {"pt-wood_worker", "pb-cryo_stasis"}
+
+
 def menu(block):
     return {BEES + ":advanced_oak_beehive": BEES + ":advanced_beehive",
             METALS + ":black_foundry_controller": METALS + ":foundry_controller"}.get(block, block)

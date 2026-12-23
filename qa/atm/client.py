@@ -424,7 +424,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(villagers.TRADER + "-" + suffix for suffix in
                         ("captured-session", "window-size-positive", "merchant", "session-closed"))
     elif scenario == "productive":
-        menus = set(productive.blocks(mc))
+        menus = set(productive.blocks(mc)) - productive.inactive(mc)
+        required.update(label + "-inactive" for label in productive.inactive(mc))
         required.update(label + "-" + suffix for label in menus
                         for suffix in ("menu-type", "api-definition", "session-closed"))
     elif scenario == "silent":

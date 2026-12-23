@@ -101,6 +101,7 @@ import org.siu.fixture.PneumaticFixture;
 import org.siu.fixture.PneumaticTools;
 import org.siu.fixture.PneumaticWork;
 import org.siu.fixture.ShellFixture;
+import org.siu.fixture.ProductiveFixture;
 import org.siu.fixture.SilentFixture;
 import org.siu.fixture.DireFixture;
 import org.siu.fixture.McJtyFixture;
@@ -4194,6 +4195,17 @@ final class NativeReference {
                     () -> {
                         server(p -> require(ForbiddenFixture.denied(p, Client.level(p), origin, Client.block(id)),
                                 "Unexpectedly active desk " + id));
+                        gated.add(name);
+                    }));
+            return;
+        }
+        if (ProductiveFixture.inactive(name, plan.minecraft)) {
+            steps.add(new Step("inactive-" + name,
+                    () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, HostedInput.hit(mc, origin)),
+                    () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 12,
+                    () -> {
+                        server(p -> require(ProductiveFixture.noMenu(p, Client.level(p), origin, name),
+                                "Unexpected publisher route " + id));
                         gated.add(name);
                     }));
             return;

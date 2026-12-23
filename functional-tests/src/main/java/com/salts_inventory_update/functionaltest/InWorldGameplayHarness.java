@@ -90,6 +90,7 @@ import org.siu.fixture.PneumaticFixture;
 import org.siu.fixture.PneumaticTools;
 import org.siu.fixture.PneumaticWork;
 import org.siu.fixture.ShellFixture;
+import org.siu.fixture.ProductiveFixture;
 import org.siu.fixture.SilentFixture;
 import org.siu.fixture.DireFixture;
 import org.siu.fixture.McJtyFixture;
@@ -3968,6 +3969,15 @@ public final class InWorldGameplayHarness {
                     () -> PowahFixture.built(mc.level, origin, mc.player), () -> {}, 8);
             add("powah-reactor-structure", () -> server(() -> PowahFixture.built(serverLevel(), origin, player())),
                     InWorldGameplayHarness::taskDone, () -> check("powah-reactor-consumed", Boolean.TRUE.equals(task.join())), 3);
+        }
+        if (ProductiveFixture.inactive(label, VersionInfo.MINECRAFT_VERSION)) {
+            add(label + "-use", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                            HostedInput.hit(mc, position.get())),
+                    () -> sessions().isEmpty() && nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu,
+                    () -> {}, 12);
+            add(label + "-check", () -> server(() -> ProductiveFixture.noMenu(player(), serverLevel(), position.get(), label)),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-inactive", Boolean.TRUE.equals(task.join())), 6);
+            return;
         }
         if (ForbiddenFixture.gated(label, SCENARIO.equals("fapreview"))) {
             ForbiddenProbe.disabled(label, blockId);

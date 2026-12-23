@@ -735,6 +735,9 @@ def verify(plan, expected, output):
             required.update(dict.fromkeys(villagers.frames(label), villagers.screen(label)))
     if plan["scenario"] == "productive":
         required.update({label: client.productive.screen(block) for label, block in plan["blocks"].items()})
+        gated = client.productive.inactive(plan["minecraft"])
+        for label in gated:
+            required.pop(label)
     if plan["scenario"] == "silent":
         required.update({label: client.silent.screen(block, plan["minecraft"])
                          for label, block in plan["blocks"].items()})
