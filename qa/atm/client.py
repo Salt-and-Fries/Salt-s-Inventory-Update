@@ -400,7 +400,15 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                         ("client-lock", "server-lock", "released", "menu-type", "api-definition"))
     elif scenario == "villagers":
         menus = set(villagers.blocks(mc)) - {villagers.TRADER}
-        frames.add(villagers.TRADER)
+        frames.update((villagers.TRADER, villagers.TRADER + "-key"))
+        frames.update(frame for name in villagers.blocks(mc) for frame in villagers.frames(name))
+        for name in menus:
+            if name == "villager-auto_trader":
+                required.update(name + suffix for suffix in ("-next-server", "-previous-server"))
+            elif villagers.frames(name):
+                required.add(name + "-server")
+        required.update(villagers.TRADER + "-" + suffix for suffix in
+                        ("cycle-server", "key-held", "key-server", "text-focus"))
         required.update(name + "-menu-type" for name in villagers.blocks(mc))
         required.update(villagers.TRADER + "-" + suffix for suffix in
                         ("captured-session", "window-size-positive", "merchant", "session-closed"))

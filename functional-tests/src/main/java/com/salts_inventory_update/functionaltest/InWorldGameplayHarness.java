@@ -3899,6 +3899,7 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("steps") && label.equals("rs-crafting_grid")) addStepPreview();
         if (label.equals("rs-step_crafting_monitor")) addStepCancel();
         if (label.equals("rs-cable-elite_importer")) addRefinedTag();
+        if (label.startsWith("villager-")) addVillagerControls(label);
         if (label.startsWith("farm-")) addFarmControls(label);
         if (label.equals(KitchenFixture.BOARD)) addCuttingBoardControls(label);
         if (label.startsWith("cookbook-")) addCookbookControls(label);
@@ -6879,6 +6880,93 @@ public final class InWorldGameplayHarness {
             mouse("mouseClicked", point[0], point[1], right(), 0, 0);
             mouse("mouseReleased", point[0], point[1], right(), 0, 0);
         }, restored, () -> {}, 7);
+    }
+
+    private static void addVillagerControls(String label) {
+        var fixture = new EasyVillagerFixture();
+        if (label.equals(EasyVillagerFixture.AUTO)) {
+            for (int index : new int[]{1, 0}) {
+                var name = label + (index == 1 ? "-next" : "-previous");
+                add(name, () -> {
+                    if (index == 1) fixture.rememberCost(currentSession().menu());
+                    clickProjected(new DesktopWindowBounds(index == 1 ? 160 : 16, 29, 1, 1), -1);
+                }, () -> fixture.preview(currentSession().menu(), index), () -> capture(name), 6);
+                add(name + "-verify", () -> server(() -> EasyVillagerFixture.tradeIndex(serverMenu())),
+                        InWorldGameplayHarness::taskDone, () -> check(name + "-server", task.join().equals(index)), 5);
+            }
+        } else if (label.equals(EasyVillagerFixture.TRADER)) {
+            addTradeCycle(label, fixture);
+        } else if (EasyVillagerFixture.target(label) >= 0) {
+            var villager = new net.minecraft.world.item.Item[1];
+            add(label + "-inventory", () -> {
+                villager[0] = (net.minecraft.world.item.Item) registryValue("ITEM", EasyVillagerFixture.VILLAGER);
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> windowKind("INVENTORY") != null && mc.player.getInventory().getItem(9).getCount() > 0, () -> {}, 6);
+            add(label + "-take", () -> {
+                var point = slotPoint(0, 9, windowKind("INVENTORY"));
+                clickAt(point[0], point[1]);
+            }, () -> carried() > 0, () -> {}, 6);
+            add(label + "-insert", () -> clickSlot(EasyVillagerFixture.target(label), left()),
+                    () -> carried() == 0 && EasyVillagerFixture.loaded(currentSession().menu(), label,
+                            villager[0]), () -> capture(label + "-loaded"), 6);
+            add(label + "-verify", () -> server(() -> EasyVillagerFixture.loaded(serverMenu(), label,
+                            villager[0]) && player().getInventory().getItem(9).isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+    }
+
+    private static void addTradeCycle(String label, EasyVillagerFixture fixture) {
+        var authority = new EasyVillagerFixture();
+        for (boolean key : new boolean[]{false, true}) {
+            var action = label + (key ? "-key" : "-cycle");
+            add(action + "-before", () -> server(() -> {
+                authority.rememberOffers(serverMenu());
+                return null;
+            }), InWorldGameplayHarness::taskDone, () -> fixture.rememberOffers(currentSession().menu()), 4);
+            if (key) add(action + "-down", () -> dispatchMovementKey("KEY_C", "PRESS"), () -> true,
+                    () -> check(action + "-held", !fixture.rerolled(currentSession().menu())), 5);
+            add(action, () -> {
+                if (key) dispatchMovementKey("KEY_C", "RELEASE");
+                else clickAt(number(activeWindow, "x") + 121, number(activeWindow, "y") + 24);
+            }, () -> fixture.rerolled(currentSession().menu()), () -> capture(action), 7);
+            add(action + "-verify", () -> server(() -> authority.rerolled(serverMenu())
+                            && player().containerMenu == player().inventoryMenu && player().getInventory().getItem(9).getCount() == 12),
+                    InWorldGameplayHarness::taskDone, () -> check(action + "-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+        // Keep the merchant open, then type its shortcut in a real anvil name field.
+        var anvil = new Object[1];
+        add(label + "-anvil", () -> server(() -> {
+            authority.rememberOffers(serverMenu());
+            var level = serverLevel();
+            BlockPos pos = origin.east();
+            level.setBlock(pos.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.ANVIL.defaultBlockState(), 3);
+            player().openMenu((net.minecraft.world.MenuProvider)call(level.getBlockState(pos),"getMenuProvider",level,pos));
+            var ps = call(ClassFor("com.salts_inventory_update.server.DesktopContainerSessions"),"sessions",player());
+            var menu = ((Map<?,?>)field(ps,"sessions")).values().stream()
+                    .map(session -> (AbstractContainerMenu) field(session, "menu"))
+                    .filter(net.minecraft.world.inventory.AnvilMenu.class::isInstance).findFirst().orElseThrow();
+            menu.getSlot(0).set(new ItemStack(Items.IRON_SWORD));
+            menu.broadcastChanges();
+            return null;
+        }), () -> taskDone() && sessions().stream().anyMatch(session -> session.menu() instanceof net.minecraft.world.inventory.AnvilMenu
+                        && session.menu().getSlot(0).getItem().is(Items.IRON_SWORD)), () -> {
+            fixture.rememberOffers(currentSession().menu());
+            var other = sessions().stream().filter(s -> s.menu() instanceof net.minecraft.world.inventory.AnvilMenu)
+                    .findFirst().orElseThrow();
+            anvil[0] = windowSession(other.sessionId());
+        }, 8);
+        add(label + "-editor", () -> clickAt(number(anvil[0], "x") + 60, number(anvil[0], "y") + 35),
+                () -> screen().isTextInputActive(), () -> {}, 5);
+        add(label + "-type", () -> {
+            dispatchMovementKey("KEY_C", "PRESS");
+            CreativeInput.type(screen(), "c", VersionInfo.MINECRAFT_VERSION.equals("1.20.1")
+                    || VersionInfo.MINECRAFT_VERSION.equals("1.21.1"));
+            dispatchMovementKey("KEY_C", "RELEASE");
+        }, () -> field(anvil[0], "anvilName").toString().endsWith("c"), () -> {}, 6);
+        add(label + "-verify", () -> server(() -> !authority.rerolled(serverMenu())),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-text-focus",
+                        Boolean.TRUE.equals(task.join()) && !fixture.rerolled(currentSession().menu())), 5);
     }
 
     private static void addFarmControls(String label) {

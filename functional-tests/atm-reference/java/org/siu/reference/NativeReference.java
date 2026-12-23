@@ -1604,6 +1604,40 @@ final class NativeReference {
                 restored, 7, () -> {}));
     }
 
+    private void villagerControls(String name, String id) {
+        var fixture = new EasyVillagerFixture();
+        if (name.equals(EasyVillagerFixture.AUTO)) {
+            for (int index : new int[]{1, 0}) {
+                var label = name + (index == 1 ? "-next" : "-previous");
+                steps.add(new Step(label, () -> {
+                    if (index == 1) fixture.rememberCost(mc.player.containerMenu);
+                    Client.click(containerScreen(), index == 1 ? 160 : 16, 29);
+                }, () -> fixture.preview(mc.player.containerMenu, index), 6, () -> capture(label, id)));
+                steps.add(new Step(label + "-server", () -> server(p -> require(
+                        EasyVillagerFixture.tradeIndex(p.containerMenu) == index, "Wrong Auto Trader index " + index)),
+                        () -> true, 4, () -> {}));
+            }
+        } else if (name.equals(EasyVillagerFixture.TRADER)) {
+            steps.add(new Step(name + "-cycle", () -> {
+                fixture.rememberOffers(mc.player.containerMenu);
+                Client.click(containerScreen(), 116, 15);
+            }, () -> fixture.rerolled(mc.player.containerMenu), 8, () -> capture(name + "-cycle", id)));
+        } else if (EasyVillagerFixture.target(name) >= 0) {
+            steps.add(new Step(name + "-take", () -> Client.click(containerScreen(),
+                    mc.player.containerMenu.getSlot(mc.player.containerMenu.slots.size() - 36)),
+                    () -> !mc.player.containerMenu.getCarried().isEmpty(), 5, () -> {}));
+            steps.add(new Step(name + "-insert", () -> Client.click(containerScreen(),
+                    mc.player.containerMenu.getSlot(EasyVillagerFixture.target(name))),
+                    () -> mc.player.containerMenu.getCarried().isEmpty() && EasyVillagerFixture.loaded(
+                            mc.player.containerMenu, name, Client.item(EasyVillagerFixture.VILLAGER)),
+                    6, () -> capture(name + "-loaded", id)));
+            steps.add(new Step(name + "-server", () -> server(p -> require(
+                    EasyVillagerFixture.loaded(p.containerMenu, name, Client.item(EasyVillagerFixture.VILLAGER))
+                            && p.getInventory().getItem(9).isEmpty(), "Villager input not committed " + name)),
+                    () -> true, 4, () -> {}));
+        }
+    }
+
     private void farmControls(String name, String id) {
         java.util.function.IntConsumer click = index -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(index));
         if (!name.equals("farm-market")) {
@@ -2590,6 +2624,7 @@ final class NativeReference {
             }));
         }
         if (name.startsWith("cookbook-")) cookbookControls(name, id);
+        if (name.startsWith("villager-")) villagerControls(name, id);
         if (name.startsWith("farm-")) farmControls(name, id);
         if (name.equals(KitchenFixture.BOARD)) cuttingBoardControls(name, id);
         if (name.startsWith("kitchen-")) kitchenControls(name, id);

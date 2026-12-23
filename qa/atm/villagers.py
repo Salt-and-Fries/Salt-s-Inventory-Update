@@ -19,6 +19,12 @@ def blocks(version):
             if version != "1.20.1" or key != "inventory_viewer"}
 
 
+def frames(label):
+    states = {"auto_trader": ("next", "previous"), "trader": ("cycle",),
+              "breeder": ("loaded",), "converter": ("loaded",), "inventory_viewer": ("loaded",)}
+    return [label + "-" + state for state in states.get(label.split("-")[1], ())]
+
+
 def path(label):
     part = label.split("-")[1]
     return "output" if part in ("farmer", "iron_farm") else part

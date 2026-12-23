@@ -368,6 +368,7 @@ def verify(plan, expected, output):
     if plan["scenario"] == "villagers":
         for label in plan["blocks"]:
             required[label] = villagers.screen(label)
+            required.update(dict.fromkeys(villagers.frames(label), villagers.screen(label)))
     if plan["scenario"] == "farming":
         for label in plan["blocks"]:
             required[label] = farming.screen(label)
@@ -682,7 +683,7 @@ def verify(plan, expected, output):
                 raise RuntimeError("Unexpected physical Pocket Storage slots for " + label)
         if label.startswith("villager-"):
             if (frame["block"], frame["menu"], frame["slots"]) != (
-                    plan["blocks"][label], villagers.menu(label), villagers.SLOTS[label.split("-")[1]]):
+                    plan["blocks"]["-".join(label.split("-")[:2])], villagers.menu(label), villagers.SLOTS[label.split("-")[1]]):
                 raise RuntimeError("Wrong Easy Villagers menu " + label)
         if label.startswith("farm-"):
             name = "-".join(label.split("-")[:2])
