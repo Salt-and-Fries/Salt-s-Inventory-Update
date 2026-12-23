@@ -6119,7 +6119,7 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("dynamics") || SCENARIO.equals("idnet") || SCENARIO.equals("evil")) {
             for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 String[] route = entry.split("=", 3);
-                if (route[0].startsWith("evil-item-") ||
+                if (route[0].startsWith("evil-item-") || route[0].startsWith("idnet-tool-") ||
                         List.of("id-labeller", "id-portable_logic_programmer", "id-on_the_dynamics_of_integration").contains(route[0]))
                     addItemIntegration(route[0], route[1], route[2]);
                 else addContainer(route[0], route[1], 0, route[2]);
@@ -16481,6 +16481,8 @@ public final class InWorldGameplayHarness {
                 if (magica) MagicaFixture.held(p, VersionInfo.MINECRAFT_VERSION, itemId,
                         id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                 if (itemId.equals(EvilFixture.CRAFTER)) p.getInventory().setItem(9, new ItemStack(Items.OAK_LOG));
+                if (label.startsWith("idnet-tool-")) DynamicsFixture.prepareTool(p, serverLevel(p), origin, stack,
+                        id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                 if (ars) p.getInventory().setItem(9, new ItemStack(
                         (net.minecraft.world.item.Item) registryValue("ITEM", ArsFixture.insert(itemId))));
                 if (artifice) p.getInventory().setItem(9, new ItemStack(
@@ -16502,6 +16504,13 @@ public final class InWorldGameplayHarness {
             });
         },()->taskDone() && ready.getAsBoolean(),
                 ()->{},mounted ? 14 : WirelessTerminalFixture.startsGrid(itemId) ? 35 : 8);
+        if (itemId.equals(DynamicsFixture.PORTABLE)) {
+            add("idnet-tool-aim", () -> HostedInput.aim(mc, net.minecraft.world.phys.Vec3.atCenterOf(origin)),
+                    () -> true, () -> {}, 6);
+            add("idnet-tool-link", () -> DynamicsFixture.link(mc, origin),
+                    () -> DynamicsFixture.linked(mc.player.getMainHandItem()),
+                    () -> check("idnet-tool-linked", sessions().isEmpty()), 6);
+        }
         // A new unowned device claims its user on first use and opens on second use.
         if (device && MekanismDevices.claim(itemId)) add("claim-" + label,
                 () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),

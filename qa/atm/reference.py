@@ -460,6 +460,7 @@ def verify(plan, expected, output):
         required["mek-portable-return"] = "mekanism.client.gui.qio.GuiPortableQIODashboard"
         required[mekanism.CRAFTING] = required["mek-portable-return"]
     if plan["scenario"] == "idnet":
+        item_screens.update({item: screen for item, (_, screen) in client.idnet.TOOLS.items()})
         for label, (menu, screen) in client.idnet.PAGES.items():
             frame = report["frames"][label]
             if (frame["block"], frame["menu"], frame["screen"]) != (client.idnet.CABLE, menu, screen):
@@ -926,6 +927,8 @@ def verify(plan, expected, output):
         expected_item_menu = ae2.ITEM_MENUS.get(item, sticks.MENUS.get(item, item))
         if label in client.rftools.TABLETS:
             expected_item_menu = client.rftools.menu(item, label)
+        if item in client.idnet.TOOLS:
+            expected_item_menu = client.idnet.TOOLS[item][0]
         if plan["scenario"] == "evil" and label.startswith("evil-"):
             source = (client.evil.BLOCKS | client.evil.ITEMS | client.evil.PAGES | client.evil.CRAFTING)[label]
             if source in client.evil.ITEMS.values():
@@ -1399,6 +1402,7 @@ def capture_plan(scenario, mc, loader, cable_boundary=False):
                      client.PANELS[scenario].ITEMS if scenario in ("chisel", "magnets", "corelib") else
                      sticks.ITEMS if scenario == "sticks" else
                      client.aether.ITEMS if scenario == "aether" else
+                     client.idnet.ITEMS if scenario == "idnet" else
                      client.evil.ITEMS if scenario == "evil" else
                      client.dynamics.ITEMS if scenario == "dynamics" else
                      client.rftools.ITEMS if scenario == "rftools" else

@@ -1931,6 +1931,7 @@ final class NativeReference {
             if (id.equals(GadgetFixture.LASER)) held = GadgetFixture.filter(p, held, Client::item);
             if (name.startsWith("rf-item-tablet_"))
                 held = McJtyFixture.linkedTablet(name, p, Client.level(p), origin, Client::item);
+            if (name.startsWith("idnet-tool-")) DynamicsFixture.prepareTool(p, Client.level(p), origin, held, Client::item);
             if (id.equals(QuarryFixture.FILTER)) QuarryFixture.seedFilter(Client.level(p), origin, p, held, name);
             if (name.startsWith("pocket-")) PocketFixture.seed(p);
             if (name.startsWith("cookbook-")) KitchenFixture.ingredients(p);
@@ -1964,6 +1965,12 @@ final class NativeReference {
             if (EnderIoFixture.edit(id) != null) p.getInventory().setItem(9, EnderIoFixture.edit(id).sample());
             p.inventoryMenu.broadcastFullState();
         }), () -> mc.player.getMainHandItem().is(Client.item(id)), WirelessTerminalFixture.startsGrid(id) ? 35 : 8, () -> {}));
+        if (id.equals(DynamicsFixture.PORTABLE)) {
+            steps.add(new Step("idnet-tool-aim", () -> HostedInput.aim(mc, net.minecraft.world.phys.Vec3.atCenterOf(origin)),
+                    () -> true, 6, () -> {}));
+            steps.add(new Step("idnet-tool-link", () -> DynamicsFixture.link(mc, origin),
+                    () -> DynamicsFixture.linked(mc.player.getMainHandItem()), 6, () -> {}));
+        }
         if (plan.scenario.equals("mekdevices") && MekanismDevices.claim(id))
             steps.add(new Step("claim-" + name, () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
                     () -> mc.player.containerMenu == mc.player.inventoryMenu, 10, () -> {}));

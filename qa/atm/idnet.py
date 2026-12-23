@@ -8,6 +8,12 @@ TERM = "integratedterminals:"
 SCRIPT = "integratedscripting:"
 CRAFT = "integratedcrafting:"
 SETTINGS = "org.cyclops.integrateddynamics.core.client.gui.container.ContainerScreen"
+ITEMS = {"idnet-tool-wrench": MOD + "wrench", "idnet-tool-portable": TERM + "terminal_storage_portable"}
+TOOLS = {
+    MOD + "wrench": (MOD + "wrench_config", dynamics.PACKAGE + "WrenchConfig"),
+    TERM + "terminal_storage_portable": (TERM + "part_terminal_storage_item",
+                                         "org.cyclops.integratedterminals.client.gui.container.ContainerScreenTerminalStorage"),
+}
 PAGES = {
     "idnet-settings": (MOD + "part_settings", SETTINGS + "PartSettings"),
     "idnet-back-reader": (MOD + "part_reader", dynamics.PACKAGE + "PartReader"),
@@ -17,6 +23,8 @@ PAGES = {
     "idnet-back-importer": (MOD + "part_writer", dynamics.PACKAGE + "PartWriter"),
     "idnet-interface": (CRAFT + "part_interface_crafting_settings",
                         "org.cyclops.integratedcrafting.client.gui.ContainerScreenPartInterfaceCraftingSettings"),
+    "idnet-attuned-offsets": (CRAFT + "part_interface_crafting_attuned_offsets",
+                               "org.cyclops.integratedcrafting.client.gui.ContainerScreenPartInterfaceCraftingAttunedOffsets"),
 }
 
 
@@ -29,6 +37,8 @@ def routes(mc):
         "integratedtunnels:part_importer_item": (MOD + "part_writer", "PartWriter"),
         CRAFT + "part_crafting_writer": (MOD + "part_writer", "PartWriter"),
         CRAFT + "part_interface_crafting": (CRAFT + "part_interface_crafting", "PartInterfaceCrafting"),
+        CRAFT + "part_interface_crafting_attuned": (CRAFT + "part_interface_crafting_attuned_recipes",
+                                                    "PartInterfaceCraftingAttunedRecipes"),
         TERM + "part_terminal_storage": (TERM + "part_terminal_storage_part", "TerminalStorage"),
         TERM + "part_terminal_crafting_job": (TERM + "part_terminal_crafting_jobs", "TerminalCraftingJobs"),
     }

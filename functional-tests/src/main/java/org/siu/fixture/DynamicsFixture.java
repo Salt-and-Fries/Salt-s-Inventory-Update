@@ -2,6 +2,7 @@ package org.siu.fixture;
 
 import java.util.List;
 import java.util.function.Function;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -21,6 +22,7 @@ import net.minecraft.world.phys.Vec3;
 /** Original screen coordinates. Native controls, not packet injection, change the menu. */
 public record DynamicsFixture(String label, int x, int y, boolean programmer) {
     public static final String BOOK = "integrateddynamics:on_the_dynamics_of_integration";
+    public static final String PORTABLE = "integratedterminals:terminal_storage_portable";
 
     /** Page numbers restart at zero in each section. */
     public record BookPage(Object section, int page) {}
@@ -136,6 +138,9 @@ public record DynamicsFixture(String label, int x, int y, boolean programmer) {
                     new Page("idnet-back-importer", 13, 10, "integrateddynamics:part_writer"));
             case "idnet-integratedcrafting-part_interface_crafting" -> List.of(
                     new Page("idnet-interface", 162, 10, "integratedcrafting:part_interface_crafting_settings"));
+            case "idnet-integratedcrafting-part_interface_crafting_attuned" -> List.of(
+                    new Page("idnet-attuned-offsets", -11, 29,
+                            "integratedcrafting:part_interface_crafting_attuned_offsets"));
             default -> List.of();
         };
     }
@@ -175,6 +180,41 @@ public record DynamicsFixture(String label, int x, int y, boolean programmer) {
     private static void setBlock(ServerPlayer player, ServerLevel level, BlockPos pos, Block block) {
         level.setBlock(pos, block.defaultBlockState(), 3);
         block.setPlacedBy(level, pos, level.getBlockState(pos), player, new ItemStack(block.asItem()));
+    }
+
+    public static void prepareTool(ServerPlayer player, ServerLevel level, BlockPos pos,
+                                   ItemStack tool, Function<String, Item> items) {
+        boolean portable = tool.is(items.apply(PORTABLE));
+        String part = portable ? "part_connector_omni_directional" : "part_block_reader";
+        place(player, level, pos, "idnet-integrateddynamics-" + part,
+                Block.byItem(items.apply("integrateddynamics:cable")), items);
+        if (portable) return;
+        // The wrench opens only after copying a real part in configuration mode.
+        try {
+            var wrench = tool.getItem();
+            var mode = Class.forName("org.cyclops.integrateddynamics.item.ItemWrench$Mode");
+            wrench.getClass().getMethod("setMode", ItemStack.class, mode)
+                    .invoke(wrench, tool, mode.getField("CONFIG").get(null));
+            var type = Class.forName("org.cyclops.integrateddynamics.api.part.PartPos");
+            var partPos = type.getMethod("of", net.minecraft.world.level.Level.class, BlockPos.class, Direction.class)
+                    .invoke(null, level, pos, Direction.WEST);
+            wrench.getClass().getMethod("copyPartConfig", ItemStack.class,
+                    net.minecraft.world.entity.player.Player.class, type).invoke(wrench, tool, player, partPos);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Could not copy the reader configuration", failure);
+        }
+    }
+
+    public static void link(Minecraft client, BlockPos pos) {
+        client.gameMode.useItemOn(client.player, InteractionHand.MAIN_HAND, HostedInput.hit(client, pos));
+    }
+
+    public static boolean linked(ItemStack stack) {
+        try {
+            return (int) stack.getItem().getClass().getMethod("getGroupId", ItemStack.class).invoke(null, stack) >= 0;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing portable connector group", failure);
+        }
     }
 
     private static void mount(ServerPlayer player, BlockPos pos, Direction side, String itemId, Function<String, Item> items) {
