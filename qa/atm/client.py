@@ -634,6 +634,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "modular":
         menus = set(modular.BLOCKS) | set(modular.held(mc))
         frames.update(modular.FRAMES)
+        if mc == "26.2":
+            frames.add("mr-speed")
+            required.update(("mr-speed-rejected", "mr-speed-server"))
         if mc == "1.21.1":
             frames.update(modular.CHEMICAL)
             required.update(name + "-server" for name in modular.CHEMICAL)

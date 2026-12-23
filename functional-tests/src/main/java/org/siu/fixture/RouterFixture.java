@@ -69,6 +69,18 @@ public final class RouterFixture {
         }
     }
 
+    public static boolean speed(ItemStack stack, float expected) {
+        try {
+            var data = Class.forName("me.desht.modularrouters.core.ModDataComponents");
+            var type = ((java.util.function.Supplier<?>) data.getField("FLINGER_SETTINGS").get(null)).get();
+            var settings = ItemStack.class.getMethod("get", Class.forName("net.minecraft.core.component.DataComponentType"))
+                    .invoke(stack, type);
+            return settings != null && ((Float) settings.getClass().getMethod("speed").invoke(settings)) == expected;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect Flinger settings", failure);
+        }
+    }
+
     public static boolean copied(AbstractContainerMenu menu, ItemStack carried) {
         var filter = menu.getSlot(0).getItem();
         return filter.is(Items.DIAMOND) && filter.getCount() == 1

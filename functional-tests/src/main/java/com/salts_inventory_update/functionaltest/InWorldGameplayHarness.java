@@ -5454,6 +5454,25 @@ public final class InWorldGameplayHarness {
                     () -> check("mr-installed-server", Boolean.TRUE.equals(task.join())), 5);
         }
 
+        private static void flingerSpeed() {
+            add("mr-speed", () -> {
+                clickProjected(new DesktopWindowBounds(159, 24, 2, 2), -1);
+                var hosted = field(field(activeWindow, "apiState"), "screen");
+                var speed = (net.minecraft.client.gui.components.EditBox) field(hosted, "speedField");
+                try {
+                    CreativeInput.replace(screen(), speed, "12", false);
+                    CreativeInput.type(screen(), "9x", false);
+                    check("mr-speed-rejected", speed.getValue().equals("12"));
+                    CreativeInput.type(screen(), ".5", false);
+                } catch (ReflectiveOperationException failure) {
+                    throw new IllegalStateException("Cannot edit Flinger speed", failure);
+                }
+            }, () -> RouterFixture.speed(mc.player.getMainHandItem(), 12.5F), () -> capture("mr-speed"), 8);
+            add("mr-speed-owner", () -> server(() -> RouterFixture.speed(player().getMainHandItem(), 12.5F)),
+                    InWorldGameplayHarness::taskDone,
+                    () -> check("mr-speed-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+
         private static void nested() {
             add("mr-nested-take", () -> {
                 var p = slotPoint(0, 10, windowKind("INVENTORY"));
@@ -15813,6 +15832,7 @@ public final class InWorldGameplayHarness {
         if (mining || LaserFixture.FILTER.equals(label)) addGhostFilter(label);
         if (label.startsWith("id-")) dynamicsActions(label);
         if (itemId.equals(RouterFixture.PULLER)) RouterProbe.held();
+        if (label.equals("mr-flinger_module") && VersionInfo.MINECRAFT_VERSION.equals("26.2")) RouterProbe.flingerSpeed();
         if (itemId.equals(RouterFixture.MOD_FILTER)) RouterProbe.modFilter();
         var chemical = RouterFixture.Chemical.forItem(itemId);
         if (chemical != null) RouterProbe.chemical(itemId, chemical);
