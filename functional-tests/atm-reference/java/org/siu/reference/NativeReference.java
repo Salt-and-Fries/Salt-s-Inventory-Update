@@ -2145,7 +2145,10 @@ final class NativeReference {
                     ? IndustrialFixture.forgeDrill(Client.item(id)) : new ItemStack(Client.item(id));
             if (LaserFixture.FILTER.equals(name)) p.getInventory().setItem(9, new ItemStack(Items.COAL, 3));
             if (PneumaticWork.MARKET.equals(name)) PneumaticWork.charge(held);
-            if (SilentFixture.BOOK.equals(name)) held = SilentFixture.loaded(held);
+            if (SilentFixture.BOOK.equals(name)) {
+                held = SilentFixture.loaded(held);
+                if (plan.minecraft.equals("1.20.1")) SilentFixture.readLegacyBook(held);
+            }
             if (name.startsWith("ln-")) LogisticsFixture.seed(p, name, held);
             if (id.equals(DireFixture.TOOL)) DireFixture.secondTool(p, held);
             if (id.equals(GadgetFixture.LASER)) held = GadgetFixture.filter(p, held, Client::item);
@@ -2220,7 +2223,9 @@ final class NativeReference {
                 }));
         if (name.equals(SilentFixture.BOOK)) {
             steps.add(new Step(name + "-aim", () -> Client.hover(mc, containerScreen(), 34, 26),
-                    () -> mc.player.containerMenu.getSlot(SilentFixture.PAGE).hasItem(), 7, () -> {}));
+                    () -> mc.player.containerMenu.getSlot(SilentFixture.PAGE).hasItem()
+                            && screenField(containerScreen(), "hoveredSlot") == mc.player.containerMenu.getSlot(SilentFixture.PAGE),
+                    7, () -> SilentFixture.requireBookSource(mc.player.containerMenu, mc.player.getMainHandItem())));
             steps.add(new Step(name + "-select", () -> HostedInput.control(plan.minecraft,
                     () -> Client.click(containerScreen(), 34, 26)),
                     () -> SilentFixture.selected(mc.player.getMainHandItem(), plan.minecraft), 8, () -> capture(name + "-selected", id)));

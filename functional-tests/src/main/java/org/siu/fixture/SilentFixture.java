@@ -37,6 +37,28 @@ public final class SilentFixture {
         }
     }
 
+    public static void readLegacyBook(ItemStack book) {
+        // The 3.x tooltip and opening constructor both migrate Inventory.Size.
+        // Exercise a previously inspected original book as well as the fresh SIU case.
+        try {
+            book.getItem().getClass().getMethod("getInventory", ItemStack.class).invoke(book.getItem(), book);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read Blueprint Book", failure);
+        }
+    }
+
+    public static void requireBookSource(AbstractContainerMenu menu, ItemStack held) {
+        try {
+            var field = menu.getClass().getDeclaredField("bookSlot");
+            field.setAccessible(true);
+            int slot = field.getInt(menu);
+            if (slot < 0 || menu.getSlot(slot).getItem() != held)
+                throw new IllegalStateException("Publisher resolved an incorrect Blueprint Book owner at " + slot);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect Blueprint Book source", failure);
+        }
+    }
+
     public static boolean selected(ItemStack book, String version) {
         try {
             var argument = version.startsWith("26.") ? Class.forName("net.minecraft.world.item.ItemInstance") : ItemStack.class;
