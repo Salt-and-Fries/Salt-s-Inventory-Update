@@ -16,6 +16,16 @@ def write_jar(path, mod, version="1.0"):
 
 
 class FabricFixtureTests(unittest.TestCase):
+    def test_infinity_booster_uses_modrinth_release_filename(self):
+        _, files = fabric.selection("1.20.1", "aenet")
+        booster, = [pin for pin in files if pin["project_id"] == "VQhDBNs8"]
+        with patch.object(fabric, "urlopen", side_effect=OSError("captured")) as request:
+            with self.assertRaisesRegex(OSError, "captured"):
+                fabric.download(booster, Path("unused"))
+        self.assertEqual(request.call_args.args[0].full_url,
+                         "https://cdn.modrinth.com/data/VQhDBNs8/versions/ydaPp966/"
+                         "aeinfinitybooster-fabric-2.1.2%2Bmc1.20.1.jar")
+
     def test_refined_fabric_targets_have_pack_equivalent_releases(self):
         for scenario in ("refined", "rsroutes", "rsaddons"):
             self.assertEqual({p for p in fabric.PROFILES if p.startswith(scenario + "-")},

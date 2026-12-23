@@ -2,7 +2,7 @@
 import hashlib
 import json
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 from urllib.request import Request, urlopen
 from zipfile import ZipFile
 from . import pack
@@ -126,7 +126,7 @@ AE_RELEASES = (
 
 AE_NETWORK = (
     AE_BASE, GLODIUM, CLOTH_CONFIG,
-    ("VQhDBNs8", "ydaPp966", "aeinfinitybooster-fabric-2.1.2-mc1.20.1.jar",
+    ("VQhDBNs8", "ydaPp966", "aeinfinitybooster-fabric-2.1.2+mc1.20.1.jar",
      "164abad190db9ebde0964cea7bc58b9f049df3295ccdfd748bc24275c06ab0f5"
      "ac0b40e0a3f00b9b0f31ff68fd71b75801480cc38814a7619f83bdac1fd5a85a"),
 )
@@ -184,7 +184,7 @@ def download(pin, destination):
         pack.download(dict(path=destination.name, file=int(pin["version_id"]), size=pin["size"], sha512=pin["sha512"]),
                       destination.parent)
         return
-    url = f"https://cdn.modrinth.com/data/{pin['project_id']}/versions/{pin['version_id']}/{pin['filename']}"
+    url = f"https://cdn.modrinth.com/data/{pin['project_id']}/versions/{pin['version_id']}/{quote(pin['filename'], safe='')}"
     req = Request(url, headers={"User-Agent": "SIU-Compatibility-QA/1.0"})
     with urlopen(req, timeout=90) as response:
         data = response.read(32 * 1024 * 1024 + 1)
