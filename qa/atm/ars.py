@@ -20,6 +20,9 @@ SCREENS.update({"ars-curio": (HOLDER, "ars_elemental:curio_holder"),
 FRAMES = {"ars-lectern", "ars-repository"}
 CHECKS = {name + "-" + phase for name in FRAMES for phase in
           ("captured-session", "menu-type", "window-size-positive", "session-closed")}
+NETWORK = {"ars-listed", "ars-filter", "ars-withdrawn", "ars-expanded"}
+FRAMES.update(NETWORK)
+CHECKS.update("ars-" + phase + "-authority" for phase in ("taken", "restored", "full", "grid"))
 FRAMES.update(ITEMS)
 FRAMES.update(label + "-loaded" for label in ITEMS)
 CHECKS.update(name + "-" + phase for name in ITEMS for phase in (

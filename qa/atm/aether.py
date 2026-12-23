@@ -9,9 +9,9 @@ FABRIC = {
     "1.20.1": (6800393, "aether-1.20.1-1.5.2-beta.9-fabric.jar", 51365899,
                "d2093416bca0680446dd15abbc923976e8636006bbca5685307baf70ae89aec2"
                "129d34d96fce1c5f6b4d838724fdb7f0e15cf50d1a8f3348e3dc6435293e8bee"),
-    "1.21.1": (7062820, "aether-1.21.1-1.5.4-fabric.jar", 40512547,
-               "13058bed503e8ce20f9858a90c70893431a6b8a811c228b9280c0c222e79a679"
-               "689cc82a2926c7782fea7e42216651b093d1b4fdb847445636615471c5f8f255"),
+    "1.21.1": (7062820, "aether-1.21.1-1.5.11-fabric.jar", 40931095,
+               "de78675eb2719965cb1378113cc443c43039ff706ed70824355267f40286ab3a"
+               "bfb3065778ab711a43615c818362dad5e4dca672c3568d90b14b1a86a9037e04"),
 }
 ACCESSORIES = {"project_id": "jtmvUHXj", "version_id": "mee7rWXz",
                "filename": "accessories-fabric-1.0.0-beta.49+1.20.1.jar",
@@ -22,8 +22,8 @@ ACCESSORIES = {"project_id": "jtmvUHXj", "version_id": "mee7rWXz",
 def stage_forge(directory):
     # This release's name says NeoForge, but its manifest uses Forge 47 and bundles Curios.
     pin = {"project": 255308, "file": 6134920, "path": "mods/aether-1.20.1-1.5.2-neoforge.jar",
-           "size": 39746073, "sha512": "60b23e439b244645eafda5f3ddd620ac37e94bd75441d2deea9c328e1e154362"
-                                       "f48b08aff1959849a7428ae7664422723fdbdb12aaeddfd56409ba4b54a7eaaf"}
+           "size": 39746319, "sha512": "e45d040345b86b7bb9f4548477937932c3fc2bcb72bad0f0246b50282eaf445f"
+                                       "70c8af8264ee6290bc24ef9981802f791c0ee0cb9b710b07d1d99bf360f48131"}
     pack.download(pin, directory)
     return "47.4.0", {"aether": "1.20.1-1.5.2-neoforge"}, forge.artifacts(directory, [pin])
 

@@ -772,6 +772,39 @@ final class NativeReference {
                 && mc.player.getMainHandItem().is(Client.item(SpellbookFixture.PAGE)), 7, () -> {}));
     }
 
+    private void arsTerminal(String block) {
+        steps.add(new Step("ars-contents", () -> {}, () -> ArsFixture.catalog(mc.player.containerMenu, 2), 12,
+                () -> capture("ars-listed", block)));
+        steps.add(new Step("ars-search", () -> {
+            Client.click(containerScreen(), 145, 10);
+            CreativeInput.type(containerScreen(), "amethyst", true);
+        }, () -> true, 8, () -> capture("ars-filter", block)));
+        steps.add(new Step("ars-cell", () -> Client.hover(mc, containerScreen(), 21, 29),
+                () -> true, 5, () -> {}));
+        steps.add(new Step("ars-pull", () -> Client.click(containerScreen(), 21, 29), () ->
+                mc.player.containerMenu.getCarried().getCount() == 7 && ArsFixture.catalog(mc.player.containerMenu, 1),
+                16, () -> capture("ars-withdrawn", block)));
+        arsStored("ars-taken", 0, false);
+        steps.add(new Step("ars-deposit", () -> Client.click(containerScreen(), 21, 29), () ->
+                mc.player.containerMenu.getCarried().isEmpty() && ArsFixture.catalog(mc.player.containerMenu, 2),
+                16, () -> {}));
+        arsStored("ars-restored", 7, false);
+        steps.add(new Step("ars-away", () -> Client.hover(mc, containerScreen(), 93, 79),
+                () -> true, 5, () -> {}));
+        steps.add(new Step("ars-expand", () -> Client.click(containerScreen(), 93, 79),
+                () -> !mc.player.containerMenu.getSlot(0).isActive(), 12, () -> capture("ars-expanded", block)));
+        arsStored("ars-full", 7, true);
+        steps.add(new Step("ars-collapse", () -> Client.click(containerScreen(), 93, 148),
+                () -> mc.player.containerMenu.getSlot(0).isActive(), 12, () -> {}));
+        arsStored("ars-grid", 7, false);
+    }
+
+    private void arsStored(String label, int count, boolean expanded) {
+        steps.add(new Step(label, () -> server(p -> require(ArsFixture.stored(Client.level(p), origin, count, expanded)
+                && p.containerMenu.getCarried().getCount() == 7 - count, "Incorrect lectern state " + label)),
+                () -> true, 6, () -> {}));
+    }
+
     private void spellcraft(String label, String block) {
         var inputs = SpellbookFixture.inputs(label);
         for (int i = 0; i < inputs.length; i++) {
@@ -2698,6 +2731,7 @@ final class NativeReference {
             if (name.startsWith("mek-")) require(Client.level(p).getBlockState(origin).getBlock() == Client.block(id),
                     "Server failed to place " + id + ", got " + Client.level(p).getBlockState(origin));
             if (name.startsWith("spells-")) SpellbookFixture.seed(p, name, Client::item);
+            if (name.equals("ars-lectern")) ArsFixture.connect(p, Client.level(p), origin);
             if (id.equals(AeFluxFixture.PROVIDER)) AeFluxFixture.prepare(p, Client::item);
             if (id.equals(AeFluxFixture.ACCESSOR)) {
                 p.getInventory().setItem(12, ItemStack.EMPTY);
@@ -2812,6 +2846,7 @@ final class NativeReference {
         if (name.startsWith("occult-")) occultism(OccultismFixture.find(id));
         if (name.equals("jewelry-station")) jewelcrafting(id);
         if (name.startsWith("spells-")) spellcraft(name, id);
+        if (name.equals("ars-lectern")) arsTerminal(id);
         if (name.startsWith("apoth-")) apotheosis(name, id);
         if (name.startsWith("drawer-")) drawerActions(name, id);
         if (name.equals("xy-fabricator")) {

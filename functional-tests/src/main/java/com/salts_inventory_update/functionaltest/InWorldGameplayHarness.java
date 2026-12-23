@@ -3582,6 +3582,7 @@ public final class InWorldGameplayHarness {
                     tile.setPlacedBy(level, pos, level.getBlockState(pos), p, new ItemStack(tile.asItem()));
                     if (label.startsWith("drawer-")) DrawerFixture.seed(level, pos, p, blockId,
                             (net.minecraft.world.item.Item) registryValue("ITEM", DrawerFixture.COPPER));
+                    if (label.equals("ars-lectern")) ArsFixture.connect(p, level, pos);
                     if (label.equals(IndustrialFixture.CHAMBER)) IndustrialFixture.seed(p,
                             key -> (net.minecraft.world.item.Item) registryValue("ITEM", key), VersionInfo.MINECRAFT_VERSION);
                     return null;
@@ -4050,6 +4051,7 @@ public final class InWorldGameplayHarness {
         if (label.startsWith("occult-")) occultism(OccultismFixture.find(blockId));
         if (label.equals("jewelry-station")) jewelcrafting();
         if (label.startsWith("spells-")) spellcraft(label);
+        if (label.equals("ars-lectern")) arsTerminal(position);
         if (label.startsWith("apoth-")) apothControls(label);
         if (label.startsWith("drawer-")) addDrawerActions(label, blockId);
         if (label.equals(IndustrialFixture.CHAMBER)) chamberActions(label);
@@ -10334,6 +10336,42 @@ public final class InWorldGameplayHarness {
         add("spells-close", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
             () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu,
             () -> check("spells-research-return", sessions().isEmpty() && mc.player.getMainHandItem().is(item.get())), 6);
+    }
+
+    private static void arsTerminal(java.util.function.Supplier<BlockPos> position) {
+        add("ars-contents", () -> {}, () -> ArsFixture.catalog(currentSession().menu(), 2),
+                () -> capture("ars-listed"), 12);
+        add("ars-search", () -> {
+            arsControl(145, 10);
+            CreativeInput.type(screen(), "amethyst", true);
+        }, () -> true, () -> capture("ars-filter"), 8);
+        add("ars-pull", () -> arsControl(21, 29), () -> carried() == 7
+                && ArsFixture.catalog(currentSession().menu(), 1) && !DesktopContainerClient.hasPendingSlotMutations(),
+                () -> capture("ars-withdrawn"), 16);
+        arsStored("ars-taken", position, 0, false);
+        add("ars-deposit", () -> arsControl(21, 29), () -> carried() == 0
+                && ArsFixture.catalog(currentSession().menu(), 2) && !DesktopContainerClient.hasPendingSlotMutations(),
+                () -> {}, 16);
+        arsStored("ars-restored", position, 7, false);
+        add("ars-expand", () -> arsControl(93, 79), () -> !currentSession().menu().getSlot(0).isActive()
+                && !DesktopContainerClient.hasPendingSlotMutations(), () -> capture("ars-expanded"), 12);
+        arsStored("ars-full", position, 7, true);
+        add("ars-collapse", () -> arsControl(93, 148), () -> currentSession().menu().getSlot(0).isActive()
+                && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 12);
+        arsStored("ars-grid", position, 7, false);
+    }
+
+    private static void arsControl(int x, int y) {
+        var region = machineLayout().regions().stream().filter(r -> r.id().equals("ledger")).findFirst().orElseThrow();
+        if (!region.contains(x, y)) throw new IllegalStateException("Clipped lectern control " + x + "," + y);
+        var context = call(screen(), "apiContext", activeWindow, null, 0, 0);
+        clickAt((int) call(context, "contentX") + x, (int) call(context, "contentY") + y);
+    }
+
+    private static void arsStored(String name, java.util.function.Supplier<BlockPos> position, int count, boolean expanded) {
+        add(name, () -> server(() -> ArsFixture.stored(serverLevel(), position.get(), count, expanded)
+                    && player().inventoryMenu.getCarried().getCount() == 7 - count),
+                InWorldGameplayHarness::taskDone, () -> check(name + "-authority", Boolean.TRUE.equals(task.join())), 4);
     }
 
     private static void spellcraft(String label) {

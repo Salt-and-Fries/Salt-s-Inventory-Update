@@ -405,6 +405,11 @@ def verify(plan, expected, output):
     if plan["scenario"] == "ars":
         for name, item in client.ars.ITEMS.items():
             item_screens[item] = required[name + "-loaded"] = client.ars.SCREENS[name][0]
+        for label in client.ars.NETWORK:
+            frame = report["frames"][label]
+            if (frame["block"], frame["menu"], frame["slots"]) != (client.ars.LECTERN, client.ars.LECTERN, 46):
+                raise RuntimeError("Incorrect terminal storage frame " + label)
+            required[label] = client.ars.SCREENS["ars-lectern"][0]
     if plan["scenario"] == "artifice":
         item_screens.update(dict.fromkeys(client.artifice.ITEMS.values(), client.artifice.SCREEN))
         required.update(dict.fromkeys(client.artifice.FRAMES, client.artifice.SCREEN))
