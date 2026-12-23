@@ -169,6 +169,10 @@ class AtmAddonStylesTest(unittest.TestCase):
         if not legacy:
             name = "block_picker_amount.json"
             layout = desktop(name)["desktop"]
+            # The last row of steppers occupies 20 pixels. Leave the native
+            # footer clear and stop before the first player slot at y=103.
+            self.assertGreaterEqual(layout["height"], 77 + 20 + 4)
+            self.assertLessEqual(layout["height"], 103)
             self.assertEqual(styles[name]["background"]["srcRect"],
                              [0, 0, layout["width"], layout["inventoryCut"] + layout["height"]])
 

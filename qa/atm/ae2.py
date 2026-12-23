@@ -231,6 +231,7 @@ def checks(version):
                        for edit in edits for check in ("hit", "authority"))
     if version == "1.20.1":
         return FORGE_CHECKS | card_checks
+    card_checks.add("ae2-card-picker-footer")
     if version == "1.21.1":
         return CHECKS | card_checks | {name + "-hit" for name in WUT_PANELS} | {
                          "ae2-expanded-double-authority", "ae2-expanded-halve-authority", "ae2-tree-authority",

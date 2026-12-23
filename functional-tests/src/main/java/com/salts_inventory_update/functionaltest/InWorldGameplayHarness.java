@@ -3976,6 +3976,16 @@ public final class InWorldGameplayHarness {
                     add(action.label, () -> action.press(content(), (x, y) -> clickAt(x, y)),
                             () -> showingContent() && action.ready(content()), () -> {
                         check(action.label + "-single-session", sessions().size() == 1);
+                        if (action == AeCardFixture.Step.PICK_AMOUNT) {
+                            Object body = call(content(), "desktopContentBounds");
+                            int bottom = (int) call(body, "getY") + (int) call(body, "getHeight");
+                            var buttons = content().children().stream().filter(
+                                    net.minecraft.client.gui.components.AbstractWidget.class::isInstance)
+                                    .map(net.minecraft.client.gui.components.AbstractWidget.class::cast)
+                                    .filter(button -> button.getClass().getSimpleName().equals("AmountButton")).toList();
+                            check("ae2-card-picker-footer", buttons.size() == 6 && buttons.stream()
+                                    .allMatch(button -> button.getY() + button.getHeight() <= bottom - 4));
+                        }
                         capture(action.label);
                     }, 12);
                     boolean legacy = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
@@ -3984,6 +3994,8 @@ public final class InWorldGameplayHarness {
                             double x = (int) call(content(), "getGuiLeft") + edit.x(legacy);
                             double y = (int) call(content(), "getGuiTop") + edit.y(legacy);
                             check(edit.label + "-hit", call(screen(), "windowAt", x, y) == activeWindow);
+                            hudPointerAt(x, y);
+                            call(screen(), "mouseMoved", x, y);
                             mouse("mouseClicked", x, y, edit.button, 0, 0);
                             mouse("mouseReleased", x, y, edit.button, 0, 0);
                         }, () -> edit.visible(content()), () -> {
