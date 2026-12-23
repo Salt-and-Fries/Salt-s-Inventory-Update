@@ -10,13 +10,10 @@ import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import com.salts_inventory_update.compat.nativewindows.CompactNativeTemplate;
-import com.salts_inventory_update.compat.nativewindows.NativeMenuSupport;
 import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.slot.VirtualInventoryContainerSlot;
 import mekanism.common.inventory.container.tile.QIODashboardContainer;
@@ -24,7 +21,6 @@ import mekanism.common.network.to_client.container.PacketUpdateContainer;
 import mekanism.common.network.to_client.qio.PacketUpdateItemViewer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.MenuType;
 
 public final class MekanismClient {
     private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", "mekanism/tiles");
@@ -33,12 +29,8 @@ public final class MekanismClient {
 
     public static void initializeClient() {
         DesktopClientApi.onClientStarted(client -> CompatibilityRegistrations.register("mekanism", () -> {
-            MekanismMachines.bind();
-            Set<MenuType<?>> types = new HashSet<>();
-            for (var path : MekanismMachines.TILES) {
-                var type = NativeMenuSupport.type("mekanism:" + path);
-                if (type == null) continue;
-                types.add(type);
+            var types = MekanismMachines.bind();
+            for (var type : types) {
                 DesktopMenuFactories.register(type, (minecraft, player, id, data) -> {
                     var buf = DesktopPayloadCodecs.wrap(Unpooled.wrappedBuffer(data), player.registryAccess());
                     try {

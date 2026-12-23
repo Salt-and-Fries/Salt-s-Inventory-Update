@@ -3587,10 +3587,15 @@ public final class InWorldGameplayHarness {
             activeWindow=windowSession(activeSession.sessionId());
             check(label+"-captured-session",activeWindow!=null && currentSession().menu()!=null);
             if (label.startsWith("mek-")) {
-                String block = label.equals("mek-qio-linked") ? "qio_dashboard" : label.substring(4);
-                String menu = block.endsWith("_factory") ? "factory" : block.startsWith("personal_")
-                        ? "personal_storage_block" : block.startsWith("basic_") ? block.substring(6) : block;
-                check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", "mekanism:" + menu));
+                int colon = blockId.indexOf(':');
+                String block = blockId.substring(colon + 1);
+                String menu = switch (block) {
+                    case "basic_mid_chemical_tank" -> "chemical_tank";
+                    case "advanced_crystallizing_factory" -> "advanced_factory";
+                    default -> block.endsWith("_factory") ? "factory" : block.startsWith("personal_")
+                            ? "personal_storage_block" : block.startsWith("basic_") ? block.substring(6) : block;
+                };
+                check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", blockId.substring(0, colon + 1) + menu));
                 var definition = field(activeWindow, "apiDefinition");
                 check(label + "-api-definition", definition != null);
                 check(label + "-layout", definition != null && "".equals(field(definition, "layoutError"))

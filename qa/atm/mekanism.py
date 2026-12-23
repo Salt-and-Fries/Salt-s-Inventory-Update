@@ -20,6 +20,22 @@ STATIONS = (
 BLOCKS = {"mek-" + block: "mekanism:" + block for block in STATIONS}
 
 
+GENERATORS = (
+    "advanced_solar_generator", "bio_generator", "gas_burning_generator", "heat_generator",
+    "solar_generator", "wind_generator",
+)
+MORE_MACHINES = (
+    "ambient_gas_collector", "chemical_replicator", "cnc_lathe", "cnc_rolling_mill", "cnc_stamper",
+    "fluid_replicator", "planting_station", "presser", "recycler", "replicator", "solar_heat_generator",
+    "large_antiprotonic_nucleosynthesizer", "large_chemical_infuser", "large_electrolytic_separator",
+    "large_gas_burning_generator", "large_heat_generator", "large_pigment_mixer",
+    "large_rotary_condensentrator", "large_solar_neutron_activator", "large_wind_generator",
+    "wireless_charging_station", "wireless_transmission_station", "basic_mid_chemical_tank",
+    "basic_recycling_factory", "advanced_crystallizing_factory",
+)
+BLOCKS.update({"mek-gen-" + block: "mekanismgenerators:" + block for block in GENERATORS})
+BLOCKS.update({"mek-mm-" + block: "mekmm:" + block for block in MORE_MACHINES})
+
 PAGES = {
     "mek-miner-settings": "digital_miner_config", "mek-miner-return": "digital_miner",
     "mek-drive-frequency": "qio_frequency_select_tile", "mek-drive-return": "qio_drive_array",
@@ -27,7 +43,13 @@ PAGES = {
 
 
 def menu(label):
-    block = label.removeprefix("mek-")
+    namespace, block = BLOCKS[label].split(":")
+    if namespace == "mekmm":
+        name = {"basic_mid_chemical_tank": "chemical_tank", "basic_recycling_factory": "factory",
+                "advanced_crystallizing_factory": "advanced_factory"}.get(block, block)
+        return f"{namespace}:{name}"
+    if namespace == "mekanismgenerators":
+        return BLOCKS[label]
     name = ("factory" if block.endswith("_factory") else
             "personal_storage_block" if block.startswith("personal_") else block.removeprefix("basic_"))
     return "mekanism:" + name
@@ -35,6 +57,11 @@ def menu(label):
 
 def stage(version, game):
     lock = pack.read_lock("atm10")
-    pin, = [f for f in lock["files"] if f["path"] == f"mods/Mekanism-{version}-10.7.19.85.jar"]
-    pack.download(pin, game)
-    return lock["neoforge"], {"mekanism": "10.7.19"}, {"source": "atm10", "files": [pin]}
+    pins = []
+    for filename in (f"Mekanism-{version}-10.7.19.85.jar", f"MekanismGenerators-{version}-10.7.19.85.jar",
+                     f"mekmm-{version}-1.4.2.jar"):
+        pin, = [f for f in lock["files"] if f["path"] == "mods/" + filename]
+        pack.download(pin, game)
+        pins.append(pin)
+    expected = {"mekanism": "10.7.19", "mekanismgenerators": "10.7.19", "mekmm": "1.4.2"}
+    return lock["neoforge"], expected, {"source": "atm10", "files": pins}

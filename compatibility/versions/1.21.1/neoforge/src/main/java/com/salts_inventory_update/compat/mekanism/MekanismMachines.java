@@ -11,7 +11,9 @@ import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.compat.mekanism.mixin.GuiInteractionAccess;
 import com.salts_inventory_update.compat.nativewindows.NativeMenuSupport;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import mekanism.common.content.miner.ThreadMinerSearch;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.slot.VirtualInventoryContainerSlot;
@@ -33,7 +35,7 @@ import net.minecraft.world.inventory.Slot;
 /** Bind each actual menu type once. Tiered machines share the upstream factory. */
 public final class MekanismMachines {
     private static final RegistrationSet<MenuType<?>> BOUND = RegistrationSet.identity();
-    static final List<String> TILES = List.of(
+    private static final List<String> TILES = List.of(
             "crusher", "enrichment_chamber", "energized_smelter", "precision_sawmill", "combiner",
             "metallurgic_infuser", "purification_chamber", "osmium_compressor", "chemical_injection_chamber",
             "chemical_crystallizer", "chemical_dissolution_chamber", "chemical_infuser", "chemical_oxidizer",
@@ -49,6 +51,21 @@ public final class MekanismMachines {
             "teleporter", "qio_drive_array", "qio_importer", "qio_exporter", "qio_redstone_adapter", "qio_dashboard",
             "digital_miner_config", "qio_frequency_select_tile", "dynamic_tank", "thermal_evaporation_controller",
             "sps_casing", "induction_matrix", "matrix_stats", "thermoelectric_boiler", "boiler_stats");
+
+    private static final List<String> GENERATORS = List.of(
+            "advanced_solar_generator", "bio_generator", "gas_burning_generator", "heat_generator",
+            "solar_generator", "wind_generator", "industrial_turbine", "turbine_stats",
+            "fission_reactor", "fission_reactor_logic_adapter", "fission_reactor_stats",
+            "fusion_reactor_controller", "fusion_reactor_fuel", "fusion_reactor_heat",
+            "fusion_reactor_logic_adapter", "fusion_reactor_stats");
+    private static final List<String> MORE_MACHINES = List.of(
+            "advanced_factory", "factory", "chemical_tank", "ambient_gas_collector", "chemical_replicator",
+            "cnc_lathe", "cnc_rolling_mill", "cnc_stamper", "fluid_replicator", "planting_station", "presser",
+            "recycler", "replicator", "solar_heat_generator", "large_antiprotonic_nucleosynthesizer",
+            "large_chemical_infuser", "large_electrolytic_separator", "large_gas_burning_generator",
+            "large_heat_generator", "large_pigment_mixer", "large_rotary_condensentrator",
+            "large_solar_neutron_activator", "large_wind_generator", "wireless_charging_station",
+            "wireless_transmission_station", "wireless_transmission_station_config");
 
     private MekanismMachines() {}
 
@@ -74,10 +91,18 @@ public final class MekanismMachines {
                 && ((MekanismContainer) menu).canPlayerAccess(player);
     }
 
-    static void bind() {
-        for (String path : TILES) {
-            var type = NativeMenuSupport.type("mekanism:" + path);
-            if (type == null || !BOUND.add(type)) continue;
+    static Set<MenuType<?>> bind() {
+        Set<MenuType<?>> types = new LinkedHashSet<>();
+        bind("mekanism", TILES, types);
+        bind("mekanismgenerators", GENERATORS, types);
+        bind("mekmm", MORE_MACHINES, types);
+        return types;
+    }
+
+    private static void bind(String namespace, List<String> paths, Set<MenuType<?>> types) {
+        for (String path : paths) {
+            var type = NativeMenuSupport.type(namespace + ":" + path);
+            if (type == null || !types.add(type) || !BOUND.add(type)) continue;
             NativeMenuSupport.bindNative(type, true, new DesktopMenuBindings.SlotAccess() {
                 @Override public int size(AbstractContainerMenu menu) { return menu.slots.size(); }
                 @Override public boolean isVirtualSlot(AbstractContainerMenu menu, Slot slot) {

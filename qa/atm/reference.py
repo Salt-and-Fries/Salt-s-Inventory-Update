@@ -57,6 +57,8 @@ SCREEN_PACKAGES = {
     "sophisticatedstorage": "net.p3pp3rf1y.",
     "powah": "owmii.powah.",
     "mekanism": "mekanism.client.gui.",
+    "mekanismgenerators": "mekanism.generators.client.gui.",
+    "mekmm": "com.jerry.mek",
     "refinedstorage": "com.refinedmods.refinedstorage.common.",
     "refinedflowanalytics": "com.ultramega.refinedflowanalytics.screen.",
     "refinedtypes": "com.ultramega.refinedtypes.networkenergizer.",
