@@ -5,6 +5,7 @@ import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeTemplate;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
+import com.salts_inventory_update.api.client.desktop.DesktopWorkspaceWindow;
 import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
@@ -12,9 +13,14 @@ public final class DankClient {
     private DankClient() {}
 
     public static void initializeClient() {
-        DesktopClientApi.onClientStarted(mc -> CompatibilityRegistrations.register("dankstorage", () ->
+        DesktopClientApi.onClientStarted(mc -> CompatibilityRegistrations.register("dankstorage", () -> {
                 DesktopClientApi.registerNativeMatcher(DankVersion.ID, 95, DankWindows.install(),
-                        lookup -> true, lookup -> new DankVersion.View())));
+                        lookup -> true, lookup -> new DankVersion.View());
+                // Slots follow the hovered session after a player-inventory
+                // transfer, even though that click moved keyboard focus.
+                DesktopClientApi.registerBuiltinAttachment(DankVersion.ID, DesktopWorkspaceWindow.Kind.OTHER,
+                        menu -> menu instanceof DankContents, DankVersion.Lock::new);
+        }));
     }
 
     abstract static class Template implements DesktopNativeTemplate<AbstractContainerMenu, Void> {

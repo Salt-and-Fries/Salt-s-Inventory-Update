@@ -5973,6 +5973,12 @@ public final class InWorldGameplayHarness {
             }, () -> DankFixture.contains(activeSession.menu(), source == 9 ? 64 : 97) && carried() == 0,
                     () -> {}, 7);
         }
+        add("dank-player-point", () -> {
+            var p = slotPoint(0, 9, windowKind("INVENTORY"));
+            hudPointerAt(p[0], p[1]);
+        }, () -> true, () -> {}, 4);
+        add("dank-foreign-key", () -> DankFixture.lock(screen(), VersionInfo.MINECRAFT_VERSION),
+                () -> true, () -> check("dank-player-not-locked", !DankFixture.locked(activeSession.menu())), 6);
         var slot = new DesktopWindowBounds(7, 17, 18, 18);
         add("dank-point", () -> {
             var p = projectedPoint(slot, 0);

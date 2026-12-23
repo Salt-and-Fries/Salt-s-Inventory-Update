@@ -1,11 +1,11 @@
 package com.salts_inventory_update.compat.dank;
 
 import com.salts_inventory_update.api.client.desktop.DesktopInputContext;
-import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
+import com.salts_inventory_update.api.client.desktop.DesktopBuiltinAttachment;
 import com.salts_inventory_update.api.client.desktop.DesktopRenderContext;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
 import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
@@ -32,15 +32,17 @@ public final class DankVersion {
             if (DankWindows.GHOST_CHANNEL.equals(channel.toString())) receiveGhost(context, data);
         }
 
-        @Override public boolean keyPressed(DesktopInputContext<AbstractContainerMenu, Void> context, KeyEvent event) {
-            if (!(context.model() instanceof DankContents) || !(context instanceof DesktopNativeContext<?, ?> owner)
-                    || !DankKeybinds.LOCK_SLOT.matches(event)) return false;
-            var handled = new boolean[1];
-            owner.runNativeAction(screen -> {
-                if (screen.getFocused() instanceof EditBox field && field.isFocused()) return;
-                handled[0] = screen.keyPressed(event);
-            });
-            return handled[0];
+    }
+
+    static final class Lock implements DesktopBuiltinAttachment {
+        @Override public boolean inventoryKeyPressed(DesktopInputContext<AbstractContainerMenu, Void> context,
+                                                     int slot, KeyEvent event) {
+            return DankKeybinds.LOCK_SLOT.matches(event) && DankLock.toggle(context, slot);
+        }
+
+        @Override public boolean inventoryMousePressed(DesktopInputContext<AbstractContainerMenu, Void> context,
+                                                       int slot, MouseButtonEvent event) {
+            return DankKeybinds.LOCK_SLOT.matchesMouse(event) && DankLock.toggle(context, slot);
         }
     }
 }

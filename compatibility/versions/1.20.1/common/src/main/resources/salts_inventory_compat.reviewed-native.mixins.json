@@ -48,7 +48,6 @@
     "GallerySourceMixin"
   ],
   "client": [
-    "DankLockMixin",
     "DankFrequencyMixin",
     "DankScreenMixin",
     "OccultMenuMixin",

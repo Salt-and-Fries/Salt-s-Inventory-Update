@@ -10416,7 +10416,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         this.enforceApiOptions(window);
         if (window.apiDisposed) return false;
         var kind = attachmentKind(window);
-        if (window.builtinAttachments.isEmpty() && kind != DesktopWorkspaceWindow.Kind.OTHER) {
+        // A filtered container may own slot shortcuts without offering bulk sorting.
+        boolean menuBacked = kind == DesktopWorkspaceWindow.Kind.OTHER && window.kind == WindowKind.CONTAINER
+            && window.session != null && window.containerMenu() != null;
+        if (window.builtinAttachments.isEmpty() && (kind != DesktopWorkspaceWindow.Kind.OTHER || menuBacked)) {
             var menu = kind == DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY || kind == DesktopWorkspaceWindow.Kind.CHARACTER
                 ? this.playerMenu() : window.containerMenu();
             window.builtinAttachments = DesktopClientApi.createBuiltinAttachments(kind, menu);

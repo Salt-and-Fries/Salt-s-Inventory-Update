@@ -57,6 +57,8 @@ public final class DankWindows {
             // Retain automatic ownership inference. Registering a server window
             // here would bypass both the held item lock and dock validity checks.
             NativeMenuSupport.bindNative(type, false);
+            // Only the original Sort action understands reserved and oversized cells.
+            com.salts_inventory_update.api.desktop.DesktopMenuBindings.registerStorage(type, (menu, slot) -> false);
             // The edit box sends a validation request for each change; saving can then
             // replace the menu. Keep both actions in order against the original session.
             DesktopServerApi.registerNativePayload(type, C2SSetFrequencyPacket.TYPE.id(),

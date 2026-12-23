@@ -60,6 +60,7 @@ public final class DankWindows {
         result.add(type);
         if (!INSTALLED.add(type)) return;
         NativeMenuSupport.bindNative(type, false);
+        com.salts_inventory_update.api.desktop.DesktopMenuBindings.registerStorage(type, (menu, slot) -> false);
         DesktopServerPayloadHandler.Ordered<AbstractContainerMenu> action = DankWindows::handle;
         DesktopServerApi.registerNativePayload(type, FREQUENCY, action);
         if (inventory) DesktopServerApi.registerNativePayload(type, LOCK, action);

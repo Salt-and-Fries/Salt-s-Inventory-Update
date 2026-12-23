@@ -320,7 +320,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "dank":
         menus = set(dank.ITEMS)
         frames.update(dank.frames(mc))
-        required.update({"dank-focus", "dank-transfer-9", "dank-transfer-10", "dank-ghost", "dank-server",
+        required.update({"dank-focus", "dank-transfer-9", "dank-transfer-10", "dank-player-not-locked", "dank-ghost", "dank-server",
                          "dank-dock-type", "dank-dock-contents", "dank-dock-server", "dank-dock-close"})
         if mc != "1.20.1":
             required.add("dank-hide")
