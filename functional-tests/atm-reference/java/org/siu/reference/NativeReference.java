@@ -6966,7 +6966,7 @@ final class NativeReference {
             VitaeFixture.seal(player, level, origin, Client.item(VitaeFixture.KEY));
             return;
         }
-        if (plan.scenario.equals("miaddons")) return;
+        if (plan.scenario.equals("miaddons") || plan.scenario.equals("coven")) return;
         if (id.equals("tempad:metronome")) {
             TempadFixture.power(player, level.getBlockEntity(origin));
             return;

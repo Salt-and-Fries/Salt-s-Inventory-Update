@@ -3955,7 +3955,7 @@ public final class InWorldGameplayHarness {
                     }
                     return null;
                 }
-                if (SCENARIO.equals("miaddons")) return null;
+                if (SCENARIO.equals("miaddons") || SCENARIO.equals("coven")) return null;
                 if (blockId.equals("tempad:metronome")) {
                     TempadFixture.power(p, level.getBlockEntity(pos));
                     return null;
@@ -4374,6 +4374,10 @@ public final class InWorldGameplayHarness {
                         + (bin ? "selling_bin.selling_bin" : "starcatcher.tackle_box");
                 check(label + "-title", translatedTitle(key));
                 check(label + "-height", number(activeWindow, "height") == (bin ? 80 : 75) + DesktopInsets.SALT.vertical());
+            }
+            if (SCENARIO.equals("coven")) {
+                check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
+                check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
             if (SCENARIO.equals("miaddons")) RouterProbe.layout(label, "native-working-body");
             if (label.equals("tp-metronome")) RouterProbe.layout(label, "meter");
@@ -7657,7 +7661,7 @@ public final class InWorldGameplayHarness {
                     () -> capture("ep-restored"), 8);
             return;
         }
-        if (SCENARIO.equals("miaddons")) {
+        if (SCENARIO.equals("miaddons") || SCENARIO.equals("coven")) {
             for (String entry : System.getenv("SIU_QA_STATIONS").split(",")) {
                 String[] fields = entry.split("=");
                 addContainer(fields[0], fields[1], 0, fields[2]);

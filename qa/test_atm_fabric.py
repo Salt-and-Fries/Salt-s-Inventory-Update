@@ -72,6 +72,7 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(len(pin["sha512"]), 128)
                     mod = "forgeconfigapiport" if pin["project_id"] == "ohNO6lps" else path.name.split("-")[0]
                     names = {**ae, "1040076": "iceandfire", "1294777": "exoconfig", "943925": "ftbfiltersystem", "438495": "ftblibrary",
+                             "Ha28R6CL": "fabric-language-kotlin", "1125946": "witchery",
                              "405388": "modern_industrialization", "552758": "moderndynamics", "KZO4S4DO": "powah", "lhGA9TYQ": "architectury",
                              "gnwGOmBf": "refinedstorage_quartz_arsenal", "60kmgb0W": "rsinsertexportupgrade",
                              "jhxX1zVW": "quarryplus", "zr0QMQMo": "kotori_scala", "fLArsyMM": "kotori316_version_checker",
@@ -90,6 +91,10 @@ class FabricFixtureTests(unittest.TestCase):
                 self.assertEqual(data["runtime"]["fabric_api"], expected["fabric-api"])
                 if profile.startswith("aefabric-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", *ae.values()})
+                elif profile.startswith("coven-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "witchery", "modonomicon",
+                                                     "architectury", "fabric-language-kotlin"})
+                    self.assertEqual(len(reference.blocks("coven", mc, loader="fabric")), 4)
                 elif profile.startswith("miaddons-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "modern_industrialization", "cloth-config"})
                     self.assertEqual(set(reference.blocks("miaddons", mc, loader="fabric")),

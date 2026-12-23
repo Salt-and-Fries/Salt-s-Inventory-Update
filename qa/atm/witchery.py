@@ -7,6 +7,14 @@ PROFILES = {"1.21.1": "atm10", "26.1.2": "atm11"}
 PORT = {"project": 1125946, "file": 10229313, "path": "mods/witchery-0.5.43-mc1.21.1.jar", "size": 9435962,
         "sha512": "fc6cfb31e18e59096e30afacd1e173eb004e60f5f033813c7c549d06556fb489"
                   "d8b684b2f3e3769cb42f51f28ce2e1447141bcc16ef0ac93525ce603ec4fa0a0"}
+# The older Fabric mod has four screens and no NeoForge curses or banner UI.
+FABRIC_SCREENS = "dev.sterner.witchery.client.screen."
+FABRIC = {
+    "cov-oven": ("witchery:copper_witches_oven", "witchery:oven_menu", "OvenScreen"),
+    "cov-wheel": ("witchery:spinning_wheel", "witchery:spinning_wheel_menu", "SpinningWheelScreen"),
+    "cov-distillery": ("witchery:distillery", "witchery:distillery_menu", "DistilleryScreen"),
+    "cov-altar": ("witchery:altar", "witchery:altar_menu", "AltarScreen"),
+}
 INVENTORY = {"witchery-locked", "witchery-unlocked"}
 CREATIVE = {"witchery-category", "witchery-search"}
 FRAMES = INVENTORY | CREATIVE | {"witchery-scrolled"}

@@ -150,7 +150,7 @@ PROFILES += ("aefabric-1.20.1-fabric", "aenet-1.20.1-fabric", "powah-1.20.1-fabr
 PROFILES += tuple(f"rftools-{mc}-fabric" for mc in MCJTY_API)
 PROFILES += tuple(f"aether-{mc}-fabric" for mc in aether.FABRIC)
 PROFILES += tuple(f"circuitry-{mc}-fabric" for mc in circuitry.FABRIC)
-PROFILES += ("oritech-1.21.1-fabric", "oriparts-1.21.1-fabric", "miaddons-1.20.1-fabric")
+PROFILES += ("oritech-1.21.1-fabric", "oriparts-1.21.1-fabric", "miaddons-1.20.1-fabric", "coven-1.21.1-fabric")
 
 OWO = {"project_id": "ccKDOlHs", "version_id": "JB1fLQnc",
        "filename": "owo-lib-0.12.15.4+1.21.jar",
@@ -242,6 +242,28 @@ def selection(mc, scenario):
                 addons = tuple(pin for pin in addons if pin[0] in ("9s6osm5g", "gnwGOmBf")) + REFINED_TIERS[mc]
             files.extend({"project_id": project, "version_id": release, "filename": filename, "sha512": digest}
                          for project, release, filename, digest in addons)
+    elif scenario == "coven":
+        if mc != "1.21.1":
+            raise ValueError("Witchery's Fabric port requires Minecraft 1.21.1")
+        files = [
+            {"project_id": "1125946", "version_id": "6992339", "curseforge": True,
+             "filename": "witchery-fabric-0.3.7.jar", "size": 5422822,
+             "sha512": "0e0d65aa8be83310bb9f54548d2b713aa1a4580ef0146eab56d6bf2dc7ffec6c"
+                       "a68c8f477b334b9ac5034942c6cffb63ecfc6c51b90469466a3842b683b692ec"},
+            {"project_id": "419699", "version_id": "9608862", "curseforge": True,
+             "filename": "architectury-13.0.12-fabric.jar", "size": 600949,
+             "sha512": "e436b24aa54f9401bd0c3bfff95fd8df1fe44ebb7ea6e41aca0b337e09413265"
+                       "fbf96761065b8d7ebf3fabe45bd0fad0dee43d302efbf43e7bb8853dc9c821af"},
+            {"project_id": "538392", "version_id": "10412326", "curseforge": True,
+             "filename": "modonomicon-1.21.1-fabric-1.123.4.jar", "size": 2629403,
+             "sha512": "1687bce040ab1cceac54fc4be453728868f7f331327debb5b5bd3e29e290e36b"
+                       "226d51dba32c85ffef48380850346091b6f93e254f4da3ca5031fcc72a363c4f"},
+            # The bundled ASM early riser requests the Kotlin language adapter.
+            {"project_id": "Ha28R6CL", "version_id": "LcgnDDmT",
+             "filename": "fabric-language-kotlin-1.13.7+kotlin.2.2.21.jar",
+             "sha512": "0453a8a4eb8d791b5f0097a6628fae6f13b6dfba1e2bd1f91218769123808c43"
+                       "96a88bcdfc785f1d6bca348f267b32afc2aa9e0d5ec93a7b35bcfe295268c7bc"},
+        ]
     elif scenario == "miaddons":
         if mc != "1.20.1":
             raise ValueError("Modern Industrialization Fabric requires Minecraft 1.20.1")

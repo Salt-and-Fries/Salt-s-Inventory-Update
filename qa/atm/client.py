@@ -966,6 +966,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                        "crafting-output", "furnace-output"})
         required.update({"aetherii-forge-renamed", "crafting-consumes-four-planks", "furnace-server-result"})
         required.update({"aetherii-guidebook-real-menu", "aetherii-button-drag", "aetherii-guidebook-close"})
+    elif scenario == "coven":
+        menus = set()
+        frames.update(witchery.FABRIC)
+        required.update(name + "-" + suffix for name in witchery.FABRIC for suffix in
+                        ("menu-type", "api-definition", "session-closed"))
     elif scenario == "miaddons":
         menus = set()
         frames.update(miaddons.blocks(mc))
@@ -1444,6 +1449,9 @@ def launch(profile):
         stations = [f"{label}={block}={menu}" for label, (block, menu, _) in idnet.routes(mc).items()]
         stations.extend(f"{label}={item}={idnet.TOOLS[item][0]}" for label, item in idnet.items(mc).items())
         os.environ["SIU_QA_STATIONS"] = ",".join(stations)
+    if scenario == "coven":
+        os.environ["SIU_QA_STATIONS"] = ",".join(
+            f"{label}={block}={menu}" for label, (block, menu, _) in witchery.FABRIC.items())
     if scenario == "miaddons":
         os.environ["SIU_QA_STATIONS"] = ",".join(
             f"{label}={block}={miaddons.menu(label)}" for label, block in miaddons.blocks(mc).items())
