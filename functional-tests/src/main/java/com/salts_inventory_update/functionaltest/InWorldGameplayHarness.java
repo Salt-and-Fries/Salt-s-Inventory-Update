@@ -8628,6 +8628,51 @@ public final class InWorldGameplayHarness {
             InWorldGameplayHarness::taskDone, () -> check("occnet-conserved", Boolean.TRUE.equals(task.join())), 8);
     }
 
+    private static Object occultTerminal() {
+        return field(field(activeWindow, "apiState"), "screen");
+    }
+
+    private static boolean occultInventoryMode() {
+        var gui = occultTerminal();
+        return VersionInfo.MINECRAFT_VERSION.equals("1.21.1") ? field(gui, "guiMode").toString().equals("INVENTORY")
+            : (boolean) call(field(gui, "state"), "isInventoryMode");
+    }
+
+    private static void occultControl(String name) {
+        var gui = occultTerminal();
+        var control = (net.minecraft.client.gui.components.AbstractWidget) field(gui, name);
+        clickProjected(new DesktopWindowBounds(control.getX() - number(gui, "leftPos"),
+            control.getY() - number(gui, "topPos"), control.getWidth(), control.getHeight()), -1);
+    }
+
+    private static void occultSearch() {
+        var classic = VersionInfo.MINECRAFT_VERSION.equals("1.21.1");
+        add("occnet-type", () -> {
+            occultControl("searchBar");
+            var box = (net.minecraft.client.gui.components.EditBox) field(occultTerminal(), "searchBar");
+            check("occnet-focus", box.isFocused()
+                && ((DesktopNativeTextInput) occultTerminal()).desktopNativeTextInputFocused());
+            try { CreativeInput.key(screen(), 69, classic); } // E must not dismiss the desktop.
+            catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+            CreativeInput.type(screen(), "emer", classic);
+            check("occnet-text", box.getValue().equals("emer"));
+        }, () -> sessions().size() == 1 && occultInventoryMode(), () -> {}, 6);
+        add("occnet-search", () -> {
+            var point = occultFirstCell();
+            hudPointerAt(point[0], point[1]);
+        }, () -> ((ItemStack) field(occultTerminal(), "stackUnderMouse")).is(Items.EMERALD), () -> {
+            check("occnet-filter", OccultNetwork.CONTROLLER.populated(currentSession().menu()) && carried() == 0);
+            capture("occnet-filtered");
+        }, 6);
+        add("occnet-clear", () -> occultControl("clearTextButton"),
+            () -> ((net.minecraft.client.gui.components.EditBox) field(occultTerminal(), "searchBar")).getValue().isEmpty(),
+            () -> check("occnet-blur", !((DesktopNativeTextInput) occultTerminal()).desktopNativeTextInputFocused()), 6);
+        add("occnet-machines", () -> occultControl("autocraftingModeButton"), () -> !occultInventoryMode(),
+            () -> capture("occnet-machines"), 6);
+        add("occnet-list", () -> occultControl("inventoryModeButton"), InWorldGameplayHarness::occultInventoryMode,
+            () -> check("occnet-restored", sessions().size() == 1 && carried() == 0), 6);
+    }
+
     private static double[] occultFirstCell() {
         var layout = (DesktopNativeLayout) call(field(activeWindow, "apiDefinition"), "layout");
         var area = layout.regions().stream().filter(region -> region.id().equals("terminal")).findFirst().orElseThrow().source();
@@ -8766,10 +8811,11 @@ public final class InWorldGameplayHarness {
                     == (fixture == OccultNetwork.REMOTE));
             capture(label);
         }, 10);
+        if (fixture == OccultNetwork.CONTROLLER) occultSearch();
         add(label + "-point", () -> {
             var point = occultFirstCell();
             hudPointerAt(point[0], point[1]);
-        }, () -> ((ItemStack) field(field(field(activeWindow, "apiState"), "screen"), "stackUnderMouse")).is(Items.DIAMOND),
+        }, () -> ((ItemStack) field(occultTerminal(), "stackUnderMouse")).is(Items.DIAMOND),
             () -> {}, 8);
         add(label + "-withdraw", () -> {
             var point = occultFirstCell();

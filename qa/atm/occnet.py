@@ -11,6 +11,8 @@ FRAMES = set(ROUTES) | {label + "-withdrawn" for label in ROUTES} | {"occnet-jei
 CHECKS = {label + "-" + check for label in ROUTES for check in
           ("route", "inventory", "authority", "cursor", "extracted", "restored", "closed")}
 CHECKS.update({"occnet-controller-partial-balance", "occnet-controller-full-cursor", "occnet-controller-full-balance"})
+FRAMES.update({"occnet-filtered", "occnet-machines"})
+CHECKS.update({"occnet-focus", "occnet-text", "occnet-filter", "occnet-blur", "occnet-restored"})
 CHECKS.update({"occnet-jei-target", "occnet-jei-server", "occnet-crafted", "occnet-conserved", "occnet-stale"})
 
 

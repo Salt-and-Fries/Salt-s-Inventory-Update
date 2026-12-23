@@ -1329,18 +1329,19 @@ final class NativeReference {
     }
 
     private void fabricationDirective() {
-        var item = Client.item(NeuralFixture.DIRECTIVE);
-        steps.add(new Step("directive-seed", () -> server(p -> NeuralFixture.prepareDirective(p, Client.level(p), origin, item)),
-                () -> mc.player.getMainHandItem().is(item)
+        // Scheduled in the mod constructor, before Forge-family item registration.
+        steps.add(new Step("directive-seed", () -> server(p -> NeuralFixture.prepareDirective(
+                p, Client.level(p), origin, Client.item(NeuralFixture.DIRECTIVE))),
+                () -> mc.player.getMainHandItem().is(Client.item(NeuralFixture.DIRECTIVE))
                         && mc.level.getBlockState(origin.south()).is(mc.level.getBlockState(origin).getBlock()), 8, () -> {}));
         steps.add(new Step("directive-copy", () -> NeuralFixture.useDirective(mc, origin),
-                () -> Client.screen(mc) == null && NeuralFixture.copied(mc.player.getMainHandItem(), item), 8, () -> {}));
+                () -> Client.screen(mc) == null && NeuralFixture.copied(mc.player.getMainHandItem(), Client.item(NeuralFixture.DIRECTIVE)), 8, () -> {}));
         steps.add(new Step("directive-crouch", () -> mc.options.keyShift.setDown(true),
                 () -> mc.player.isShiftKeyDown(), 6, () -> {}));
         steps.add(new Step("directive-paste", () -> NeuralFixture.useDirective(mc, origin.south()),
                 () -> true, 8, () -> mc.options.keyShift.setDown(false)));
         steps.add(new Step("directive-authority", () -> server(p -> NeuralFixture.storeDirective(p, Client.level(p), origin)),
-                () -> !mc.player.isShiftKeyDown() && NeuralFixture.copied(mc.player.getInventory().getItem(9), item), 8, () -> {}));
+                () -> !mc.player.isShiftKeyDown() && NeuralFixture.copied(mc.player.getInventory().getItem(9), Client.item(NeuralFixture.DIRECTIVE)), 8, () -> {}));
         steps.add(new Step("directive-open", () -> Client.screen(mc, new InventoryScreen(mc.player)),
                 () -> Client.screen(mc) instanceof InventoryScreen, 8, () -> {}));
         steps.add(new Step("directive-tooltip", () -> {
@@ -1351,19 +1352,18 @@ final class NativeReference {
     }
 
     private void learnerHands(String id) {
-        var item = Client.item(id);
         var off = InteractionHand.OFF_HAND;
         steps.add(new Step("learner-held-hud", () -> {}, () -> Client.screen(mc) == null
-                && NeuralFixture.copied(mc.player.getMainHandItem(), item), 15, () -> learnerHud("learner-held-hud")));
+                && NeuralFixture.copied(mc.player.getMainHandItem(), Client.item(id)), 15, () -> learnerHud("learner-held-hud")));
         steps.add(new Step("learner-swap", () -> server(NeuralFixture::swapHands),
-                () -> mc.player.getMainHandItem().isEmpty() && NeuralFixture.copied(mc.player.getItemInHand(off), item),
+                () -> mc.player.getMainHandItem().isEmpty() && NeuralFixture.copied(mc.player.getItemInHand(off), Client.item(id)),
                 15, () -> learnerHud("learner-offhand-hud")));
         steps.add(new Step("learner-offhand-open", () -> mc.gameMode.useItem(mc.player, off),
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && NeuralFixture.loaded(mc.player.containerMenu, id),
                 22, () -> capture("neural-deep_learner-offhand", id)));
         close("neural-deep_learner-offhand", false);
         steps.add(new Step("learner-unswap", () -> server(NeuralFixture::swapHands),
-                () -> mc.player.getItemInHand(off).isEmpty() && NeuralFixture.copied(mc.player.getMainHandItem(), item),
+                () -> mc.player.getItemInHand(off).isEmpty() && NeuralFixture.copied(mc.player.getMainHandItem(), Client.item(id)),
                 8, () -> {}));
     }
 

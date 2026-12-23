@@ -7,6 +7,7 @@ import io.netty.buffer.Unpooled;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
@@ -99,6 +100,18 @@ public abstract class OccultStorageWindow implements DesktopNativeTemplate<Abstr
     @Override public void closed(DesktopWindowContext<AbstractContainerMenu, SessionFragments> context) {
         ((Target) context.model()).siu$storageOwner(null);
         context.state().clear();
+    }
+
+    /** The field descriptor changed from EditBox to its scaled subclass in 26.x. */
+    public static EditBox search(Object screen) {
+        try {
+            var type = Class.forName(OccultStorage.ROOT + "client.gui.storage.StorageControllerGuiBase");
+            var field = type.getDeclaredField("searchBar");
+            field.setAccessible(true);
+            return (EditBox) field.get(screen);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Missing Occultism search field", e);
+        }
     }
 
     public static Screen replyTarget(Screen original) {

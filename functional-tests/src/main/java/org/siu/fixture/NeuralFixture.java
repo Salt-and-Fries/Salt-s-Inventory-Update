@@ -48,9 +48,8 @@ public final class NeuralFixture {
         var hit = new BlockHitResult(Vec3.atCenterOf(pos).add(-0.5, 0, 0), Direction.WEST, pos, false);
         ItemStack held = client.player.getMainHandItem();
         var result = client.gameMode.useItemOn(client.player, InteractionHand.MAIN_HAND, hit);
-        System.out.println("HNN directive interaction " + result + " with " + held + " on "
-                + client.level.getBlockState(pos) + " crouched=" + client.player.isShiftKeyDown());
-        if (!result.consumesAction()) throw new IllegalStateException("Directive interaction returned " + result);
+        if (!result.consumesAction()) throw new IllegalStateException("Directive interaction returned " + result
+                + " with " + held + " on " + client.level.getBlockState(pos) + " crouched=" + client.player.isShiftKeyDown());
     }
 
     public static boolean copied(ItemStack held, Item directive) {
