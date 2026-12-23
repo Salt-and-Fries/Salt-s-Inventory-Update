@@ -1052,6 +1052,8 @@ final class NativeReference {
                 return;
             }
             var held = new ItemStack(Client.item(id));
+            if (id.equals("rechiseled:chisel"))
+                p.getInventory().setItem(9, new ItemStack(Client.item("minecraft:stone"), 13));
             if (id.equals(MekanismDevices.READER))
                 MekanismDevices.powerReader(Client.level(p), p, held, Client.block("mekanism:seismic_vibrator"));
             p.setItemInHand(InteractionHand.MAIN_HAND, held);
@@ -1075,6 +1077,13 @@ final class NativeReference {
                     require(mc.player.getMainHandItem().is(Client.item(id)), "Held item changed at " + name);
                     capture(name, id);
                 }));
+        if (id.equals("rechiseled:chisel")) {
+            steps.add(new Step("chisel-take", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(1)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == 13, 6, () -> {}));
+            steps.add(new Step("chisel-loaded", () -> Client.click(containerScreen(), 194, 121),
+                    () -> mc.player.containerMenu.getSlot(0).getItem().getCount() == 13
+                            && mc.player.containerMenu.getCarried().isEmpty(), 10, () -> capture("chisel-loaded", id)));
+        }
         if (id.equals(MagnetFixture.ITEM)) {
             magnet(name, id, true);
             magnetFilter(name, id);
