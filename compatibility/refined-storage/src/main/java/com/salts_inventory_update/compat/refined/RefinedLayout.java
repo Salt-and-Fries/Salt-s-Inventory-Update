@@ -108,7 +108,9 @@ final class RefinedLayout {
                 // preserving both mass controls at (183,76) and (183,134).
                 .hide(new DesktopWindowBounds(19, 68, 2, 76))
                 .hide(new DesktopWindowBounds(188, 4, 3, 72))
+                .hide(new DesktopWindowBounds(189, 76, 2, 6))
                 .hide(new DesktopWindowBounds(188, 82, 3, 52))
+                .hide(new DesktopWindowBounds(189, 134, 2, 6))
                 .hide(new DesktopWindowBounds(188, 140, 3, 19));
         int y = DesktopInsets.SALT.top(), index = 0;
         for (var widget : view.widgets()) {

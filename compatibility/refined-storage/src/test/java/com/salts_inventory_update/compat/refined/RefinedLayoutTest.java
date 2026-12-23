@@ -177,6 +177,8 @@ final class RefinedLayoutTest {
         assertEquals(1, view.placements(new DesktopWindowBounds(183, 134, 6, 6)).size());
         assertTrue(view.sourceAt(0, 82).isEmpty());
         assertTrue(view.sourceAt(169, 94).isEmpty());
+        assertTrue(view.sourceAt(170, 74).isEmpty());
+        assertTrue(view.sourceAt(170, 132).isEmpty());
         assertTrue(view.placements(new DesktopWindowBounds(22, 19, 162, 36)).getFirst().interactive());
     }
 
