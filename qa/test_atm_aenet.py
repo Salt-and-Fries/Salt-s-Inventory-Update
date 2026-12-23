@@ -70,7 +70,15 @@ class AeNetworkFixtures(unittest.TestCase):
                 _, expected, receipt = aenet.stage(version, Path("fixtures"))
                 files = {item["project"]: item["file"] for item in receipt["files"]}
                 self.assertEqual(len(files), download.call_count)
-                self.assertEqual(set(files), {223794, 1173950, 559313} | ({957920, 961856} if analyser else set()))
+                stick = version in {"1.21.1", "26.1.2"}
+                extra = {1156098, 1452253} if stick else set()
+                if version == "1.21.1":
+                    extra.add(1528432)
+                self.assertEqual(set(files), {223794, 1173950, 559313} | ({957920, 961856} if analyser else set()) | extra)
+                self.assertEqual(files.get(1452253), {"1.21.1": 8587998, "26.1.2": 8642543}.get(version))
+                self.assertEqual("ae2-stick-persisted" in aenet.checks(version), stick)
+                self.assertEqual("ae2-stick-reopen" in aenet.actions(version), stick)
+                self.assertEqual("ae2-stick-fuzzy-search" in aenet.checks(version), version == "1.21.1")
                 self.assertEqual(files[559313], booster)
                 self.assertEqual(files.get(961856), analyser)
                 self.assertNotIn("ae2wtlib", expected)

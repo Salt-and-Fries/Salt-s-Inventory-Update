@@ -66,6 +66,7 @@ import org.siu.fixture.AeCraftingTreeFixture;
 import org.siu.fixture.GigaProviderFixture;
 import org.siu.fixture.AePartFixture;
 import org.siu.fixture.AeNetworkFixture;
+import org.siu.fixture.AeStickFixture;
 import org.siu.fixture.AeFluxFixture;
 import org.siu.fixture.AeKeyFixture;
 import org.siu.fixture.AeArcaneFixture;
@@ -1173,7 +1174,7 @@ final class NativeReference {
                 return;
             }
             if (name.equals("ae2-radio")) {
-                AeNetworkFixture.prepare(mc.getSingleplayerServer(), p, origin, Client::item);
+                AeNetworkFixture.prepare(mc.getSingleplayerServer(), p, origin, Client::item, plan.minecraft);
                 return;
             }
             if (name.startsWith("rs-")) {
@@ -1382,6 +1383,7 @@ final class NativeReference {
             refinedPriority(id, name.startsWith("rs-classic-"));
         if (powah) for (var action : PowahFixture.actions(name)) powahInteraction(action, id);
         close(name, true);
+        if (name.equals("ae2-radio") && AeStickFixture.available(plan.minecraft)) stickOptions();
         if (structure != null) steps.add(new Step(name + "-dismantle",
                 () -> server(p -> structure.restore(Client.level(p))), () -> true, 5, () -> {}));
         if (name.equals("rs-storage_monitor")) {
@@ -1454,6 +1456,29 @@ final class NativeReference {
         saveFrame(label);
     }
 
+    private void stickFrame(String label) {
+        require(mc.player.containerMenu == mc.player.inventoryMenu, "Stick Options opened a container");
+        frames.put(label, new Frame(AeStickFixture.ITEM, Client.screen(mc).getClass().getName(), "", 0,
+                mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+        saveFrame(label);
+    }
+
+    private void stickOptions() {
+        steps.add(new Step("ae2-stick-equip", () -> server(p -> AeStickFixture.equip(p, plan.minecraft.equals("1.21.1"))),
+                () -> AeStickFixture.linked(mc.player.getMainHandItem(), origin), 6, () -> {}));
+        steps.add(new Step("ae2-stick-options", AeStickFixture::open, () -> AeStickFixture.ready(Client.screen(mc)),
+                6, () -> stickFrame("ae2-stick-options")));
+        steps.add(new Step("ae2-stick-horizontal", () -> AeStickFixture.change(Client.screen(mc),
+                (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)),
+                () -> AeStickFixture.horizontal(mc.player.getMainHandItem()), 7, () -> stickFrame("ae2-stick-horizontal")));
+        steps.add(new Step("ae2-stick-close", () -> Client.screen(mc).onClose(), () -> Client.screen(mc) == null, 5, () -> {}));
+        steps.add(new Step("ae2-stick-server", () -> server(p -> require(AeStickFixture.linked(p.getMainHandItem(), origin)
+                && AeStickFixture.horizontal(p.getMainHandItem()), "Stick lost its link or option")), () -> true, 3, () -> {}));
+        steps.add(new Step("ae2-stick-reopen", AeStickFixture::open, () -> AeStickFixture.ready(Client.screen(mc))
+                && AeStickFixture.horizontal(mc.player.getMainHandItem()), 6, () -> stickFrame("ae2-stick-reopen")));
+        steps.add(new Step("ae2-stick-end", () -> Client.screen(mc).onClose(), () -> Client.screen(mc) == null, 5, () -> {}));
+    }
+
     private void radio(String source) {
         for (var card : AeNetworkFixture.CARDS) {
             Runnable inventorySlot = () -> Client.click(containerScreen(), playerSource(card.index()));
@@ -1475,6 +1500,26 @@ final class NativeReference {
                 }), () -> true, 3, () -> {}));
             }
         }
+        if (!AeStickFixture.available(plan.minecraft)) return;
+        Runnable inventory = () -> Client.click(containerScreen(), playerSource(AeStickFixture.SOURCE));
+        steps.add(new Step("ae2-stick-pick", () -> {
+            AeStickFixture.inspect(mc, playerSource(AeStickFixture.SOURCE).getItem(), false);
+            inventory.run();
+        }, () -> mc.player.containerMenu.getCarried().is(Client.item(AeStickFixture.ITEM)), 5, () -> {}));
+        steps.add(new Step("ae2-stick-linked", () -> Client.click(containerScreen(), AeStickFixture.input(mc.player.containerMenu)),
+                () -> AeStickFixture.linked(AeStickFixture.output(mc.player.containerMenu).getItem(), origin), 7,
+                () -> capture("ae2-stick-linked", source)));
+        steps.add(new Step("ae2-stick-take", () -> {
+            var slot = AeStickFixture.output(mc.player.containerMenu);
+            AeStickFixture.inspect(mc, slot.getItem(), true);
+            Client.click(containerScreen(), slot);
+        }, () -> AeStickFixture.linked(mc.player.containerMenu.getCarried(), origin), 6, () -> {}));
+        steps.add(new Step("ae2-stick-store", inventory, () -> AeStickFixture.linked(playerSource(AeStickFixture.SOURCE).getItem(), origin)
+                && mc.player.containerMenu.getCarried().isEmpty(), 6, () -> {}));
+        steps.add(new Step("ae2-stick-authority", () -> server(p -> require(
+                AeStickFixture.linked(p.getInventory().getItem(AeStickFixture.SOURCE), origin)
+                && !AeStickFixture.input(p.containerMenu).hasItem() && !AeStickFixture.output(p.containerMenu).hasItem(),
+                "Server did not return the linked stick")), () -> true, 3, () -> {}));
     }
 
     // 26.1.2 stops wheel dispatch in AbstractContainerScreen. Ender IO advances

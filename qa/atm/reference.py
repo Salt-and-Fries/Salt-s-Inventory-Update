@@ -361,6 +361,10 @@ def verify(plan, expected, output):
                 expected_item_menu = "mekanism:personal_storage_item"
         if item == aenet.ANALYSER and plan["minecraft"] == "1.20.1":
             expected_item_menu = "ae2:network_analyser"
+        if label in aenet.STICK_OPTIONS and (frame["block"], frame["menu"], frame["slots"]) != (aenet.STICK, "", 0):
+            raise RuntimeError("Expected standalone Construction Stick options for " + label)
+        if label == "ae2-stick-linked" and not frame["block"] == frame["menu"] == aenet.RADIO:
+            raise RuntimeError("Stick was linked outside the access point")
         if plan["scenario"] == "aekeys" and label != "inventory-after-resource-reload":
             source = label.removesuffix("-hover")
             item = plan["items"][source]

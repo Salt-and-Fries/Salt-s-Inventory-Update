@@ -1,6 +1,5 @@
 package org.siu.fixture;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import java.util.function.BiConsumer;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -44,19 +43,9 @@ public final class AeArmorFixture {
             var key = keys.getClass().getMethod("getHotkeyMapping", String.class).invoke(keys, name);
             if (key == null) throw new IllegalStateException("Missing Advanced AE hotkey " + name);
             var mapping = (KeyMapping) key.getClass().getMethod("mapping").invoke(key);
-            var previous = (InputConstants.Key) KeyMapping.class.getMethod("getKey").invoke(mapping);
             // Both commands are unbound by default. Bind F23 for this one
             // click and let the addon's handler issue the real server packet.
-            var temporary = InputConstants.getKey("key.keyboard.f23");
-            try {
-                mapping.setKey(temporary);
-                KeyMapping.resetMapping();
-                KeyMapping.click(temporary);
-                key.getClass().getMethod("check").invoke(key);
-            } finally {
-                mapping.setKey(previous);
-                KeyMapping.resetMapping();
-            }
+            AeHostedInput.click(mapping, () -> key.getClass().getMethod("check").invoke(key));
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot activate Advanced AE hotkey " + name, failure);
         }

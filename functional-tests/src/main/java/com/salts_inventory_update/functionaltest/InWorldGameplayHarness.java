@@ -55,6 +55,7 @@ import org.siu.fixture.AeCraftingTreeFixture;
 import org.siu.fixture.GigaProviderFixture;
 import org.siu.fixture.AePartFixture;
 import org.siu.fixture.AeNetworkFixture;
+import org.siu.fixture.AeStickFixture;
 import org.siu.fixture.AeFluxFixture;
 import org.siu.fixture.AeKeyFixture;
 import org.siu.fixture.AeArcaneFixture;
@@ -3486,7 +3487,7 @@ public final class InWorldGameplayHarness {
                 }
                 if (label.equals("ae2-radio")) {
                     AeNetworkFixture.prepare(mc.getSingleplayerServer(), p, pos,
-                            id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                            id -> (net.minecraft.world.item.Item) registryValue("ITEM", id), VersionInfo.MINECRAFT_VERSION);
                     return null;
                 }
                 if (label.equals("ae2-flux-provider")) AeFluxFixture.prepare(p, AeNetworkProbe::item);
@@ -3672,7 +3673,10 @@ public final class InWorldGameplayHarness {
         if(label.equals("sophisticated-decoration")) addDecorationTable();
         if(label.equals("sophisticated-netherite-tank")) addTankPumpInteractions();
         if (label.equals("ae2-reaction-action")) AdvancedAeProbe.transfer();
-        if (label.equals("ae2-radio")) AeNetworkProbe.radio();
+        if (label.equals("ae2-radio")) {
+            AeNetworkProbe.radio();
+            if (AeStickFixture.available(VersionInfo.MINECRAFT_VERSION)) AeNetworkProbe.linkStick();
+        }
         if (label.equals("ae2-arcane_assembler")) {
             for (boolean available : List.of(false, true)) {
                 String hover = available ? "ae2-arcane-available" : "ae2-arcane-primal";
@@ -4030,6 +4034,59 @@ public final class InWorldGameplayHarness {
                     }), InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 3);
                 }
             }
+        }
+
+        static void linkStick() {
+            Runnable inventory = () -> {
+                var point = slotPoint(0, AeStickFixture.SOURCE, windowKind("INVENTORY"));
+                clickAt(point[0], point[1]);
+            };
+            add("ae2-stick-pick", () -> {
+                AeStickFixture.inspect(mc, mc.player.getInventory().getItem(AeStickFixture.SOURCE), false);
+                inventory.run();
+            }, () -> carried() == 1 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+            add("ae2-stick-linked", () -> clickSlot(AeStickFixture.input(currentSession().menu()).index, left()),
+                    () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 0
+                            && AeStickFixture.linked(AeStickFixture.output(currentSession().menu()).getItem(), origin),
+                    () -> capture("ae2-stick-linked"), 7);
+            add("ae2-stick-take", () -> {
+                var slot = AeStickFixture.output(currentSession().menu());
+                AeStickFixture.inspect(mc, slot.getItem(), true);
+                check("ae2-stick-tooltip", slot.getItem().is(item(AeStickFixture.ITEM)));
+                clickSlot(slot.index, left());
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                    && AeStickFixture.linked((ItemStack) field(screen(), "sharedCarried"), origin), () -> {}, 6);
+            add("ae2-stick-store", inventory, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                    && carried() == 0 && AeStickFixture.linked(mc.player.getInventory().getItem(AeStickFixture.SOURCE), origin),
+                    () -> {}, 6);
+            add("ae2-stick-server", () -> server(() -> AeStickFixture.linked(player().getInventory().getItem(AeStickFixture.SOURCE), origin)
+                    && !AeStickFixture.input(serverMenu()).hasItem() && !AeStickFixture.output(serverMenu()).hasItem()),
+                    InWorldGameplayHarness::taskDone, () -> check("ae2-stick-authority", Boolean.TRUE.equals(task.join())), 4);
+        }
+
+        static void stickOptions() {
+            boolean fuzzy = VersionInfo.MINECRAFT_VERSION.equals("1.21.1");
+            add("ae2-stick-equip", () -> server(() -> {
+                AeStickFixture.equip(player(), fuzzy);
+                return true;
+            }), () -> taskDone() && AeStickFixture.linked(mc.player.getMainHandItem(), origin), () -> {
+                if (fuzzy) check("ae2-stick-fuzzy-search", Boolean.TRUE.equals(task.join()));
+            }, 6);
+            add("ae2-stick-options", AeStickFixture::open, () -> AeStickFixture.ready(nativeScreen()), () -> {
+                check("ae2-stick-native", sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu);
+                capture("ae2-stick-options");
+            }, 6);
+            add("ae2-stick-horizontal", () -> AeStickFixture.change(nativeScreen(), (x, y) -> {
+                mouseOn(nativeScreen(), "mouseClicked", x, y, left(), 0, 0);
+                mouseOn(nativeScreen(), "mouseReleased", x, y, left(), 0, 0);
+            }), () -> AeStickFixture.horizontal(mc.player.getMainHandItem()), () -> capture("ae2-stick-horizontal"), 7);
+            add("ae2-stick-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null, () -> {}, 5);
+            add("ae2-stick-verify", () -> server(() -> AeStickFixture.linked(player().getMainHandItem(), origin)
+                    && AeStickFixture.horizontal(player().getMainHandItem())), InWorldGameplayHarness::taskDone,
+                    () -> check("ae2-stick-persisted", Boolean.TRUE.equals(task.join())), 4);
+            add("ae2-stick-reopen", AeStickFixture::open, () -> AeStickFixture.ready(nativeScreen())
+                    && AeStickFixture.horizontal(mc.player.getMainHandItem()), () -> capture("ae2-stick-reopen"), 6);
+            add("ae2-stick-end", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null, () -> {}, 5);
         }
 
         private static void nativeClick(int x, int y) {
@@ -5105,6 +5162,7 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("aenet")) {
             AdvancedAeProbe.survival();
             addContainer("ae2-radio", AeNetworkFixture.RADIO, 0);
+            if (AeStickFixture.available(VersionInfo.MINECRAFT_VERSION)) AeNetworkProbe.stickOptions();
             if (!WirelessTerminalFixture.portableOnly(VersionInfo.MINECRAFT_VERSION)) {
                 AeNetworkProbe.instrument("ae2-analyser", AeNetworkFixture.ANALYSER);
                 if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))

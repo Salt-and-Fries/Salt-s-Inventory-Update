@@ -22,10 +22,13 @@ public final class AeNetworkFixture {
 
     public static final List<Card> CARDS = List.of(new Card("infinity_card", 9), new Card("dimension_card", 10));
 
-    public static void prepare(MinecraftServer server, ServerPlayer player, BlockPos access, Function<String, Item> lookup) {
+    public static void prepare(MinecraftServer server, ServerPlayer player, BlockPos access, Function<String, Item> lookup,
+                               String version) {
         WirelessTerminalFixture.createGrid(server, access, lookup);
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         for (var card : CARDS) player.getInventory().setItem(card.index, new ItemStack(lookup.apply(card.id())));
+        if (AeStickFixture.available(version))
+            player.getInventory().setItem(AeStickFixture.SOURCE, new ItemStack(lookup.apply(AeStickFixture.ITEM)));
         player.inventoryMenu.broadcastFullState();
     }
 

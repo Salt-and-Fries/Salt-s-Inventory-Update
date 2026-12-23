@@ -1,0 +1,111 @@
+package org.siu.fixture;
+
+import java.util.List;
+import java.util.function.BiConsumer;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+
+/** The stick is linked by the access point and configured in its own non-container screen. */
+public final class AeStickFixture {
+    public static final String ITEM = "constructionstick:diamond_stick";
+    public static final int SOURCE = 11;
+    private static final String CLIENT = "mrbysco.constructionstick.client.";
+    private static final String LINK = "com.benbenlaw.appliedsticks.integration.AE2Util";
+
+    private AeStickFixture() {}
+
+    public static boolean available(String version) {
+        return version.equals("1.21.1") || version.equals("26.1.2");
+    }
+
+    public static Slot input(AbstractContainerMenu menu) {
+        return AePartFixture.firstSlot(menu, "MACHINE_INPUT");
+    }
+
+    public static Slot output(AbstractContainerMenu menu) {
+        return AePartFixture.firstSlot(menu, "MACHINE_OUTPUT");
+    }
+
+    public static boolean linked(ItemStack stack, BlockPos access) {
+        if (stack.isEmpty()) return false;
+        try {
+            var pos = (GlobalPos) Class.forName(LINK).getMethod("getLinkedPos", ItemStack.class).invoke(null, stack);
+            return pos != null && pos.dimension().equals(Level.OVERWORLD) && pos.pos().equals(access);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect stick link", failure);
+        }
+    }
+
+    public static void inspect(Minecraft mc, ItemStack stack, boolean linked) {
+        AeHostedInput.modified("SHIFT", () -> {
+            var lines = (List<?>) Screen.class.getMethod("getTooltipFromItem", Minecraft.class, ItemStack.class)
+                    .invoke(null, mc, stack);
+            String label = Component.translatable("tooltip.appliedsticks." + (linked ? "linked" : "unlinked")).getString();
+            if (lines.stream().map(Component.class::cast).filter(c -> c.getString().equals(label)).count() != 1)
+                throw new IllegalStateException("Expected one " + label + " in " + lines);
+        });
+    }
+
+    public static void equip(ServerPlayer player, boolean fuzzySearch) {
+        if (!player.getMainHandItem().isEmpty()) throw new IllegalStateException("Occupied stick hand");
+        var stick = player.getInventory().removeItemNoUpdate(SOURCE);
+        player.setItemInHand(InteractionHand.MAIN_HAND, stick);
+        player.inventoryMenu.broadcastFullState();
+        if (fuzzySearch) {
+            // Invasive Optimizations targets AEItemKey's damage cap, not a screen.
+            try {
+                var type = Class.forName("appeng.api.stacks.AEItemKey");
+                var key = type.getMethod("of", ItemStack.class).invoke(null, stick);
+                int max = (int) type.getMethod("getFuzzySearchMaxValue").invoke(key);
+                if (max <= 0 || max != stick.getMaxDamage()) throw new IllegalStateException("Wrong AE2 damage cap " + max);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot query fuzzy search cap", failure);
+            }
+        }
+    }
+
+    public static void open() {
+        try {
+            var keys = Class.forName(CLIENT + "KeybindHandler");
+            var key = (KeyMapping) keys.getField("KEY_OPEN_GUI").get(null);
+            // Construction Sticks consumes the key on the next client tick.
+            AeHostedInput.click(key, () -> {});
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot open stick options", failure);
+        }
+    }
+
+    public static boolean ready(Object screen) {
+        return screen != null && screen.getClass().getName().equals(CLIENT + "StickScreen");
+    }
+
+    public static void change(Object view, BiConsumer<Integer, Integer> click) {
+        var buttons = ((Screen) view).children().stream().filter(Button.class::isInstance).map(Button.class::cast).toList();
+        if (buttons.size() != 6) throw new IllegalStateException("Unexpected Stick Options layout");
+        var lock = buttons.get(1);
+        if (!lock.active || !lock.visible) throw new IllegalStateException("Stick restriction disabled");
+        click.accept(lock.getX() + lock.getWidth() / 2, lock.getY() + lock.getHeight() / 2);
+    }
+
+    public static boolean horizontal(ItemStack stick) {
+        try {
+            var type = Class.forName("mrbysco.constructionstick.basics.option.StickOptions");
+            var options = type.getConstructor(ItemStack.class).newInstance(stick);
+            var lock = type.getField("lock").get(options);
+            return ((Enum<?>) lock.getClass().getMethod("get").invoke(lock)).name().equals("HORIZONTAL");
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read stick restriction", failure);
+        }
+    }
+}
