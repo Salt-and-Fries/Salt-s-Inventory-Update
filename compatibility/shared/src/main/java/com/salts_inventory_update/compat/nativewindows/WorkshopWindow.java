@@ -38,6 +38,13 @@ public abstract class WorkshopWindow implements DesktopNativeTemplate<AbstractCo
 
     @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Controls> c) {
         var view = c.nativeView();
+        var screen = c.state().post;
+        int responseWidth = screen != null && field(screen, "responseTranslationKey") instanceof String key
+            ? c.minecraft().font.width(Component.translatable(key)) + 13 : 0;
+        return layout(view, responseWidth);
+    }
+
+    static DesktopNativeLayout layout(DesktopNativeView view, int width) {
         if (view.screenType().equals(BENCH))
             return DesktopNativeLayout.builder().keep("workbench", new DesktopWindowBounds(6, 4, 204, 122), 0, 0).build();
         if (!view.screenType().equals(POST)) return NativeWindowPolish.machine(view);
@@ -47,9 +54,7 @@ public abstract class WorkshopWindow implements DesktopNativeTemplate<AbstractCo
             .keep("parcel", new DesktopWindowBounds(112, 7, 164, 66), 0, 0)
             .exterior("addresses", new DesktopWindowBounds(0, 0, 107, 172), -107, 0)
             .exterior("send", new DesktopWindowBounds(282, 18, 24, 26), 176, 31);
-        var screen = c.state().post;
-        if (screen != null && field(screen, "responseTranslationKey") instanceof String key) {
-            int width = c.minecraft().font.width(Component.translatable(key)) + 13;
+        if (width > 0) {
             plan.region(new DesktopNativeRegion("reply", new DesktopWindowBounds(140 - width / 2, -22, width, 22),
                 88 - width / 2, -22, false, List.of(), true));
         }
