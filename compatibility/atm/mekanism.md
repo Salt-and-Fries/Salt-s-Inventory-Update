@@ -88,6 +88,26 @@ It does not alter those recipes.
   It filled nine emeralds through JEI, crafted and stored a block, and
   confirmed the server balance. Its filled frame shows recipe tabs covering
   the right rail and player close button. This preceded `22697706`.
+* Device reruns at `21924dd0` on NeoForge [51275801207](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51275801207) and Forge
+  [51275806797](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51275806797) each passed 158 checks and captured 22 frames. In both
+  `mek-portable-jei` captures the full crafting panel, dashboard rail,
+  inventory controls and browser tabs are visible together. Fitting
+  was also exercised in [51275408455](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51275408455) and no-data menu opening in [51273447109](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51273447109).
+* The Forge machine reference with JEI [51275796136](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51275796136) reached 104 original
+  frames. The JEI-free desktop [51275812671](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51275812671) rendered fission and More
+  Machine, but failed dashboard transactions. In [51281322407](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51281322407), returning
+  the stack was rejected because the previous pickup advanced the server
+  revision while sending only a cursor update to the client. On 1.20.1
+  SIU now sends the owning menu's new revision with cursor-only changes.
+  Real stale operations are still rejected. Run [51284968605](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51284968605) confirmed the
+  pickup and return, then exposed the native search box losing its text
+  during a dashboard rebuild.
+* On `d96c8dd0` the NeoForge run [51287157545](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51287157545) passed 1,076 checks with
+  134 captures and Forge [51287150186](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51287150186) passed 1,021 with 118 captures.
+  The dashboard retains query `1000` and its matching stack through
+  both resize directions. The action checks compare server balances,
+  returned contents and the cursor. The captures show the resized grids,
+  native sort controls and external side buttons in both versions.
 
 ## Follow-up
 

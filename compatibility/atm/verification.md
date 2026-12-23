@@ -1582,3 +1582,69 @@ interaction coverage, dedicated-server behavior or performance parity.
   their return. Keep item conservation and stale-revision rejection in
   the regression checks.
 
+
+### Machine banks, held editors and remote owners
+
+* **McJtyLib, XNet and RFTools**. [Control geometry](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51283549624) and
+  [paired 1.21.1 captures](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51285265691) covered all 53 placed machine
+  variants. `978c92fd` keeps XNet's 80-pixel extension and the vertical
+  controls. `2ec52623` translates raw gradients in the original render
+  passes. [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51286384888), [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51285704600) and
+  [26.1.2 Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51284016557) opened all stations and verified the timer
+  against both client and server. The [Fabric original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51286390359)
+  uses the same station list. With `6d389b91`, [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51288007668)
+  and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51288024085) runs on 1.21.1 added crafting card, filter,
+  tablet and redstone information via held use. [Review](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51289766041)
+  compares that pair. The empty 1.21.1 scanner lost its axes, the crafter
+  split its output frame and the projector sliced through its control
+  column. Recheck `6b4746c0` for these, the custom tooltips and clipping.
+  The empty 26.1.2 publisher preview is black. A populated scan is needed
+  to verify that path. With explicit placement updates the 26.1.2 NeoForge
+  [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51287990281) and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51287999182) both got past all
+  shield openings but timed out on client removal after the server cleared
+  the block. Track that independently of connected tablets and tool editors.
+* **Modular Routers**. At `d7e47eac`, [ATM10 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51282831274)
+  and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51282843451) included Mekanistic Routers.
+  [ATM11 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51282837074) and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51282850115) included
+  installed and held openings. The expanded [Forge desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51287618797)
+  passed at `1d84e2d3`. Follow-up [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51288746988),
+  [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51288730919) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51288739553) publisher runs cover
+  nested editors. The [1.21.1 help rerun](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51288715091) exposed an optional
+  highlight list. `6b4746c0` retains the text for untargeted help.
+  On 26.2.0.90 the [publisher alone](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51285698132) references a removed
+  event class. Check the replacement foreground registration separately.
+* **Gadgets and controls**. Initial comparisons on [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51284258075),
+  [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51284010523) and [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51286396512) exposed the missing
+  modification list. The [clip tests](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51286379080) used Fabric's test
+  sources after the [Forge task](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51285259418) had none. The held filter
+  then exposed a [missing opening buffer](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51286894419). The
+  [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51288839193) and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51288961142) exercised moving
+  the pointer before a player click and saving a named template. Repeat
+  after simplifying to the shared native payload path. [Forge QuarryPlus](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51284950539)
+  reopened the default filter despite the publisher's missing tag.
+  [Fabric comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51284004160), [Pylons Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51284956571) and
+  [Pylons NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51283747628) provide additional focused evidence.
+* **Ars and Mekanism**. The [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51284233660) and [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51284239620)
+  originals showed sneaking into the Nexus uses the dispenser, while its
+  destination selector stays native. The [1.21.1 desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51287143104)
+  passed on `d96c8dd0` including the held Warp Index. Investigate the
+  [Forge Nexus](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51287165514) setup and equipped Index. Magica
+  [Forge original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51288040189) and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51288032589) exercised
+  inscription and held editors. The [26.1.2 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51288825479)
+  and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51288818858) added a real Self + Rift cast with inventory
+  transfers at `a01182da`. The Forge cursor revision [regression](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51284638524)
+  passed. The [next QIO run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51284968605) conserved the items but
+  lost search text on shrink. Both [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51287150186) and
+  [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51287157545) passed with resize persistence at `d96c8dd0`.
+
+
+* **Routing follow-up**. The [26.1.2 router rerun](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51288722876)
+  passed with 259 checks and 28 captures including the help popup.
+  [Integrated Dynamics on 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51286875170) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51286881354)
+  opened with SIU absent. `4033fcde` implements the pack adapters.
+  Verify the scoped value changes from `10e2182a`. The [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51288976028)
+  and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51288832197) LaserIO publisher checks now distinguish
+  the inventory after reload from a card editor. `5edae11c` supplies
+  the desktop routes. Neither registration nor these original-only
+  captures count as desktop acceptance.
+
