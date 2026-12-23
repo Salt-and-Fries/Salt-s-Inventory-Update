@@ -41,12 +41,10 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
         var slots=new ArrayList<DesktopNativeView.Slot>();
         for(int i=0;i<s.screen.getMenu().slots.size();i++){
             var slot=s.screen.getMenu().getSlot(i);
-            var original=new DesktopWindowBounds(slot.x-1,slot.y-1,18,18);
-            var cell=template!=null && s.screen instanceof DesktopNativeSlotGeometry geometry
-                    ? geometry.desktopSlotBounds(i,original) : original;
-            if(template!=null && cell!=null)cell=template.nativeSlotBounds(i,cell);
-            slots.add(new DesktopNativeView.Slot(i,cell==null?original:cell,
-                com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(s.screen.getMenu(),slot,com.salts_inventory_update.internal.desktop.PhysicalPlayerInventory.get(net.minecraft.client.Minecraft.getInstance().player)),cell!=null&&slot.isActive()));
+            boolean player=com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(
+                    s.screen.getMenu(),slot,com.salts_inventory_update.internal.desktop.PhysicalPlayerInventory.get(net.minecraft.client.Minecraft.getInstance().player));
+            slots.add(NativeSlotSnapshot.capture(i,slot,player,
+                    s.screen instanceof DesktopNativeSlotGeometry geometry ? geometry : null,template));
         }
         var widgets=new ArrayList<DesktopNativeView.Widget>();int index=0;
         for(var child:s.screen.children())if(child instanceof AbstractWidget w){
