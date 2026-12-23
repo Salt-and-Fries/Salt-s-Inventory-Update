@@ -14709,14 +14709,20 @@ public final class InWorldGameplayHarness {
                 int center = page.equals("laboratory_research") ? 58 : 48 + 16 * index;
                 var at = projectedPoint(new DesktopWindowBounds(187, center - 1, 2, 2), -1);
                 clickAt(at[0], at[1]);
-            }, () -> sessions().stream().anyMatch(s -> s.sessionId() == activeSession.sessionId()
-                    && s.menu().getType() == registryValue("MENU", menu)) && windowSession(activeSession.sessionId()) != null,
-                    () -> {
-                        activeSession = currentSession();
-                        activeWindow = windowSession(activeSession.sessionId());
-                        layout(label, menu);
-                        capture(label);
-                    }, 12);
+            }, () -> {
+                // A tab handoff must retire the previous authorized session.
+                // Only its designated successor may inherit the window.
+                int previous = activeSession.sessionId();
+                return windowSession(previous) == null && sessions().stream().noneMatch(s -> s.sessionId() == previous)
+                        && sessions().stream().anyMatch(s -> s.replacesSessionId() == previous
+                        && s.menu().getType() == registryValue("MENU", menu) && windowSession(s.sessionId()) != null);
+            }, () -> {
+                int previous = activeSession.sessionId();
+                activeSession = sessions().stream().filter(s -> s.replacesSessionId() == previous).findFirst().orElseThrow();
+                activeWindow = windowSession(activeSession.sessionId());
+                layout(label, menu);
+                capture(label);
+            }, 12);
             add(label + "-verify", () -> server(() -> serverMenu().getType() == registryValue("MENU", menu)
                             && serverMenu().stillValid(player()) && serverMenu().getCarried().isEmpty()
                             && player().containerMenu == player().inventoryMenu),
