@@ -13,28 +13,6 @@ FORGE = {"project": 626839, "file": 5074767, "path": "mods/laserio-1.6.8.jar", "
                    "d9a2769412199ac62d79dad01677d572491824b5a032e7701efa74d8f0caff86"}
 
 
-def stage_catalog(version, game, expected, receipt):
-    """Exercise the original JEI handlers in the hosted windows, alongside the physical samples."""
-    if version == "1.20.1":
-        from . import fabric, forge
-        pin = forge.JEI
-        path = game / "mods" / pin["filename"]
-        fabric.download(pin, path)
-        receipt["artifacts"] = forge.artifacts(game, receipt["files"]) + [{
-            "coordinate": f"maven.modrinth:{pin['project_id']}:{pin['version_id']}",
-            "filename": path.name, "path": str(path), "sha512": pin["sha512"]}]
-        expected["jei"] = "15.20.0.127"
-        return
-    pins = {pin["project"]: pin for pin in pack.read_lock(receipt["source"])["files"]}
-    for project in (238222, 1689768):
-        pack.download(pins[project], game)
-        receipt["files"].append(pins[project])
-    if version == "1.21.1":
-        expected.update(jei="19.76.1.484", mezz_config="0.7.5")
-    else:
-        expected.update(jei="29.54.0.123", mezz_config="0.7.6")
-
-
 def items(mc):
     paths = ["card_item", "card_fluid", "card_energy", "card_redstone"]
     if mc == "1.21.1":

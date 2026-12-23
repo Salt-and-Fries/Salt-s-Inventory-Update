@@ -9,7 +9,7 @@ import shutil
 import subprocess
 import time
 
-from . import fabric
+from . import catalog, fabric
 
 from . import advancements, ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, evil, fieldnet, fieldchem, colony, engineering, circuitry, automation, idnet, dynamics, modular, aether, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, essentials, overlays, pack, patchouli, tooltips, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, villagers, mystical, gadgets, laserio, dire, classicpipes, labels, logistics, pnc, pnctools, pncwork, silent, productive, modbees, mgu, quarry, farming, kitchen, pocket, neural, refined, sections, categories, starlight, mahou, magnets, chisel, corelib, carving, pylons, meter, pipez, framing, framingae, uncraft, extcraft, shell, epitaphs, crashui, arsenal, arsenalnext, vitae, flow, rftools, xycraft, lantern, tabfocus, appliances, workshop, occultism, satchels, occnet, spirits, boats, apotheosis, bhearts, jewelry, artifice, spells, ars, magica, vest, astral, aura, reliq, fa, fapreview, draconic, actual, disposal, disenchant, amendments, fts, stick_links, sticks, tanks, toolbelt, trashslot
 
@@ -134,8 +134,9 @@ def prepare(profile, directory, *, reference=False):
         fixture = PANELS[scenario]
         destination = directory / "forge-inputs" if loader == "forge" else game
         runtime, expected, receipt = fixture.stage(version, destination)
-        if scenario == "colony" or (not reference and scenario in ("laserio", "dire")):
-            laserio.stage_catalog(version, destination, expected, receipt)
+        disposal_catalog = scenario == "disposal" and version in ("1.21.1", "26.1.2")
+        if scenario == "colony" or (not reference and (scenario in ("laserio", "dire") or disposal_catalog)):
+            catalog.stage(version, destination, expected, receipt)
         if loader == "forge":
             (game / "mods").mkdir(parents=True)
             artifacts = receipt["artifacts"] if "artifacts" in receipt else forge.artifacts(destination, receipt["files"])
@@ -848,6 +849,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set()
         fixture = PANELS[scenario]
         frames.update(fixture.FRAMES)
+        if scenario == "disposal" and loader == "neoforge" and mc in ("1.21.1", "26.1.2"):
+            for label in ("bin-jei-item", "bin-jei-lava"):
+                required.update(label + "-" + phase for phase in ("cancelled", "server", "click", "clear"))
+                frames.update((label + "-drag", label + "-applied"))
         if scenario == "epitaphs" and mc == "26.1.2":
             frames.add("ep-preview")
             required.add("ep-preview-native")

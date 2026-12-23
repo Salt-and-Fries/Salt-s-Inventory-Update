@@ -13544,7 +13544,7 @@ public final class InWorldGameplayHarness {
             if (label.equals("bin-energy")) return;
             if (ultimate && com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("jei")) {
                 sample("bin-jei-item", Items.CRAFTING_TABLE, "crafting table", 3);
-                sample("bin-jei-water", Items.WATER_BUCKET, "water bucket", 12);
+                sample("bin-jei-lava", Items.LAVA_BUCKET, "lava bucket", 12);
             }
             addTankInventory(label);
             add(label + "-supply", () -> server(() -> {
