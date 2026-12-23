@@ -2244,3 +2244,10 @@ The 26.x bin's entity still counts three slots after the card was removed from i
 - 26.2 [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51364264015), [SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51364247404), [comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51365671900)
 - 26.3 [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51364271127), [SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51364255539), [comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51365679985)
 
+
+### TemPad
+
+[Forge original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51366183336), [Forge desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51369643993), [Fabric original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51366190172), [Fabric desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51369651816). The 1.20.1 item sends its location list into a standalone ConsolidatedScreen, with no menu or inventory to split. Both 2.3.4 releases return with the held item intact.
+
+ATM10 3.0.4 [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51368300573) and [SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51369636337). The card wallet keeps the two orange rows between its original rims. Its backing inventory identifies the held stack. The powered metronome keeps both banks, arrows, full meter and lock. The native screen saves a change only from onClose. A hosted lock click now submits the same packet immediately, suppressing the parent screen teardown only during that call. The run confirmed the change on the server while the desktop stayed open. The fixture funds the final startup tick before using the block. The teleport application keeps its native redirection context. Other app handoffs, saved cards and workstations still require coverage.
+

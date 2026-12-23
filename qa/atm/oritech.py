@@ -40,12 +40,13 @@ def routes(mc):
         blocks["fertilizer_block"] = "destroyer"
     else:
         blocks = {"portable_tank": "tank", "portable_energy_storage": "storage",
-                  "equipment_charger": "equipment_charger", "drone_port": "drone",
+                  "equipment_charger": "equipmentcharger", "drone_port": "drone",
                   "schrodingers_safe": "schrodingers_safe", "energy_transmission_pole": "energy_transmission_pole",
                   "tree_cutter": "tree_cutter", "enderic_laser": "laser", "addon_splicer": "addon_splicer",
                   "fragment_forge": "fragment_forge", "industrial_chiller": "industrial_chiller"}
         blocks.update({name: name for name in SHARED})
-    return {"ori-" + block: ("oritech:" + block, "oritech:" + name + "_screen") for block, name in blocks.items()}
+    return {"ori-" + block: ("oritech:" + block, "oritech:" + name + ("" if name == "fragment_forge" else "_screen"))
+            for block, name in blocks.items()}
 
 
 def stage(mc, game):
