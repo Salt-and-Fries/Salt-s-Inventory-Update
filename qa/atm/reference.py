@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, villagers, farming, kitchen, pocket, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -36,6 +36,7 @@ PACK_BLOCKS = {
     "powah-furnator": "powah:furnator_basic",
 }
 SCREEN_PACKAGES = {
+    client.spells.MOD: client.spells.PACKAGE,
     "functionalstorage": drawers.ADDON,
     industrial.MOD: drawers.ADDON,
     industrial.SOULS: drawers.ADDON,
@@ -142,6 +143,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         if minecraft == "1.21.11":
             return {}
         return {"sophisticated-netherite-tank": "sophisticatedstorage:netherite_tank"}
+    if scenario == "spells":
+        return client.spells.BLOCKS
     if scenario == "jewelry":
         return client.jewelry.BLOCKS
     if scenario == "apotheosis":
@@ -243,6 +246,14 @@ def verify(plan, expected, output):
     if plan["scenario"] == "industrial":
         for label, owner in industrial.frames(plan["minecraft"]).items():
             required[label] = required[owner]
+    if plan["scenario"] == "spells":
+        for label, block in client.spells.BLOCKS.items():
+            frame = report["frames"][label]
+            screen = client.spells.PACKAGE + block.split(":")[1] + "." + client.spells.SCREENS[label]
+            if (frame["menu"], frame["slots"], frame["screen"]) != (
+                    block + "_menu", 40 if label == "spells-forge" else 39, screen):
+                raise RuntimeError(f"Incorrect spell station original {label}: {frame}")
+            required[label] = screen
     if plan["scenario"] == "jewelry":
         for label in client.jewelry.WORK:
             frame = report["frames"][label]

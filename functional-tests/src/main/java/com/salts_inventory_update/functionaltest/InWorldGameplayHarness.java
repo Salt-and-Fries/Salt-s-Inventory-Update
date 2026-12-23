@@ -3563,7 +3563,7 @@ public final class InWorldGameplayHarness {
                             (net.minecraft.world.level.block.Block) registryValue("BLOCK", "industrialforegoing:dissolution_chamber"));
                     return null;
                 }
-                if (label.equals("jewelry-station") || label.startsWith("apoth-") || label.startsWith("occult-") || label.startsWith("drawer-") || label.startsWith("industrial-")
+                if (label.startsWith("spells-") || label.equals("jewelry-station") || label.startsWith("apoth-") || label.startsWith("occult-") || label.startsWith("drawer-") || label.startsWith("industrial-")
                         || label.startsWith("xy-") || label.equals("torch-lantern") || label.startsWith("meter-") || label.startsWith("pylon-")) {
                     p.getInventory().clearContent();
                     p.inventoryMenu.broadcastFullState();
@@ -3750,7 +3750,7 @@ public final class InWorldGameplayHarness {
             if (TransportFixture.matches(label))
                 check(label + "-selected", TransportFixture.selected(mc.level, position.get(), currentSession().menu(), label));
             if (label.equals("industrial-mycelial_furnace")) generatorTint(label);
-            if (label.equals("jewelry-station") || label.startsWith("apoth-") || label.startsWith("drawer-") || label.startsWith("industrial-") || TransportFixture.matches(label)) {
+            if (label.startsWith("spells-") || label.equals("jewelry-station") || label.startsWith("apoth-") || label.startsWith("drawer-") || label.startsWith("industrial-") || TransportFixture.matches(label)) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
@@ -5680,6 +5680,12 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("jewelry")) {
             jewelryGuide();
             addContainer("jewelry-station", JewelryFixture.BLOCK, 0, JewelryFixture.MENU);
+            return;
+        }
+        if (SCENARIO.equals("spells")) {
+            addContainer("spells-anvil", "irons_spellbooks:arcane_anvil", 0, "irons_spellbooks:arcane_anvil_menu");
+            addContainer("spells-inscription", "irons_spellbooks:inscription_table", 1, "irons_spellbooks:inscription_table_menu");
+            addContainer("spells-forge", "irons_spellbooks:scroll_forge", 2, "irons_spellbooks:scroll_forge_menu");
             return;
         }
         if (SCENARIO.equals("artifice")) {
