@@ -36,6 +36,20 @@ public final class TitaniumWindows {
                 CompatibilityRegistrations.register("dysoncubeproject", TitaniumWindows::install));
     }
 
+    static final String SUSHI = "sushigocrafting";
+
+    public static void initializeSushi() {
+        DesktopEnvironment.onServerStarting(server ->
+                CompatibilityRegistrations.register(SUSHI, TitaniumWindows::install));
+    }
+
+    public static boolean sushi(AbstractContainerMenu menu) {
+        if (!(menu instanceof BasicAddonContainer addon) || menu.getClass() != BasicAddonContainer.class)
+            return false;
+        var owner = addon.getProvider();
+        return owner != null && SushiDevice.find(owner.getClass().getName()) != null;
+    }
+
     public static boolean dyson(AbstractContainerMenu menu) {
         if (!(menu instanceof BasicAddonContainer addon) || menu.getClass() != BasicAddonContainer.class)
             return false;
@@ -108,15 +122,18 @@ public final class TitaniumWindows {
             boolean drawers = DesktopEnvironment.isModLoaded("functionalstorage");
             boolean industrial = DesktopEnvironment.isModLoaded("industrialforegoing");
             boolean controllers = DesktopEnvironment.isModLoaded("dysoncubeproject");
+            boolean kitchens = DesktopEnvironment.isModLoaded(SUSHI);
+            java.util.function.Predicate<AbstractContainerMenu> hosted = menu ->
+                    industrial && owns(menu) || controllers && dyson(menu) || kitchens && sushi(menu);
             DesktopMenuBindings.register(type, new DesktopMenuBindings.SlotAccess() {
                 @Override public int size(AbstractContainerMenu menu) { return menu.slots.size(); }
 
                 // The recognized machines, handhelds and backpack can use
                 // only widgets, or have lower wells outside the upper plate.
-                @Override public boolean allowsNativeGeometry(AbstractContainerMenu menu) { return industrial && owns(menu) || controllers && dyson(menu); }
+                @Override public boolean allowsNativeGeometry(AbstractContainerMenu menu) { return hosted.test(menu); }
             }, false, null, null, new DesktopMenuBindings.GesturePolicy() {
                 @Override public boolean useNativeQuickMove(AbstractContainerMenu menu) {
-                    return industrial && owns(menu) || controllers && dyson(menu) || drawers && DrawerWindows.owns(menu);
+                    return hosted.test(menu) || drawers && DrawerWindows.owns(menu);
                 }
 
                 @Override public boolean allowsTargetedQuickMoveSource(AbstractContainerMenu menu, Slot slot) {

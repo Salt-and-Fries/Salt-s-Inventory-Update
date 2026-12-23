@@ -35,6 +35,8 @@ public final class ReviewedNativeWindows {
         SilentGearMenus.initialize(SilentGearMenus.WorkChannel.WORK_MODE);
         TheurgyMenus.initialize(TheurgyMenus.MODERN);
         StellarMenus.initialize(true);
+        if (DesktopEnvironment.isModLoaded(StellarMenus.MOD))
+            DesktopEnvironment.onServerStarting(server -> StellarStationActions.install());
         ArsenalMenus.initialize();
         ReliquaryMenus.initialize(false);
         McJtyMenus.initializeCommon();
@@ -167,6 +169,10 @@ public final class ReviewedNativeWindows {
         SilentGearWindow.install();
         TheurgyWindow.install(TheurgyMenus.MODERN);
         StellarWindow.install(true);
+        if (DesktopEnvironment.isModLoaded(StellarMenus.MOD)) {
+            DesktopClientApi.onClientStarted(client -> StellarStationActions.install());
+            NativeWindowPolish.installTemplate(StellarMenus.MOD, "stellaris:laboratory_research", StellarResearchWindow::new);
+        }
         ArsenalWindows.install();
         if (DesktopEnvironment.isModLoaded(UncraftingControls.MOD)) {
             DesktopClientApi.onClientStarted(client -> bindUncrafting());

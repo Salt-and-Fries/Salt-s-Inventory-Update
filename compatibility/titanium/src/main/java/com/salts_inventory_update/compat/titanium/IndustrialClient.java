@@ -18,7 +18,7 @@ public final class IndustrialClient {
             NativeWindowPolish.installTemplate("industrialforegoing", id, TransportWindow::new);
         DesktopClientApi.onClientStarted(client -> CompatibilityRegistrations.register("industrialforegoing", () -> {
             var type = TitaniumWindows.installIndustrial();
-            if (type != null) DesktopClientApi.registerNativeMatcher(IndustrialVersion.ID, 95, Set.of(type),
+            if (type != null) DesktopClientApi.registerNativeMatcher(TitaniumIds.INDUSTRIAL, 95, Set.of(type),
                     lookup -> TitaniumWindows.owns(lookup.menu()), lookup -> {
                         var stack = TitaniumWindows.infinity(lookup.menu());
                         if (!stack.isEmpty()) return new Fixed(IndustrialLayout.infinity(TitaniumWindows.backpack(stack)));

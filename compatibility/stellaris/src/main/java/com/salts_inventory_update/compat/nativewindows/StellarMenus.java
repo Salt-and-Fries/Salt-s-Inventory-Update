@@ -15,7 +15,7 @@ final class StellarMenus {
             "solar_panel", "pumpjack_menu", "radioactive_generator", "water_separator", "upgrade_station");
     private static final List<String> MODERN = List.of(
             "sky_panel", "pumpjack", "electrolyzer", "cargo_unloader", "blender",
-            "laboratory_research", "laboratory_vaccine", "engine_upgrade", "space_station_planner");
+            "laboratory_vaccine", "engine_upgrade", "space_station_planner");
 
     private StellarMenus() {}
 
