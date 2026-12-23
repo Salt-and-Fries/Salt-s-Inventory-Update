@@ -40,6 +40,8 @@ public enum ApplianceFixture {
     public int buttonX() { return this == STOVE ? 17 : 24; }
 
     public void place(ServerPlayer player, Level level, BlockPos pos, Block appliance) {
+        // Replacing an inventory block drops its contents into the next fixture's hotbar.
+        if (level.getBlockEntity(pos) instanceof Container previous) previous.clearContent();
         var state = appliance.defaultBlockState();
         if (state.hasProperty(BlockStateProperties.HORIZONTAL_FACING))
             state = state.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH);
@@ -85,6 +87,7 @@ public enum ApplianceFixture {
 
     public boolean balanced(AbstractContainerMenu menu, ItemStack cursor, boolean held) {
         if (menu.slots.size() != slots + 36) return false;
+        for (int i = 1; i < menu.slots.size(); i++) if (menu.getSlot(i).getItem().is(Items.BEEF)) return false;
         var input = menu.getSlot(0).getItem();
         if (this == GENERATOR) return cursor.isEmpty() && input.isEmpty();
         var sample = held ? cursor : input;

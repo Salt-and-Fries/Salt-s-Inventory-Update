@@ -638,8 +638,7 @@ def launch(profile, cable_boundary=False):
                      sticks.ITEMS if scenario == "sticks" else
                      mekanism.DEVICES if scenario == "mekdevices" else
                      energized.ITEMS if scenario == "energized" else {}}
-    if scenario == "rsroutes" and loader == "neoforge":
-        plan["refinedStick"] = True
+    plan["refinedStick"] = scenario == "rsroutes" and loader == "neoforge"
     client.write(output / "plan.json", plan)
     run = "reference-" + os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"]
     command = [
