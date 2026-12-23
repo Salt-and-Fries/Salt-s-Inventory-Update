@@ -47,8 +47,10 @@ class FrameReview {
                 observation = compareMachine(label, a, b);
             }
             if (label.equals("chisel-loaded") || label.equals("chisel-bricks") || label.equals("chisel-all")) {
-                int nativeBlocks = palette(a), desktopBlocks = palette(b);
-                observation = "stone palette " + nativeBlocks + " / " + desktopBlocks;
+                int nativeTop = searchTop(a), desktopTop = searchTop(b);
+                int nativeBlocks = palette(a, nativeTop), desktopBlocks = palette(b, desktopTop);
+                observation = "stone palette " + nativeBlocks + " / " + desktopBlocks
+                        + itemOffset(a, b, nativeTop, desktopTop);
                 if (nativeBlocks < 24 || nativeBlocks != desktopBlocks)
                     missing.add(label + " missing visible choices: " + observation);
             }
@@ -68,7 +70,7 @@ class FrameReview {
     // Each paired fixture places stone and has four full rows plus one choice.
     // Anchor to the right end of the black search field so detaching/moving the
     // player tray does not affect the probe. Empty wells have a tan background.
-    static int palette(BufferedImage image) throws IOException {
+    static int searchTop(BufferedImage image) throws IOException {
         if (image.getWidth() != 1280 || image.getHeight() != 900)
             throw new IOException("The palette probe requires the hosted scale-2 capture");
         for (int y = 32; y < 450; y++) {
@@ -76,22 +78,46 @@ class FrameReview {
             boolean field = true;
             for (int x = 512; x <= 636; x += 4)
                 if ((image.getRGB(x, y) & 0xffffff) != 0) { field = false; break; }
-            if (!field) continue;
-            int tiles = 0;
-            for (int cell = 0; cell < 25; cell++) {
-                int cx = 418 + cell % 6 * 40, cy = y + 52 + cell / 6 * 44;
-                int stone = 0;
-                for (int row = cy - 12; row < cy + 12; row++)
-                    for (int col = cx - 12; col < cx + 12; col++) {
-                        int rgb = image.getRGB(col, row);
-                        int r = rgb >> 16 & 255, g = rgb >> 8 & 255, b = rgb & 255;
-                        if (r > 25 && r < 188 && Math.abs(r - b) < 12 && Math.abs(g - b) < 12) stone++;
-                    }
-                if (stone >= 180) tiles++;
-            }
-            return tiles;
+            if (field) return y;
         }
         throw new IOException("Could not locate the Rechiseled search field");
+    }
+
+    // Compare the inside of the 26-pixel input well independently from the moving
+    // preview above it. Report the best translation of the item and count in GUI pixels.
+    static String itemOffset(BufferedImage original, BufferedImage desktop, int originalTop, int desktopTop) {
+        int best = Integer.MAX_VALUE, dx = 0, dy = 0;
+        for (int y = -2; y <= 2; y++) {
+            for (int x = -2; x <= 2; x++) {
+                int diff = 0;
+                for (int j = 182; j < 222; j++)
+                    for (int i = 746; i < 786; i++)
+                        if (original.getRGB(i, originalTop + j) != desktop.getRGB(i + x * 2, desktopTop + j + y * 2))
+                            diff++;
+                if (diff < best) {
+                    best = diff;
+                    dx = x;
+                    dy = y;
+                }
+            }
+        }
+        return " item offset " + dx + "/" + dy + " differing pixels " + best + "/1600";
+    }
+
+    static int palette(BufferedImage image, int y) {
+        int tiles = 0;
+        for (int cell = 0; cell < 25; cell++) {
+            int cx = 418 + cell % 6 * 40, cy = y + 52 + cell / 6 * 44;
+            int stone = 0;
+            for (int row = cy - 12; row < cy + 12; row++)
+                for (int col = cx - 12; col < cx + 12; col++) {
+                    int rgb = image.getRGB(col, row);
+                    int r = rgb >> 16 & 255, g = rgb >> 8 & 255, b = rgb & 255;
+                    if (r > 25 && r < 188 && Math.abs(r - b) < 12 && Math.abs(g - b) < 12) stone++;
+                }
+            if (stone >= 180) tiles++;
+        }
+        return tiles;
     }
 
     // At scale 2 compare the working area of the original artwork (excluding
