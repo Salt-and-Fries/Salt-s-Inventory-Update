@@ -4247,6 +4247,7 @@ public final class InWorldGameplayHarness {
             }
             if (label.startsWith("de-")) DraconicProbe.layout(label, expectedMenu);
             if (label.startsWith("aa-")) ActuallyProbe.layout(label, expectedMenu);
+            if (label.startsWith("bin-")) DisposalProbe.layout(label, expectedMenu);
             if (label.startsWith("fa-")) ForbiddenProbe.layout(label, expectedMenu);
             // Flow draws only a dark backdrop while waiting on its first snapshot.
             if ((label.equals("silent-material_grader") || label.equals("silent-salvager"))
@@ -4272,6 +4273,7 @@ public final class InWorldGameplayHarness {
             }, 7);
         }
         if (label.startsWith("de-")) DraconicProbe.controls(label);
+        if (label.startsWith("bin-")) DisposalProbe.controls(label);
         if (label.startsWith("aa-")) ActuallyProbe.controls(label);
         if (label.startsWith("fa-")) ForbiddenProbe.controls(label);
         if (label.equals("aetherii-arkenium_forge")) AetherIIProbe.rename();
@@ -7351,6 +7353,10 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("amendments")) {
             AmendmentsProbe.run();
+            return;
+        }
+        if (SCENARIO.equals("disposal")) {
+            DisposalProbe.run();
             return;
         }
         if (SCENARIO.equals("actual")) {
@@ -13192,6 +13198,168 @@ public final class InWorldGameplayHarness {
             } finally {
                 lock.close();
             }
+        }
+    }
+
+    private static final class DisposalProbe {
+        static void run() {
+            for (String tier : List.of("basic", "advanced"))
+                for (String target : List.of("block", "player")) charger(tier, target);
+            bin("item", 52);
+            bin("liquid", 46);
+            bin("energy", 37);
+            bin("ultimate", 63);
+        }
+
+        private static void bin(String kind, int size) {
+            String block = "trashcans:" + kind + "_trash_can";
+            addContainer("bin-" + kind, block, 0, block + "_container", size);
+        }
+
+        private static Object property(boolean server, String method) {
+            return call(server ? serverLevel().getBlockEntity(origin) : mc.level.getBlockEntity(origin), method);
+        }
+
+        private static void charger(String tier, String target) {
+            String id = "wirelesschargers:" + tier + "_wireless_" + target + "_charger";
+            String label = "charger-" + tier + "-" + target;
+            var original = new Object[1];
+            add(label + "-place", () -> server(() -> {
+                player().getInventory().clearContent();
+                player().inventoryMenu.broadcastFullState();
+                serverLevel().setBlock(origin, ((net.minecraft.world.level.block.Block) registryValue("BLOCK", id)).defaultBlockState(), 3);
+                return null;
+            }), () -> taskDone() && mc.level.getBlockState(origin).getBlock() == registryValue("BLOCK", id)
+                    && mc.level.getBlockEntity(origin) != null, () -> original[0] = property(false, "getRedstoneMode"), 8);
+            add(label + "-open", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(origin),
+                            net.minecraft.core.Direction.UP, origin, false)),
+                    () -> nativeScreen() != null && nativeScreen().getClass().getName()
+                            .equals("com.supermartijn642.core.gui.WidgetScreen") && sessions().isEmpty(),
+                    () -> capture(label), 9);
+            add(label + "-range", () -> widget(46, 21), () -> Boolean.TRUE.equals(property(false, "isAreaHighlighted")),
+                    () -> {}, 7);
+            add(label + "-cycle", () -> widget(46, 51), () -> property(false, "getRedstoneMode") != original[0],
+                    () -> capture(label + "-active"), 7);
+            add(label + "-authority", () -> server(() -> Boolean.TRUE.equals(property(true, "isAreaHighlighted"))
+                    && property(true, "getRedstoneMode") != original[0] && player().containerMenu == player().inventoryMenu),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-controls", Boolean.TRUE.equals(task.join())), 6);
+            add(label + "-close", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
+                    () -> nativeScreen() == null, () -> check(label + "-return", mc.player.containerMenu == mc.player.inventoryMenu
+                            && mc.player.inventoryMenu.getCarried().isEmpty() && sessions().isEmpty()), 6);
+        }
+
+        private static void widget(int x, int y) {
+            int left = (mc.getWindow().getGuiScaledWidth() - 66) / 2;
+            int top = (mc.getWindow().getGuiScaledHeight() - 72) / 2;
+            var screen = nativeScreen();
+            hudPointerAt(left + x, top + y);
+            mouseOn(screen, "mouseClicked", left + x, top + y, left(), 0, 0);
+            mouseOn(screen, "mouseReleased", left + x, top + y, left(), 0, 0);
+        }
+
+        static void layout(String label, String expected) {
+            var menu = currentSession().menu();
+            var plan = machineLayout();
+            int ghosts = 0;
+            for (int i = 0; i < menu.slots.size(); i++) {
+                var slot = menu.getSlot(i);
+                var cell = new DesktopWindowBounds(slot.x, slot.y, 16, 16);
+                if (slot.container == mc.player.getInventory()) {
+                    if (!plan.placements(cell).isEmpty()) throw new IllegalStateException("Duplicate trash inventory " + i);
+                } else if (slot.isActive()) {
+                    projectedPoint(cell, i);
+                    if (com.salts_inventory_update.api.desktop.DesktopMenuBindings.isVirtualSlot(menu, slot)) ghosts++;
+                }
+            }
+            check(label + "-layout", menu.getType() == registryValue("MENU", expected)
+                    && "".equals(field(field(activeWindow, "apiDefinition"), "layoutError"))
+                    && plan.regions().size() == 1 && plan.regions().get(0).id().equals("machine")
+                    && ghosts == (label.equals("bin-energy") ? 0 : label.equals("bin-ultimate") ? 18 : 9));
+        }
+
+        static void controls(String label) {
+            boolean ultimate = label.equals("bin-ultimate");
+            if (ultimate || label.equals("bin-energy")) {
+                int y = ultimate ? 135 : 74;
+                control(label + "-limit", 29, y, "isEnergyLimited", Boolean.TRUE);
+                control(label + "-more", 175, y, "getEnergyLimit", 11000);
+                control(label + "-less", 55, y, "getEnergyLimit", 10000);
+            }
+            if (label.equals("bin-energy")) return;
+            addTankInventory(label);
+            add(label + "-supply", () -> server(() -> {
+                player().getInventory().setItem(9, new ItemStack(Items.EMERALD, 7));
+                player().getInventory().setItem(10, new ItemStack(Items.WATER_BUCKET));
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(9).getCount() == 7
+                    && mc.player.getInventory().getItem(10).is(Items.WATER_BUCKET), () -> {}, 7);
+            if (ultimate || label.equals("bin-liquid")) {
+                int index = ultimate ? 12 : 1;
+                control(label + "-liquids", 184, ultimate ? 102 : 72, "isFluidFilterWhitelist", Boolean.TRUE);
+                add(label + "-bucket", () -> pickPlayer(10), () -> carried() == 1, () -> {}, 6);
+                add(label + "-fluid", () -> clickSlot(index, left()), () -> carried() == 1
+                        && currentSession().menu().getSlot(index).hasItem(), () -> capture(label + "-water"), 6);
+                add(label + "-save", () -> pickPlayer(10), () -> carried() == 0, () -> {}, 6);
+                add(label + "-verify", () -> server(() -> serverMenu().getSlot(index).hasItem()
+                        && player().getInventory().getItem(10).is(Items.WATER_BUCKET)), InWorldGameplayHarness::taskDone,
+                        () -> check(label + "-water-server", Boolean.TRUE.equals(task.join())), 6);
+                add(label + "-clear-fluid", () -> clickSlot(index, left()),
+                        () -> !currentSession().menu().getSlot(index).hasItem() && carried() == 0, () -> {}, 6);
+            }
+            if (ultimate || label.equals("bin-item")) items(label, ultimate);
+        }
+
+        private static void control(String name, int x, int y, String method, Object value) {
+            add(name + "-click", () -> clickProjected(new DesktopWindowBounds(x - 1, y - 1, 2, 2), -1),
+                    () -> value.equals(property(false, method)), () -> capture(name), 7);
+            add(name + "-verify", () -> server(() -> value.equals(property(true, method))),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 6);
+        }
+
+        private static void items(String label, boolean ultimate) {
+            int sample = ultimate ? 3 : 1;
+            int history = ultimate ? 21 : 10;
+            add(label + "-hold", () -> pickPlayer(9), () -> carried() == 7, () -> {}, 6);
+            add(label + "-filter", () -> clickSlot(sample, left()), () -> carried() == 7
+                    && currentSession().menu().getSlot(sample).getItem().is(Items.EMERALD)
+                    && currentSession().menu().getSlot(sample).getItem().getCount() == 1, () -> capture(label + "-sample"), 7);
+            add(label + "-deny", () -> clickSlot(0, left()),
+                    () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 7);
+            add(label + "-denied-server", () -> server(() -> !serverMenu().getSlot(history).hasItem()
+                    && serverMenu().getSlot(sample).getItem().is(Items.EMERALD)
+                    && player().inventoryMenu.getCarried().getCount() == 7), InWorldGameplayHarness::taskDone,
+                    () -> check(label + "-denied", carried() == 7 && Boolean.TRUE.equals(task.join())), 7);
+            add(label + "-store", () -> pickPlayer(9), () -> carried() == 0, () -> {}, 6);
+            control(label + "-items", 184, 72, "isItemFilterWhitelist", Boolean.TRUE);
+            if (!ultimate) add(label + "-retry", () -> pickPlayer(9), () -> carried() == 7, () -> {}, 6);
+            add(label + "-dispose", () -> {
+                if (ultimate) {
+                    var point = slotPoint(DesktopPackets.PLAYER_MENU_SESSION, 9, windowKind("INVENTORY"));
+                    HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+                } else clickSlot(0, left());
+            }, () -> carried() == 0 && currentSession().menu().getSlot(history).getItem().getCount() == 7
+                    && mc.player.getInventory().getItem(9).isEmpty(), () -> capture(label + "-stored"), 9);
+            add(label + "-expand", () -> {
+                if (!currentSession().menu().getSlot(history).isActive())
+                    clickProjected(new DesktopWindowBounds(204, 7, 2, 2), -1);
+            }, () -> currentSession().menu().getSlot(history).isActive(), () -> capture(label + "-history"), 12);
+            add(label + "-retrieve", () -> {
+                var cell = currentSession().menu().getSlot(history);
+                var point = projectedPoint(new DesktopWindowBounds(cell.x, cell.y, 16, 16), history);
+                if (ultimate) clickAt(point[0], point[1]);
+                else HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+            }, () -> !currentSession().menu().getSlot(history).hasItem()
+                    && (ultimate ? carried() == 7 : mc.player.getInventory().countItem(Items.EMERALD) == 7), () -> {}, 9);
+            if (ultimate) add(label + "-restore", () -> pickPlayer(9), () -> carried() == 0, () -> {}, 6);
+            add(label + "-clear-sample", () -> clickSlot(sample, left()), () -> !currentSession().menu().getSlot(sample).hasItem()
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 7);
+            add(label + "-check", () -> server(() -> player().getInventory().countItem(Items.EMERALD) == 7
+                    && player().getInventory().countItem(Items.WATER_BUCKET) == 1 && !serverMenu().getSlot(sample).hasItem()
+                    && !serverMenu().getSlot(history).hasItem() && player().inventoryMenu.getCarried().isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-conserved", Boolean.TRUE.equals(task.join())
+                            && carried() == 0 && mc.player.getInventory().countItem(Items.EMERALD) == 7), 7);
         }
     }
 

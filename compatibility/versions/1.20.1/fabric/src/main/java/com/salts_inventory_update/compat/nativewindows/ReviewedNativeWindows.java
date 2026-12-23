@@ -49,6 +49,8 @@ public final class ReviewedNativeWindows {
             DesktopServerApi.registerPayload(MenuType.CRAFTING, ResourceIds.of("salts_inventory_compat", "craftingtweaks/table"), CraftingGridActions.bind(null)));
         CompatibilityRegistrations.register("energizedpower", EnergizedPowerSources::initialize);
         CompatibilityRegistrations.register("toolbelt", ToolBeltSources::initialize);
+        if (DesktopEnvironment.isModLoaded(TrashCanMenus.MOD))
+            DesktopEnvironment.onServerStarting(server -> bindTrashCans());
         if (DesktopEnvironment.isModLoaded(MagnetControls.MOD))
             DesktopEnvironment.onServerStarting(server -> bindMagnets());
         if (DesktopEnvironment.isModLoaded(CarvingControls.MOD))
@@ -134,6 +136,12 @@ public final class ReviewedNativeWindows {
     private static void bindChisels() {
         CompatibilityRegistrations.register(ChiselControls.MOD, () -> ChiselControls.bind((type, action) ->
             DesktopServerApi.registerNativePayload(type, ResourceIds.of(ChiselControls.MOD, "main"), action)));
+    }
+
+    private static void bindTrashCans() {
+        CompatibilityRegistrations.register(TrashCanMenus.MOD, () -> TrashCanMenus.bind(
+            (type, action) -> DesktopServerApi.registerNativePayload(type, ResourceIds.of(TrashCanMenus.MOD, "main"), action),
+            (bytes, player) -> new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.wrappedBuffer(bytes))));
     }
 
     private static void bindMagnets() {
@@ -256,6 +264,10 @@ public final class ReviewedNativeWindows {
         if (DesktopEnvironment.isModLoaded(ChiselControls.MOD)) {
             DesktopClientApi.onClientStarted(client -> bindChisels());
             NativeWindowPolish.installTemplate(ChiselControls.MOD, ChiselControls.MENU, ChiselWindow::new);
+        }
+        if (DesktopEnvironment.isModLoaded(TrashCanMenus.MOD)) {
+            DesktopClientApi.onClientStarted(client -> bindTrashCans());
+            TrashCanWindow.install();
         }
         if (DesktopEnvironment.isModLoaded(MagnetControls.MOD)) {
             DesktopClientApi.onClientStarted(client -> bindMagnets());

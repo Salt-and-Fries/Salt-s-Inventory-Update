@@ -2114,3 +2114,43 @@ This verifies one cycle and shell creation, not transfer into another body.
   [field networks](fieldnet.md) for the Redstone Pen and BBL routes,
   [without Mekanism](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51337533518) and [with Mekanism](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51337527574).
 
+
+### Transfers, operator commands and settlement windows
+
+* Forge 1.20.1 had a [counterexample](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51335948690) to rollback in the
+  Draconic chest. A shift-click tried to put four planks in one remaining
+  space. The fallback move had already consumed a log when it rolled back
+  the planks. In `547e9623`, the default target honors an existing native
+  quick-move binding after checking locks, activity, contents and pickup
+  rights. [The repeated assertion](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51337928401) kept 63 planks, 2,240 stone,
+  one log and the four-plank preview. That run failed later in the HUD.
+  The [storage roles](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51337922137), [Forge backpack](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51337948864),
+  [Fabric backpack](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51337955429), [tanks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51337962256), [Pipez](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51337968806)
+  and [Refined Storage Classic](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51337974956) checks passed.
+* The [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51340135274) and [NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51340142083) Draconic originals
+  leave the inventory menu active on the transition to the HUD editor.
+  Both [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51340120147) and [NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51340127800) passed the new
+  interaction assertions but flagged the initial chest layout. The first
+  initialization of the grid precedes the final native constraints.
+* Crash Utilities `7a64c0c1` opened both inventory commands on
+  [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51338759734) and [without SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51338752203). The online viewer
+  has 82 cells on this release. The newer open command uses a chest.
+  Comparisons cover [1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51341594177), [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51338771741)
+  and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51338777877). The local operator targeted themselves.
+  Access to a second player's inventory remains separate.
+* Actually Additions `b7ceb914` passed [layout tests](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51339666168) and
+  [234 checks with 46 captures](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51339673006). In `36ede970` the colony
+  family passed [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51340154038) and [NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51340148023)
+  alongside [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51340167489) and [NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51340160479) originals.
+  This pass covered the rack, grave, cutter, BlockUI piston range edit
+  and shape tool. It does not establish coverage of settlement buildings.
+* Productive originals [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51339440952), [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51339448380) and
+  [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51339456639) preceded the [Forge desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51340181336)
+  and [placement tests](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51340174253). Expanded hives, foundry fluid
+  priority and farm layout require additional passes.
+* GitHub rejected a [workflow revision](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51341204353) when its duplicate
+  profiles exceeded the expression size limit. `2b7c058e` keeps the
+  exact catalogs in the launchers. The [routing test](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51341572792)
+  checks exclusive job selection, the reserved profiles and expression
+  size. The [Forge comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51341594177) ran through that dispatch.
+

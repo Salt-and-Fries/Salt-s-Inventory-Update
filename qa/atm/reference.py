@@ -1441,6 +1441,8 @@ def verify(plan, expected, output):
             expected_item_menu = "ae2:" + {"ex_pattern_access": "ex_pattern_access_terminal",
                                            "wireless_universal_terminal": "wireless_crafting_terminal",
                                            "wireless_ex_pat": "u_wireless_ex_pattern_access_terminal"}.get(key, key)
+        if plan["scenario"] == "actual" and item:
+            expected_item_menu = client.actual.ROUTES[label][0]
         if plan["scenario"] == "endfilter" and item:
             expected_item_menu = enderio.filter_menu(item)
         if plan["scenario"] == "rsaddons" and label in refined.UPGRADE_MENUS:

@@ -52,6 +52,8 @@ public final class ReviewedNativeWindows {
         CompatibilityRegistrations.register("toolbelt", ToolBeltSources::initialize);
         if (DesktopEnvironment.isModLoaded(FurnitureAppliance.MOD))
             DesktopEnvironment.onServerStarting(server -> bindAppliances());
+        if (DesktopEnvironment.isModLoaded(TrashCanMenus.MOD))
+            DesktopEnvironment.onServerStarting(server -> bindTrashCans());
         if (DesktopEnvironment.isModLoaded(MagnetControls.MOD))
             DesktopEnvironment.onServerStarting(server -> bindMagnets());
         if (DesktopEnvironment.isModLoaded(CarvingControls.MOD))
@@ -139,6 +141,12 @@ public final class ReviewedNativeWindows {
     private static void bindChisels() {
         CompatibilityRegistrations.register(ChiselControls.MOD, () -> ChiselControls.bind((type, action) ->
             DesktopServerApi.registerNativePayload(type, ResourceLocation.fromNamespaceAndPath(ChiselControls.MOD, "main"), action)));
+    }
+
+    private static void bindTrashCans() {
+        CompatibilityRegistrations.register(TrashCanMenus.MOD, () -> TrashCanMenus.bind(
+            (type, action) -> DesktopServerApi.registerNativePayload(type, ResourceLocation.fromNamespaceAndPath(TrashCanMenus.MOD, "main"), action),
+            (bytes, player) -> NativePayloads.buffer(bytes, player.registryAccess())));
     }
 
     private static void bindMagnets() {
@@ -297,6 +305,10 @@ public final class ReviewedNativeWindows {
         if (DesktopEnvironment.isModLoaded(ChiselControls.MOD)) {
             DesktopClientApi.onClientStarted(client -> bindChisels());
             NativeWindowPolish.installTemplate(ChiselControls.MOD, ChiselControls.MENU, ChiselWindow::new);
+        }
+        if (DesktopEnvironment.isModLoaded(TrashCanMenus.MOD)) {
+            DesktopClientApi.onClientStarted(client -> bindTrashCans());
+            TrashCanWindow.install();
         }
         if (DesktopEnvironment.isModLoaded(MagnetControls.MOD)) {
             DesktopClientApi.onClientStarted(client -> bindMagnets());
