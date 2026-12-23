@@ -191,6 +191,7 @@ import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserView;
 import com.salts_inventory_update.inventory.InventoryExpansion;
 import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks;
+import com.salts_inventory_update.internal.desktop.ItemSelections;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.internal.desktop.PhysicalSlotKey;
 import com.salts_inventory_update.internal.desktop.RecipeSourcePool;
@@ -4728,7 +4729,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         }
 
         ItemStack stack = hit.slot().getItem();
-        int visibleItems = net.minecraft.world.item.BundleItem.getNumberOfItemsToShow(stack);
+        var adapter = stack.is(ItemTags.BUNDLES) ? null : ItemSelections.find(stack);
+        int visibleItems = adapter == null ? net.minecraft.world.item.BundleItem.getNumberOfItemsToShow(stack)
+            : adapter.visibleCount(stack);
         if (visibleItems <= 0) {
             return false;
         }
@@ -4736,7 +4739,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         org.joml.Vector2i scroll = this.bundleScrollWheelHandler.onMouseScroll(scrollX, scrollY);
         int direction = scroll.y != 0 ? scroll.y : -scroll.x;
         if (direction != 0) {
-            int previous = net.minecraft.world.item.BundleItem.getSelectedItemIndex(stack);
+            int previous = adapter == null ? net.minecraft.world.item.BundleItem.getSelectedItemIndex(stack)
+                : adapter.selectedIndex(this.minecraft.player, stack);
             int selected = ScrollWheelHandler.getNextScrollWheelSelection(direction, previous, visibleItems);
             if (previous != selected) {
                 this.selectBundleItem(hit, stack, selected, "scroll");
@@ -4755,13 +4759,20 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     }
 
     private boolean isBundleSlot(@Nullable SlotHit hit) {
-        return hit != null && hit.slot().hasItem() && hit.slot().getItem().is(ItemTags.BUNDLES);
+        if (hit == null || !hit.slot().hasItem()) return false;
+        var stack = hit.slot().getItem();
+        return stack.is(ItemTags.BUNDLES) || hit.sessionId() != LEGACY_MENU_SESSION
+            && ItemSelections.find(stack) != null && !hit.slot().isFake()
+            && ItemSelections.realSlot(this.minecraft.player, hit.menu(), hit.slotId(), hit.slot());
     }
 
     private void clearSelectedBundleItem(SlotHit hit, String reason) {
-        if (this.isBundleSlot(hit) && net.minecraft.world.item.BundleItem.getSelectedItemIndex(hit.slot().getItem()) >= 0) {
-            this.selectBundleItem(hit, hit.slot().getItem(), -1, reason);
-        }
+        if (!this.isBundleSlot(hit)) return;
+        var stack = hit.slot().getItem();
+        var adapter = stack.is(ItemTags.BUNDLES) ? null : ItemSelections.find(stack);
+        int previous = adapter == null ? net.minecraft.world.item.BundleItem.getSelectedItemIndex(stack)
+            : adapter.selectedIndex(this.minecraft.player, stack);
+        if (previous >= 0) this.selectBundleItem(hit, stack, -1, reason);
     }
 
     private void selectBundleItem(SlotHit hit, ItemStack stack, int selectedItemIndex, String reason) {
@@ -4790,7 +4801,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         } else {
             // Apply the native optimistic highlight only after the authenticated mutation lane
             // accepted the intent. A blocked/full queue must leave the client stack untouched.
-            net.minecraft.world.item.BundleItem.toggleSelectedItem(stack, selectedItemIndex);
+            var adapter = stack.is(ItemTags.BUNDLES) ? null : ItemSelections.find(stack);
+            if (adapter == null) net.minecraft.world.item.BundleItem.toggleSelectedItem(stack, selectedItemIndex);
+            else adapter.select(this.minecraft.player, stack, selectedItemIndex);
             DesktopDebug.trace(
                 "client bundle select desktop={} session={} slot={} selected={} reason={}",
                 this.desktopId,

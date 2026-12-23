@@ -101,6 +101,7 @@ import com.salts_inventory_update.debug.DesktopDebug;
 import com.salts_inventory_update.inventory.InventoryExpansion;
 import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks;
+import com.salts_inventory_update.internal.desktop.ItemSelections;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.internal.desktop.PhysicalSlotKey;
 import com.salts_inventory_update.internal.desktop.RecipeSourcePool;
@@ -2306,14 +2307,21 @@ public final class DesktopContainerSessions {
             || DesktopItemSourceLocks.isSlotLocked(player, slot)
             || !slot.isActive()
             || slot.isFake()
-            || !slot.hasItem()
-            || !slot.getItem().is(net.minecraft.tags.ItemTags.BUNDLES)) {
+            || !slot.hasItem()) {
+            resyncGesture(player, sessions);
+            return;
+        }
+        boolean vanilla = slot.getItem().is(net.minecraft.tags.ItemTags.BUNDLES);
+        var adapter = vanilla ? null : ItemSelections.authorize(player, authorization.menu(),
+            reference.slotIndex(), slot, payload.selectedItemIndex());
+        if (!vanilla && adapter == null) {
             resyncGesture(player, sessions);
             return;
         }
         if (!runGestureMutation(player, sessions, "bundle-select", () -> {
             withMenuNetworkSession(player, sessions, authorization.menu(), () -> {
-                net.minecraft.world.item.BundleItem.toggleSelectedItem(slot.getItem(), payload.selectedItemIndex());
+                if (adapter == null) net.minecraft.world.item.BundleItem.toggleSelectedItem(slot.getItem(), payload.selectedItemIndex());
+                else adapter.select(player, slot.getItem(), payload.selectedItemIndex());
                 // StackCopySlot and similar transfer slots commit mutations from their cached copy here.
                 slot.setChanged();
             });

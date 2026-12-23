@@ -97,6 +97,7 @@ import com.salts_inventory_update.debug.DesktopDebug;
 import com.salts_inventory_update.inventory.InventoryExpansion;
 import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks;
+import com.salts_inventory_update.internal.desktop.ItemSelections;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.internal.desktop.PhysicalSlotKey;
 import com.salts_inventory_update.internal.desktop.RecipeSourcePool;
@@ -2274,10 +2275,29 @@ public final class DesktopContainerSessions {
 
     private static void selectBundleItem(ServerPlayer player, DesktopBundleSelectPayload payload) {
         PlayerSessions sessions = PLAYERS.get(player);
-        if (sessions != null) {
-            // 1.21.1 predates the bundle-selection component protocol used by newer targets.
+        if (sessions == null) return;
+        DesktopSlotReference target = payload.target();
+        SessionAuthorization owner = authorizeMenu(player, sessions, payload.connectionNonce(), target.sessionId(),
+            target.sessionToken(), target.stateId(), DesktopPackets.CAP_MULTI_MENU_GESTURES, "bundle-select");
+        if (owner == null) return;
+        if (!mayMutateInventory(player) || !sessions.allowOperation(player, "bundle-select", 1.0D)) {
             resyncGesture(player, sessions);
+            return;
         }
+        Slot slot = DesktopMenuBindings.slot(owner.menu(), target.slotIndex());
+        var adapter = slot == null || slot.isFake() ? null : ItemSelections.authorize(
+            player, owner.menu(), target.slotIndex(), slot, payload.selectedItemIndex());
+        if (adapter == null) {
+            resyncGesture(player, sessions);
+            return;
+        }
+        runGestureMutation(player, sessions, "bundle-select", () -> {
+            withMenuNetworkSession(player, sessions, owner.menu(), () -> {
+                adapter.select(player, slot.getItem(), payload.selectedItemIndex());
+                slot.setChanged();
+            });
+            broadcastGesture(player, sessions);
+        });
     }
 
     private static @Nullable List<AuthorizedSlot> authorizeGestureSlots(

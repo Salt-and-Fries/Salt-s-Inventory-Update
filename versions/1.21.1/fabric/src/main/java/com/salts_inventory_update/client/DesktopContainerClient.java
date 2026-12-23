@@ -61,6 +61,7 @@ import com.salts_inventory_update.network.DesktopPackets.DesktopSessionClosedPay
 import com.salts_inventory_update.network.DesktopPackets.DesktopSessionVisibilityPayload;
 import com.salts_inventory_update.network.DesktopPackets.DesktopSlotPayload;
 import com.salts_inventory_update.network.DesktopPackets.DesktopSlotReference;
+import com.salts_inventory_update.network.DesktopPackets.DesktopBundleSelectPayload;
 import com.salts_inventory_update.network.DesktopPackets.DesktopSessionReference;
 import com.salts_inventory_update.network.DesktopPackets.InventoryExpansionSyncPayload;
 import com.salts_inventory_update.network.DesktopPackets.InventorySlotPurchasePayload;
@@ -710,6 +711,29 @@ public final class DesktopContainerClient {
             return target == null ? null : new DesktopPackets.DesktopSortInventoryPayload(
                 CONNECTION.connectionNonce(), mutationId, playerSessionToken, target.get(0));
         });
+    }
+
+    static boolean selectItem(int sessionId, int slotId, int index, ItemStack stack) {
+        if (slotId < 0 || slotId >= DesktopProtocol.MAX_OPEN_SESSION_ITEMS || index < -1
+                || index > DesktopPackets.MAX_BUNDLE_SELECTION_INDEX || sessionAuth(sessionId) == null) return false;
+        boolean defer = index == -1 && hasPendingSlotMutations();
+        if (defer ? !canAcceptMutationIntent() : !canDispatchOptimisticMutationNow()) return false;
+        var expected = defer ? stack.copy() : ItemStack.EMPTY;
+        boolean queued = queueMutation("bundle-select", Set.of(sessionId), id -> {
+            var auth = sessionAuth(sessionId);
+            if (auth == null) return null;
+            if (defer) {
+                var menu = sessionId == DesktopPackets.PLAYER_MENU_SESSION
+                    ? Minecraft.getInstance().player.inventoryMenu : hostedMenu(sessionId);
+                if (menu == null) return null;
+                var slot = com.salts_inventory_update.api.desktop.DesktopMenuBindings.slot(menu, slotId);
+                if (slot == null || !ItemStack.matches(expected, slot.getItem())) return null;
+            }
+            return new DesktopBundleSelectPayload(CONNECTION.connectionNonce(), id, playerSessionToken,
+                new DesktopSlotReference(sessionId, auth.token(), auth.stateId(), slotId), index);
+        });
+        // A queued clear must wait for the preceding scroll's authoritative stack.
+        return !defer && immediateMutationDispatched("bundle-select", queued);
     }
 
     public static boolean quickMoveSlots(List<SlotTarget> sources, int targetKind, int targetSessionId) {

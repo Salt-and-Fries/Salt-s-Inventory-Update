@@ -177,6 +177,7 @@ import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserView;
 import com.salts_inventory_update.inventory.InventoryExpansion;
 import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks;
+import com.salts_inventory_update.internal.desktop.ItemSelections;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.internal.desktop.PhysicalSlotKey;
 import com.salts_inventory_update.internal.desktop.RecipeSourcePool;
@@ -950,6 +951,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     private java.util.Set<InventoryWindow> apiGestureObservers;
     private @Nullable PendingSlotClick pendingSlotClick;
     private @Nullable DragDistribution dragDistribution;
+    private final ItemSelections.Wheel itemSelectionWheel = new ItemSelections.Wheel();
+    private @Nullable SlotKey itemSelectionKey;
     private @Nullable SlotKey lastClickedSlotKey;
     private @Nullable SlotKey lastInventoryDragSlot;
     private boolean lastSlotClickHadCarried;
@@ -3123,6 +3126,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
 
         graphics.nextStratum();
         this.renderControlPopup(graphics, uiMouseX, uiMouseY);
+        if (this.itemSelectionKey != null) {
+            SlotHit hovered = this.cameraControl ? null : this.slotAt(mouseX, mouseY);
+            if (hovered == null || !this.itemSelectionKey.equals(SlotKey.of(hovered))) this.clearItemSelection();
+        }
         if (!this.cameraControl) {
             DragCarriedPreview carriedPreview = this.dragCarriedPreview();
             renderCarried(graphics, carriedPreview.stack(), mouseX, mouseY, this.minecraft, carriedPreview.countText());
@@ -4619,6 +4626,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             return;
         }
         if (this.mouseTweaksState != null && this.mouseTweaksState.capture(hit, button, input)) return;
+        if ((input == ClickType.QUICK_MOVE || input == ClickType.SWAP)
+                && this.itemSelectionKey != null && this.itemSelectionKey.equals(SlotKey.of(hit))) this.clearItemSelection();
         int debugId = this.nextDebugClickId++;
         ItemStack slotBefore = hit.slot().getItem().copy();
         ItemStack carriedBefore = this.sharedCarried.copy();
@@ -4685,6 +4694,40 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
                 window.recipeBook.slotClicked(hit.slot());
             }
         }
+    }
+
+    private void clearItemSelection() {
+        if (this.itemSelectionKey == null) return;
+        SlotHit hit = this.slotHit(this.itemSelectionKey);
+        this.itemSelectionKey = null;
+        if (hit != null) this.selectItemEntry(hit, -1);
+    }
+
+    private void selectItemEntry(SlotHit hit, int index) {
+        var player = this.minecraft.player;
+        if (player == null) return;
+        var adapter = ItemSelections.authorize(player, hit.menu(), hit.slotId(), hit.slot(), index);
+        if (adapter == null) return;
+        var stack = hit.slot().getItem();
+        if (DesktopContainerClient.selectItem(hit.sessionId(), hit.slotId(), index)) {
+            adapter.select(player, stack, index);
+            if (index >= 0) this.itemSelectionKey = SlotKey.of(hit);
+        }
+    }
+
+    private boolean scrollItemEntry(@Nullable SlotHit hit, double dx, double dy) {
+        if (hit == null || hit.sessionId() == LEGACY_MENU_SESSION || this.minecraft.player == null) return false;
+        var stack = hit.slot().getItem();
+        var adapter = ItemSelections.find(stack);
+        if (adapter == null || !ItemSelections.realSlot(this.minecraft.player, hit.menu(), hit.slotId(), hit.slot())) return false;
+        if (DesktopItemSourceLocks.isSlotLocked(this.minecraft.player, hit.slot())) return true;
+        int count = adapter.visibleCount(stack);
+        if (count <= 0) return false;
+        if (this.itemSelectionKey != null && !this.itemSelectionKey.equals(SlotKey.of(hit))) this.clearItemSelection();
+        int previous = adapter.selectedIndex(this.minecraft.player, stack);
+        int next = this.itemSelectionWheel.next(dx, dy, previous, count);
+        if (next != previous) this.selectItemEntry(hit, next);
+        return true;
     }
 
     private @Nullable SlotHit slotHit(SlotKey key) {
@@ -5161,6 +5204,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
             return true;
         }
 
+        if (ItemSelections.active() && this.scrollItemEntry(this.slotAt(x, y), 0.0, scrollY)) return true;
         InventoryWindow window = this.windowAt(x, y);
         if (window != null && window.kind == WindowKind.INSTRUCTIONS) {
             this.scrollInstructionsWindow(window, scrollY);
@@ -8723,6 +8767,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
     }
 
     private void clearTransientInteractionState(String reason) {
+        this.clearItemSelection();
         this.exitLinkMode(reason);
         this.movingWindow = null;
         this.resizingWindow = null;
@@ -8927,6 +8972,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
         if (!forcePermanent && !this.apiOptions(window).closable()) return;
         if (!this.externallyPresented()) this.closeLinkedWindows(window, reason, forcePermanent);
         this.exitLinkMode("window-close");
+        this.clearItemSelection();
         this.clearSlotInteractionState("window-close");
         this.rememberCreativeWindow(window);
         this.saveWindowState(window);

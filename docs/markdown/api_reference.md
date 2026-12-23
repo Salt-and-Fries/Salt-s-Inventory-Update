@@ -1789,6 +1789,22 @@ public final class DesktopExternalItemSources {
 }
 ```
 
+## DesktopItemSelection
+
+`com.salts_inventory_update.api.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/desktop/DesktopItemSelection.java).
+
+```java
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+public interface DesktopItemSelection {
+    int visibleCount(ItemStack stack);
+    int selectedIndex(Player player, ItemStack stack);
+    void select(Player player, ItemStack stack, int index);
+    static void register(Item item, DesktopItemSelection selection);
+}
+```
+
 ## DesktopMenuBindings
 
 `com.salts_inventory_update.api.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/desktop/DesktopMenuBindings.java).

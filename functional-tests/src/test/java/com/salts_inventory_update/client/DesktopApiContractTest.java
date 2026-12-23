@@ -23,6 +23,8 @@ import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
 import com.salts_inventory_update.api.server.desktop.DesktopItemInspector;
 import com.salts_inventory_update.internal.desktop.ItemInspections;
+import com.salts_inventory_update.api.desktop.DesktopItemSelection;
+import com.salts_inventory_update.internal.desktop.ItemSelections;
 import com.salts_inventory_update.api.server.desktop.DesktopTransferDecision;
 import com.salts_inventory_update.api.server.desktop.DesktopTransferHandler;
 import com.salts_inventory_update.internal.desktop.DesktopResultSnapshots;
@@ -132,6 +134,63 @@ final class DesktopApiContractTest {
                 throw new IllegalStateException("Abort registration");
             }));
         assertFalse(DesktopRecipeBookButtons.suppressed());
+    }
+
+    @Test void selectionRequiresAnExactAdapterAndAnAuthorizedRealSlot() throws Exception {
+        ServerPlayer player = HeadlessFixtures.playerWithInventory();
+        player.containerMenu = player.inventoryMenu;
+        var type = menuType("selection");
+        var menu = new TestMenu(type);
+        var tool = net.minecraft.world.item.Items.STICK;
+        var bundle = new ItemStack(net.minecraft.world.item.Items.BUNDLE);
+        var slot = menu.getSlot(0);
+        slot.set(new ItemStack(tool));
+        menu.getSlot(1).set(new ItemStack(tool));
+        var adapter = new DesktopItemSelection() {
+            private int selected = -1;
+            @Override public int visibleCount(ItemStack stack) { return 2; }
+            @Override public int selectedIndex(Player owner, ItemStack stack) { return selected; }
+            @Override public void select(Player owner, ItemStack stack, int index) { selected = index; }
+        };
+        assertNull(ItemSelections.find(bundle));
+        assertNull(ItemSelections.authorize(player, menu, 0, slot, 1));
+        var rollback = new IllegalStateException();
+        assertSame(rollback, assertThrows(IllegalStateException.class, () ->
+            DesktopRegistrationScope.run("selection-test", () -> {
+                DesktopMenuBindings.register(type, new DesktopMenuBindings.SlotAccess() {
+                    @Override public int size(AbstractContainerMenu value) { return value.slots.size(); }
+                    @Override public boolean isVirtualSlot(AbstractContainerMenu value, Slot cell) { return cell.index == 1; }
+                }, false);
+                DesktopItemSelection.register(tool, adapter);
+                assertThrows(IllegalStateException.class, () -> DesktopItemSelection.register(tool, adapter));
+                assertNull(ItemSelections.find(bundle));
+                assertNull(ItemSelections.authorize(player, menu, 1, menu.getSlot(1), 0));
+                assertNull(ItemSelections.authorize(player, menu, 1, slot, 0));
+                assertNull(ItemSelections.authorize(player, menu, -1, slot, 0));
+                assertNull(ItemSelections.authorize(player, menu, 0, slot, -2));
+                assertNull(ItemSelections.authorize(player, menu, 0, slot, 2));
+                assertNull(ItemSelections.authorize(player, menu, 0, slot, -1));
+                assertSame(adapter, ItemSelections.authorize(player, menu, 0, slot, 1));
+                adapter.select(player, slot.getItem(), 1);
+                assertNull(ItemSelections.authorize(player, menu, 0, slot, 1));
+                assertSame(adapter, ItemSelections.authorize(player, menu, 0, slot, -1));
+                slot.set(bundle);
+                assertNull(ItemSelections.authorize(player, menu, 0, slot, 0));
+                assertEquals(1, bundle.getCount());
+                throw rollback;
+            })));
+        assertNull(ItemSelections.find(new ItemStack(tool)));
+        assertNull(ItemSelections.find(bundle));
+    }
+
+    @Test void selectionWheelAccumulatesFractionsAndResetsOnReversal() {
+        var wheel = new ItemSelections.Wheel();
+        assertEquals(-1, wheel.next(0, -0.75, -1, 3));
+        assertEquals(-1, wheel.next(0, 0.5, -1, 3));
+        assertEquals(2, wheel.next(0, 0.5, -1, 3));
+        assertEquals(0, wheel.next(0, -3, 2, 3));
+        assertEquals(1, wheel.next(1, 0, 0, 3));
+        assertEquals(1, wheel.next(0, 1, 1, 0));
     }
 
     @Test void inspectionUsesTheServerCursorAndAuthorizedMenuWithoutExposingMutableStacks() throws Exception {

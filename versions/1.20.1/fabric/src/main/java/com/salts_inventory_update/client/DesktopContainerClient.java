@@ -1028,6 +1028,12 @@ public final class DesktopContainerClient {
         return send(new DesktopRenamePayload(sessionId, name), "rename");
     }
 
+    static boolean selectItem(int sessionId, int slotId, int index) {
+        if (hasPendingSlotMutations()) return false;
+        return sendCustomPayload(sessionId, DesktopPackets.id("item_selection"),
+            java.nio.ByteBuffer.allocate(8).putInt(slotId).putInt(index).array());
+    }
+
     public static boolean sendCustomPayload(int sessionId, ResourceLocation channel, byte[] data) {
         DesktopDebug.trace("client send custom session={} channel={} bytes={}", sessionId, channel, data.length);
         return send(new DesktopCustomPayload(sessionId, channel, data), "custom");
