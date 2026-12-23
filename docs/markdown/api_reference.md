@@ -1052,6 +1052,18 @@ public interface DesktopNativeContext<T,S> extends DesktopWindowContext<T,S> {
 }
 ```
 
+## DesktopNativeDialog
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativeDialog.java).
+
+```java
+import net.minecraft.client.gui.screens.Screen;
+import org.jspecify.annotations.Nullable;
+public interface DesktopNativeDialog {
+    @Nullable Screen desktopNativeParent();
+}
+```
+
 ## DesktopNativeLayout
 
 `com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativeLayout.java).

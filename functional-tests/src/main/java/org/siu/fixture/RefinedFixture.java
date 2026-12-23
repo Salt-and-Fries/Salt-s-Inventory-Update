@@ -58,6 +58,14 @@ public final class RefinedFixture {
         }
     }
 
+    public static boolean craftingPattern(AbstractContainerMenu menu) {
+        // Both releases order 36 player slots, four smithing slots, two pattern slots,
+        // then the nine crafting inputs and result. Every mode check is live on the server.
+        if (menu.slots.size() < 52) return false;
+        for (int i = 36; i < 52; ++i) if (menu.getSlot(i).isActive() != (i >= 40)) return false;
+        return true;
+    }
+
     public static boolean filter(AbstractContainerMenu menu, boolean populated) {
         try {
             var slot = menu.getSlot(0);

@@ -8,6 +8,8 @@
     "RefinedGridWatcherMixin",
     "RefinedTaskWatcherMixin",
     "RefinedNetworkMixin",
+    "RefinedPatternSource",
+    "RefinedPatternGridMixin",
     "ChargerTickMixin",
     "PortableStationOpeningMixin",
     "PortableStationStorageMixin",
@@ -32,6 +34,7 @@
   ],
   "client": [
     "RefinedSearchMixin",
+    "RefinedDialogMixin",
     "RefinedResourceSlotMixin",
     "EasyAnvilsRenameMixin",
     "BumblezoneFlowerPacketMixin",

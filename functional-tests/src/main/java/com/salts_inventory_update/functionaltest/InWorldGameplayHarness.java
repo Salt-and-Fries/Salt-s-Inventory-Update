@@ -3635,6 +3635,10 @@ public final class InWorldGameplayHarness {
         }
         if (label.equals("rs-grid")) addRefinedGrid();
         if (label.equals("rs-detector")) addRefinedDetector();
+        if (label.equals("rs-pattern_grid")) add("rs-pattern-grid-mode", () -> server(() ->
+                RefinedFixture.craftingPattern(serverMenu())), InWorldGameplayHarness::taskDone, () ->
+                check("rs-pattern-grid-authority", Boolean.TRUE.equals(task.join())
+                        && RefinedFixture.craftingPattern(currentSession().menu())), 3);
         if (powah) for (var action : PowahFixture.actions(label)) addPowahInteraction(action);
         if(label.startsWith("cc-")) ComputerCraftProbe.media(label);
         if(label.equals("ftb-machine")) FtbProbe.machineOnly();
@@ -5054,6 +5058,15 @@ public final class InWorldGameplayHarness {
                 && carried() == 0 && tankCursor(mc.player.inventoryMenu.getSlot(9).getItem(), false), () -> {}, 6);
     }
 
+    private static void focusRefinedInventory() {
+        // A tall grid may be in front of the inventory. Raise its existing window like the focus action.
+        var inventory = screen().workspaceAccess().windows().stream()
+                .filter(window -> window.kind() == DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY)
+                .findFirst().orElseThrow();
+        if (!inventory.handle().request(DesktopWindowAction.FOCUS))
+            throw new IllegalStateException("Inventory focus unavailable while using Refined Storage");
+    }
+
     private static void addRefinedDetector() {
         add("rs-detector-inventory", () -> {
             if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
@@ -5062,6 +5075,7 @@ public final class InWorldGameplayHarness {
             String name = set ? "rs-detector-filter" : "rs-detector-clear";
             int count = set ? 32 : 0;
             add(name + "-cursor", () -> {
+                focusRefinedInventory();
                 var point = slotPoint(0, 9, windowKind("INVENTORY"));
                 clickAt(point[0], point[1]);
             }, () -> carried() == count && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
@@ -5102,7 +5116,10 @@ public final class InWorldGameplayHarness {
                     && player().getInventory().getItem(9).isEmpty()), InWorldGameplayHarness::taskDone,
                     () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 3);
         }
-        add("rs-grid-return", InWorldGameplayHarness::storeInPlayer, () -> carried() == 0
+        add("rs-grid-return", () -> {
+            focusRefinedInventory();
+            storeInPlayer();
+        }, () -> carried() == 0 && mc.player.getInventory().getItem(9).getCount() == 32
                 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
     }
 

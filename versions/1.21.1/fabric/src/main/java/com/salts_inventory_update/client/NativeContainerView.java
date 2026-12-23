@@ -1,6 +1,7 @@
 package com.salts_inventory_update.client;
 
 import com.salts_inventory_update.api.client.desktop.DesktopInputContext;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeDialog;
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.client.automatic.AutomaticNativeScope;
 import com.salts_inventory_update.api.desktop.DesktopItemSources;
@@ -31,6 +32,7 @@ public final class NativeContainerView {
     private final InventoryDesktopScreen desktop;
     private final AbstractContainerScreen<?> screen;
     private Screen presentation;
+    private @Nullable NativeDialogPath<Screen> dialogs;
     private final AbstractContainerMenu previousMenu;
     private final DesktopInputContext<?, ?> context;
 
@@ -107,10 +109,61 @@ public final class NativeContainerView {
         } finally { retiring = null; retiringView = null; switching = false; }
     }
 
-    /** Gui changes from a native back/close button return to the saved workspace. */
+    private static @Nullable Screen dialogParent(@Nullable Screen incoming) {
+        if (!(incoming instanceof DesktopNativeDialog dialog)) return null;
+        if (incoming instanceof AbstractContainerScreen<?> container && (container.getMenu().containerId != 0
+                || registeredMenuType(container.getMenu()) != null)) return null;
+        return dialog.desktopNativeParent();
+    }
+
+    private boolean beginDialog(Minecraft mc, Screen incoming, Screen parent, boolean fromDesktop) {
+        if (presentation != screen || context.sessionId() <= DesktopPackets.PLAYER_MENU_SESSION) return false;
+        var session = InventoryDesktopScreen.sessionForNetworking(mc, context.sessionId());
+        dialogs = NativeDialogPath.begin(screen, screen.getMenu(), session == null ? null : session.menu(),
+                incoming, parent, fromDesktop);
+        if (dialogs == null) return false;
+        if (!fromDesktop) {
+            retiring = presentation;
+            retiringView = this;
+        }
+        presentation = incoming;
+        return true;
+    }
+
+    /** GUI changes from a native back/close button return to the saved workspace. */
     public static boolean changingScreen(Minecraft mc, @Nullable Screen incoming) {
-        if (active == null || switching) return false;
+        if (switching) return false;
+        var parent = dialogParent(incoming);
+        if (active == null) {
+            if (parent == null || mc.player == null || !(mc.screen instanceof InventoryDesktopScreen desktop))
+                return false;
+            var scope = AutomaticNativeScope.current();
+            if (scope == null || scope.input() == null || parent != scope.screen()) return false;
+            var view = new NativeContainerView(desktop, scope.screen(), mc.player.containerMenu, scope.input());
+            if (view.beginDialog(mc, incoming, parent, true)) {
+                active = view;
+                mc.player.containerMenu = view.screen.getMenu();
+            }
+            return false;
+        }
         if (incoming == null && isActive(mc)) { restore(mc); return true; }
+        if (active.dialogs != null) {
+            var change = active.dialogs.change(incoming, parent);
+            if (change == NativeDialogPath.Change.RESTORE_DESKTOP) { restore(mc); return true; }
+            retiring = active.presentation;
+            retiringView = active;
+            if (change == NativeDialogPath.Change.DETACH) {
+                // A different server menu may already own the player. Never replace it.
+                if (mc.player != null && mc.player.containerMenu == active.screen.getMenu())
+                    mc.player.containerMenu = active.previousMenu;
+                active = null;
+            } else {
+                active.presentation = incoming;
+                if (incoming == active.screen) active.dialogs = null;
+            }
+            return false;
+        }
+        if (parent != null && isActive(mc) && active.beginDialog(mc, incoming, parent, false)) return false;
         if (incoming != null && isActive(mc)
                 && (!(incoming instanceof AbstractContainerScreen<?> container) || container.getMenu() == active.screen.getMenu())
                 && (incoming == active.screen || com.salts_inventory_update.api.client.desktop.DesktopScreenInterceptors.continuesNativeView(active.screen, incoming))) {
@@ -154,7 +207,10 @@ public final class NativeContainerView {
 
     /** Cancel vanilla prediction and use the existing serialized, server-validated native click. */
     public static boolean click(Minecraft mc, int menuId, int slotId, int button, ClickType input) {
-        if (!isActive(mc) || active.screen.getMenu().containerId != menuId || mc.player == null) return false;
+        if (!isActive(mc) || mc.player == null) return false;
+        // Local pages use menu 0 for display slots. Those are never player inventory clicks.
+        if (active.dialogs != null && menuId == 0) return true;
+        if (active.screen.getMenu().containerId != menuId) return false;
         AbstractContainerMenu menu = active.screen.getMenu();
         var target = input();
         if (target == null) return false; // Legacy menus already use the ordinary native wire protocol.

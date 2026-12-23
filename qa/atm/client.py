@@ -228,6 +228,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(refined.FRAMES)
         required.update(name + "-menu-type" for name in menus)
         required.update(name + "-server" for name in refined.FRAMES)
+        required.add("rs-pattern-grid-authority")
     elif scenario == "powah":
         menus = {"powah-" + name for name in POWAH}
         required.update({"powah-energy_cable-arm-hit", "powah-energy_cable-south-arm", "powah-reactor-assembled",
