@@ -10,12 +10,12 @@ import subprocess
 
 from . import fabric
 
-from . import advancements, ae2, aearcane, aeflux, dank, drawers, aekeys, aenet, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, essentials, overlays, pack, patchouli, tooltips, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, neural, refined, sections, categories, starlight, mahou, magnets, chisel, corelib, carving, pylons, tabfocus, appliances, workshop, occultism, satchels, occnet, spirits, stick_links, sticks, tanks, toolbelt, trashslot
+from . import advancements, ae2, aearcane, aeflux, dank, drawers, aekeys, aenet, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, essentials, overlays, pack, patchouli, tooltips, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, kitchen, neural, refined, sections, categories, starlight, mahou, magnets, chisel, corelib, carving, pylons, tabfocus, appliances, workshop, occultism, satchels, occnet, spirits, stick_links, sticks, tanks, toolbelt, trashslot
 
 
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "build/ci-reports"
-PANELS = {"neural": neural, "tweaks": craftingtweaks, "advancements": advancements, "attributes": attributes, "darkmode": darkmode, "refoxed": refoxed, "fuel": fuel, "overlays": overlays, "transmog": transmog, "relics": relics, "scans": scans, "lights": lights, "witchery": witchery, "lootr": lootr, "fastbench": fastbench, "stations": stations, "tooltips": tooltips, "patchouli": patchouli, "essentials": essentials, "sections": sections, "categories": categories, "starlight": starlight, "mahou": mahou, "appliances": appliances, "workshop": workshop, "occultism": occultism, "satchels": satchels, "occnet": occnet, "spirits": spirits, "magnets": magnets, "chisel": chisel, "corelib": corelib, "pylons": pylons, "tabfocus": tabfocus, "reborn": carving.REBORN, "teamchisel": carving.TEAM, "toolbelt": toolbelt, "beltslot": beltslot, "trashslot": trashslot, "sticks": sticks}
+PANELS = {"kitchen": kitchen, "neural": neural, "tweaks": craftingtweaks, "advancements": advancements, "attributes": attributes, "darkmode": darkmode, "refoxed": refoxed, "fuel": fuel, "overlays": overlays, "transmog": transmog, "relics": relics, "scans": scans, "lights": lights, "witchery": witchery, "lootr": lootr, "fastbench": fastbench, "stations": stations, "tooltips": tooltips, "patchouli": patchouli, "essentials": essentials, "sections": sections, "categories": categories, "starlight": starlight, "mahou": mahou, "appliances": appliances, "workshop": workshop, "occultism": occultism, "satchels": satchels, "occnet": occnet, "spirits": spirits, "magnets": magnets, "chisel": chisel, "corelib": corelib, "pylons": pylons, "tabfocus": tabfocus, "reborn": carving.REBORN, "teamchisel": carving.TEAM, "toolbelt": toolbelt, "beltslot": beltslot, "trashslot": trashslot, "sticks": sticks}
 PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.21.1", "mekdevices-1.21.1", "refined-1.21.1", "refined-26.1.2",
             "rsgear-1.21.1", "rsgear-26.1.2",
             "rstiers-1.20.1", "rstiers-1.21.1", "rstiers-26.1.2",
@@ -326,6 +326,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set(dank.ITEMS)
         frames.update(dank.frames(mc))
         required.update({"dank-focus", "dank-transfer-9", "dank-transfer-10", "dank-player-not-locked", "dank-ghost", "dank-server",
+                         "dank-frequency-toggle", "dank-frequency-restore", "dank-frequency-type",
+                         "dank-frequency-save", "dank-frequency-server",
                          "dank-dock-type", "dank-dock-contents", "dank-dock-server", "dank-dock-close",
                          "dank-extract-9", "dank-extract-10", "dank-return-9", "dank-return-10",
                          "dank-empty-filter", "dank-unlock", "dank-cleared-server"})
@@ -341,6 +343,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                          "rs-step-pattern-server", "rs-step-pattern-owned"})
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition"))
         required.update(name + "-server" for name in refined.STEP_GRID)
+    elif scenario == "kitchen":
+        menus = set(kitchen.blocks(mc))
+        frames.update(name + "-loaded" for name in menus)
+        frames.add(kitchen.ENERGY)
+        required.update(name + "-" + suffix for name in menus for suffix in ("menu-type", "server-transfer"))
     elif scenario == "neural":
         menus = set(neural.blocks(mc)) | set(neural.ITEMS)
         frames.update(name + "-loaded" for name in menus)

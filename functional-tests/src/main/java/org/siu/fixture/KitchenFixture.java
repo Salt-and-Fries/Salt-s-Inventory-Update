@@ -1,0 +1,117 @@
+package org.siu.fixture;
+
+import java.util.Locale;
+import java.util.function.Function;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
+/** Identical publisher block use, upgrade, slot contents and placement on both clients. */
+public enum KitchenFixture {
+    COUNTER("counter", "counter", 0),
+    FRIDGE("white_fridge", "fridge", 0),
+    DOUBLE_FRIDGE("red_fridge", "fridge", 53),
+    SPICE_RACK("spice_rack", "spice_rack", 8),
+    FRUIT_BASKET("fruit_basket", "fruit_basket", 0),
+    OVEN("black_oven", "oven", 3),
+    ELECTRIC_OVEN("white_oven", "oven", 3),
+    COOKIE_JAR("cookie_jar", "cookie_jar", 4),
+    CHICKEN_SINK("chicken_sink", "chicken_sink", 0);
+
+    private static final String PREFIX = "cookingforblockheads:";
+    public final String label, block, menu;
+    public final int slot;
+
+    KitchenFixture(String block, String menu, int slot) {
+        label = "kitchen-" + name().toLowerCase(Locale.ROOT);
+        this.block = PREFIX + block;
+        this.menu = PREFIX + menu;
+        this.slot = slot;
+    }
+
+    public static KitchenFixture find(String label) {
+        return valueOf(label.substring("kitchen-".length()).toUpperCase(Locale.ROOT));
+    }
+
+    public boolean supported(String version) {
+        return version.startsWith("26.") || (this != COOKIE_JAR && this != CHICKEN_SINK);
+    }
+
+    public void place(Level level, BlockPos pos, ServerPlayer player, Block appliance, Function<String, Item> items) {
+        player.getInventory().clearContent();
+        level.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(pos, appliance.defaultBlockState(), 3);
+        appliance.setPlacedBy(level, pos, level.getBlockState(pos), player, new ItemStack(appliance));
+        if (this == DOUBLE_FRIDGE) {
+            level.setBlock(pos.above(), appliance.defaultBlockState(), 3);
+            appliance.setPlacedBy(level, pos.above(), level.getBlockState(pos.above()), player, new ItemStack(appliance));
+        }
+        if (upgrade() != null) player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(items.apply(upgrade())));
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    public String upgrade() {
+        return switch (this) {
+            case ELECTRIC_OVEN -> PREFIX + "heating_unit";
+            case DOUBLE_FRIDGE -> PREFIX + "preservation_chamber";
+            default -> null;
+        };
+    }
+
+    public void install(Minecraft client, BlockPos pos) {
+        var held = client.player.getMainHandItem();
+        if (held.isEmpty()) throw new IllegalStateException("Missing " + upgrade());
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos).add(-0.5, 0, 0), Direction.WEST, pos, false);
+        if (!client.gameMode.useItemOn(client.player, InteractionHand.MAIN_HAND, hit).consumesAction())
+            throw new IllegalStateException("Could not apply " + upgrade());
+    }
+
+    private Item sample() {
+        return switch (this) {
+            case OVEN, ELECTRIC_OVEN -> Items.COAL;
+            case CHICKEN_SINK -> Items.WHEAT_SEEDS;
+            case COOKIE_JAR -> Items.COOKIE;
+            default -> Items.CARROT;
+        };
+    }
+
+    public void seed(AbstractContainerMenu owner) {
+        int cells = owner.slots.size() - 36;
+        boolean valid = switch (this) {
+            case COUNTER -> cells == 27 || cells == 54;
+            case DOUBLE_FRIDGE -> cells == 54;
+            case FRIDGE, FRUIT_BASKET -> cells == 27;
+            case OVEN, ELECTRIC_OVEN -> cells == 20 && owner.getSlot(0).x == (this == OVEN ? 84 : 79);
+            case SPICE_RACK -> cells == 9;
+            case COOKIE_JAR -> cells == 5;
+            case CHICKEN_SINK -> cells == 6;
+        };
+        var target = owner.getSlot(slot);
+        var stack = new ItemStack(sample(), 3);
+        if (!valid || !target.mayPlace(stack) || target.hasItem())
+            throw new IllegalStateException("Unexpected " + label + " inventory with " + cells + " cells");
+        target.set(stack);
+        owner.broadcastChanges();
+    }
+
+    public boolean loaded(AbstractContainerMenu owner) {
+        var stack = owner.getSlot(slot).getItem();
+        return stack.getCount() == 3 && stack.is(sample()) && owner.getCarried().isEmpty();
+    }
+
+    public boolean transferred(AbstractContainerMenu owner, ServerPlayer player) {
+        return owner.getSlot(slot).getItem().isEmpty() && owner.getCarried().isEmpty()
+                && player.getInventory().countItem(sample()) == 3;
+    }
+}

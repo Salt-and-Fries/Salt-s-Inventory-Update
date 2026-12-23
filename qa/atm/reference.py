@@ -8,10 +8,10 @@ import struct
 
 from . import fabric
 
-from . import ae2, aearcane, aeflux, dank, drawers, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
+from . import ae2, aearcane, aeflux, dank, drawers, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, kitchen, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "magnets-", "chisel-", "corelib-", "pylons-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "aeflux-", "aekeys-", "aearcane-", "cc-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "magnets-", "chisel-", "corelib-", "pylons-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -37,6 +37,7 @@ PACK_BLOCKS = {
 }
 SCREEN_PACKAGES = {
     "functionalstorage": drawers.ADDON,
+    kitchen.MOD: kitchen.PACKAGE,
     "hostilenetworks": neural.PACKAGE,
     "eternal_starlight": "cn.leolezury.eternalstarlight.common.client.gui.screen.",
     "occultism": "com.klikli_dev.occultism.client.gui.",
@@ -148,6 +149,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return {}
     if scenario == "mekanism":
         return mekanism.BLOCKS
+    if scenario == "kitchen":
+        return kitchen.blocks(minecraft)
     if scenario == "neural":
         return neural.blocks(minecraft)
     if scenario == "rsgear":
@@ -276,6 +279,10 @@ def verify(plan, expected, output):
         required["ae2-essentia-hover"] = aekeys.TERMINAL
         required.update(dict.fromkeys(("ae2-arcane-primal", "ae2-arcane-available"),
                                       SCREEN_PACKAGES["appliedthaumaturge"]))
+    if plan["scenario"] == "kitchen":
+        for label in plan["blocks"]:
+            required[label] = required[label + "-loaded"] = kitchen.screen(label)
+        required[kitchen.ENERGY] = kitchen.screen(kitchen.ENERGY)
     if plan["scenario"] == "neural":
         item_screens.update(dict.fromkeys(neural.ITEMS.values(), neural.PACKAGE + neural.SCREENS["deep_learner"]))
         for label, key in (plan["blocks"] | plan["items"]).items():
@@ -639,6 +646,10 @@ def verify(plan, expected, output):
             raise RuntimeError("Unexpected Deep Learner HUD source")
         if label == "directive-tooltip" and (frame["menu"], frame["block"]) != ("minecraft:inventory", "hostilenetworks:fab_directive"):
             raise RuntimeError("Unexpected Fabrication Directive tooltip owner")
+        if label.startswith("kitchen-"):
+            owner = "-".join(label.split("-")[:2])
+            if (frame["block"], frame["menu"]) != (plan["blocks"][owner], kitchen.MOD + ":" + kitchen.menu(label)):
+                raise RuntimeError("Wrong Cooking for Blockheads appliance " + label)
         if label.startswith("neural-"):
             owner = (plan["blocks"] | plan["items"])["-".join(label.split("-")[:2])]
             if (frame["block"], frame["menu"]) != (owner, owner):

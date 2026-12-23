@@ -49,6 +49,7 @@ import org.siu.fixture.MekanismDevices;
 import org.siu.fixture.MagnetFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
+import org.siu.fixture.KitchenFixture;
 import org.siu.fixture.NeuralFixture;
 import org.siu.fixture.RefinedGear;
 import org.siu.fixture.StepCrafterFixture;
@@ -3540,6 +3541,11 @@ public final class InWorldGameplayHarness {
                     ApplianceFixture.find(blockId).place(p, level, pos, (net.minecraft.world.level.block.Block) block);
                     return null;
                 }
+                if (label.startsWith("kitchen-")) {
+                    KitchenFixture.find(label).place(level, pos, p, (net.minecraft.world.level.block.Block) block,
+                            id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                    return null;
+                }
                 if (label.startsWith("station-")) {
                     StationFixture.place(level, pos, (net.minecraft.world.level.block.Block) block, label.equals("station-slab"));
                     return null;
@@ -3596,6 +3602,15 @@ public final class InWorldGameplayHarness {
                     var formed = server(() -> MekanismStructures.formed(serverLevel(), position.get()));
                     addFirst(label + "-verify", () -> {}, formed::isDone, () -> check(label + "-formed", formed.join()), 3);
                 }, 15);
+        if (label.startsWith("kitchen-")) {
+            var fixture = KitchenFixture.find(label);
+            if (fixture.upgrade() != null) {
+                add(label + "-equip", () -> {}, () -> mc.player.getMainHandItem().is(
+                        (net.minecraft.world.item.Item) registryValue("ITEM", fixture.upgrade())), () -> {}, 5);
+                add(label + "-upgrade", () -> fixture.install(mc, position.get()),
+                        () -> mc.player.getMainHandItem().isEmpty() && sessions().isEmpty() && nativeScreen() == null, () -> {}, 10);
+            }
+        }
         if (label.startsWith("rs-")) add(label + "-network", () -> {},
                 () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId), () -> {}, 24);
         if (label.startsWith("drawer-")) add(label + "-aim", () -> DrawerFixture.aim(mc, position.get()),
@@ -3670,6 +3685,10 @@ public final class InWorldGameplayHarness {
             }
             if (label.startsWith("pylon-")) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", blockId));
+            }
+            if (label.startsWith("kitchen-")) {
+                check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
+                check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
             if (label.startsWith("neural-")) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", blockId));
@@ -3789,6 +3808,7 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("steps") && label.equals("rs-crafting_grid")) addStepPreview();
         if (label.equals("rs-step_crafting_monitor")) addStepCancel();
         if (label.equals("rs-cable-elite_importer")) addRefinedTag();
+        if (label.startsWith("kitchen-")) addKitchenControls(KitchenFixture.find(label));
         if (label.startsWith("neural-")) addNeuralControls(label, blockId);
         if (label.equals("carving-auto")) autoCarvingActions();
         if (label.equals("rs-interdimensional")) addRefinedTransmitter();
@@ -5596,6 +5616,11 @@ public final class InWorldGameplayHarness {
             addContainer("rs-step_crafting_monitor", "stepcrafter:step_crafting_monitor", 0);
             return;
         }
+        if (SCENARIO.equals("kitchen")) {
+            for (var fixture : KitchenFixture.values()) if (fixture.supported(VersionInfo.MINECRAFT_VERSION))
+                addContainer(fixture.label, fixture.block, 0, fixture.menu);
+            return;
+        }
         if (SCENARIO.equals("neural")) {
             addContainer("neural-sim_chamber", NeuralFixture.SIM, 0);
             addContainer("neural-loot_fabricator", NeuralFixture.LOOT, 0);
@@ -6036,6 +6061,27 @@ public final class InWorldGameplayHarness {
         }, () -> true, () -> capture("dank-count"), 7);
         add("dank-ghost", () -> DankFixture.lock(screen(), VersionInfo.MINECRAFT_VERSION),
                 () -> DankFixture.locked(activeSession.menu()), () -> capture("dank-ghost"), 8);
+        String version = VersionInfo.MINECRAFT_VERSION;
+        var lock = new DesktopWindowBounds(DankFixture.frequencyButtonX(version), 4, 12, 12);
+        boolean[] locked = new boolean[1];
+        add("dank-frequency-toggle", () -> {
+            locked[0] = DankFixture.privateFrequency(activeSession.menu(), version);
+            clickProjected(lock, -1);
+        }, () -> DankFixture.privateFrequency(activeSession.menu(), version) != locked[0],
+                () -> capture("dank-frequency-toggle"), 6);
+        add("dank-frequency-restore", () -> clickProjected(lock, -1),
+                () -> DankFixture.privateFrequency(activeSession.menu(), version) == locked[0], () -> {}, 6);
+        add("dank-frequency-type", () -> {
+            clickProjected(new DesktopWindowBounds(92, 38, 56, 8), -1);
+            CreativeInput.type(screen(), "99", version.startsWith("1."));
+        }, () -> DankFixture.unavailableFrequency(activeSession.menu(), version),
+                () -> capture("dank-frequency-unavailable"), 7);
+        add("dank-frequency-save", () -> clickProjected(new DesktopWindowBounds(157, 36, 10, 10), -1),
+                () -> DankFixture.contains(activeSession.menu(), 97), () -> {}, 6);
+        add("dank-frequency-authority", () -> server(() -> DankFixture.persisted(player(), serverMenu())
+                        && DankFixture.privateFrequency(serverMenu(), version) == locked[0]
+                        && DankFixture.unavailableFrequency(serverMenu(), version)),
+                InWorldGameplayHarness::taskDone, () -> check("dank-frequency-server", Boolean.TRUE.equals(task.join())), 5);
         if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
             add("dank-sort", () -> clickProjected(new DesktopWindowBounds(143, 4, 26, 12), -1), () -> true, () -> {}, 7);
             add("dank-authority", () -> server(() -> DankFixture.persisted(player(), serverMenu())),
@@ -6338,6 +6384,30 @@ public final class InWorldGameplayHarness {
                     && refinedIngredients(serverMenu(), "crafting", true);
         }), InWorldGameplayHarness::taskDone,
                 () -> check("rs-jei-source-protected", Boolean.TRUE.equals(task.join()) && carried() == 0), 4);
+    }
+
+    private static void addKitchenControls(KitchenFixture fixture) {
+        String label = fixture.label;
+        add(label + "-populate", () -> server(() -> {
+            fixture.seed(serverMenu());
+            return fixture.loaded(serverMenu());
+        }), () -> taskDone() && Boolean.TRUE.equals(task.join()) && fixture.loaded(currentSession().menu()),
+                () -> capture(label + "-loaded"), 12);
+        if (fixture == KitchenFixture.ELECTRIC_OVEN) add(label + "-energy", () -> {
+            var point = projectedPoint(new DesktopWindowBounds(173, 22, 18, 70), -1);
+            hudPointerAt(point[0], point[1]);
+            call(screen(), "mouseMoved", point[0], point[1]);
+        }, () -> true, () -> capture(label + "-energy"), 10);
+        add(label + "-pickup", () -> clickSlot(fixture.slot, left()), () -> carried() == 3, () -> {}, 6);
+        add(label + "-return", () -> clickSlot(fixture.slot, left()), () -> carried() == 0
+                && fixture.loaded(currentSession().menu()), () -> {}, 6);
+        add(label + "-transfer", () -> {
+            syntheticShift = true;
+            try { clickSlot(fixture.slot, left()); }
+            finally { syntheticShift = false; }
+        }, () -> carried() == 0 && !currentSession().menu().getSlot(fixture.slot).hasItem(), () -> {}, 6);
+        add(label + "-verify", () -> server(() -> fixture.transferred(serverMenu(), player())),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-server-transfer", Boolean.TRUE.equals(task.join())), 4);
     }
 
     private static void addFabricationDirective() {

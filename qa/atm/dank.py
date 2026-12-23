@@ -19,7 +19,7 @@ FABRIC = {
 
 
 def frames(version):
-    return {"dank-count", "dank-ghost"} | DOCK_FRAMES | (
+    return {"dank-count", "dank-ghost", "dank-frequency-toggle", "dank-frequency-unavailable"} | DOCK_FRAMES | (
         set() if version == "1.20.1" else {"dank-config", "dank-auto"})
 
 

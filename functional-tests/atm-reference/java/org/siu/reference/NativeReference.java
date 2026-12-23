@@ -60,6 +60,7 @@ import org.siu.fixture.MekanismDevices;
 import org.siu.fixture.MagnetFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
+import org.siu.fixture.KitchenFixture;
 import org.siu.fixture.NeuralFixture;
 import org.siu.fixture.RefinedGear;
 import org.siu.fixture.StepCrafterFixture;
@@ -1328,6 +1329,18 @@ final class NativeReference {
         if (id.equals(AeRequesterFixture.WIRELESS)) removeRequester();
     }
 
+    private void kitchenControls(String label, String id) {
+        var fixture = KitchenFixture.find(label);
+        steps.add(new Step(label + "-populate", () -> server(p -> fixture.seed(p.containerMenu)),
+                () -> fixture.loaded(mc.player.containerMenu), 12, () -> capture(label + "-loaded", id)));
+        if (fixture == KitchenFixture.ELECTRIC_OVEN) steps.add(new Step(label + "-energy",
+                () -> Client.hover(mc, containerScreen(), 182, 57), () -> true, 10, () -> capture(label + "-energy", id)));
+        Runnable click = () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(fixture.slot));
+        steps.add(new Step(label + "-pickup", click, () -> mc.player.containerMenu.getCarried().getCount() == 3, 6, () -> {}));
+        steps.add(new Step(label + "-return", click, () -> fixture.loaded(mc.player.containerMenu), 6,
+                () -> server(p -> require(fixture.loaded(p.containerMenu), "Server slot not restored for " + label))));
+    }
+
     private void fabricationDirective() {
         // Scheduled in the mod constructor, before Forge-family item registration.
         steps.add(new Step("directive-seed", () -> server(p -> NeuralFixture.prepareDirective(
@@ -1429,6 +1442,26 @@ final class NativeReference {
                 () -> true, 7, () -> capture("dank-count", id)));
         steps.add(new Step("dank-ghost", () -> DankFixture.lock(containerScreen(), plan.minecraft),
                 () -> DankFixture.locked(mc.player.containerMenu), 8, () -> capture("dank-ghost", id)));
+        int lockX = DankFixture.frequencyButtonX(plan.minecraft) + 6;
+        boolean[] locked = new boolean[1];
+        steps.add(new Step("dank-frequency-toggle", () -> {
+            locked[0] = DankFixture.privateFrequency(mc.player.containerMenu, plan.minecraft);
+            Client.click(containerScreen(), lockX, 10);
+        }, () -> DankFixture.privateFrequency(mc.player.containerMenu, plan.minecraft) != locked[0], 6,
+                () -> capture("dank-frequency-toggle", id)));
+        steps.add(new Step("dank-frequency-restore", () -> Client.click(containerScreen(), lockX, 10),
+                () -> DankFixture.privateFrequency(mc.player.containerMenu, plan.minecraft) == locked[0], 6, () -> {}));
+        steps.add(new Step("dank-frequency-type", () -> {
+            Client.click(containerScreen(), 120, 42);
+            CreativeInput.type(containerScreen(), "99", plan.minecraft.startsWith("1."));
+        }, () -> DankFixture.unavailableFrequency(mc.player.containerMenu, plan.minecraft), 7,
+                () -> capture("dank-frequency-unavailable", id)));
+        steps.add(new Step("dank-frequency-save", () -> Client.click(containerScreen(), 162, 41),
+                () -> DankFixture.contains(mc.player.containerMenu, 97), 6, () -> {}));
+        steps.add(new Step("dank-frequency-server", () -> server(p -> require(DankFixture.persisted(p, p.containerMenu)
+                && DankFixture.privateFrequency(p.containerMenu, plan.minecraft) == locked[0]
+                && DankFixture.unavailableFrequency(p.containerMenu, plan.minecraft),
+                "Invalid frequency changed the bag or lost the validation result")), () -> true, 5, () -> {}));
         if (plan.minecraft.equals("1.20.1")) {
             // Before the wrench drawer was added, only the inline Sort button existed.
             steps.add(new Step("dank-sort", () -> Client.click(containerScreen(), 156, 10), () -> true, 7, () -> {}));
@@ -1852,6 +1885,10 @@ final class NativeReference {
                 ApplianceFixture.find(id).place(p, Client.level(p), origin, Client.block(id));
                 return;
             }
+            if (name.startsWith("kitchen-")) {
+                KitchenFixture.find(name).place(Client.level(p), origin, p, Client.block(id), Client::item);
+                return;
+            }
             if (name.startsWith("station-")) {
                 StationFixture.place(Client.level(p), origin, Client.block(id), name.equals("station-slab"));
                 return;
@@ -1883,6 +1920,14 @@ final class NativeReference {
         if (structure != null) steps.add(new Step(name + "-formed", () -> {},
                 () -> MekanismStructures.formed(mc.level, origin), 15, () -> server(p ->
                         require(MekanismStructures.formed(Client.level(p), origin), "Unformed " + name))));
+        if (name.startsWith("kitchen-")) {
+            var fixture = KitchenFixture.find(name);
+            if (fixture.upgrade() != null) {
+                steps.add(new Step(name + "-equip", () -> {}, () -> mc.player.getMainHandItem().is(Client.item(fixture.upgrade())), 5, () -> {}));
+                steps.add(new Step(name + "-upgrade", () -> fixture.install(mc, origin),
+                        () -> mc.player.getMainHandItem().isEmpty() && Client.screen(mc) == null, 10, () -> {}));
+            }
+        }
         if (name.startsWith("rs-")) steps.add(new Step(name + "-network", () -> {}, () -> true, 24, () -> {}));
         if (name.startsWith("drawer-")) steps.add(new Step(name + "-aim",
                 () -> DrawerFixture.aim(mc, origin), () -> true, 7, () -> {}));
@@ -1920,6 +1965,7 @@ final class NativeReference {
                     "Wrong active Lootr inventory or physical opener count " + name));
             }));
         }
+        if (name.startsWith("kitchen-")) kitchenControls(name, id);
         if (name.startsWith("neural-")) neuralControls(name, id);
         if (name.startsWith("station-")) stationControls(name, id);
         if (name.startsWith("appliance-")) appliance(ApplianceFixture.find(id));

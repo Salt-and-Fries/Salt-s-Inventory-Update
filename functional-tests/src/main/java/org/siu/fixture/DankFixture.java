@@ -75,6 +75,29 @@ public final class DankFixture {
         return (boolean) read(menu, "autoSort");
     }
 
+    public static int frequencyButtonX(String version) {
+        return version.equals("1.20.1") ? 115 : 99;
+    }
+
+    public static boolean privateFrequency(AbstractContainerMenu menu, String version) {
+        return (boolean) (version.startsWith("1.") ? read(menu, "frequencyLocked") : property(menu, "getFreqLock"));
+    }
+
+    public static boolean unavailableFrequency(AbstractContainerMenu menu, String version) {
+        // TxtColor.TOO_HIGH is ChatFormatting.GOLD. 26.x includes alpha.
+        int color = (int) (version.startsWith("1.")
+                ? read(menu, version.equals("1.20.1") ? "textColor" : "getTextColor") : property(menu, "getTextColor"));
+        return (color & 0xffffff) == 0xffaa00;
+    }
+
+    private static Object property(AbstractContainerMenu menu, String getter) {
+        try {
+            return menu.getClass().getMethod(getter).invoke(menu);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Unable to inspect Dank Storage menu " + getter, failure);
+        }
+    }
+
     private static Object read(AbstractContainerMenu menu, String getter, int... slot) {
         try {
             var field = menu.getClass().getField("dankInventory");
