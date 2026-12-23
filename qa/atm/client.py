@@ -840,8 +840,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                     required.update(("de-grinder-blocked", "de-grinder-weapon"))
                 else:
                     controls.update((name + "-range", name + "-signal"))
-            required.update(("de-jei-target", "de-rollback", "de-conserved", "de-crafting-server"))
-            frames.update(("de-weapon", "de-jei", "de-fusion-ready", "de-fusion-started"))
+            required.update(("de-jei-tabs", "de-fusion-tab", "de-jei-target", "de-rollback", "de-conserved", "de-crafting-server"))
+            frames.update(("de-anvil-tab", "de-weapon", "de-jei", "de-fusion-ready", "de-fusion-started"))
             frames.update(controls | {"de-fueled", "de-choose", "de-extracted", "de-redstone-tip"})
             required.update(name + "-server" for name in controls)
             required.add("de-disenchanter-consumed")

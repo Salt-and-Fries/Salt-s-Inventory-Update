@@ -12631,6 +12631,48 @@ public final class InWorldGameplayHarness {
             return true;
         }
 
+        private static boolean fusionCategory(Object category) {
+            return call(category, "category").getClass().getName().equals(
+                    "com.brandon3055.draconicevolution.integration.jei.FusionRecipeCategory");
+        }
+
+        private static void selectFusion() {
+            add("de-jei-tabs", () -> {}, () -> windowKind("JEI") != null, () -> {
+                var browser = windowKind("JEI");
+                var categories = (List<?>) field(browser, "jeiRecipeCategories");
+                var anvil = categories.stream().filter(category -> "minecraft:anvil".equals(call(category, "uid")))
+                        .findFirst().orElseThrow();
+                var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
+                // JEI 15's Anvil has a catalyst but no explicit icon.
+                boolean fallback = call(call(anvil, "category"), "getIcon") == null;
+                if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1") && !fallback)
+                    throw new IllegalStateException("Expected the JEI 15 null icon path");
+                if (fallback) {
+                    var icons = (java.util.Map<?, ?>) field(field(access, "categoryIcons"), "fallbacks");
+                    var icon = icons.get(anvil);
+                    if (icon == null || call(icon, "station") == null)
+                        throw new IllegalStateException("The visible Anvil tab did not resolve its JEI station");
+                }
+                capture("de-anvil-tab");
+            }, 6);
+            add("de-fusion-tab", () -> {
+                var browser = windowKind("JEI");
+                var categories = (List<?>) field(browser, "jeiRecipeCategories");
+                int size = number(screen(), "JEI_RECIPE_TAB_SIZE");
+                int spacing = size + number(screen(), "JEI_RECIPE_TAB_GAP");
+                int x = (int) call(screen(), "jeiRecipeTabsX", browser);
+                int y = (int) call(screen(), "jeiRecipeTabsY", browser);
+                for (var category : categories) {
+                    if (fusionCategory(category)) {
+                        clickAt(x + size / 2.0, y + size / 2.0);
+                        return;
+                    }
+                    x += spacing;
+                }
+                throw new IllegalStateException("Fusion Crafting tab missing");
+            }, () -> fusionCategory(call(screen(), "selectedRecipeBrowserCategory", windowKind("JEI"))), () -> {}, 6);
+        }
+
         private static void fusion(String name) {
             addTankInventory(name);
             // Leave one free inventory slot for two existing machine stacks.
@@ -12653,7 +12695,7 @@ public final class InWorldGameplayHarness {
                     && mc.player.getInventory().countItem(Items.STONE) == 28 * 64,
                     () -> check("de-fusion-owned", Boolean.TRUE.equals(task.join())), 10);
             var transfer = new com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[1];
-            var point = nativeCraftingButton("de-jei", deItem("wyvern_axe"), true, transfer);
+            var point = nativeCraftingButton("de-jei", deItem("wyvern_axe"), true, transfer, DraconicProbe::selectFusion);
             add("de-fusion-short", () -> clickAt(point[0], point[1]),
                     () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 10);
             add("de-fusion-verify", () -> server(() -> {

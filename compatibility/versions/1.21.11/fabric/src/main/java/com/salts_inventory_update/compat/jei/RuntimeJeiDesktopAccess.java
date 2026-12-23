@@ -79,6 +79,7 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserAccess, RecipeBro
     private static final int RECENT_HISTORY_LIMIT = 64;
     private static final boolean JEI_TRANSFER_DEBUG = Boolean.getBoolean("salts_inventory_update.jeiTransferDebug");
     private final IJeiRuntime runtime;
+    private final JeiCategoryIcons categoryIcons = new JeiCategoryIcons();
     private final List<RecipeBrowserEntry> recentEntries = new ArrayList<>();
     private String lastTransferDebugKey = "";
     private long lastTransferDebugAt;
@@ -253,7 +254,14 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserAccess, RecipeBro
 
     @Override
     public void renderRecipeCategoryIcon(GuiGraphicsExtractor graphics, RecipeBrowserCategory category, int x, int y) {
-        this.castCategory(category.category()).getIcon().draw(graphics.unwrap(), x, y);
+        var icon = this.castCategory(category.category()).getIcon();
+        if (icon != null) {
+            icon.draw(graphics.unwrap(), x, y);
+            return;
+        }
+        var fallback = categoryIcons.fallback(this, category);
+        if (fallback.station() != null) this.render(graphics, fallback.station(), x, y);
+        else graphics.centeredText(Minecraft.getInstance().font, fallback.label(), x + 8, y + 4, 0xFFFFFFFF);
     }
 
     @Override
