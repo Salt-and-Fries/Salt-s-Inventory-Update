@@ -412,7 +412,7 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
         int width = context.windowWidth(), height = context.windowHeight();
         for (var segment : content.desktopSurfaceSegments()) {
             regions.add(DesktopWindowRegion.visualAndInteractive(segment.getX(), segment.getY(),
-                    segment.getWidth(), segment.getHeight() + ExtendedAeLayout.inset(content)));
+                    AENativeWidgets.visibleWidth(content, segment.getWidth()), segment.getHeight() + ExtendedAeLayout.inset(content)));
         }
         // WTLib 19 draws the selector outside the toolbar button. Its native
         // composite supplies local panel bounds or an empty rectangle when shut.
@@ -525,7 +525,7 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
     private DesktopChromeMetrics controlMetrics(DesktopWindowContext<AEBaseMenu, State> context) {
         var content = context.state().content;
         var title = content.desktopManagementTitlePosition();
-        int right = context.windowWidth();
+        int right = AENativeWidgets.visibleWidth(content, context.windowWidth());
         int top = Math.max(0, title.getY() + ExtendedAeLayout.inset(content) - 2);
         for (var child : content.children()) {
             if (child instanceof net.minecraft.client.gui.components.AbstractWidget widget && widget.visible

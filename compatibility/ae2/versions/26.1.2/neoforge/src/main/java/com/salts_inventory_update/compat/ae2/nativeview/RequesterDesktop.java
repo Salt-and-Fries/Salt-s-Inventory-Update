@@ -38,19 +38,14 @@ public final class RequesterDesktop {
                 ? invoke(screen, "getFooterBounds") : AddonFields.field(screen, "FOOTER_BBOX"));
         var texture = (net.minecraft.resources.Identifier) (legacy != null
                 ? legacy : AddonFields.field(screen, "TEXTURE"));
+        // The shared sheet includes a transparent last row. End the main panel and the
+        // optional rail with a single continuous four-pixel border from the opaque art.
+        int height = footer.getHeight() - (legacy == null ? 1 : 0);
         var source = appeng.client.gui.style.Blitter.texture(texture, 256, 256)
-                .src(footer.getX(), footer.getY(), footer.getWidth(), footer.getHeight());
-        int width = Math.min(176, footer.getWidth());
-        int y = body.getY() + body.getHeight() - 4;
+                .src(footer.getX(), footer.getY(), footer.getWidth(), height);
         com.salts_inventory_update.compat.ae2.nativeview.style.DesktopFrameEdges.bottom(
-                nativeGraphics, source, width, body.getX(), y, legacy != null ? body.getWidth() : width);
-        if (legacy == null && ((appeng.client.gui.widgets.Scrollbar) AddonFields.field(screen, "scrollbar")).isVisible()) {
-            var rail = (net.minecraft.client.renderer.Rect2i) AddonFields.field(screen, "SCROLLBAR_BOTTOM_BBOX");
-            var panel = (net.minecraft.resources.Identifier) AddonFields.field(screen, "SCROLLBAR_TEXTURE");
-            appeng.client.gui.style.Blitter.texture(panel, 64, 64)
-                    .src(rail.getX(), rail.getY() + rail.getHeight() - 4, rail.getWidth(), 4)
-                    .dest(body.getX() + width - 2, y).blit(nativeGraphics);
-        }
+                nativeGraphics, source, Math.min(176, footer.getWidth()), body.getX(), body.getY() + body.getHeight() - 4,
+                AENativeWidgets.visibleWidth(screen, body.getWidth()));
     }
     private static boolean supports(Object menu){return menu.getClass().getName().startsWith("com.almostreliable.merequester.");}
     public static void register(MenuType<AEBaseMenu> type) {

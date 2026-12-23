@@ -27,23 +27,8 @@ def main():
                 text=core.BLOCK.sub(lambda m:('        if(channel.equals(RequesterDesktop.SYNC)) { RequesterDesktop.receive(context.state().content,data);return; }\n'+m[1]) if name.endswith("AEWindow.java") else m[1],text)
             assert "<<<<<<<" not in text
             dest.write_text(text)
-        for name in ['AENativeWidgets.java','RequesterDesktop.java']:
-            src=source/'java/com/salts_inventory_update/compat/ae2/nativeview'/name
-            dest=target/'java/com/salts_inventory_update/compat/ae2/nativeview'/name
-            text=ports.convert(src.read_text(),version)
-            if name=='RequesterDesktop.java':
-                # The modern contour renderer already owns edge completion.
-                text=core.replace_method(text,'    public static void bottom(', '')
-                text=text.replace('var b=new FriendlyByteBuf(Unpooled.wrappedBuffer(c.data()));','var b=new net.minecraft.network.RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(c.data()),c.player().registryAccess());')
-                text=text.replace('var stack=b.readItem();','var stack=ItemStack.OPTIONAL_STREAM_CODEC.decode(b);')
-                text=text.replace('private static boolean send(int kind,long owner,int slot,java.util.function.Consumer<FriendlyByteBuf> tail)','private static boolean send(int kind,long owner,int slot,java.util.function.Consumer<net.minecraft.network.RegistryFriendlyByteBuf> tail)')
-                text=text.replace('var b=new FriendlyByteBuf(Unpooled.buffer());try{b.writeByte(kind);','var b=new net.minecraft.network.RegistryFriendlyByteBuf(Unpooled.buffer(),net.minecraft.client.Minecraft.getInstance().level.registryAccess());try{b.writeByte(kind);')
-                text=text.replace('b->b.writeItem(stack)','b->ItemStack.OPTIONAL_STREAM_CODEC.encode(b,stack)')
-                if version=='1.21.1':text=text.replace('invoke(invoke(t,"getServer"),"serialize")','invoke(invoke(t,"getServer"),"serializeNBT",c.player().registryAccess())')
-                else:
-                    text=text.replace('var data=(CompoundTag)invoke(invoke(t,"getServer"),"serialize");','var output=net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING,c.player().registryAccess());\n            invoke(invoke(t,"getServer"),"serialize",output);var data=output.buildResult();')
-                    text=text.replace('data.getBoolean("reset")','data.getBooleanOr("reset",false)').replace('data.getList("entries",Tag.TAG_COMPOUND)','data.getListOrEmpty("entries")').replace('row.getLong("id")','row.getLongOr("id",0L)').replace('row.getCompound("data")','row.getCompoundOrEmpty("data")')
-            dest.write_text(text)
+        # AENativeWidgets is shared in ae2/addons. Each target owns its
+        # RequesterDesktop serialization and drawing ABI. Keep both intact.
         # Row styles must be captured before AE2 lays out runtime-created widgets.
         for resources in [target/'resources/ae2-native-patches']:
             patch=resources/'appeng/client/gui/WidgetContainer.json';data=json.loads(patch.read_text())
