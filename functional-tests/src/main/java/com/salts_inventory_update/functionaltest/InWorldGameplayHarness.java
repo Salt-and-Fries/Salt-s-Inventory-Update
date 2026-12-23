@@ -3567,7 +3567,7 @@ public final class InWorldGameplayHarness {
                             (net.minecraft.world.level.block.Block) registryValue("BLOCK", "industrialforegoing:dissolution_chamber"));
                     return null;
                 }
-                if (label.startsWith("spells-") || label.equals("jewelry-station") || label.startsWith("apoth-") || label.startsWith("occult-") || label.startsWith("drawer-") || label.startsWith("industrial-")
+                if (label.startsWith("ars-") || label.startsWith("spells-") || label.equals("jewelry-station") || label.startsWith("apoth-") || label.startsWith("occult-") || label.startsWith("drawer-") || label.startsWith("industrial-")
                         || label.startsWith("xy-") || label.equals("torch-lantern") || label.startsWith("meter-") || label.startsWith("pylon-")) {
                     p.getInventory().clearContent();
                     if (label.startsWith("spells-")) SpellbookFixture.seed(p, label,
@@ -3769,6 +3769,8 @@ public final class InWorldGameplayHarness {
             if (TransportFixture.matches(label))
                 check(label + "-selected", TransportFixture.selected(mc.level, position.get(), currentSession().menu(), label));
             if (label.equals("industrial-mycelial_furnace")) generatorTint(label);
+            if (label.startsWith("ars-"))
+                check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
             if (label.startsWith("spells-") || label.equals("jewelry-station") || label.startsWith("apoth-") || label.startsWith("drawer-") || label.startsWith("industrial-") || TransportFixture.matches(label)) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
@@ -3931,7 +3933,11 @@ public final class InWorldGameplayHarness {
         if (label.equals("rs-step_crafting_monitor")) addStepCancel();
         if (label.equals("rs-cable-elite_importer")) addRefinedTag();
         if (label.startsWith("villager-")) addVillagerControls(label);
-        if (label.startsWith("mystical-")) addMysticalControls(label);
+        if (label.startsWith("mystical-")) {
+            addMysticalControls(label);
+            if (label.equals("mystical-enchanter") || label.equals("mystical-harvester"))
+                addMachineSourceCheck(label, position, label.equals("mystical-enchanter"));
+        }
         if (label.startsWith("farm-")) addFarmControls(label);
         if (label.equals(KitchenFixture.BOARD)) addCuttingBoardControls(label);
         if (label.startsWith("cookbook-")) addCookbookControls(label);
@@ -5752,6 +5758,13 @@ public final class InWorldGameplayHarness {
             addContainer("jewelry-station", JewelryFixture.BLOCK, 0, JewelryFixture.MENU);
             return;
         }
+        if (SCENARIO.equals("ars")) {
+            addContainer("ars-repository", "ars_nouveau:repository", 0, "minecraft:generic_9x6");
+            addContainer("ars-lectern", "ars_nouveau:storage_lectern", 1, "ars_nouveau:storage_lectern");
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
+                addContainer("ars-altar", "ars_ocultas:altar", 2, "ars_ocultas:altar");
+            return;
+        }
         if (SCENARIO.equals("spells")) {
             spellResearch();
             addContainer("spells-anvil", "irons_spellbooks:arcane_anvil", 0, "irons_spellbooks:arcane_anvil_menu");
@@ -6969,6 +6982,27 @@ public final class InWorldGameplayHarness {
             mouse("mouseClicked", point[0], point[1], right(), 0, 0);
             mouse("mouseReleased", point[0], point[1], right(), 0, 0);
         }, restored, () -> {}, 7);
+    }
+
+    private static void addMachineSourceCheck(String label, java.util.function.Supplier<BlockPos> position, boolean replace) {
+        String action = label + (replace ? "-replaced" : "-removed");
+        add(action, () -> server(() -> {
+            var menu = serverMenu();
+            var level = serverLevel();
+            var pos = position.get();
+            var before = level.getBlockEntity(pos);
+            if (before == null || !(menu instanceof com.salts_inventory_update.api.desktop.DesktopNativeBlockSource declared)
+                    || !pos.equals(declared.desktopSourcePosition())
+                    || !com.salts_inventory_update.internal.desktop.AutomaticContainerSources.valid(menu)) return false;
+            var state = level.getBlockState(pos);
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            if (replace) level.setBlock(pos, state, 3);
+            var after = level.getBlockEntity(pos);
+            return (replace ? after != null && after != before : after == null)
+                    && !com.salts_inventory_update.internal.desktop.AutomaticContainerSources.valid(menu)
+                    && com.salts_inventory_update.internal.desktop.AutomaticContainerSources.valid(player().inventoryMenu);
+        }), () -> taskDone() && sessions().isEmpty(),
+                () -> check(action + "-closed", Boolean.TRUE.equals(task.join())), 6);
     }
 
     private static void addMysticalControls(String name) {
