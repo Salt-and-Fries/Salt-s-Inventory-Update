@@ -2287,6 +2287,15 @@ final class NativeReference {
         if (name.equals("pipe-universal")) {
             pipePage(id, "pipe-filter", "addFilterButton", "FilterScreen");
             pipePage(id, "pipe-return", "cancelButton", "ExtractScreen");
+            pipePage(id, "pipe-edit", "addFilterButton", "FilterScreen");
+            steps.add(new Step("pipe-type", () -> {
+                var item = PipeFixture.itemField(containerScreen());
+                Client.clickAbsolute(containerScreen(), item.getX() + 6, item.getY() + 6);
+                CreativeInput.type(containerScreen(), PipeFixture.ITEM, PipeFixture.classic(plan.minecraft));
+            }, () -> PipeFixture.ITEM.equals(PipeFixture.itemField(containerScreen()).getValue()), 6, () -> capture("pipe-typed", id)));
+            pipePage(id, "pipe-saved", "submitButton", "ExtractScreen");
+            steps.add(new Step("pipe-server", () -> server(p -> require(PipeFixture.saved(p.containerMenu),
+                    "Incorrect server-side filter")), () -> true, 5, () -> {}));
         }
         if (name.equals(IndustrialFixture.CHAMBER)) chamber(name, id);
         if (IndustrialFixture.help(name, plan.minecraft))

@@ -1,6 +1,8 @@
 package org.siu.fixture;
 
+import java.util.List;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.Item;
@@ -20,6 +22,13 @@ public final class PipeFixture {
 
     public static void place(Level level, BlockPos pos, Block pipe, Item upgrade) {
         try {
+            // The previous case owns an upgrade. Breaking the pipe first would
+            // drop that upgrade into the next case's otherwise empty hotbar.
+            var old = level.getBlockEntity(pos);
+            if (old != null && old.getClass().getName().startsWith("de.maxhenkel.pipez.")) {
+                old.getClass().getMethod("setUpgradeItem", Direction.class, ItemStack.class)
+                        .invoke(old, SIDE, ItemStack.EMPTY);
+            }
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
             level.setBlock(pos.south(), Blocks.BARREL.defaultBlockState(), 3);
             var connected = (BooleanProperty) pipe.getClass().getMethod("getProperty", Direction.class).invoke(pipe, SIDE);
@@ -36,6 +45,38 @@ public final class PipeFixture {
 
     public static BlockHitResult hit(BlockPos pos) {
         return new BlockHitResult(Vec3.atCenterOf(pos).add(0, 0, 0.40), Direction.UP, pos, false);
+    }
+
+    public static final String ITEM = "minecraft:stone";
+
+    public static boolean classic(String version) {
+        return version.equals("1.20.1") || version.equals("1.21.1");
+    }
+
+    public static net.minecraft.client.gui.components.EditBox itemField(Object screen) {
+        try {
+            var field = screen.getClass().getDeclaredField("item");
+            field.setAccessible(true);
+            return (net.minecraft.client.gui.components.EditBox) field.get(screen);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Missing item field", e);
+        }
+    }
+
+    public static boolean saved(AbstractContainerMenu menu) {
+        try {
+            var pipe = menu.getClass().getMethod("getPipe").invoke(menu);
+            var types = (Object[]) pipe.getClass().getMethod("getPipeTypes").invoke(pipe);
+            var method = pipe.getClass().getMethod("getFilters", Direction.class, types.getClass().getComponentType());
+            var filters = (List<?>) method.invoke(pipe, SIDE, types[0]);
+            if (filters.size() != 1) return false;
+            var row = filters.get(0);
+            var tag = row.getClass().getMethod("getTag").invoke(row);
+            var key = Class.forName("de.maxhenkel.pipez.corelib.tag.Tag").getMethod("getName").invoke(tag);
+            return ITEM.equals(key.toString()) && menu.getCarried().isEmpty();
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read the server-side item pipe filter", failure);
+        }
     }
 
     public static Button button(Object screen, String name) {

@@ -854,7 +854,7 @@ def verify(plan, expected, output):
                 raise RuntimeError("Wrong decoration table menu for " + label)
         if plan["scenario"] == "pipez" and label in client.pipez.FRAMES:
             owner = "pipe-item" if label == "pipe-item" else "pipe-universal"
-            page = "filter" if label == "pipe-filter" else "extract"
+            page = "filter" if label in ("pipe-filter", "pipe-edit", "pipe-typed") else "extract"
             if (frame["block"] != client.pipez.BLOCKS[owner] or frame["menu"] != "pipez:" + page
                     or frame["screen"] != SCREEN_PACKAGES["pipez"] + page.title() + "Screen"):
                 raise RuntimeError("Unexpected Pipez menu or screen for " + label)

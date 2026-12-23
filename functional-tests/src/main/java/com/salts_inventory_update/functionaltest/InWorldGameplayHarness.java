@@ -3855,6 +3855,15 @@ public final class InWorldGameplayHarness {
             pipeTab(0);
             machinePage("pipe-filter", () -> machineClick(48, 89), "pipez:filter");
             machinePage("pipe-return", () -> machineClick(55, 115), "pipez:extract");
+            machinePage("pipe-edit", () -> machineClick(48, 89), "pipez:filter");
+            add("pipe-type", () -> {
+                machineClick(60, 26);
+                CreativeInput.type(screen(), PipeFixture.ITEM, PipeFixture.classic(VersionInfo.MINECRAFT_VERSION));
+            }, () -> PipeFixture.ITEM.equals(PipeFixture.itemField(field(field(activeWindow, "apiState"), "screen")).getValue()),
+                    () -> capture("pipe-typed"), 6);
+            machinePage("pipe-saved", () -> machineClick(121, 115), "pipez:extract");
+            add("pipe-verify", () -> server(() -> PipeFixture.saved(serverMenu())),
+                    InWorldGameplayHarness::taskDone, () -> check("pipe-server", Boolean.TRUE.equals(task.join())), 5);
         }
         if (label.startsWith("pylon-")) pylonActions(label);
         if (label.equals("carving-auto")) autoCarvingActions();

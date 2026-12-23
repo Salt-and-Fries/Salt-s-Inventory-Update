@@ -2,10 +2,11 @@
 from . import pack
 
 BLOCKS = {"pipe-item": "pipez:item_pipe", "pipe-universal": "pipez:universal_pipe"}
-FRAMES = {*BLOCKS, "pipe-filter", "pipe-return"}
+FRAMES = {*BLOCKS, "pipe-filter", "pipe-return", "pipe-edit", "pipe-typed", "pipe-saved"}
 CHECKS = {label + "-" + check for label in BLOCKS
           for check in ("menu-type", "api-definition", "captured-session", "session-closed")}
-CHECKS.update({"pipe-tab-1", "pipe-tab-0", "pipe-filter-replaced", "pipe-return-replaced"})
+CHECKS.update({"pipe-tab-1", "pipe-tab-0", "pipe-filter-replaced", "pipe-return-replaced",
+               "pipe-edit-replaced", "pipe-saved-replaced", "pipe-server"})
 EXTRA = {
     "1.20.1": ("47.4.0", "1.20.1-1.2.5", 4916633, "pipez-1.20.1-1.2.5.jar", 423184,
         "0381180b27519d1be5eff9c9f16bf0bebce2b745f967f0c1c13d8de2a9e71075"
