@@ -1,21 +1,16 @@
 package com.salts_inventory_update.compat.nativewindows;
 
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
-import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
-import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadHandler;
+import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadContext;
+import com.salts_inventory_update.api.server.desktop.DesktopServerWindowHandler;
 import com.salts_inventory_update.compat.RegistrationSet;
 import dev.technici4n.moderndynamics.attachment.Setting;
 import dev.technici4n.moderndynamics.attachment.settings.*;
 import dev.technici4n.moderndynamics.gui.menu.AttachedIoMenu;
 import dev.technici4n.moderndynamics.gui.menu.ItemAttachedIoMenu;
-import io.netty.buffer.ByteBuf;
 import java.util.function.BiConsumer;
-import java.util.function.ToIntFunction;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 
@@ -50,6 +45,18 @@ public final class FlowMenus {
         var type = NativeMenuSupport.type(id);
         if (type == null || !BOUND.add(type)) return;
         NativeMenuSupport.bindNative(type, true);
+        DesktopServerApi.registerWindow(type, new DesktopServerWindowHandler<AbstractContainerMenu, Void>() {
+            @Override public boolean usesNativeOpening() { return true; }
+
+            @Override public boolean supports(net.minecraft.server.level.ServerPlayer player, AbstractContainerMenu menu) {
+                return menu instanceof AttachedIoMenu<?> pipe && pipe.getPlayer() == player && pipe.stillValid(player);
+            }
+
+            @Override public boolean usesNativePlayerInventoryQuickMove(AbstractContainerMenu menu) {
+                // Shift first installs upgrades, then tries a non-consuming sample.
+                return true;
+            }
+        });
         // Four specific upgrades and fifteen ghost samples, no general storage.
         DesktopMenuBindings.registerStorage(type, (menu, slot) -> false);
         FlowSamples.register(type, id.equals(ITEM));
@@ -74,47 +81,30 @@ public final class FlowMenus {
         limit(type, "set_max_items_extracted", Setting.MAX_ITEMS_EXTRACTED);
     }
 
-    // The publisher's package-private SetInt and SetEnum both write two
-    // VarInts (container id then value or ordinal). Check the ordinal before
-    // dispatch. Sample payloads use the publisher's public resource codecs.
-    private record Value(int syncId, int value) {
-        static final StreamCodec<ByteBuf, Value> CODEC = StreamCodec.composite(
-                ByteBufCodecs.VAR_INT, Value::syncId, ByteBufCodecs.VAR_INT, Value::value, Value::new);
-    }
-
     private static <E extends Enum<E>> void choice(MenuType<AbstractContainerMenu> type, String path,
             Class<E> values, Setting required, BiConsumer<AttachedIoMenu<?>, E> apply) {
         E[] modes = values.getEnumConstants();
-        route(type, path, Value.CODEC, Value::syncId, (menu, packet) -> {
-            int selected = packet.value();
+        FlowPackets.setting(type, path, true, (menu, selected) -> {
             if (selected >= 0 && selected < modes.length && (required == null || menu.isSettingSupported(required)))
                 apply.accept(menu, modes[selected]);
         });
     }
 
     private static void limit(MenuType<AbstractContainerMenu> type, String path, Setting required) {
-        route(type, path, Value.CODEC, Value::syncId, (menu, packet) -> {
+        FlowPackets.setting(type, path, false, (menu, value) -> {
             if (!(menu instanceof ItemAttachedIoMenu items) || !items.isSettingSupported(required)) return;
             // The attachment clamps to its upgrade-dependent maximum.
-            if (required == Setting.MAX_ITEMS_EXTRACTED) items.setMaxItemsExtracted(packet.value(), false);
-            else items.setMaxItemsInInventory(packet.value(), false);
+            if (required == Setting.MAX_ITEMS_EXTRACTED) items.setMaxItemsExtracted(value, false);
+            else items.setMaxItemsInInventory(value, false);
         });
     }
 
-    static <P> void route(MenuType<AbstractContainerMenu> type,
-            String path, StreamCodec<? super RegistryFriendlyByteBuf, P> codec,
-            ToIntFunction<P> owner, BiConsumer<AttachedIoMenu<?>, P> apply) {
-        DesktopServerApi.registerNativePayload(type, FlowSamples.channel(path),
-                (DesktopServerPayloadHandler.Ordered<AbstractContainerMenu>) context -> {
-            var player = context.player();
-            if (!context.visible() || player.isSpectator() || !(context.menu() instanceof AttachedIoMenu<?> menu)
-                    || menu.getPlayer() != player || !menu.stillValid(player)) return;
-            P packet = DesktopPayloadCodecs.decode(player.registryAccess(), codec, context.data());
-            if (owner.applyAsInt(packet) != menu.containerId) {
-                context.reject("Attachment menu changed");
-                return;
-            }
-            apply.accept(menu, packet);
-        });
+    static boolean accepts(DesktopServerPayloadContext<AbstractContainerMenu> context, int syncId) {
+        var player = context.player();
+        if (!context.visible() || player.isSpectator() || !(context.menu() instanceof AttachedIoMenu<?> menu)
+                || menu.getPlayer() != player || !menu.stillValid(player)) return false;
+        if (syncId == menu.containerId) return true;
+        context.reject("Attachment menu changed");
+        return false;
     }
 }

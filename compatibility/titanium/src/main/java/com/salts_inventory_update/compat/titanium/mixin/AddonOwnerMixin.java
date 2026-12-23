@@ -4,6 +4,7 @@ import com.hrznstudio.titanium.client.screen.container.BasicAddonScreen;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeWidgetInput;
 import com.salts_inventory_update.compat.titanium.TitaniumWindows;
+import com.salts_inventory_update.compat.titanium.TransferLabelMenus;
 import java.util.List;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import org.spongepowered.asm.mixin.Mixin;
@@ -25,6 +26,7 @@ abstract class AddonOwnerMixin implements DesktopNativeWidgetInput {
         return name.startsWith("com.buuz135.functionalstorage.")
                 || name.startsWith("com.buuz135.industrial.")
                 || name.startsWith("com.buuz135.industrialforegoingsouls.")
+                || TransferLabelMenus.owns(screen.getMenu())
                 || !TitaniumWindows.infinity(screen.getMenu()).isEmpty() ? screen.getAddons() : List.of();
     }
 }

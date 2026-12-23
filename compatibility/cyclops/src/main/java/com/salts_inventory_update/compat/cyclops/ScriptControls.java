@@ -1,14 +1,10 @@
 package com.salts_inventory_update.compat.cyclops;
 
 import static com.salts_inventory_update.compat.cyclops.CyclopsMenus.route;
-import static com.salts_inventory_update.compat.cyclops.CyclopsUpdates.allow;
 
 import com.salts_inventory_update.compat.cyclops.mixin.ScriptFile;
-import com.salts_inventory_update.compat.cyclops.mixin.ScriptRename;
 import com.salts_inventory_update.compat.cyclops.mixin.ScriptSelection;
 import com.salts_inventory_update.compat.cyclops.mixin.ValueFields;
-import java.nio.file.InvalidPathException;
-import java.nio.file.Path;
 import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -19,8 +15,6 @@ import org.cyclops.integratedscripting.inventory.container.ContainerTerminalScri
 import org.cyclops.integratedscripting.network.packet.TerminalScriptingCreateNewScriptPacket;
 import org.cyclops.integratedscripting.network.packet.TerminalScriptingDeleteScriptPacket;
 import org.cyclops.integratedscripting.network.packet.TerminalScriptingModifiedScriptPacket;
-import org.cyclops.integratedscripting.network.packet.TerminalScriptingRenameScriptPacket;
-import org.cyclops.integratedscripting.network.packet.TerminalScriptingSyntaxErrorPacket;
 
 final class ScriptControls {
     private ScriptControls() {}
@@ -33,11 +27,7 @@ final class ScriptControls {
                 (menu, packet) -> existing(menu, (ScriptFile) packet));
         route(type, TerminalScriptingDeleteScriptPacket.ID, TerminalScriptingDeleteScriptPacket.CODEC,
                 (menu, packet) -> existing(menu, (ScriptFile) packet));
-        route(type, TerminalScriptingRenameScriptPacket.ID, TerminalScriptingRenameScriptPacket.CODEC,
-                (menu, packet) -> rename(menu, (ScriptRename) packet));
-        allow(type, TerminalScriptingModifiedScriptPacket.ID, TerminalScriptingModifiedScriptPacket.CODEC);
-        allow(type, TerminalScriptingDeleteScriptPacket.ID, TerminalScriptingDeleteScriptPacket.CODEC);
-        allow(type, TerminalScriptingSyntaxErrorPacket.ID, TerminalScriptingSyntaxErrorPacket.CODEC);
+        ScriptReplies.register(type);
     }
 
     private static boolean value(AbstractContainerMenu menu, ValueNotifyPacket packet) {
@@ -65,23 +55,9 @@ final class ScriptControls {
                 && present(terminal, file.siu$disk(), file.siu$path());
     }
 
-    private static boolean present(ContainerTerminalScripting terminal, int disk, String name) {
+    static boolean present(ContainerTerminalScripting terminal, int disk, String name) {
         var files = terminal.getLastScripts().get(disk);
         return terminal.getAvailableDisks().contains(disk) && files != null
                 && files.keySet().stream().anyMatch(path -> path.toString().equals(name));
-    }
-
-    private static boolean rename(AbstractContainerMenu menu, ScriptRename rename) {
-        if (!(menu instanceof ContainerTerminalScripting terminal)
-                || !present(terminal, rename.siu$disk(), rename.siu$from())) return false;
-        var name = rename.siu$to();
-        if (name == null || name.isBlank() || name.contains("\\") || name.contains("/")) return false;
-        try {
-            var target = Path.of(name);
-            return !target.isAbsolute() && target.normalize().equals(target)
-                    && !name.equals("..") && !present(terminal, rename.siu$disk(), name);
-        } catch (InvalidPathException invalid) {
-            return false;
-        }
     }
 }

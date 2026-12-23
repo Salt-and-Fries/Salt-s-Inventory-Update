@@ -16,13 +16,13 @@ final class FlowSamples {
     }
 
     static void register(MenuType<AbstractContainerMenu> type, boolean item) {
-        if (item) FlowMenus.route(type, SetItemVariant.TYPE.id().getPath(), SetItemVariant.STREAM_CODEC,
+        if (item) FlowPackets.route(type, SetItemVariant.TYPE.id().getPath(), SetItemVariant.STREAM_CODEC,
                 SetItemVariant::syncId, (menu, packet) -> {
             int index = packet.configIdx();
             if (menu instanceof ItemAttachedIoMenu items && index >= 0 && index < items.attachment.getFilterSize())
                 items.setFilter(index, packet.variant(), false);
         });
-        else FlowMenus.route(type, SetFluidVariant.TYPE.id().getPath(), SetFluidVariant.STREAM_CODEC,
+        else FlowPackets.route(type, SetFluidVariant.TYPE.id().getPath(), SetFluidVariant.STREAM_CODEC,
                 SetFluidVariant::syncId, (menu, packet) -> {
             int index = packet.configIdx();
             if (menu instanceof FluidAttachedIoMenu fluids && index >= 0 && index < fluids.attachment.getFilterSize())

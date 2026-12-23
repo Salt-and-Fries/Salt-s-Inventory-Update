@@ -1,0 +1,35 @@
+{
+    "1.20.1": [
+        {"project":943925,"file":6466153,"path":"mods/ftb-filter-system-forge-20.0.1.jar","size":197884,"sha512":"4344015842a0bec06ad25751d2dd7f63bf0c2d9346b1dee272fd3183a8bf2a6c30c9e3c0141bf586fe1b0f2add34c918e46119b8f9ef0a1d0ba127785c026211"},
+        {"project":419699,"file":5137938,"path":"mods/architectury-9.2.14-forge.jar","size":580602,"sha512":"cf67f2050cafa00f0bee42e6d7bef77fdb808ac4f71742f7b4d6d5c1e6ffb49561a5a252f332d2b78a9767bdb5faa284611790dba303fbdc736ae36d794f61c7"},
+        {"project":238222,"file":9882487,"path":"mods/jei-1.20.1-forge-15.75.0.244.jar","size":6629966,"sha512":"dcb04b804b8bda623708f7740714ddec55d5e6bc5a657f79268c2880216f4cf2911141f61d998bb78ca5d121646a9fb5c122c686f64f2a1084ed751c3bf33910"}
+    ],
+    "1.21.11": [
+        {"project":943925,"file":7686768,"path":"mods/ftb-filter-system-neoforge-21.11.0.jar","size":210884,"sha512":"e083524450ed7b72bc5c80c3e2ecf16991b2a0f5570a856004427a10a4e48796a534bfb751aee2ecc5ed65378828833f1136f704c970d19a42fb56bb0b0ce561"},
+        {"project":419699,"file":7339257,"path":"mods/architectury-19.0.1-neoforge.jar","size":562565,"sha512":"9862cd53bdcdb01abcf18789dd9ceb11f492e2189577c5a15538f726db0dc5b38591ff3a8f5e59c616422c4e85e46cba9d94bb25bd3d697c5689155d5cd958e2"},
+        {"project":404465,"file":7718926,"path":"mods/ftb-library-neoforge-2111.1.1.jar","size":1508070,"sha512":"1e86e2c12a4cd22bbda0b6d640890f12678102be77c2e3257785ae3f8669bb917f2d1f3d3a5ecb939e71d0852cbbc320203c358a403cc22505f4f7f3a2aa27e5"},
+        {"project":238222,"file":9752012,"path":"mods/jei-1.21.11-neoforge-27.55.0.122.jar","size":7101492,"sha512":"48ed630525742cd3a365d4ef24db87fd623ec40c7df169d69528394c6cf69d92c787206a703423b436e9f6fd0fd9613d683375773a4edabad4dc872483e8e130"}
+    ],
+    "1.20.1-fabric": [
+        {"project":943925,"file":6466152,"path":"mods/ftb-filter-system-fabric-20.0.1.jar","size":194184,"sha512":"7ea19c2e32333a07d8aa4cf98f0949375b32de85d0e42b4b7a6bde1e5e0c72c8576c46984932df5df42543021e7274906f44f3d3f6a49dc516145e5040023500"},
+        {"project":419699,"file":5137936,"path":"mods/architectury-9.2.14-fabric.jar","size":585207,"sha512":"4cb8f009fd522d68a795d2cf5a657bdbe248b32ba7c33cd968f5ab521e9d60e198f8a3f6c50e7d960a2b8f50375116be0db1fd44b5710ea758697d8ea70d15de"},
+        {"project":238222,"file":9882491,"path":"mods/jei-1.20.1-fabric-15.75.0.244.jar","size":6669563,"sha512":"9e377e1bce6b8556deb989952bf1b978846e86272d0e0efb5f971a764f08f1205dbfa20c59f3c6c9c155fe35d726a24d2029ce21087345ea4865978497422392"}
+    ],
+    "1.21.1-fabric": [
+        {"project":943925,"file":9698387,"path":"mods/ftb-filter-system-fabric-21.1.5.jar","size":226260,"sha512":"b0bb89f6170e7e26d95e300e18cd571e35280b779b7a7626992fa04fa47e2224c2fe306910d7e436135325d99d5d5a31a6cb8347f4192537be25bc198b51a245"},
+        {"project":419699,"file":9608862,"path":"mods/architectury-13.0.12-fabric.jar","size":600949,"sha512":"e436b24aa54f9401bd0c3bfff95fd8df1fe44ebb7ea6e41aca0b337e09413265fbf96761065b8d7ebf3fabe45bd0fad0dee43d302efbf43e7bb8853dc9c821af"},
+        {"project":438495,"file":10116939,"path":"mods/ftb-library-fabric-2101.1.41.jar","size":1704639,"sha512":"d0670e94e9e459f26e807fc075ee74510b5655b33aad4818c298ef3ac3f999298efbf8f64f9d31b3c9ed6564becb9769eaca2414801da2786dc73b980915e4e8"},
+        {"project":238222,"file":9882341,"path":"mods/jei-1.21.1-fabric-19.76.1.484.jar","size":7141160,"sha512":"8751468c71ff32b9e6f34a9826cefb971ba84981965e76e6cec10fa65aaa22fb2daaded42aa3a8983077917c1e3dd716b180be47ea8b7a4f0b70bc2a2a98edb2"}
+    ],
+    "1.21.11-fabric": [
+        {"project":943925,"file":7686767,"path":"mods/ftb-filter-system-fabric-21.11.0.jar","size":209033,"sha512":"6cbe29178ca7bcbb5ea5fdcf52ca52b05f67d55da1b352da957e480fb0749eefdbd2cbc3c9ea31a083d52fa6cf53605978342b42717ed5e98f19c0833ee95973"},
+        {"project":419699,"file":7339256,"path":"mods/architectury-19.0.1-fabric.jar","size":568474,"sha512":"7ca532844a0ed3d35e8515e13d1e84f8eadfceaae93281b79ad6b4dac253f4634e3dfcc7592f9543871dec117e1a3092c196ba5eae33735162de223be19dc4ad"},
+        {"project":438495,"file":7718925,"path":"mods/ftb-library-fabric-2111.1.1.jar","size":1504678,"sha512":"05751ac6e9b8aa7ee3ea1bc7b85ac13de1343b6e1c5734c895e0cf4f9a85c989ae3ad495dfda56b09690463bb317892aab256c4698ba566609e2b27f0824f002"},
+        {"project":238222,"file":9752005,"path":"mods/jei-1.21.11-fabric-27.55.0.122.jar","size":7132734,"sha512":"abfbc08fbd8eb8921b92014cb46c3362cc6bb31d05b0eef7160699d6a19d2fb588668198f31ba9fd99ca33a809d0e55aaa098b3466457da07e1a87b029ab56aa"}
+    ],
+    "26.1.2-fabric": [
+        {"project":943925,"file":9668568,"path":"mods/ftb-filter-system-fabric-26.1.2.3.jar","size":231008,"sha512":"72f5cdb63506d07ebe09a7992fa6490e0a0d06bae0cb0025cd65738dfbac4f5d482ae4f8d56594d61e8c8a146a9e380fb78be051a53533fcc489d720c9a6d30b"},
+        {"project":438495,"file":10385224,"path":"mods/ftb-library-fabric-26.1.2.13.jar","size":1931215,"sha512":"f995209bd97af6e92eb738bc4d4081a3218b27aba17f2d298504c92a89c8f3e8015844f1d740528326f4a894cbc6be1f6f5aa5e7eb99e0760fee3729c44cf9f3"},
+        {"project":238222,"file":9751896,"path":"mods/jei-26.1.2-fabric-29.54.0.123.jar","size":7121566,"sha512":"f6bb33235012e0461748c3af029e97694f271b1773166b15284621151c3e413e730e709d66dcba190b5ae5265cbdbad825563d59ff65793eb5331f77f26fb2fb"}
+    ]
+}

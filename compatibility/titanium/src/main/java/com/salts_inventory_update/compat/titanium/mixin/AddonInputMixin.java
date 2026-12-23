@@ -18,10 +18,13 @@ import org.spongepowered.asm.mixin.injection.At;
     "com.hrznstudio.titanium.client.screen.addon.ItemstackFilterScreenAddon",
     "com.buuz135.industrial.gui.component.BigItemGuiAddon",
     "com.buuz135.industrial.gui.component.ItemGuiAddon",
-    "com.buuz135.industrial.gui.component.SlotDefinitionGuiAddon"
+    "com.buuz135.industrial.gui.component.SlotDefinitionGuiAddon",
+    "com.buuz135.transfer_labels.gui.filter.ItemFilterScreenAddon",
+    "com.buuz135.transfer_labels.gui.filter.FluidFilterScreenAddon",
+    "com.buuz135.transfer_labels.gui.ScrollableScreenAddon"
 }, remap = false)
 abstract class AddonInputMixin {
-    @ModifyExpressionValue(method = {"mouseClicked", "m_6375_", "getTooltipLines"}, remap = false, require = 1, at = {
+    @ModifyExpressionValue(method = {"mouseClicked", "m_6375_", "getTooltipLines", "mouseScrolled"}, remap = false, require = 1, at = {
         @At(value = "FIELD", target = "Lnet/minecraft/client/Minecraft;screen:Lnet/minecraft/client/gui/screens/Screen;"),
         @At(value = "FIELD", target = "Lnet/minecraft/client/Minecraft;f_91080_:Lnet/minecraft/client/gui/screens/Screen;")
     })

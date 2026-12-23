@@ -46,6 +46,7 @@ public final class CompatibilityBootstrap {
             initialize("buildinggadgets2", "com.salts_inventory_update.compat.nativewindows.GadgetMenus", "initializeBuilding");
             initialize("laserio", "com.salts_inventory_update.compat.nativewindows.LaserMenus", "initializeCommon");
             initialize("justdirethings", "com.salts_inventory_update.compat.nativewindows.DireMenus", "initializeCommon");
+            initialize("transfer_labels", "com.salts_inventory_update.compat.titanium.TransferLabelMenus", "initializeCommon");
             initialize("mysticalagriculture", "com.salts_inventory_update.compat.nativewindows.MysticalMenus", "initializeCommon");
             initialize("mysticalautomation", "com.salts_inventory_update.compat.nativewindows.AutomationMenus", "initializeCommon");
         }
@@ -102,6 +103,7 @@ public final class CompatibilityBootstrap {
             initialize("buildinggadgets2", "com.salts_inventory_update.compat.nativewindows.GadgetWindows", "initializeBuilding");
             initialize("laserio", "com.salts_inventory_update.compat.nativewindows.LaserWindows", "initializeClient");
             initialize("justdirethings", "com.salts_inventory_update.compat.nativewindows.DireWindows", "initializeClient");
+            initialize("transfer_labels", "com.salts_inventory_update.compat.titanium.TransferLabelClient", "initializeClient");
             initialize("mysticalagriculture", "com.salts_inventory_update.compat.nativewindows.MysticalWindows", "initializeClient");
             initialize("mysticalautomation", "com.salts_inventory_update.compat.nativewindows.AutomationWindows", "initializeClient");
         }

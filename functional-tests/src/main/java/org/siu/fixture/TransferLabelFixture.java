@@ -45,9 +45,7 @@ public final class TransferLabelFixture {
     }
 
     public static void attach(Minecraft mc, BlockPos origin, String name) {
-        var face = hit(origin, name);
-        HostedInput.aim(mc, face.getLocation());
-        mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, face);
+        mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit(origin, name));
     }
 
     public static boolean opened(AbstractContainerMenu menu, Item label) {

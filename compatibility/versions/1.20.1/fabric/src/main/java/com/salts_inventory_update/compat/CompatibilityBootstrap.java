@@ -51,6 +51,7 @@ public final class CompatibilityBootstrap {
             initialize("pocketstorage", "com.salts_inventory_update.compat.pocket.PocketSessions", "initializeCommon");
         initialize("cookingforblockheads", "com.salts_inventory_update.compat.nativewindows.KitchenSessions", "initializeCommon");
         initialize("classicpipes", "com.salts_inventory_update.compat.nativewindows.ClassicPipeMenus", "initializeCommon");
+        if (DesktopEnvironment.isModLoaded("fabricloader")) initialize("moderndynamics", "com.salts_inventory_update.compat.nativewindows.FlowMenus", "initializeCommon");
         initialize("farmingforblockheads", "com.salts_inventory_update.compat.nativewindows.FarmMenus", "initializeCommon");
         initialize("quarryplus", "com.salts_inventory_update.compat.nativewindows.ClassicQuarryMenus", "initializeCommon");
         if (DesktopEnvironment.isModLoaded("forge")) {
@@ -125,6 +126,7 @@ public final class CompatibilityBootstrap {
             initialize("pocketstorage", "com.salts_inventory_update.compat.pocket.PocketWindow", "initializeClient");
         initialize("cookingforblockheads", "com.salts_inventory_update.compat.nativewindows.KitchenView", "initializeClient");
         initialize("classicpipes", "com.salts_inventory_update.compat.nativewindows.ClassicPipeWindows", "initializeClient");
+        if (DesktopEnvironment.isModLoaded("fabricloader")) initialize("moderndynamics", "com.salts_inventory_update.compat.nativewindows.FlowWindow", "initializeClient");
         initialize("farmingforblockheads", "com.salts_inventory_update.compat.nativewindows.FarmWindows", "initializeClient");
         initialize("quarryplus", "com.salts_inventory_update.compat.nativewindows.ClassicQuarryWindows", "initializeClient");
         if (DesktopEnvironment.isModLoaded("forge")) {

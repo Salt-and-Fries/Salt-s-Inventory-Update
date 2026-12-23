@@ -55,6 +55,7 @@ import org.siu.fixture.AuraFixture;
 import org.siu.fixture.ReliquaryFixture;
 import org.siu.fixture.ForbiddenFixture;
 import org.siu.fixture.AmendmentsFixture;
+import org.siu.fixture.SmartFilterFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.OccultGuide;
@@ -186,6 +187,7 @@ final class NativeReference {
         if (plan.scenario.equals("vest")) vest();
         if (plan.scenario.equals("reliq")) reliquary();
         if (plan.scenario.equals("amendments")) amendments();
+        if (plan.scenario.equals("fts")) filters();
         if (plan.scenario.equals("magica")) magicaRift();
         if (plan.scenario.equals("ars")) for (var page : ArsFixture.Page.values()) arsPage(page);
         if (plan.scenario.equals("spirits")) {
@@ -912,6 +914,43 @@ final class NativeReference {
         steps.add(new Step(name + "-put-back", () -> Client.click(containerScreen(), playerSource(9)),
                 () -> mc.player.containerMenu.getCarried().isEmpty() && AstralFixture.three(mc.player.getInventory().getItem(9)),
                 6, () -> {}));
+    }
+
+    private void filters() {
+        String item = SmartFilterFixture.ITEM;
+        steps.add(new Step("fts-seed", () -> server(p -> SmartFilterFixture.seed(p, Client.item(item))),
+                () -> mc.player.getOffhandItem().is(Client.item(item)) && mc.player.getMainHandItem().is(Client.item(item)),
+                7, () -> {}));
+        for (boolean cancel : List.of(false, true)) {
+            String label = cancel ? "fts-reopen" : "fts-main";
+            var sample = cancel ? Items.DIAMOND : Items.EMERALD;
+            steps.add(new Step(label, () -> SmartFilterFixture.open(mc),
+                    () -> SmartFilterFixture.shown(Client.screen(mc), false), 8, () -> captureStandalone(label, item)));
+            steps.add(new Step(label + "-add", () -> filterClick(SmartFilterFixture.ADD),
+                    () -> SmartFilterFixture.choices(Client.screen(mc)), 6, () -> {
+                if (!cancel) captureStandalone("fts-options", item);
+            }));
+            steps.add(new Step(label + "-choose", () -> filterClick(SmartFilterFixture.MATCH),
+                    () -> SmartFilterFixture.shown(Client.screen(mc), true), 8, () -> {
+                if (!cancel) captureStandalone("fts-item", item);
+            }));
+            steps.add(new Step(label + "-select", () -> SmartFilterFixture.ghost(Client.screen(mc), sample),
+                    () -> SmartFilterFixture.selected(Client.screen(mc), sample), 8, () -> {
+                if (!cancel) captureStandalone("fts-ghost", item);
+            }));
+            String action = cancel ? SmartFilterFixture.CANCEL : SmartFilterFixture.DONE;
+            steps.add(new Step(label + "-preview", () -> filterClick(action),
+                    () -> SmartFilterFixture.shown(Client.screen(mc), false), 8, () -> {
+                if (!cancel) captureStandalone("fts-preview", item);
+            }));
+            steps.add(new Step(label + "-finish", () -> filterClick(action),
+                    () -> Client.screen(mc) == null && SmartFilterFixture.saved(mc.player, Client.item(item)), 9,
+                    () -> server(p -> require(SmartFilterFixture.saved(p, Client.item(item)), "Original filter lost hand or selection"))));
+        }
+    }
+
+    private void filterClick(String key) {
+        SmartFilterFixture.click(Client.screen(mc), key, (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y));
     }
 
     private void amendments() {
@@ -3638,9 +3677,13 @@ final class NativeReference {
                                 && mc.level.getBlockState(TransferLabelFixture.position(origin, name)).getBlock() == Client.block(id)
                         : name.startsWith("rf-") ? McJtyFixture.ready(mc.level, McJtyFixture.position(origin, name), Client.block(id))
                         : mc.level.getBlockState(origin).getBlock() == Client.block(id), 8, () -> {}));
-        if (name.startsWith("tl-")) steps.add(new Step(name + "-mounted",
-                () -> TransferLabelFixture.attach(mc, origin, name), () -> mc.player.getMainHandItem().getCount() == 1
-                        && Client.screen(mc) == null, 9, () -> {}));
+        if (name.startsWith("tl-")) {
+            // Deliver the rotation before the interaction, otherwise the server can reopen the previous label.
+            steps.add(new Step(name + "-aim", () -> HostedInput.aim(mc, TransferLabelFixture.hit(origin, name).getLocation()),
+                    () -> true, 6, () -> {}));
+            steps.add(new Step(name + "-mounted", () -> TransferLabelFixture.attach(mc, origin, name),
+                    () -> mc.player.getMainHandItem().getCount() == 1 && Client.screen(mc) == null, 9, () -> {}));
+        }
         if (structure != null) steps.add(new Step(name + "-formed", () -> {},
                 () -> MekanismStructures.formed(mc.level, origin), 15, () -> server(p ->
                         require(MekanismStructures.formed(Client.level(p), origin), "Unformed " + name))));

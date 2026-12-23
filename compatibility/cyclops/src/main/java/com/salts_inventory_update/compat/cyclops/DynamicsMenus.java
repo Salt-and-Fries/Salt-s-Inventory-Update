@@ -10,8 +10,6 @@ import net.minecraft.world.inventory.MenuType;
 import org.cyclops.cyclopscore.network.packet.ValueNotifyPacket;
 import org.cyclops.integrateddynamics.network.packet.ItemStackRenamePacket;
 import org.cyclops.integrateddynamics.network.packet.LogicProgrammerActivateElementPacket;
-import org.cyclops.integrateddynamics.network.packet.LogicProgrammerDecodeValueChangedPacket;
-import org.cyclops.integrateddynamics.network.packet.LogicProgrammerExpressionActionPacket;
 import org.cyclops.integrateddynamics.network.packet.LogicProgrammerLabelPacket;
 import org.cyclops.integrateddynamics.network.packet.LogicProgrammerSetElementInventory;
 import org.cyclops.integrateddynamics.network.packet.LogicProgrammerValueTypeBooleanValueChangedPacket;
@@ -21,7 +19,6 @@ import org.cyclops.integrateddynamics.network.packet.LogicProgrammerValueTypeOpe
 import org.cyclops.integrateddynamics.network.packet.LogicProgrammerValueTypeRecipeSlotPropertiesChangedPacket;
 import org.cyclops.integrateddynamics.network.packet.LogicProgrammerValueTypeRecipeValueChangedPacket;
 import org.cyclops.integrateddynamics.network.packet.LogicProgrammerValueTypeStringValueChangedPacket;
-import org.cyclops.integrateddynamics.network.packet.MaterializerEncodeValuePacket;
 
 public final class DynamicsMenus {
     static final String MOD = "integrateddynamics";
@@ -63,6 +60,7 @@ public final class DynamicsMenus {
     }
 
     private static void controls(MenuType<AbstractContainerMenu> type, String name) {
+        LogicChannels.register(type, name);
         switch (name) {
             case "integratedterminals:part_terminal_storage_part", PORTABLE -> TerminalControls.register(type);
             case PART_AMOUNT, ITEM_AMOUNT, PART_PLAN, ITEM_PLAN ->
@@ -78,11 +76,8 @@ public final class DynamicsMenus {
                     "integrateddynamics:aspect_settings" ->
                     route(type, ValueNotifyPacket.TYPE, ValueNotifyPacket.CODEC, PartValues::allows);
             case "labeller" -> route(type, ItemStackRenamePacket.ID, ItemStackRenamePacket.CODEC);
-            case "materializer" -> route(type, MaterializerEncodeValuePacket.ID, MaterializerEncodeValuePacket.CODEC);
             case "logic_programmer", "logic_programmer_portable" -> {
                 route(type, LogicProgrammerActivateElementPacket.ID, LogicProgrammerActivateElementPacket.CODEC);
-                route(type, LogicProgrammerDecodeValueChangedPacket.ID, LogicProgrammerDecodeValueChangedPacket.CODEC);
-                route(type, LogicProgrammerExpressionActionPacket.ID, LogicProgrammerExpressionActionPacket.CODEC);
                 route(type, LogicProgrammerLabelPacket.ID, LogicProgrammerLabelPacket.CODEC);
                 route(type, LogicProgrammerSetElementInventory.ID, LogicProgrammerSetElementInventory.CODEC);
                 route(type, LogicProgrammerValueTypeBooleanValueChangedPacket.ID, LogicProgrammerValueTypeBooleanValueChangedPacket.CODEC);

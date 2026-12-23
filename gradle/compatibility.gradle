@@ -139,6 +139,17 @@ subprojects { target ->
             }
         }
     }
+    if (target.parent.name == '1.20.1' && target.name == 'fabric') target.afterEvaluate {
+        ['main', 'legacy'].each { part ->
+            target.sourceSets.main.java.srcDir(rootProject.file("compatibility/modern-dynamics/src/${part}/java"))
+        }
+        target.sourceSets.main.resources.srcDir(rootProject.file('compatibility/modern-dynamics/src/main/resources'))
+        target.repositories.maven {
+            url = 'https://www.cursemaven.com'
+            content { includeModule('curse.maven', 'modern-dynamics-552758') }
+        }
+        target.dependencies.add('modCompileOnly', 'curse.maven:modern-dynamics-552758:4760048') { transitive = false }
+    }
     def classicPipes = ['1.20.1': [forge: 'MhGVgiLz', fabric: 'UzIGU4f2'],
                         '1.21.1': [neoforge: 'MEmqHmJZ', fabric: 'mt4oCrx2'],
                         '1.21.11': [neoforge: 'bbqkGqXV', fabric: 'tt616jOB'],
@@ -303,6 +314,7 @@ gradle.projectsEvaluated {
         if (extension.name == 'neoforge' && flowFile != null) {
             def flowFormat = extension.parent.name == '1.21.1' ? 'variants' : 'resources'
             extension.sourceSets.main.java.srcDir(root.file('compatibility/modern-dynamics/src/main/java'))
+            extension.sourceSets.main.java.srcDir(root.file('compatibility/modern-dynamics/src/modern/java'))
             extension.sourceSets.main.java.srcDir(root.file("compatibility/modern-dynamics/src/${flowFormat}/java"))
             extension.sourceSets.main.resources.srcDir(root.file('compatibility/modern-dynamics/src/main/resources'))
             extension.repositories.maven {
@@ -414,12 +426,16 @@ gradle.projectsEvaluated {
         def cyclops = [
             '1.21.1:neoforge': [10361318, 8859298, 10380335, 10361312, 10354560, 9626997],
             '26.1.2:neoforge': [10351539, 9866548, 10352003, 10351854, 10276961, 9627061],
+            '26.2:neoforge': [8912165, 8912140, 8912146, 8918479, 8912142, 8912202],
             '26.3:neoforge': [10238034, 10238029, 9626662, 10237964, 10237999, 10238090]
         ][extension.parent.name + ':' + extension.name]
         if (cyclops != null) {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/cyclops/src/main/java'))
             def channel = extension.parent.name == '1.21.1' ? 'location' : 'identifier'
             extension.sourceSets.main.java.srcDir(root.file("compatibility/cyclops/src/${channel}/java"))
+            // Both the programmer and scripting panels have earlier protocols on these builds.
+            def editors = extension.parent.name in ['1.21.11', '26.2'] ? 'editor-basic' : 'editor-extended'
+            extension.sourceSets.main.java.srcDir(root.file("compatibility/cyclops/src/${editors}/java"))
             def modules = ['cyclops-core-232758', 'common-capabilities-247007', 'integrated-dynamics-236307',
                            'integrated-crafting-287357', 'integrated-terminals-295910', 'integrated-scripting-889785']
             extension.repositories.maven {

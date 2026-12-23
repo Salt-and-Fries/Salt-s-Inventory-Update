@@ -44,6 +44,7 @@ import org.siu.fixture.AuraFixture;
 import org.siu.fixture.ReliquaryFixture;
 import org.siu.fixture.ForbiddenFixture;
 import org.siu.fixture.AmendmentsFixture;
+import org.siu.fixture.SmartFilterFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.OccultGuide;
@@ -3810,7 +3811,8 @@ public final class InWorldGameplayHarness {
                         && mc.level.getBlockEntity(position.get()) != null && mc.player.getMainHandItem().isEmpty()),
                 () -> {}, label.equals("toms-inventory_cable_connector")?100:8);
         if (label.startsWith("tl-")) {
-            add(label + "-equip", () -> {}, () -> mc.player.getMainHandItem().getCount() == 2
+            add(label + "-equip", () -> HostedInput.aim(mc, TransferLabelFixture.hit(origin, label).getLocation()),
+                    () -> mc.player.getMainHandItem().getCount() == 2
                     && mc.level.getBlockState(TransferLabelFixture.position(origin, label)).getBlock() == registryValue("BLOCK", blockId),
                     () -> {}, 6);
             add(label + "-mounted", () -> TransferLabelFixture.attach(mc, origin, label),
@@ -6466,6 +6468,10 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("astral")) {
             AstralProbe.run();
+            return;
+        }
+        if (SCENARIO.equals("fts")) {
+            SmartFilterProbe.run();
             return;
         }
         if (SCENARIO.equals("amendments")) {
@@ -11658,6 +11664,66 @@ public final class InWorldGameplayHarness {
                     () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
             add(label + "-inventory-check", () -> server(() -> AstralFixture.state(player(), serverMenu(), false)),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-restored", Boolean.TRUE.equals(task.join())), 5);
+        }
+    }
+
+    private static final class SmartFilterProbe {
+        static void run() {
+            add("fts-seed", () -> server(() -> {
+                SmartFilterFixture.seed(player(), filter());
+                return null;
+            }), () -> taskDone() && mc.player.getOffhandItem().is(filter()) && mc.player.getMainHandItem().is(filter()),
+                    () -> {}, 8);
+            for (boolean cancel : List.of(false, true)) {
+                String label = cancel ? "fts-reopen" : "fts-main";
+                var sample = cancel ? Items.DIAMOND : Items.EMERALD;
+                add(label, () -> SmartFilterFixture.open(mc), () -> SmartFilterFixture.shown(nativeScreen(), false), () -> {
+                    check(cancel ? "fts-restored" : "fts-native", sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu
+                            && (!cancel || SmartFilterFixture.saved(mc.player, filter())));
+                    capture(label);
+                }, 8);
+                add(label + "-add", () -> button(SmartFilterFixture.ADD), () -> SmartFilterFixture.choices(page()), () -> {
+                    if (!cancel) capture("fts-options");
+                }, 6);
+                add(label + "-choose", () -> button(SmartFilterFixture.MATCH), () -> SmartFilterFixture.shown(nativeScreen(), true),
+                        () -> { if (!cancel) capture("fts-item"); }, 8);
+                add(label + "-select", () -> SmartFilterFixture.ghost(page(), sample),
+                        () -> SmartFilterFixture.selected(page(), sample), () -> {
+                            if (!cancel) {
+                                check("fts-jei-handler", sessions().isEmpty() && mc.player.inventoryMenu.getCarried().isEmpty());
+                                capture("fts-ghost");
+                            }
+                        }, 8);
+                String action = cancel ? SmartFilterFixture.CANCEL : SmartFilterFixture.DONE;
+                add(label + "-preview", () -> button(action), () -> SmartFilterFixture.shown(nativeScreen(), false),
+                        () -> { if (!cancel) capture("fts-preview"); }, 8);
+                add(label + "-finish", () -> button(action),
+                        () -> nativeScreen() == null && sessions().isEmpty() && SmartFilterFixture.saved(mc.player, filter()),
+                        () -> {}, 9);
+                add(label + "-authority", () -> server(() -> SmartFilterFixture.saved(player(), filter())),
+                        InWorldGameplayHarness::taskDone, () -> check(cancel ? "fts-cancelled" : "fts-committed",
+                                Boolean.TRUE.equals(task.join())), 6);
+            }
+            add("fts-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                    () -> windowKind("INVENTORY") != null, () -> check("fts-return",
+                            SmartFilterFixture.saved(mc.player, filter()) && carried() == 0), 8);
+            add("fts-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 7);
+        }
+
+        private static net.minecraft.client.gui.screens.Screen page() {
+            return (net.minecraft.client.gui.screens.Screen) nativeScreen();
+        }
+
+        private static net.minecraft.world.item.Item filter() {
+            return (net.minecraft.world.item.Item) registryValue("ITEM", SmartFilterFixture.ITEM);
+        }
+
+        private static void button(String key) {
+            var page = page();
+            SmartFilterFixture.click(page, key, (x, y) -> {
+                mouseOn(page, "mouseClicked", x, y, left(), 0, 0);
+                mouseOn(page, "mouseReleased", x, y, left(), 0, 0);
+            });
         }
     }
 

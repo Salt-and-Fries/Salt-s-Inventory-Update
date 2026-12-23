@@ -14,6 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Coerce;
 import com.salts_inventory_update.api.server.desktop.DesktopSessions;
 import com.salts_inventory_update.compat.cyclops.TerminalControls;
+import com.salts_inventory_update.compat.cyclops.TerminalOptions;
 import org.cyclops.commoncapabilities.api.ingredient.IngredientComponent;
 import org.cyclops.integratedterminals.inventory.container.ContainerTerminalStorageBase;
 import org.cyclops.integratedterminals.core.terminalstorage.crafting.HandlerWrappedTerminalCraftingOption;
@@ -38,7 +39,7 @@ abstract class TerminalTabMixin implements TerminalControls.IngredientTab {
         for (var entry : craftingOptions.int2ObjectEntrySet()) {
             if (channel != -1 && entry.getIntKey() != channel) continue;
             for (var known : entry.getValue())
-                if (HandlerWrappedTerminalCraftingOption.serialize(player.registryAccess(), known).equals(option))
+                if (TerminalOptions.encode(player.registryAccess(), known).equals(option))
                     return true;
         }
         return false;

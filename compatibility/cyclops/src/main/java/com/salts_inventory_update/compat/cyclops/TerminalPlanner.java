@@ -16,7 +16,6 @@ import org.cyclops.cyclopscore.inventory.container.ContainerExtended;
 import org.cyclops.cyclopscore.network.packet.ValueNotifyPacket;
 import org.cyclops.integrateddynamics.api.part.PartPos;
 import org.cyclops.integratedterminals.core.client.gui.CraftingOptionGuiData;
-import org.cyclops.integratedterminals.core.terminalstorage.crafting.HandlerWrappedTerminalCraftingOption;
 import org.cyclops.integratedterminals.inventory.container.ContainerTerminalStorageBase;
 import org.cyclops.integratedterminals.inventory.container.ContainerTerminalStorageCraftingOptionAmountBase;
 import org.cyclops.integratedterminals.inventory.container.ContainerTerminalStorageCraftingPlanBase;
@@ -90,7 +89,7 @@ final class TerminalPlanner {
                 && source.getLocationInstance().equals(route.siu$origin())
                 && source.getComponent() == component && source.getChannel() == packet.getChannel()
                 && source.getTabName().equals(packet.getTabName()) && source.getCraftingOption() != null
-                && HandlerWrappedTerminalCraftingOption.serialize(
+                && TerminalOptions.encode(
                         ((ContainerExtended) menu).getHolderLookupProvider(), source.getCraftingOption())
                         .equals(route.siu$option());
     }
