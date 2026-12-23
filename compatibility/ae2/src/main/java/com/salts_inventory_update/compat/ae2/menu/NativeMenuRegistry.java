@@ -11,10 +11,11 @@ public final class NativeMenuRegistry {
 
     private NativeMenuRegistry() { }
 
-    /** Read-only network instruments own their native charts, child screens and config packets. */
-    public static boolean nativeInstrument(Object menu) {
+    /** These non-inventory screens own their native charts, child screens and config packets. */
+    public static boolean nativeConfiguration(Object menu) {
         return switch (menu.getClass().getName()) {
-            case "com.glodblock.github.ae2netanalyser.container.ContainerAnalyser",
+            case "com.glodblock.github.appflux.container.ContainerFluxAccessor",
+                 "com.glodblock.github.ae2netanalyser.container.ContainerAnalyser",
                  "com.glodblock.github.ae2netanalyser.container.ContainerProfiler" -> true;
             default -> false;
         };

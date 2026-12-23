@@ -4,6 +4,7 @@
   "package": "com.salts_inventory_update.compat.ae2.extended.mixin",
   "plugin": "com.salts_inventory_update.compat.ae2.mixin.AE2MixinPlugin",
   "mixins": [
+    "AppliedFluxToolboxMixin",
     "ContainerUpdatesMixin",
     "NetworkMixin",
     "ConfigurationInitialStateMixin",

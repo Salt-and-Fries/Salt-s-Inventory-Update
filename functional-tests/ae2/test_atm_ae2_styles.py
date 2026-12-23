@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from zipfile import ZipFile
 
-from qa.atm import ae2, pack
+from qa.atm import ae2, aeflux, pack
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -22,6 +22,12 @@ OMNI = 1359517
 CRAFTING_TREE = 1086241
 FLOW = 1739441
 CARDS = 982512
+CHEMICAL = 574300
+LEGACY_CHEMICAL = (
+    (574300, 7244744, "Applied-Mekanistics-1.4.3.jar", 185707,
+     "20db7dca0545a86351627a11b0d6fea0b687f2cd0fac621378b84926196e363d"
+     "4e42c7d90d40c6d57172dc1dcf5bb98195e25a2c0b90c648008690a759e2e1b5"),
+)
 
 # Legacy releases from the same UI audit. They aren't part of either modern client export.
 LEGACY = [
@@ -112,8 +118,17 @@ class AtmAddonStylesTest(unittest.TestCase):
             self.check_flow(styles, desktop)
         elif pin["project"] == CARDS:
             self.check_cards(styles, desktop, loader)
-        elif pin["project"] == OMNI:
-            name = "terminals/portable_universal_cell.json"
+        elif pin["project"] == CHEMICAL:
+            name = "terminals/portable_chemical_cell.json"
+            self.assertEqual(set(styles), {name})
+            self.assertEqual(styles[name]["includes"], ["portable_fluid_cell.json"])
+            self.assertEqual(desktop(name)["desktop"], desktop("terminals/portable_fluid_cell.json")["desktop"])
+        elif pin["project"] in (OMNI, aeflux.FLUX):
+            name = "terminals/portable_universal_cell.json" if pin["project"] == OMNI else "terminals/portable_fe_cell.json"
+            if pin["project"] == aeflux.FLUX and mc != "1.20.1":
+                accessor = styles.pop("flux_accessor.json")
+                self.assertNotIn("slots", accessor)
+                self.assertEqual(set(accessor["widgets"]), {"fast_mode_btn", "input_btn", "output_btn", "io_btn"})
             self.assertEqual(set(styles), {name})
             self.assertEqual(styles[name]["includes"], ["terminal.json"])
             self.assertEqual(styles[name]["terminalStyle"], {
@@ -434,7 +449,8 @@ class AtmAddonStylesTest(unittest.TestCase):
                              [(base, "keyPressed"), ("net/minecraft/client/gui/screens/inventory/AbstractContainerScreen", name)])
 
     def test_pack_addons(self):
-        for name, projects in (("atm10", (ADVANCED, EXTENDEDAE, EXPANDEDAE, MEGACELLS, WIRELESS, CRAFTING_TREE, CARDS)),
+        for name, projects in (("atm10", (ADVANCED, EXTENDEDAE, EXPANDEDAE, MEGACELLS, WIRELESS, CRAFTING_TREE, CARDS,
+                                          aeflux.FLUX, CHEMICAL)),
                                ("atm11", (ADVANCED, EXTENDEDAE, WIRELESS, OMNI, FLOW, CARDS))):
             lock = pack.read_lock(name)
             files = {entry["project"]: entry for entry in lock["files"]}
@@ -451,6 +467,12 @@ class AtmAddonStylesTest(unittest.TestCase):
                 self.exercise("1.20.1", loader, dict(project=project, file=file, path=path, size=size, sha512=digest))
 
     def test_portable_addons(self):
+        for mc, files in aeflux.EXTRA.items():
+            for project, file, path, size, digest in (*files, *(LEGACY_CHEMICAL if mc == "1.20.1" else ())):
+                if project in (aeflux.FLUX, CHEMICAL):
+                    with self.subTest(archive=path):
+                        self.exercise(mc, "forge" if mc == "1.20.1" else "neoforge",
+                                      dict(project=project, file=file, path=path, size=size, sha512=digest))
         for mc in ("1.20.1", "1.21.1", "26.2", "26.3"):
             projects = {OMNI, WIRELESS} if mc in ae2.PORTABLE_RUNTIME else {OMNI}
             if mc == "1.21.1":
