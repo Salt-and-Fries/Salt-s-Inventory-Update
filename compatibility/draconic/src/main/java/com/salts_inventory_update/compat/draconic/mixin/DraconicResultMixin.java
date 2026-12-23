@@ -17,7 +17,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class DraconicResultMixin {
     @Inject(method = {"quickMoveStack", "m_7648_"}, at = @At("HEAD"), cancellable = true)
     private void siu$completeOutput(Player player, int slot, CallbackInfoReturnable<ItemStack> callback) {
-        if ((Object) this instanceof DraconiumChestMenu menu && slot == menu.craftResultSlot.index
+        if ((Object) this instanceof DraconiumChestMenu menu && slot >= 0 && slot < menu.slots.size()
+                && menu.getSlot(slot) == menu.craftResultSlot
                 && menu.player == player && DraconicMachines.viewing(player, menu.tile)
                 && !DraconiumChest.canMoveResult(menu)) callback.setReturnValue(ItemStack.EMPTY);
     }

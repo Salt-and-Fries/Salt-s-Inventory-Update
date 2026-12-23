@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -87,8 +88,12 @@ public final class DraconiumChest implements DesktopTransferHandler<AbstractCont
         // Preserve the other four independent stacks already being smelted.
         var requirements = new ArrayList<DesktopTransferRequirement>();
         var grid = new ArrayList<Integer>();
-        if (smelting) grid.add(menu.furnaceInputs.getSlot(0).index);
-        else for (int i = 0; i < 9; i++) grid.add(menu.craftIn.getSlot(i).index);
+        var group = smelting ? menu.furnaceInputs : menu.craftIn;
+        for (int i = 0; i < (smelting ? 1 : 9); i++) {
+            // SlotItemHandler also declares its own private handler index.
+            Slot destination = group.getSlot(i);
+            grid.add(destination.index);
+        }
         for (int i = 0; i < ingredients.size(); i++) {
             var ingredient = ingredients.get(i);
             if (ingredient.isEmpty()) continue;
