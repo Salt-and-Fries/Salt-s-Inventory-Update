@@ -82,6 +82,12 @@ public final class AeCardFixture {
         HOTBAR("export-hotbar", 186, 137, 0),
         SECOND("export-second", 49, 145, 0),
         RESET("export-reset", 49, 145, 1),
+        // AdvancedAE supplies one visible Curios slot. The native panel uses
+        // one column immediately left of the body on this reference viewport.
+        OPEN("export-curios", 9, 62, 0),
+        SELECT("export-accessory", -11, 122, 0),
+        REMOVE("export-remove", -11, 122, 1),
+        CLOSE("export-close", 9, 62, 0),
         ADD("picker-add", 87, 28, 0),
         SUBTRACT("picker-subtract", 33, 86, 0);
 
@@ -101,6 +107,12 @@ public final class AeCardFixture {
 
         public boolean visible(Screen view) {
             try {
+                if (curios()) {
+                    var panel = get(view, "curiosPanel");
+                    return (boolean) get(panel, "open") == (this != CLOSE)
+                            && !((List<?>) get(panel, "slots")).isEmpty()
+                            && selected((java.util.Map<?, ?>) get(panel, "selected"));
+                }
                 boolean picker = this == ADD || this == SUBTRACT;
                 var field = view.getClass().getDeclaredField(picker ? "amount" : "selectedInventorySlots");
                 field.setAccessible(true);
@@ -115,6 +127,8 @@ public final class AeCardFixture {
                 if (this == ADD || this == SUBTRACT)
                     return (int) menu.getClass().getMethod("ae2ImportExportCard$getBlockPickerAmount").invoke(menu) == amount();
                 var host = menu.getClass().getMethod("getUpgradeHost").invoke(menu);
+                if (curios())
+                    return selected((java.util.Map<?, ?>) host.getClass().getMethod("getSelectedCurioSlots").invoke(host));
                 return expected((int[]) host.getClass().getMethod("getSelectedInventorySlots").invoke(host));
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("Missing card state on " + menu, failure);
@@ -122,6 +136,18 @@ public final class AeCardFixture {
         }
 
         private int amount() { return this == ADD ? 17 : 16; }
+
+        private boolean curios() { return this == OPEN || this == SELECT || this == REMOVE || this == CLOSE; }
+
+        private boolean selected(java.util.Map<?, ?> slots) {
+            return this == SELECT ? slots.size() == 1 && slots.containsValue(1) : slots.isEmpty();
+        }
+
+        private static Object get(Object target, String name) throws ReflectiveOperationException {
+            var field = target.getClass().getDeclaredField(name);
+            field.setAccessible(true);
+            return field.get(target);
+        }
 
         private boolean expected(int[] selection) {
             if (selection.length != 36 && selection.length != 40 || this == HELMET && selection.length != 40) return false;
@@ -146,7 +172,8 @@ public final class AeCardFixture {
         return switch (step) {
             case IMPORT -> legacy ? List.of(Edit.SLOT, Edit.MAIN, Edit.CLEAR)
                     : List.of(Edit.SLOT, Edit.MAIN, Edit.CLEAR, Edit.HELMET);
-            case EXPORT -> List.of(Edit.HOTBAR, Edit.SECOND, Edit.RESET);
+            case EXPORT -> legacy ? List.of(Edit.HOTBAR, Edit.SECOND, Edit.RESET)
+                    : List.of(Edit.HOTBAR, Edit.SECOND, Edit.RESET, Edit.OPEN, Edit.SELECT, Edit.REMOVE, Edit.CLOSE);
             case PICK_AMOUNT -> List.of(Edit.ADD, Edit.SUBTRACT);
             default -> List.of();
         };

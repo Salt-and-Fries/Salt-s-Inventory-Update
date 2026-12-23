@@ -1014,6 +1014,8 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
                 .map(rect -> DesktopWindowRegion.visualAndInteractive(
                         rect.getX() - origin.getX(), rect.getY() - origin.getY(), rect.getWidth(), rect.getHeight()))
                 .toList());
+        var card = ((State) context.state()).card;
+        if (card != null) card.addExternalRegion(regions);
         if (!content.desktopResizeKind().equals("fixed")) {
             regions.add(DesktopWindowRegion.visualAndInteractive(origin.getWidth() - 8, origin.getHeight() - 8, 8, 8));
         }

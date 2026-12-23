@@ -1,15 +1,18 @@
 package com.salts_inventory_update.compat.ae2.nativeview;
 
-import static com.salts_inventory_update.compat.ae2.menu.CardSelectionPackets.HOTBAR;
-import static com.salts_inventory_update.compat.ae2.menu.CardSelectionPackets.INVENTORY;
+import static com.salts_inventory_update.compat.ae2.menu.CardSelectionRules.HOTBAR;
+import static com.salts_inventory_update.compat.ae2.menu.CardSelectionRules.INVENTORY;
 import static com.salts_inventory_update.compat.ae2.nativeview.AddonFields.field;
 
 import appeng.client.gui.AEBaseScreen;
 import appeng.menu.AEBaseMenu;
 import com.salts_inventory_update.api.client.desktop.DesktopInputContext;
 import com.salts_inventory_update.api.client.desktop.DesktopRenderContext;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowRegion;
 import com.salts_inventory_update.compat.ae2.menu.CardSelectionPackets;
+import com.salts_inventory_update.compat.ae2.menu.CardSelectionRules;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -34,6 +37,8 @@ final class CardSelection {
     private final boolean export;
     private final Object checkmark, xmark, mass;
     private final Map<?, ?> armorSprites;
+    private final Object curios;
+    private final java.lang.reflect.Method panelRenderer;
     private final String[] numbers;
     private int rows;
     private int pressed = -1;
@@ -56,6 +61,10 @@ final class CardSelection {
         this.xmark = field(screen, "XMARK");
         this.mass = field(screen, "MASS_SELECT");
         this.armorSprites = legacy ? Map.of() : (Map<?, ?>) field(screen.getMenu(), "TEXTURE_EMPTY_SLOTS");
+        this.curios = legacy ? null : AddonFields.optionalField(screen, "curiosPanel");
+        this.panelRenderer = curios == null ? null : java.util.Arrays.stream(curios.getClass().getMethods())
+                .filter(method -> method.getName().equals("render") && method.getParameterCount() == 6)
+                .findFirst().orElseThrow(() -> new IllegalStateException("Missing Curios panel renderer"));
         this.numbers = new String[46];
         for (int n = 1; n < numbers.length; n++) numbers[n] = Integer.toString(n);
     }
@@ -117,7 +126,7 @@ final class CardSelection {
         var menu = context.model();
         int capacity = CardSelectionPackets.capacity(menu);
         if (context.sendPayload(BuiltInRegistries.MENU.getKey(menu.getType()), new byte[] { (byte) id, (byte) button })) {
-            CardSelectionPackets.apply(values, id, button, export, capacity);
+            CardSelectionRules.apply(values, id, button, export, capacity);
             Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1));
         }
         return true;
@@ -174,6 +183,27 @@ final class CardSelection {
             for (int n = 0; n < 18 + 9 * rows; n++)
                 drawFilter(context, n + 1, origin + n % 9 * 18, top + (legacy ? 20 : 29) + n / 9 * 18);
         }
+        if (curios != null && (boolean) field(curios, "open")) {
+            // The panel computes the available column count from the left
+            // edge and clamps the page to the viewport. Keep its own metrics.
+            try {
+                panelRenderer.invoke(curios, context.nativeGraphics(), font, left, top + 112, mx, my);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot render the export card's Curios panel", failure);
+            }
+        }
+    }
+
+    void addExternalRegion(List<DesktopWindowRegion> regions) {
+        if (curios == null || !(boolean) field(curios, "open") || ((List<?>) field(curios, "slots")).isEmpty()) return;
+        int width = (int) field(curios, "panelWidth");
+        int height = (int) field(curios, "panelHeight");
+        if (width <= 0 || height <= 0) return;
+        var origin = screen.desktopFrame();
+        int y = Math.max(2, Math.min(screen.getGuiTop() + 112,
+                Minecraft.getInstance().getWindow().getGuiScaledHeight() - height - 2));
+        regions.add(DesktopWindowRegion.visualAndInteractive(screen.getGuiLeft() - 1 - width - origin.getX(),
+                y - origin.getY(), width, height));
     }
 
     private void drawFilter(DesktopRenderContext<AEBaseMenu, ?> context, int index, int x, int y) {

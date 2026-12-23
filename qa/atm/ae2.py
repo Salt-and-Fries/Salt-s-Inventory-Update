@@ -170,7 +170,8 @@ JEI_TRANSFERS = {"ae2-jei-craft", "ae2-jei-pattern"}
 def card_edits(version):
     return {
         "import": ("slot", "bulk", "clear") if version == "1.20.1" else ("slot", "bulk", "clear", "helmet"),
-        "export": ("hotbar", "second", "reset"),
+        "export": ("hotbar", "second", "reset") if version == "1.20.1" else (
+            "hotbar", "second", "reset", "curios", "accessory", "remove", "close"),
         "picker": () if version == "1.20.1" else ("add", "subtract"),
     }
 
@@ -371,7 +372,7 @@ PINS = {
         "megacells": "2.4.6-1.20.1", "ae2wtlib": "15.3.3-forge", "expandedae": "1.4.3", "ae2ct": "1.20.1-1.1.1",
     }),
     "1.21.1": ("atm10", {
-        "ae2importexportcard": "1.21.1-1.9.1",
+        "ae2importexportcard": "1.21.1-1.9.1", "curios": "9.6.1+1.21.1",
         "appliedflowanalytics": "1.21.1-1.0.2",
         "ae2omnicells": "1.1.6",
         "ae2": "19.2.20", "guideme": "21.1.22", "geckolib": "4.9.6", "glodium": "1.21-2.2-neoforge",
@@ -381,7 +382,7 @@ PINS = {
         "jei": "19.76.1.484", "mezz_config": "0.7.5", "ae2jeiintegration": "1.2.1",
     }),
     "26.1.2": ("atm11", {
-        "ae2importexportcard": "26.1.2-2.3.1",
+        "ae2importexportcard": "26.1.2-2.3.1", "curios": "15.0.1+26.1.2",
         "appliedflowanalytics": "26.1.2-2.0.1",
         "ae2omnicells": "1.1.7",
         "ae2": "26.1.16-beta", "guideme": "26.1.17-beta", "geckolib": "5.5.3", "glodium": "26.1-1.2-neoforge",
@@ -410,7 +411,7 @@ def stage(version, game):
         return runtime, expected, {"source": source, "files": extra}
     lock = pack.read_lock(source)
     # AE2 Addon Lib and the Wireless Terminals API are included by their publishers.
-    projects = [223794, 1173950, 388172, 957920, 1084104, 892005, 459929, 982512]
+    projects = [223794, 1173950, 388172, 957920, 1084104, 892005, 459929, 982512, 309927]
     if "megacells" in expected:
         projects.append(622112)
     if "expandedae" in expected:
