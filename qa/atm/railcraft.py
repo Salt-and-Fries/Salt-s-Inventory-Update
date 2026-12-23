@@ -18,6 +18,12 @@ MACHINES = ("manual_rolling_machine", "powered_rolling_machine", "feed_station",
             "item_detector", "tank_detector", "routing_detector", "switch_track_router")
 ENGINES = ("hobbyist_steam_engine", "commercial_steam_engine", "industrial_steam_engine")
 TRACKS = ("iron_routing_track", "iron_dumping_track")
+WORKS = {
+    "steam_oven": "steam_oven", "crusher": "crusher", "steam_turbine": "steam_turbine",
+    "coke_oven_bricks": "coke_oven", "blast_furnace_bricks": "blast_furnace",
+    "water_tank_siding": "water_tank_siding", "white_iron_tank_wall": "tank", "white_steel_tank_wall": "tank",
+    "solid_fueled_firebox": "solid_fueled_steam_boiler", "fluid_fueled_firebox": "fluid_fueled_steam_boiler",
+}
 CARTS = ("energy_minecart", "tank_minecart", "track_layer", "track_relayer", "track_undercutter",
          "tunnel_bore", "steam_locomotive", "electric_locomotive", "creative_locomotive")
 ALIASES = {
@@ -29,7 +35,9 @@ ALIASES = {
 }
 
 
-def routes(mc):
+def routes(mc, scenario):
+    if scenario == "railworks":
+        return {"rail-formed-" + name: (MOD + ":" + name, MOD + ":" + menu) for name, menu in WORKS.items()}
     stations = MACHINES + (() if mc == "1.20.1" else ENGINES) + TRACKS
     return {"rail-" + name: (MOD + ":" + name, MOD + ":" + ALIASES.get(name, name)) for name in stations}
 

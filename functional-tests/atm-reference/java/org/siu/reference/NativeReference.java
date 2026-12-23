@@ -4310,6 +4310,10 @@ final class NativeReference {
                 extreme.build(p, Client.level(p), origin, id, Client::block);
                 return;
             }
+            if (name.startsWith("rail-formed-")) {
+                RailFixture.form(p, Client.level(p), origin, id, Client::block);
+                return;
+            }
             if (name.startsWith("rail-")) {
                 RailFixture.place(p, Client.level(p), origin, Client.block(id), id, Client.item(RailFixture.CROWBAR));
                 return;
@@ -4501,6 +4505,10 @@ final class NativeReference {
         if (extreme != null) steps.add(new Step(name + "-formed", () -> HostedInput.aim(mc, Vec3.atCenterOf(origin)),
                 () -> mc.level.getBlockState(origin).getBlock() == Client.block(id) && ReactorFixture.formed(mc.level, origin),
                 12, () -> server(p -> require(ReactorFixture.formed(Client.level(p), origin), "Unformed " + name))));
+        if (name.startsWith("rail-formed-"))
+            steps.add(new Step(name + "-formed", () -> HostedInput.aim(mc, Vec3.atCenterOf(origin)),
+                    () -> mc.level.getBlockState(origin).is(Client.block(id)) && RailFixture.formed(mc.level, origin),
+                    10, () -> server(p -> require(RailFixture.formed(Client.level(p), origin), "Unformed " + name))));
         if (name.startsWith("rail-")) steps.add(new Step(name + "-ready", () -> {},
                 () -> RailFixture.ready(mc, origin, id, Client.block(id), Client.item(RailFixture.CROWBAR)), 8, () -> {}));
         if (factory != null) steps.add(new Step(name + "-formed", () -> HostedInput.aim(mc, Vec3.atCenterOf(origin)),

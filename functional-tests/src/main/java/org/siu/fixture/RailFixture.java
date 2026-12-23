@@ -51,6 +51,40 @@ public final class RailFixture {
         return id.endsWith("_track");
     }
 
+    /** Place the footprint of each real machine. Railcraft runs its own
+     * multiblock evaluation, selects the master and creates the menu. */
+    public static void form(ServerPlayer player, Level level, BlockPos pos, String id,
+                            java.util.function.Function<String, Block> registry) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.inventoryMenu.broadcastFullState();
+        var wall = registry.apply(id);
+        boolean boiler = id.endsWith("_firebox");
+        boolean oven = id.equals("railcraft:steam_oven");
+        boolean solid = oven || id.equals("railcraft:crusher") || id.equals("railcraft:steam_turbine");
+        int width = boiler ? 1 : oven ? 2 : 3;
+        int depth = boiler ? 1 : solid ? 2 : 3;
+        int height = boiler || solid ? 2 : id.endsWith("furnace_bricks") || id.endsWith("_tank_wall") ? 4 : 3;
+        // Clear the entire previous machine first. Otherwise neighboring
+        // members of the old structure can still point to a removed master.
+        for (var p : BlockPos.betweenClosed(pos, pos.offset(2, 3, 2)))
+            level.setBlockAndUpdate(p.immutable(), Blocks.AIR.defaultBlockState());
+        var top = boiler ? registry.apply("railcraft:low_pressure_steam_boiler_tank") : wall;
+        for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) for (int z = 0; z < depth; z++) {
+            if (x == 1 && z == 1 && !solid && y > 0 && y < height - 1) continue;
+            level.setBlockAndUpdate(pos.offset(x, y, z), (y == 0 ? wall : top).defaultBlockState());
+        }
+    }
+
+    public static boolean formed(Level level, BlockPos pos) {
+        Object member = level.getBlockEntity(pos);
+        if (member == null) return false;
+        try {
+            return Boolean.TRUE.equals(member.getClass().getMethod("isFormed").invoke(member));
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot inspect Railcraft structure", error);
+        }
+    }
+
     private static Object tank(AbstractContainerMenu menu) throws ReflectiveOperationException {
         var gauge = menu.getClass().getMethod("getFluidGauge").invoke(menu);
         return gauge.getClass().getField("tank").get(gauge);

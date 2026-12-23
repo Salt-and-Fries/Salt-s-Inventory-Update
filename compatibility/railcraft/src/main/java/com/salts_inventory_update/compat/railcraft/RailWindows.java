@@ -53,13 +53,27 @@ public final class RailWindows extends CompactNativeTemplate<Void> {
         // The player inventory normally starts at H - 94. Loaders and
         // item detectors use the caption row for filters and their buttons.
         var image = view.imageBounds();
+        if (name.equals("energy_minecart")) {
+            // Only a charge gauge, no player slots. Some releases still
+            // paint a player inventory caption on the empty lower panel.
+            return DesktopNativeLayout.builder()
+                    .keep("machine", new DesktopWindowBounds(6, 28, 164, 28), 0, 0).build();
+        }
         int end = switch (name) {
             case "item_manipulator", "fluid_manipulator", "item_detector" -> 80;
             case "hobbyist_steam_engine" -> 74;
             case "switch_track_routing", "routing_detector" -> 67;
             default -> image.height() - 94;
         };
-        var panel = new DesktopWindowBounds(6, 15, image.width() - 12, end - 15);
+        // Locomotive throttle and direction controls occupy the full width.
+        int edge = name.endsWith("_locomotive") ? 4 : 6;
+        var panel = new DesktopWindowBounds(edge, 15, image.width() - edge * 2, end - 15);
+        if (name.equals("track_layer") || name.equals("track_relayer") || name.equals("track_undercutter")) {
+            // Only the toggle extends into the inventory caption row.
+            var toggle = new DesktopWindowBounds(120, image.height() - 100, 40, 16);
+            return DesktopNativeLayout.builder().keep("machine", panel, 0, 0)
+                    .move("toggle", toggle, toggle.x() - edge, toggle.y() - panel.y()).build();
+        }
         if (name.equals("routing_track") || name.equals("routing_detector") || name.equals("switch_track_routing")) {
             // The padlock straddles the original title and content rows. Keep
             // it intact without painting any part of that title a second time.

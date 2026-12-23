@@ -25,7 +25,8 @@ public final class RailMenus implements DesktopServerWindowHandler<AbstractConta
             "item_detector", "tank_detector", "advanced_detector", "sheep_detector", "locomotive_detector", "routing_detector",
             "hobbyist_steam_engine", "steam_engine", "energy_minecart", "tank_minecart", "cargo_minecart",
             "track_layer", "track_relayer", "track_undercutter", "tunnel_bore", "creative_locomotive",
-            "electric_locomotive", "steam_locomotive", "diesel_locomotive");
+            "electric_locomotive", "steam_locomotive", "diesel_locomotive", "blast_furnace", "coke_oven", "steam_oven",
+            "steam_turbine", "crusher", "tank", "water_tank_siding", "solid_fueled_steam_boiler", "fluid_fueled_steam_boiler");
     private static final RegistrationSet<MenuType<?>> BOUND = RegistrationSet.identity();
 
     private RailMenus() {}

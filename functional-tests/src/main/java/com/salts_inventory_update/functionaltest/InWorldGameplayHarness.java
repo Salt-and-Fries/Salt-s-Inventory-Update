@@ -3713,6 +3713,10 @@ public final class InWorldGameplayHarness {
                     extreme.build(p, level, pos, blockId, id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
                     return null;
                 }
+                if (label.startsWith("rail-formed-")) {
+                    RailFixture.form(p, level, pos, blockId, id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
+                    return null;
+                }
                 if (label.startsWith("rail-")) {
                     RailFixture.place(p, level, pos, (net.minecraft.world.level.block.Block) block, blockId,
                             (net.minecraft.world.item.Item) registryValue("ITEM", RailFixture.CROWBAR));
@@ -4022,6 +4026,13 @@ public final class InWorldGameplayHarness {
                 return;
             }
         }
+        if (label.startsWith("rail-formed-")) {
+            add(label + "-assembled", () -> HostedInput.aim(mc, net.minecraft.world.phys.Vec3.atCenterOf(position.get())),
+                    () -> mc.level.getBlockState(position.get()).is((net.minecraft.world.level.block.Block) registryValue("BLOCK", blockId))
+                            && RailFixture.formed(mc.level, position.get()), () -> {}, 10);
+            add(label + "-server", () -> server(() -> RailFixture.formed(serverLevel(), position.get())),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-formed", Boolean.TRUE.equals(task.join())), 4);
+        }
         if (label.startsWith("rail-")) add(label + "-ready", () -> {},
                 () -> RailFixture.ready(mc, position.get(), blockId, (net.minecraft.world.level.block.Block) registryValue("BLOCK", blockId),
                         (net.minecraft.world.item.Item) registryValue("ITEM", RailFixture.CROWBAR)), () -> {}, 8);
@@ -4197,7 +4208,7 @@ public final class InWorldGameplayHarness {
             if (label.startsWith("mek-") || label.startsWith("aether-") || label.startsWith("magnet-")
                     || label.startsWith("id-") || label.startsWith("idnet-") || label.startsWith("evil-")
                     || SCENARIO.equals("automation") || SCENARIO.equals("fieldnet") || SCENARIO.equals("fieldchem")
-                    || SCENARIO.equals("circuitry") || SCENARIO.equals("colony") || SCENARIO.equals("engineering") || SCENARIO.equals("iefactory") || SCENARIO.equals("iejobs") || SCENARIO.equals("railcraft")
+                    || SCENARIO.equals("circuitry") || SCENARIO.equals("colony") || SCENARIO.equals("engineering") || SCENARIO.equals("iefactory") || SCENARIO.equals("iejobs") || SCENARIO.equals("railcraft") || SCENARIO.equals("railworks")
                     || label.equals("carving-auto")) {
                 check(label + "-menu-type", currentSession().menu().getType()
                         == registryValue("MENU", Objects.requireNonNull(expectedMenu, label)));
@@ -7248,7 +7259,7 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("dynamics") || SCENARIO.equals("idnet") || SCENARIO.equals("evil")
                 || SCENARIO.equals("fieldnet") || SCENARIO.equals("fieldchem") || SCENARIO.equals("circuitry")
-                || SCENARIO.equals("colony") || SCENARIO.equals("engineering") || SCENARIO.equals("iefactory") || SCENARIO.equals("iejobs") || SCENARIO.equals("railcraft")) {
+                || SCENARIO.equals("colony") || SCENARIO.equals("engineering") || SCENARIO.equals("iefactory") || SCENARIO.equals("iejobs") || SCENARIO.equals("railcraft") || SCENARIO.equals("railworks")) {
             for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 String[] route = entry.split("=", 3);
                 if (route[0].startsWith("evil-item-") || route[0].startsWith("idnet-tool-") || route[0].startsWith("ie-item-") ||
