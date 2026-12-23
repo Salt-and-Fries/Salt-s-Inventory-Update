@@ -8,6 +8,7 @@ import com.brandon3055.draconicevolution.client.gui.GrinderGui;
 import com.brandon3055.draconicevolution.client.gui.FusionCraftingCoreGui;
 import com.brandon3055.draconicevolution.client.gui.GeneratorGui;
 import com.brandon3055.draconicevolution.inventory.DisenchanterMenu;
+import com.brandon3055.draconicevolution.inventory.DraconiumChestMenu;
 import com.brandon3055.draconicevolution.inventory.EnergyCoreMenu;
 import com.brandon3055.draconicevolution.inventory.EntityDetectorMenu;
 import com.brandon3055.draconicevolution.inventory.FlowGateMenu;
@@ -34,8 +35,10 @@ public final class DraconicClient {
         DesktopClientApi.onClientStarted(client -> {
             DraconicMachines.register();
             DesktopEnvironment.registerIntegration(DraconicMachines.MOD, () -> {
-                install(DraconicMachines.ENERGY, 117, (menu, player, title) -> new EnergyCoreWindow(
-                        (EnergyCoreMenu) menu, player, title));
+                install(DraconicMachines.ENERGY, 117, (menu, player, title) -> new SliderWindow<>(
+                        (EnergyCoreMenu) menu, player, title, new EnergyCorePalette()));
+                install(DraconicMachines.CHEST, 268, (menu, player, title) -> new SliderWindow<>(
+                        (DraconiumChestMenu) menu, player, title, new DraconiumView()));
                 install(DraconicMachines.DETECTOR, 177, (menu, player, title) -> new DraconicWindow<>(
                         (EntityDetectorMenu) menu, player, title, new EntityDetectorGui()));
                 install(DraconicMachines.GRINDER, 104, (menu, player, title) -> new DraconicWindow<>(
@@ -81,6 +84,8 @@ public final class DraconicClient {
                         .keep("collapse", new DesktopWindowBounds((image.width() - 140) / 2, image.height() + 1, 140, 14),
                                 (image.width() - 140) / 2, image.height() + 1).build();
             }
+            if (context.model() instanceof DraconiumChestMenu)
+                return DesktopNativeLayout.builder().keep("machine", image, 0, 0).build();
             if (context.model() instanceof GrinderMenu) return grinder();
             return DesktopNativeLayout.builder()
                     .keep("machine", new DesktopWindowBounds(0, 0, image.width(), height), 0, 0)

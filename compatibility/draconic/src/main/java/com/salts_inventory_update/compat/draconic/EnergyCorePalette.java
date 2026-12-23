@@ -37,16 +37,20 @@ final class EnergyCorePalette extends EnergyCoreGui implements DraconicExpansion
             int row = Math.max(0, Math.min(2, picker.yMin / 100));
             picker.constrain(GeoParam.LEFT, Constraint.literal(left + 50));
             picker.constrain(GeoParam.TOP, Constraint.literal(top + 3 + 72 * row));
-            picker.setPositionRestraint(box -> {
-                int width = box.xMax - box.xMin;
-                int height = box.yMax - box.yMin;
-                box.xMin = Math.max(left, Math.min(left + BOUNDS.width() - width, box.xMin));
-                box.yMin = Math.max(top + 3, Math.min(top + BOUNDS.height() - height, box.yMin));
-                box.xMax = box.xMin + width;
-                box.yMax = box.yMin + height;
-            });
+            confine(picker, left, top, BOUNDS);
             count++;
         }
         positioned = count == 3;
+    }
+
+    static void confine(GuiColourPicker picker, int left, int top, DesktopWindowBounds panel) {
+        picker.setPositionRestraint(box -> {
+            int width = box.xMax - box.xMin;
+            int height = box.yMax - box.yMin;
+            box.xMin = Math.max(left, Math.min(left + panel.width() - width, box.xMin));
+            box.yMin = Math.max(top + 3, Math.min(top + panel.height() - height, box.yMin));
+            box.xMax = box.xMin + width;
+            box.yMax = box.yMin + height;
+        });
     }
 }

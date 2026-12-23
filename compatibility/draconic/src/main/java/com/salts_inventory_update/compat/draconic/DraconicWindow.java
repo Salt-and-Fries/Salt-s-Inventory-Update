@@ -78,6 +78,7 @@ public class DraconicWindow<T extends DETileMenu<?>> extends ModularGuiContainer
     }
 
     @Override public @Nullable DesktopWindowBounds desktopNativeModalBounds() {
+        if (expansion instanceof DraconiumView chest) return chest.overlay(leftPos, topPos);
         if (expansion == null || !expansion.siu$expanded()) return null;
         return expansion instanceof EnergyCorePalette ? EnergyCorePalette.BOUNDS
                 : new DesktopWindowBounds(0, 0, imageWidth, imageHeight + 15);
@@ -168,7 +169,7 @@ public class DraconicWindow<T extends DETileMenu<?>> extends ModularGuiContainer
     }
 
     @Override public void mouseMoved(double x, double y) {
-        if (!(expansion instanceof EnergyCorePalette) || !expansion.siu$expanded()) {
+        if (!(expansion instanceof EnergyCorePalette || expansion instanceof DraconiumView) || !expansion.siu$expanded()) {
             super.mouseMoved(x, y);
             return;
         }
@@ -188,9 +189,9 @@ public class DraconicWindow<T extends DETileMenu<?>> extends ModularGuiContainer
         try {
             return action.getAsBoolean();
         } finally {
-            syncExpansion();
             if (previous == null) ACTIVE.remove();
             else ACTIVE.set(previous);
+            syncExpansion();
         }
     }
 

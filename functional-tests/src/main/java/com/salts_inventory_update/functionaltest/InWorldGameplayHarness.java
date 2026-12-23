@@ -3629,6 +3629,10 @@ public final class InWorldGameplayHarness {
                 if (label.startsWith("de-")) {
                     DraconicFixture.place(p, level, pos, blockId,
                             id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
+                    if (label.equals("de-draconium_chest")) {
+                        p.getInventory().setItem(9, new ItemStack(Items.OAK_LOG));
+                        p.inventoryMenu.broadcastFullState();
+                    }
                     if (label.equals("de-grinder")) {
                         p.getInventory().setItem(9, new ItemStack(Items.IRON_SWORD));
                         p.inventoryMenu.broadcastFullState();
@@ -12727,7 +12731,7 @@ public final class InWorldGameplayHarness {
     private static final class DraconicProbe {
         static void layout(String label, String menuId) {
             int playerSlots = switch (label) {
-                case "de-generator", "de-energy_core", "de-flux_gate", "de-fluid_gate", "de-grinder",
+                case "de-generator", "de-energy_core", "de-draconium_chest", "de-flux_gate", "de-fluid_gate", "de-grinder",
                         "de-entity_detector", "de-entity_detector_advanced" -> 36;
                 case "de-disenchanter" -> 40;
                 default -> 41;
@@ -12737,6 +12741,7 @@ public final class InWorldGameplayHarness {
                 case "de-energy_core", "de-flux_gate", "de-fluid_gate", "de-entity_detector", "de-entity_detector_advanced" -> 0;
                 case "de-disenchanter" -> 3;
                 case "de-crafting_core", "de-grinder" -> 2;
+                case "de-draconium_chest" -> VersionInfo.MINECRAFT_VERSION.equals("1.20.1") ? 276 : 277;
                 default -> 4;
             };
             var definition = field(activeWindow, "apiDefinition");
@@ -12749,6 +12754,11 @@ public final class InWorldGameplayHarness {
                 if ((i < playerSlots) != com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(
                         menu, slot, mc.player.getInventory()))
                     throw new IllegalStateException("Unexpected Draconic player slot " + i);
+                if (label.equals("de-draconium_chest") && i == 306 && expected == 313) {
+                    check("de-hidden-result", !slot.isActive() && !slot.mayPlace(new ItemStack(Items.OAK_LOG))
+                            && !slot.mayPickup(mc.player));
+                    continue;
+                }
                 if (i >= playerSlots) projectedPoint(new DesktopWindowBounds(slot.x, slot.y, 16, 16), i);
             }
         }
@@ -12756,6 +12766,7 @@ public final class InWorldGameplayHarness {
         private static Object value(AbstractContainerMenu menu, String key) {
             var tile = field(menu, "tile");
             if (key.equals("match")) return call(field(tile, "entityFilter"), "isAndGroup");
+            if (key.equals("feedMode")) return call(field(field(tile, "smeltingLogic"), key), "get");
             if (key.equals("redstone")) return call(tile, "getRSMode");
             if (key.equals("north")) return call(((Object[]) field(tile, "ioModes"))[0], "get");
             return call(field(tile, key), "get");
@@ -12790,6 +12801,10 @@ public final class InWorldGameplayHarness {
             if (name.endsWith("_gate")) {
                 flow(name, "maxFlow", 35, 135);
                 flow(name, "minFlow", 61, 47);
+                return;
+            }
+            if (name.equals("de-draconium_chest")) {
+                chest(name);
                 return;
             }
             if (name.equals("de-energy_core")) {
@@ -12877,6 +12892,90 @@ public final class InWorldGameplayHarness {
             activeWindow = window;
             var layout = machineLayout();
             return layout.regions().stream().anyMatch(r -> r.id().equals(region));
+        }
+
+        private static void chestShift(int slotId) {
+            var slot = currentSession().menu().getSlot(slotId);
+            var point = projectedPoint(new DesktopWindowBounds(slot.x, slot.y, 16, 16), slotId);
+            HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+        }
+
+        private static boolean chestPopup() {
+            var owner = field(activeWindow, "apiState");
+            return call(field(owner, "screen"), "desktopNativeModalBounds") != null;
+        }
+
+        private static void chest(String name) {
+            change("de-chest-rs", "redstone", 469, 218, false);
+            add("de-chest-palette", () -> press(469, 205), DraconicProbe::chestPopup,
+                    () -> capture("de-chest-palette"), 7);
+            change("de-chest-colour", "colour", 433, 210, false);
+            add("de-chest-confirm", () -> press(422, 249), () -> !chestPopup(), () -> {}, 7);
+            add("de-chest-feed", () -> press(101, 205), DraconicProbe::chestPopup,
+                    () -> capture("de-chest-feed"), 7);
+            change("de-chest-mode", "feedMode", 101, 215, false);
+            addTankInventory(name);
+            add("de-chest-pick", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 6);
+            add("de-chest-store", () -> clickSlot(36, left()), () -> carried() == 0
+                    && currentSession().menu().getSlot(36).getItem().is(Items.OAK_LOG), () -> {}, 6);
+            add("de-chest-shift", () -> chestShift(36), () -> currentSession().menu().getSlot(36).getItem().isEmpty()
+                    && mc.player.getInventory().countItem(Items.OAK_LOG) == 1, () -> {}, 6);
+            add("de-chest-log", () -> {
+                for (int i = 0; i < 36; i++) if (mc.player.getInventory().getItem(i).is(Items.OAK_LOG)) {
+                    pickPlayer(i);
+                    return;
+                }
+                throw new IllegalStateException("Lost chest input");
+            }, () -> carried() == 1, () -> {}, 6);
+            add("de-chest-craft", () -> clickSlot(297, left()), () -> carried() == 0
+                    && currentSession().menu().getSlot(296).getItem().is(Items.OAK_PLANKS),
+                    () -> capture("de-chest-craft"), 7);
+            add("de-chest-constrain", () -> server(() -> {
+                for (int i = 0; i < 36; i++) player().getInventory().setItem(i, new ItemStack(Items.STONE, 64));
+                player().getInventory().setItem(9, new ItemStack(Items.OAK_PLANKS, 63));
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().countItem(Items.OAK_PLANKS) == 63, () -> {}, 8);
+            add("de-chest-reject", () -> chestShift(296),
+                    () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 8);
+            add("de-chest-capacity", () -> server(() -> {
+                var menu = serverMenu();
+                var inventory = player().getInventory();
+                boolean intact = inventory.countItem(Items.OAK_PLANKS) == 63 && inventory.countItem(Items.STONE) == 35 * 64
+                        && menu.getSlot(296).getItem().getCount() == 4 && menu.getSlot(297).getItem().is(Items.OAK_LOG)
+                        && menu.getSlot(36).getItem().isEmpty() && player().inventoryMenu.getCarried().isEmpty();
+                if (menu.slots.size() == 313) intact &= !menu.getSlot(306).isActive() && !menu.getSlot(306).mayPickup(player());
+                inventory.setItem(10, ItemStack.EMPTY);
+                player().inventoryMenu.broadcastFullState();
+                return intact;
+            }), () -> taskDone() && mc.player.getInventory().getItem(10).isEmpty(),
+                    () -> check("de-chest-no-partial", Boolean.TRUE.equals(task.join())), 7);
+            add("de-chest-result", () -> chestShift(296), () -> mc.player.getInventory().countItem(Items.OAK_PLANKS) == 67
+                    && currentSession().menu().getSlot(296).getItem().isEmpty() && carried() == 0, () -> {}, 8);
+            add("de-chest-recipe", () -> {
+                if (windowKind("JEI") == null) InventoryDesktopScreen.openOrToggleJei(mc);
+                var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
+                access.setFilterText("");
+                call(screen(), "enterJeiRecipeView", windowKind("JEI"), access.entryForItemStack(new ItemStack(Items.CRAFTING_TABLE)),
+                        com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode.RECIPES);
+            }, () -> windowKind("JEI") != null, () -> capture("de-chest-recipe"), 8);
+            add("de-chest-transfer", () -> recipeTransferButton("de-chest-jei"),
+                    () -> currentSession().menu().getSlot(296).getItem().is(Items.CRAFTING_TABLE)
+                            && DesktopContainerClient.canDispatchOptimisticMutationNow(), () -> {}, 9);
+            add("de-chest-grid", () -> server(() -> {
+                var menu = serverMenu();
+                for (int i = 0; i < 9; i++) {
+                    var stack = menu.getSlot(297 + i).getItem();
+                    if (i / 3 < 2 && i % 3 < 2 ? !stack.is(Items.OAK_PLANKS) || stack.getCount() != 1
+                            : !stack.isEmpty()) return false;
+                }
+                return menu.getSlot(296).getItem().is(Items.CRAFTING_TABLE) && player().getInventory().countItem(Items.OAK_PLANKS) == 63
+                        && player().getInventory().countItem(Items.STONE) == 34 * 64
+                        && player().getInventory().countItem(Items.OAK_LOG) == 0 && player().inventoryMenu.getCarried().isEmpty();
+            }), InWorldGameplayHarness::taskDone, () -> {
+                check("de-chest-conserved", Boolean.TRUE.equals(task.join()) && carried() == 0);
+                if (windowKind("JEI") != null) InventoryDesktopScreen.openOrToggleJei(mc);
+            }, 6);
         }
 
         private static void energy() {
@@ -13126,7 +13225,7 @@ public final class InWorldGameplayHarness {
         private static void machine(String name, String block, String menu, int slots) {
             if (switch (name) {
                 case "de-generator", "de-energy_transfuser", "de-disenchanter", "de-crafting_core", "de-flux_gate", "de-fluid_gate",
-                        "de-grinder", "de-energy_core", "de-entity_detector", "de-entity_detector_advanced" -> true;
+                        "de-grinder", "de-energy_core", "de-draconium_chest", "de-entity_detector", "de-entity_detector_advanced" -> true;
                 default -> false;
             }) {
                 addContainer(name, block, 0, menu);
@@ -18935,6 +19034,25 @@ public final class InWorldGameplayHarness {
             ()->true,()->{},2);
     }
 
+    private static void recipeTransferButton(String checkName) {
+        Object window=windowKind("JEI");
+        Object category=call(screen(),"selectedRecipeBrowserCategory",window);
+        var access=com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
+        for(Object placement:(List<?>)call(screen(),"visibleJeiRecipePlacements",window,category)) {
+            var recipe=(com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserRecipe)call(placement,"recipe");
+            var plan=access.recipeTransferPlan(recipe,currentSession().menu());
+            if(plan==null)continue;
+            Object rect=call(screen(),"jeiRecipeTransferButtonRect",placement,plan);
+            double x=((Number)call(rect,"x")).doubleValue()+((Number)call(rect,"width")).doubleValue()/2;
+            double y=((Number)call(rect,"y")).doubleValue()+((Number)call(rect,"height")).doubleValue()/2;
+            Object hit=call(screen(),"jeiRecipeTransferButtonAt",window,x,y);
+            if(hit==null || !Boolean.TRUE.equals(call(call(hit,"availability"),"craftable")))continue;
+            check(checkName, !plan.requirements().isEmpty() && call(call(hit, "target"), "menu") == currentSession().menu());
+            clickAt(x,y);return;
+        }
+        throw new IllegalStateException("No craftable provider transfer button for four oak planks");
+    }
+
     /** Uses a visible provider transfer button, then checks native server crafting and the shared cursor. */
     private static void addRecipeBrowserTransfer() {
         add("recipe-transfer-fixture", () -> {
@@ -18960,24 +19078,7 @@ public final class InWorldGameplayHarness {
                 com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode.RECIPES);
             moveQaWindow(window,Math.max(8,number(screen(),"width")-number(window,"width")-8),20);
         }, () -> windowKind("JEI")!=null, () -> capture("recipe-transfer-ready"),12);
-        add("recipe-transfer-click", () -> {
-            Object window=windowKind("JEI");
-            Object category=call(screen(),"selectedRecipeBrowserCategory",window);
-            var access=com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
-            for(Object placement:(List<?>)call(screen(),"visibleJeiRecipePlacements",window,category)) {
-                var recipe=(com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserRecipe)call(placement,"recipe");
-                var plan=access.recipeTransferPlan(recipe,currentSession().menu());
-                if(plan==null)continue;
-                Object rect=call(screen(),"jeiRecipeTransferButtonRect",placement,plan);
-                double x=((Number)call(rect,"x")).doubleValue()+((Number)call(rect,"width")).doubleValue()/2;
-                double y=((Number)call(rect,"y")).doubleValue()+((Number)call(rect,"height")).doubleValue()/2;
-                Object hit=call(screen(),"jeiRecipeTransferButtonAt",window,x,y);
-                if(hit==null || !Boolean.TRUE.equals(call(call(hit,"availability"),"craftable")))continue;
-                check("provider-transfer-plan-present",!plan.requirements().isEmpty());
-                clickAt(x,y);return;
-            }
-            throw new IllegalStateException("No craftable provider transfer button for four oak planks");
-        }, () -> currentSession().menu().getSlot(0).getItem().is(Items.CRAFTING_TABLE) && DesktopContainerClient.canDispatchOptimisticMutationNow(), () -> {
+        add("recipe-transfer-click", () -> recipeTransferButton("provider-transfer-plan-present"), () -> currentSession().menu().getSlot(0).getItem().is(Items.CRAFTING_TABLE) && DesktopContainerClient.canDispatchOptimisticMutationNow(), () -> {
             var state=server(() -> {
                 var menu=serverMenu();int grid=0,inventory=0;
                 for(int i=1;i<=9;i++)grid+=menu.getSlot(i).getItem().getCount();

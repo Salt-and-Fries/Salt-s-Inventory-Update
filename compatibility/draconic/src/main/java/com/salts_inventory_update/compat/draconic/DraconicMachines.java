@@ -7,6 +7,7 @@ import com.brandon3055.brandonscore.lib.datamanager.ManagedByte;
 import com.brandon3055.brandonscore.lib.datamanager.ManagedEnum;
 import com.brandon3055.draconicevolution.inventory.DETileMenu;
 import com.brandon3055.draconicevolution.inventory.DisenchanterMenu;
+import com.brandon3055.draconicevolution.inventory.DraconiumChestMenu;
 import com.brandon3055.draconicevolution.inventory.EnergyCoreMenu;
 import com.brandon3055.draconicevolution.inventory.EntityDetectorMenu;
 import com.brandon3055.draconicevolution.inventory.FlowGateMenu;
@@ -40,6 +41,7 @@ public final class DraconicMachines implements DesktopServerWindowHandler<Abstra
     static final String ENERGY = MOD + ":energy_core";
     static final String DETECTOR = MOD + ":entity_detector";
     static final String GRINDER = MOD + ":grinder";
+    static final String CHEST = MOD + ":draconium_chest";
     static final String GENERATOR = MOD + ":generator";
     static final String TRANSFUSER = MOD + ":energy_transfuser";
     static final String DISENCHANTER = MOD + ":disenchanter";
@@ -68,6 +70,7 @@ public final class DraconicMachines implements DesktopServerWindowHandler<Abstra
             bind(GRINDER);
             bind(DETECTOR);
             bind(ENERGY);
+            bind(CHEST);
         });
     }
 
@@ -75,8 +78,9 @@ public final class DraconicMachines implements DesktopServerWindowHandler<Abstra
         var type = NativeMenuSupport.type(key);
         if (type == null || !BOUND.add(type)) return;
         DraconicVersion.bind(type);
-        DesktopMenuBindings.registerStorage(type, (menu, slot) -> false);
-        DesktopServerApi.registerWindow(type, new DraconicMachines());
+        DesktopMenuBindings.registerStorage(type, (menu, slot) ->
+                menu instanceof DraconiumChestMenu chest && chest.chestInv.indexOf(slot) >= 0);
+        DesktopServerApi.registerWindow(type, key.equals(CHEST) ? new DraconiumChest() : new DraconicMachines());
         if (key.equals(ENERGY) || key.equals(GRINDER) || key.equals(DETECTOR)) {
             if (!key.equals(ENERGY)) DesktopServerApi.registerNativePayload(type, FILTER, DraconicFilters::apply);
             DesktopServerApi.registerNativePayload(type, SIGNAL, DraconicMachines::signal);
@@ -92,7 +96,7 @@ public final class DraconicMachines implements DesktopServerWindowHandler<Abstra
     private static boolean supported(AbstractContainerMenu menu) {
         return menu instanceof FlowGateMenu || menu instanceof GeneratorMenu || menu instanceof TransfuserMenu || menu instanceof DisenchanterMenu
                 || menu instanceof FusionCraftingCoreMenu || menu instanceof GrinderMenu || menu instanceof EntityDetectorMenu
-                || menu instanceof EnergyCoreMenu;
+                || menu instanceof EnergyCoreMenu || menu instanceof DraconiumChestMenu;
     }
 
     @Override public boolean supports(ServerPlayer player, AbstractContainerMenu menu) {
@@ -119,6 +123,8 @@ public final class DraconicMachines implements DesktopServerWindowHandler<Abstra
         if (field == null || !field.flags().allowClientControl) return false;
         if (menu.tile instanceof IRSSwitchable && field == menu.tile.getDataManager().getDataByName("rs_mode")) return true;
         if (menu instanceof EnergyCoreMenu core) return EnergyCoreControls.allowed(core, field);
+        if (menu instanceof DraconiumChestMenu chest)
+            return field == chest.tile.colour || field == chest.tile.smeltingLogic.feedMode;
         if (menu instanceof GeneratorMenu generator) return field == generator.tile.mode;
         if (menu instanceof GrinderMenu grinder) {
             var tile = grinder.tile;
@@ -136,6 +142,13 @@ public final class DraconicMachines implements DesktopServerWindowHandler<Abstra
         if (data.length < 1 || data.length > 257 || !(context.menu() instanceof DETileMenu<?> menu) || !active(context, menu)) return;
         var field = menu.tile.getDataManager().getDataByIndex(Byte.toUnsignedInt(data[0]));
         if (!allowed(menu, field)) return;
+        if (menu instanceof DraconiumChestMenu chest && field == chest.tile.colour) {
+            if (data.length == 5) {
+                chest.tile.colour.set(ByteBuffer.wrap(data).getInt(1));
+                context.broadcastChanges();
+            }
+            return;
+        }
         if (menu instanceof EnergyCoreMenu core) {
             if (EnergyCoreControls.apply(core, field, data)) context.broadcastChanges();
             return;

@@ -857,6 +857,13 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                     required.update(("de-grinder-blocked", "de-grinder-weapon"))
                 else:
                     controls.update((name + "-range", name + "-signal"))
+            required.update("de-draconium_chest-" + phase for phase in ("layout", "captured-session", "session-closed"))
+            required.update(("de-chest-store", "de-chest-shift", "de-chest-no-partial", "de-chest-result",
+                             "de-chest-jei", "de-chest-conserved"))
+            if mc == "1.21.1":
+                required.add("de-hidden-result")
+            frames.update(("de-chest-palette", "de-chest-feed", "de-chest-craft", "de-chest-recipe"))
+            controls.update(("de-chest-rs", "de-chest-mode", "de-chest-colour"))
             required.update("de-energy_core-" + phase for phase in ("layout", "captured-session", "session-closed"))
             required.update(("de-palette", "de-palette-restored"))
             frames.add("de-palette")
