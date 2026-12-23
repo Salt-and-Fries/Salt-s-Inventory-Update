@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.refined;
 
+import com.refinedmods.refinedstorage.container.GridContainerMenu;
 import com.refinedmods.refinedstorage.network.grid.GridCraftingPreviewResponseMessage;
 import com.refinedmods.refinedstorage.network.grid.GridCraftingStartResponseMessage;
 import com.refinedmods.refinedstorage.screen.grid.CraftingSettingsScreen;
@@ -63,7 +64,8 @@ public final class ClassicClient {
         }
 
         @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, ClassicChunks> context) {
-            return ClassicLayout.compose(context.nativeView());
+            return ClassicLayout.compose(context.nativeView(),
+                    context.model() instanceof GridContainerMenu grid ? grid.getGrid().getGridType() : null);
         }
 
         @Override public void customPayload(DesktopWindowContext<AbstractContainerMenu, ClassicChunks> context,

@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.refined;
 
+import com.refinedmods.refinedstorage.api.network.grid.GridType;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
@@ -44,7 +45,8 @@ final class RefinedClassicTest {
     private static DesktopNativeLayout layout(String type, int width, int height, List<DesktopNativeView.Slot> slots,
                                               List<DesktopNativeView.Widget> controls) {
         var image = new DesktopWindowBounds(0, 0, width, height);
-        return ClassicLayout.compose(new DesktopNativeView("rs." + type, image, image, slots, controls));
+        return ClassicLayout.compose(new DesktopNativeView("rs." + type, image, image, slots, controls),
+                type.equals("GridScreen") ? GridType.NORMAL : null);
     }
 
     @Test void portableGridRetainsSearchCellsFilterRailDiskAndTabRowAcrossSizes() {
@@ -64,6 +66,25 @@ final class RefinedClassicTest {
             assertEquals(1, plan.placements(new DesktopWindowBounds(7, 19, 162, rows * 18)).size());
             for (var panel : List.of(tabs.bounds(), lastFilter.bounds(), disk.bounds()))
                 assertTrue(plan.placements(panel).get(0).exterior());
+        }
+    }
+
+    @Test void steppedGridFooterPreservesPatternCellsWithoutTheOrphanedEdge() {
+        for (int rows : List.of(3, 11, 22)) {
+            int end = 19 + rows * 18;
+            for (GridType type : List.of(GridType.CRAFTING, GridType.PATTERN)) {
+                boolean pattern = type == GridType.PATTERN;
+                var image = new DesktopWindowBounds(0, 0, 227, end + (pattern ? 169 : 156));
+                var player = slot(7, 7, end + (pattern ? 85 : 72), true);
+                var view = new DesktopNativeView("rs.GridScreen", image, image, List.of(player), List.of());
+                var plan = ClassicLayout.compose(view, type);
+                assertTrue(plan.sourceAt(175 - 4, end + (pattern ? 62 : 6) - 4).isEmpty());
+                if (pattern) {
+                    for (int input : List.of(3, 39))
+                        assertEquals(1, plan.placements(new DesktopWindowBounds(171, end + input, 18, 18)).size());
+                }
+                assertEquals(1, plan.placements(new DesktopWindowBounds(25, end + 4, 54, 54)).size());
+            }
         }
     }
 

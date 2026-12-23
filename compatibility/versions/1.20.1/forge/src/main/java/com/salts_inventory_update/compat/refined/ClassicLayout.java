@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.refined;
 
+import com.refinedmods.refinedstorage.api.network.grid.GridType;
 import com.salts_inventory_update.api.client.desktop.DesktopInsets;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
@@ -10,9 +11,9 @@ import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 final class ClassicLayout {
     private ClassicLayout() {}
 
-    static DesktopNativeLayout compose(DesktopNativeView view) {
+    static DesktopNativeLayout compose(DesktopNativeView view, GridType gridType) {
         var image = view.imageBounds();
-        boolean grid = view.screenType().endsWith(".GridScreen");
+        boolean grid = gridType != null;
         int width = grid ? 193 : image.width() == 211 ? 176 : image.width();
         int bottom = view.slots().stream().filter(DesktopNativeView.Slot::player)
                 .mapToInt(cell -> cell.bounds().y() - 13).min().orElse(image.height() - 4);
@@ -24,6 +25,13 @@ final class ClassicLayout {
         // Interface uses the title row to distinguish its import from its export cells.
         if (titleEnd > 8 && !view.screenType().endsWith(".InterfaceScreen"))
             plan.hide(new DesktopWindowBounds(6, 5, titleEnd - 8, 12));
+        // The publisher's bottom textures start below the stretched rows.
+        // The frame steps in after three pixels, or after the second pattern
+        // slot. Omit the old border while keeping both pattern cells whole.
+        if (gridType == GridType.CRAFTING)
+            plan.hide(new DesktopWindowBounds(173, image.height() - 156 + 3, 16, 57));
+        if (gridType == GridType.PATTERN)
+            plan.hide(new DesktopWindowBounds(173, image.height() - 169 + 61, 16, 12));
         if (image.width() > width) {
             int rail = grid ? 197 : 180;
             int height = view.slots().stream().filter(s -> !s.player() && s.bounds().x() >= rail)
