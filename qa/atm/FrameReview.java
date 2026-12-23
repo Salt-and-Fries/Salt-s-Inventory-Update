@@ -27,6 +27,7 @@ class FrameReview {
         var notes = new StringBuilder("frame,observation\n");
         var sheet = new Sheet();
         var overview = new Overview();
+        var missing = new java.util.ArrayList<String>();
         int count = 0;
         for (var file : files) {
             Path left = ROOT.resolve("native").resolve(file);
@@ -45,6 +46,12 @@ class FrameReview {
                     && a.getWidth() == 1280 && a.getHeight() == 900) {
                 observation = compareMachine(label, a, b);
             }
+            if (label.equals("chisel-loaded") || label.equals("chisel-bricks") || label.equals("chisel-all")) {
+                int nativeBlocks = palette(a), desktopBlocks = palette(b);
+                observation = "stone palette " + nativeBlocks + " / " + desktopBlocks;
+                if (nativeBlocks < 24 || nativeBlocks != desktopBlocks)
+                    missing.add(label + " missing visible choices: " + observation);
+            }
             notes.append(label).append(',').append(observation).append('\n');
             sheet.add(label + "    " + observation, a, b, label.startsWith("energy-"));
             if (a.getWidth() == 1280 && a.getHeight() == 900) overview.add(label, a, b);
@@ -54,7 +61,37 @@ class FrameReview {
         sheet.flush();
         overview.flush();
         Files.writeString(REPORT.resolve("frames.csv"), notes.toString());
+        if (!missing.isEmpty()) throw new IOException(String.join(", ", missing));
         System.out.println("Paired " + count + " frames out of " + files.size() + " unique names");
+    }
+
+    // Each paired fixture places stone and has four full rows plus one choice.
+    // Anchor to the right end of the black search field so detaching/moving the
+    // player tray does not affect the probe. Empty wells have a tan background.
+    static int palette(BufferedImage image) throws IOException {
+        if (image.getWidth() != 1280 || image.getHeight() != 900)
+            throw new IOException("The palette probe requires the hosted scale-2 capture");
+        for (int y = 32; y < 450; y++) {
+            if ((image.getRGB(642, y) & 0xffffff) == 0) continue;
+            boolean field = true;
+            for (int x = 512; x <= 636; x += 4)
+                if ((image.getRGB(x, y) & 0xffffff) != 0) { field = false; break; }
+            if (!field) continue;
+            int tiles = 0;
+            for (int cell = 0; cell < 25; cell++) {
+                int cx = 418 + cell % 6 * 40, cy = y + 52 + cell / 6 * 44;
+                int stone = 0;
+                for (int row = cy - 12; row < cy + 12; row++)
+                    for (int col = cx - 12; col < cx + 12; col++) {
+                        int rgb = image.getRGB(col, row);
+                        int r = rgb >> 16 & 255, g = rgb >> 8 & 255, b = rgb & 255;
+                        if (r > 25 && r < 188 && Math.abs(r - b) < 12 && Math.abs(g - b) < 12) stone++;
+                    }
+                if (stone >= 180) tiles++;
+            }
+            return tiles;
+        }
+        throw new IOException("Could not locate the Rechiseled search field");
     }
 
     // At scale 2 compare the working area of the original artwork (excluding
