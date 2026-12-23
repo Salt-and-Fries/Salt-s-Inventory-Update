@@ -2351,6 +2351,51 @@ final class NativeReference {
                 "Sensor consumed the sample")), () -> true, 5, () -> {}));
     }
 
+    private void classicProvider(String id) {
+        steps.add(new Step("classic-provider-leave", () -> Client.click(containerScreen(), 14, 60),
+                () -> true, 6, () -> {}));
+        steps.add(new Step("classic-provider-pick", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().getCount() == 3, 5, () -> {}));
+        steps.add(new Step("classic-provider-set", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                () -> mc.player.containerMenu.getCarried().getCount() == 3
+                        && ClassicPipeFixture.sampled(mc.player.containerMenu), 5, () -> {}));
+        steps.add(new Step("classic-provider-sample", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().isEmpty(), 7, () -> {
+            capture("classic-provider-sample", id);
+            server(p -> require(ClassicPipeFixture.provider(p, Client.level(p), origin, p.containerMenu),
+                    "Expected Leave One, one sample and three original coal"));
+        }));
+    }
+
+    private void classicRequest(String id) {
+        var original = new java.util.concurrent.atomic.AtomicReference<AbstractContainerScreen<?>>();
+        steps.add(new Step("classic-request-sort", () -> {
+            original.set(containerScreen());
+            Client.click(containerScreen(), 140, 205);
+        }, () -> ClassicPipeFixture.ascending(mc.player.containerMenu), 7, () -> {}));
+        steps.add(new Step("classic-request-updated", () -> server(p -> ClassicPipeFixture.restock(Client.level(p), origin)),
+                () -> ClassicPipeFixture.listed(mc.player.containerMenu, 17), 7,
+                () -> capture("classic-request-updated", id)));
+        steps.add(new Step("classic-request-open", () -> Client.click(containerScreen(), 16, 44),
+                () -> ClassicPipeFixture.amount(Client.screen(mc), 1), 7, () -> {}));
+        steps.add(new Step("classic-request-amount", () -> classicAmount(106, 30),
+                () -> ClassicPipeFixture.amount(Client.screen(mc), 2), 7, () -> captureMenuDialog("classic-request-amount", id)));
+        steps.add(new Step("classic-request-return", () -> classicAmount(45, 80),
+                () -> Client.screen(mc) == original.get() && ClassicPipeFixture.ascending(mc.player.containerMenu)
+                        && ClassicPipeFixture.listed(mc.player.containerMenu, 17),
+                7, () -> capture("classic-request-return", id)));
+        steps.add(new Step("classic-request-one", () -> Client.click(containerScreen(), 16, 44, 1),
+                () -> ClassicPipeFixture.listed(mc.player.containerMenu, 16), 14, () -> {
+            capture("classic-request-one", id);
+            server(p -> require(ClassicPipeFixture.stock(Client.level(p), origin, 16), "Expected one ingot extracted"));
+        }));
+    }
+
+    private void classicAmount(int x, int y) {
+        var screen = Client.screen(mc);
+        Client.clickAbsolute(screen, (screen.width - 176) / 2 + x, (screen.height - 96) / 2 + y);
+    }
+
     private void laserSetting(int x, int y) {
         var screen = Client.screen(mc);
         Client.clickAbsolute(screen, (screen.width - 176) / 2 + x, (screen.height - 181) / 2 + y);
@@ -3398,6 +3443,9 @@ final class NativeReference {
         steps.add(new Step("fixture-" + name, () -> server(p -> {
             if (name.startsWith("fa-")) {
                 ForbiddenFixture.place(p, Client.level(p), origin, id, plan.minecraft, Client::block);
+                if (id.equals(ForbiddenFixture.WAND)) ForbiddenFixture.wand(Client.level(p), origin, p, Client::item);
+                if (id.equals(ForbiddenFixture.SMELTER) && !plan.minecraft.equals("1.20.1"))
+                    ForbiddenFixture.insert(Client.level(p), origin, plan.minecraft, 2);
                 return;
             }
             if (name.startsWith("evil-")) {
@@ -3668,6 +3716,8 @@ final class NativeReference {
         if (name.startsWith("villager-")) villagerControls(name, id);
         if (name.startsWith("gadget-")) gadgetControls(name, id);
         if (name.equals(LaserFixture.NODE)) laserNode(id);
+        if (name.equals(ClassicPipeFixture.PROVIDER)) classicProvider(id);
+        if (name.equals(ClassicPipeFixture.REQUEST)) classicRequest(id);
         if (name.startsWith("dire-")) direControls(name, id);
         if (name.startsWith("quarry-")) quarryControls(name, id);
         if (name.startsWith("mystical-")) mysticalControls(name, id);

@@ -24,6 +24,8 @@ public final class ClassicPipeFixture {
     public static final List<String> PATHS = List.of("diamond", "diamond_fluid", "advanced_copper",
             "advanced_copper_fluid", "routing", "provider", "stocking", "matching", "storage", "recipe", "request");
     public static final String REQUEST = "classic-request";
+    public static final String PROVIDER = "classic-provider";
+    public static final String AMOUNT = "RequestAmountScreen";
 
     private ClassicPipeFixture() {}
 
@@ -33,6 +35,7 @@ public final class ClassicPipeFixture {
 
     public static void place(ServerPlayer player, ServerLevel level, BlockPos pos, String id, Function<String, Block> block) {
         player.getInventory().clearContent();
+        if (id.equals("classicpipes:provider_pipe")) player.getInventory().setItem(9, new ItemStack(Items.COAL, 3));
         player.inventoryMenu.broadcastFullState();
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
         level.setBlock(pos.east(), Blocks.AIR.defaultBlockState(), 3);
@@ -55,6 +58,54 @@ public final class ClassicPipeFixture {
         if (state == null) throw new IllegalStateException("Cannot attach " + pipe);
         level.setBlock(anchor.west(), state, 3);
         pipe.setPlacedBy(level, anchor.west(), state, player, new ItemStack(pipe.asItem()));
+    }
+
+    private static Object inspect(Object target, String method) {
+        try {
+            return target.getClass().getMethod(method).invoke(target);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read " + method + " on " + target.getClass().getName(), failure);
+        }
+    }
+
+    public static boolean sampled(AbstractContainerMenu menu) {
+        var stack = menu.getSlot(0).getItem();
+        return stack.is(Items.COAL) && stack.getCount() == 1;
+    }
+
+    public static boolean provider(ServerPlayer player, ServerLevel level, BlockPos pos, AbstractContainerMenu menu) {
+        var original = player.getInventory().getItem(9);
+        return Boolean.TRUE.equals(inspect(level.getBlockEntity(pos), "shouldLeaveOne")) && sampled(menu)
+                && original.is(Items.COAL) && original.getCount() == 3 && menu.getCarried().isEmpty();
+    }
+
+    public static boolean amount(Object dialog, int count) {
+        if (dialog == null || !dialog.getClass().getSimpleName().equals(AMOUNT)) return false;
+        try {
+            var field = dialog.getClass().getDeclaredField("count");
+            field.setAccessible(true);
+            return field.getInt(dialog) == count;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect the request quantity", failure);
+        }
+    }
+
+    public static boolean ascending(Object terminal) {
+        return ((Enum<?>) inspect(terminal, "getSortingMode")).name().equals("AMOUNT_ASCENDING");
+    }
+
+    /** An external change that cannot be inferred from any menu click. */
+    public static void restock(ServerLevel level, BlockPos pos) {
+        var barrel = (Container) level.getBlockEntity(pos.east(2));
+        if (!ascending(inspect(level.getBlockEntity(pos), "getNetwork")) || !stock(level, pos, 24))
+            throw new IllegalStateException("Unexpected initial pipe contents or uncommitted sorting preference");
+        barrel.setItem(0, new ItemStack(Items.IRON_INGOT, 17));
+        barrel.setChanged();
+    }
+
+    public static boolean stock(ServerLevel level, BlockPos pos, int count) {
+        var stack = ((Container) level.getBlockEntity(pos.east(2))).getItem(0);
+        return stack.is(Items.IRON_INGOT) && stack.getCount() == count;
     }
 
     public static boolean listed(AbstractContainerMenu menu, int count) {

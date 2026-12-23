@@ -14,11 +14,11 @@ public final class ForbiddenClient {
     public static void initializeClient() {
         DesktopClientApi.onClientStarted(client -> ForbiddenMachines.register());
         NativeWindowPolish.installTemplate(ForbiddenMachines.MOD, ForbiddenMachines.FORGE,
-                () -> new Panel(new DesktopWindowBounds(-26, 15, 227, 57)));
+                () -> new Panel(new DesktopWindowBounds(-26, 13, 227, 59)));
         NativeWindowPolish.installTemplate(ForbiddenMachines.MOD, ForbiddenMachines.CLIBANO, ClibanoWindow::new);
         if (ForbiddenVersion.WAND_DESK)
             NativeWindowPolish.installTemplate(ForbiddenMachines.MOD, ForbiddenMachines.WAND,
-                    () -> new Panel(new DesktopWindowBounds(0, 15, 205, 119)));
+                    () -> new Panel(new DesktopWindowBounds(0, 15, 210, 119)));
     }
 
     static class Panel implements DesktopNativeTemplate<AbstractContainerMenu, Void> {

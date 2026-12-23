@@ -42,6 +42,7 @@ import org.siu.fixture.VestFixture;
 import org.siu.fixture.AstralFixture;
 import org.siu.fixture.AuraFixture;
 import org.siu.fixture.ReliquaryFixture;
+import org.siu.fixture.ForbiddenFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.OccultGuide;
@@ -3605,6 +3606,10 @@ public final class InWorldGameplayHarness {
                 Object block=registryValue("BLOCK",blockId);
                 if (block==null) throw new IllegalStateException("Missing fixture block "+blockId);
                 var level=serverLevel(p);
+                if (label.startsWith("fa-")) {
+                    ForbiddenProbe.place(blockId);
+                    return null;
+                }
                 if (label.startsWith("evil-")) {
                     EvilFixture.place(p, level, pos, blockId,
                             id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
@@ -3848,6 +3853,13 @@ public final class InWorldGameplayHarness {
             add("powah-reactor-structure", () -> server(() -> PowahFixture.built(serverLevel(), origin, player())),
                     InWorldGameplayHarness::taskDone, () -> check("powah-reactor-consumed", Boolean.TRUE.equals(task.join())), 3);
         }
+        if (label.equals("fa-research")) {
+            ForbiddenProbe.journal();
+            return;
+        }
+        if (label.equals("fa-forge") && VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
+            add(label + "-activate", () -> ForbiddenFixture.click(mc, origin),
+                    () -> ForbiddenFixture.activated(mc, origin) && nativeScreen() == null && sessions().isEmpty(), () -> {}, 8);
         if (label.equals("meter-monitor")) add(label + "-formed",
                 () -> MeterFixture.form(mc, position.get()), () -> MeterFixture.formed(mc, position.get()), () -> {}, 8);
         add("open-"+label, () -> {
@@ -4028,11 +4040,13 @@ public final class InWorldGameplayHarness {
                     && ((Number)call(context,"contentY")).doubleValue()+bottomExtent<=number(activeWindow,"y")+number(activeWindow,"height")-4);
                 if(label.equals("toms-level_emitter"))registerEmitterPixelChecks(context,label);
             }
+            if (label.startsWith("fa-")) ForbiddenProbe.layout(label, expectedMenu);
             // Flow draws only a dark backdrop while waiting on its first snapshot.
             if (!label.equals("rs-flow_grid")) capture(label);
         }, label.equals("toms-inventory_cable_connector")?100:12);
         if (label.equals("crafting_table") || label.equals("aetherii-skyroot_crafting_table")) addCrafting();
         if (label.equals("furnace") || label.equals("aetherii-holystone_furnace")) addSmelting();
+        if (label.startsWith("fa-")) ForbiddenProbe.controls(label);
         if (label.equals("aetherii-arkenium_forge")) AetherIIProbe.rename();
         if (label.equals("aetherii-artisans_bench")) AetherIIProbe.cutStone();
         if(label.equals("sophisticated-tank")) addTankInteractions();
@@ -4127,8 +4141,8 @@ public final class InWorldGameplayHarness {
         if (label.startsWith("villager-")) addVillagerControls(label);
         if (label.startsWith("gadget-")) gadgetControls(label);
         if (LaserFixture.NODE.equals(label)) laserNodeControls();
-        if (label.equals(ClassicPipeFixture.REQUEST)) add("classic-request-list",
-                () -> {}, () -> ClassicPipeFixture.listed(currentSession().menu(), 24), () -> {}, 4);
+        if (label.equals(ClassicPipeFixture.REQUEST)) classicRequest();
+        if (label.equals(ClassicPipeFixture.PROVIDER)) classicProvider();
         if (label.startsWith("dire-")) direControls(label);
         if (label.startsWith("quarry-")) addQuarryControls(label);
         if (label.startsWith("mystical-")) {
@@ -6407,6 +6421,10 @@ public final class InWorldGameplayHarness {
             AstralProbe.run();
             return;
         }
+        if (SCENARIO.equals("fa")) {
+            ForbiddenProbe.run();
+            return;
+        }
         if (SCENARIO.equals("reliq")) {
             ReliquaryProbe.run();
             return;
@@ -7800,6 +7818,50 @@ public final class InWorldGameplayHarness {
         add("dire-sensor-dismiss", () -> clickSlot(0, right()),
                 () -> DireFixture.state(owner.get(), "showBlockStates", false), () -> {}, 6);
         addCatalogSample();
+    }
+
+    private static void classicProvider() {
+        add("classic-provider-leave", () -> clickProjected(new DesktopWindowBounds(14, 60, 1, 1), -1),
+                () -> true, () -> {}, 6);
+        addTankInventory(ClassicPipeFixture.PROVIDER);
+        add("classic-provider-pick", () -> pickPlayer(9), () -> carried() == 3, () -> {}, 5);
+        add("classic-provider-set", () -> clickSlot(0, left()), () -> carried() == 3
+                && ClassicPipeFixture.sampled(currentSession().menu()), () -> {}, 5);
+        add("classic-provider-sample", () -> pickPlayer(9), () -> carried() == 0,
+                () -> capture("classic-provider-sample"), 7);
+        add("classic-provider-verify", () -> server(() -> ClassicPipeFixture.provider(player(), serverLevel(), origin, serverMenu())),
+                InWorldGameplayHarness::taskDone, () -> check("classic-provider-server", Boolean.TRUE.equals(task.join())), 4);
+    }
+
+    private static void classicRequest() {
+        add("classic-request-list", () -> {}, () -> ClassicPipeFixture.listed(currentSession().menu(), 24), () -> {}, 4);
+        add("classic-request-sort", () -> clickProjected(new DesktopWindowBounds(140, 205, 1, 1), -1),
+                () -> ClassicPipeFixture.ascending(currentSession().menu()), () -> {}, 7);
+        add("classic-request-updated", () -> server(() -> {
+            ClassicPipeFixture.restock(serverLevel(), origin);
+            return null;
+        }), () -> taskDone() && ClassicPipeFixture.listed(currentSession().menu(), 17),
+                () -> capture("classic-request-updated"), 7);
+        var first = new DesktopWindowBounds(16, 44, 1, 1);
+        add("classic-request-open", () -> {
+            var p = projectedPoint(first, -1);
+            var view = screen();
+            mouseOn(view, "mouseClicked", p[0], p[1], left(), 0, 0);
+            mouseOn(view, "mouseReleased", p[0], p[1], left(), 0, 0);
+        }, () -> ClassicPipeFixture.amount(nativeScreen(), 1), () -> {}, 7);
+        add("classic-request-amount", () -> clickAmountDialog(ClassicPipeFixture.AMOUNT, 106, 30),
+                () -> ClassicPipeFixture.amount(nativeScreen(), 2), () -> capture("classic-request-amount"), 7);
+        add("classic-request-return", () -> clickAmountDialog(ClassicPipeFixture.AMOUNT, 45, 80),
+                () -> nativeScreen() instanceof InventoryDesktopScreen && currentSession().menu() == activeSession.menu()
+                        && ClassicPipeFixture.ascending(activeSession.menu()) && ClassicPipeFixture.listed(activeSession.menu(), 17),
+                () -> capture("classic-request-return"), 7);
+        add("classic-request-one", () -> {
+            var p = projectedPoint(first, -1);
+            mouse("mouseClicked", p[0], p[1], right(), 0, 0);
+            mouse("mouseReleased", p[0], p[1], right(), 0, 0);
+        }, () -> ClassicPipeFixture.listed(currentSession().menu(), 16), () -> capture("classic-request-one"), 14);
+        add("classic-request-verify", () -> server(() -> ClassicPipeFixture.stock(serverLevel(), origin, 16)),
+                InWorldGameplayHarness::taskDone, () -> check("classic-request-server", Boolean.TRUE.equals(task.join())), 5);
     }
 
     private static void laserNodeControls() {
@@ -11540,6 +11602,154 @@ public final class InWorldGameplayHarness {
                     () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
             add(label + "-inventory-check", () -> server(() -> AstralFixture.state(player(), serverMenu(), false)),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-restored", Boolean.TRUE.equals(task.join())), 5);
+        }
+    }
+
+    private static final class ForbiddenProbe {
+        private static final String VERSION = VersionInfo.MINECRAFT_VERSION;
+
+        static void run() {
+            addContainer("fa-forge", ForbiddenFixture.forge(VERSION), 0, ForbiddenFixture.ROOT + "hephaestus_forge");
+            if (!VERSION.equals("1.20.1")) addContainer("fa-research", ForbiddenFixture.RESEARCH, 0, ForbiddenFixture.RESEARCH);
+            if (VERSION.startsWith("26.")) addContainer("fa-wand", ForbiddenFixture.WAND, 0, ForbiddenFixture.WAND);
+            addContainer("fa-clibano", ForbiddenFixture.SMELTER, 0, ForbiddenFixture.ROOT + "clibano");
+        }
+
+        private static net.minecraft.world.item.Item item(String id) {
+            return (net.minecraft.world.item.Item) registryValue("ITEM", id);
+        }
+
+        static void place(String block) {
+            ForbiddenFixture.place(player(), serverLevel(), origin, block, VERSION,
+                    id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
+            if (block.equals(ForbiddenFixture.WAND)) ForbiddenFixture.wand(serverLevel(), origin, player(), ForbiddenProbe::item);
+            if (block.equals(ForbiddenFixture.SMELTER) && !VERSION.equals("1.20.1"))
+                ForbiddenFixture.insert(serverLevel(), origin, VERSION, 2);
+        }
+
+        static void journal() {
+            if (VERSION.startsWith("26.")) {
+                add("fa-desk-use", () -> ForbiddenFixture.click(mc, origin),
+                        () -> sessions().isEmpty() && nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu,
+                        () -> {}, 12);
+                add("fa-desk-check", () -> server(() -> player().containerMenu == player().inventoryMenu
+                        && serverLevel().getBlockState(origin).getBlock() == registryValue("BLOCK", ForbiddenFixture.RESEARCH)),
+                        InWorldGameplayHarness::taskDone, () -> check("fa-no-research", Boolean.TRUE.equals(task.join())), 7);
+                return;
+            }
+            add("fa-desk-use", () -> ForbiddenFixture.click(mc, origin), () -> sessions().isEmpty()
+                    && nativeScreen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> desk
+                    && desk.getMenu() == mc.player.containerMenu && desk.getMenu().slots.isEmpty()
+                    && desk.getMenu().getType() == registryValue("MENU", ForbiddenFixture.RESEARCH),
+                    () -> {
+                        check("fa-native-research", nativeScreen().getClass().getName()
+                                .equals("com.stal111.forbidden_arcanus.client.gui.screen.research.ResearchScreen"));
+                        capture("fa-research");
+                    }, 10);
+            add("fa-desk-close", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
+                    () -> nativeScreen() == null && sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu,
+                    () -> check("fa-desk-return", mc.player.inventoryMenu.getCarried().isEmpty()), 7);
+        }
+
+        static void layout(String label, String expected) {
+            var menu = currentSession().menu();
+            var definition = field(activeWindow, "apiDefinition");
+            int cells = label.equals("fa-forge") ? 9 : label.equals("fa-wand") ? 4 : VERSION.startsWith("26.") ? 5 : 7;
+            check(label + "-menu-type", menu.getType() == registryValue("MENU", expected) && menu.slots.size() == cells + 36);
+            check(label + "-layout", definition != null && "".equals(field(definition, "layoutError"))
+                    && Boolean.FALSE.equals(field(definition, "failed"))
+                    && call(definition, "layout") instanceof DesktopNativeLayout plan
+                    && plan.regions().stream().anyMatch(r -> r.id().equals("machine") || r.id().equals("furnace")));
+            for (int i = 0; i < cells; i++) {
+                var slot = menu.getSlot(i);
+                projectedPoint(new DesktopWindowBounds(slot.x, slot.y, 16, 16), i);
+            }
+        }
+
+        static void controls(String label) {
+            if (label.equals("fa-wand")) {
+                wand();
+                return;
+            }
+            if (label.equals("fa-clibano") && !VERSION.equals("1.20.1")) smelter();
+            int slot = label.equals("fa-forge") ? 4 : VERSION.startsWith("26.") ? 0 : 2;
+            addTankInventory(label);
+            add(label + "-grab", () -> pickPlayer(9), () -> carried() == 3, () -> {}, 6);
+            add(label + "-insert", () -> clickSlot(slot, right()),
+                    () -> carried() == 2 && currentSession().menu().getSlot(slot).getItem().is(Items.COAL), () -> {}, 8);
+            add(label + "-keep", () -> pickPlayer(9), () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(),
+                    () -> capture(label + "-loaded"), 7);
+            verify(label + "-stored", slot, 1);
+            add(label + "-take", () -> clickSlot(slot, left()), () -> carried() == 1, () -> {}, 6);
+            add(label + "-return", () -> pickPlayer(9), () -> carried() == 0 && mc.player.getInventory().getItem(9).getCount() == 3
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 8);
+            verify(label + "-recovered", slot, 0);
+        }
+
+        private static void verify(String name, int slot, int count) {
+            add(name + "-check", () -> server(() -> ForbiddenFixture.conserved(player(), serverMenu(), slot, count)),
+                    InWorldGameplayHarness::taskDone, () -> check(name, Boolean.TRUE.equals(task.join())), 5);
+        }
+
+        private static int amount(AbstractContainerMenu menu) {
+            if (VERSION.equals("1.21.1")) {
+                var map = (java.util.Map<?, ?>) call(menu, "getResidueData");
+                return map.size() == 1 ? (int) map.values().iterator().next() : -1;
+            }
+            var list = (List<?>) call(call(menu, "getStoredMaterials"), "getAll");
+            return list.size() == 1 ? (int) call(list.get(0), "amount") : -1;
+        }
+
+        private static boolean selected(AbstractContainerMenu menu) {
+            return ((java.util.Optional<?>) call(call(menu, "getSelectedMaterialState"), "getSelected")).isPresent();
+        }
+
+        private static void smelter() {
+            add("fa-initial", () -> {}, () -> amount(currentSession().menu()) == 2, () -> {}, 6);
+            add("fa-grow", () -> server(() -> {
+                ForbiddenFixture.insert(serverLevel(), origin, VERSION, 2);
+                return amount(serverMenu());
+            }), () -> taskDone() && amount(currentSession().menu()) == 4, () -> {
+                check("fa-synced", Integer.valueOf(4).equals(task.join()));
+                capture("fa-materials");
+            }, 10);
+            if (VERSION.startsWith("26.")) for (boolean desired : List.of(true, false)) {
+                String name = desired ? "fa-select" : "fa-deselect";
+                add(name, () -> clickProjected(new DesktopWindowBounds(-123, 35, 22, 22), -1),
+                        () -> selected(currentSession().menu()) == desired, () -> {
+                            if (desired) capture(name);
+                        }, 7);
+                add(name + "-authority", () -> server(() -> selected(serverMenu()) == desired && amount(serverMenu()) == 4),
+                        InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 5);
+            }
+        }
+
+        private static String tab(AbstractContainerMenu menu) {
+            return (String) call(call(menu, "getActiveTab"), "name");
+        }
+
+        private static void wand() {
+            for (String tab : List.of("edit_spells", "edit_wand")) {
+                String label = "fa-" + tab;
+                add(label, () -> clickProjected(new DesktopWindowBounds(175, tab.equals("edit_wand") ? 20 : 48, 30, 26), -1),
+                        () -> tab.equals(tab(currentSession().menu())), () -> capture(label), 9);
+                add(label + "-authority", () -> server(() -> tab.equals(tab(serverMenu()))),
+                        InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
+            }
+            addTankInventory("fa-wand");
+            add("fa-wand-grab", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 6);
+            add("fa-wand-input", () -> clickSlot(3, left()), () -> carried() == 0
+                    && Boolean.TRUE.equals(call(currentSession().menu(), "canCraftWand")), () -> {}, 6);
+            add("fa-wand-apply", () -> clickProjected(new DesktopWindowBounds(146, 106, 20, 20), -1),
+                    () -> crafted(currentSession().menu()), () -> capture("fa-crafted"), 8);
+            add("fa-wand-check", () -> server(() -> crafted(serverMenu()) && player().getInventory().getItem(9).isEmpty()
+                    && player().inventoryMenu.getCarried().isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check("fa-crafted-server", Boolean.TRUE.equals(task.join())), 6);
+        }
+
+        private static boolean crafted(AbstractContainerMenu menu) {
+            return menu.getSlot(3).getItem().isEmpty() && menu.getCarried().isEmpty()
+                    && menu.getSlot(0).getItem().is(item(ForbiddenFixture.ROOT + "spruce_wand"));
         }
     }
 

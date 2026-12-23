@@ -9,6 +9,8 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -69,6 +71,49 @@ public final class ForbiddenFixture {
         var state = mc.level.getBlockState(origin);
         return state.getValues().entrySet().stream().anyMatch(entry ->
                 entry.getKey().getName().equals("activated") && Boolean.TRUE.equals(entry.getValue()));
+    }
+
+    /** Seed the actual publisher storage, not its client mirror. */
+    public static void insert(ServerLevel world, BlockPos origin, String mc, int amount) {
+        boolean legacy = mc.equals("1.21.1");
+        String base = "com.stal111.forbidden_arcanus.";
+        try {
+            var key = net.minecraft.resources.ResourceKey.class;
+            var type = Class.forName(base + "core.registry.FARegistries")
+                    .getField(legacy ? "RESIDUE_TYPE" : "MOLTEN_MATERIAL_TYPE").get(null);
+            var iron = Class.forName(base + (legacy ? "data.residue.ModResidueTypes"
+                    : "common.block.entity.clibano.material.BuiltinMoltenMaterialTypes")).getField("IRON").get(null);
+            var registry = net.minecraft.core.RegistryAccess.class.getMethod(legacy ? "registryOrThrow" : "lookupOrThrow", key)
+                    .invoke(world.registryAccess(), type);
+            var material = net.minecraft.core.Registry.class.getMethod(legacy ? "getHolderOrThrow" : "getOrThrow", key)
+                    .invoke(registry, iron);
+            var tile = world.getBlockEntity(origin.north());
+            var data = tile.getClass().getMethod(legacy ? "getResiduesStorage" : "getStoredMaterials").invoke(tile);
+            data.getClass().getMethod(legacy ? "increaseType" : "insert", net.minecraft.core.Holder.class, int.class)
+                    .invoke(data, material, amount);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot insert into the real Clibano storage", failure);
+        }
+    }
+
+    public static void wand(ServerLevel world, BlockPos pos, ServerPlayer player, Function<String, Item> item) {
+        try {
+            var tile = world.getBlockEntity(pos);
+            tile.getClass().getMethod("setItem", ItemStack.class)
+                    .invoke(tile, new ItemStack(item.apply(ROOT + "oak_wand")));
+            player.getInventory().setItem(9, new ItemStack(item.apply(ROOT + "spruce_wand")));
+            player.inventoryMenu.broadcastFullState();
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot place wand on original desk", failure);
+        }
+    }
+
+    public static boolean conserved(ServerPlayer player, AbstractContainerMenu menu, int slot, int deposited) {
+        var stack = menu.getSlot(slot).getItem();
+        var inventory = player.getInventory().getItem(9);
+        return stack.getCount() == deposited && (deposited == 0 || stack.is(Items.COAL))
+                && inventory.is(Items.COAL) && inventory.getCount() == 3 - deposited
+                && player.inventoryMenu.getCarried().isEmpty() && menu.getCarried().isEmpty();
     }
 
     private static Block part(Function<String, Block> registry, String id) {

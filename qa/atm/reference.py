@@ -600,6 +600,8 @@ def verify(plan, expected, output):
             required.update(dict.fromkeys(villagers.frames(label), villagers.screen(label)))
     if plan["scenario"] == "classicpipes":
         required.update({name: client.classicpipes.route(name)[0] for name in plan["blocks"]})
+        required.update({name: required[owner] for name, owner in client.classicpipes.FRAMES.items()})
+        required["classic-request-amount"] = client.classicpipes.PKG + "RequestAmountScreen"
     if plan["scenario"] == "dire":
         required.update({name: route[0] for name, route in client.dire.ROUTES.items()})
         required.update({name: client.dire.ROUTES[owner][0] for name, owner in client.dire.FRAMES.items()})
@@ -1016,8 +1018,9 @@ def verify(plan, expected, output):
             if frame["slots"] != (72 if label.startswith("expanded-") else 54):
                 raise RuntimeError("Wrong filter size")
         if label.startswith("classic-"):
-            _, expected_item_menu, count = client.classicpipes.route(label)
-            if (frame["block"], frame["menu"], frame["slots"]) != (plan["blocks"][label], expected_item_menu, count):
+            owner = client.classicpipes.FRAMES.get(label, label)
+            _, expected_item_menu, count = client.classicpipes.route(owner)
+            if (frame["block"], frame["menu"], frame["slots"]) != (plan["blocks"][owner], expected_item_menu, count):
                 raise RuntimeError(f"Wrong Classic Pipes editor {label}: {frame}")
         if label.startswith("dire-"):
             owner = client.dire.FRAMES.get(label, label)

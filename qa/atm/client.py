@@ -425,7 +425,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                         ("captured-session", "window-size-positive", "merchant", "session-closed"))
     elif scenario == "classicpipes":
         menus = set(classicpipes.BLOCKS)
-        required.add("classic-request-list")
+        frames.update(classicpipes.FRAMES)
+        required.update(("classic-request-list", "classic-provider-server", "classic-request-server",
+                         "classic-request-sort", "classic-request-return"))
         required.update(name + "-menu-type" for name in menus)
     elif scenario == "dire":
         menus = set(dire.BLOCKS) | set(dire.ITEMS)
@@ -754,6 +756,30 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             screens = spirits.guides(mc)
             frames.update(screens)
             required.update(label + "-" + action for label in screens for action in ("native", "return"))
+        if scenario == "fa":
+            for label in fa.blocks(mc):
+                if label == "fa-research":
+                    if mc.startswith("26."):
+                        required.add("fa-no-research")
+                    else:
+                        frames.add(label)
+                        required.update(("fa-native-research", "fa-desk-return"))
+                    continue
+                frames.add(label)
+                required.update(label + "-" + suffix for suffix in ("menu-type", "layout", "captured-session", "session-closed"))
+                if label == "fa-wand":
+                    for name in ("fa-edit_wand", "fa-edit_spells", "fa-crafted"):
+                        frames.add(name)
+                        required.add(name + "-server")
+                else:
+                    frames.add(label + "-loaded")
+                    required.update((label + "-stored", label + "-recovered"))
+            if mc != "1.20.1":
+                frames.add("fa-materials")
+                required.add("fa-synced")
+            if mc.startswith("26."):
+                frames.add("fa-select")
+                required.update(("fa-select-server", "fa-deselect-server"))
         required.update(fixture.CHECKS)
         if scenario == "categories" and mc == "1.21.1":
             frames.update(categories.STAR_FRAMES)
