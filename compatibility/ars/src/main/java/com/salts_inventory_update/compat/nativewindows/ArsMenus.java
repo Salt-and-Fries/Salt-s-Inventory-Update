@@ -21,6 +21,7 @@ record ArsMenus(String mod, String path) {
     String id() { return mod + ":" + path; }
 
     static void initialize() {
+        ArsLectern.initialize();
         for (var type : TYPES) if (DesktopEnvironment.isModLoaded(type.mod))
             DesktopEnvironment.onServerStarting(server -> type.register());
     }

@@ -20,6 +20,7 @@
     "SpellbookReturnMixin",
     "ArsBagSourceMixin",
     "ArsCasterBagMixin",
+    "ArsLecternReplyMixin",
     "OccultRemoteMixin",
     "OccultCheckMixin",
     "OccultUpdateMixin",
@@ -72,7 +73,10 @@
     "GallerySourceMixin"
   ],
   "client": [
+    "ArsLecternMenuMixin",
+    "ArsLecternScreenMixin",
     "KitchenScreenMixin",
+    "QuarryClientUpdateMixin",
     "QuarryResizeMixin",
     "QuarryMarkerDeltas",
     "QuarryDebugStorage",

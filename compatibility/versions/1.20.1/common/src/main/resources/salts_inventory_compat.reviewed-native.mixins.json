@@ -17,6 +17,7 @@
     "SpellbookReturnMixin",
     "ArsBagSourceMixin",
     "ArsCasterBagMixin",
+    "ArsLecternReplyMixin",
     "ClassicAmuletHandMixin",
     "OccultRemoteMixin",
     "OccultCheckMixin",
@@ -54,10 +55,11 @@
     "ModernServerActionMixin",
     "QuarkCrateTransportMixin",
     "QuarkTroughOpeningMixin",
-    "AetherLoreOpeningMixin",
     "GallerySourceMixin"
   ],
   "client": [
+    "ArsLecternMenuMixin",
+    "ArsLecternScreenMixin",
     "SpellBinderLabelsMixin",
     "KitchenActionMixin",
     "KitchenScreenMixin",

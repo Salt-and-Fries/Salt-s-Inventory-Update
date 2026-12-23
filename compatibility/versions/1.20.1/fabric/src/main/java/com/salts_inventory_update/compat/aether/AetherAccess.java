@@ -48,9 +48,14 @@ public final class AetherAccess {
             }
         }
     }
-    static AbstractContainerMenu menu(String name,int id,Inventory inventory){try{return (AbstractContainerMenu)type(name).getConstructor(int.class,Inventory.class).newInstance(id,inventory);}catch(ReflectiveOperationException e){throw new IllegalStateException("Aether menu "+name,e);}}
     static List<Slot> equipment(Inventory inventory){
-        var menu=menu("com.aetherteam.aether.inventory.menu.AccessoriesMenu",0,inventory);
+        AbstractContainerMenu menu;
+        try {
+            menu = (AbstractContainerMenu) type("com.aetherteam.aether.inventory.menu.AccessoriesMenu")
+                    .getConstructor(int.class, Inventory.class).newInstance(0, inventory);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Cannot inspect Aether equipment slots", e);
+        }
         return menu.slots.stream().filter(s->s.index>=46).toList();
     }
     static String identifier(Slot slot){return fabric()?(String)call(call(field(slot,"accessoriesContainer"),"slotType"),"name"):(String)call(slot,"getIdentifier");}

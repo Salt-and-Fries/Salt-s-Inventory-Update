@@ -6,7 +6,6 @@ import java.util.*;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
-import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
 import com.salts_inventory_update.compat.nativewindows.NativeMenuSupport;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -31,20 +30,13 @@ public final class AetherWindows {
     private static synchronized void bind(){
         for(var kind:Kind.values()){
             var type=NativeMenuSupport.type("aether:"+kind.path);if(type==null||!BOUND.add(kind))continue;
-            NativeMenuSupport.support(type,kind.menu,true);
-            // A registered detached factory requires explicit opening data,
-            // even though these native constructors need no block argument.
-            DesktopServerApi.registerOpeningData(type,(player,menu,data)->data.writeByte(1));
+            NativeMenuSupport.support(type,kind.menu,false);
             DesktopMenuBindings.registerStorage(type,(menu,slot)->false);
         }
     }
     private static synchronized void install(){
         for(var kind:Kind.values()){
             var type=NativeMenuSupport.type("aether:"+kind.path);if(type==null||!CLIENT.add(kind))continue;
-            DesktopMenuFactories.register(type,(mc,player,id,data)->{
-                if(data.length!=1||data[0]!=1)throw new IllegalArgumentException("Unexpected Aether opening data");
-                return AetherAccess.menu(kind.menu,id,player.getInventory());
-            });
             DesktopClientApi.registerNativeMatcher(id("aether/"+kind.path),100,Set.of(type),lookup->true,lookup->new Template(kind));
         }
     }

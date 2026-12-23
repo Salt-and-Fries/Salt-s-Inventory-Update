@@ -10,6 +10,7 @@ final class ArsWindows {
     private ArsWindows() {}
 
     static void install() {
+        ArsLecternWindow.install();
         for (var type : ArsMenus.TYPES) {
             if (!DesktopEnvironment.isModLoaded(type.mod())) continue;
             DesktopClientApi.onClientStarted(client -> type.register());

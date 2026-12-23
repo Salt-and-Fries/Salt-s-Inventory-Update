@@ -47,9 +47,14 @@ public final class AetherAccess {
             }
         }
     }
-    static AbstractContainerMenu menu(String name,int id,Inventory inventory){try{return (AbstractContainerMenu)type(name).getConstructor(int.class,Inventory.class).newInstance(id,inventory);}catch(ReflectiveOperationException e){throw new IllegalStateException("Aether menu "+name,e);}}
     static List<Slot> equipment(Inventory inventory){
-        var menu=menu("com.aetherteam.aether.inventory.menu.AetherAccessoriesMenu",0,inventory);
+        AbstractContainerMenu menu;
+        try {
+            menu = (AbstractContainerMenu) type("com.aetherteam.aether.inventory.menu.AetherAccessoriesMenu")
+                    .getConstructor(int.class, Inventory.class).newInstance(0, inventory);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Cannot inspect Aether equipment slots", e);
+        }
         var equipment=type("io.wispforest.accessories.api.menu.AccessoriesBasedSlot");
         return menu.slots.stream().filter(equipment::isInstance).toList();
     }
