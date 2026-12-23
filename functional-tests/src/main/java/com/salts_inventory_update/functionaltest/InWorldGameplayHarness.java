@@ -3910,6 +3910,21 @@ public final class InWorldGameplayHarness {
                         && plan.regions().stream().anyMatch(region -> region.id().equals(
                                 label.startsWith("aether-") ? label : "machine")));
             }
+            if (label.startsWith("evil-") && !label.equals("evil-blood_chest")) {
+                int sockets = 0;
+                var menu = currentSession().menu();
+                for (int i = 0; i < menu.slots.size(); i++) {
+                    var slot = menu.getSlot(i);
+                    if (slot.x != 6 || slot.container == mc.player.getInventory()) continue;
+                    var bounds = new DesktopWindowBounds(slot.x - 1, slot.y - 1, 18, 18);
+                    if (machineLayout().placements(bounds).stream()
+                            .anyMatch(cell -> cell.interactive() && cell.regionId().equals("upgrades"))) {
+                        projectedPoint(bounds, i);
+                        sockets++;
+                    }
+                }
+                check(label + "-sockets", sockets == 4);
+            }
             if (TransportFixture.matches(label))
                 check(label + "-selected", TransportFixture.selected(mc.level, position.get(), currentSession().menu(), label));
             if (label.equals("industrial-mycelial_furnace")) generatorTint(label);

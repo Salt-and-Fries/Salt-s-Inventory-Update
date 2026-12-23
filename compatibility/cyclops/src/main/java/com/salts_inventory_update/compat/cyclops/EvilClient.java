@@ -25,15 +25,21 @@ public final class EvilClient {
         // player grid. Leave those ownership surfaces to the desktop.
         var plate = switch (name) {
             case "origins_of_darkness" -> new DesktopWindowBounds(0, 0, 283, 180);
-            case "primed_pendant" -> new DesktopWindowBounds(25, 16, 126, 58);
+            case "primed_pendant" -> new DesktopWindowBounds(25, 16, 124, 58);
             case "exalted_crafter" -> new DesktopWindowBounds(4, 16, 168, 122);
             case "blood_chest" -> new DesktopWindowBounds(24, 13, 168, 67);
-            case "colossal_blood_chest" -> new DesktopWindowBounds(4, 12, 228, 92);
-            default -> new DesktopWindowBounds(4, 13, 168, 68);
+            // ContainerScreenExtended shifts both slots and drawing by
+            // offsetX during init. These five plates start after the rail.
+            case "colossal_blood_chest" -> new DesktopWindowBounds(32, 12, 228, 92);
+            default -> new DesktopWindowBounds(32, 13, 168, 68);
         };
         plan.keep(region, plate, 0, 0);
         if (region.equals("machine") && !name.equals("blood_chest"))
-            plan.exterior("upgrades", new DesktopWindowBounds(-28, 0, 28, 82), -28, 17);
+            plan.exterior("upgrades", new DesktopWindowBounds(0, 0, 28, 82), -28, 12);
+        if (name.equals("exalted_crafter")) {
+            plan.hide(new DesktopWindowBounds(4, 16, 21, 66))
+                    .hide(new DesktopWindowBounds(148, 16, 24, 66));
+        }
         return plan.build();
     }
 }
