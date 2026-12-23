@@ -82,6 +82,7 @@
     "ArsLecternScreenMixin",
     "ArsJarFilterMixin",
     "KitchenScreenMixin",
+    "McJtyGradientMixin",
     "GadgetFilterScreenMixin",
     "QuarryClientUpdateMixin",
     "QuarryResizeMixin",
