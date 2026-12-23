@@ -111,7 +111,7 @@ PROFILES += ("lantern-1.21.1-fabric",)
 PROFILES += tuple(f"dank-{mc}-fabric" for mc in dank.FABRIC)
 PROFILES += tuple(f"{scenario}-{mc}-fabric" for scenario in ("refined", "rsroutes", "rsaddons", "rstiers", "steps") for mc in REFINED)
 PROFILES += ('reborn-1.20.1-fabric', 'reborn-1.21.1-fabric', 'reborn-1.21.11-fabric', 'reborn-26.1.2-fabric', 'reborn-26.2-fabric', 'reborn-26.3-fabric')
-PROFILES += tuple(f"{scenario}-{mc}-fabric" for scenario in ("cookbook", "kitchen")
+PROFILES += tuple(f"{scenario}-{mc}-fabric" for scenario in ("farming", "cookbook", "kitchen")
                   for mc in ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3"))
 PROFILES += tuple(f"corelib-{mc}-fabric" for mc in ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3"))
 PROFILES += ("aefabric-1.20.1-fabric", "aenet-1.20.1-fabric", "powah-1.20.1-fabric")
@@ -234,6 +234,9 @@ def selection(mc, scenario):
         pins = json.loads(Path(__file__).with_name("carving.json").read_bytes())["reborn"][mc]["fabric"]
         files = [{"project_id": str(p["project"]), "version_id": str(p["file"]), "filename": Path(p["path"]).name,
                   "size": p["size"], "sha512": p["sha512"], "curseforge": True} for p in pins.values()]
+    elif scenario == "farming":
+        from . import farming
+        files = farming.PINS[mc]["fabric"]
     elif scenario in ("cookbook", "kitchen"):
         files = json.loads(Path(__file__).with_name("kitchen.json").read_bytes())[mc]["fabric"]
     elif scenario == "corelib":

@@ -1,0 +1,92 @@
+{
+  "1.20.1": {
+    "fabric": {
+      "filename": "farmingforblockheads-fabric-1.20.1-14.0.4.jar",
+      "project_id": "4WJZr8JU",
+      "sha512": "f9a4086941cba838779c7398dafa35ee201bba985cdd20b7b28372dc66baf9d9a6dea64c42279dacd7045c092392a393e1b2fb6ab2ca7c4fd19d423e8431f235",
+      "version_id": "NXk5RySI"
+    },
+    "forge": {
+      "filename": "farmingforblockheads-forge-1.20.1-14.0.4.jar",
+      "project_id": "4WJZr8JU",
+      "release": "14.0.4",
+      "sha512": "7d4c2d2692c7e1d1ba1446962789b5813ef8ada92b1c2476c7cd5a3250a47b595e8358c818234f61e646a24f34547e70e09454aa1c35e9c0693d2402d1111dcb",
+      "version_id": "xPw564r6"
+    }
+  },
+  "1.21.1": {
+    "fabric": {
+      "filename": "farmingforblockheads-fabric-1.21.1-21.1.14.jar",
+      "project_id": "4WJZr8JU",
+      "sha512": "05e9097b015df30b62692ff4e9392702bf22e2b80d1c24f549fa1a7fd5f51240f9e06949190aacd89c8f1e7b532294b7d841da1a48f6a9a40f2467a789a9643c",
+      "version_id": "Zgw3iAXG"
+    },
+    "neoforge": {
+      "filename": "farmingforblockheads-neoforge-1.21.1-21.1.14.jar",
+      "project_id": "4WJZr8JU",
+      "release": "21.1.14",
+      "sha512": "38628c6d662081c8c21a3316e3219ac1f353f7ed8084c316c6d039e955b1631963a5b48cc255b6650aa909b280d39e4af5a21e933b4e9e69486b0ca3414dc205",
+      "version_id": "ljWZyuzV"
+    }
+  },
+  "1.21.11": {
+    "fabric": {
+      "filename": "farmingforblockheads-fabric-1.21.11-21.11.5.jar",
+      "project_id": "4WJZr8JU",
+      "sha512": "8d9e5384bd8ee7614994a8c4b8cce6aea08c320820d41a57d0a706c2c9b444cac0d77e3e22aecac638074c83c5a5c02d8b551f55f52a0005d0c8ffcf1ad0dcfd",
+      "version_id": "SxzXKjMO"
+    },
+    "neoforge": {
+      "filename": "farmingforblockheads-neoforge-1.21.11-21.11.5.jar",
+      "project_id": "4WJZr8JU",
+      "release": "21.11.5",
+      "sha512": "5ce6befe122b7978ed748bcf8b68bcb47326a60f1b599e79b519e2e46157f64ced59affe051b969a74161d96c021f56aaca55d71e02cf8861db04848345d7f7b",
+      "version_id": "Jr3wtpwS"
+    }
+  },
+  "26.1.2": {
+    "fabric": {
+      "filename": "farmingforblockheads-fabric-26.1.2-26.1.2.6.jar",
+      "project_id": "4WJZr8JU",
+      "sha512": "6e8e2f2bfad703338d78e9bcca52569fb94755ce25235d04d69be0f6633056ba18af5e6723468cfb37b394bca3bf1a2bda69d431b21df779d38a844019a7a97e",
+      "version_id": "5GOBem5e"
+    },
+    "neoforge": {
+      "filename": "farmingforblockheads-neoforge-26.1.2-26.1.2.6.jar",
+      "project_id": "4WJZr8JU",
+      "release": "26.1.2.6",
+      "sha512": "6a5017caefb2416ed4c9f03e60aeab7bfba43d76b7fe04b416dc883b65a21cd72970c29c3cd3f0f682ef5cb1ed47d9a1b83d3382bcfa693347302c27427cd687",
+      "version_id": "z2dkjAZx"
+    }
+  },
+  "26.2": {
+    "fabric": {
+      "filename": "farmingforblockheads-fabric-26.2-26.2.0.6.jar",
+      "project_id": "4WJZr8JU",
+      "sha512": "70c1116299b7ff999f9a8ffd338e55d08a24d7e220c42b3a3722ec66a63b9c58584749b6dfe577d64c1f5b53b0c5123d3bbdaf20e62283bd1c3b25e0c4b14b5e",
+      "version_id": "avquMruC"
+    },
+    "neoforge": {
+      "filename": "farmingforblockheads-neoforge-26.2-26.2.0.6.jar",
+      "project_id": "4WJZr8JU",
+      "release": "26.2.0.6",
+      "sha512": "245ed559ef2be2c9e6f5c62bec905a5aacc0410c47e861f25ca1ab1c19c0027e90049cc7bfd13f247a62d6b90dafdf945e1ba2bcc4dfffe90227d11aaec16981",
+      "version_id": "HC4HYheN"
+    }
+  },
+  "26.3": {
+    "fabric": {
+      "filename": "farmingforblockheads-fabric-26.3-26.3.0.2.jar",
+      "project_id": "4WJZr8JU",
+      "sha512": "197cb60985210d4e4eba9335aa504c67e9641cec0f00d71a739a5545d12e41184593f4cf4406324561956f1d929c67b660e19a2f19c6f5a11ab312f71066bff6",
+      "version_id": "7kObLd0R"
+    },
+    "neoforge": {
+      "filename": "farmingforblockheads-neoforge-26.3-26.3.0.2.jar",
+      "project_id": "4WJZr8JU",
+      "release": "26.3.0.2",
+      "sha512": "041a38cbf8a27df2996d637cd5fabf576689960bb0c8313a57a6278b88d809f7ab5cb621be1149decf92f12d1083bd913adb00e47373ff0c4d54e97c9d36bd7d",
+      "version_id": "qiSkwHHx"
+    }
+  }
+}

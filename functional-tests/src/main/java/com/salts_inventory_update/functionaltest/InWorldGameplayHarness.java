@@ -53,6 +53,7 @@ import org.siu.fixture.MekanismDevices;
 import org.siu.fixture.MagnetFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
+import org.siu.fixture.FarmingFixture;
 import org.siu.fixture.KitchenFixture;
 import org.siu.fixture.PocketFixture;
 import org.siu.fixture.NeuralFixture;
@@ -3574,6 +3575,10 @@ public final class InWorldGameplayHarness {
                 }
                 if (label.equals(KitchenFixture.BOARD)) KitchenFixture.boardStock(p);
                 if (label.startsWith("cookbook-")) KitchenFixture.ingredients(p);
+                if (label.startsWith("farm-")) {
+                    FarmingFixture.place(level, pos, p, (net.minecraft.world.level.block.Block) block, label);
+                    return null;
+                }
                 if (label.startsWith("kitchen-")) {
                     KitchenFixture.find(label).place(level, pos, p, (net.minecraft.world.level.block.Block) block,
                             id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
@@ -3748,7 +3753,7 @@ public final class InWorldGameplayHarness {
                     check(label + "-vanilla-table", board instanceof net.minecraft.world.inventory.CraftingMenu);
                 else check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
-            if (label.startsWith("kitchen-") || label.startsWith("cookbook-") || label.equals("torch-lantern") || label.startsWith("pipe-")) {
+            if (label.startsWith("farm-") || label.startsWith("kitchen-") || label.startsWith("cookbook-") || label.equals("torch-lantern") || label.startsWith("pipe-")) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
@@ -5763,6 +5768,14 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("pocket")) {
             for (int tier = 1; tier <= 4; tier++) addItemIntegration("pocket-" + tier, "pocketstorage:psu_" + tier);
+            return;
+        }
+        if (SCENARIO.equals("farming")) {
+            addContainer("farm-market", "farmingforblockheads:market", 0, "farmingforblockheads:market");
+            if (VersionInfo.MINECRAFT_VERSION.startsWith("26.")) {
+                addContainer("farm-shipping_bin", "farmingforblockheads:shipping_bin", 0, "farmingforblockheads:shipping_bin");
+                addContainer("farm-fishing_barrel", "farmingforblockheads:fishing_barrel", 0, "farmingforblockheads:fishing_barrel");
+            }
             return;
         }
         if (SCENARIO.equals("cookbook")) {

@@ -43,6 +43,7 @@ import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.OccultismFixture;
 import org.siu.fixture.ApothFixture;
+import org.siu.fixture.JewelryFixture;
 import org.siu.fixture.HeartFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.FireproofBoat;
@@ -64,6 +65,7 @@ import org.siu.fixture.MekanismDevices;
 import org.siu.fixture.MagnetFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
+import org.siu.fixture.FarmingFixture;
 import org.siu.fixture.KitchenFixture;
 import org.siu.fixture.PocketFixture;
 import org.siu.fixture.NeuralFixture;
@@ -150,6 +152,7 @@ final class NativeReference {
         if (plan.scenario.equals("categories")) creativeCategories();
         if (plan.scenario.equals("mahou")) mahou();
         if (plan.scenario.equals("boats")) boats();
+        if (plan.scenario.equals("jewelry")) jewelryGuide();
         if (plan.scenario.equals("spirits")) {
             spirits(SpiritFixture.FOLIOT);
             spirits(SpiritFixture.TRANSPORTER);
@@ -711,6 +714,55 @@ final class NativeReference {
             fixture.balanced(p.containerMenu, p, Client.item(fixture.content())), "Native bag lost item " + label)),
             () -> true, 5, () -> {}));
         close(label, false);
+    }
+
+    private void jewelryGuide() {
+        int[] home = new int[1];
+        steps.add(new Step("jewelry-book", () -> server(p -> JewelryFixture.guide(p, Client.item(JewelryFixture.GUIDE))),
+            () -> mc.player.getMainHandItem().is(Client.item(JewelryFixture.GUIDE)), 8, () -> {}));
+        steps.add(new Step("jewelry-read", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+            () -> OccultGuide.displayed(mc, Client.screen(mc), JewelryFixture.BOOK_SCREEN), 9, () -> {
+                home[0] = JewelryFixture.page(Client.screen(mc));
+                jewelryPage("jewelry-guide");
+            }));
+        steps.add(new Step("jewelry-turn", () -> JewelryFixture.turn(Client.screen(mc), -1),
+            () -> JewelryFixture.page(Client.screen(mc)) == home[0] + 1, 9, () -> jewelryPage("jewelry-page")));
+        steps.add(new Step("jewelry-back", () -> JewelryFixture.turn(Client.screen(mc), 1),
+            () -> JewelryFixture.page(Client.screen(mc)) == home[0], 6, () -> {}));
+        steps.add(new Step("jewelry-close", () -> Client.screen(mc).onClose(),
+            () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 7, () -> {}));
+    }
+
+    private void jewelryPage(String label) {
+        frames.put(label, new Frame("", Client.screen(mc).getClass().getName(), "", 0,
+            mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+        saveFrame(label);
+    }
+
+    private void jewelcrafting(String block) {
+        steps.add(new Step("jewelry-pattern", () -> Client.click(containerScreen(), 14,
+            JewelryFixture.patternY(containerScreen(), "gemset_ring")),
+            () -> JewelryFixture.layout(mc.player.containerMenu, 2), 9, () -> capture("jewelry-gemset", block)));
+        steps.add(new Step("jewelry-switch", () -> Client.click(containerScreen(), 14,
+            JewelryFixture.patternY(containerScreen(), "simple_band")),
+            () -> JewelryFixture.layout(mc.player.containerMenu, 1), 9, () -> capture("jewelry-band", block)));
+        steps.add(new Step("jewelry-gold", () -> server(p -> {
+            require(JewelryFixture.layout(p.containerMenu, 1), "Server still has old pattern");
+            p.getInventory().setItem(9, new ItemStack(Items.GOLD_INGOT, 4));
+            p.containerMenu.broadcastChanges();
+        }), () -> mc.player.getInventory().getItem(9).getCount() == 4, 6, () -> {}));
+        steps.add(new Step("jewelry-take", () -> Client.click(containerScreen(), playerSource(9)),
+            () -> mc.player.containerMenu.getCarried().getCount() == 4, 7, () -> {}));
+        steps.add(new Step("jewelry-fill", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+            () -> mc.player.containerMenu.getCarried().isEmpty() && JewelryFixture.preview(mc.player.containerMenu),
+            9, () -> capture("jewelry-preview", block)));
+        steps.add(new Step("jewelry-make", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(10)),
+            () -> JewelryFixture.ring(mc.player.containerMenu.getCarried()), 8, () -> {}));
+        steps.add(new Step("jewelry-keep", () -> Client.click(containerScreen(), playerSource(9)),
+            () -> JewelryFixture.complete(mc.player, mc.player.containerMenu), 8, () -> {
+                server(p -> require(JewelryFixture.complete(p, p.containerMenu), "Unbalanced simple band"));
+                capture("jewelry-crafted", block);
+            }));
     }
 
     private void apotheosis(String label, String block) {
@@ -2217,7 +2269,7 @@ final class NativeReference {
                         Client.block("industrialforegoing:dissolution_chamber"));
                 return;
             }
-            if (name.startsWith("apoth-") || name.startsWith("occult-") || name.startsWith("drawer-") || name.startsWith("industrial-")
+            if (name.equals("jewelry-station") || name.startsWith("apoth-") || name.startsWith("occult-") || name.startsWith("drawer-") || name.startsWith("industrial-")
                     || name.equals("torch-lantern") || name.startsWith("meter-") || name.startsWith("pylon-")) {
                 p.getInventory().clearContent();
                 p.inventoryMenu.broadcastFullState();
@@ -2240,6 +2292,10 @@ final class NativeReference {
             }
             if (name.equals(KitchenFixture.BOARD)) KitchenFixture.boardStock(p);
             if (name.startsWith("cookbook-")) KitchenFixture.ingredients(p);
+            if (name.startsWith("farm-")) {
+                FarmingFixture.place(Client.level(p), origin, p, Client.block(id), name);
+                return;
+            }
             if (name.startsWith("kitchen-")) {
                 KitchenFixture.find(name).place(Client.level(p), origin, p, Client.block(id), Client::item);
                 return;
@@ -2341,6 +2397,7 @@ final class NativeReference {
         if (name.startsWith("station-")) stationControls(name, id);
         if (name.startsWith("appliance-")) appliance(ApplianceFixture.find(id));
         if (name.startsWith("occult-")) occultism(OccultismFixture.find(id));
+        if (name.equals("jewelry-station")) jewelcrafting(id);
         if (name.startsWith("apoth-")) apotheosis(name, id);
         if (name.startsWith("drawer-")) drawerActions(name, id);
         if (name.equals("torch-lantern")) {

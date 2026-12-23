@@ -39,14 +39,18 @@ def screen(label):
 
 
 def stage(version, game):
-    if version not in PACKS:
+    return stage_pair(version, game, MOD, PACKS, PINS)
+
+
+def stage_pair(version, game, project, packs, pins):
+    if version not in packs:
         loader = "forge" if version == "1.20.1" else "neoforge"
         runtime = "47.4.0"
         if loader == "neoforge":
             target, = [t for t in json.loads(fabric.LOCK.read_bytes())["targets"]
                        if t["minecraft"] == version and t["loader"] == loader]
             runtime = target["qa_runtime"]["neoforge"]
-        files = PINS[version][loader]
+        files = pins[version][loader]
         mods = game / "mods"
         mods.mkdir(parents=True, exist_ok=True)
         expected = {}
@@ -54,16 +58,16 @@ def stage(version, game):
         for pin in files:
             name = pin["filename"]
             mod = name.split("-", 1)[0]
-            if not name == f"{mod}-{loader}-{version}-{pin['release']}.jar" or mod not in {MOD, "balm"}:
-                raise ValueError("Unexpected kitchen archive " + name)
+            if not name == f"{mod}-{loader}-{version}-{pin['release']}.jar" or mod not in {project, "balm"}:
+                raise ValueError("Unexpected Balm fixture archive " + name)
             fabric.download(pin, mods / name)
             expected[mod] = pin["release"]
             artifacts.append({"coordinate": f"maven.modrinth:{pin['project_id']}:{pin['version_id']}",
                               "filename": name, "path": str(mods / name), "sha512": pin["sha512"]})
         return runtime, expected, {"source": "modrinth", "artifacts": artifacts}
-    source, release, balm = PACKS[version]
+    source, release, balm = packs[version]
     lock = pack.read_lock(source)
-    expected = {MOD: release, "balm": balm}
+    expected = {project: release, "balm": balm}
     files = []
     for name, release in expected.items():
         pin, = [f for f in lock["files"] if f["path"] == f"mods/{name}-neoforge-{version}-{release}.jar"]
