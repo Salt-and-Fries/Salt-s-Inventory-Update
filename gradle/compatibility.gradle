@@ -491,6 +491,16 @@ gradle.projectsEvaluated {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/energized-power/src/main/java'))
         if (extension.parent.name in ['1.21.11', '26.1.2'])
             extension.sourceSets.main.java.srcDir(root.file('compatibility/aether-ii/src/main/java'))
+        def shells = ['1.21.1:neoforge': 8214750, '26.1.2:neoforge': 10117155][extension.parent.name + ':' + extension.name]
+        if (shells != null) {
+            extension.sourceSets.main.java.srcDir(root.file('compatibility/player-shells/src/main/java'))
+            extension.sourceSets.main.java.srcDir(root.file("compatibility/player-shells/src/${extension.parent.name}/java"))
+            extension.repositories.maven {
+                url = 'https://cursemaven.com'
+                content { includeModule('curse.maven', 'player-shells-1367394') }
+            }
+            extension.dependencies.add('compileOnly', "curse.maven:player-shells-1367394:${shells}") { transitive = false }
+        }
         def circuit = ['1.21.1:neoforge': [9882878, 10052771],
                        '26.1.2:neoforge': [9882885, 9920484]][extension.parent.name + ':' + extension.name]
         if (circuit != null) {
