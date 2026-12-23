@@ -9,6 +9,43 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class NativeTemplateContextsTest {
     @BeforeAll static void bootstrap(){net.minecraft.SharedConstants.tryDetectVersion();net.minecraft.server.Bootstrap.bootStrap();}
+    @Test void legacyPayloadOnlyClaimsMatchingNativeInputAndDoesNotReplayRejectedMessages() {
+        var channel = new net.minecraft.resources.ResourceLocation("test", "legacy");
+        var data = new byte[]{42};
+        var sent = new java.util.concurrent.atomic.AtomicInteger();
+        var model = new net.minecraft.world.inventory.AbstractContainerMenu(net.minecraft.world.inventory.MenuType.CRAFTING, 1) {
+            @Override public boolean stillValid(net.minecraft.world.entity.player.Player player) { return true; }
+            @Override public net.minecraft.world.item.ItemStack quickMoveStack(net.minecraft.world.entity.player.Player player, int slot) {
+                return net.minecraft.world.item.ItemStack.EMPTY;
+            }
+        };
+        var input = (DesktopInputContext<?, ?>) Proxy.newProxyInstance(DesktopInputContext.class.getClassLoader(),
+                new Class<?>[]{DesktopInputContext.class, DesktopRenderContext.class}, (proxy, method, args) -> switch (method.getName()) {
+                    case "model" -> model;
+                    case "sendPayload" -> {
+                        assertSame(channel, args[0]);
+                        assertSame(data, args[1]);
+                        sent.incrementAndGet();
+                        yield false;
+                    }
+                    default -> throw new AssertionError("Unexpected callback " + method);
+                });
+        java.util.function.Supplier<byte[]> unexpected = () -> { throw new AssertionError("Encoded outside input"); };
+        assertFalse(DesktopClientApi.sendNativePayload(model.getClass(), channel, unexpected));
+        var render = new AutomaticNativeScope.Frame(null, null, (DesktopRenderContext<?, ?>) input, input, null, 0, 0);
+        AutomaticNativeScope.call(render, () -> {
+            assertFalse(DesktopClientApi.sendNativePayload(model.getClass(), channel, unexpected));
+            return null;
+        });
+        var click = new AutomaticNativeScope.Frame(null, null, null, input, null, 0, 0);
+        AutomaticNativeScope.call(click, () -> {
+            assertFalse(DesktopClientApi.sendNativePayload(net.minecraft.world.inventory.ChestMenu.class, channel, unexpected));
+            assertTrue(DesktopClientApi.sendNativePayload(model.getClass(), channel, () -> data));
+            return null;
+        });
+        assertEquals(1, sent.get());
+    }
+
     @Test void nativeSourceMappingIsAvailableWithoutLeakingOrReflectingTheHostState() {
         var parent=(DesktopWindowContext<?,?>)Proxy.newProxyInstance(DesktopWindowContext.class.getClassLoader(),
             new Class<?>[]{DesktopWindowContext.class},(p,m,args)->{throw new AssertionError("Unexpected parent reflection: "+m);});
