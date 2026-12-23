@@ -23,6 +23,43 @@ FRAMES = {"rs-grid-deposit": "grid", "rs-grid-extract": "grid",
           "rs-priority-edit": "1k_storage_block"}
 
 
+ADDON_ITEMS = {"rs-wireless_crafting_grid": "refinedstorage_quartz_arsenal:creative_wireless_crafting_grid"}
+ADDON_BLOCKS = {
+    "rs-network_energizer": "refinedtypes:network_energizer",
+    "rs-pattern_grid": "refinedstorage:pattern_grid",
+    **{"rs-" + block: "refinedflowanalytics:" + block for block in ("flow_grid", "flow_monitor", "flow_detector")},
+}
+# Flow Analytics is in ATM11. Use its published 1.21.1 port alongside the ATM10 locks.
+FLOW_PORT = {"project": 1733948, "file": 9617325, "path": "mods/refinedflowanalytics-neoforge-1.21.1-1.0.2.jar",
+             "size": 602532, "sha512": "000fc5610dfa5ed824f31a69cfc4bffe7e2e8d00993c2ac395e573238bf9c677d5bdf9b6f88bd236e60bafd2f3005e252a04a2a5db60f437f6172ebd4d984760"}
+
+
+def stage_addons(version, game):
+    runtime, expected, receipt = stage(version, game)
+    lock = pack.read_lock(receipt["source"])
+    pins = {pin["project"]: pin for pin in lock["files"]}
+    projects = [897173, 1230483, 1327983, 1654826, 1230729, 309927, 1230497, 238222, 1689768, 1733948]
+    if version == "1.21.1":
+        pins[1733948] = FLOW_PORT
+        projects.extend((1230504, 268560))
+        expected.update(refinedstorage_quartz_arsenal="1.0.8", refinedtypes="1.21.1-0.3.2",
+                        rsinsertexportupgrade="1.21.1-2.1.3", refinedfluidsubstitution="1.21.1-2.0.1",
+                        refinedstorage_curios_integration="1.0.0", curios="9.6.1+1.21.1",
+                        refinedstorage_jei_integration="1.0.0", jei="19.76.1.484", mezz_config="0.7.5",
+                        refinedstorage_mekanism_integration="1.2.0", mekanism="10.7.19",
+                        refinedflowanalytics="1.21.1-1.0.2")
+    else:
+        expected.update(refinedstorage_quartz_arsenal="2.0.6", refinedtypes="26.1.2-1.0.3",
+                        rsinsertexportupgrade="26.1.2-3.0.2", refinedfluidsubstitution="26.1.2-1.0.2",
+                        refinedstorage_curios_integration="2.0.1", curios="15.0.1+26.1.2",
+                        refinedstorage_jei_integration="2.0.1", jei="29.54.0.123", mezz_config="0.7.6",
+                        refinedflowanalytics="26.1.2-2.0.1")
+    for project in projects:
+        pack.download(pins[project], game)
+        receipt["files"].append(pins[project])
+    return runtime, expected, receipt
+
+
 def menu(block):
     return "refinedstorage:" + {"portable_grid": "portable_grid_block", "1k_storage_block": "item_storage_block",
                                 "64b_fluid_storage_block": "fluid_storage_block"}.get(block, block)

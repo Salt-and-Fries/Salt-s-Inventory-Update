@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "build/ci-reports"
 PANELS = {"tweaks": craftingtweaks, "advancements": advancements, "attributes": attributes, "darkmode": darkmode, "refoxed": refoxed, "fuel": fuel, "overlays": overlays, "transmog": transmog, "relics": relics, "scans": scans, "lights": lights, "witchery": witchery, "lootr": lootr, "fastbench": fastbench, "tooltips": tooltips, "patchouli": patchouli, "essentials": essentials, "sections": sections, "toolbelt": toolbelt, "beltslot": beltslot, "trashslot": trashslot, "sticks": sticks}
 PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.21.1", "refined-1.21.1", "refined-26.1.2",
-            "rsroutes-1.21.1", "rsroutes-26.1.2",
+            "rsroutes-1.21.1", "rsroutes-26.1.2", "rsaddons-1.21.1", "rsaddons-26.1.2",
             "powah-1.20.1", "powah-1.21.1", "powah-26.1.2", "powah-26.2", "powah-26.3",
             "aeaddons-26.2", "aeaddons-26.3",
             "waystones-1.21.1", "waystones-26.1.2", "tanks-1.20.1", "tanks-1.21.1", "tanks-26.1.2", "mounted-1.21.1",
@@ -166,6 +166,10 @@ def prepare(profile, directory):
             (game / "mods").mkdir(parents=True)
             artifacts = forge.artifacts(destination, receipt["files"])
         write(EVIDENCE / "tank-fixtures.json", receipt)
+    elif scenario == "rsaddons":
+        mc = version
+        runtime, expected, receipt = refined.stage_addons(version, game)
+        write(EVIDENCE / "rsaddons-fixtures.json", receipt)
     elif scenario in ("mekanism", "refined", "rsroutes"):
         mc = version
         runtime, expected, receipt = (mekanism if scenario == "mekanism" else refined).stage(version, game)
@@ -228,6 +232,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                          "mek-upgrade-untracked"})
         required.update({"mek-smelter-pickup-balance", "mek-smelter-return-balance", "mek-smelter-redstone-server"})
         required.update(name + check for name in menus for check in ("-menu-type", "-layout"))
+    elif scenario == "rsaddons":
+        menus = set(refined.ADDON_BLOCKS) | set(refined.ADDON_ITEMS)
+        required.update(name + "-menu-type" for name in menus)
+        required.update(name + "-retained" for name in refined.ADDON_ITEMS)
+        required.update({"rs-wireless_crafting_grid-bound", "rs-pattern-grid-authority"})
     elif scenario == "rsroutes":
         menus = set(refined.MOUNTED) | set(refined.ITEMS)
         required.update(name + "-menu-type" for name in menus)

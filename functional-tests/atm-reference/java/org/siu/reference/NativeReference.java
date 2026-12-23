@@ -592,7 +592,7 @@ final class NativeReference {
     }
 
     private void heldItem(String name, String id) {
-        if (plan.scenario.equals("rsroutes")) {
+        if (plan.scenario.equals("rsroutes") || plan.scenario.equals("rsaddons")) {
             refinedItem(name, id);
             return;
         }

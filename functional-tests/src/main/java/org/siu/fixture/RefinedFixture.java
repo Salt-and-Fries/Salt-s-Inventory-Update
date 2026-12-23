@@ -22,6 +22,9 @@ public final class RefinedFixture {
     private RefinedFixture() {}
 
     public static String menu(String label) {
+        if (label.equals("rs-wireless_crafting_grid")) return "refinedstorage_quartz_arsenal:wireless_crafting_grid";
+        if (label.equals("rs-network_energizer")) return "refinedtypes:network_energizer";
+        if (label.startsWith("rs-flow_")) return "refinedflowanalytics:" + label.substring(3);
         return "refinedstorage:" + switch (label) {
             case "rs-portable_grid" -> "portable_grid_block";
             case "rs-1k_storage_block" -> "item_storage_block";

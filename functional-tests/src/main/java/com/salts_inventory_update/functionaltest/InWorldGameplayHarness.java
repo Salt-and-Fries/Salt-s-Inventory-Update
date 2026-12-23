@@ -3809,7 +3809,7 @@ public final class InWorldGameplayHarness {
         add("furnace-store-result",InWorldGameplayHarness::storeInPlayer,()->carried()==0,()->{},5);
     }
     private static boolean isStagedClient() {
-        return SCENARIO.equals("atm10") || SCENARIO.equals("atm11") || SCENARIO.equals("powah") || SCENARIO.equals("refined") || SCENARIO.equals("rsroutes") || SCENARIO.equals("mekanism")
+        return SCENARIO.equals("atm10") || SCENARIO.equals("atm11") || SCENARIO.equals("powah") || SCENARIO.equals("refined") || SCENARIO.equals("rsroutes") || SCENARIO.equals("rsaddons") || SCENARIO.equals("mekanism")
             || AE_ADDONS || SCENARIO.equals("waystones") || SCENARIO.equals("tanks") || SCENARIO.startsWith("mounted")
             || SCENARIO.equals("mobile") || SCENARIO.equals("backpack") || SCENARIO.equals("wornpack") || SCENARIO.equals("stash") || SCENARIO.equals("decoration")
             || SCENARIO.equals("ftb") || SCENARIO.equals("esm") || SCENARIO.equals("cc") || SCENARIO.equals("cosmetic")
@@ -4955,6 +4955,14 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("waystones")) {
             new WaystonesProbe().schedule();
+            return;
+        }
+        if (SCENARIO.equals("rsaddons")) {
+            addContainer("rs-network_energizer", "refinedtypes:network_energizer", 0);
+            addContainer("rs-pattern_grid", "refinedstorage:pattern_grid", 0);
+            for (var block : List.of("flow_grid", "flow_monitor", "flow_detector"))
+                addContainer("rs-" + block, "refinedflowanalytics:" + block, 0);
+            addRefinedItem("rs-wireless_crafting_grid", "refinedstorage_quartz_arsenal:creative_wireless_crafting_grid");
             return;
         }
         if (SCENARIO.equals("rsroutes")) {
