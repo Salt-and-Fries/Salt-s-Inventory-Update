@@ -42,6 +42,7 @@ import org.siu.fixture.CreativeInput;
 import org.siu.fixture.LightsFixture;
 import org.siu.fixture.WitcheryFixture;
 import org.siu.fixture.FastBenchFixture;
+import org.siu.fixture.StationFixture;
 import org.siu.fixture.LootrFixture;
 import org.siu.fixture.ScanFixture;
 import org.siu.fixture.MovingStorageFixture;
@@ -958,12 +959,50 @@ final class NativeReference {
                 () -> true, 3, () -> {}));
     }
 
+    private void stationButton(boolean east) {
+        var button = StationFixture.button(containerScreen(), east);
+        Client.clickAbsolute(containerScreen(), button.getX() + button.getWidth() / 2,
+            button.getY() + button.getHeight() / 2);
+    }
+
+    private void stationControls(String name, String id) {
+        boolean slab = name.equals("station-slab");
+        steps.add(new Step(name + "-menu", () -> {}, () -> StationFixture.menu(mc.player.containerMenu, slab), 6, () -> {}));
+        if (slab) {
+            steps.add(new Step("station-result", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                () -> mc.player.containerMenu.getCarried().is(Items.BIRCH_PLANKS)
+                    && mc.player.containerMenu.getCarried().getCount() == 4, 6, () -> {}));
+            steps.add(new Step("station-put", () -> {
+                var slot = mc.player.containerMenu.slots.subList(64, 100).stream().filter(s -> !s.hasItem()).findFirst().orElseThrow();
+                Client.click(containerScreen(), slot);
+            }, () -> mc.player.containerMenu.getCarried().isEmpty() && StationFixture.cleared(mc.player.containerMenu), 7, () -> {}));
+        } else {
+            steps.add(new Step("station-west", () -> {}, () -> StationFixture.side(mc.player.containerMenu, Direction.WEST), 6, () -> {}));
+            steps.add(new Step("station-east", () -> stationButton(true),
+                () -> StationFixture.side(mc.player.containerMenu, Direction.EAST), 8, () -> capture("station-east", id)));
+            steps.add(new Step("station-pickup", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(10)),
+                () -> mc.player.containerMenu.getCarried().is(Items.IRON_INGOT)
+                    && mc.player.containerMenu.getCarried().getCount() == 5, 6, () -> {}));
+            steps.add(new Step("station-return", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(10)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && StationFixture.side(mc.player.containerMenu, Direction.EAST), 7, () -> {}));
+            steps.add(new Step("station-clear", () -> stationButton(false), () -> StationFixture.cleared(mc.player.containerMenu),
+                7, () -> capture("station-cleared", id)));
+        }
+        steps.add(new Step(name + "-server", () -> server(p -> require(
+            StationFixture.balanced(p, p.containerMenu, p.containerMenu.getCarried(), slab), "Station item imbalance " + name)),
+            () -> true, 6, () -> {}));
+    }
+
     private void container(String name, String id) {
         boolean powah = plan.scenario.equals("powah") && !name.equals(BOUNDARY);
         boolean reactor = name.equals(PowahFixture.REACTOR);
         steps.add(new Step("fixture-" + name, () -> server(p -> {
             if (name.startsWith("rs-")) {
                 RefinedFixture.prepare(p, Client.level(p), origin, id, Client::block);
+                return;
+            }
+            if (name.startsWith("station-")) {
+                StationFixture.place(Client.level(p), origin, Client.block(id), name.equals("station-slab"));
                 return;
             }
             if (name.startsWith("loot-")) {
@@ -1016,6 +1055,7 @@ final class NativeReference {
                     "Wrong active Lootr inventory or physical opener count " + name));
             }));
         }
+        if (name.startsWith("station-")) stationControls(name, id);
         if (id.equals("transmog:transmogrification_table")) transmogTable(id);
         if (id.equals("ae2:sky_stone_chest")) chestInteraction(id);
         if (name.startsWith("furniture-")) {

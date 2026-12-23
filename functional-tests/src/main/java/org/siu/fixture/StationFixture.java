@@ -1,0 +1,86 @@
+package org.siu.fixture;
+
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+
+/** No simulated menu state. The station discovers and operates real neighboring barrels. */
+public final class StationFixture {
+    public static final String ID = "justenoughcraftingtables:crafting_station";
+    private static final String ROOT = "com.breakinblocks.justenoughcraftingtables.";
+    private StationFixture() {}
+
+    public static void place(ServerLevel level, BlockPos pos, Block block, boolean slab) {
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+        for (var side : new Direction[]{Direction.WEST, Direction.EAST}) {
+            var neighbor = pos.relative(side);
+            level.setBlock(neighbor, Blocks.AIR.defaultBlockState(), 3);
+            if (slab) continue;
+            level.setBlock(neighbor, Blocks.BARREL.defaultBlockState(), 3);
+            var storage = (Container) level.getBlockEntity(neighbor);
+            storage.setItem(0, side == Direction.WEST ? new ItemStack(Items.COBBLESTONE, 7) : new ItemStack(Items.IRON_INGOT, 5));
+        }
+        level.setBlock(pos, block.defaultBlockState(), 3);
+        var station = level.getBlockEntity(pos);
+        if (station == null || !station.getClass().getName().equals(ROOT + "common.blockentity.StationBlockEntity"))
+            throw new IllegalStateException("Missing crafting station block entity");
+        try {
+            station.getClass().getMethod("setGridItem", int.class, ItemStack.class)
+                .invoke(station, 0, new ItemStack(slab ? Items.BIRCH_LOG : Items.OAK_LOG));
+            if (!slab) station.getClass().getMethod("setSelectedSide", Direction.class).invoke(station, Direction.WEST);
+            station.setChanged();
+        } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
+    }
+
+    public static boolean menu(AbstractContainerMenu menu, boolean slab) {
+        return menu.getClass().getName().equals(ROOT + "menu.StationMenu") && menu.slots.size() == 100
+            && menu.getSlot(1).getItem().is(slab ? Items.BIRCH_LOG : Items.OAK_LOG)
+            && menu.getSlot(0).getItem().is(slab ? Items.BIRCH_PLANKS : Items.OAK_PLANKS)
+            && menu.getSlot(0).getItem().getCount() == 4;
+    }
+
+    public static boolean side(AbstractContainerMenu menu, Direction side) {
+        try {
+            if (menu.getClass().getMethod("selectedSide").invoke(menu) != side) return false;
+            var stack = menu.getSlot(10).getItem();
+            return side == Direction.WEST ? stack.is(Items.COBBLESTONE) && stack.getCount() == 7
+                : stack.is(Items.IRON_INGOT) && stack.getCount() == 5;
+        } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
+    }
+
+    public static AbstractWidget button(AbstractContainerScreen<?> screen, boolean east) {
+        try {
+            var field = screen.getClass().getDeclaredField(east ? "tabs" : "clearButton");
+            field.setAccessible(true);
+            Object value = field.get(screen);
+            var button = east ? ((AbstractWidget[]) value)[Direction.EAST.ordinal()] : (AbstractWidget) value;
+            if (!button.visible || !button.active) throw new IllegalStateException("Expected available " + field.getName());
+            return button;
+        } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
+    }
+
+    public static boolean cleared(AbstractContainerMenu menu) {
+        return !menu.getSlot(0).hasItem() && !menu.getSlot(1).hasItem();
+    }
+
+    public static boolean balanced(Player player, AbstractContainerMenu menu, ItemStack carried, boolean slab) {
+        if (!cleared(menu) || !carried.isEmpty()) return false;
+        if (!slab && !side(menu, Direction.EAST)) return false;
+        int count = 0;
+        for (int i = 0; i < 36; i++) {
+            var stack = player.getInventory().getItem(i);
+            if (stack.is(slab ? Items.BIRCH_PLANKS : Items.OAK_LOG)) count += stack.getCount();
+            if (stack.is(Items.IRON_INGOT) || stack.is(Items.COBBLESTONE)) return false;
+        }
+        return count == (slab ? 4 : 1);
+    }
+}
