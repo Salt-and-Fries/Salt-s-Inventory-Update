@@ -404,6 +404,28 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
 
 
 def collect(output, log, game):
+    # A native JVM exit can occur after the last gameplay assertion. Preserve
+    # only stack frames, never hs_err's environment, arguments or memory dumps.
+    for crash in game.glob("hs_err_pid*.log"):
+        if crash.is_symlink() or not crash.is_file():
+            continue
+        with crash.open("rb") as stream:
+            header = stream.read(128 * 1024).decode("utf-8", errors="replace")
+        frames = []
+        in_stack = False
+        for line in header.splitlines():
+            if line.startswith(("Native frames:", "Java frames:")):
+                in_stack = True
+                frames.append(line.split(":", 1)[0])
+            elif in_stack and re.match(r"^[CjJVv]\s+", line):
+                frames.append("[redacted]" if REDACT.search(line) else line[:512])
+            else:
+                in_stack = False
+            if len(frames) >= 96:
+                break
+        if frames:
+            (EVIDENCE / "jvm-frames.log").write_text("\n".join(frames), encoding="utf-8")
+            break
     # Parallel mod failures can precede a secondary startup crash by many
     # megabytes of resource-loading messages. Keep bounded, redacted context.
     if log.is_file() and not log.is_symlink():

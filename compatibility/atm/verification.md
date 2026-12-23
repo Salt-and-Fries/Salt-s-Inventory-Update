@@ -563,7 +563,7 @@ Each run records its own tested revision. A passed case applies to that configur
 - [Stash previews](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51196952205) and [overlap](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51196958106) passed at `fea2ff17` with 59 checks
   per release. [Tank and mounted storage checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51196704661) passed. [Powah Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51200130429)
   and [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51202261148) on 1.20.1 exercised reactor assembly with incidental pickups,
-  bucket filling and transfer. The [Fabric review](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51201392877) contains 23 paired views.
+  bucket filling and transfer. The [Fabric review](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51201392877) contains 22 paired views and a standalone world capture.
 - [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51199830537) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51199836657) inventory scans at `32f73f8b` each passed 29
   checks with six frames. The inspection context now reports the owner's top so that
   scan information clears both the title and screen edge. The 26.1.2 fixture checks

@@ -15,6 +15,22 @@ class ForgeFixtureTests(unittest.TestCase):
         self.addCleanup(root.cleanup)
         self.directory = Path(root.name)
 
+    def test_native_crash_retains_only_bounded_sanitized_stack_frames(self):
+        game = self.directory / "game"
+        game.mkdir()
+        (game / "hs_err_pid7.log").write_text(
+            "Command Line: private\nNative frames: (J=compiled Java)\nC  [libX11.so+0x1] XCloseDisplay\n"
+            "V  bearer private\n\nJava frames:\nj  game.Exit.finish()V\n\nEnvironment:\n"
+            "C  private\n" + "Native frames:\n" + "C  [libGL.so+0x4]\n" * 500, encoding="utf-8")
+        with patch.object(client, "EVIDENCE", self.directory):
+            client.collect(self.directory / "output", self.directory / "launch.log", game)
+        frames = (self.directory / "jvm-frames.log").read_text(encoding="utf-8")
+        self.assertIn("XCloseDisplay", frames)
+        self.assertIn("game.Exit.finish", frames)
+        self.assertIn("[redacted]", frames)
+        self.assertNotIn("private", frames)
+        self.assertEqual(len(frames.splitlines()), 96)
+
     def test_refoxed_forge_stages_the_legacy_original_only(self):
         with (patch.object(client.pack, "hosted_paths"), patch.object(client.pack, "download") as download,
               patch.object(client, "EVIDENCE", self.directory)):
