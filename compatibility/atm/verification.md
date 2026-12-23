@@ -1985,3 +1985,33 @@ interaction coverage, dedicated-server behavior or performance parity.
   [JEI icon resolution](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51326667887) covers the catalyst and short title
   fallback. A unit test alone cannot establish recipe transfer behavior.
 
+
+### Transactions, visual corrections and shutdown
+
+* [Extended Crafting 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51327383574), [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51327377014)
+  and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51327370415) at `36ec855b` crafted planks from a log
+  and checked player output, input consumption, running state, compressor
+  limit and recipe save, select and delete against the game server.
+  The new 26.1.2 capture centers the Flux Alternator strip. Check charged
+  recipes, loaded ejection and large grids separately.
+* [Twilight Forest Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51329189365), [NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51329182016)
+  and [NeoForge 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51329174371) exercise both wheel directions on
+  all three cursors, reject an unfunded disassembly and recover a pickaxe's
+  three ingots for the displayed XP cost. Reassembly and book remain open.
+* [MFFS 1.21.11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51323220052) crashed while attempting to charge an empty
+  socket. [Retest](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51328073491) after the empty-stack guard from 5.8.39
+  passed. The BBL hybrid handoff passed on [ATM10's version](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51328837666)
+  and [ATM11's version](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51326924998).
+* The native widget pass now delivers delayed tooltips and checks pointer
+  exit on [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51328502090) and [NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51328488727). The
+  [Forge pairs](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51329791151) and [NeoForge pairs](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51329784261) use matching
+  original captures. The separate device manager and market need their
+  own evidence.
+* Draconic filters and Fusion transfers passed on [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51329062487)
+  and [NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51329056272), including the Energy Core palette. See
+  [Forge comparisons](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51330354185) and [NeoForge comparisons](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51330360045).
+  These precede the Draconium Chest changes.
+* [26.2 shutdown trace without SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51326096719) attributed workers
+  still alive after game shutdown to Integrated Dynamics
+  `IngredientObserver.observe`. This remains a failed launch.
+

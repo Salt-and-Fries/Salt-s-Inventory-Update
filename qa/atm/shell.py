@@ -21,4 +21,4 @@ def stage(version, game):
     lock = pack.read_lock("atm10" if older else "atm11")
     pin = OLDER if older else next(f for f in lock["files"] if f["project"] == OLDER["project"])
     pack.download(pin, game)
-    return lock["neoforge"], {MOD: "0.0.11" if older else "1.0.2"}, {"files": [pin]}
+    return lock["neoforge"], {MOD: "1.21.1-0.0.11" if older else "26.1.2-1.0.2"}, {"files": [pin]}
