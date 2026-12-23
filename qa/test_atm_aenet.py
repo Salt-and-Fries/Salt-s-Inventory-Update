@@ -24,6 +24,7 @@ class AeNetworkFixtures(unittest.TestCase):
                 self.assertEqual(len(files), download.call_count)
                 self.assertEqual(len(aearcane.ITEMS), 10)
                 self.assertEqual(set(aearcane.SCREENS), set(aearcane.ITEMS.values()))
+                self.assertEqual(aearcane.MENUS[aearcane.NS + "essentia_storage_bus"], "ae2:storagebus")
                 self.assertEqual(reference.blocks("aearcane", version), aearcane.BLOCKS)
 
     def test_legacy_mixins_follow_official_qa_names_only_on_the_reviewed_release(self):

@@ -31,7 +31,7 @@ public final class AeKeyFixture {
     public static String arcaneMenu(String item) {
         return switch (item) {
             case ESSENTIA -> "appliedthaumaturge:portable_essentia_cell";
-            case "appliedthaumaturge:essentia_storage_bus" -> "ae2:storage_bus";
+            case "appliedthaumaturge:essentia_storage_bus" -> "ae2:storagebus";
             case "appliedthaumaturge:essentia_terminal" -> "ae2:item_terminal";
             default -> item;
         };

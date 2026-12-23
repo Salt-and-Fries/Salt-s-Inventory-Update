@@ -17,7 +17,7 @@ CELL = NS + "portable_essentia_cell_1k"
 ITEMS = {"ae2-wireless_arcane_terminal": NS + "wireless_arcane_terminal",
          "ae2-wireless_essentia_terminal": NS + "wireless_essentia_terminal", "ae2-essentia": CELL,
          **{"ae2-part-" + part: NS + part for part in PARTS}}
-MENUS = {CELL: NS + "portable_essentia_cell", NS + "essentia_storage_bus": "ae2:storage_bus",
+MENUS = {CELL: NS + "portable_essentia_cell", NS + "essentia_storage_bus": "ae2:storagebus",
          NS + "essentia_terminal": "ae2:item_terminal"}
 SCREENS = {CELL: aekeys.TERMINAL, NS + "arcane_terminal": CLIENT + "ArcaneTermScreen",
            NS + "arcane_inscriber": CLIENT + "ArcaneInscriberScreen",
