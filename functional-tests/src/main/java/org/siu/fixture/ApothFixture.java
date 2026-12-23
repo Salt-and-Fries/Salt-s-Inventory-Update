@@ -48,6 +48,43 @@ public final class ApothFixture {
         return stack.is(Items.DIAMOND_SWORD) && (!table(label) || menu instanceof EnchantmentMenu);
     }
 
+    public static boolean salvaged(AbstractContainerMenu menu) {
+        for (int i = 0; i < 12; i++) if (menu.getSlot(i).hasItem()) return false;
+        for (int i = 12; i < 18; i++) if (menu.getSlot(i).hasItem()) return true;
+        return false;
+    }
+
+    public static boolean ravenAdjusted(AbstractContainerMenu menu) {
+        try {
+            var stats = menu.getClass().getMethod("getRavenStats").invoke(menu);
+            int quanta = (int) stats.getClass().getMethod("quanta").invoke(stats);
+            // Native bar covers [59, 169]. Allow the half-pixel offset of the pointer event.
+            return quanta >= 77 && quanta <= 79;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Unable to inspect Raven quanta", failure);
+        }
+    }
+
+    public static boolean clues(Object screen, AbstractContainerMenu menu) {
+        var table = (EnchantmentMenu) menu;
+        try {
+            var type = screen.getClass();
+            if (type.getSimpleName().equals("RavenEnchantmentScreen")) type = type.getSuperclass();
+            var field = type.getDeclaredField("clues");
+            field.setAccessible(true);
+            var offers = (java.util.Map<?, ?>) field.get(screen);
+            boolean enabled = false;
+            for (int i = 0; i < 3; i++) {
+                if (table.enchantClue[i] < 0) continue;
+                enabled = true;
+                if (!(offers.get(i) instanceof java.util.List<?> clue) || clue.isEmpty()) return false;
+            }
+            return enabled;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Unable to inspect native enchantment offers", failure);
+        }
+    }
+
     private static Object value(String registry, String id) throws ReflectiveOperationException {
         var type = Class.forName(registry);
         var owner = type.getField("INSTANCE").get(null);

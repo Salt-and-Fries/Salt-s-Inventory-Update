@@ -24,13 +24,14 @@ final class ApothNetwork {
 
     private ApothNetwork() {}
 
-    static void register(ApothMenus route, MenuType<AbstractContainerMenu> menu) {
+    static void register(ApothMenus.Handler handler, MenuType<AbstractContainerMenu> menu) {
+        var route = handler.route();
         if (route != ApothMenus.LIBRARY) return;
         DesktopServerPayloadHandler.Ordered<AbstractContainerMenu> action = context -> {
             // Placebo.setup registers ButtonClickMessage as id zero, then a signed 32-bit id.
             var bytes = context.data();
             if (bytes.length != 5 || bytes[0] != 0) return;
-            route.button(context, java.nio.ByteBuffer.wrap(bytes).getInt(1));
+            handler.button(context, java.nio.ByteBuffer.wrap(bytes).getInt(1));
         };
         DesktopServerApi.registerNativePayload(menu, ResourceIds.of("placebo", "placebo"), action);
     }

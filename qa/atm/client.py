@@ -515,6 +515,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 frames.update((name, name + "-loaded"))
                 required.update(name + "-" + suffix for suffix in ("menu-type", "api-definition", "captured-session",
                                                                     "session-closed", "native-layout", "restored"))
+                if name in ("apoth-salvaging_table", "apoth-raven"):
+                    frames.add(name + "-operated")
+                    required.add(name + "-applied")
         if scenario == "meter":
             for name in meter.blocks(mc):
                 frames.add(name)

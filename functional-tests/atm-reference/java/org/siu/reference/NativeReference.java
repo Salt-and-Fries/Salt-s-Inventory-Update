@@ -720,6 +720,19 @@ final class NativeReference {
             () -> mc.player.containerMenu.getCarried().isEmpty() && ApothFixture.ready(label, mc.player.containerMenu), 8,
             () -> server(p -> require(ApothFixture.ready(label, p.containerMenu) && p.containerMenu.getCarried().isEmpty(),
                 "Missing " + label + " input after return"))));
+        if (ApothFixture.table(label)) {
+            steps.add(new Step(label + "-offers", () -> {},
+                () -> ApothFixture.clues(containerScreen(), mc.player.containerMenu), 8, () -> {}));
+        }
+        boolean raven = label.equals("apoth-raven");
+        if (!raven && !label.equals("apoth-salvaging_table")) return;
+        steps.add(new Step(label + "-operate", () -> Client.click(containerScreen(), raven ? 145 : 107, raven ? 87 : 43),
+            () -> mc.player.containerMenu.getCarried().isEmpty() && (raven
+                ? ApothFixture.ravenAdjusted(mc.player.containerMenu) : ApothFixture.salvaged(mc.player.containerMenu)),
+            12, () -> capture(label + "-operated", block)));
+        steps.add(new Step(label + "-authority", () -> server(p -> require(p.containerMenu.getCarried().isEmpty()
+                && (raven ? ApothFixture.ravenAdjusted(p.containerMenu) : ApothFixture.salvaged(p.containerMenu)),
+                "Server mismatch after " + label)), () -> true, 6, () -> {}));
     }
 
     private void occultism(OccultismFixture fixture) {

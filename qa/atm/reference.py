@@ -215,7 +215,10 @@ def verify(plan, expected, output):
             required[label] = required[owner]
     if plan["scenario"] == "apotheosis":
         for label, target in client.apotheosis.routes(plan["minecraft"]).items():
-            for name in (label, label + "-loaded"):
+            names = [label, label + "-loaded"]
+            if label in ("apoth-salvaging_table", "apoth-raven"):
+                names.append(label + "-operated")
+            for name in names:
                 frame = report["frames"][name]
                 if (frame["block"], frame["menu"], frame["slots"], frame["screen"]) != target:
                     raise RuntimeError(f"Incorrect Apotheosis original {name}: {frame}")

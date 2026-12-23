@@ -44,20 +44,23 @@ final class ApothNetwork {
         return (StreamCodec<RegistryFriendlyByteBuf, Object>) member(name, "CODEC");
     }
 
-    static void register(ApothMenus route, MenuType<AbstractContainerMenu> menu) {
+    static void register(ApothMenus.Handler handler, MenuType<AbstractContainerMenu> menu) {
+        var route = handler.route();
         if (route == ApothMenus.LIBRARY || route == ApothMenus.GEM_CASE) {
             DesktopServerPayloadHandler.Ordered<AbstractContainerMenu> action = context ->
-                route.button(context, (int) ForeignMenuAccess.invoke(request(context, BUTTON), "button"));
+                handler.button(context, (int) ForeignMenuAccess.invoke(request(context, BUTTON), "button"));
             DesktopServerApi.registerNativePayload(menu, type(BUTTON).id(), action);
         }
         if (route == ApothMenus.GEM_CASE) {
             DesktopServerPayloadHandler.Ordered<AbstractContainerMenu> action = context -> {
-                if (!route.active(context)) return;
-                Object gem = ForeignMenuAccess.invoke(request(context, SELECT), "gem");
+                if (!handler.active(context)) return;
+                var selection = request(context, SELECT);
                 try {
+                    // Placebo 10 moved DynamicHolder from reload to dynreg.
+                    var accessor = selection.getClass().getMethod("gem");
                     ForeignMenuAccess.invoke(context.menu(), "setSelectedGem",
-                        new Class<?>[]{Class.forName(ApothMenus.ROOT + "placebo.reload.DynamicHolder")}, gem);
-                } catch (ClassNotFoundException error) {
+                        new Class<?>[]{accessor.getReturnType()}, accessor.invoke(selection));
+                } catch (ReflectiveOperationException error) {
                     throw new IllegalStateException("Placebo gem holder missing", error);
                 }
             };
@@ -65,7 +68,7 @@ final class ApothNetwork {
         }
         if (route == ApothMenus.RAVEN) {
             DesktopServerPayloadHandler.LatestValue<AbstractContainerMenu> action = context -> {
-                if (!route.active(context)) return;
+                if (!handler.active(context)) return;
                 var packet = request(context, RAVEN);
                 // setPlayerStats applies the player's actual Eterna cap and recalculates offers.
                 ForeignMenuAccess.invoke(context.menu(), "setPlayerStats", new Class<?>[]{int.class, int.class, int.class},

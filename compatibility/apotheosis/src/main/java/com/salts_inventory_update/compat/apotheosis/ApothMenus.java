@@ -17,7 +17,7 @@ import net.minecraft.world.inventory.Slot;
 
 /** Version 7 bundled enchanting and fletching. Versions 8 and 9 ship the
  * enchanting tables separately, including the configurable Raven table. */
-public enum ApothMenus implements DesktopServerWindowHandler<AbstractContainerMenu, Void> {
+public enum ApothMenus {
     SALVAGE("salvage", "affix.salvaging.SalvagingMenu", true, 87),
     CUTTING("gem_cutting", "socket.gem.cutting.GemCuttingMenu", false, 93),
     REFORGING("reforging", "affix.reforging.ReforgingMenu", true, 179),
@@ -81,36 +81,11 @@ public enum ApothMenus implements DesktopServerWindowHandler<AbstractContainerMe
                     }
                 }, null);
                 DesktopMenuBindings.registerStorage(type, (menu, slot) -> false);
-                DesktopServerApi.registerWindow(type, route);
-                ApothNetwork.register(route, type);
+                var handler = new Handler(route);
+                DesktopServerApi.registerWindow(type, handler);
+                ApothNetwork.register(handler, type);
             }
         });
-    }
-
-    @Override public boolean supports(ServerPlayer player, AbstractContainerMenu menu) {
-        return menu.getClass().getName().equals(className());
-    }
-
-    @Override public boolean usesNativePlayerInventoryQuickMove(AbstractContainerMenu menu) { return true; }
-
-    @Override public void opened(DesktopServerSessionContext<AbstractContainerMenu, Void> context) {
-        if (table() || this == AUGMENTING) ApothUpdates.open(context, this);
-    }
-
-    @Override public void tick(DesktopServerSessionContext<AbstractContainerMenu, Void> context) {
-        if (table() || this == AUGMENTING) ApothUpdates.flush(context);
-    }
-
-    @Override public void closed(DesktopServerSessionContext<AbstractContainerMenu, Void> context) {
-        if (table() || this == AUGMENTING) ApothUpdates.close(context.menu());
-    }
-
-    boolean active(DesktopServerPayloadContext<AbstractContainerMenu> context) {
-        var menu = context.menu();
-        var player = context.player();
-        return supports(player, menu) && context.visible() && !player.isSpectator()
-            && context.sessionId() == menu.containerId && DesktopSessions.activeNetworkMenu(player).orElse(null) == menu
-            && menu.stillValid(player);
     }
 
     static boolean validUpgrade(int button) {
@@ -119,9 +94,37 @@ public enum ApothMenus implements DesktopServerWindowHandler<AbstractContainerMe
         return purity >= 1 && purity <= 5;
     }
 
-    void button(DesktopServerPayloadContext<AbstractContainerMenu> context, int button) {
-        if (this != LIBRARY && (this != GEM_CASE || !validUpgrade(button))) return;
-        if (active(context))
-            ForeignMenuAccess.invoke(context.menu(), "onButtonClick", new Class<?>[]{int.class}, button);
+    record Handler(ApothMenus route) implements DesktopServerWindowHandler<AbstractContainerMenu, Void> {
+        @Override public boolean supports(ServerPlayer player, AbstractContainerMenu menu) {
+            return menu.getClass().getName().equals(route.className());
+        }
+
+        @Override public boolean usesNativePlayerInventoryQuickMove(AbstractContainerMenu menu) { return true; }
+
+        @Override public void opened(DesktopServerSessionContext<AbstractContainerMenu, Void> context) {
+            if (route.table() || route == AUGMENTING) ApothUpdates.open(context, route);
+        }
+
+        @Override public void tick(DesktopServerSessionContext<AbstractContainerMenu, Void> context) {
+            if (route.table() || route == AUGMENTING) ApothUpdates.flush(context);
+        }
+
+        @Override public void closed(DesktopServerSessionContext<AbstractContainerMenu, Void> context) {
+            if (route.table() || route == AUGMENTING) ApothUpdates.close(context.menu());
+        }
+
+        boolean active(DesktopServerPayloadContext<AbstractContainerMenu> context) {
+            var menu = context.menu();
+            var player = context.player();
+            return supports(player, menu) && context.visible() && !player.isSpectator()
+                && context.sessionId() == menu.containerId && DesktopSessions.activeNetworkMenu(player).orElse(null) == menu
+                && menu.stillValid(player);
+        }
+
+        void button(DesktopServerPayloadContext<AbstractContainerMenu> context, int button) {
+            if (route != LIBRARY && (route != GEM_CASE || !validUpgrade(button))) return;
+            if (active(context))
+                ForeignMenuAccess.invoke(context.menu(), "onButtonClick", new Class<?>[]{int.class}, button);
+        }
     }
 }

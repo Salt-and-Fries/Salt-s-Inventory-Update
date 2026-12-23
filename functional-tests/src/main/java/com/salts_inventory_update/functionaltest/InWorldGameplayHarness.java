@@ -9466,6 +9466,29 @@ public final class InWorldGameplayHarness {
         add(label + "-server", () -> server(() -> ApothFixture.ready(label, serverMenu())
                 && serverMenu().getCarried().isEmpty() && player().inventoryMenu.getCarried().isEmpty()),
             InWorldGameplayHarness::taskDone, () -> check(label + "-restored", Boolean.TRUE.equals(task.join())), 6);
+        if (ApothFixture.table(label)) {
+            add(label + "-offers", () -> {}, () -> ApothFixture.clues(
+                field(field(activeWindow, "apiState"), "screen"), currentSession().menu()), () -> {}, 8);
+        }
+        boolean raven = label.equals("apoth-raven");
+        if (!raven && !label.equals("apoth-salvaging_table")) return;
+        add(label + "-operate", () -> {
+            var slot = currentSession().menu().getSlot(0);
+            var center = slotPoint(0);
+            double x = center[0] - slot.x - 8, y = center[1] - slot.y - 8;
+            if (!raven) {
+                clickAt(x + 107, y + 43);
+                return;
+            }
+            mouse("mouseClicked", x + 85, y + 87, left(), 0, 0);
+            mouse("mouseDragged", x + 145, y + 87, left(), 60, 0);
+            mouse("mouseReleased", x + 145, y + 87, left(), 0, 0);
+        }, () -> carried() == 0 && (raven ? ApothFixture.ravenAdjusted(currentSession().menu())
+            : ApothFixture.salvaged(currentSession().menu())), () -> capture(label + "-operated"), 12);
+        add(label + "-authority", () -> server(() -> (raven ? ApothFixture.ravenAdjusted(serverMenu())
+                : ApothFixture.salvaged(serverMenu())) && serverMenu().getCarried().isEmpty()
+                && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
+            () -> check(label + "-applied", Boolean.TRUE.equals(task.join())), 6);
     }
 
     private static void apotheosis() {

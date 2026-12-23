@@ -23,7 +23,7 @@ final class ApothWindowsTest {
 
     @Test void engravedWorkspacesKeepTheirNativeFrameButExcludeThePlayerPanel() {
         for (var route : ApothMenus.values()) if (route.bodyHeight != 0) {
-            var layout = ApothWindows.layout(route, 190, false);
+            var layout = ApothLayout.layout(route, 190, false);
             roundTrip(layout, 0, 0, 176, route.bodyHeight);
             assertEquals(route.bodyHeight, layout.height());
             assertTrue(layout.placements(new DesktopWindowBounds(7, route.bodyHeight + 4, 162, 76)).isEmpty());
@@ -31,7 +31,7 @@ final class ApothWindowsTest {
     }
 
     @Test void caseRetainsSearchPurityWellsAndSixExternalUpgradeCells() {
-        var layout = ApothWindows.layout(ApothMenus.GEM_CASE, 96, false);
+        var layout = ApothLayout.layout(ApothMenus.GEM_CASE, 96, false);
         roundTrip(layout, 16, 16, 110, 11);
         roundTrip(layout, 20, 90, 108, 18);
         for (int y = 36; y < 90; y += 18)
@@ -51,11 +51,11 @@ final class ApothWindowsTest {
 
     @Test void enchantingKeepsOffersAndRavenDragAreaWithoutADeadTab() {
         for (var route : new ApothMenus[]{ApothMenus.ENCHANTING, ApothMenus.RAVEN}) {
-            var layout = ApothWindows.layout(route, 72, true);
+            var layout = ApothLayout.layout(route, 72, true);
             roundTrip(layout, 60, 14, 108, 57);
             roundTrip(layout, 7, 74, 163, 28);
             roundTrip(layout, 145, -15, 27, 15);
-            var empty = ApothWindows.layout(route, 72, false);
+            var empty = ApothLayout.layout(route, 72, false);
             assertTrue(empty.exteriorSourceAt(150, -8).isEmpty());
         }
     }
@@ -65,7 +65,7 @@ final class ApothWindowsTest {
         assertEquals(ApothNetwork.CLASSIC, routes.contains(ApothMenus.FLETCHING));
         assertEquals(ApothNetwork.CLASSIC, routes.contains(ApothMenus.LIBRARY));
         assertEquals(!ApothNetwork.CLASSIC, routes.contains(ApothMenus.GEM_CASE));
-        var fletching = ApothWindows.layout(ApothMenus.FLETCHING, 150, false);
+        var fletching = ApothLayout.layout(ApothMenus.FLETCHING, 150, false);
         roundTrip(fletching, 6, 23, 39, 40);
         roundTrip(fletching, 119, 30, 26, 26);
     }
