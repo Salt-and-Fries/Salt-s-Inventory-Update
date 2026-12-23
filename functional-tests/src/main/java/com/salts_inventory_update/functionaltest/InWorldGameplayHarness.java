@@ -95,6 +95,7 @@ import org.siu.fixture.ArsenalFixture;
 import org.siu.fixture.ShellFixture;
 import org.siu.fixture.ProductiveFixture;
 import org.siu.fixture.ModularBeeFixture;
+import org.siu.fixture.VitaeFixture;
 import org.siu.fixture.SilentFixture;
 import org.siu.fixture.DireFixture;
 import org.siu.fixture.McJtyFixture;
@@ -3869,6 +3870,10 @@ public final class InWorldGameplayHarness {
                 level.setBlock(pos, initial, 3);
                 // Preserve native placement initialization (including third-party ownership checks).
                 call(block,"setPlacedBy",level,pos,level.getBlockState(pos),p,new ItemStack((net.minecraft.world.item.Item)call(block,"asItem")));
+                if (VitaeFixture.SEAL.equals(blockId)) {
+                    VitaeFixture.seal(p, level, pos, (net.minecraft.world.item.Item) registryValue("ITEM", VitaeFixture.KEY));
+                    return null;
+                }
                 if (SCENARIO.equals("modbees")) {
                     ModularBeeFixture.structure(p, level, pos, blockId,
                             id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
@@ -13642,6 +13647,12 @@ public final class InWorldGameplayHarness {
             var menu = currentSession().menu();
             var definition = field(activeWindow, "apiDefinition");
             boolean charger = label.equals("aa-energizer") || label.equals("aa-enervator");
+            if (label.equals("aa-fluid_collector") || label.equals("aa-fluid_placer")) {
+                var key = "block.actuallyadditions." + label.substring(3);
+                var titleBar = call(screen(), "titleBarLayout", activeWindow);
+                check(label + "-title", translatedTitle(key)
+                        && net.minecraft.network.chat.Component.translatable(key).getString().equals(field(titleBar, "displayTitle")));
+            }
             int playerSlots = 0;
             for (int i = 0; i < menu.slots.size(); i++) {
                 var slot = menu.getSlot(i);
@@ -13744,6 +13755,11 @@ public final class InWorldGameplayHarness {
                     () -> currentSession().menu().getSlot(0).getItem().getItem() == registryValue("ITEM", speed)
                             && carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(),
                     () -> capture(label + "-speed"), 8);
+            reopenAndCheck(label, "actuallyadditions:drill_container", speed, 0, true,
+                    () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                    () -> currentSession().menu().getSlot(0).getItem().getItem() == registryValue("ITEM", speed)
+                            && mc.player.getMainHandItem().getItem() == registryValue("ITEM", "actuallyadditions:drill_blue")
+                            && mc.player.getInventory().getItem(9).isEmpty() && carried() == 0);
         }
     }
 
@@ -18531,6 +18547,11 @@ public final class InWorldGameplayHarness {
             () -> check(label + "-wrong-tier", !currentSession().menu().getSlot(1).hasItem()), 6);
         add(label + "-insert", () -> clickSlot(target, left()),
                 () -> !DesktopContainerClient.hasPendingSlotMutations() && stored.getAsBoolean(), () -> {}, 8);
+        reopenAndCheck(label, menuId, insert, target, sneak, open, stored);
+    }
+
+    private static void reopenAndCheck(String label, String menuId, String insert, int target, boolean sneak, Runnable open,
+                                       BooleanSupplier stored) {
         boolean blade = label.equals("bhc-blade_of_vitality") && VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
         if (blade) bladeSourceSwitch();
         add(label + "-save", InWorldGameplayHarness::closeWindows,

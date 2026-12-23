@@ -106,6 +106,7 @@ import org.siu.fixture.ArsenalFixture;
 import org.siu.fixture.ShellFixture;
 import org.siu.fixture.ProductiveFixture;
 import org.siu.fixture.ModularBeeFixture;
+import org.siu.fixture.VitaeFixture;
 import org.siu.fixture.SilentFixture;
 import org.siu.fixture.DireFixture;
 import org.siu.fixture.McJtyFixture;
@@ -6227,6 +6228,10 @@ final class NativeReference {
                     net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER);
         level.setBlock(origin, initial, 3);
         block.setPlacedBy(level, origin, level.getBlockState(origin), player, new ItemStack(block.asItem()));
+        if (VitaeFixture.SEAL.equals(id)) {
+            VitaeFixture.seal(player, level, origin, Client.item(VitaeFixture.KEY));
+            return;
+        }
         if (plan.scenario.equals("modbees")) {
             ModularBeeFixture.structure(player, level, origin, id, Client::block);
             return;
