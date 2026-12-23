@@ -118,6 +118,8 @@
     "MysticalRecipeMixin",
     "OccultMenuMixin",
     "ColonyMenuMixin",
+    "CitizenPortraitMixin",
+    "CitizenNameMixin",
     "OccultScreenMixin",
     "OccultFilterEditMixin",
     "OccultReplyMixin",

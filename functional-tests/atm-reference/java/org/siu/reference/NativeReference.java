@@ -2312,6 +2312,8 @@ final class NativeReference {
             }
             if (plan.scenario.equals("energized"))
                 p.getInventory().setItem(9, new ItemStack(Client.item(EnergizedFixture.insert(id))));
+            if (id.equals("neovitae:training_bracelet"))
+                p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(Client.item("neovitae:sentient_plate")));
             if (EnderIoFixture.edit(id) != null) p.getInventory().setItem(9, EnderIoFixture.edit(id).sample());
             p.inventoryMenu.broadcastFullState();
         }), () -> mc.player.getMainHandItem().is(Client.item(id)), WirelessTerminalFixture.startsGrid(id) ? 35 : 8, () -> {}));
@@ -2326,7 +2328,8 @@ final class NativeReference {
                     () -> mc.player.containerMenu == mc.player.inventoryMenu, 10, () -> {}));
         boolean sneak = PneumaticWork.EDIT.equals(name) || PneumaticTools.sneaking(id) || id.equals(DireFixture.TOOL) || id.equals(GadgetFixture.LASER) || id.equals(MagnetFixture.ITEM) || id.equals(EnergizedFixture.TELEPORTER) || plan.scenario.equals("endfilter")
                 || id.equals(MekanismDevices.DICTIONARY) || IndustrialFixture.sneak(id) || HeartFixture.sneak(id)
-                || MagicaFixture.book(id) || id.equals(AutomationFixture.GLASSES) || id.equals("actuallyadditions:drill_blue");
+                || MagicaFixture.book(id) || id.equals(AutomationFixture.GLASSES) || id.equals("actuallyadditions:drill_blue")
+                || id.equals("neovitae:sigil_holding");
         if (sneak) steps.add(new Step("sneak-" + name,
                 () -> mc.options.keyShift.setDown(true), () -> mc.player.isShiftKeyDown(), 6, () -> {}));
         if (id.equals(GadgetFixture.LASER)) steps.add(new Step("settings-" + name,

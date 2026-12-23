@@ -6,12 +6,29 @@ import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
 import java.lang.reflect.Field;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /** Keep the portrait and four worn items next to the citizen's own inventory. */
-final class CitizenWindow extends CompactNativeTemplate<Void> {
+public final class CitizenWindow extends CompactNativeTemplate<Void> {
+    private static Entity portrait;
     private final Field tooltipOwner;
     private AbstractContainerScreen<?> screen;
+
+    // Like the original renderer this scope lives only on the render thread.
+    public static void drawPortrait(Entity citizen, Runnable draw) {
+        Entity previous = portrait;
+        portrait = citizen;
+        try {
+            draw.run();
+        } finally {
+            portrait = previous;
+        }
+    }
+
+    public static boolean showWorldName(Entity citizen) {
+        return portrait != citizen;
+    }
 
     CitizenWindow() {
         super(CitizenWindow::compose);

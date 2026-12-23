@@ -101,6 +101,8 @@
     "DankScreenMixin",
     "OccultMenuMixin",
     "ColonyMenuMixin",
+    "CitizenPortraitMixin",
+    "CitizenNameMixin",
     "ColonyTransferMixin",
     "OccultScreenMixin",
     "OccultFilterEditMixin",

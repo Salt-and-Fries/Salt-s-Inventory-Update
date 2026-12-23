@@ -70,6 +70,11 @@ public final class ColonistFixture {
             var data = citizens.getClass().getMethod("spawnOrCreateCivilian", type("api.colony.ICivilianData"),
                     Level.class, List.class, boolean.class).invoke(citizens, null, level, choices, true);
             var citizen = (Entity) ((Optional<?>) read(data, "getEntity")).orElseThrow();
+            // Exercise an ordinary long name that would otherwise cross both
+            // the portrait's equipment area and the adjacent storage cells.
+            String name = "Florence Woodbridge";
+            data.getClass().getMethod("setName", String.class).invoke(data, name);
+            citizen.setCustomName(net.minecraft.network.chat.Component.literal(name));
             citizenId = citizen.getId();
             citizenName = (String) read(data, "getName");
             read(read(colony, "getPackageManager"), "sendColonyViewPackets");
