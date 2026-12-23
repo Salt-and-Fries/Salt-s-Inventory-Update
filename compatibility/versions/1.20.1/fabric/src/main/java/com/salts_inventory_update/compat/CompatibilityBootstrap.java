@@ -56,6 +56,7 @@ public final class CompatibilityBootstrap {
             initialize("easy_piglins", "com.salts_inventory_update.compat.nativewindows.PiglinBarterer", "initializeCommon");
             initialize("mininggadgets", "com.salts_inventory_update.compat.nativewindows.GadgetMenus", "initializeMining");
             initialize("buildinggadgets2", "com.salts_inventory_update.compat.nativewindows.GadgetMenus", "initializeBuilding");
+            initialize("laserio", "com.salts_inventory_update.compat.nativewindows.LaserMenus", "initializeCommon");
             initialize("mysticalagriculture", "com.salts_inventory_update.compat.nativewindows.MysticalMenus", "initializeCommon");
         }
         CompatibilityRegistrations.register("salts_inventory_compat", () -> ReviewedNativeWindows.initializeCommon());
@@ -127,6 +128,7 @@ public final class CompatibilityBootstrap {
             initialize("easy_piglins", "com.salts_inventory_update.compat.nativewindows.PiglinBarterer", "initializeClient");
             initialize("mininggadgets", "com.salts_inventory_update.compat.nativewindows.GadgetWindows", "initializeMining");
             initialize("buildinggadgets2", "com.salts_inventory_update.compat.nativewindows.GadgetWindows", "initializeBuilding");
+            initialize("laserio", "com.salts_inventory_update.compat.nativewindows.LaserWindows", "initializeClient");
             initialize("mysticalagriculture", "com.salts_inventory_update.compat.nativewindows.MysticalWindows", "initializeClient");
         }
         CompatibilityRegistrations.register("salts_inventory_compat", () -> ReviewedNativeWindows.initializeClient());

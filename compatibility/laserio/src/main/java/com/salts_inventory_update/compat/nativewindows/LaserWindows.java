@@ -1,0 +1,58 @@
+package com.salts_inventory_update.compat.nativewindows;
+
+import com.direwolf20.laserio.common.containers.CardItemContainer;
+import com.direwolf20.laserio.common.containers.FilterBasicContainer;
+import com.direwolf20.laserio.common.containers.LaserNodeContainer;
+import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
+import com.salts_inventory_update.api.client.desktop.DesktopInsets;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeTemplate;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+
+/** Use the mod's translated face names and adjacent block icons. The original
+ * holder rail and sample well remain outside the main work surface. */
+public final class LaserWindows {
+    private LaserWindows() {}
+
+    public static void initializeClient() {
+        DesktopClientApi.onClientStarted(client -> LaserMenus.install());
+        for (String editor : LaserMenus.EDITORS)
+            NativeWindowPolish.installTemplate(LaserMenus.MOD, LaserMenus.id(editor), () -> new Editor(editor));
+    }
+
+    static DesktopNativeLayout layout(String name, boolean holder) {
+        boolean node = name.equals("laser_node");
+        var layout = DesktopNativeLayout.builder();
+        if (node) {
+            layout.keep("node", new DesktopWindowBounds(4, -10, 168, 106), 0, 0);
+        } else if (name.equals("filter_tag") || name.equals("filter_nbt")) {
+            layout.keep("tags", new DesktopWindowBounds(4, 4, 168, 165), 0, 0)
+                    .exterior("sample", new DesktopWindowBounds(175, 0, 25, 30),
+                            168 + DesktopInsets.SALT.horizontal(), DesktopInsets.SALT.top() - 4);
+        } else if (name.equals("card_holder")) {
+            layout.keep("cards", new DesktopWindowBounds(7, 16, 162, 54), 0, 0);
+        } else {
+            layout.keep("editor", new DesktopWindowBounds(4, 4, 168, 76), 0, 0);
+        }
+        if (holder) layout.exterior("holder", new DesktopWindowBounds(-100, 24, 100, 68),
+                -100, DesktopInsets.SALT.top() + (node ? 22 : 4));
+        return layout.build();
+    }
+
+    private record Editor(String name) implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
+        @Override public Component title(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+            if (context.model() instanceof FilterBasicContainer basic) return basic.filterItem.getHoverName();
+            return Component.translatable((name.equals("laser_node") ? "block." : "item.") + "laserio." + name);
+        }
+
+        @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
+            boolean holder = context.model() instanceof LaserNodeContainer node && !node.cardHolder.isEmpty()
+                    || context.model() instanceof CardItemContainer card && !card.cardHolder.isEmpty();
+            return layout(name, holder);
+        }
+    }
+}

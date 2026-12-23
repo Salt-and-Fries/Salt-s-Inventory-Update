@@ -93,6 +93,19 @@ subprojects { target ->
             }
         }
     }
+    def laserio = ['1.20.1': [forge: 5074767], '1.21.1': [neoforge: 5730007],
+                   '26.1.2': [neoforge: 8030110]][target.parent.name]?.get(target.name)
+    if (laserio != null) target.afterEvaluate {
+        ['main', target.name].each { part ->
+            target.sourceSets.main.java.srcDir(rootProject.file("compatibility/laserio/src/${part}/java"))
+        }
+        target.sourceSets.test.java.srcDir(rootProject.file('compatibility/laserio/src/test/java'))
+        target.repositories.maven {
+            url = 'https://www.cursemaven.com'
+            content { includeModule('curse.maven', 'laserio-626839') }
+        }
+        target.dependencies.add('compileOnly', "curse.maven:laserio-626839:${laserio}") { transitive = false }
+    }
     def gadgets = ['1.20.1': [forge: [4864219, 6850495]], '1.21.1': [neoforge: [8860674, 9310471]],
                    '26.1.2': [neoforge: [8417455, 9964568]]][target.parent.name]
     if (gadgets != null && target.name in ['forge', 'neoforge', 'fabric']) target.afterEvaluate {
