@@ -79,6 +79,10 @@ public final class RailFixture {
         Object member = level.getBlockEntity(pos);
         if (member == null) return false;
         try {
+            // Only the server resolves a live membership with a master.
+            // Railcraft syncs the pattern coordinates to the client.
+            if (level instanceof net.minecraft.client.multiplayer.ClientLevel)
+                return ((java.util.Optional<?>) member.getClass().getMethod("getUnresolvedMembership").invoke(member)).isPresent();
             return Boolean.TRUE.equals(member.getClass().getMethod("isFormed").invoke(member));
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Cannot inspect Railcraft structure", error);

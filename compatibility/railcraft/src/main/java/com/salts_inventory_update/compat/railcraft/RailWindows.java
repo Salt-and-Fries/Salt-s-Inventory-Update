@@ -63,7 +63,7 @@ public final class RailWindows extends CompactNativeTemplate<Void> {
         }
         int end = switch (name) {
             case "item_manipulator", "fluid_manipulator", "item_detector" -> 80;
-            case "hobbyist_steam_engine" -> 74;
+            case "hobbyist_steam_engine", "tank_minecart" -> 74;
             case "switch_track_routing", "routing_detector" -> 67;
             default -> image.height() - 94;
         };

@@ -59,6 +59,13 @@ public final class ExtremeWindows implements DesktopNativeTemplate<AbstractConta
         });
     }
 
+    @Override public DesktopWindowBounds nativeSlotBounds(int menuSlotId, DesktopWindowBounds cell) {
+        // ZeroCore constructs every machine slot at (0,0). SlotsGroup positions
+        // it during the first paint. Until then it has no well or click target,
+        // and its placeholder would cross the status LED in the title strip.
+        return cell.x() == -1 && cell.y() == -1 ? null : cell;
+    }
+
     @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
         // ZeroCore positions the status LED and the book shortcut inside
         // its title. Keep their hit surfaces on the unused outer margins.
