@@ -48,13 +48,15 @@ class McJtyWindowsTest {
     }
 
     @Test void outputFrameAndLowerBevelDoNotStayOnTheCraftingGrid() {
-        var crafter = McJtyWindows.layout("crafter", view(256, 226, 84, 141));
+        var crafter = McJtyWindows.layout("crafter", view(256, 238, 84, 141));
         assertEquals(136, crafter.height());
         var frame = crafter.placements(new DesktopWindowBounds(27, 138, 42, 42));
         assertEquals(1, frame.size());
         assertEquals("controls", crafter.sourceAt(279, 26).orElseThrow().regionId());
         assertEquals(138, crafter.sourceAt(279, 26).orElseThrow().y());
         assertTrue(crafter.regions().stream().noneMatch(r -> r.contains(18, 222)));
+        var scanner = McJtyWindows.layout("scanner", view(256, 238, 84, 141));
+        assertTrue(scanner.regions().stream().noneMatch(r -> r.contains(18, 222)));
     }
 
     @Test void xnetSideSizeKeepsChannelOneAndTheEntireLocalScrollbar() {

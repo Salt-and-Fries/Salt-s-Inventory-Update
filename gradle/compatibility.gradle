@@ -276,6 +276,8 @@ gradle.projectsEvaluated {
         if (extension.parent.name in ['26.1.2', '26.2', '26.3']) {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/carving/src/modern/java'))
             extension.sourceSets.main.java.srcDir(root.file('compatibility/rftools/src/modern/java'))
+        } else if (extension.parent.name in ['1.20.1', '1.21.1']) {
+            extension.sourceSets.main.java.srcDir(root.file('compatibility/rftools/src/legacy/java'))
         }
         def coreLibRenderer = extension.parent.name in ['1.20.1', '1.21.1'] ? 'legacy' : 'modern'
         extension.sourceSets.main.java.srcDir(root.file("compatibility/corelib/${coreLibRenderer}/src/main/java"))

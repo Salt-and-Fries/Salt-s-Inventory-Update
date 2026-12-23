@@ -71,8 +71,12 @@ record McJtyWindows(String name) implements DesktopNativeTemplate<AbstractContai
             // Large machines put real sockets, filters and energy gauges next to
             // the inventory. Keep the entire bank together, clear of the player.
             int bankWidth = playerLeft - 2;
-            int bottomInset = name.equals("crafter") || name.equals("scanner") ? 4 : 2;
-            int bankHeight = height - bottomInset - bankTop;
+            // The scanner and crafter reserve fourteen unused pixels below
+            // their 224px artwork. Stop before its bevel, five pixels past
+            // the hotbar, even if the image bounds include that blank strip.
+            int bottom = name.equals("crafter") || name.equals("scanner")
+                    ? Math.min(height - 2, playerTop + 81) : height - 2;
+            int bankHeight = bottom - bankTop;
             layout.keep("controls", new DesktopWindowBounds(2, bankTop, bankWidth, bankHeight),
                     bodyWidth + 2, Math.max(0, (bodyHeight - bankHeight) / 2));
             bodyWidth += bankWidth + 2;
