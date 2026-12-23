@@ -19,6 +19,9 @@ abstract class MeterPaneMixin implements DesktopNativeSlotGeometry {
         return original;
     }
 
+    // The publisher's meter has controls only, with no item slots.
+    @Override public int desktopSlotAt(double x, double y) { return -1; }
+
     @Override public List<DesktopNativeView.Widget> prepareDesktopPanels() {
         var panes = new DesktopWindowBounds(0, -18, leftPaneWidth + 4 + rightPaneWidth, paneHeight + 18);
         return List.of(new DesktopNativeView.Widget("meter/panes", getClass().getName(),
