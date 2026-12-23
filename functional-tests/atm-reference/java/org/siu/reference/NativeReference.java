@@ -78,6 +78,7 @@ import org.siu.fixture.AetherFixture;
 import org.siu.fixture.AutomationFixture;
 import org.siu.fixture.ColonyFixture;
 import org.siu.fixture.EngineeringFixture;
+import org.siu.fixture.EngineeringStructure;
 import org.siu.fixture.ColonistFixture;
 import org.siu.fixture.FieldNetworkFixture;
 import org.siu.fixture.CircuitFixture;
@@ -109,6 +110,7 @@ import org.siu.fixture.ProductiveFixture;
 import org.siu.fixture.ModularBeeFixture;
 import org.siu.fixture.GrindingFixture;
 import org.siu.fixture.TheurgyFixture;
+import org.siu.fixture.ForceCraftFixture;
 import org.siu.fixture.VitaeFixture;
 import org.siu.fixture.SilentFixture;
 import org.siu.fixture.DireFixture;
@@ -2335,7 +2337,7 @@ final class NativeReference {
         if (plan.scenario.equals("mekdevices") && MekanismDevices.claim(id))
             steps.add(new Step("claim-" + name, () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
                     () -> mc.player.containerMenu == mc.player.inventoryMenu, 10, () -> {}));
-        boolean sneak = PneumaticWork.EDIT.equals(name) || PneumaticTools.sneaking(id) || id.equals(DireFixture.TOOL) || id.equals(GadgetFixture.LASER) || id.equals(MagnetFixture.ITEM) || id.equals(EnergizedFixture.TELEPORTER) || plan.scenario.equals("endfilter")
+        boolean sneak = ForceCraftFixture.CARD.equals(id) || PneumaticWork.EDIT.equals(name) || PneumaticTools.sneaking(id) || id.equals(DireFixture.TOOL) || id.equals(GadgetFixture.LASER) || id.equals(MagnetFixture.ITEM) || id.equals(EnergizedFixture.TELEPORTER) || plan.scenario.equals("endfilter")
                 || id.equals(MekanismDevices.DICTIONARY) || id.equals("immersiveengineering:revolver")
                 || IndustrialFixture.sneak(id) || HeartFixture.sneak(id)
                 || MagicaFixture.book(id) || id.equals(AutomationFixture.GLASSES) || id.equals("actuallyadditions:drill_blue")
@@ -2347,6 +2349,7 @@ final class NativeReference {
                 () -> GadgetFixture.settings(Client.screen(mc)), 8, () -> {}));
         steps.add(new Step("open-" + name, () -> {
             if (id.equals(GadgetFixture.LASER)) GadgetFixture.edit(Client.screen(mc), plan.minecraft);
+            else if (ForceCraftFixture.ROD.equals(id)) ForceCraftFixture.openTool();
             else if (id.equals(QuarryFixture.FILTER)) QuarryFixture.openFilter(mc, origin, plan.minecraft);
             else if (plan.scenario.equals("bhearts")) HeartFixture.open(mc, id);
             else if (plan.scenario.equals("artifice")) ArtificeFixture.open();
@@ -4145,6 +4148,7 @@ final class NativeReference {
         if (name.startsWith("ht-")) steps.add(new Step(name + "-style",
                 () -> ArsenalFixture.chooseStyle(ArsenalFixture.MODERN.equals(name)), () -> true, 8, () -> {}));
         var structure = MekanismStructures.matches(name) ? new MekanismStructures() : null;
+        var factory = name.startsWith("ie-formed-") ? new EngineeringStructure() : null;
         boolean placeConnector = plan.minecraft.equals("26.1.2") && name.startsWith("transporter-");
         boolean powah = plan.scenario.equals("powah") && !name.equals(BOUNDARY);
         boolean reactor = name.equals(PowahFixture.REACTOR);
@@ -4182,6 +4186,10 @@ final class NativeReference {
             }
             if (name.startsWith("idnet-")) {
                 DynamicsFixture.place(p, Client.level(p), origin, name, Client.block(id), Client::item);
+                return;
+            }
+            if (factory != null) {
+                factory.form(p, Client.level(p), origin, id, Client.block(id));
                 return;
             }
             if (structure != null) {
@@ -4363,6 +4371,8 @@ final class NativeReference {
             steps.add(new Step(name + "-mounted", () -> TransferLabelFixture.attach(mc, origin, name),
                     () -> mc.player.getMainHandItem().getCount() == 1 && Client.screen(mc) == null, 9, () -> {}));
         }
+        if (factory != null) steps.add(new Step(name + "-formed", () -> HostedInput.aim(mc, Vec3.atCenterOf(origin)),
+                () -> EngineeringStructure.formed(mc.level, origin, Client.block(id)), 9, () -> {}));
         if (structure != null) steps.add(new Step(name + "-formed", () -> {},
                 () -> MekanismStructures.formed(mc.level, origin), 15, () -> server(p ->
                         require(MekanismStructures.formed(Client.level(p), origin), "Unformed " + name))));
@@ -5115,6 +5125,8 @@ final class NativeReference {
                     () -> StickFixture.APPLIED.linked(mc.player.getMainHandItem(), origin), 6, () -> {}));
             stickOptions(StickFixture.APPLIED);
         }
+        if (factory != null) steps.add(new Step(name + "-dismantle",
+                () -> server(p -> factory.restore(Client.level(p), origin)), () -> mc.level.isEmptyBlock(origin), 5, () -> {}));
         if (structure != null) steps.add(new Step(name + "-dismantle",
                 () -> server(p -> structure.restore(Client.level(p))), () -> true, 5, () -> {}));
         if (name.equals("rs-storage_monitor")) {
@@ -6371,6 +6383,7 @@ final class NativeReference {
             VitaeFixture.seal(player, level, origin, Client.item(VitaeFixture.KEY));
             return;
         }
+        if (plan.scenario.equals("forcecraft")) return;
         if (plan.scenario.equals("mgu")) {
             GrindingFixture.prepare(player, id, Client::item);
             return;

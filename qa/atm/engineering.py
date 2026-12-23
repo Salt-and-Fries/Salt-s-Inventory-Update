@@ -37,6 +37,26 @@ HELD = {
 ITEMS = {label: MOD + ":" + item for label, (item, _, _) in HELD.items()}
 ITEM_MENUS = {label: MOD + ":" + menu for label, (_, menu, _) in HELD.items()}
 CONTROLS = ("ie-mode", "ie-color", "ie-sample")
+MACHINES = {
+    "coke_oven": "cokeoven",
+    "alloy_smelter": "alloysmelter",
+    "blast_furnace": "blastfurnace",
+    "advanced_blast_furnace": "blastfurnace_advanced",
+    "assembler": "assembler",
+    "squeezer": "squeezer",
+    "fermenter": "fermenter",
+    "refinery": "refinery",
+    "arc_furnace": "arcfurnace",
+    "auto_workbench": "autoworkbench",
+    "mixer": "mixer",
+}
+NEO_MACHINES = {"shelf": "shelf", "radio_tower": "radiotower", "chunk_loader": "chunkloader"}
+
+
+def machines(mc):
+    routes = MACHINES if mc == "1.20.1" else MACHINES | NEO_MACHINES
+    return {"ie-formed-" + block: (MOD + ":" + block, MOD + ":" + menu)
+            for block, menu in routes.items()}
 
 
 def stage(mc, game):

@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, villagers, mystical, quarry, farming, kitchen, pocket, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "pncwork-", "silent-", "productive-", "modbees-", "mgu-", "theurgy-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "evil-", "fieldnet-", "fieldchem-", "colony-", "engineering-", "circuitry-", "automation-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "actual-", "enviro-", "disposal-", "disenchant-", "amendments-", "fts-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "shell-", "epitaphs-", "crashui-", "arsenal-", "arsenalnext-", "vitae-", "flow-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "pncwork-", "silent-", "productive-", "modbees-", "mgu-", "theurgy-", "forcecraft-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "evil-", "fieldnet-", "fieldchem-", "colony-", "engineering-", "iefactory-", "circuitry-", "automation-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "actual-", "enviro-", "disposal-", "disenchant-", "amendments-", "fts-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "shell-", "epitaphs-", "crashui-", "arsenal-", "arsenalnext-", "vitae-", "flow-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -64,6 +64,7 @@ SCREEN_PACKAGES = {
     **client.productive.SCREEN_PACKAGES,
     client.modbees.MOD: client.modbees.ROOT,
     client.mgu.MOD: client.mgu.ROOT,
+    "forcecraft": client.forcecraft.ROOT,
     "theurgy": client.theurgy.ROOT, "codedefinedgui": client.theurgy.MODERN,
     "laserio": client.laserio.PACKAGE + "LaserNodeScreen",
     quarry.MOD: quarry.PACKAGE,
@@ -165,6 +166,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return client.colony.BLOCKS
     if scenario == "engineering":
         return client.engineering.BLOCKS
+    if scenario == "iefactory":
+        return {name: block for name, (block, _) in client.engineering.machines(minecraft).items()}
     if scenario in ("fieldnet", "fieldchem"):
         return client.PANELS[scenario].blocks(minecraft)
     if scenario == "automation":
@@ -304,6 +307,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return client.pnc.BLOCKS
     if scenario == "theurgy":
         return {}
+    if scenario == "forcecraft":
+        return client.forcecraft.blocks(minecraft)
     if scenario == "mgu":
         return client.mgu.blocks(minecraft)
     if scenario == "modbees":
@@ -563,6 +568,11 @@ def verify(plan, expected, output):
             if frame["menu"] != client.circuitry.menu(source):
                 raise RuntimeError(f"Unexpected circuit menu for {label}: {frame}")
         item_screens.update(dict.fromkeys(plan["items"].values(), SCREEN_PACKAGES["little_big_redstone"]))
+    if plan["scenario"] == "iefactory":
+        for label, target in client.engineering.machines(plan["minecraft"]).items():
+            frame = report["frames"][label]
+            if (frame["block"], frame["menu"]) != target:
+                raise RuntimeError(f"Unexpected Immersive Engineering multiblock for {label}: {frame}")
     if plan["scenario"] == "engineering":
         for label, (item, _, screen) in client.engineering.HELD.items():
             item_screens[client.engineering.MOD + ":" + item] = client.engineering.SCREEN + screen
@@ -845,6 +855,9 @@ def verify(plan, expected, output):
     if plan["scenario"] == "theurgy":
         item_screens.update({item: client.theurgy.screen(item, plan["minecraft"]) for item in plan["items"].values()})
         required.update({label + "-loaded": item_screens[item] for label, item in plan["items"].items()})
+    if plan["scenario"] == "forcecraft":
+        item_screens.update({item: client.forcecraft.screen(item, plan["minecraft"]) for item in plan["items"].values()})
+        required.update({label: client.forcecraft.screen(block, plan["minecraft"]) for label, block in plan["blocks"].items()})
     if plan["scenario"] == "mgu":
         required.update({label + suffix: client.mgu.screen(block) for label, block in plan["blocks"].items()
                          for suffix in ("", "-active")})
@@ -1327,6 +1340,12 @@ def verify(plan, expected, output):
             expected_item_menu = quarry.FILTER_MENU
             if frame["slots"] != (72 if label.startswith("expanded-") else 54):
                 raise RuntimeError("Wrong filter size")
+        if plan["scenario"] == "forcecraft" and label.startswith("fc-"):
+            source = item or plan["blocks"][label]
+            expected_item_menu = client.forcecraft.menu(source)
+            if (frame["block"], frame["menu"], frame["screen"]) != (
+                    source, expected_item_menu, client.forcecraft.screen(source, plan["minecraft"])):
+                raise RuntimeError(f"Wrong ForceCraft route {label}: {frame}")
         if label.startswith("mgu-"):
             block = plan["blocks"][label.removesuffix("-active")]
             if (frame["block"], frame["menu"], frame["screen"]) != (
@@ -1801,6 +1820,7 @@ def capture_plan(scenario, mc, loader, cable_boundary=False):
                      client.bhearts.items(mc) if scenario == "bhearts" else
                      client.silent.items(mc) if scenario == "silent" else
                      client.theurgy.ITEMS if scenario == "theurgy" else
+                     client.forcecraft.items(mc) if scenario == "forcecraft" else
                      client.pncwork.ITEMS if scenario == "pncwork" else
                      client.pnctools.ITEMS if scenario == "pnctools" else
                      client.logistics.ITEMS if scenario == "logistics" else

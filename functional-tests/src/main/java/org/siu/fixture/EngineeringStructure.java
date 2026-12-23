@@ -1,0 +1,70 @@
+package org.siu.fixture;
+
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** Materialise IE's actual structure palette and call the publisher's
+ * formation operation with its unrotated trigger. No menu is constructed here. */
+public final class EngineeringStructure {
+    private static final String REGISTRY = "blusunrize.immersiveengineering.common.blocks.multiblocks.IEMultiblocks";
+    private final Map<BlockPos, BlockState> previous = new LinkedHashMap<>();
+
+    public void form(ServerPlayer player, Level level, BlockPos origin, String id, Block expected) {
+        String key = id.substring(id.indexOf(':') + 1).toUpperCase(Locale.ROOT);
+        try {
+            Object machine = Class.forName(REGISTRY).getField(key).get(null);
+            Class<?> type = machine.getClass();
+            var blocks = (List<?>) type.getMethod("getStructure", Level.class).invoke(machine, level);
+            // The shared launcher also compiles against newer game versions.
+            // Select the two record components by type, independent of mappings.
+            var fields = Arrays.stream(blocks.get(0).getClass().getRecordComponents()).toList();
+            var position = fields.stream().filter(f -> f.getType() == BlockPos.class).findFirst().orElseThrow().getAccessor();
+            var state = fields.stream().filter(f -> f.getType() == BlockState.class).findFirst().orElseThrow().getAccessor();
+            Map<BlockPos, BlockState> palette = new LinkedHashMap<>();
+            for (var info : blocks) {
+                var value = (BlockState) state.invoke(info);
+                if (!value.isAir()) palette.put((BlockPos) position.invoke(info), value);
+            }
+            // Keep a real exterior block within reach and the body to the
+            // east of the player, even on the wide arc furnace and radio tower.
+            var corner = palette.keySet().stream().min(Comparator.comparingInt(BlockPos::getX)
+                    .thenComparingInt(BlockPos::getY).thenComparingInt(BlockPos::getZ)).orElseThrow();
+            var base = origin.subtract(corner);
+            palette.forEach((offset, value) -> {
+                var pos = base.offset(offset);
+                previous.put(pos, level.getBlockState(pos));
+                level.setBlock(pos, value, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            });
+            var trigger = base.offset((BlockPos) type.getMethod("getTriggerOffset").invoke(machine));
+            boolean formed = (boolean) type.getMethod("createStructure", Level.class, BlockPos.class,
+                    Direction.class, Player.class).invoke(machine, level, trigger, Direction.SOUTH, player);
+            if (!formed || !formed(level, origin, expected))
+                throw new IllegalStateException("Could not form " + id + " at " + origin + ", got " + level.getBlockState(origin));
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot assemble " + id, error);
+        }
+    }
+
+    public static boolean formed(Level level, BlockPos origin, Block expected) {
+        return level.getBlockState(origin).is(expected) && level.getBlockEntity(origin) != null;
+    }
+
+    public void restore(Level level, BlockPos origin) {
+        // Trigger normal disassembly before replacing the individual materials.
+        level.setBlockAndUpdate(origin, Blocks.AIR.defaultBlockState());
+        previous.forEach((pos, value) -> level.setBlock(pos, value, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE));
+        previous.clear();
+    }
+}

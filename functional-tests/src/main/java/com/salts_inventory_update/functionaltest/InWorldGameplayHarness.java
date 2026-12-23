@@ -67,6 +67,7 @@ import org.siu.fixture.AetherFixture;
 import org.siu.fixture.AutomationFixture;
 import org.siu.fixture.ColonyFixture;
 import org.siu.fixture.EngineeringFixture;
+import org.siu.fixture.EngineeringStructure;
 import org.siu.fixture.ColonistFixture;
 import org.siu.fixture.FieldNetworkFixture;
 import org.siu.fixture.CircuitFixture;
@@ -98,6 +99,7 @@ import org.siu.fixture.ProductiveFixture;
 import org.siu.fixture.ModularBeeFixture;
 import org.siu.fixture.GrindingFixture;
 import org.siu.fixture.TheurgyFixture;
+import org.siu.fixture.ForceCraftFixture;
 import org.siu.fixture.VitaeFixture;
 import org.siu.fixture.SilentFixture;
 import org.siu.fixture.DireFixture;
@@ -3623,6 +3625,7 @@ public final class InWorldGameplayHarness {
         if (label.startsWith("ht-")) add(label + "-style",
                 () -> ArsenalFixture.chooseStyle(ArsenalFixture.MODERN.equals(label)), () -> true, () -> {}, 8);
         var structure = MekanismStructures.matches(label) ? new MekanismStructures() : null;
+        var factory = label.startsWith("ie-formed-") ? new EngineeringStructure() : null;
         boolean connectedCable = label.equals("powah-energy_cable");
         boolean powah = SCENARIO.equals("powah");
         boolean reactor = label.equals(PowahFixture.REACTOR);
@@ -3690,6 +3693,10 @@ public final class InWorldGameplayHarness {
                 if (label.startsWith("idnet-")) {
                     DynamicsFixture.place(p, level, pos, label, (net.minecraft.world.level.block.Block) block,
                             id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                    return null;
+                }
+                if (factory != null) {
+                    factory.form(p, level, pos, blockId, (net.minecraft.world.level.block.Block) block);
                     return null;
                 }
                 if (structure != null) {
@@ -3878,6 +3885,7 @@ public final class InWorldGameplayHarness {
                     VitaeFixture.seal(p, level, pos, (net.minecraft.world.item.Item) registryValue("ITEM", VitaeFixture.KEY));
                     return null;
                 }
+                if (SCENARIO.equals("forcecraft")) return null;
                 if (SCENARIO.equals("mgu")) {
                     GrindingFixture.prepare(p, blockId, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                     return null;
@@ -3960,6 +3968,9 @@ public final class InWorldGameplayHarness {
             add(label + "-mounted", () -> TransferLabelFixture.attach(mc, origin, label),
                     () -> mc.player.getMainHandItem().getCount() == 1 && nativeScreen() == null, () -> {}, 9);
         }
+        if (factory != null) add(label + "-formed", () -> HostedInput.aim(mc, net.minecraft.world.phys.Vec3.atCenterOf(position.get())),
+                () -> EngineeringStructure.formed(mc.level, position.get(), (net.minecraft.world.level.block.Block) registryValue("BLOCK", blockId)),
+                () -> {}, 9);
         if (structure != null) add(label + "-build", () -> {},
                 () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId)
                         && MekanismStructures.formed(mc.level, position.get()), () -> {
@@ -4120,7 +4131,7 @@ public final class InWorldGameplayHarness {
             if (label.startsWith("mek-") || label.startsWith("aether-") || label.startsWith("magnet-")
                     || label.startsWith("id-") || label.startsWith("idnet-") || label.startsWith("evil-")
                     || SCENARIO.equals("automation") || SCENARIO.equals("fieldnet") || SCENARIO.equals("fieldchem")
-                    || SCENARIO.equals("circuitry") || SCENARIO.equals("colony") || SCENARIO.equals("engineering")
+                    || SCENARIO.equals("circuitry") || SCENARIO.equals("colony") || SCENARIO.equals("engineering") || SCENARIO.equals("iefactory")
                     || label.equals("carving-auto")) {
                 check(label + "-menu-type", currentSession().menu().getType()
                         == registryValue("MENU", Objects.requireNonNull(expectedMenu, label)));
@@ -4185,7 +4196,7 @@ public final class InWorldGameplayHarness {
             if (label.startsWith("quarry-") || label.startsWith("gadget-") || label.equals("laser-node")
                     || label.startsWith("dire-") || label.startsWith("classic-") || label.startsWith("tl-")
                     || label.startsWith("ln-") || label.startsWith("pnc-") || label.startsWith("silent-")
-                    || SCENARIO.equals("productive") || SCENARIO.equals("modbees") || SCENARIO.equals("mgu")) {
+                    || SCENARIO.equals("forcecraft") || SCENARIO.equals("productive") || SCENARIO.equals("modbees") || SCENARIO.equals("mgu")) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
@@ -4728,6 +4739,10 @@ public final class InWorldGameplayHarness {
                 }), () -> taskDone() && TransportFixture.partsChanged(mc.level, position.get(), replace), () -> {}, 8);
             }
         }
+        if (factory != null) add(label + "-dismantle", () -> server(() -> {
+            factory.restore(serverLevel(), position.get());
+            return null;
+        }), () -> taskDone() && mc.level.isEmptyBlock(position.get()), () -> {}, 5);
         if (structure != null) add(label + "-dismantle", () -> server(() -> {
             structure.restore(serverLevel());
             return null;
@@ -7071,7 +7086,7 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("dynamics") || SCENARIO.equals("idnet") || SCENARIO.equals("evil")
                 || SCENARIO.equals("fieldnet") || SCENARIO.equals("fieldchem") || SCENARIO.equals("circuitry")
-                || SCENARIO.equals("colony") || SCENARIO.equals("engineering")) {
+                || SCENARIO.equals("colony") || SCENARIO.equals("engineering") || SCENARIO.equals("iefactory")) {
             for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 String[] route = entry.split("=", 3);
                 if (route[0].startsWith("evil-item-") || route[0].startsWith("idnet-tool-") || route[0].startsWith("ie-item-") ||
@@ -7694,11 +7709,11 @@ public final class InWorldGameplayHarness {
             return;
         }
         if (SCENARIO.equals("pnc") || SCENARIO.equals("pnctools") || SCENARIO.equals("silent")
-                || SCENARIO.equals("theurgy") || SCENARIO.equals("productive") || SCENARIO.equals("modbees") || SCENARIO.equals("mgu")) {
+                || SCENARIO.equals("theurgy") || SCENARIO.equals("forcecraft") || SCENARIO.equals("productive") || SCENARIO.equals("modbees") || SCENARIO.equals("mgu")) {
             for (var route : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 var entry = route.split("=", 3);
                 if (entry[0].startsWith("pnc-held-") || entry[0].startsWith("silent-held-")
-                        || entry[0].startsWith("theurgy-"))
+                        || entry[0].startsWith("theurgy-") || entry[0].startsWith("fc-held-"))
                     addItemIntegration(entry[0], entry[1], entry[2]);
                 else addContainer(entry[0], entry[1], 0, entry[2]);
             }
@@ -19853,7 +19868,7 @@ public final class InWorldGameplayHarness {
         boolean ars = SCENARIO.equals("ars");
         boolean magica = SCENARIO.equals("magica");
         boolean protect = heldMenu != null || laser || dire || mining || energy || filter || device || magnet || chisel || carving || learner || book || pocket || module || infinity || hearts || artifice || ars || magica;
-        boolean sneak = PneumaticTools.sneaking(itemId) || itemId.equals(DireFixture.TOOL) || mining || magnet || filter || itemId.equals(EnergizedFixture.TELEPORTER)
+        boolean sneak = ForceCraftFixture.CARD.equals(itemId) || PneumaticTools.sneaking(itemId) || itemId.equals(DireFixture.TOOL) || mining || magnet || filter || itemId.equals(EnergizedFixture.TELEPORTER)
                 || itemId.equals(MekanismDevices.DICTIONARY) || itemId.equals("immersiveengineering:revolver")
                 || IndustrialFixture.sneak(itemId) || HeartFixture.sneak(itemId)
                 || MagicaFixture.book(itemId) || label.equals("aa-drill_blue") || label.equals("nv-sigil_holding");
@@ -19963,6 +19978,7 @@ public final class InWorldGameplayHarness {
             if (aeTool || protect) {
                 if (mining) GadgetFixture.edit(nativeScreen(), VersionInfo.MINECRAFT_VERSION);
                 else if (mounted) AePartFixture.use(mc, AeRequesterFixture.part(origin, itemId));
+                else if (ForceCraftFixture.ROD.equals(itemId)) ForceCraftFixture.openTool();
                 else if (module) QuarryFixture.openFilter(mc, origin, VersionInfo.MINECRAFT_VERSION);
                 else if (hearts) HeartFixture.open(mc, itemId);
                 else if (artifice) ArtificeFixture.open();
