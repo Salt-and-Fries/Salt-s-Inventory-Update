@@ -44,18 +44,22 @@ record McJtyWindows(String name) implements DesktopNativeTemplate<AbstractContai
         }
         // The two-pixel bevel belongs to the publisher's outside window.
         // The remaining inset contains gauges as close as three pixels to the edge.
-        int bodyHeight = playerTop == height ? height - 4 : playerTop - 2;
+        // The crafter frames its four outputs in orange starting three
+        // pixels above the first inventory row. Move the complete surround.
+        int bankTop = playerTop - (name.equals("crafter") ? 3 : 0);
+        int bodyHeight = playerTop == height ? height - 4 : bankTop - 2;
         // XNet's .gui files specify sidesize(80,0). The extra strip is part
         // of the connector list, including channels 1–3 and the local column.
         int left = name.equals("controller") || name.equals("router") ? -78 : 2;
         int bodyWidth = width - 2 - left;
         var layout = DesktopNativeLayout.builder();
-        boolean column = name.equals("composer") || name.equals("screen") || name.equals("controller");
+        boolean shapeEditor = name.equals("composer") || name.equals("projector");
+        boolean column = shapeEditor || name.equals("screen") || name.equals("controller");
         if (column && playerTop < height) {
             // These editors extend the same list or module grid past the first
             // player row. Split vertically through the gutter, never through a row.
             int bankWidth = playerLeft - left;
-            int bankHeight = height - (name.equals("composer") ? 18 : 4);
+            int bankHeight = height - (shapeEditor ? 18 : 4);
             layout.keep("controls", new DesktopWindowBounds(left, 2, bankWidth, bankHeight), 0, 0)
                     .keep("machine", new DesktopWindowBounds(playerLeft, 2, bodyWidth - bankWidth, bodyHeight),
                             bankWidth, (bankHeight - bodyHeight) / 2);
@@ -67,8 +71,9 @@ record McJtyWindows(String name) implements DesktopNativeTemplate<AbstractContai
             // Large machines put real sockets, filters and energy gauges next to
             // the inventory. Keep the entire bank together, clear of the player.
             int bankWidth = playerLeft - 2;
-            int bankHeight = height - 2 - playerTop;
-            layout.keep("controls", new DesktopWindowBounds(2, playerTop, bankWidth, bankHeight),
+            int bottomInset = name.equals("crafter") || name.equals("scanner") ? 4 : 2;
+            int bankHeight = height - bottomInset - bankTop;
+            layout.keep("controls", new DesktopWindowBounds(2, bankTop, bankWidth, bankHeight),
                     bodyWidth + 2, Math.max(0, (bodyHeight - bankHeight) / 2));
             bodyWidth += bankWidth + 2;
         }

@@ -4868,7 +4868,8 @@ final class NativeReference {
         if (System.currentTimeMillis() > deadline)
             throw new IllegalStateException("Timed out at " + (step == null ? "async completion" : step.name)
                     + ", screen " + Client.screen(mc)
-                    + (origin == null || mc.level == null ? "" : ", block " + mc.level.getBlockState(origin)));
+                    + (origin == null || mc.level == null ? "" : ", block " + mc.level.getBlockState(origin))
+                    + (step == null ? "" : McJtyFixture.describe(mc.level, origin, step.name)));
     }
 
     private void finish(String status) {

@@ -3518,6 +3518,16 @@ public final class InWorldGameplayHarness {
     private static void checkMcJtyLayout(String label) {
         var menu = currentSession().menu();
         var plan = machineLayout();
+        if (label.equals("rf-scanner") && VersionInfo.MINECRAFT_VERSION.startsWith("1.")) {
+            // These builds draw RGB axes even for an empty scan. Check just
+            // the preview, away from labels, player HUD and energy gauges.
+            var center = projectedPoint(new DesktopWindowBounds(164, 70, 2, 2), -1);
+            int width = mc.getWindow().getGuiScaledWidth();
+            CAPTURE_CHECKS.put(label, path -> {
+                McJtyFixture.verifyAxes(path, width, center[0], center[1]);
+                check("rf-scanner-axes", true);
+            });
+        }
         int playerCells = 0;
         for (var slot : menu.slots) {
             if (!com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(
@@ -16386,7 +16396,8 @@ public final class InWorldGameplayHarness {
                     ? Long.parseLong(System.getenv().getOrDefault("SIU_QA_WORLD_TIMEOUT_MS","45000"))
                     : (active.name().equals("spatial-manual-review")||active.name().equals("walls-manual")) ? 1800000L
                     : MOUSE_TWEAKS_ONLY && active.name().startsWith("mt-") ? 8000L : 45000L;
-                if(System.currentTimeMillis()-stepStarted>stageLimit) throw new IllegalStateException("Stage timed out; screen="+(nativeScreen()==null?"none":nativeScreen().getClass().getName())+", sessions="+sessions().size()+", carried="+carried());
+                if(System.currentTimeMillis()-stepStarted>stageLimit) throw new IllegalStateException("Stage timed out; screen="+(nativeScreen()==null?"none":nativeScreen().getClass().getName())+", sessions="+sessions().size()+", carried="+carried()
+                        + McJtyFixture.describe(mc.level, origin, active.name()));
             }
         } catch(Throwable e) {
             boolean requiredHandshakeFailed = active != null && active.name().equals("desktop-handshake");

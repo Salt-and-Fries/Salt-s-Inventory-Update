@@ -6,7 +6,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.Level;
 
-/** Read the timer's actual state, independently of the checkbox and its local animation. */
+/** Shared station setup and independent state checks for publisher and SIU runs. */
 public final class McJtyFixture {
     private McJtyFixture() {}
 
@@ -46,11 +46,45 @@ public final class McJtyFixture {
         return level.isEmptyBlock(pos) && level.getBlockEntity(pos) == null;
     }
 
+    public static String describe(Level level, BlockPos station, String step) {
+        if (station == null || level == null) return "";
+        for (String projector : PROJECTORS) {
+            if (!step.contains(projector)) continue;
+            var pos = position(station, projector);
+            var tile = level.getBlockEntity(pos);
+            return ", " + projector + " at " + pos + " state " + level.getBlockState(pos)
+                    + " air " + level.isEmptyBlock(pos) + " entity " + tile
+                    + (tile == null ? "" : " removed " + tile.isRemoved() + " state " + tile.getBlockState());
+        }
+        return "";
+    }
+
     public static void requireCleared(Level level, BlockPos station, String name) {
         if (!cleared(level, station, name)) {
             var pos = position(station, name);
             throw new IllegalStateException("Server kept " + name + " at " + pos + " state "
                     + level.getBlockState(pos) + " entity " + level.getBlockEntity(pos));
+        }
+    }
+
+    public static void verifyAxes(java.nio.file.Path path, int guiWidth, double x, double y) {
+        try {
+            var image = javax.imageio.ImageIO.read(path.toFile());
+            double scale = (double) image.getWidth() / guiWidth;
+            int axes = 0;
+            for (int row = (int) ((y - 40) * scale); row < (y + 40) * scale; row++) {
+                for (int col = (int) ((x - 55) * scale); col < (x + 55) * scale; col++) {
+                    int rgb = image.getRGB(col, row);
+                    int r = rgb >> 16 & 255, g = rgb >> 8 & 255, b = rgb & 255;
+                    if (r > 120 && g < 64 && b < 64) axes |= 1;
+                    if (g > 120 && r < 64 && b < 64) axes |= 2;
+                    if (b > 120 && r < 64 && g < 64) axes |= 4;
+                    if (axes == 7) return;
+                }
+            }
+            throw new IllegalStateException("Scanner projection missing RGB axes, visible mask " + axes);
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("Cannot read scanner preview", e);
         }
     }
 

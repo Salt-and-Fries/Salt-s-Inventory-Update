@@ -84,6 +84,7 @@
     "ArsJarFilterMixin",
     "KitchenScreenMixin",
     "McJtyGradientMixin",
+    "McJtyShapeMixin",
     "GadgetNameFieldMixin",
     "GadgetFilterScreenMixin",
     "QuarryClientUpdateMixin",

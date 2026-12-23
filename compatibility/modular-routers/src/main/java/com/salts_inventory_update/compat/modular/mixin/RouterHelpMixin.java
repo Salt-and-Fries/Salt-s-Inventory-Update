@@ -28,9 +28,10 @@ abstract class RouterHelpMixin {
     @Inject(method = "showPopupBox", at = @At("HEAD"), cancellable = true)
     private static void siu$defer(@Coerce Object graphics, AbstractContainerScreen<?> owner, Font font,
                                   Rect2i region, int border, int background, int foreground, List<?> lines, CallbackInfo ci) {
-        // The first invocation (no lines) draws the native highlight in the source region.
+        // The publisher passes null for the highlight, then repeats with wrapped text.
+        if (lines == null || lines.isEmpty()) return;
         var menu = owner.getMenu();
-        if (lines.isEmpty() || !(menu instanceof RouterHelp host)
+        if (!(menu instanceof RouterHelp host)
                 || DesktopClientApi.findHostedMenu(menu.containerId, menu.getType()) != menu) return;
         host.siu$popup().show(region, border, background, foreground, lines);
         ci.cancel();

@@ -36,14 +36,25 @@ class McJtyWindowsTest {
 
     @Test void composerAndScreenNeverCutThroughTheLastModuleRows() {
         var composer = McJtyWindows.layout("composer", view(336, 238, 164, 141));
+        var projector = McJtyWindows.layout("projector", view(336, 238, 164, 141));
         var screen = McJtyWindows.layout("screen", view(256, 224, 84, 141));
-        for (var layout : List.of(composer, screen)) {
+        for (var layout : List.of(composer, projector, screen)) {
             assertEquals(220, layout.height());
             assertEquals("controls", layout.sourceAt(12, 140).orElseThrow().regionId());
             assertTrue(layout.regions().stream().noneMatch(r -> r.contains(164, 141)));
         }
         assertEquals(1, composer.placements(new DesktopWindowBounds(97, 132, 18, 18)).size());
         assertEquals(1, screen.placements(new DesktopWindowBounds(6, 133, 18, 18)).size());
+    }
+
+    @Test void outputFrameAndLowerBevelDoNotStayOnTheCraftingGrid() {
+        var crafter = McJtyWindows.layout("crafter", view(256, 226, 84, 141));
+        assertEquals(136, crafter.height());
+        var frame = crafter.placements(new DesktopWindowBounds(27, 138, 42, 42));
+        assertEquals(1, frame.size());
+        assertEquals("controls", crafter.sourceAt(279, 26).orElseThrow().regionId());
+        assertEquals(138, crafter.sourceAt(279, 26).orElseThrow().y());
+        assertTrue(crafter.regions().stream().noneMatch(r -> r.contains(18, 222)));
     }
 
     @Test void xnetSideSizeKeepsChannelOneAndTheEntireLocalScrollbar() {
