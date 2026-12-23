@@ -807,6 +807,15 @@ final class NativeReference {
                         && mc.player.getMainHandItem().is(Client.item(page.item())), 7, () -> {}));
     }
 
+    private void captureStandalone(String name, String source) {
+        var screen = Client.screen(mc);
+        require(screen != null && !(screen instanceof AbstractContainerScreen<?>)
+                && mc.player.containerMenu == mc.player.inventoryMenu, "Expected standalone screen for " + name);
+        frames.put(name, new Frame(source, screen.getClass().getName(), "", 0,
+                mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+        saveFrame(name);
+    }
+
     private void astral() {
         steps.add(new Step("astral-learn", () -> server(p -> AstralFixture.learn(p, Client.item(AstralFixture.TOME))),
                 () -> mc.player.getMainHandItem().is(Client.item(AstralFixture.TOME)), 15, () -> {}));
@@ -835,7 +844,7 @@ final class NativeReference {
         String label = paper ? "astral-paper" : "astral-tome";
         steps.add(new Step(label + "-open", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
                 () -> AstralFixture.reader(Client.screen(mc), paper), 13,
-                () -> capture(label, paper ? AstralFixture.PAPER : AstralFixture.TOME)));
+                () -> captureStandalone(label, paper ? AstralFixture.PAPER : AstralFixture.TOME)));
         steps.add(new Step(label + "-close", () -> Client.screen(mc).onClose(),
                 () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 7, () -> {}));
     }
@@ -869,9 +878,9 @@ final class NativeReference {
                 () -> capture("vest-worn", VestFixture.LARGE)));
         close("vest-worn", false);
         steps.add(new Step("vest-hold", () -> VestFixture.wheel(true),
-                () -> VestFixture.row(Client.screen(mc), true), 9, () -> capture("vest-wheel", VestFixture.LARGE)));
+                () -> VestFixture.row(Client.screen(mc), true), 9, () -> captureStandalone("vest-wheel", VestFixture.LARGE)));
         steps.add(new Step("vest-next", () -> VestFixture.scroll(Client.screen(mc)),
-                () -> VestFixture.row(Client.screen(mc), false), 7, () -> capture("vest-next", VestFixture.LARGE)));
+                () -> VestFixture.row(Client.screen(mc), false), 7, () -> captureStandalone("vest-next", VestFixture.LARGE)));
         steps.add(new Step("vest-release", () -> VestFixture.wheel(false),
                 () -> Client.screen(mc) == null, 7, () -> {}));
         vestHeld(true);
@@ -3156,8 +3165,20 @@ final class NativeReference {
     private void breakProjectors() {
         steps.add(new Step("rf-creative", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.CREATIVE)),
                 () -> mc.player.isCreative(), 6, () -> {}));
-        for (String name : McJtyFixture.PROJECTORS) {
-            steps.add(new Step(name + "-break", () -> require(McJtyFixture.breakProjector(mc, origin, name),
+        // A vanilla break in the same chunk distinguishes creative prediction
+        // rollback from behavior specific to the mod's shield block entity.
+        String control = "rf-control-furnace";
+        var furnace = net.minecraft.world.level.block.Blocks.FURNACE;
+        steps.add(new Step(control + "-setup", () -> server(p -> {
+            var level = Client.level(p);
+            var pos = McJtyFixture.position(origin, control);
+            level.setBlock(pos, furnace.defaultBlockState(), 3);
+            McJtyFixture.placed(p, level, pos, furnace);
+        }), () -> McJtyFixture.ready(mc.level, McJtyFixture.position(origin, control), furnace), 8, () -> {}));
+        var removals = new java.util.ArrayList<>(List.of(McJtyFixture.PROJECTORS));
+        removals.add(0, control);
+        for (String name : removals) {
+            steps.add(new Step(name + "-break", () -> require(McJtyFixture.breakBlock(mc, origin, name),
                     "Break " + name), () -> true, 8, () -> {}));
             steps.add(new Step(name + "-clear", () -> server(p -> McJtyFixture.requireCleared(Client.level(p), origin, name)),
                     () -> McJtyFixture.cleared(mc.level, origin, name), 6, () -> {}));

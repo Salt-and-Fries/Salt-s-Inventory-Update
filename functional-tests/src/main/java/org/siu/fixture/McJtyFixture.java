@@ -32,6 +32,7 @@ public final class McJtyFixture {
     // The standard station is two blocks east of the player in both drivers.
     public static BlockPos position(BlockPos station, String name) {
         return switch (name) {
+            case "rf-control-furnace" -> station.north();
             case "rf-shield_block1" -> station.north(2);
             case "rf-shield_block2" -> station.south(2);
             case "rf-shield_block3" -> station.west(2).north(2);
@@ -55,10 +56,10 @@ public final class McJtyFixture {
         return entity != null && !entity.isRemoved() && entity.getBlockState().getBlock() == block;
     }
 
-    public static boolean breakProjector(net.minecraft.client.Minecraft mc, BlockPos station, String name) {
+    public static boolean breakBlock(net.minecraft.client.Minecraft mc, BlockPos station, String name) {
         var pos = position(station, name);
         if (mc.level.isEmptyBlock(pos) || mc.level.getBlockEntity(pos) == null)
-            throw new IllegalStateException("Missing projector before break" + describe(mc.level, station, name));
+            throw new IllegalStateException("Missing block before break" + describe(mc.level, station, name));
         boolean accepted = mc.gameMode.startDestroyBlock(pos, Direction.UP);
         System.out.println("ATM_PROJECTOR predicted" + describe(mc.level, station, name));
         return accepted;
@@ -71,15 +72,14 @@ public final class McJtyFixture {
 
     public static String describe(Level level, BlockPos station, String step) {
         if (station == null || level == null) return "";
-        for (String projector : PROJECTORS) {
-            if (!step.contains(projector)) continue;
-            var pos = position(station, projector);
-            var tile = level.getBlockEntity(pos);
-            return ", " + projector + " at " + pos + " state " + level.getBlockState(pos)
-                    + " air " + level.isEmptyBlock(pos) + " entity " + tile
-                    + (tile == null ? "" : " removed " + tile.isRemoved() + " state " + tile.getBlockState());
-        }
-        return "";
+        String name = step.contains("rf-control-furnace") ? "rf-control-furnace" : null;
+        for (String projector : PROJECTORS) if (step.contains(projector)) name = projector;
+        if (name == null) return "";
+        var pos = position(station, name);
+        var tile = level.getBlockEntity(pos);
+        return ", " + name + " at " + pos + " state " + level.getBlockState(pos)
+                + " air " + level.isEmptyBlock(pos) + " entity " + tile
+                + (tile == null ? "" : " removed " + tile.isRemoved() + " state " + tile.getBlockState());
     }
 
     public static void requireCleared(Level level, BlockPos station, String name) {
