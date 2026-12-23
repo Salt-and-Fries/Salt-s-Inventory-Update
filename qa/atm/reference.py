@@ -185,6 +185,10 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
             # File 10306839 crashes on the item detector's fill pipeline.
             # Retain that strict failure after recording the other originals.
             stations["rail-item_detector"] = stations.pop("rail-item_detector")
+        if scenario == "railworks" and minecraft == "26.1.2":
+            # On this same file the turbine crashes the vanilla world renderer
+            # with a missing texture sampler. Still require that opening last.
+            stations["rail-formed-steam_turbine"] = stations.pop("rail-formed-steam_turbine")
         return {name: block for name, (block, _) in stations.items()}
     if scenario in ("iefactory", "iejobs"):
         return {name: block for name, (block, _) in client.engineering.machines(minecraft, scenario).items()}

@@ -6694,6 +6694,7 @@ final class NativeReference {
                 container.setItem(0, new ItemStack(Client.item("minecraft:music_disc_13")));
             // A populated Nexus dispenses its stored item before opening any menu.
             } else if (!id.equals(ArsFixture.NEXUS) && !id.equals("disenchanting_table:disenchanting_table")
+                    && !id.startsWith("stellaris:")
                     && !id.startsWith("aether_ii:") && !id.startsWith("energizedpower:") && !id.startsWith("computercraft:computer_") && !id.startsWith("computercraft:turtle_")
                     && container.getContainerSize() > 0) {
                 container.setItem(0, FurnitureFixture.sample(id));

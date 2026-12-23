@@ -9,8 +9,8 @@ PROFILES = {"1.21.1": "1.4.25", "26.1.2": "2.0.11"}
 MOD = "stellaris"
 PREFIX = {"1.21.1": "com.st0x0ef.stellaris.client.screens.", "26.1.2": "org.exodusstudio.stellaris.client.screens."}
 ITEMS = {"st-tablet": MOD + ":tablet"}
-FRAMES = set()
-CHECKS = set()
+FRAMES = {"st-burning"}
+CHECKS = {"st-coal-server"}
 
 
 def routes(version):

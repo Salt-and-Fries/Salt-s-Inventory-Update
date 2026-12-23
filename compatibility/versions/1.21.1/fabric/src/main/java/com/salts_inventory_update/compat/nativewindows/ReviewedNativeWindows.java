@@ -35,6 +35,7 @@ public final class ReviewedNativeWindows {
         ForceCraftMenus.initialize(ForceCardMessages::bind);
         SilentGearMenus.initialize(SilentGearMenus.WorkChannel.WORK_MODE);
         TheurgyMenus.initialize(TheurgyMenus.LEGACY);
+        StellarMenus.initialize(false);
         ArsenalMenus.initialize();
         ReliquaryMenus.initialize(true);
         ActuallyMenus.initialize();
@@ -179,6 +180,7 @@ public final class ReviewedNativeWindows {
         ForceCraftWindow.install(ForceCardMessages::bind);
         SilentGearWindow.install();
         TheurgyWindow.install(TheurgyMenus.LEGACY);
+        StellarWindow.install(false);
         ArsenalWindows.install();
         ActuallyWindow.install();
         if (DesktopEnvironment.isModLoaded(UncraftingControls.MOD)) {

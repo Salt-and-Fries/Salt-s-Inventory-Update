@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "com.salts_inventory_update.compat.railcraft.mixin",
   "compatibilityLevel": "JAVA_25",
-  "client": ["RailWidgetMixin", "DetectorFillMixin", "RailLabelMixin"],
+  "client": ["RailWidgetMixin", "DetectorFillMixin", "RailLabelMixin", "TurbinePipelineMixin"],
   "injectors": { "defaultRequire": 1 }
 }

@@ -63,13 +63,20 @@ public final class RailWindows extends CompactNativeTemplate<Void> {
         }
         int end = switch (name) {
             case "item_manipulator", "fluid_manipulator", "item_detector" -> 80;
-            case "hobbyist_steam_engine", "tank_minecart" -> 74;
+            case "hobbyist_steam_engine", "tank_minecart", "coke_oven",
+                    "solid_fueled_steam_boiler", "fluid_fueled_steam_boiler" -> 74;
+            case "steam_turbine" -> 54;
             case "switch_track_routing", "routing_detector" -> 67;
             default -> image.height() - 94;
         };
         // Locomotive throttle and direction controls occupy the full width.
         int edge = name.endsWith("_locomotive") ? 4 : 6;
         var panel = new DesktopWindowBounds(edge, 15, image.width() - edge * 2, end - 15);
+        if (name.equals("steam_turbine")) {
+            // Its Usage meter shares the last eight pixels with the player label.
+            return DesktopNativeLayout.builder().keep("machine", panel, 0, 0)
+                    .hide(new DesktopWindowBounds(6, 46, 84, 8)).build();
+        }
         if (name.equals("track_layer") || name.equals("track_relayer") || name.equals("track_undercutter")) {
             // Only the toggle extends into the inventory caption row.
             var toggle = new DesktopWindowBounds(120, image.height() - 100, 40, 16);

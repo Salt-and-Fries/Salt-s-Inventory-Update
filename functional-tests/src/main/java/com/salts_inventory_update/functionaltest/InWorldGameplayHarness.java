@@ -4004,7 +4004,8 @@ public final class InWorldGameplayHarness {
                     } else if (label.equals("cc-disk")) {
                         container.setItem(0, ComputerCraftProbe.stack("music_disc_13"));
                     } else if (!blockId.startsWith("aether_ii:") && !blockId.startsWith("enderio:") && !blockId.startsWith("energizedpower:")
-                            && !blockId.equals(DisenchantProbe.TABLE) && container.getContainerSize() > 0) container.setItem(0, FurnitureFixture.sample(blockId));
+                            && !blockId.startsWith("stellaris:") && !blockId.equals(DisenchantProbe.TABLE)
+                            && container.getContainerSize() > 0) container.setItem(0, FurnitureFixture.sample(blockId));
                 }
                 if (label.equals("ae2-sky_stone_chest")) {
                     call(call(entity,"getInternalInventory"),"setItemDirect",0,new ItemStack(Items.DIRT,32));
@@ -4387,6 +4388,7 @@ public final class InWorldGameplayHarness {
             }
             if (label.startsWith("de-")) DraconicProbe.layout(label, expectedMenu);
             if (extreme != null) ReactorProbe.layout(label, expectedMenu);
+            if (SCENARIO.equals("stellaris")) StellarProbe.layout(label, expectedMenu);
             if (SCENARIO.equals("enviro")) EnviroProbe.layout(label, expectedMenu);
             if (label.startsWith("aa-")) ActuallyProbe.layout(label, expectedMenu);
             if (label.startsWith("bin-")) DisposalProbe.layout(label, expectedMenu);
@@ -4419,6 +4421,7 @@ public final class InWorldGameplayHarness {
         if (label.startsWith("bin-")) DisposalProbe.controls(label);
         if (label.startsWith("det-")) DisenchantProbe.controls(label);
         if (extreme != null) ReactorProbe.controls(label);
+        if (SCENARIO.equals("stellaris")) StellarProbe.controls(label);
         if (SCENARIO.equals("enviro")) EnviroProbe.controls(label);
         if (label.startsWith("aa-")) ActuallyProbe.controls(label);
         if (label.startsWith("fa-")) ForbiddenProbe.controls(label);
@@ -7684,6 +7687,14 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("disposal")) {
             DisposalProbe.run();
+            return;
+        }
+        if (SCENARIO.equals("stellaris")) {
+            for (String entry : System.getenv("SIU_QA_STATIONS").split(",")) {
+                var route = entry.split("=");
+                if (route[3].equals("0")) StellarProbe.nativePage(route[0], route[1], route[2]);
+                else addContainer(route[0], route[1], 0, route[2], Integer.parseInt(route[3]));
+            }
             return;
         }
         if (SCENARIO.equals("fluxgrid")) {
@@ -14358,6 +14369,97 @@ public final class InWorldGameplayHarness {
         double py = (int) call(view, "getGuiTop") + y;
         mouseOn(view, "mouseClicked", px, py, left(), 0, 0);
         mouseOn(view, "mouseReleased", px, py, left(), 0, 0);
+    }
+
+    private static final class StellarProbe {
+        static void nativePage(String label, String source, String menu) {
+            boolean tablet = label.equals("st-tablet");
+            add(label + "-prepare", () -> server(() -> {
+                var p = player();
+                var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+                if (tablet) {
+                    p.setItemInHand(hand, new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", source)));
+                } else {
+                    p.setItemInHand(hand, ItemStack.EMPTY);
+                    var block = (net.minecraft.world.level.block.Block) registryValue("BLOCK", source);
+                    var level = serverLevel();
+                    level.setBlock(origin, block.defaultBlockState(), 3);
+                    block.setPlacedBy(level, origin, level.getBlockState(origin), p, new ItemStack(block.asItem()));
+                }
+                return null;
+            }), () -> taskDone() && (tablet ? mc.player.getMainHandItem().getItem() == registryValue("ITEM", source)
+                    : mc.player.getMainHandItem().isEmpty() && mc.level.getBlockState(origin).getBlock() == registryValue("BLOCK", source)),
+                    () -> {}, 8);
+            add(label + "-open", () -> {
+                var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+                if (tablet) mc.gameMode.useItem(mc.player, hand);
+                else mc.gameMode.useItemOn(mc.player, hand, HostedInput.hit(mc, origin));
+            }, () -> nativeScreen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> view
+                    && view.getMenu() == mc.player.containerMenu, () -> {
+                check(label + "-route", mc.player.containerMenu.getType() == registryValue("MENU", menu)
+                        && mc.player.containerMenu.slots.isEmpty() && sessions().isEmpty()
+                        && nativeScreen().getClass().getName().contains(".stellaris.client.screens."));
+                capture(label);
+            }, 12);
+            add(label + "-close", () -> call(nativeScreen(), "onClose"),
+                    () -> mc.player.containerMenu == mc.player.inventoryMenu && nativeScreen() == null,
+                    () -> check(label + "-return", sessions().isEmpty() && mc.player.inventoryMenu.getCarried().isEmpty()
+                            && (!tablet || mc.player.getMainHandItem().getItem() == registryValue("ITEM", source))), 7);
+        }
+
+        static void layout(String label, String expectedMenu) {
+            var menu = currentSession().menu();
+            var plan = machineLayout();
+            int inventory = 0;
+            for (var slot : menu.slots) {
+                var cell = new DesktopWindowBounds(slot.x - 1, slot.y - 1, 18, 18);
+                var positions = plan.placements(cell);
+                if (slot.container == mc.player.getInventory()) {
+                    inventory++;
+                    if (!positions.isEmpty()) throw new IllegalStateException("Player cell visible on the machine " + slot.index);
+                } else if (positions.size() != 1 || !positions.get(0).interactive()) {
+                    throw new IllegalStateException("Machine cell has no unique hit target " + slot.index + " " + cell);
+                }
+            }
+            var definition = field(activeWindow, "apiDefinition");
+            String region = switch (label) {
+                case "st-antenna" -> VersionInfo.MINECRAFT_VERSION.equals("1.21.1") ? "actions" : "whitelist";
+                case "st-engineering_station", "st-laboratory" -> "tabs";
+                default -> "machine";
+            };
+            check(label + "-route", inventory == 36 && menu.getType() == registryValue("MENU", expectedMenu)
+                    && Boolean.FALSE.equals(field(definition, "failed")) && "".equals(field(definition, "layoutError"))
+                    && plan.regions().stream().anyMatch(r -> r.id().equals(region)));
+        }
+
+        static void controls(String label) {
+            if (!label.equals("st-coal_generator")) return;
+            addTankInventory(label);
+            add("st-coal-supply", () -> server(() -> {
+                player().getInventory().setItem(9, new ItemStack(Items.COAL, 4));
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(9).getCount() == 4, () -> {}, 6);
+            add("st-coal-pick", () -> pickPlayer(9), () -> carried() == 4, () -> {}, 6);
+            add("st-burning", () -> clickSlot(fuelSlot(), left()), () -> carried() == 0
+                    && !DesktopContainerClient.hasPendingSlotMutations() && (boolean) call(currentSession().menu(), "isLit")
+                    && currentSession().menu().getSlot(fuelSlot()).getItem().getCount() == 3,
+                    () -> capture("st-burning"), 10);
+            add("st-coal-shift", () -> {
+                var p = slotPoint(fuelSlot());
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, p[0], p[1]);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations() && mc.player.getInventory().countItem(Items.COAL) == 3
+                    && !currentSession().menu().getSlot(fuelSlot()).hasItem(), () -> {}, 8);
+            add("st-coal-verify", () -> server(() -> player().getInventory().countItem(Items.COAL) == 3
+                            && (boolean) call(serverMenu(), "isLit") && player().inventoryMenu.getCarried().isEmpty()
+                            && serverMenu().slots.stream().noneMatch(s -> s.container != player().getInventory() && s.hasItem())),
+                    InWorldGameplayHarness::taskDone, () -> check("st-coal-server", Boolean.TRUE.equals(task.join())), 6);
+        }
+
+        private static int fuelSlot() {
+            return currentSession().menu().slots.stream().filter(slot -> slot.container != mc.player.getInventory())
+                    .findFirst().orElseThrow().index;
+        }
     }
 
     private static final class FluxProbe {
