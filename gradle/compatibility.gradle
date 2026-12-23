@@ -173,6 +173,7 @@ gradle.projectsEvaluated {
         }
         def curiosTarget = curiosTargets["${extension.parent.name}:${extension.name}".toString()]
         if (curiosTarget != null) {
+            extension.sourceSets.main.java.srcDir(root.file('compatibility/curios/src/main/java'))
             extension.repositories.maven {
                 url = 'https://maven.theillusivec4.top'
                 content { includeGroup('top.theillusivec4.curios') }

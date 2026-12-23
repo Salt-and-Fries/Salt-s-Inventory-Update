@@ -47,6 +47,7 @@ public final class CuriosIntegration {
             Component.translatable("curios.name")), null);
     }
     public static void initializeCommon() {
+        OccultismSatchels.register();
         var type = MENU.get();
         DesktopMenuBindings.register(type, menu -> menu.slots.size(), true,
             (player, menu, data) -> "curios:" + player.getUUID(), null, new DesktopMenuBindings.GesturePolicy() {
