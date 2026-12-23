@@ -2,21 +2,17 @@ package com.salts_inventory_update.compat.nativewindows;
 
 import static com.salts_inventory_update.compat.nativewindows.SecurityCraftDevice.*;
 
-import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadContext;
 import com.salts_inventory_update.api.server.desktop.DesktopSessions;
 import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import com.salts_inventory_update.compat.RegistrationSet;
-import net.geforcemods.securitycraft.inventory.DisguiseModuleMenu;
 import net.geforcemods.securitycraft.inventory.InventoryScannerMenu;
 import net.geforcemods.securitycraft.inventory.ItemContainer;
 import net.geforcemods.securitycraft.inventory.KeycardReaderMenu;
 import net.geforcemods.securitycraft.inventory.OwnerRestrictedSlot;
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
@@ -38,27 +34,12 @@ public final class SecurityCraftMenus implements DesktopMenuBindings.SlotAccess 
                 var type = NativeMenuSupport.type(device.id);
                 if (type == null || !BOUND.add(type)) continue;
                 NativeMenuSupport.bindNative(type, !device.handContainer(), SLOTS, null);
-                if (device.handContainer()) DesktopItemSources.register(type,
-                        (player, menu) -> source(player, menu, device.id));
                 if (device == BRIEFCASE) DesktopMenuBindings.registerStorage(type,
                         (menu, slot) -> slot.container instanceof ItemContainer);
                 if (device == READER) DeviceMessages.reader(type);
                 if (device == SCANNER) DeviceMessages.scanner(type);
             }
         });
-    }
-
-    private static DesktopItemSources.Source source(Player player, AbstractContainerMenu menu, String id) {
-        var stack = menu instanceof DisguiseModuleMenu module ? module.getInventory().getModule()
-                : ((ItemContainer) menu.getSlot(0).container).getContainerStack();
-        var inventory = player.getInventory();
-        for (int i = 0; i < inventory.getContainerSize(); ++i) {
-            if (stack.isEmpty() || inventory.getItem(i) != stack) continue;
-            var item = stack.getItem();
-            return new DesktopItemSources.Source(i, id + "/" + i, stack,
-                    current -> player instanceof ServerPlayer ? current == stack : current.is(item));
-        }
-        throw new IllegalStateException("Missing source item for " + id);
     }
 
     @Override public int size(AbstractContainerMenu menu) { return menu.slots.size(); }

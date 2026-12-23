@@ -3715,7 +3715,7 @@ public final class InWorldGameplayHarness {
                     extreme.build(p, level, pos, blockId, id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
                     return null;
                 }
-                if (label.startsWith("sc-")) {
+                if (blockId.startsWith("stevescarts:")) {
                     SteveCartFixture.place(p, level, pos, (net.minecraft.world.level.block.Block) block);
                     return null;
                 }

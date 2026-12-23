@@ -34,7 +34,7 @@ public final class SteveCartFixture {
     public static int vehicle(ServerPlayer player, Level level, BlockPos pos) {
         place(player, level, pos, Blocks.RAIL);
         var modules = new ListTag();
-        for (var id : new String[] { "reinforced_hull", "coal_engine", "side_chests", "internal_tank" }) {
+        for (var id : new String[] { "reinforced_hull", "coal_engine", "side_chests", "internal_sctank" }) {
             var part = new CompoundTag();
             part.putString(Integer.toString(modules.size()), "stevescarts:" + id);
             modules.add(part);

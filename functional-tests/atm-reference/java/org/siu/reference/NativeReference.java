@@ -220,6 +220,8 @@ final class NativeReference {
         if (plan.scenario.equals("fts")) filters();
         if (plan.scenario.equals("draconic")) draconicGear();
         if (plan.scenario.equals("actual")) additionsBooklet();
+        if (plan.scenario.equals("tempad") && plan.minecraft.equals("1.20.1"))
+            standaloneItem("tp-map", "tempad:tempad", "ConsolidatedScreen");
         if (plan.scenario.equals("enviro")) steps.add(new Step("enviro-registry",
                 org.siu.fixture.EnviroFixture::checkRegistry, () -> true, 4, () -> {}));
         if (plan.scenario.equals("disposal")) wirelessChargers();
@@ -1034,15 +1036,18 @@ final class NativeReference {
     }
 
     private void additionsBooklet() {
-        String book = "actuallyadditions:booklet";
-        steps.add(new Step("aa-guide-equip", () -> server(p -> {
+        standaloneItem("aa-book", "actuallyadditions:booklet", "GuiBookLanding");
+    }
+
+    private void standaloneItem(String label, String book, String screen) {
+        steps.add(new Step(label + "-equip", () -> server(p -> {
             p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Client.item(book)));
             p.inventoryMenu.broadcastFullState();
         }), () -> mc.player.getMainHandItem().is(Client.item(book)), 7, () -> {}));
-        steps.add(new Step("aa-guide-open", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
-                () -> Client.screen(mc) != null && Client.screen(mc).getClass().getSimpleName().equals("GuiBookLanding"),
-                9, () -> captureStandalone("aa-book", book)));
-        steps.add(new Step("aa-guide-close", () -> Client.screen(mc).onClose(),
+        steps.add(new Step(label + "-open", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                () -> Client.screen(mc) != null && Client.screen(mc).getClass().getSimpleName().equals(screen),
+                9, () -> captureStandalone(label, book)));
+        steps.add(new Step(label + "-close", () -> Client.screen(mc).onClose(),
                 () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 7, () -> {}));
     }
 
@@ -4349,7 +4354,7 @@ final class NativeReference {
                 extreme.build(p, Client.level(p), origin, id, Client::block);
                 return;
             }
-            if (name.startsWith("sc-")) {
+            if (id.startsWith("stevescarts:")) {
                 SteveCartFixture.place(p, Client.level(p), origin, Client.block(id));
                 return;
             }

@@ -8,6 +8,7 @@
   "mixins": [
     "TackleBoxOpeningMixin",
     "SilentBookSourceMixin",
+    "SecurityContainerSourceMixin",
     "ForceCardSourceMixin",
     "McJtySourceMixin",
     "CucumberMachineMixin",

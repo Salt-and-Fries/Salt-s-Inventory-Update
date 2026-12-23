@@ -129,7 +129,7 @@ PROFILES += tuple(f"{scenario}-{mc}-fabric" for scenario in ("quarry", "farming"
                   for mc in ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3"))
 PROFILES += tuple(f"fts-{mc}-fabric" for mc in fts.PROFILES)
 PROFILES += tuple(f"amendments-{mc}-fabric" for mc in amendments.PROFILES)
-PROFILES += ("flow-1.20.1-fabric",)
+PROFILES += ("flow-1.20.1-fabric", "tempad-1.20.1-fabric")
 PROFILES += tuple(f"uncraft-{mc}-fabric" for mc in uncraft.FABRIC)
 PROFILES += tuple(f"classicpipes-{mc}-fabric" for mc in classicpipes.FABRIC)
 PROFILES += tuple(f"stellaris-{mc}-fabric" for mc in ("1.21.1", "26.1.2"))
@@ -295,6 +295,9 @@ def selection(mc, scenario):
                   "filename": name, "size": size, "sha512": digest}]
         api = "0.116.14+1.21.1" if mc == "1.21.1" else MCJTY_API[mc]
         target["qa_runtime"].update(fabric_loader="0.20.1", fabric_api=api)
+    elif scenario == "tempad":
+        from . import tempad
+        files = tempad.fabric_pins()
     elif scenario == "flow":
         files = [{"project_id": "552758", "version_id": "4760048", "curseforge": True,
                   "filename": "Modern-Dynamics-0.7.0-beta.jar", "size": 649304,

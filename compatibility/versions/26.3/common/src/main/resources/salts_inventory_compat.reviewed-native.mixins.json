@@ -8,6 +8,7 @@
     "TackleBoxOpeningMixin",
     "SellingBinTransferMixin",
     "SilentBookSourceMixin",
+    "SecurityContainerSourceMixin",
     "TheurgyPayloadMixin",
     "McJtySourceMixin",
     "QuarryPositionMixin",
