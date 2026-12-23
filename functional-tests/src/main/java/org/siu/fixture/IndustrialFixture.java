@@ -67,8 +67,23 @@ public final class IndustrialFixture {
         return "industrialforegoing:speed_addon_" + (version.equals("1.20.1") ? "1" : "tier_1");
     }
 
-    public static void seed(ServerPlayer player, Item speed) {
-        player.getInventory().setItem(9, new ItemStack(speed));
+    public static void seed(ServerPlayer player, Item speed, String version) {
+        var stack = new ItemStack(speed);
+        if (version.equals("1.20.1")) {
+            // Forge's dissolution_chamber/speed_addon_1 recipe produces
+            // TitaniumAugment.Speed=2.0f. A bare item has no augment type.
+            try {
+                var wrapper = Class.forName("com.hrznstudio.titanium.item.AugmentWrapper");
+                var type = Class.forName("com.hrznstudio.titanium.api.augment.IAugmentType");
+                var speedType = Class.forName("com.hrznstudio.titanium.api.augment.AugmentTypes").getField("SPEED").get(null);
+                wrapper.getMethod("setType", ItemStack.class, type, float.class).invoke(null, stack, speedType, 2.0f);
+                if (!(boolean) wrapper.getMethod("hasType", ItemStack.class, type).invoke(null, stack, speedType))
+                    throw new IllegalStateException("Missing speed component on crafted add-on");
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException("Cannot seed crafted Forge speed add-on", error);
+            }
+        }
+        player.getInventory().setItem(9, stack);
         player.inventoryMenu.broadcastFullState();
     }
 

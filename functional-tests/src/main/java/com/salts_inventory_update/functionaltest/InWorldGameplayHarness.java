@@ -3547,7 +3547,7 @@ public final class InWorldGameplayHarness {
                     if (label.startsWith("drawer-")) DrawerFixture.seed(level, pos, p, blockId,
                             (net.minecraft.world.item.Item) registryValue("ITEM", DrawerFixture.COPPER));
                     if (label.equals(IndustrialFixture.CHAMBER)) IndustrialFixture.seed(p, (net.minecraft.world.item.Item)
-                            registryValue("ITEM", IndustrialFixture.upgrade(VersionInfo.MINECRAFT_VERSION)));
+                            registryValue("ITEM", IndustrialFixture.upgrade(VersionInfo.MINECRAFT_VERSION)), VersionInfo.MINECRAFT_VERSION);
                     return null;
                 }
                 if (label.startsWith("workshop-")) {

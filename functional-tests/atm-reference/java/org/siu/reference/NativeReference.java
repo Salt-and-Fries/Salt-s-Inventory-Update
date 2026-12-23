@@ -2177,7 +2177,8 @@ final class NativeReference {
                 level.setBlock(origin, block.defaultBlockState(), 3);
                 block.setPlacedBy(level, origin, level.getBlockState(origin), p, new ItemStack(block.asItem()));
                 if (name.startsWith("drawer-")) DrawerFixture.seed(level, origin, p, id, Client.item(DrawerFixture.COPPER));
-                if (name.equals(IndustrialFixture.CHAMBER)) IndustrialFixture.seed(p, Client.item(IndustrialFixture.upgrade(plan.minecraft)));
+                if (name.equals(IndustrialFixture.CHAMBER))
+                    IndustrialFixture.seed(p, Client.item(IndustrialFixture.upgrade(plan.minecraft)), plan.minecraft);
                 return;
             }
             if (name.startsWith("workshop-")) {
