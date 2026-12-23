@@ -51,6 +51,7 @@ public final class CompatibilityBootstrap {
         initialize("farmingforblockheads", "com.salts_inventory_update.compat.nativewindows.FarmMenus", "initializeCommon");
         if (DesktopEnvironment.isModLoaded("forge")) {
             initialize("easy_villagers", "com.salts_inventory_update.compat.nativewindows.VillagerMenus", "initializeCommon");
+            initialize("easy_piglins", "com.salts_inventory_update.compat.nativewindows.PiglinBarterer", "initializeCommon");
             initialize("mysticalagriculture", "com.salts_inventory_update.compat.nativewindows.MysticalMenus", "initializeCommon");
         }
         CompatibilityRegistrations.register("salts_inventory_compat", () -> ReviewedNativeWindows.initializeCommon());
@@ -117,6 +118,7 @@ public final class CompatibilityBootstrap {
         initialize("farmingforblockheads", "com.salts_inventory_update.compat.nativewindows.FarmWindows", "initializeClient");
         if (DesktopEnvironment.isModLoaded("forge")) {
             initialize("easy_villagers", "com.salts_inventory_update.compat.nativewindows.VillagerWindows", "initializeClient");
+            initialize("easy_piglins", "com.salts_inventory_update.compat.nativewindows.PiglinBarterer", "initializeClient");
             initialize("mysticalagriculture", "com.salts_inventory_update.compat.nativewindows.MysticalWindows", "initializeClient");
         }
         CompatibilityRegistrations.register("salts_inventory_compat", () -> ReviewedNativeWindows.initializeClient());

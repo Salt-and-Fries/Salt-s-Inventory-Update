@@ -48,6 +48,7 @@ public final class CompatibilityBootstrap {
         initialize("farmingforblockheads", "com.salts_inventory_update.compat.nativewindows.FarmMenus", "initializeCommon");
         if (DesktopEnvironment.isModLoaded("neoforge")) {
             initialize("easy_villagers", "com.salts_inventory_update.compat.nativewindows.VillagerMenus", "initializeCommon");
+            initialize("easy_piglins", "com.salts_inventory_update.compat.nativewindows.PiglinBarterer", "initializeCommon");
             initialize("mysticalagriculture", "com.salts_inventory_update.compat.nativewindows.MysticalMenus", "initializeCommon");
             initialize("mysticalautomation", "com.salts_inventory_update.compat.nativewindows.AutomationMenus", "initializeCommon");
         }
@@ -118,6 +119,7 @@ public final class CompatibilityBootstrap {
         initialize("farmingforblockheads", "com.salts_inventory_update.compat.nativewindows.FarmWindows", "initializeClient");
         if (DesktopEnvironment.isModLoaded("neoforge")) {
             initialize("easy_villagers", "com.salts_inventory_update.compat.nativewindows.VillagerWindows", "initializeClient");
+            initialize("easy_piglins", "com.salts_inventory_update.compat.nativewindows.PiglinBarterer", "initializeClient");
             initialize("mysticalagriculture", "com.salts_inventory_update.compat.nativewindows.MysticalWindows", "initializeClient");
             initialize("mysticalautomation", "com.salts_inventory_update.compat.nativewindows.AutomationWindows", "initializeClient");
         }

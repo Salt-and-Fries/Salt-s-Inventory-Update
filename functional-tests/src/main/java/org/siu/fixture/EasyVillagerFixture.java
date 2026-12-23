@@ -15,20 +15,26 @@ import net.minecraft.world.level.block.Blocks;
 /** Only prepare the block entity and stock. Both observers then use the real block. */
 public final class EasyVillagerFixture {
     public static final String VILLAGER = "easy_villagers:villager";
+    public static final String BARTERER = "villager-barterer";
+    public static final String PIGLIN = "easy_piglins:piglin";
     public static final String AUTO = "villager-auto_trader";
     public static final String TRADER = "villager-trader";
 
     public static List<String> blocks(String version) {
         return version.equals("1.20.1")
-                ? List.of("auto_trader", "breeder", "converter", "incubator", "farmer", "iron_farm", "trader")
-                : List.of("auto_trader", "breeder", "converter", "incubator", "farmer", "iron_farm", "inventory_viewer", "trader");
+                ? List.of("auto_trader", "breeder", "converter", "incubator", "farmer", "iron_farm", "barterer", "trader")
+                : List.of("auto_trader", "breeder", "converter", "incubator", "farmer", "iron_farm", "inventory_viewer", "barterer", "trader");
+    }
+
+    public static String blockId(String block) {
+        return (block.equals("barterer") ? "easy_piglins:" : "easy_villagers:") + block;
     }
 
     public static String menu(String block) {
         return switch (block) {
             case "trader" -> "minecraft:merchant";
             case "iron_farm", "farmer" -> "easy_villagers:output";
-            default -> "easy_villagers:" + block;
+            default -> blockId(block);
         };
     }
 
@@ -85,25 +91,42 @@ public final class EasyVillagerFixture {
         return !merchant.getOffers().isEmpty() && merchant.getOffers() != offers;
     }
 
-    public static void place(Level level, BlockPos pos, ServerPlayer player, Block block, Item villager, String name) {
+    private ItemStack loot;
+
+    public boolean bartered(AbstractContainerMenu menu) {
+        loot = menu.getSlot(4).getItem().copy();
+        return !menu.getSlot(0).hasItem() && !loot.isEmpty() && !loot.is(Items.GOLD_INGOT);
+    }
+
+    public boolean retrieved(ServerPlayer player, AbstractContainerMenu menu) {
+        var stack = player.getInventory().getItem(9);
+        return loot != null && !loot.isEmpty() && stack.is(loot.getItem()) && stack.getCount() == loot.getCount()
+                && player.getInventory().getItem(10).is(Items.STONE) && !menu.getSlot(4).hasItem() && !menu.getSlot(0).hasItem();
+    }
+
+    public static void place(Level level, BlockPos pos, ServerPlayer player, Block block, Item inhabitant, String name) {
         player.getInventory().clearContent();
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
         level.setBlock(pos, block.defaultBlockState(), 3);
-        if (name.equals(AUTO) || name.equals(TRADER) || name.equals("villager-inventory_viewer")) {
+        boolean barter = name.equals(BARTERER);
+        if (barter || name.equals(AUTO) || name.equals(TRADER) || name.equals("villager-inventory_viewer")) {
             var owner = level.getBlockEntity(pos);
             if (owner == null) throw new IllegalStateException("No Easy Villagers block entity at " + pos);
             try {
-                if (!name.equals("villager-inventory_viewer"))
+                if (!barter && !name.equals("villager-inventory_viewer"))
                     owner.getClass().getMethod("setWorkstation", Block.class).invoke(owner, Blocks.COMPOSTER);
-                owner.getClass().getMethod("setVillager", ItemStack.class).invoke(owner, new ItemStack(villager));
+                owner.getClass().getMethod(barter ? "setPiglin" : "setVillager", ItemStack.class)
+                        .invoke(owner, new ItemStack(inhabitant));
             } catch (ReflectiveOperationException ex) {
-                throw new IllegalStateException("Cannot install villager for " + name, ex);
+                throw new IllegalStateException("Cannot install occupant for " + name, ex);
             }
         }
+        if (barter) player.getInventory().setItem(10, new ItemStack(Items.STONE));
         player.getInventory().setItem(9, switch (name) {
+            case BARTERER -> new ItemStack(Items.GOLD_INGOT);
             case "villager-breeder" -> new ItemStack(Items.BREAD, 4);
             case "villager-inventory_viewer" -> new ItemStack(Items.IRON_HELMET);
-            case "villager-converter" -> new ItemStack(villager);
+            case "villager-converter" -> new ItemStack(inhabitant);
             default -> new ItemStack(Items.EMERALD, 12);
         });
         player.inventoryMenu.broadcastFullState();

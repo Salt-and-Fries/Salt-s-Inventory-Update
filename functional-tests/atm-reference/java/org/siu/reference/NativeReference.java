@@ -1668,7 +1668,26 @@ final class NativeReference {
 
     private void villagerControls(String name, String id) {
         var fixture = new EasyVillagerFixture();
-        if (name.equals(EasyVillagerFixture.AUTO)) {
+        if (name.equals(EasyVillagerFixture.BARTERER)) {
+            steps.add(new Step(name + "-stone", () -> Client.click(containerScreen(), playerSource(10)),
+                    () -> mc.player.containerMenu.getCarried().is(Items.STONE), 5, () -> {}));
+            steps.add(new Step(name + "-reject", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                    () -> true, 7, () -> require(mc.player.containerMenu.getCarried().is(Items.STONE)
+                            && !mc.player.containerMenu.getSlot(0).hasItem(), "Barterer accepted stone")));
+            steps.add(new Step(name + "-return", () -> Client.click(containerScreen(), playerSource(10)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty(), 5, () -> {}));
+            steps.add(new Step(name + "-gold", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> mc.player.containerMenu.getCarried().is(Items.GOLD_INGOT), 5, () -> {}));
+            steps.add(new Step(name + "-pay", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty() && fixture.bartered(mc.player.containerMenu),
+                    6, () -> capture(name + "-bartered", id)));
+            steps.add(new Step(name + "-take", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(4)),
+                    () -> !mc.player.containerMenu.getCarried().isEmpty(), 6, () -> {}));
+            steps.add(new Step(name + "-store", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty(), 6, () -> capture(name + "-retrieved", id)));
+            steps.add(new Step(name + "-server", () -> server(p -> require(fixture.retrieved(p, p.containerMenu),
+                    "Missing barter output")), () -> true, 5, () -> {}));
+        } else if (name.equals(EasyVillagerFixture.AUTO)) {
             for (int index : new int[]{1, 0}) {
                 var label = name + (index == 1 ? "-next" : "-previous");
                 steps.add(new Step(label, () -> {
@@ -2564,7 +2583,9 @@ final class NativeReference {
             if (name.equals(KitchenFixture.BOARD)) KitchenFixture.boardStock(p);
             if (name.startsWith("cookbook-")) KitchenFixture.ingredients(p);
             if (name.startsWith("villager-")) {
-                EasyVillagerFixture.place(Client.level(p), origin, p, Client.block(id), Client.item(EasyVillagerFixture.VILLAGER), name);
+                var inhabitant = name.equals(EasyVillagerFixture.BARTERER)
+                        ? EasyVillagerFixture.PIGLIN : EasyVillagerFixture.VILLAGER;
+                EasyVillagerFixture.place(Client.level(p), origin, p, Client.block(id), Client.item(inhabitant), name);
                 return;
             }
             if (name.startsWith("mystical-")) {

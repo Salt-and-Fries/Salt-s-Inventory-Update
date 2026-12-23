@@ -19,7 +19,7 @@ final class VillagerWindowsTest {
     }
 
     @Test void keepsLabelsAndAllMachineWellsWithoutPlayerInventory() {
-        var processor = VillagerWindows.processor();
+        var processor = PiglinBarterer.inputOutput();
         var viewer = VillagerWindows.viewer();
         var output = VillagerWindows.output();
         for (int x = 52; x < 124; x += 18) {

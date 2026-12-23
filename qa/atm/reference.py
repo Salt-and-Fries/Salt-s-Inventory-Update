@@ -41,6 +41,7 @@ SCREEN_PACKAGES = {
     industrial.MOD: drawers.ADDON,
     industrial.SOULS: drawers.ADDON,
     villagers.MOD: villagers.PACKAGE,
+    villagers.PIGLIN: villagers.PIGLIN_PACKAGE,
     mystical.AGRICULTURE: "com.blakebr0.mysticalagriculture.client.screen.",
     mystical.AUTOMATION: "com.blakebr0.mysticalautomation.client.screen.",
     farming.MOD: farming.PACKAGE,

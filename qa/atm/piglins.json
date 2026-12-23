@@ -1,0 +1,37 @@
+{
+  "1.20.1": {
+    "filename": "easy-piglins-forge-1.20.1-1.1.0.jar",
+    "project_id": "l6n94pax",
+    "release": "1.20.1-1.1.0",
+    "sha512": "a9bcb170b1977a10e10977c41a45e3b51d89cf8a19a8674317691a91f8fd69233efbff4dfa2b2f253ca87d2272fd59a899da14d7fa9699e2580f8838798f3ea7",
+    "version_id": "uMQU4g6f"
+  },
+  "1.21.1": {
+    "filename": "easy-piglins-neoforge-1.21.1-1.1.0.jar",
+    "project_id": "l6n94pax",
+    "release": "1.21.1-1.1.0",
+    "sha512": "22a1069a339f5f87760adea1a14ac98fef052f1a92ea59297ad4e0db078482b315d6e4cf673bdaa4130c982736577358bef2c2ecbc3aa73eee46d733ad596f79",
+    "version_id": "C0ZG4QHo"
+  },
+  "1.21.11": {
+    "filename": "easy-piglins-neoforge-1.21.11-1.1.7.jar",
+    "project_id": "l6n94pax",
+    "release": "1.21.11-1.1.7",
+    "sha512": "5699353bf51264239fd694582db7c9513445e146fc5ef71b8a7bdb05ac2a2c75f40a4dac1e1cb7a4ca20063a8e2e6ca2f1226736098c6790a7ed5871df7ff585",
+    "version_id": "3oXQxP6b"
+  },
+  "26.2": {
+    "filename": "easy-piglins-neoforge-1.1.9+26.2.jar",
+    "project_id": "l6n94pax",
+    "release": "1.1.9+26.2",
+    "sha512": "f3f46fa59338b8eb0c291d583823a6a35a911763ff570b5ba658207195e75897b0418e54952afcf5d776b68b87f4fcddcbe92d87f00441f5d4a61e1ecb708aa4",
+    "version_id": "QKXy8aiO"
+  },
+  "26.3": {
+    "filename": "easy-piglins-neoforge-1.1.9+26.3.jar",
+    "project_id": "l6n94pax",
+    "release": "1.1.9+26.3",
+    "sha512": "2df1240e6779f08c1bd983f24ea38b193cc2d790f92162f690d17fe7ef067acfb94b34d89b9551a9c9bb317ce9ea721f2f699b435b7ebde93743cdbb40dc30af",
+    "version_id": "Xsph9Iv5"
+  }
+}

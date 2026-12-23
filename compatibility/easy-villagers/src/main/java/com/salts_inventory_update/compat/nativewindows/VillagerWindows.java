@@ -12,7 +12,7 @@ public final class VillagerWindows {
 
     public static void initializeClient() {
         DesktopClientApi.onClientStarted(client -> CompatibilityRegistrations.register(VillagerMenus.MOD, VillagerMenus::install));
-        for (var id : VillagerMenus.PROCESSORS) NativeWindowPolish.install(VillagerMenus.MOD, id, view -> processor());
+        for (var id : VillagerMenus.PROCESSORS) NativeWindowPolish.install(VillagerMenus.MOD, id, view -> PiglinBarterer.inputOutput());
         NativeWindowPolish.install(VillagerMenus.MOD, VillagerMenus.OUTPUT, view -> output());
         NativeWindowPolish.install(VillagerMenus.MOD, VillagerMenus.VIEWER, view -> viewer());
         NativeWindowPolish.installTemplate(VillagerMenus.MOD, VillagerMenus.AUTO, VillagerClient.Trader::new);
@@ -21,7 +21,6 @@ public final class VillagerWindows {
     }
 
     // Retain the centered inventory labels including their translation space.
-    static DesktopNativeLayout processor() { return interior(7, 68); }
     static DesktopNativeLayout output() { return interior(7, 37); }
     static DesktopNativeLayout viewer() { return interior(7, 86); }
     static DesktopNativeLayout trader() { return interior(16, 105); }

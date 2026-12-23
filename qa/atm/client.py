@@ -413,6 +413,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 required.add(name + "-server")
         required.update(villagers.TRADER + "-" + suffix for suffix in
                         ("cycle-server", "key-held", "key-server", "text-focus"))
+        required.add("villager-barterer-rejected")
         required.update(name + "-menu-type" for name in villagers.blocks(mc))
         required.update(villagers.TRADER + "-" + suffix for suffix in
                         ("captured-session", "window-size-positive", "merchant", "session-closed"))

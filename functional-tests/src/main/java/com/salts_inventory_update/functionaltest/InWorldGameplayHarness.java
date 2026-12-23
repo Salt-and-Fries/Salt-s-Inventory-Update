@@ -3593,8 +3593,10 @@ public final class InWorldGameplayHarness {
                 if (label.equals(KitchenFixture.BOARD)) KitchenFixture.boardStock(p);
                 if (label.startsWith("cookbook-")) KitchenFixture.ingredients(p);
                 if (label.startsWith("villager-")) {
+                    var inhabitant = label.equals(EasyVillagerFixture.BARTERER)
+                            ? EasyVillagerFixture.PIGLIN : EasyVillagerFixture.VILLAGER;
                     EasyVillagerFixture.place(level, pos, p, (net.minecraft.world.level.block.Block) block,
-                            (net.minecraft.world.item.Item) registryValue("ITEM", EasyVillagerFixture.VILLAGER), label);
+                            (net.minecraft.world.item.Item) registryValue("ITEM", inhabitant), label);
                     return null;
                 }
                 if (label.startsWith("mystical-")) {
@@ -5900,7 +5902,7 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("villagers")) {
             for (var block : EasyVillagerFixture.blocks(VersionInfo.MINECRAFT_VERSION))
-                addContainer("villager-" + block, "easy_villagers:" + block, 0, EasyVillagerFixture.menu(block));
+                addContainer("villager-" + block, EasyVillagerFixture.blockId(block), 0, EasyVillagerFixture.menu(block));
             return;
         }
         if (SCENARIO.equals("mystical")) {
@@ -6985,7 +6987,27 @@ public final class InWorldGameplayHarness {
 
     private static void addVillagerControls(String label) {
         var fixture = new EasyVillagerFixture();
-        if (label.equals(EasyVillagerFixture.AUTO)) {
+        if (label.equals(EasyVillagerFixture.BARTERER)) {
+            add(label + "-inventory", () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> windowKind("INVENTORY") != null && mc.player.getInventory().getItem(9).is(Items.GOLD_INGOT),
+                    () -> {}, 6);
+            java.util.function.IntConsumer at = slot -> {
+                var point = slotPoint(0, slot, windowKind("INVENTORY"));
+                clickAt(point[0], point[1]);
+            };
+            add(label + "-stone", () -> at.accept(10), () -> carried() == 1, () -> {}, 5);
+            add(label + "-reject", () -> clickSlot(0, left()), () -> true,
+                    () -> check(label + "-rejected", carried() == 1 && !currentSession().menu().getSlot(0).hasItem()), 7);
+            add(label + "-return", () -> at.accept(10), () -> carried() == 0, () -> {}, 5);
+            add(label + "-gold", () -> at.accept(9), () -> carried() == 1, () -> {}, 5);
+            add(label + "-pay", () -> clickSlot(0, left()),
+                    () -> carried() == 0 && fixture.bartered(currentSession().menu()), () -> capture(label + "-bartered"), 6);
+            add(label + "-take", () -> clickSlot(4, left()), () -> carried() > 0, () -> {}, 6);
+            add(label + "-store", () -> at.accept(9), () -> carried() == 0, () -> capture(label + "-retrieved"), 6);
+            add(label + "-verify", () -> server(() -> fixture.retrieved(player(), serverMenu())),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
+        } else if (label.equals(EasyVillagerFixture.AUTO)) {
             for (int index : new int[]{1, 0}) {
                 var name = label + (index == 1 ? "-next" : "-previous");
                 add(name, () -> {
