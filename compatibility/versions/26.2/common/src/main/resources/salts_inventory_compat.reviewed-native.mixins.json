@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_17",
   "plugin": "com.salts_inventory_update.compat.nativewindows.mixin.NativeWindowsMixinPlugin",
   "mixins": [
+    "SilentBookSourceMixin",
     "McJtySourceMixin",
     "QuarryPositionMixin",
     "QuarryOwnerMixin",
@@ -49,6 +50,7 @@
     "UniversalGravesMenuMixin"
   ],
   "client": [
+    "SilentBlueprintInput",
     "ClassicPipeAmountMixin",
     "KitchenScreenMixin",
     "QuarryClientUpdateMixin",

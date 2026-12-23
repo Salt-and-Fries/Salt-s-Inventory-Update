@@ -6,6 +6,7 @@
   "refmap": "salts_inventory_compat.refmap.json",
   "plugin": "com.salts_inventory_update.compat.nativewindows.mixin.NativeWindowsMixinPlugin",
   "mixins": [
+    "SilentBookSourceMixin",
     "McJtySourceMixin",
     "CucumberMachineMixin",
     "GadgetTableMixin",
@@ -72,6 +73,7 @@
     "GallerySourceMixin"
   ],
   "client": [
+    "SilentBlueprintInput",
     "ClassicPipeAmountMixin",
     "ControlBoxEditorMixin",
     "ControlBoxPollingMixin",

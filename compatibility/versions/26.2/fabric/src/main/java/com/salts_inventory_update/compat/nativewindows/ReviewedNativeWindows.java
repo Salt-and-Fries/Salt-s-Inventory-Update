@@ -27,6 +27,7 @@ public final class ReviewedNativeWindows {
     private ReviewedNativeWindows() { }
 
     public static void initializeCommon() {
+        SilentGearMenus.initialize(false);
         ReliquaryMenus.initialize(false);
         McJtyMenus.initializeCommon();
         if (DesktopEnvironment.isModLoaded(UncraftingControls.MOD))
@@ -117,6 +118,7 @@ public final class ReviewedNativeWindows {
     }
 
     public static void initializeClient() {
+        SilentGearWindow.install();
         if (DesktopEnvironment.isModLoaded(UncraftingControls.MOD)) {
             DesktopClientApi.onClientStarted(client -> bindUncrafting());
             UncraftingWindow.install();

@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_17",
   "plugin": "com.salts_inventory_update.compat.nativewindows.mixin.NativeWindowsMixinPlugin",
   "mixins": [
+    "SilentBookSourceMixin",
     "AmendmentsPickupMixin",
     "McJtySourceMixin",
     "KitchenInputs",
@@ -84,6 +85,7 @@
     "GallerySourceMixin"
   ],
   "client": [
+    "SilentBlueprintInput",
     "ClassicPipeAmountMixin",
     "ControlBoxEditorMixin",
     "ControlBoxPollingMixin",

@@ -27,6 +27,7 @@ public final class ReviewedNativeWindows {
     private ReviewedNativeWindows() { }
 
     public static void initializeCommon() {
+        SilentGearMenus.initialize(false);
         ReliquaryMenus.initialize(false);
         CompatibilityRegistrations.register("transmog", TransmogOpening::initialize);
         if (DesktopEnvironment.isModLoaded("craftingtweaks")) CompatibilityRegistrations.register("craftingtweaks", () ->
@@ -106,6 +107,7 @@ public final class ReviewedNativeWindows {
     }
 
     public static void initializeClient() {
+        SilentGearWindow.install();
         HeartCanisterWindow.install(false);
         ReliquaryWindow.install(false);
         if (DesktopEnvironment.isModLoaded(FurnitureAppliance.MOD)) CompatibilityRegistrations.register(FurnitureAppliance.MOD, () -> {
