@@ -4318,6 +4318,15 @@ final class NativeReference {
         if (name.equals(ClassicPipeFixture.PROVIDER)) classicProvider(id);
         if (name.startsWith("tl-") && TransferLabelFixture.edits(name)) transferLabelControls(name, id);
         if (plan.scenario.equals("pncwork")) pneumaticPages(name, id);
+        if (name.equals("ht-classic")) {
+            for (var choice : ArsenalFixture.CHOICES) {
+                steps.add(new Step(choice.name(), () -> Client.click(containerScreen(), choice.x(), choice.y()),
+                        () -> choice.selected(mc.player.containerMenu), 8, () -> capture(choice.name(), id)));
+                steps.add(new Step(choice.name() + "-server", () -> server(p ->
+                        require(choice.selected(p.containerMenu), "Wrong server selection " + choice.name())),
+                        () -> pending.isDone(), 5, () -> {}));
+            }
+        }
         if (name.startsWith("shell-")) {
             boolean forge = name.equals("shell-forge");
             steps.add(new Step(name + "-sample", () -> Client.click(containerScreen(),

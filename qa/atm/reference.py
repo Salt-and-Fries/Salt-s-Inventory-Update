@@ -1058,6 +1058,8 @@ def verify(plan, expected, output):
         for name in ("pack-creative", "creative-tab-search"):
             required[name] = "net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen"
         required["ae2-sky-chest-pickup"] = required["ae2-sky_stone_chest"]
+    if plan["scenario"] in ("arsenal", "arsenalnext"):
+        required.update(dict.fromkeys(client.arsenal.CHOICES, client.arsenal.PACKAGE + "ArsenalTableScreen"))
     if plan["scenario"] == "shell":
         required.update({name: required[owner] for name, owner in client.shell.STATES.items()})
     if plan["scenario"] == "crashui":

@@ -2,7 +2,11 @@ package org.siu.fixture;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /** Use both publisher UI styles and unlock the drawer with the actual Forge Key. */
@@ -27,8 +31,28 @@ public final class ArsenalFixture {
     }
 
     public static void unlock(Minecraft mc, BlockPos pos) {
-        mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, HostedInput.hit(mc, pos));
+        // Aim at the top of the main half. A centre ray can hit the adjoining half first.
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos).add(0, 0.5, 0), Direction.UP, pos, false);
+        mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
     }
+
+    public record Choice(String name, int x, int y, int tab, int tool) {
+        public boolean selected(AbstractContainerMenu menu) {
+            try {
+                var type = menu.getClass();
+                return (int) type.getMethod("getActiveTab").invoke(menu) == tab
+                        && (tool < 0 || (int) type.getMethod("getSelectedTool").invoke(menu) == tool);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Missing classic selection", failure);
+            }
+        }
+    }
+
+    public static final java.util.List<Choice> CHOICES = java.util.List.of(
+            new Choice("ht-tool", 56, 60, 0, 1),
+            new Choice("ht-modify", 192, 33, 1, -1),
+            new Choice("ht-mastery", 250, 33, 2, -1),
+            new Choice("ht-build", 132, 33, 0, -1));
 
     public static boolean unlocked(Minecraft mc, BlockPos pos) {
         return mc.level.getBlockState(pos).getValue(BlockStateProperties.OPEN);

@@ -9,7 +9,8 @@ ROUTES = {"ht-classic": ("arsenal_table", "ArsenalTableScreen"),
           "ht-storage": ("forge_storage", "ForgeStorageScreen"),
           "ht-modern": ("arsenal_workbench", "WorkbenchScreen")}
 BLOCKS = dict.fromkeys(ROUTES, PREFIX + "arsenal_table")
-FRAMES = set(BLOCKS)
+CHOICES = {"ht-tool", "ht-modify", "ht-mastery", "ht-build"}
+FRAMES = set(BLOCKS) | CHOICES
 CHECKS = set(BLOCKS)
 EXTRA = {
     10182494: {"project": 1862541, "file": 10182494, "path": "mods/titamlib-neoforge-26.1.2-1.0.3.jar",
