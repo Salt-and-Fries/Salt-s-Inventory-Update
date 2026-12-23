@@ -89,6 +89,7 @@
     "RefinedAdvancedFilterMixin",
     "RefinedSidedInputMixin",
     "DankScreenMixin",
+    "DankConfigPanelMixin",
     "RefinedResourceSlotMixin",
     "LibzHostedTabsMixin",
     "LibzPageBackgroundMixin",
