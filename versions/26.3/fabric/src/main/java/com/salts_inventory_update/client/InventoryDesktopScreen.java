@@ -10,6 +10,7 @@ import com.salts_inventory_update.api.client.desktop.DesktopHudApi;
 import com.salts_inventory_update.api.client.desktop.DesktopHudContext;
 import com.salts_inventory_update.api.client.desktop.DesktopHudLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopHudSlot;
+import com.salts_inventory_update.api.client.desktop.DesktopHudView;
 import net.minecraft.ChatFormatting;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.lang.reflect.Field;
@@ -208,7 +209,7 @@ import com.salts_inventory_update.network.DesktopPackets.DesktopGhostRecipePaylo
 import com.salts_inventory_update.network.DesktopPackets.DesktopMerchantOffersPayload;
 
 @SuppressWarnings({"rawtypes", "unchecked"})
-public final class InventoryDesktopScreen extends Screen implements MenuAccess {
+public final class InventoryDesktopScreen extends Screen implements MenuAccess, DesktopHudView {
     private static long apiResourceRevision;
     private static final boolean JEI_TRANSFER_DEBUG = Boolean.getBoolean("salts_inventory_update.jeiTransferDebug");
     private static final int TOP_BAR_HEIGHT = 16;
@@ -18707,6 +18708,13 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess {
                 window.legacyMenu.setCarried(this.sharedCarried.copy());
             }
         }
+    }
+
+    @Override public @Nullable DesktopHudLayout desktopHudLayout() {
+        Minecraft client = Minecraft.getInstance();
+        return client != null && client.isSameThread() && current(client) == this
+                && DesktopContainerClient.isDesktopVisible(client) && !usesInventoryWindowHotbar()
+                ? detachedHudLayout() : null;
     }
 
     private DesktopHudLayout detachedHudLayout() {

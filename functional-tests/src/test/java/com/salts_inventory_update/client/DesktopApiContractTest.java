@@ -64,6 +64,12 @@ final class DesktopApiContractTest {
         com.salts_inventory_update.functionaltest.HeadlessItemDefaults.bindStackCapacity();
     }
 
+    @Test void detachedHudCannotBeQueriedOnAnInactiveDesktop() throws Exception {
+        com.salts_inventory_update.api.client.desktop.DesktopHudView screen =
+                HeadlessFixtures.uninitialized(InventoryDesktopScreen.class);
+        assertNull(screen.desktopHudLayout());
+    }
+
     @Test void nativeWidgetSnapshotsAcceptIconButtonsAndDetachMutableLabels() {
         var bounds = new DesktopWindowBounds(3, 5, 10, 12);
         var icon = new DesktopNativeView.Widget("icon", "button", null, bounds, true, true);

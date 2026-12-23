@@ -1005,6 +1005,17 @@ public record DesktopHelpPage(String title, String iconText, List<Section> secti
 }
 ```
 
+## DesktopHudView
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopHudView.java).
+
+```java
+import org.jspecify.annotations.Nullable;
+public interface DesktopHudView {
+    @Nullable DesktopHudLayout desktopHudLayout();
+}
+```
+
 ## DesktopInspection
 
 `com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopInspection.java).
