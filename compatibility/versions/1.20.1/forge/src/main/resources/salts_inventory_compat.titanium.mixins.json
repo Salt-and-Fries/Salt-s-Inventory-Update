@@ -4,6 +4,6 @@
   "package": "com.salts_inventory_update.compat.titanium.mixin",
   "mixins": ["ItemHarnessMixin", "AddonSourceMixin"],
   "compatibilityLevel": "JAVA_17",
-  "client": ["AddonOwnerMixin", "AddonInputMixin"],
+  "client": ["AddonOwnerMixin", "AddonInputMixin", "GeneratorBlendMixin"],
   "injectors": { "defaultRequire": 1 }
 }

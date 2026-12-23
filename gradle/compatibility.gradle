@@ -223,6 +223,8 @@ gradle.projectsEvaluated {
         if (drawers) {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/titanium/src/main/java'))
             extension.sourceSets.main.java.srcDir(root.file('compatibility/titanium/src/layout/java'))
+            if (extension.parent.name in ['1.20.1', '1.21.1'])
+                extension.sourceSets.main.java.srcDir(root.file('compatibility/titanium/src/blaze3d/java'))
             extension.sourceSets.main.java.srcDir(root.file('compatibility/functional-storage/src/main/java'))
             extension.sourceSets.main.java.srcDir(root.file('compatibility/functional-storage/src/layout/java'))
             if (extension.name == 'neoforge')

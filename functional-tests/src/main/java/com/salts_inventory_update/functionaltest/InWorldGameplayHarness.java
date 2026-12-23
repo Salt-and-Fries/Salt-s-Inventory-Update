@@ -3734,6 +3734,7 @@ public final class InWorldGameplayHarness {
             }
             if (TransportFixture.matches(label))
                 check(label + "-selected", TransportFixture.selected(mc.level, position.get(), currentSession().menu(), label));
+            if (label.equals("industrial-mycelial_furnace")) generatorTint(label);
             if (label.equals("jewelry-station") || label.startsWith("apoth-") || label.startsWith("drawer-") || label.startsWith("industrial-") || TransportFixture.matches(label)) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
@@ -6130,6 +6131,28 @@ public final class InWorldGameplayHarness {
     private static boolean gearLocked(net.minecraft.world.entity.player.Player player, int slot) {
         return (boolean) call(ClassFor("com.salts_inventory_update.compat.curios.CurioItemSources"),
                 "locked", player, RefinedGear.GROUP, slot);
+    }
+
+    private static void generatorTint(String label) {
+        var plate = projectedPoint(new DesktopWindowBounds(84, 46, 8, 8), -1);
+        var tint = projectedPoint(new DesktopWindowBounds(134, 46, 8, 8), -1);
+        int width = mc.getWindow().getGuiScaledWidth();
+        CAPTURE_CHECKS.put(label, path -> {
+            try {
+                var image = javax.imageio.ImageIO.read(path.toFile());
+                double scale = image.getWidth() / (double) width;
+                int base = image.getRGB((int) (plate[0] * scale), (int) (plate[1] * scale));
+                int overlay = image.getRGB((int) (tint[0] * scale), (int) (tint[1] * scale));
+                // Both points are unoccupied gray plate in the original fixture.
+                boolean matches = (base & 255) > 160 && (base & 255) < 220;
+                for (int shift = 0; shift < 24; shift += 8)
+                    matches &= Math.abs((base >> shift & 255) - (overlay >> shift & 255)) <= 3;
+                record(label + "-tint", matches ? "PASS" : "FAIL",
+                        String.format(Locale.ROOT, "machine plate #%06x inside #%06x", base & 0xffffff, overlay & 0xffffff));
+            } catch (java.io.IOException failure) {
+                throw new IllegalStateException("Cannot inspect generator plate", failure);
+            }
+        });
     }
 
     private static void transportFilter(String label) {
