@@ -12,7 +12,7 @@ if [[ $profile == ftb-sidebar ]]; then
   exit 0
 fi
 if [[ $profile == refined-storage ]]; then
-  args=()
+  args=(':compatibility:1.20.1:forge:test' --tests '*RefinedClassicTest')
   for target in {1.21.1,26.1.2}:{fabric,neoforge}; do
     args+=(":compatibility:$target:test" --tests '*Refined*Test')
   done
