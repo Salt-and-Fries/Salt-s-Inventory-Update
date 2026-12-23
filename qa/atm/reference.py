@@ -132,6 +132,9 @@ def verify(plan, expected, output):
         if mods.get(mod) != version:
             raise RuntimeError(f"Expected {mod} {version}, observed {mods.get(mod)}")
     required = {name: SCREEN_PACKAGES[block.split(":")[0]] for name, block in plan["blocks"].items()}
+    if plan["scenario"] == "mekanism":
+        required.update(dict.fromkeys(mekanism.PAGES, SCREEN_PACKAGES["mekanism"]))
+        required["mek-smelter-panel"] = SCREEN_PACKAGES["mekanism"]
     item_screens = {
         **sticks.SCREENS,
         **aenet.SCREENS,
@@ -371,6 +374,8 @@ def verify(plan, expected, output):
                 menu = menu.replace("expandedae:", "ae2:")
             if frame["menu"] != menu or frame["screen"] != prefix:
                 raise RuntimeError("Wrong Expanded AE menu or screen for " + label)
+        if label in mekanism.PAGES and frame["menu"] != "mekanism:" + mekanism.PAGES[label]:
+            raise RuntimeError(f"Wrong Mekanism page for {label}: {frame['menu']}")
         if label in mekanism.BLOCKS and frame["menu"] != mekanism.menu(label):
             raise RuntimeError(f"Wrong Mekanism menu for {label}: {frame['menu']}")
         if plan["scenario"] == "rsaddons" and label in refined.ADDON_BLOCKS and frame["menu"] != refined.ADDON_BLOCKS[label]:

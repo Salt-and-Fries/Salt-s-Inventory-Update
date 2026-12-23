@@ -12,6 +12,7 @@ import com.salts_inventory_update.compat.RegistrationSet;
 import com.salts_inventory_update.compat.mekanism.mixin.GuiInteractionAccess;
 import com.salts_inventory_update.compat.nativewindows.NativeMenuSupport;
 import java.util.List;
+import mekanism.common.content.miner.ThreadMinerSearch;
 import mekanism.common.inventory.container.MekanismContainer;
 import mekanism.common.inventory.container.slot.VirtualInventoryContainerSlot;
 import mekanism.common.inventory.container.tile.MekanismTileContainer;
@@ -19,6 +20,9 @@ import mekanism.common.inventory.container.tile.QIODashboardContainer;
 import mekanism.common.network.to_client.container.PacketUpdateContainer;
 import mekanism.common.network.to_server.PacketGuiInteract;
 import mekanism.common.network.to_server.PacketWindowSelect;
+import mekanism.common.network.to_server.button.PacketTileButtonPress;
+import mekanism.common.tile.machine.TileEntityDigitalMiner;
+import mekanism.common.tile.qio.TileEntityQIOComponent;
 import mekanism.common.tile.base.TileEntityMekanism;
 import mekanism.common.tile.interfaces.ISideConfiguration;
 import net.minecraft.server.level.ServerPlayer;
@@ -42,7 +46,9 @@ public final class MekanismMachines {
             "electric_pump", "fluidic_plenisher", "formulaic_assemblicator", "oredictionificator",
             "personal_storage_block", "security_desk", "modification_station", "logistical_sorter",
             "dimensional_stabilizer", "digital_miner", "seismic_vibrator", "quantum_entangloporter",
-            "teleporter", "qio_drive_array", "qio_importer", "qio_exporter", "qio_redstone_adapter", "qio_dashboard");
+            "teleporter", "qio_drive_array", "qio_importer", "qio_exporter", "qio_redstone_adapter", "qio_dashboard",
+            "digital_miner_config", "qio_frequency_select_tile", "dynamic_tank", "thermal_evaporation_controller",
+            "sps_casing", "induction_matrix", "matrix_stats", "thermoelectric_boiler", "boiler_stats");
 
     private MekanismMachines() {}
 
@@ -85,7 +91,45 @@ public final class MekanismMachines {
                 @Override public boolean usesNativePlayerInventoryQuickMove(AbstractContainerMenu menu) { return true; }
             });
             bindControls(type);
+            bindNavigation(type, path);
         }
+    }
+
+    private static void bindNavigation(MenuType<AbstractContainerMenu> type, String path) {
+        // Each menu exposes at most one destination. Keep the tile's own
+        // provider and extra opening bytes, and replace only its source session.
+        PacketTileButtonPress.ClickedTileButton next = switch (path) {
+            case "digital_miner" -> PacketTileButtonPress.ClickedTileButton.DIGITAL_MINER_CONFIG;
+            case "qio_drive_array", "qio_dashboard", "qio_importer", "qio_exporter", "qio_redstone_adapter" ->
+                    PacketTileButtonPress.ClickedTileButton.QIO_FREQUENCY_SELECT;
+            case "digital_miner_config", "qio_frequency_select_tile" -> PacketTileButtonPress.ClickedTileButton.BACK_BUTTON;
+            case "thermoelectric_boiler", "induction_matrix" -> PacketTileButtonPress.ClickedTileButton.TAB_STATS;
+            case "boiler_stats", "matrix_stats" -> PacketTileButtonPress.ClickedTileButton.TAB_MAIN;
+            default -> null;
+        };
+        if (next == null) return;
+        DesktopServerApi.registerNativePayload(type, PacketTileButtonPress.TYPE.id(), context -> {
+            var player = context.player();
+            if (!context.visible() || !accessible(player, context.menu())) return;
+            var tile = owner(context.menu());
+            var packet = DesktopPayloadCodecs.decode(player.registryAccess(), PacketTileButtonPress.STREAM_CODEC, context.data());
+            if (packet.buttonClicked() != next || !tile.getBlockPos().equals(packet.pos())) {
+                context.reject("Navigation outside the active machine");
+                return;
+            }
+            if (next == PacketTileButtonPress.ClickedTileButton.DIGITAL_MINER_CONFIG
+                    && (!(tile instanceof TileEntityDigitalMiner miner) || miner.searcher.state != ThreadMinerSearch.State.IDLE))
+                return;
+            if (next == PacketTileButtonPress.ClickedTileButton.QIO_FREQUENCY_SELECT && !(tile instanceof TileEntityQIOComponent))
+                return;
+            var provider = next.getProvider(tile);
+            if (provider == null) return;
+            DesktopSessions.withSessionTransition(player, context.sessionId(), () -> player.openMenu(provider, buf -> {
+                buf.writeBlockPos(packet.pos());
+                if (next == PacketTileButtonPress.ClickedTileButton.BACK_BUTTON && tile.hasGui())
+                    tile.encodeExtraContainerData(buf);
+            }));
+        });
     }
 
     private static void bindControls(MenuType<AbstractContainerMenu> type) {

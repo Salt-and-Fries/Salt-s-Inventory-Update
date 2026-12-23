@@ -3669,6 +3669,14 @@ public final class InWorldGameplayHarness {
         if (label.equals("mek-energized_smelter")) mekanismSmelter();
         if (label.equals("mek-electrolytic_separator")) mekanismSeparator();
         if (label.equals("mek-qio_dashboard")) mekanismSort();
+        if (label.equals("mek-digital_miner")) {
+            machinePage("mek-miner-settings", () -> machineClick(117, 61), "digital_miner_config");
+            machinePage("mek-miner-return", () -> machineClick(10, 11), "digital_miner");
+        }
+        if (label.equals("mek-qio_drive_array")) {
+            machinePage("mek-drive-frequency", () -> machineTab(-26, 6), "qio_frequency_select_tile");
+            machinePage("mek-drive-return", () -> machineClick(13, 13), "qio_drive_array");
+        }
         if (label.equals("rs-pattern_grid")) add("rs-pattern-grid-mode", () -> server(() ->
                 RefinedFixture.craftingPattern(serverMenu())), InWorldGameplayHarness::taskDone, () ->
                 check("rs-pattern-grid-authority", Boolean.TRUE.equals(task.join())
@@ -9751,6 +9759,24 @@ public final class InWorldGameplayHarness {
         var context = call(screen(), "apiContext", activeWindow, null, 0, 0);
         clickAt((int) call(context, "contentX") + machine.x() + x - machine.source().x(),
                 (int) call(context, "contentY") + machine.y() + y - machine.source().y());
+    }
+
+    private static void machinePage(String name, Runnable press, String target) {
+        int[] previous = new int[1];
+        add(name, () -> {
+            previous[0] = currentSession().sessionId();
+            press.run();
+        }, () -> sessions().size() == 1 && sessions().get(0).sessionId() != previous[0]
+                && sessions().get(0).menu().getType() == registryValue("MENU", "mekanism:" + target), () -> {
+            activeSession = sessions().get(0);
+            activeWindow = windowSession(activeSession.sessionId());
+            check(name + "-replaced", activeWindow != null && windowSession(previous[0]) == null
+                    && machineLayout().regions().stream().anyMatch(r -> r.id().equals("machine")));
+            capture(name);
+        }, 8);
+        add(name + "-server", () -> server(() -> serverMenu().getType() == registryValue("MENU", "mekanism:" + target)
+                        && player().containerMenu == player().inventoryMenu),
+                InWorldGameplayHarness::taskDone, () -> check(name + "-authority", Boolean.TRUE.equals(task.join())), 4);
     }
 
     private static void mekanismSeparator() {

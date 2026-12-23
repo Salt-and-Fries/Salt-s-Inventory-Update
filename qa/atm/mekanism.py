@@ -20,6 +20,12 @@ STATIONS = (
 BLOCKS = {"mek-" + block: "mekanism:" + block for block in STATIONS}
 
 
+PAGES = {
+    "mek-miner-settings": "digital_miner_config", "mek-miner-return": "digital_miner",
+    "mek-drive-frequency": "qio_frequency_select_tile", "mek-drive-return": "qio_drive_array",
+}
+
+
 def menu(label):
     block = label.removeprefix("mek-")
     name = ("factory" if block.endswith("_factory") else

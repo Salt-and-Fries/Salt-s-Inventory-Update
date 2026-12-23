@@ -1196,11 +1196,38 @@ final class NativeReference {
                     () -> true, 3, () -> {}));
         }
         if (name.equals("ae2-radio")) radio(id);
+        if (name.equals("mek-digital_miner")) {
+            machinePage("mek-miner-settings", id, 117, 61, "digital_miner_config");
+            machinePage("mek-miner-return", id, 10, 11, "digital_miner");
+        }
+        if (name.equals("mek-qio_drive_array")) {
+            machinePage("mek-drive-frequency", id, -13, 19, "qio_frequency_select_tile");
+            machinePage("mek-drive-return", id, 13, 13, "qio_drive_array");
+        }
+        if (name.equals("mek-energized_smelter")) {
+            steps.add(new Step("mek-smelter-panel", () -> Client.click(containerScreen(), 189, 19),
+                    () -> {
+                        var screen = containerScreen();
+                        try {
+                            var panels = (java.util.Collection<?>) screen.getClass().getMethod("getWindows").invoke(screen);
+                            return panels.size() == 1 && panels.iterator().next().getClass().getSimpleName().equals("GuiUpgradeWindow");
+                        } catch (ReflectiveOperationException e) {
+                            throw new IllegalStateException("Cannot read Mekanism panels", e);
+                        }
+                    }, 8, () -> capture("mek-smelter-panel", id)));
+        }
         if (name.equals("rs-grid")) refinedGrid(id);
         if (name.equals("rs-detector")) refinedDetector(id);
         if (name.equals("rs-1k_storage_block")) refinedPriority(id);
         if (powah) for (var action : PowahFixture.actions(name)) powahInteraction(action, id);
         close(name, true);
+    }
+
+    private void machinePage(String name, String source, int x, int y, String menu) {
+        steps.add(new Step(name, () -> Client.click(containerScreen(), x, y),
+                () -> mc.player.containerMenu != mc.player.inventoryMenu
+                        && ("mekanism:" + menu).equals(String.valueOf(BuiltInRegistries.MENU.getKey(mc.player.containerMenu.getType()))),
+                6, () -> capture(name, source)));
     }
 
     private void radio(String source) {

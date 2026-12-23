@@ -229,6 +229,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     frames = {"inventory-after-resource-reload"}
     if scenario == "mekanism":
         menus = set(mekanism.BLOCKS)
+        frames.update(mekanism.PAGES)
+        required.update(name + check for name in mekanism.PAGES for check in ("-replaced", "-authority"))
         frames.update({"mek-smelter-redstone", "mek-smelter-panel", "mek-smelter-installed"})
         required.update({"mek-upgrade-window", "mek-upgrade-take-balance", "mek-upgrade-return-balance",
                          "mek-upgrade-untracked"})
