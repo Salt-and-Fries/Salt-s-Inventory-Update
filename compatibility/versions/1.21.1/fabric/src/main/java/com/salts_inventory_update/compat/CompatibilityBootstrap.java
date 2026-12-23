@@ -51,6 +51,8 @@ public final class CompatibilityBootstrap {
         if (DesktopEnvironment.isModLoaded("neoforge")) {
             initialize("easy_villagers", "com.salts_inventory_update.compat.nativewindows.VillagerMenus", "initializeCommon");
             initialize("easy_piglins", "com.salts_inventory_update.compat.nativewindows.PiglinBarterer", "initializeCommon");
+            initialize("mininggadgets", "com.salts_inventory_update.compat.nativewindows.GadgetMenus", "initializeMining");
+            initialize("buildinggadgets2", "com.salts_inventory_update.compat.nativewindows.GadgetMenus", "initializeBuilding");
             initialize("mysticalagriculture", "com.salts_inventory_update.compat.nativewindows.MysticalMenus", "initializeCommon");
             initialize("mysticalautomation", "com.salts_inventory_update.compat.nativewindows.AutomationMenus", "initializeCommon");
         }
@@ -124,6 +126,8 @@ public final class CompatibilityBootstrap {
         if (DesktopEnvironment.isModLoaded("neoforge")) {
             initialize("easy_villagers", "com.salts_inventory_update.compat.nativewindows.VillagerWindows", "initializeClient");
             initialize("easy_piglins", "com.salts_inventory_update.compat.nativewindows.PiglinBarterer", "initializeClient");
+            initialize("mininggadgets", "com.salts_inventory_update.compat.nativewindows.GadgetWindows", "initializeMining");
+            initialize("buildinggadgets2", "com.salts_inventory_update.compat.nativewindows.GadgetWindows", "initializeBuilding");
             initialize("mysticalagriculture", "com.salts_inventory_update.compat.nativewindows.MysticalWindows", "initializeClient");
             initialize("mysticalautomation", "com.salts_inventory_update.compat.nativewindows.AutomationWindows", "initializeClient");
         }

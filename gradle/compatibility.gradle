@@ -93,6 +93,27 @@ subprojects { target ->
             }
         }
     }
+    def gadgets = ['1.20.1': [forge: [4864219, 6850495]], '1.21.1': [neoforge: [8860674, 9310471]],
+                   '26.1.2': [neoforge: [8417455, 9964568]]][target.parent.name]
+    if (gadgets != null && target.name in ['forge', 'neoforge', 'fabric']) target.afterEvaluate {
+        // Shared manifests are also present on Fabric, where both targets are absent.
+        target.sourceSets.main.java.srcDir(rootProject.file('compatibility/gadgets/src/shared/java'))
+        def files = gadgets[target.name]
+        if (files != null) {
+            ['main', target.name].each { part ->
+                target.sourceSets.main.java.srcDir(rootProject.file("compatibility/gadgets/src/${part}/java"))
+            }
+            target.sourceSets.test.java.srcDir(rootProject.file('compatibility/gadgets/src/test/java'))
+            def mods = ['mining-gadgets-351748': files[0], 'building-gadgets-298187': files[1]]
+            target.repositories.maven {
+                url = 'https://www.cursemaven.com'
+                content { mods.keySet().each { module -> includeModule('curse.maven', module) } }
+            }
+            mods.each { module, file ->
+                target.dependencies.add('compileOnly', "curse.maven:${module}:${file}") { transitive = false }
+            }
+        }
+    }
     // Fabric 21.1.165+ and 21.11.172 need Loom 1.19. Compile the same packet
     // APIs against the newest builds readable by the project's Loom 1.18.
     def quarry = ['1.21.1': [fabric: 'PfGrYtW3', neoforge: 'MbZ6fFih'],

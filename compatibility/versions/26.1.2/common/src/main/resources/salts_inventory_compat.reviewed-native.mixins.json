@@ -7,6 +7,8 @@
   "mixins": [
     "McJtySourceMixin",
     "MysticalMachineMixin",
+    "GadgetTableMixin",
+    "GadgetManagerMixin",
     "QuarryPositionMixin",
     "QuarryOwnerMixin",
     "QuarryFilterMixin",

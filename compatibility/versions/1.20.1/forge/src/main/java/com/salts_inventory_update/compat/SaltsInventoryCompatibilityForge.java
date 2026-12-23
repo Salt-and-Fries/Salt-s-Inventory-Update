@@ -1,4 +1,5 @@
 package com.salts_inventory_update.compat;
+import com.salts_inventory_update.compat.nativewindows.WrappedInventorySlots;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
@@ -6,16 +7,18 @@ import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 @Mod("salts_inventory_compat")
 public final class SaltsInventoryCompatibilityForge {
+    public static final WrappedInventorySlots ITEM_SLOTS = new WrappedInventorySlots(slot -> {
+        if (!(slot instanceof net.minecraftforge.items.SlotItemHandler wrapped)) return slot.container;
+        var handler = wrapped.getItemHandler();
+        return handler instanceof net.minecraftforge.items.wrapper.InvWrapper player ? player.getInv() : handler;
+    });
+
     public SaltsInventoryCompatibilityForge(FMLJavaModLoadingContext context) {
         IEventBus bus = context.getModEventBus();
         com.salts_inventory_update.compat.platform.LoaderMenus.initialize(bus);
         CompatibilityBootstrap.initializeCommon();
         bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() ->
-            com.salts_inventory_update.compat.nativewindows.PylonSlots.bind(slot -> {
-                if (!(slot instanceof net.minecraftforge.items.SlotItemHandler wrapped)) return slot.container;
-                var handler = wrapped.getItemHandler();
-                return handler instanceof net.minecraftforge.items.wrapper.InvWrapper player ? player.getInv() : handler;
-            })));
+            com.salts_inventory_update.compat.nativewindows.PylonSlots.bind(ITEM_SLOTS)));
         // Mod presence is reliable after Forge completes mod construction.
         bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() ->
                 CompatibilityBootstrap.initialize("ae2", "com.salts_inventory_update.compat.ae2.AE2Bootstrap", "initializeCommon")));

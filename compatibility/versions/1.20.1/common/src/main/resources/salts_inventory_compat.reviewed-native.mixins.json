@@ -8,6 +8,8 @@
   "mixins": [
     "McJtySourceMixin",
     "MysticalMachineMixin",
+    "GadgetTableMixin",
+    "GadgetManagerMixin",
     "ClassicQuarryPositionMixin",
     "ClassicQuarryFilterMixin",
     "ClassicQuarryRowsMixin",

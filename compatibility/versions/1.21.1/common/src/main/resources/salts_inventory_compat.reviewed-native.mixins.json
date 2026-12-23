@@ -8,6 +8,8 @@
     "McJtySourceMixin",
     "KitchenInputs",
     "MysticalMachineMixin",
+    "GadgetTableMixin",
+    "GadgetManagerMixin",
     "QuarryPositionMixin",
     "QuarryOwnerMixin",
     "QuarryFilterMixin",

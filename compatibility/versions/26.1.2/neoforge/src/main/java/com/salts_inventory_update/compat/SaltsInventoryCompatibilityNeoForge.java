@@ -1,10 +1,13 @@
 package com.salts_inventory_update.compat;
+import com.salts_inventory_update.compat.nativewindows.WrappedInventorySlots;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 @Mod("salts_inventory_compat")
 public final class SaltsInventoryCompatibilityNeoForge {
+    public static final WrappedInventorySlots ITEM_SLOTS = new WrappedInventorySlots(slot -> slot.container);
+
     public SaltsInventoryCompatibilityNeoForge(IEventBus bus) {
         com.salts_inventory_update.compat.platform.LoaderMenus.initialize(bus);
         CompatibilityBootstrap.initializeCommon();

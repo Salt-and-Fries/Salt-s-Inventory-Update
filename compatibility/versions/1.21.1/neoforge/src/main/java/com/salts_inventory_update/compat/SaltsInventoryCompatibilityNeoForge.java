@@ -1,20 +1,23 @@
 package com.salts_inventory_update.compat;
+import com.salts_inventory_update.compat.nativewindows.WrappedInventorySlots;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 @Mod("salts_inventory_compat")
 public final class SaltsInventoryCompatibilityNeoForge {
+    public static final WrappedInventorySlots ITEM_SLOTS = new WrappedInventorySlots(slot -> {
+        if (!(slot instanceof net.neoforged.neoforge.items.SlotItemHandler wrapped)) return slot.container;
+        var handler = wrapped.getItemHandler();
+        return handler instanceof net.neoforged.neoforge.items.wrapper.InvWrapper player ? player.getInv() : handler;
+    });
+
     public SaltsInventoryCompatibilityNeoForge(IEventBus bus) {
         com.salts_inventory_update.compat.platform.LoaderMenus.initialize(bus);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(com.salts_inventory_update.compat.forge.ReviewedWolfOpening::opened);
         CompatibilityBootstrap.initializeCommon();
         bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() ->
-            com.salts_inventory_update.compat.nativewindows.PylonSlots.bind(slot -> {
-                if (!(slot instanceof net.neoforged.neoforge.items.SlotItemHandler wrapped)) return slot.container;
-                var handler = wrapped.getItemHandler();
-                return handler instanceof net.neoforged.neoforge.items.wrapper.InvWrapper player ? player.getInv() : handler;
-            })));
+            com.salts_inventory_update.compat.nativewindows.PylonSlots.bind(ITEM_SLOTS)));
         // Resolve the optional scanner only after deferred item registration has completed.
         bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() ->
             CompatibilityRegistrations.initialize("thaumaturge", "com.salts_inventory_update.compat.thaumaturge.Thaumometer",
