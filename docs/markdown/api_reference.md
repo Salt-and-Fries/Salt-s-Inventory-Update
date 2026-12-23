@@ -1132,6 +1132,19 @@ public interface DesktopNativeModal {
 }
 ```
 
+## DesktopNativePayload
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativePayload.java).
+
+```java
+import java.util.function.Predicate;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+public enum DesktopNativePayload {
+    UNHOSTED, REFUSED, QUEUED;
+}
+```
+
 ## DesktopNativeProfiles
 
 `com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativeProfiles.java).
@@ -2097,6 +2110,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 public final class DesktopClientApi {
+    public static DesktopNativePayload routeNativePayload( net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> owner, Identifier channel, byte[] data);
     public static @Nullable AbstractContainerMenu findHostedMenu(int containerId, MenuType<?> expectedType);
     public static synchronized <T extends AbstractContainerMenu> void registerNativeScreen(MenuType<T> type,NativeScreenFactory<T> factory);
     ) public static net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> createNativeScreen( AbstractContainerMenu menu,net.minecraft.world.entity.player.Inventory inventory,net.minecraft.network.chat.Component title);

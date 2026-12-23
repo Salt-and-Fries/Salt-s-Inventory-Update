@@ -21,6 +21,19 @@ import net.minecraft.world.inventory.MenuType;
 
 public final class DesktopClientApi {
     /**
+     * Queue a registered native action during input from the exact original screen.
+     * Only UNHOSTED permits the caller to use the ordinary transport. Refused
+     * actions must not be replayed against another screen or session. QUEUED
+     * means accepted for dispatch, subject to server validation.
+     */
+    public static DesktopNativePayload routeNativePayload(
+            net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> owner, Identifier channel, byte[] data) {
+        return DesktopNativePayload.route(owner, input -> channel != null && data != null
+                && com.salts_inventory_update.api.server.desktop.DesktopServerApi
+                    .findPayloadHandler(owner.getMenu().getType(), channel) != null && input.sendPayload(channel, data));
+    }
+
+    /**
      * Resolve a clientbound native update addressed to a hosted menu. Only the currently authorized
      * desktop instance with the given container id and exact menu type is returned. Call on the
      * client thread and discard the result after handling the update. This grants no server access.
