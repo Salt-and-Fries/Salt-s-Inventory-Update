@@ -8658,7 +8658,11 @@ public final class InWorldGameplayHarness {
                     var inventory = screen().workspaceAccess().windows().stream()
                         .filter(window -> window.kind() == DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY)
                         .findFirst().orElseThrow();
-                    check(label + "-move", inventory.handle().moveTo(215, 283));
+                    var handle = inventory.handle();
+                    boolean locked = handle.state().locked();
+                    if (locked) check(label + "-unlock-inventory", handle.request(DesktopWindowAction.UNLOCK));
+                    check(label + "-move", handle.moveTo(215, 283));
+                    if (locked) check(label + "-restore-lock", handle.request(DesktopWindowAction.LOCK) && handle.state().locked());
                 }, 6);
                 if (fixture.ritual() || fixture.tablet()) {
                     add(label + "-dirt", () -> accessoryPlayerClick(10, left()), () -> carried() == 4, () -> {}, 6);
