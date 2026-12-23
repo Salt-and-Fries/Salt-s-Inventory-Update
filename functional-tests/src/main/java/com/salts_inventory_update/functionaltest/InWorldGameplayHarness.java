@@ -65,6 +65,7 @@ import org.siu.fixture.MekanismStructures;
 import org.siu.fixture.MoreMachineFixture;
 import org.siu.fixture.AetherFixture;
 import org.siu.fixture.AutomationFixture;
+import org.siu.fixture.ColonyFixture;
 import org.siu.fixture.FieldNetworkFixture;
 import org.siu.fixture.CircuitFixture;
 import org.siu.fixture.CrashUtilitiesFixture;
@@ -4046,7 +4047,7 @@ public final class InWorldGameplayHarness {
             if (label.startsWith("mek-") || label.startsWith("aether-") || label.startsWith("magnet-")
                     || label.startsWith("id-") || label.startsWith("idnet-") || label.startsWith("evil-")
                     || SCENARIO.equals("automation") || SCENARIO.equals("fieldnet") || SCENARIO.equals("fieldchem")
-                    || SCENARIO.equals("circuitry")
+                    || SCENARIO.equals("circuitry") || SCENARIO.equals("colony")
                     || label.equals("carving-auto")) {
                 check(label + "-menu-type", currentSession().menu().getType()
                         == registryValue("MENU", Objects.requireNonNull(expectedMenu, label)));
@@ -4495,6 +4496,7 @@ public final class InWorldGameplayHarness {
         if(label.startsWith("cc-")) ComputerCraftProbe.media(label);
         if (label.startsWith("mffs-")) FieldProbe.opened(label);
         if (label.startsWith("bbl-")) FieldProbe.router(label);
+        if (label.equals("colony-cutter")) ColonyProbe.cutter();
         if (label.equals("pen-box")) FieldProbe.controlBox();
         if (label.equals("logic-table")) FieldProbe.board();
         if(label.equals("ap-inventory")) PeripheralProbe.card();
@@ -4943,6 +4945,52 @@ public final class InWorldGameplayHarness {
             add("sfm-label-server", () -> server(() -> AutomationFixture.labelled(player().getMainHandItem())),
                     InWorldGameplayHarness::taskDone, () -> check("sfm-labelled", sessions().isEmpty()
                             && Boolean.TRUE.equals(task.join())), 4);
+        }
+    }
+
+    private static final class ColonyProbe {
+        private static net.minecraft.client.gui.screens.Screen view() {
+            return (net.minecraft.client.gui.screens.Screen) nativeScreen();
+        }
+
+        static void cutter() {
+            add("colony-family", () -> machineClick(ColonyFixture.FIRST_ICON, ColonyFixture.FAMILY_Y),
+                    () -> ColonyFixture.selected(currentSession().menu(), false), () -> {}, 6);
+            add("colony-variant", () -> machineClick(ColonyFixture.FIRST_ICON, ColonyFixture.VARIANT_Y),
+                    () -> ColonyFixture.selected(currentSession().menu(), true), () -> capture("colony-variant"), 8);
+            add("colony-read", () -> server(() -> ColonyFixture.selected(serverMenu(), true)),
+                    InWorldGameplayHarness::taskDone, () -> check("colony-selected", Boolean.TRUE.equals(task.join())), 5);
+        }
+
+        static void blockUi() {
+            add("colony-install", () -> server(() -> {
+                var p = player();
+                p.getInventory().clearContent();
+                p.inventoryMenu.broadcastFullState();
+                var block = (net.minecraft.world.level.block.Block) registryValue("BLOCK", ColonyFixture.PISTON);
+                return serverLevel().setBlockAndUpdate(origin, block.defaultBlockState());
+            }), () -> taskDone() && mc.level.getBlockState(origin).getBlock() == registryValue("BLOCK", ColonyFixture.PISTON)
+                    && mc.player.getMainHandItem().isEmpty(), () -> {}, 8);
+            add("colony-piston", () -> ColonyFixture.usePiston(mc, origin),
+                    () -> ColonyFixture.open(view(), true) && sessions().isEmpty(), () -> capture("colony-piston"), 12);
+            add("colony-range", () -> ColonyFixture.editRange(view()), () -> ColonyFixture.edited(view()),
+                    () -> capture("colony-range"), 8);
+            add("colony-confirm", () -> ColonyFixture.click(view(), "confirm"),
+                    () -> view() == null && ColonyFixture.saved(mc.level, origin), () -> {}, 10);
+            add("colony-equip", () -> server(() -> {
+                var p = player();
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, PeripheralProbe.stack(ColonyFixture.TOOL));
+                p.inventoryMenu.broadcastFullState();
+                return p.containerMenu == p.inventoryMenu && ColonyFixture.saved(serverLevel(), origin);
+            }), () -> taskDone() && mc.player.getMainHandItem().getItem() == registryValue("ITEM", ColonyFixture.TOOL),
+                    () -> check("colony-piston-saved", Boolean.TRUE.equals(task.join())), 6);
+            add("colony-shape", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                    () -> ColonyFixture.open(view(), false) && sessions().isEmpty(), () -> capture("colony-shape"), 14);
+            add("colony-return", () -> view().onClose(),
+                    () -> view() == null && mc.player.containerMenu == mc.player.inventoryMenu && sessions().isEmpty(),
+                    () -> {}, 8);
+            add("colony-own", () -> server(() -> player().containerMenu == player().inventoryMenu),
+                    InWorldGameplayHarness::taskDone, () -> check("colony-shape-server", Boolean.TRUE.equals(task.join())), 4);
         }
     }
 
@@ -6795,7 +6843,8 @@ public final class InWorldGameplayHarness {
             return;
         }
         if (SCENARIO.equals("dynamics") || SCENARIO.equals("idnet") || SCENARIO.equals("evil")
-                || SCENARIO.equals("fieldnet") || SCENARIO.equals("fieldchem") || SCENARIO.equals("circuitry")) {
+                || SCENARIO.equals("fieldnet") || SCENARIO.equals("fieldchem") || SCENARIO.equals("circuitry")
+                || SCENARIO.equals("colony")) {
             for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 String[] route = entry.split("=", 3);
                 if (route[0].startsWith("evil-item-") || route[0].startsWith("idnet-tool-") ||
@@ -6805,6 +6854,7 @@ public final class InWorldGameplayHarness {
                 else addContainer(route[0], route[1], 0, route[2]);
                 if (route[0].equals("logic-sequencer")) FieldProbe.notes();
             }
+            if (SCENARIO.equals("colony")) ColonyProbe.blockUi();
             return;
         }
         if (SCENARIO.equals("modular")) {

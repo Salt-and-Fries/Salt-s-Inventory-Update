@@ -76,6 +76,7 @@ import org.siu.fixture.MekanismStructures;
 import org.siu.fixture.MoreMachineFixture;
 import org.siu.fixture.AetherFixture;
 import org.siu.fixture.AutomationFixture;
+import org.siu.fixture.ColonyFixture;
 import org.siu.fixture.FieldNetworkFixture;
 import org.siu.fixture.CircuitFixture;
 import org.siu.fixture.CrashUtilitiesFixture;
@@ -249,6 +250,7 @@ final class NativeReference {
         if (plan.scenario.equals("energized")) for (var cart : EnergizedFixture.Cart.values()) batteryCart(cart);
         if (!infinity) plan.items.forEach(this::heldItem);
         if (plan.items.containsKey("logic-array")) noteBoard();
+        if (plan.scenario.equals("colony")) blockUi();
         if (plan.scenario.equals("crashui")) {
             steps.add(new Step("cu-prepare", () -> server(CrashUtilitiesFixture::prepare),
                     () -> pending.isDone() && CrashUtilitiesFixture.conserved(mc.player), 7, () -> {}));
@@ -3917,6 +3919,41 @@ final class NativeReference {
                 () -> !mc.player.isCreative(), 6, () -> {}));
     }
 
+    private void blockUi() {
+        steps.add(new Step("colony-install", () -> server(p -> {
+            p.getInventory().clearContent();
+            p.inventoryMenu.broadcastFullState();
+            Client.level(p).setBlockAndUpdate(origin, Client.block(ColonyFixture.PISTON).defaultBlockState());
+        }), () -> mc.level.getBlockState(origin).is(Client.block(ColonyFixture.PISTON))
+                && mc.player.getMainHandItem().isEmpty(), 8, () -> {}));
+        steps.add(new Step("colony-piston", () -> ColonyFixture.usePiston(mc, origin),
+                () -> ColonyFixture.open(Client.screen(mc), true), 12,
+                () -> captureBlockUi("colony-piston", ColonyFixture.PISTON)));
+        steps.add(new Step("colony-range", () -> ColonyFixture.editRange(Client.screen(mc)),
+                () -> ColonyFixture.edited(Client.screen(mc)), 8,
+                () -> captureBlockUi("colony-range", ColonyFixture.PISTON)));
+        steps.add(new Step("colony-confirm", () -> ColonyFixture.click(Client.screen(mc), "confirm"),
+                () -> Client.screen(mc) == null && ColonyFixture.saved(mc.level, origin), 10, () -> {}));
+        steps.add(new Step("colony-equip", () -> server(p -> {
+            require(p.containerMenu == p.inventoryMenu && ColonyFixture.saved(Client.level(p), origin), "Piston range");
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Client.item(ColonyFixture.TOOL)));
+            p.inventoryMenu.broadcastFullState();
+        }), () -> mc.player.getMainHandItem().is(Client.item(ColonyFixture.TOOL)), 6, () -> {}));
+        steps.add(new Step("colony-shape", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                () -> ColonyFixture.open(Client.screen(mc), false), 14,
+                () -> captureBlockUi("colony-shape", ColonyFixture.TOOL)));
+        steps.add(new Step("colony-return", () -> Client.screen(mc).onClose(),
+                () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 8,
+                () -> server(p -> require(p.containerMenu == p.inventoryMenu, "Shape tool stole the inventory"))));
+    }
+
+    private void captureBlockUi(String name, String id) {
+        require(mc.player.containerMenu == mc.player.inventoryMenu, "Unexpected menu in BlockUI");
+        frames.put(name, new Frame(id, Client.screen(mc).getClass().getName(), "", 0,
+                mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+        saveFrame(name);
+    }
+
     private void container(String name, String id) {
         var structure = MekanismStructures.matches(name) ? new MekanismStructures() : null;
         boolean placeConnector = plan.minecraft.equals("26.1.2") && name.startsWith("transporter-");
@@ -4678,6 +4715,16 @@ final class NativeReference {
             }
         }
         if (name.startsWith("bbl-")) fieldPages(name, id);
+        if (name.equals("colony-cutter")) {
+            steps.add(new Step("colony-family", () -> Client.click(containerScreen(),
+                    ColonyFixture.FIRST_ICON, ColonyFixture.FAMILY_Y),
+                    () -> ColonyFixture.selected(mc.player.containerMenu, false), 6, () -> {}));
+            steps.add(new Step("colony-variant", () -> Client.click(containerScreen(),
+                    ColonyFixture.FIRST_ICON, ColonyFixture.VARIANT_Y),
+                    () -> ColonyFixture.selected(mc.player.containerMenu, true), 8, () -> capture("colony-variant", id)));
+            steps.add(new Step("colony-selected", () -> server(p -> require(
+                    ColonyFixture.selected(p.containerMenu, true), "Missing cutter selection")), () -> true, 5, () -> {}));
+        }
         if (name.equals("pen-box")) controlBox(id);
         if (name.equals("logic-table")) logicGate(name, id, true);
         if (name.equals("sfm-manager")) managerPages(id);

@@ -1,0 +1,93 @@
+package org.siu.fixture;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+
+/** Exercise publisher controls without loading BlockUI classes in other profiles. */
+public final class ColonyFixture {
+    public static final String PISTON = "multipiston:multipistonblock";
+    public static final String TOOL = "structurize:shapetool";
+    public static final int FIRST_ICON = 66, FAMILY_Y = 25, VARIANT_Y = 48;
+
+    private ColonyFixture() {}
+
+    public static boolean selected(AbstractContainerMenu cutter, boolean variant) {
+        if (read(cutter, "getCurrentGroup") == null) return false;
+        return !variant || read(cutter, "getCurrentVariant") instanceof ItemStack stack && !stack.isEmpty();
+    }
+
+    public static void usePiston(Minecraft mc, BlockPos pos) {
+        mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, HostedInput.hit(mc, pos));
+    }
+
+    public static boolean open(Screen screen, boolean piston) {
+        if (screen == null || !screen.getClass().getName().equals("com.ldtteam.blockui.BOScreen")) return false;
+        var window = read(screen, "getWindow");
+        return window.getClass().getName().equals(piston ? "com.ldtteam.multipiston.WindowMultiPiston"
+                : "com.ldtteam.structurize.client.gui.WindowShapeTool");
+    }
+
+    public static void editRange(Screen screen) {
+        try {
+            click(screen, "range");
+            CreativeInput.key(screen, 269, true); // End
+            CreativeInput.key(screen, 259, true);
+            CreativeInput.key(screen, 259, true);
+            CreativeInput.type(screen, "5", true);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot edit the piston range", failure);
+        }
+    }
+
+    public static boolean edited(Screen screen) {
+        return open(screen, true) && "5".equals(read(pane(read(screen, "getWindow"), "range"), "getText"));
+    }
+
+    public static boolean saved(Level level, BlockPos pos) {
+        return Integer.valueOf(5).equals(read(level.getBlockEntity(pos), "getRange"));
+    }
+
+    public static void click(Screen screen, String id) {
+        var window = read(screen, "getWindow");
+        var pane = pane(window, id);
+        // BlockUI scales the XML window independently from the game's GUI scale.
+        double scale = value(screen, "getRenderScale") / value(screen, "getVanillaGuiScale");
+        var display = Minecraft.getInstance().getWindow();
+        double x = display.getGuiScaledWidth() * .5 + scale * (value(pane, "getX")
+                + (value(pane, "getWidth") - value(window, "getWidth")) * .5);
+        double y = display.getGuiScaledHeight() * .5 + scale * (value(pane, "getY")
+                + (value(pane, "getHeight") - value(window, "getHeight")) * .5);
+        screen.mouseMoved(x, y);
+        try {
+            for (String method : new String[]{"mouseClicked", "mouseReleased"})
+                Screen.class.getMethod(method, double.class, double.class, int.class).invoke(screen, x, y, 0);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot click BlockUI " + id, failure);
+        }
+    }
+
+    private static Object pane(Object window, String id) {
+        try {
+            return window.getClass().getMethod("findPaneByID", String.class).invoke(window, id);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing BlockUI control " + id, failure);
+        }
+    }
+
+    private static double value(Object target, String name) {
+        return ((Number) read(target, name)).doubleValue();
+    }
+
+    private static Object read(Object target, String name) {
+        try {
+            return target.getClass().getMethod(name).invoke(target);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing colony property " + name, failure);
+        }
+    }
+}
