@@ -10,6 +10,8 @@
     "RefinedGridWatcherMixin",
     "RefinedFlowWorkMixin",
     "RefinedTaskWatcherMixin",
+    "RefinedStepTaskMixin",
+    "RefinedStepActivityMixin",
     "RefinedGridTaskWatcherMixin",
     "RefinedNetworkMixin",
     "RefinedExtraStorageMixin",

@@ -16,7 +16,9 @@ subprojects { target ->
         def mapped = target.name == 'fabric' && target.parent.name == '1.21.1'
         def addons = ['1.21.1': [neoforge: ['65NDQWvj', 'a0eLLuGg', 'W6kRatKL', '8vN1cVJh'], fabric: ['Jd2tKGuR', 'jS1sSUa5', 'PZfHpGx3', 'YgfipwlD']],
                       '26.1.2': [neoforge: ['GY3I9oxh', 'heUSfl2f', 'ocxQq2ON', 'nrrdvNFB'], fabric: ['Gb4USrAd', 'u5UHksmF', 'gq5IsVuD', 'TqTL3I8O']]][target.parent.name][target.name]
-        ["KDvYkUg3:${refined}", "P12BuuzS:${addons[0]}", "60kmgb0W:${addons[1]}",
+        def steps = ['1.21.1': [neoforge: 'laiz4ZnH', fabric: 'xS143D5v'],
+                     '26.1.2': [neoforge: 'ZE88hb2G', fabric: 'wel6eC7D']][target.parent.name][target.name]
+        ["KDvYkUg3:${refined}", "DI2geZT1:${steps}", "P12BuuzS:${addons[0]}", "60kmgb0W:${addons[1]}",
          "UsLNxQgK:${addons[2]}", "kpMfA312:${addons[3]}"].each { artifact ->
             target.dependencies.add(mapped ? 'modCompileOnly' : 'compileOnly', "maven.modrinth:${artifact}") {
                 transitive = false

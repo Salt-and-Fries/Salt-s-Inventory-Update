@@ -35,6 +35,8 @@ public final class RefinedWindows {
             "fallback_security_card", "regulator_upgrade",
             "refinedstorage_quartz_arsenal:wireless_crafting_grid", "refinedtypes:network_energizer",
             "refinedflowanalytics:flow_grid", "refinedflowanalytics:flow_monitor", "refinedflowanalytics:flow_detector",
+            "stepcrafter:step_crafter", "stepcrafter:step_requester", "stepcrafter:step_crafter_manager",
+            "stepcrafter:step_requester_manager", "stepcrafter:step_crafting_monitor",
             "rsinsertexportupgrade:insert_upgrade", "rsinsertexportupgrade:export_upgrade",
             "rsinsertexportupgrade:magnet_upgrade"));
 
@@ -60,10 +62,12 @@ public final class RefinedWindows {
             // Keep both edits until acknowledged, without coalescing their different keys.
             bindOrdered(type, PropertyChangePacket.PACKET_TYPE, PropertyChangePacket.STREAM_CODEC, PropertyChangePacket::handle);
             if (key.startsWith("cabletiers:")) RefinedCables.bind(type, name);
+            if (key.startsWith("stepcrafter:")) RefinedSteps.bind(type, name);
             if (key.startsWith("extrastorage:") && !name.endsWith("_crafter")) resources(type);
             if (name.equals("wireless_autocrafting_monitor") && DesktopEnvironment.isModLoaded("universalgrid"))
                 RefinedUniversal.monitor(type);
             if (GRIDS.contains(name)) {
+                if (DesktopEnvironment.isModLoaded("stepcrafter")) RefinedSteps.grid(type);
                 RefinedVersion.bindGrid(type);
                 bind(type, GridExtractPacket.PACKET_TYPE, GridExtractPacket.STREAM_CODEC, GridExtractPacket::handle);
                 bind(type, GridInsertPacket.PACKET_TYPE, GridInsertPacket.STREAM_CODEC, GridInsertPacket::handle);

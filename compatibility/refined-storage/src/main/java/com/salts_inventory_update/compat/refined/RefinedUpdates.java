@@ -72,6 +72,7 @@ public final class RefinedUpdates {
         com.salts_inventory_update.compat.CompatibilityBootstrap.initialize("extrastorage",
                 "com.salts_inventory_update.compat.refined.RefinedExtraStorage", "updates");
         if (DesktopEnvironment.isModLoaded("cabletiers")) RefinedCables.updates();
+        if (DesktopEnvironment.isModLoaded("stepcrafter")) RefinedSteps.updates();
         if (DesktopEnvironment.isModLoaded("universalgrid")) RefinedUniversal.updates();
         if (DesktopEnvironment.isModLoaded("refinedflowanalytics")) RefinedFlow.updates();
         if (DesktopEnvironment.isModLoaded("rsinsertexportupgrade")) RefinedWireless.updates();

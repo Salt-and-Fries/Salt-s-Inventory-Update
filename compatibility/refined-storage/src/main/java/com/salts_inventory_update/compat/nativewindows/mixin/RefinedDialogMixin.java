@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.Shadow;
  * The full-screen tree preview is a child of the crafting dialog itself. */
 @Pseudo
 @Mixin(targets = {"com.refinedmods.refinedstorage.common.support.amount.AbstractAmountScreen",
+        "com.ultramega.stepcrafter.common.resourceconfiguration.ResourceConfigurationScreen",
         "com.refinedmods.refinedstorage.common.autocrafting.preview.FullscreenTreePreviewScreen",
         "com.refinedmods.refinedstorage.common.cape.TenthAnniversaryScreen"}, remap = false)
 abstract class RefinedDialogMixin implements DesktopNativeDialog {
