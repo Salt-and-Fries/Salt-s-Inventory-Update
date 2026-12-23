@@ -6,16 +6,20 @@ import static com.salts_inventory_update.compat.cyclops.CyclopsWire.route;
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 import com.salts_inventory_update.compat.cyclops.mixin.TerminalRequest;
 import java.util.Arrays;
+import java.util.function.Predicate;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import org.cyclops.cyclopscore.inventory.container.ContainerExtended;
-import org.cyclops.cyclopscore.inventory.ItemLocation;
 import org.cyclops.cyclopscore.network.packet.ValueNotifyPacket;
-import org.cyclops.integrateddynamics.api.part.PartPos;
 import org.cyclops.integratedterminals.core.terminalstorage.crafting.HandlerWrappedTerminalCraftingOption;
+import org.cyclops.integratedterminals.network.packet.CancelCraftingJobPacket;
+import org.cyclops.integratedterminals.network.packet.OpenCraftingJobsGuiPacket;
+import org.cyclops.integratedterminals.network.packet.OpenCraftingJobsPlanGuiPacket;
 import org.cyclops.integratedterminals.network.packet.TerminalStorageChangeGuiState;
 import org.cyclops.integratedterminals.network.packet.TerminalStorageIngredientChangeEventPacket;
 import org.cyclops.integratedterminals.network.packet.TerminalStorageIngredientCraftingOptionDataPacketAbstract;
@@ -73,10 +77,10 @@ public final class TerminalWire {
         else plan(type);
         if (portable) {
             route(type, TerminalStorageIngredientItemOpenPacket.ID, TerminalStorageIngredientItemOpenPacket.CODEC,
-                    TerminalWire::backToItem);
+                    (menu, packet) -> TerminalPlanner.backToItem(menu, matches(menu, TerminalStorageIngredientItemOpenPacket.CODEC, packet)));
         } else {
             route(type, TerminalStorageIngredientPartOpenPacket.ID, TerminalStorageIngredientPartOpenPacket.CODEC,
-                    TerminalWire::backToPart);
+                    (menu, packet) -> TerminalPlanner.backToPart(menu, matches(menu, TerminalStorageIngredientPartOpenPacket.CODEC, packet)));
         }
     }
 
@@ -104,26 +108,23 @@ public final class TerminalWire {
         return TerminalOptions.encode(((ContainerExtended) menu).getHolderLookupProvider(), option);
     }
 
-    // The return packets have no public getters. Match the publisher's encoding
-    // of the server's return route including tab, channel and exact owner.
-    private static boolean backToItem(AbstractContainerMenu menu, TerminalStorageIngredientItemOpenPacket actual) {
-        var data = TerminalPlanner.source(menu);
-        if (data == null || !(data.getLocationInstance() instanceof ItemLocation item)
-                || !(((ContainerExtended) menu).getHolderLookupProvider() instanceof RegistryAccess access)) return false;
-        var expected = new TerminalStorageIngredientItemOpenPacket(item, data.getTabName(), data.getChannel());
-        var codec = TerminalStorageIngredientItemOpenPacket.CODEC;
-        return Arrays.equals(DesktopPayloadCodecs.encode(access, codec, expected),
-                DesktopPayloadCodecs.encode(access, codec, actual));
+    static void jobs(MenuType<AbstractContainerMenu> type, boolean detail) {
+        if (detail) {
+            route(type, OpenCraftingJobsGuiPacket.ID, OpenCraftingJobsGuiPacket.CODEC,
+                    (menu, packet) -> TerminalJobs.overview(menu, matches(menu, OpenCraftingJobsGuiPacket.CODEC, packet)));
+            route(type, CancelCraftingJobPacket.ID, CancelCraftingJobPacket.CODEC,
+                    (menu, packet) -> TerminalJobs.cancel(menu, matches(menu, CancelCraftingJobPacket.CODEC, packet)));
+        } else {
+            route(type, OpenCraftingJobsPlanGuiPacket.ID, OpenCraftingJobsPlanGuiPacket.CODEC,
+                    (menu, packet) -> TerminalJobs.detail(menu, matches(menu, OpenCraftingJobsPlanGuiPacket.CODEC, packet)));
+        }
     }
 
-    private static boolean backToPart(AbstractContainerMenu menu, TerminalStorageIngredientPartOpenPacket actual) {
-        var data = TerminalPlanner.source(menu);
-        if (data == null || !(data.getLocationInstance() instanceof PartPos part)
-                || !(((ContainerExtended) menu).getHolderLookupProvider() instanceof RegistryAccess access)) return false;
-        var expected = new TerminalStorageIngredientPartOpenPacket(
-                part.getPos().getBlockPos(), part.getSide(), data.getTabName(), data.getChannel());
-        var codec = TerminalStorageIngredientPartOpenPacket.CODEC;
-        return Arrays.equals(DesktopPayloadCodecs.encode(access, codec, expected),
-                DesktopPayloadCodecs.encode(access, codec, actual));
+    private static <P> Predicate<P> matches(AbstractContainerMenu menu, StreamCodec<RegistryFriendlyByteBuf, P> codec,
+                                            P actual) {
+        if (!(menu instanceof ContainerExtended owner && owner.getHolderLookupProvider() instanceof RegistryAccess access))
+            return expected -> false;
+        byte[] received = DesktopPayloadCodecs.encode(access, codec, actual);
+        return expected -> Arrays.equals(DesktopPayloadCodecs.encode(access, codec, expected), received);
     }
 }

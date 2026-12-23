@@ -31,7 +31,7 @@ public final class CyclopsMenus {
                          "integrateddynamics:part_reader", "integrateddynamics:part_writer",
                          "integrateddynamics:part_settings", "integrateddynamics:part_offset",
                          "integrateddynamics:aspect_settings", "integratedcrafting:part_interface_crafting_settings",
-                         "integratedterminals:part_terminal_crafting_jobs", "integratedterminals:part_terminal_storage_part",
+                         DynamicsMenus.JOBS, DynamicsMenus.JOB_DETAIL, DynamicsMenus.STORAGE,
                          DynamicsMenus.PART_AMOUNT, DynamicsMenus.ITEM_AMOUNT, DynamicsMenus.PART_PLAN, DynamicsMenus.ITEM_PLAN,
                          "integrateddynamics:logic_programmer", "integrateddynamics:logic_programmer_portable" -> true;
                     default -> false;

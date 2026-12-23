@@ -4142,6 +4142,27 @@ final class NativeReference {
         }
         if (name.startsWith("idnet-")) {
             for (var page : DynamicsFixture.pages(name)) machinePage(page.label(), id, page.x(), page.y(), page.target());
+            if (name.equals("idnet-jobs")) {
+                steps.add(new Step("idnet-queue", () -> server(p -> require(DynamicsFixture.queue(p, p.containerMenu),
+                        "Job was not scheduled")), () -> true, 6, () -> {}));
+                steps.add(new Step("idnet-listed", () -> {}, () -> DynamicsFixture.jobs(mc.player.containerMenu) == 1,
+                        8, () -> capture("idnet-listed", id)));
+                machinePage("idnet-detail", id, 14, 25, DynamicsFixture.JOB_DETAIL);
+                steps.add(new Step("idnet-cancellable", () -> {},
+                        () -> DynamicsFixture.cancel(containerScreen()) != null, 6, () -> {}));
+                steps.add(new Step("idnet-cancel", () -> {
+                    var owner = containerScreen();
+                    var button = DynamicsFixture.cancel(owner);
+                    Client.clickAbsolute(owner, button.getX() + button.getWidth() / 2,
+                            button.getY() + button.getHeight() / 2);
+                }, () -> mc.player.containerMenu != mc.player.inventoryMenu && DynamicsFixture.JOBS.equals(
+                        String.valueOf(BuiltInRegistries.MENU.getKey(mc.player.containerMenu.getType())))
+                        && DynamicsFixture.jobs(mc.player.containerMenu) == 0,
+                        8, () -> capture("idnet-cancel", id)));
+                steps.add(new Step("idnet-cancelled-server", () -> server(p -> require(
+                        DynamicsFixture.cancelled(p.containerMenu, Client.level(p), origin), "Job or ingredient mismatch")),
+                        () -> true, 4, () -> {}));
+            }
             if (name.equals("idnet-request")) {
                 steps.add(new Step("idnet-options", () -> Client.click(containerScreen(), 33, 11),
                         () -> DynamicsFixture.chestOption(mc.player.containerMenu) >= 0,

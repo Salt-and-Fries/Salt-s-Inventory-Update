@@ -30,7 +30,8 @@ abstract class TerminalReplyMixin implements CyclopsUpdates.Reply {
 
     @Override public void siu$address(AbstractContainerMenu menu) { siu$terminal = menu; }
 
-    @WrapOperation(method = {"actionClient", "lambda$actionClient$0"}, at = {
+    // Storage deltas defer the menu read to lambda $1 on 1.21.11 and $0 elsewhere.
+    @WrapOperation(method = {"actionClient", "lambda$actionClient$0", "lambda$actionClient$1"}, at = {
             @At(value = "FIELD", target = "Lnet/minecraft/world/entity/player/Player;containerMenu:Lnet/minecraft/world/inventory/AbstractContainerMenu;"),
             @At(value = "FIELD", target = "Lnet/minecraft/world/entity/player/Player;f_36096_:Lnet/minecraft/world/inventory/AbstractContainerMenu;")},
             require = 1, allow = 2)

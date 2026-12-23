@@ -30,8 +30,12 @@ public final class DynamicsClient {
                     private final Component fallback = switch (id) {
                         case DynamicsMenus.PART_AMOUNT, DynamicsMenus.ITEM_AMOUNT ->
                                 Component.translatable("gui.integratedterminals.amount");
-                        case DynamicsMenus.PART_PLAN -> Component.translatable("parttype.integratedterminals.terminal_storage");
-                        case DynamicsMenus.ITEM_PLAN -> Component.translatable("item.integratedterminals.terminal_storage_portable");
+                        case DynamicsMenus.PART_PLAN, DynamicsMenus.STORAGE ->
+                                Component.translatable("parttype.integratedterminals.terminal_storage");
+                        case DynamicsMenus.ITEM_PLAN, DynamicsMenus.PORTABLE ->
+                                Component.translatable("item.integratedterminals.terminal_storage_portable");
+                        case DynamicsMenus.JOBS, DynamicsMenus.JOB_DETAIL ->
+                                Component.translatable("parttype.integratedterminals.terminal_crafting_job");
                         default -> null;
                     };
 

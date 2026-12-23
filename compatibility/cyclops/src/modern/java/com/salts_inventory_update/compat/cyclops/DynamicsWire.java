@@ -26,7 +26,8 @@ final class DynamicsWire {
         var additional = NetworkChannels.ADDITIONAL.get(name);
         if (additional != null) additional.accept(type);
         switch (name) {
-            case "integratedterminals:part_terminal_storage_part", PORTABLE -> TerminalWire.storage(type);
+            case STORAGE, PORTABLE -> TerminalWire.storage(type);
+            case JOBS, JOB_DETAIL -> TerminalWire.jobs(type, name.equals(JOB_DETAIL));
             case PART_AMOUNT, ITEM_AMOUNT, PART_PLAN, ITEM_PLAN ->
                     TerminalWire.register(type, name.equals(PART_PLAN) || name.equals(ITEM_PLAN),
                             name.equals(ITEM_AMOUNT) || name.equals(ITEM_PLAN));

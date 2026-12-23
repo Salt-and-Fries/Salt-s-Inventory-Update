@@ -5611,6 +5611,27 @@ public final class InWorldGameplayHarness {
     }
 
     private static void networkActions(String label, java.util.function.Supplier<BlockPos> position) {
+        if (label.equals("idnet-jobs")) {
+            add("idnet-queue", () -> server(() -> DynamicsFixture.queue(player(), serverMenu())),
+                    InWorldGameplayHarness::taskDone, () -> check("idnet-queued", Boolean.TRUE.equals(task.join())), 6);
+            add("idnet-listed", () -> {}, () -> DynamicsFixture.jobs(currentSession().menu()) == 1,
+                    () -> capture("idnet-listed"), 8);
+            machinePage("idnet-detail", () -> clickProjected(new DesktopWindowBounds(13, 24, 2, 2), -1),
+                    DynamicsFixture.JOB_DETAIL);
+            add("idnet-cancellable", () -> {},
+                    () -> DynamicsFixture.cancel(field(field(activeWindow, "apiState"), "screen")) != null, () -> {}, 6);
+            machinePage("idnet-cancel", () -> {
+                var gui = field(field(activeWindow, "apiState"), "screen");
+                var button = DynamicsFixture.cancel(gui);
+                clickProjected(new DesktopWindowBounds(button.getX() - number(gui, "leftPos") + button.getWidth() / 2,
+                        button.getY() - number(gui, "topPos") + button.getHeight() / 2, 1, 1), -1);
+            }, DynamicsFixture.JOBS);
+            add("idnet-empty", () -> {}, () -> DynamicsFixture.jobs(currentSession().menu()) == 0, () -> {}, 6);
+            add("idnet-check-cancellation", () -> server(() ->
+                            DynamicsFixture.cancelled(serverMenu(), serverLevel(), position.get())),
+                    InWorldGameplayHarness::taskDone,
+                    () -> check("idnet-cancelled-server", Boolean.TRUE.equals(task.join())), 5);
+        }
         if (label.equals("idnet-request")) {
             add("idnet-options", () -> clickProjected(new DesktopWindowBounds(32, 10, 2, 2), -1),
                     () -> DynamicsFixture.chestOption(currentSession().menu()) >= 0, () -> capture("idnet-options"), 9);

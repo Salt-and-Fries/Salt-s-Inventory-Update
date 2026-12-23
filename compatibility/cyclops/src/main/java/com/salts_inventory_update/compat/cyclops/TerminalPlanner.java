@@ -1,12 +1,17 @@
 package com.salts_inventory_update.compat.cyclops;
 
 import com.salts_inventory_update.compat.cyclops.mixin.TerminalRequest;
+import java.util.function.Predicate;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import org.cyclops.commoncapabilities.api.ingredient.IngredientComponent;
+import org.cyclops.cyclopscore.inventory.ItemLocation;
+import org.cyclops.integrateddynamics.api.part.PartPos;
 import org.cyclops.integratedterminals.core.client.gui.CraftingOptionGuiData;
 import org.cyclops.integratedterminals.inventory.container.ContainerTerminalStorageBase;
 import org.cyclops.integratedterminals.inventory.container.ContainerTerminalStorageCraftingOptionAmountBase;
 import org.cyclops.integratedterminals.inventory.container.ContainerTerminalStorageCraftingPlanBase;
+import org.cyclops.integratedterminals.network.packet.TerminalStorageIngredientItemOpenPacket;
+import org.cyclops.integratedterminals.network.packet.TerminalStorageIngredientPartOpenPacket;
 
 /** A terminal can open a quantity page or shift directly to the plan. Preserve
  * the exact originating cable face or portable slot in both directions. */
@@ -36,11 +41,26 @@ final class TerminalPlanner {
                         .equals(route.siu$option());
     }
 
-    static CraftingOptionGuiData<?, ?, ?> source(AbstractContainerMenu menu) {
+    private static CraftingOptionGuiData<?, ?, ?> source(AbstractContainerMenu menu) {
         if (menu instanceof ContainerTerminalStorageCraftingOptionAmountBase<?> amount)
             return amount.getCraftingOptionGuiData();
         if (menu instanceof ContainerTerminalStorageCraftingPlanBase<?> plan)
             return plan.getCraftingOptionGuiData();
         return null;
+    }
+
+    // The return packets have no public getters. Match the publisher's encoding
+    // of the server's return route including tab, channel and exact owner.
+    static boolean backToItem(AbstractContainerMenu menu, Predicate<TerminalStorageIngredientItemOpenPacket> matches) {
+        var data = source(menu);
+        return data != null && data.getLocationInstance() instanceof ItemLocation item
+                && matches.test(new TerminalStorageIngredientItemOpenPacket(item, data.getTabName(), data.getChannel()));
+    }
+
+    static boolean backToPart(AbstractContainerMenu menu, Predicate<TerminalStorageIngredientPartOpenPacket> matches) {
+        var data = source(menu);
+        return data != null && data.getLocationInstance() instanceof PartPos part
+                && matches.test(new TerminalStorageIngredientPartOpenPacket(
+                        part.getPos().getBlockPos(), part.getSide(), data.getTabName(), data.getChannel()));
     }
 }

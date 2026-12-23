@@ -9,6 +9,7 @@ SCRIPT = "integratedscripting:"
 CRAFT = "integratedcrafting:"
 SETTINGS = "org.cyclops.integrateddynamics.core.client.gui.container.ContainerScreen"
 TERMINAL = "org.cyclops.integratedterminals.client.gui.container.ContainerScreenTerminalStorage"
+JOBS = "org.cyclops.integratedterminals.client.gui.container.ContainerScreenTerminalCraftingJobs"
 EARLY = ("1.20.1", "1.21.11")
 TOOLS = {
     MOD + "wrench": (MOD + "wrench_config", dynamics.PACKAGE + "WrenchConfig"),
@@ -18,6 +19,8 @@ PLANNER = {
     "idnet-amount": (TERM + "part_terminal_storage_crafting_option_amount_part", TERMINAL + "CraftingOptionAmount"),
     "idnet-plan": (TERM + "part_terminal_storage_crafting_plan_part", TERMINAL + "CraftingPlan"),
     "idnet-start": (TERM + "part_terminal_storage_part", TERMINAL),
+    "idnet-detail": (TERM + "part_terminal_crafting_jobs_plan", JOBS + "Plan"),
+    "idnet-cancel": (TERM + "part_terminal_crafting_jobs", JOBS),
 }
 PAGES = {
     "idnet-settings": (MOD + "part_settings", SETTINGS + "PartSettings"),
@@ -78,6 +81,7 @@ def routes(mc):
     result["idnet-stocked"] = result["idnet-integratedterminals-part_terminal_storage"]
     if mc != "1.20.1":
         result["idnet-request"] = result["idnet-stocked"]
+        result["idnet-jobs"] = result["idnet-integratedterminals-part_terminal_crafting_job"]
     result["idnet-disk"] = result["idnet-integratedscripting-part_terminal_scripting"]
     return result
 
@@ -89,6 +93,7 @@ def interactions(mc):
     if mc != "1.20.1":
         result["idnet-options"] = "idnet-request"
         result["idnet-delivered"] = "idnet-request"
+        result["idnet-listed"] = "idnet-jobs"
     result["idnet-created"] = "idnet-disk"
     return result
 

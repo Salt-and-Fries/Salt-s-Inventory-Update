@@ -665,7 +665,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                          "idnet-scalex-slots", "idnet-compact-slots", "idnet-clear"})
         required.add("idnet-created-server")
         if "idnet-start" in idnet.pages(mc):
-            required.update({"idnet-valid", "idnet-delivered-server"})
+            required.update({"idnet-valid", "idnet-delivered-server", "idnet-queued", "idnet-cancelled-server"})
         required.update(name + suffix for name in idnet.pages(mc) for suffix in ("-replaced", "-authority"))
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition", "-layout"))
     elif scenario == "evil":

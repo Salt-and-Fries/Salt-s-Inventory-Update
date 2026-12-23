@@ -31,6 +31,8 @@ public record DynamicsFixture(String label, int x, int y, boolean programmer) {
     public static final String AMOUNT = "integratedterminals:part_terminal_storage_crafting_option_amount_part";
     public static final String PLAN = "integratedterminals:part_terminal_storage_crafting_plan_part";
     public static final String TERMINAL = "integratedterminals:part_terminal_storage_part";
+    public static final String JOBS = "integratedterminals:part_terminal_crafting_jobs";
+    public static final String JOB_DETAIL = JOBS + "_plan";
 
     /** Page numbers restart at zero in each section. */
     public record BookPage(Object section, int page) {}
@@ -190,6 +192,48 @@ public record DynamicsFixture(String label, int x, int y, boolean programmer) {
                 && player.inventoryMenu.getCarried().isEmpty();
     }
 
+    /** Keep an actual job waiting for output. A barrel accepts the eight
+     * ingredients from a processing interface without producing a chest. */
+    public static boolean queue(ServerPlayer player, AbstractContainerMenu menu) {
+        try {
+            var network = (java.util.Optional<?>) menu.getClass().getMethod("getNetwork").invoke(menu);
+            var craft = Class.forName("org.cyclops.integratedcrafting.core.CraftingHelpers");
+            var ids = craft.getMethod("getGlobalCraftingJobIdentifier").invoke(null);
+            var schedule = craft.getMethod("calculateAndScheduleCraftingJob",
+                    Class.forName("org.cyclops.integrateddynamics.api.network.INetwork"), int.class,
+                    Class.forName("org.cyclops.commoncapabilities.api.capability.recipehandler.IRecipeDefinition"),
+                    int.class, boolean.class, boolean.class, Class.forName(craft.getName() + "$IIdentifierGenerator"),
+                    java.util.UUID.class);
+            return schedule.invoke(null, network.orElseThrow(), 0, chestRecipe(player.level(), "createRecipeDefinition"),
+                    1, false, false, ids, player.getUUID()) != null;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Could not schedule processing job", failure);
+        }
+    }
+
+    public static int jobs(AbstractContainerMenu menu) {
+        try {
+            return ((List<?>) menu.getClass().getMethod("getCraftingJobs").invoke(menu)).size();
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Could not inspect active jobs", failure);
+        }
+    }
+
+    public static boolean cancelled(AbstractContainerMenu menu, ServerLevel level, BlockPos pos) {
+        return jobs(menu) == 0 && level.getBlockEntity(pos.north()) instanceof Container barrel
+                && barrel.countItem(Items.OAK_PLANKS) == 8
+                && level.getBlockEntity(pos.east()) instanceof Container chest && chest.isEmpty();
+    }
+
+    public static AbstractWidget cancel(Object screen) {
+        String label = net.minecraft.network.chat.Component.translatable(
+                "gui.integratedterminals.terminal_crafting_job.craftingplan.cancel").getString();
+        for (var child : ((net.minecraft.client.gui.screens.Screen) screen).children())
+            if (child instanceof AbstractWidget widget && widget.visible && widget.active
+                    && label.equals(widget.getMessage().getString())) return widget;
+        return null;
+    }
+
     /** Find the recipe entry among the stored ingredients even when sort order changes. */
     public static int chestOption(AbstractContainerMenu menu) {
         try {
@@ -242,14 +286,16 @@ public record DynamicsFixture(String label, int x, int y, boolean programmer) {
                              Block block, Function<String, Item> items) {
         level.removeBlock(pos, false);
         level.removeBlock(pos.east(), false);
-        if (level.getBlockState(pos.north()).is(Blocks.CRAFTING_TABLE)) level.removeBlock(pos.north(), false);
+        var north = level.getBlockState(pos.north());
+        if (north.is(Blocks.CRAFTING_TABLE) || north.is(Blocks.BARREL)) level.removeBlock(pos.north(), false);
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         String itemId = switch (label) {
-            case "idnet-request" -> {
-                setBlock(player, level, pos.north(), Blocks.CRAFTING_TABLE);
+            case "idnet-request", "idnet-jobs" -> {
+                boolean processing = label.equals("idnet-jobs");
+                setBlock(player, level, pos.north(), processing ? Blocks.BARREL : Blocks.CRAFTING_TABLE);
                 setBlock(player, level, pos.east(), Blocks.CHEST);
                 ((Container) level.getBlockEntity(pos.east())).setItem(0, new ItemStack(Items.OAK_PLANKS, 8));
-                yield "integratedterminals:part_terminal_storage";
+                yield "integratedterminals:part_terminal_" + (processing ? "crafting_job" : "storage");
             }
             case "idnet-stocked" -> {
                 player.getInventory().setItem(9, new ItemStack(Items.OAK_LOG));
@@ -272,9 +318,10 @@ public record DynamicsFixture(String label, int x, int y, boolean programmer) {
         };
         setBlock(player, level, pos, block);
         if (itemId.endsWith(":scripting_drive")) return;
-        if (label.equals("idnet-stocked") || label.equals("idnet-request"))
+        boolean card = label.equals("idnet-request") || label.equals("idnet-jobs");
+        if (label.equals("idnet-stocked") || card)
             mount(player, pos, Direction.EAST, "integratedtunnels:part_interface_item", items);
-        if (label.equals("idnet-request")) {
+        if (card) {
             mount(player, pos, Direction.NORTH, "integratedcrafting:part_interface_crafting", items);
             prepareChestCard(level, pos);
         }
@@ -282,14 +329,18 @@ public record DynamicsFixture(String label, int x, int y, boolean programmer) {
         mount(player, pos, Direction.WEST, itemId, items);
     }
 
+    private static Object chestRecipe(Level level, String factory) throws ReflectiveOperationException {
+        var id = BuiltInRegistries.ITEM.getKey(Items.CHEST);
+        var helper = Class.forName("org.cyclops.integratedcrafting.gametest.GameTestHelpersIntegratedCrafting");
+        return helper.getMethod(factory, Level.class, RecipeType.class, id.getClass())
+                .invoke(null, level, RecipeType.CRAFTING, id);
+    }
+
     private static void prepareChestCard(ServerLevel level, BlockPos pos) {
         try {
             // Build the same recipe card as the upstream fixture. The cable,
             // interface and workbench still have to expose it through the network.
-            var id = BuiltInRegistries.ITEM.getKey(Items.CHEST);
-            var helper = Class.forName("org.cyclops.integratedcrafting.gametest.GameTestHelpersIntegratedCrafting");
-            var card = (ItemStack) helper.getMethod("createVariableForRecipe", Level.class, RecipeType.class, id.getClass())
-                    .invoke(null, level, RecipeType.CRAFTING, id);
+            var card = (ItemStack) chestRecipe(level, "createVariableForRecipe");
             var state = partState(level, pos, Direction.NORTH);
             var inventory = state.getClass().getMethod("getInventoryVariables").invoke(state);
             ((Container) inventory).setItem(0, card);

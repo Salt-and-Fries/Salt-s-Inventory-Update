@@ -11,6 +11,9 @@ public final class DynamicsMenus {
     static final List<String> ITEMS = List.of("labeller", "logic_programmer_portable", "on_the_dynamics_of_integration",
             "wrench_config");
     static final String PORTABLE = "integratedterminals:part_terminal_storage_item";
+    static final String STORAGE = "integratedterminals:part_terminal_storage_part";
+    static final String JOBS = "integratedterminals:part_terminal_crafting_jobs";
+    static final String JOB_DETAIL = "integratedterminals:part_terminal_crafting_jobs_plan";
     static final String PART_AMOUNT = "integratedterminals:part_terminal_storage_crafting_option_amount_part";
     static final String ITEM_AMOUNT = "integratedterminals:part_terminal_storage_crafting_option_amount_item";
     static final String PART_PLAN = "integratedterminals:part_terminal_storage_crafting_plan_part";
@@ -21,7 +24,7 @@ public final class DynamicsMenus {
             "integratedcrafting:part_interface_crafting_settings",
             "integratedcrafting:part_interface_crafting_attuned_recipes",
             "integratedcrafting:part_interface_crafting_attuned_offsets",
-            "integratedterminals:part_terminal_storage_part", "integratedterminals:part_terminal_crafting_jobs",
+            STORAGE, JOBS, JOB_DETAIL,
             PART_AMOUNT, ITEM_AMOUNT, PART_PLAN, ITEM_PLAN, "integratedscripting:part_terminal_scripting");
     static final String DRIVE = "integratedscripting:scripting_drive";
 

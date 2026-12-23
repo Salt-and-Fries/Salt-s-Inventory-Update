@@ -41,11 +41,12 @@ final class NetworkLayouts {
                         .exterior("offsets", new DesktopWindowBounds(-21, 9, 21, 21), -21, 20).build();
             case "integrateddynamics:part_settings" ->
                     body(4, 4, Math.max(206, image.width() - 8), firstPlayer - 1).build();
-            case "integratedterminals:part_terminal_crafting_jobs" ->
+            case DynamicsMenus.JOBS ->
                     body(4, 16, 248, 218)
                             .hide(new DesktopWindowBounds(234, 196, 18, 22)).build();
-            case "integratedterminals:part_terminal_storage_part" -> storage(view, "machine");
-            case DynamicsMenus.PART_AMOUNT, DynamicsMenus.ITEM_AMOUNT, DynamicsMenus.PART_PLAN, DynamicsMenus.ITEM_PLAN -> {
+            case DynamicsMenus.STORAGE -> storage(view, "machine");
+            case DynamicsMenus.PART_AMOUNT, DynamicsMenus.ITEM_AMOUNT, DynamicsMenus.PART_PLAN,
+                    DynamicsMenus.ITEM_PLAN, DynamicsMenus.JOB_DETAIL -> {
                 boolean quantity = id.equals(DynamicsMenus.PART_AMOUNT) || id.equals(DynamicsMenus.ITEM_AMOUNT);
                 boolean portable = id.equals(DynamicsMenus.ITEM_PLAN) || id.equals(DynamicsMenus.ITEM_AMOUNT);
                 // The quantity picker has a player inventory. The resizable
