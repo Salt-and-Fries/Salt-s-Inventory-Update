@@ -751,6 +751,26 @@ the original pattern screen for its output and uses Step's amount and
 status painter. The real stack stays in the machine slot for transfer,
 drag and hit testing.
 
+The desktop comparisons on `282bd0f9` ran 133 checks each on NeoForge.
+The 1.21.1 pair used original [51237804238](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51237804238) and desktop [51240870912](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51240870912).
+The 26.1.2 pair used original [51236832383](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51236832383) and desktop [51240876241](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51240876241).
+Both desktop pattern cells showed oak planks, the original threshold
+badges and the warning marker. The complete pattern and requester
+tooltips extended beyond the compact frame. Earlier 26.1.2 captures
+had clipped the immediate tooltip at the frame and let the generic
+one overlap it.
+
+Alt-clicking offered planks in the crafting grid. SIU dismissed a trial
+request with no server task, returned to the same grid, then submitted
+37 with the original amount dialog. Submission and closure issue two
+packets in the same input event. Both must reach the server in order
+for the dialog to return. The monitor showed the 37-plank task and
+its red missing-log row, matching the native task list and scrollbars.
+The visible Cancel button removed the task on the server. This fixture
+exercises the missing-ingredient state. It does not establish successful
+craft completion, multiple concurrent requesters or persistence through
+a world restart.
+
 ## Adding a case
 
 Add a case label and block ID to `qa/atm/reference.py` and its integrated counterpart
