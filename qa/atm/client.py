@@ -340,9 +340,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-state"))
         required.update("neural-deep_learner-" + suffix for suffix in ("client-lock", "server-lock", "released"))
         if mc != "1.20.1":
-            frames.update(("neural-deep_learner-worn", "directive-tooltip"))
+            frames.update(("neural-deep_learner-worn", "learner-worn-hud", "directive-tooltip"))
             required.update(("directive-copy-item", "directive-paste-server"))
             required.update("neural-deep_learner-worn-" + suffix for suffix in ("preserved", "locked", "released"))
+        frames.update(("neural-sim_chamber-energy", "neural-deep_learner-offhand", "learner-held-hud", "learner-offhand-hud"))
+        required.update("learner-offhand-" + check for check in ("client", "server", "released"))
         for key, _, server in neural.actions(mc):
             frames.add(key)
             if key.endswith("-bezoar"):

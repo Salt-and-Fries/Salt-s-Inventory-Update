@@ -279,7 +279,11 @@ def verify(plan, expected, output):
             screen = neural.PACKAGE + neural.SCREENS[key.split(":")[1]]
             required[label] = required[label + "-loaded"] = screen
         required.update({key: screen for key, screen, _ in neural.actions(plan["minecraft"])})
+        required["neural-sim_chamber-energy"] = required["neural-sim_chamber"]
+        required["neural-deep_learner-offhand"] = required["neural-deep_learner"]
+        required["learner-held-hud"] = required["learner-offhand-hud"] = ""
         if plan["minecraft"] != "1.20.1":
+            required["learner-worn-hud"] = ""
             required["directive-tooltip"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
             required["neural-deep_learner-worn"] = neural.PACKAGE + neural.SCREENS["deep_learner"]
     if plan["scenario"] == "dank":
@@ -626,6 +630,9 @@ def verify(plan, expected, output):
             raise RuntimeError("Wrong Giga Pattern Provider grids for " + label)
         if label in ae2.WORK_AREA and not frame["block"] == frame["menu"] == "extendedae:vacuum_interface":
             raise RuntimeError("Work area left its Vacuum Interface session")
+        if label.startswith("learner-") and label.endswith("-hud") and (
+                frame["screen"], frame["menu"], frame["block"]) != ("", "minecraft:inventory", "hostilenetworks:deep_learner"):
+            raise RuntimeError("Unexpected Deep Learner HUD source")
         if label == "directive-tooltip" and (frame["menu"], frame["block"]) != ("minecraft:inventory", "hostilenetworks:fab_directive"):
             raise RuntimeError("Unexpected Fabrication Directive tooltip owner")
         if label.startswith("neural-"):

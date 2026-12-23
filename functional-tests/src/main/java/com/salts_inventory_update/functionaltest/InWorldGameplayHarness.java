@@ -5600,6 +5600,7 @@ public final class InWorldGameplayHarness {
             if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
                 addContainer("neural-data_center", NeuralFixture.CENTER, 0);
             addItemIntegration("neural-deep_learner", NeuralFixture.LEARNER);
+            addLearnerHands();
             if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) addWornLearner();
             return;
         }
@@ -6297,6 +6298,41 @@ public final class InWorldGameplayHarness {
         add("directive-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 5);
     }
 
+    private static void addLearnerHands() {
+        var id = NeuralFixture.LEARNER;
+        var item = (net.minecraft.world.item.Item) registryValue("ITEM", id);
+        var off = net.minecraft.world.InteractionHand.OFF_HAND;
+        add("learner-held-hud", () -> {}, () -> nativeScreen() == null && sessions().isEmpty()
+                && NeuralFixture.copied(mc.player.getMainHandItem(), item), () -> capture("learner-held-hud"), 15);
+        add("learner-swap", () -> server(() -> {
+            NeuralFixture.swapHands(player());
+            return null;
+        }), () -> taskDone() && mc.player.getMainHandItem().isEmpty()
+                && NeuralFixture.copied(mc.player.getItemInHand(off), item), () -> capture("learner-offhand-hud"), 15);
+        add("learner-offhand-open", () -> mc.gameMode.useItem(mc.player, off), () -> sessions().size() == 1
+                && windowSession(sessions().get(0).sessionId()) != null
+                && NeuralFixture.loaded(sessions().get(0).menu(), id), () -> {
+            activeSession = sessions().get(0);
+            activeWindow = windowSession(activeSession.sessionId());
+            check("learner-offhand-client", activeSession.menu().getType() == registryValue("MENU", id)
+                    && com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(mc.player)
+                    && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
+            capture("neural-deep_learner-offhand");
+        }, 22);
+        add("learner-offhand-owner", () -> server(() -> NeuralFixture.loaded(serverMenu(), id)
+                && com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(player())
+                && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
+                InWorldGameplayHarness::taskDone, () -> check("learner-offhand-server", Boolean.TRUE.equals(task.join())), 5);
+        add("learner-offhand-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 6);
+        add("learner-unswap", () -> server(() -> {
+            if (com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(player())) return false;
+            NeuralFixture.swapHands(player());
+            return true;
+        }), () -> taskDone() && mc.player.getItemInHand(off).isEmpty() && NeuralFixture.copied(mc.player.getMainHandItem(), item),
+                () -> check("learner-offhand-released", Boolean.TRUE.equals(task.join())
+                        && !com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(mc.player)), 8);
+    }
+
     private static void addWornLearner() {
         var gear = NeuralFixture.GEAR;
         var id = NeuralFixture.LEARNER;
@@ -6307,6 +6343,8 @@ public final class InWorldGameplayHarness {
             return null;
         }), () -> taskDone() && nativeScreen() == null && mc.player.getMainHandItem().isEmpty()
                 && gear.equipped(mc.player).is(item), () -> {}, 8);
+        add("learner-worn-hud", () -> {}, () -> nativeScreen() == null && sessions().isEmpty()
+                && NeuralFixture.copied(gear.equipped(mc.player), item), () -> capture("learner-worn-hud"), 15);
         add(label + "-open", NeuralFixture::openWorn,
                 () -> sessions().size() == 1 && windowSession(sessions().get(0).sessionId()) != null
                         && NeuralFixture.loaded(sessions().get(0).menu(), id), () -> {
@@ -6343,6 +6381,11 @@ public final class InWorldGameplayHarness {
                     check(label + "-state", carried() == 0 && sessions().size() == 1);
                     capture(label + "-loaded");
                 }, 32);
+        if (id.equals(NeuralFixture.SIM)) add(label + "-energy", () -> {
+            var point = projectedPoint(new DesktopWindowBounds(211, 48, 7, 87), -1);
+            hudPointerAt(point[0], point[1]);
+            call(screen(), "mouseMoved", point[0], point[1]);
+        }, () -> true, () -> capture(label + "-energy"), 10);
         for (var action : NeuralFixture.actions(id, VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))) {
             String key = action.frame(label);
             add(key, () -> {

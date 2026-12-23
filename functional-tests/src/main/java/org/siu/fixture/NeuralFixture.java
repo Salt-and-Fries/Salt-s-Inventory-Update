@@ -24,6 +24,15 @@ public final class NeuralFixture {
 
     public static final String DIRECTIVE = "hostilenetworks:fab_directive";
 
+    public static void swapHands(ServerPlayer player) {
+        var held = player.getMainHandItem();
+        var off = player.getItemInHand(InteractionHand.OFF_HAND);
+        if (held.isEmpty() == off.isEmpty()) throw new IllegalStateException("Expected one held learner");
+        player.setItemInHand(InteractionHand.OFF_HAND, held);
+        player.setItemInHand(InteractionHand.MAIN_HAND, off);
+        player.inventoryMenu.broadcastFullState();
+    }
+
     public static void prepareDirective(ServerPlayer player, Level level, BlockPos origin, Item item) {
         if (!configured(level, origin)) throw new IllegalStateException("Missing fabricator source configuration");
         level.setBlock(origin.south(), level.getBlockState(origin), 3);

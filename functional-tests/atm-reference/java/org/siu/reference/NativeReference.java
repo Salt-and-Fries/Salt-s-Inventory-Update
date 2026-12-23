@@ -1322,6 +1322,7 @@ final class NativeReference {
         if (id.equals(NeuralFixture.LEARNER)) neuralControls(name, id);
         if (id.equals(DankFixture.ITEM)) dankControls(id);
         close(name, false);
+        if (id.equals(NeuralFixture.LEARNER)) learnerHands(id);
         if (id.equals(NeuralFixture.LEARNER) && !plan.minecraft.equals("1.20.1")) wornLearner(name + "-worn", id);
         if (id.equals(DankFixture.ITEM)) dankDock();
         if (id.equals(AeRequesterFixture.WIRELESS)) removeRequester();
@@ -1349,11 +1350,37 @@ final class NativeReference {
         close("directive-tooltip", false);
     }
 
+    private void learnerHands(String id) {
+        var item = Client.item(id);
+        var off = InteractionHand.OFF_HAND;
+        steps.add(new Step("learner-held-hud", () -> {}, () -> Client.screen(mc) == null
+                && NeuralFixture.copied(mc.player.getMainHandItem(), item), 15, () -> learnerHud("learner-held-hud")));
+        steps.add(new Step("learner-swap", () -> server(NeuralFixture::swapHands),
+                () -> mc.player.getMainHandItem().isEmpty() && NeuralFixture.copied(mc.player.getItemInHand(off), item),
+                15, () -> learnerHud("learner-offhand-hud")));
+        steps.add(new Step("learner-offhand-open", () -> mc.gameMode.useItem(mc.player, off),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && NeuralFixture.loaded(mc.player.containerMenu, id),
+                22, () -> capture("neural-deep_learner-offhand", id)));
+        close("neural-deep_learner-offhand", false);
+        steps.add(new Step("learner-unswap", () -> server(NeuralFixture::swapHands),
+                () -> mc.player.getItemInHand(off).isEmpty() && NeuralFixture.copied(mc.player.getMainHandItem(), item),
+                8, () -> {}));
+    }
+
+    private void learnerHud(String name) {
+        require(Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, "Unexpected learner HUD owner");
+        frames.put(name, new Frame(NeuralFixture.LEARNER, "", "minecraft:inventory", mc.player.inventoryMenu.slots.size(),
+                mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+        saveFrame(name);
+    }
+
     private void wornLearner(String name, String id) {
         var gear = NeuralFixture.GEAR;
         steps.add(new Step(name + "-equip", () -> server(gear::exchange),
                 () -> Client.screen(mc) == null && mc.player.getMainHandItem().isEmpty()
                         && gear.equipped(mc.player).is(Client.item(id)), 8, () -> {}));
+        steps.add(new Step("learner-worn-hud", () -> {}, () -> Client.screen(mc) == null
+                && NeuralFixture.copied(gear.equipped(mc.player), Client.item(id)), 15, () -> learnerHud("learner-worn-hud")));
         steps.add(new Step(name + "-open", NeuralFixture::openWorn, () ->
                 Client.screen(mc) instanceof AbstractContainerScreen<?> && NeuralFixture.loaded(mc.player.containerMenu, id),
                 22, () -> capture(name, id)));
@@ -1365,6 +1392,8 @@ final class NativeReference {
     private void neuralControls(String name, String id) {
         steps.add(new Step(name + "-populate", () -> server(p -> NeuralFixture.load(p.containerMenu, id, Client::item)),
                 () -> NeuralFixture.loaded(mc.player.containerMenu, id), 32, () -> capture(name + "-loaded", id)));
+        if (id.equals(NeuralFixture.SIM)) steps.add(new Step(name + "-energy",
+                () -> Client.hover(mc, containerScreen(), 214, 91), () -> true, 10, () -> capture(name + "-energy", id)));
         for (var action : NeuralFixture.actions(id, plan.minecraft.equals("1.20.1"))) {
             String key = action.frame(name);
             steps.add(new Step(key, () -> {
