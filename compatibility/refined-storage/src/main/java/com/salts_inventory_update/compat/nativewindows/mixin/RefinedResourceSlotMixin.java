@@ -4,6 +4,7 @@ import com.refinedmods.refinedstorage.common.support.AbstractBaseScreen;
 import com.refinedmods.refinedstorage.common.support.containermenu.AbstractResourceContainerMenu;
 import com.refinedmods.refinedstorage.common.support.containermenu.ResourceSlot;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
+import com.salts_inventory_update.compat.refined.RefinedClient;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeRegion;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeWidgetInput;
 import org.spongepowered.asm.mixin.Mixin;
@@ -21,6 +22,10 @@ abstract class RefinedResourceSlotMixin implements DesktopNativeWidgetInput {
     @Override public boolean desktopWidgetPressed(DesktopNativeContext<?, ?> context, double x, double y, int button) {
         var screen = (AbstractBaseScreen<?>) (Object) this;
         if (!(screen.getMenu() instanceof AbstractResourceContainerMenu menu)) return false;
+        if (button == 0 && RefinedClient.editor(menu) && RefinedClient.back(context, x, y)) {
+            screen.onClose();
+            return true;
+        }
         var point = context.nativeSourceAt(x, y).orElse(null);
         if (point == null) return false;
         for (var widget : context.nativeView().widgets())

@@ -6,6 +6,10 @@ import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeTemplate;
+import com.salts_inventory_update.api.client.desktop.DesktopRenderContext;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeRegion;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import net.minecraft.network.chat.Component;
 import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
@@ -18,7 +22,33 @@ public final class RefinedClient {
                         lookup -> true, lookup -> new RefinedVersion.View())));
     }
 
+    private static final String UPGRADE = "com.ultramega.refinedwirelessupgrades.common.menu.";
+
+    public static boolean editor(AbstractContainerMenu menu) {
+        String type = menu.getClass().getName();
+        return type.equals(UPGRADE + "UpgradeContainerMenu") || type.equals(UPGRADE + "MagnetContainerMenu");
+    }
+
+    public static boolean back(DesktopWindowContext<?, ?> context, double x, double y) {
+        return DesktopNativeRegion.contains(new DesktopWindowBounds(context.contentX() + 2, context.contentY(), 64, 13), x, y);
+    }
+
     abstract static class Template implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
+        @Override public boolean retainPlayerSlot(DesktopNativeContext<AbstractContainerMenu, Void> context, int index) {
+            return context.nativeView().screenType().endsWith(".UpgradeScreen");
+        }
+
+        @Override public void render(DesktopRenderContext<AbstractContainerMenu, Void> context) {
+            if (!editor(context.model())) return;
+            // Native ESC commits and returns to the grid. A desktop X closes
+            // the entire window, so expose that navigation independently.
+            int x = context.contentX() + 2, y = context.contentY();
+            boolean hot = back(context, context.mouseX(), context.mouseY());
+            context.sprite(RefinedVersion.button(hot), x, y, 64, 13);
+            var title = Component.translatable("gui.back");
+            context.text(title, x + (64 - context.fontWidth(title)) / 2, y + 2, 0xFFFFFFFF, true);
+        }
+
         @Override public void tick(DesktopWindowContext<AbstractContainerMenu, Void> context) {
             if (context.model() instanceof RefinedFlowSession flow && context instanceof DesktopInputContext<?, ?> input)
                 flow.siu$flushFlow(input);

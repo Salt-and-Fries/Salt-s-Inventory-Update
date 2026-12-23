@@ -8,6 +8,10 @@ import net.minecraft.world.inventory.MenuType;
 final class RefinedVersion {
     private RefinedVersion() {}
 
+    static ResourceLocation button(boolean hovered) {
+        return ResourceLocation.fromNamespaceAndPath("minecraft", hovered ? "widget/button_highlighted" : "widget/button");
+    }
+
     static ResourceLocation id() {
         return ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", "refinedstorage/windows");
     }

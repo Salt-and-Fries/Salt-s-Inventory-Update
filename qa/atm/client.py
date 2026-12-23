@@ -242,7 +242,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set(refined.ADDON_BLOCKS) | set(refined.ADDON_ITEMS)
         required.update(name + "-menu-type" for name in menus)
         required.update(name + "-retained" for name in refined.ADDON_ITEMS)
-        required.update({"rs-wireless_crafting_grid-bound", "rs-pattern-grid-authority", "rs-flow-initial-snapshot"})
+        required.update({"rs-wireless_crafting_grid-bound", "rs-pattern-grid-authority", "rs-flow-initial-snapshot",
+                         "rs-upgrade-owned", "rs-upgrade-install", "rs-upgrade-select", "rs-upgrade-return", "rs-upgrade-server"})
+        frames.update({"rs-upgrade-installed", "rs-insert-upgrade", "rs-insert-selected"})
     elif scenario == "rsroutes":
         menus = set(refined.MOUNTED) | set(refined.ITEMS)
         required.update(name + "-menu-type" for name in menus)

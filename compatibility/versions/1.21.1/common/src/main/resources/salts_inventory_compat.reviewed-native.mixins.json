@@ -6,6 +6,7 @@
   "plugin": "com.salts_inventory_update.compat.nativewindows.mixin.NativeWindowsMixinPlugin",
   "mixins": [
     "RefinedGridWatcherMixin",
+    "RefinedFlowWorkMixin",
     "RefinedTaskWatcherMixin",
     "RefinedNetworkMixin",
     "RefinedPatternSource",
@@ -44,6 +45,7 @@
     "RefinedSecurityCardMixin",
     "RefinedFlowMenuMixin",
     "RefinedFlowScreenMixin",
+    "RefinedUpgradeMixin",
     "RefinedDialogMixin",
     "RefinedResourceSlotMixin",
     "LibzHostedTabsMixin",

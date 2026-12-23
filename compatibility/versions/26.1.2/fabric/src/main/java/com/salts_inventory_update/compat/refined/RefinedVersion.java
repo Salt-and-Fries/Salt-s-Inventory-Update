@@ -12,6 +12,10 @@ import net.minecraft.world.inventory.MenuType;
 final class RefinedVersion {
     private RefinedVersion() {}
 
+    static Identifier button(boolean hovered) {
+        return Identifier.fromNamespaceAndPath("minecraft", hovered ? "widget/button_highlighted" : "widget/button");
+    }
+
     static Identifier id() {
         return Identifier.fromNamespaceAndPath("salts_inventory_compat", "refinedstorage/windows");
     }

@@ -99,6 +99,26 @@ final class RefinedLayoutTest {
         }
     }
 
+    @Test void wirelessSelectorsKeepEquipmentFiltersHotbarAndCuriosSeparate() {
+        var cells = new ArrayList<DesktopNativeView.Slot>();
+        for (int row : List.of(80, 98, 116, 138))
+            for (int i = 0; i < 9; ++i) cells.add(slot(cells.size(), 22 + i * 18, row, true));
+        for (int i = 0; i < 4; ++i) cells.add(slot(cells.size(), 1, 69 + i * 18, true));
+        for (int i = 0; i < 4; ++i) cells.add(slot(cells.size(), 201, 5 + i * 18, false));
+        var curios = new DesktopNativeView.Widget("wireless-curios", "curios", null,
+                new DesktopWindowBounds(-36, 1, 32, 86), true, true);
+        var view = layout("UpgradeScreen", 225, 163, cells, List.of(widget(-5, 6, 18, 18), curios));
+        for (var slot : cells) {
+            var places = view.placements(slot.bounds());
+            assertEquals(1, places.size());
+            assertEquals(slot.menuSlotId() >= 36, places.getFirst().exterior());
+        }
+        assertEquals("curios", view.exteriorSourceAt(-30, 45).orElseThrow().regionId());
+        assertEquals("action-0", view.exteriorSourceAt(-9, 30).orElseThrow().regionId());
+        assertEquals("equipment", view.exteriorSourceAt(-9, 90).orElseThrow().regionId());
+        assertTrue(view.placements(new DesktopWindowBounds(22, 19, 162, 36)).getFirst().interactive());
+    }
+
     @Test void taskManagerKeepsSelectionAndCancelTargetsWithoutAnyPlayerSlots() {
         var view = layout("AutocraftingMonitorScreen", 254, 231, List.of(), List.of(widget(256, 6, 18, 18)));
         assertEquals("tasks", view.sourceAt(14, 44).orElseThrow().regionId());

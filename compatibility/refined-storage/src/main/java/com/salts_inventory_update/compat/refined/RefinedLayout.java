@@ -12,6 +12,7 @@ final class RefinedLayout {
 
     static DesktopNativeLayout compose(DesktopNativeView view) {
         var image = view.imageBounds();
+        if (view.screenType().endsWith(".UpgradeScreen")) return selection(view);
         boolean monitor = view.screenType().endsWith(".AutocraftingMonitorScreen");
         boolean portable = view.screenType().endsWith(".PortableGridScreen");
         boolean upgradePanel = image.width() == 210 || image.width() == 211;
@@ -70,6 +71,29 @@ final class RefinedLayout {
             plan.exterior("action-" + index, w, x, DesktopInsets.SALT.top() + start + 20 * (index % rows));
             ++index;
         }
+        return plan.build();
+    }
+
+    private static DesktopNativeLayout selection(DesktopNativeView view) {
+        // This matrix configures which player slots the upgrade may touch.
+        // Keep the marked selectors alongside the filters and mass controls.
+        var plan = DesktopNativeLayout.builder()
+                .keep("work", new DesktopWindowBounds(19, 4, 168, 155), 0, 0)
+                .hide(new DesktopWindowBounds(21, 5, 160, 12));
+        int y = DesktopInsets.SALT.top(), index = 0;
+        for (var widget : view.widgets()) {
+            var w = widget.bounds();
+            if (!widget.visible() || w.x() >= 0 || w.width() != 18 || w.height() != 18) continue;
+            plan.exterior("action-" + index++, w, -18, y);
+            y += 20;
+        }
+        plan.exterior("equipment", new DesktopWindowBounds(0, 68, 19, 76),
+                -19, Math.max(y, DesktopInsets.SALT.top() + 64));
+        if (view.imageBounds().width() == 225)
+            plan.exterior("upgrades", new DesktopWindowBounds(195, 0, 30, 82),
+                    168 + DesktopInsets.SALT.horizontal(), DesktopInsets.SALT.top() - 4);
+        view.widgetBounds("wireless-curios").ifPresent(w -> plan.exterior("curios", w, -20 - w.width(),
+                DesktopInsets.SALT.top() + Math.max(0, w.y() - 4)));
         return plan.build();
     }
 }

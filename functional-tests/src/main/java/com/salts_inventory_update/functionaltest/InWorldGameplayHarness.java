@@ -5264,6 +5264,10 @@ public final class InWorldGameplayHarness {
             RefinedFixture.prepareHeld(player(), serverLevel(player()), origin,
                     (net.minecraft.world.item.Item) registryValue("ITEM", id),
                     name -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", name));
+            if (label.equals(RefinedFixture.CRAFTING)) {
+                player().getInventory().setItem(9, new ItemStack(refinedInsert()));
+                player().inventoryMenu.broadcastChanges();
+            }
             return null;
         }), () -> taskDone() && mc.player.getMainHandItem().is((net.minecraft.world.item.Item) registryValue("ITEM", id)),
                 () -> {}, 24);
@@ -5284,6 +5288,7 @@ public final class InWorldGameplayHarness {
             check(label + "-window-size-positive", number(activeWindow, "width") > 0 && number(activeWindow, "height") > 0);
             capture(label);
         }, 12);
+        if (label.equals(RefinedFixture.CRAFTING)) addRefinedUpgrade();
         add(label + "-session-closed", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 5);
         add(label + "-retention", () -> server(() -> {
             var hand = player().getMainHandItem();
@@ -5291,6 +5296,67 @@ public final class InWorldGameplayHarness {
                     && (!RefinedFixture.wireless(label) || RefinedFixture.bound(hand))
                     && player().containerMenu == player().inventoryMenu && player().inventoryMenu.getCarried().isEmpty();
         }), InWorldGameplayHarness::taskDone, () -> check(label + "-retained", Boolean.TRUE.equals(task.join())), 3);
+    }
+
+    private static net.minecraft.world.item.Item refinedInsert() {
+        return (net.minecraft.world.item.Item) registryValue("ITEM", RefinedFixture.INSERT);
+    }
+
+    private static boolean refinedMenu(String id) {
+        return sessions().size() == 1 && sessions().get(0).menu().getType() == registryValue("MENU", id)
+                && windowSession(sessions().get(0).sessionId()) != null;
+    }
+
+    private static void adoptRefinedMenu() {
+        activeSession = sessions().get(0);
+        activeWindow = windowSession(activeSession.sessionId());
+    }
+
+    private static void addRefinedUpgrade() {
+        add("rs-upgrade-inventory", () -> {
+            if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+        }, () -> windowKind("INVENTORY") != null, () -> {}, 5);
+        add("rs-upgrade-pickup", () -> {
+            focusRefinedInventory();
+            var point = slotPoint(0, 9, windowKind("INVENTORY"));
+            clickAt(point[0], point[1]);
+        }, () -> carried() == 1 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+        add("rs-upgrade-install", () -> {
+            var slot = RefinedFixture.upgradeSocket(currentSession().menu());
+            var point = slotPoint(slot.index);
+            clickAt(point[0], point[1]);
+        }, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                && RefinedFixture.upgradeSocket(currentSession().menu()).getItem().is(refinedInsert()),
+                () -> capture("rs-upgrade-installed"), 10);
+        add("rs-upgrade-open", () -> {
+            var owner = (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>)
+                    field(field(activeWindow, "apiState"), "screen");
+            var button = RefinedFixture.upgradeButton(owner);
+            var layout = (com.salts_inventory_update.api.client.desktop.DesktopNativeLayout)
+                    call(field(activeWindow, "apiDefinition"), "layout");
+            var region = layout.placements(new com.salts_inventory_update.api.client.desktop.DesktopWindowBounds(
+                    button.getX() - number(owner, "leftPos"), button.getY() - number(owner, "topPos"), 18, 18)).get(0);
+            if (!region.exterior()) throw new IllegalStateException("Wireless action should be outside the grid");
+            clickAt(number(activeWindow, "x") + region.bounds().x() + 9, number(activeWindow, "y") + region.bounds().y() + 9);
+        }, () -> refinedMenu(RefinedFixture.INSERT), () -> {
+            adoptRefinedMenu();
+            check("rs-upgrade-owned", field(activeWindow, "apiDefinition") != null && carried() == 0);
+            capture("rs-insert-upgrade");
+        }, 10);
+        add("rs-upgrade-select", () -> {
+            Object context = call(screen(), "apiContext", activeWindow, null, 0, 0);
+            // First main row, first selector. Its native origin is (23,81)
+            // and the upgrade editor trims the standard (19,4) margin.
+            clickAt(((Number) call(context, "contentX")).intValue() + 12, ((Number) call(context, "contentY")).intValue() + 85);
+        }, () -> RefinedFixture.selected(field(field(activeWindow, "apiState"), "screen")) && carried() == 0,
+                () -> capture("rs-insert-selected"), 8);
+        add("rs-upgrade-return", () -> {
+            Object context = call(screen(), "apiContext", activeWindow, null, 0, 0);
+            clickAt(((Number) call(context, "contentX")).intValue() + 34, ((Number) call(context, "contentY")).intValue() + 6);
+        }, () -> refinedMenu(RefinedFixture.menu(RefinedFixture.CRAFTING)), InWorldGameplayHarness::adoptRefinedMenu, 10);
+        add("rs-upgrade-authority", () -> server(() -> RefinedFixture.upgradeStored(serverMenu(), refinedInsert())
+                && player().getInventory().getItem(9).isEmpty() && player().inventoryMenu.getCarried().isEmpty()),
+                InWorldGameplayHarness::taskDone, () -> check("rs-upgrade-server", Boolean.TRUE.equals(task.join())), 4);
     }
 
     private static void clickPriorityDialog(int x, int y) {
