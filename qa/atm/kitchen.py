@@ -47,6 +47,7 @@ def stage(version, game):
         mods = game / "mods"
         mods.mkdir(parents=True, exist_ok=True)
         expected = {}
+        artifacts = []
         for pin in files:
             name = pin["filename"]
             mod = name.split("-", 1)[0]
@@ -54,7 +55,9 @@ def stage(version, game):
                 raise ValueError("Unexpected kitchen archive " + name)
             fabric.download(pin, mods / name)
             expected[mod] = pin["release"]
-        return runtime, expected, {"source": "modrinth", "files": files}
+            artifacts.append({"coordinate": f"maven.modrinth:{pin['project_id']}:{pin['version_id']}",
+                              "filename": name, "path": str(mods / name), "sha512": pin["sha512"]})
+        return runtime, expected, {"source": "modrinth", "artifacts": artifacts}
     source, release, balm = PACKS[version]
     lock = pack.read_lock(source)
     expected = {MOD: release, "balm": balm}

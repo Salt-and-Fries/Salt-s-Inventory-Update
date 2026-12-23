@@ -131,12 +131,9 @@ def prepare(profile, directory):
         fixture = PANELS[scenario]
         destination = directory / "forge-inputs" if loader == "forge" else game
         runtime, expected, receipt = fixture.stage(version, destination)
-        if scenario == "corelib" and loader == "forge":
+        if loader == "forge":
             (game / "mods").mkdir(parents=True)
-            artifacts = receipt["artifacts"]
-        elif loader == "forge":
-            (game / "mods").mkdir(parents=True)
-            artifacts = forge.artifacts(destination, receipt["files"])
+            artifacts = receipt["artifacts"] if "artifacts" in receipt else forge.artifacts(destination, receipt["files"])
         write(EVIDENCE / f"{scenario}-fixtures.json", receipt)
     elif scenario == "cosmetic":
         mc = version
