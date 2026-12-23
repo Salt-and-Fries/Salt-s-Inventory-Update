@@ -3932,7 +3932,7 @@ public final class InWorldGameplayHarness {
             return null;
         }), () -> taskDone() && mc.player.getInventory().getItem(9).getItem() == registryValue("ITEM", LaserFixture.CARD_ID),
                 () -> {}, 6);
-        boolean crouch = blockId.equals(ArsFixture.JAR) || label.equals("ars-nexus") || McJtyFixture.screen(label) || label.equals("rs-storage_monitor") || label.equals("rs-classic-storage_monitor")
+        boolean crouch = label.equals("shell-forge") || blockId.equals(ArsFixture.JAR) || label.equals("ars-nexus") || McJtyFixture.screen(label) || label.equals("rs-storage_monitor") || label.equals("rs-classic-storage_monitor")
                 || DrawerFixture.controller(label) || label.equals(IndustrialFixture.UNIT);
         if (crouch) add(label + "-sneak", () -> mc.options.keyShift.setDown(true),
                 () -> mc.player.isCrouching(), () -> {}, 6);
@@ -4103,7 +4103,7 @@ public final class InWorldGameplayHarness {
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
             if (expectedSlots >= 0) check(label + "-slot-count", currentSession().menu().slots.size() == expectedSlots);
-            if (label.startsWith("ec-")) {
+            if (label.startsWith("ec-") || label.startsWith("shell-")) {
                 var menu = currentSession().menu();
                 check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
@@ -6829,6 +6829,11 @@ public final class InWorldGameplayHarness {
         }
         if (SCENARIO.equals("lantern")) {
             addContainer("torch-lantern", "torchmaster:feral_flare_lantern", 0, "torchmaster:feral_flare_lantern");
+            return;
+        }
+        if (SCENARIO.equals("shell")) {
+            addContainer("shell-centrifuge", "playershells:centrifuge", 0, "playershells:centrifuge", 38);
+            addContainer("shell-forge", "playershells:shell_forge", 0, "playershells:shell_forge", 37);
             return;
         }
         if (SCENARIO.equals("extcraft")) {
