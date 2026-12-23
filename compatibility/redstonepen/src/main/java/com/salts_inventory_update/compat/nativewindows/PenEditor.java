@@ -21,7 +21,7 @@ import wile.redstonepen.blocks.ControlBox.ControlBoxUiContainer;
 public final class PenEditor extends CompactNativeTemplate<OrderedFrames> {
     private PenEditor() {
         super(view -> DesktopNativeLayout.builder()
-                .keep("editor", new DesktopWindowBounds(12, 0, 226, 181), 0, 0).build());
+                .keep("machine", new DesktopWindowBounds(12, 0, 226, 181), 0, 0).build());
     }
 
     public static void initializeClient() {
