@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
     "com.yogpc.qp.machine.marker.FlexibleMarkerScreen"
 }, remap = false)
 abstract class QuarryResizeMixin {
-    @Shadow @Final private List<?> movablePositions;
+    @Shadow(remap = false) @Final private List<?> movablePositions;
 
     @Inject(method = {"init", "method_25426"}, at = @At("HEAD"), require = 1)
     private void siu$resetPositions(CallbackInfo ci) {

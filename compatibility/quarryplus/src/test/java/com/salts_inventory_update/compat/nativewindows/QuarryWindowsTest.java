@@ -48,6 +48,25 @@ final class QuarryWindowsTest {
         assertTrue(QuarryWindows.layout("y_setter", 0).sourceAt(5, 3).isEmpty());
     }
 
+    @Test void nativeSnapshotsMustMatchTheReceiverAfterRapidReplacement() {
+        var signatures = java.util.Map.of(
+                "placer_plus", "lastPlacedIndex mode", "remote_placer", "lastPlacedIndex mode targetPos",
+                "chunk_marker", "xDirection zDirection size minY maxY", "flexible_marker", "direction min max",
+                "marker", "status", "quarry", "head state digMinY", "adv_quarry", "state digMinY",
+                "adv_pump", "placeFrame deleteFluid searchDownward", "debug_storage", "storage", "mover", "enchantments");
+        for (var entry : signatures.entrySet()) {
+            var tag = new net.minecraft.nbt.CompoundTag();
+            for (String key : entry.getValue().split(" ")) tag.putInt(key, 1);
+            var original = tag.copy();
+            for (var receiving : signatures.keySet())
+                assertEquals(receiving.equals(entry.getKey()), QuarryUpdates.matches(receiving, tag),
+                        entry.getKey() + " to " + receiving);
+            assertEquals(entry.getKey().equals("quarry"), QuarryUpdates.matches("solid_fuel_quarry", tag));
+            assertTrue(QuarryUpdates.matches("unknown", tag));
+            assertEquals(original, tag);
+        }
+    }
+
     @Test void variableFilterRowsExcludeTheInventory() {
         for (int rows = 1; rows <= 6; ++rows) {
             var layout = QuarryWindows.layout("filter_module", rows);
