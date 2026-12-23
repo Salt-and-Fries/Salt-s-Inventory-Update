@@ -50,6 +50,7 @@ import org.siu.fixture.ArtificeFixture;
 import org.siu.fixture.ArsFixture;
 import org.siu.fixture.MagicaFixture;
 import org.siu.fixture.VestFixture;
+import org.siu.fixture.AstralFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.OccultGuide;
@@ -79,6 +80,7 @@ import org.siu.fixture.EasyVillagerFixture;
 import org.siu.fixture.MysticalFixture;
 import org.siu.fixture.GadgetFixture;
 import org.siu.fixture.LaserFixture;
+import org.siu.fixture.DireFixture;
 import org.siu.fixture.McJtyFixture;
 import org.siu.fixture.QuarryFixture;
 import org.siu.fixture.FarmingFixture;
@@ -172,6 +174,7 @@ final class NativeReference {
         if (plan.scenario.equals("boats")) boats();
         if (plan.scenario.equals("jewelry")) jewelryGuide();
         if (plan.scenario.equals("spells")) spellResearch();
+        if (plan.scenario.equals("astral")) astral();
         if (plan.scenario.equals("vest")) vest();
         if (plan.scenario.equals("magica")) magicaRift();
         if (plan.scenario.equals("ars")) for (var page : ArsFixture.Page.values()) arsPage(page);
@@ -802,6 +805,56 @@ final class NativeReference {
                 () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu
                         && mc.player.inventoryMenu.getCarried().isEmpty()
                         && mc.player.getMainHandItem().is(Client.item(page.item())), 7, () -> {}));
+    }
+
+    private void astral() {
+        steps.add(new Step("astral-learn", () -> server(p -> AstralFixture.learn(p, Client.item(AstralFixture.TOME))),
+                () -> mc.player.getMainHandItem().is(Client.item(AstralFixture.TOME)), 15, () -> {}));
+        astralReader(false);
+        steps.add(new Step("astral-crouch", () -> mc.options.keyShift.setDown(true),
+                () -> mc.player.isShiftKeyDown(), 8, () -> {}));
+        steps.add(new Step("astral-open-pages", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> screen
+                        && screen.getMenu() == mc.player.containerMenu
+                        && AstralFixture.learned(screen.getMenu(), Client.item(AstralFixture.PAPER)), 12, () -> {
+                    mc.options.keyShift.setDown(false);
+                    capture("astral-pages", AstralFixture.TOME);
+                }));
+        steps.add(new Step("astral-leaf", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(AstralFixture.FIRST)),
+                () -> mc.player.containerMenu.getCarried().is(Client.item(AstralFixture.PAPER)), 7, () -> {}));
+        steps.add(new Step("astral-save-leaf", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().isEmpty()
+                        && mc.player.getInventory().getItem(9).is(Client.item(AstralFixture.PAPER)), 7, () -> {}));
+        close("astral-pages", false);
+        steps.add(new Step("astral-hold-paper", () -> server(p -> AstralFixture.holdPaper(p, Client.item(AstralFixture.PAPER))),
+                () -> mc.player.getMainHandItem().is(Client.item(AstralFixture.PAPER)), 9, () -> {}));
+        astralReader(true);
+    }
+
+    private void astralReader(boolean paper) {
+        String label = paper ? "astral-paper" : "astral-tome";
+        steps.add(new Step(label + "-open", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                () -> AstralFixture.reader(Client.screen(mc), paper), 13,
+                () -> capture(label, paper ? AstralFixture.PAPER : AstralFixture.TOME)));
+        steps.add(new Step(label + "-close", () -> Client.screen(mc).onClose(),
+                () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 7, () -> {}));
+    }
+
+    private void astralAltar(String name, String block) {
+        steps.add(new Step(name + "-pick", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> AstralFixture.three(mc.player.containerMenu.getCarried()), 6, () -> {}));
+        steps.add(new Step(name + "-insert",
+                () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(AstralFixture.FIRST)),
+                () -> AstralFixture.three(mc.player.containerMenu.getSlot(AstralFixture.FIRST).getItem())
+                        && mc.player.containerMenu.getCarried().isEmpty(), 9, () -> capture(name + "-grid", block)));
+        steps.add(new Step(name + "-check", () -> server(p -> require(AstralFixture.state(p, p.containerMenu, true),
+                "Altar input was not committed")), () -> true, 5, () -> {}));
+        steps.add(new Step(name + "-take",
+                () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(AstralFixture.FIRST)),
+                () -> AstralFixture.three(mc.player.containerMenu.getCarried()), 6, () -> {}));
+        steps.add(new Step(name + "-put-back", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && AstralFixture.three(mc.player.getInventory().getItem(9)),
+                6, () -> {}));
     }
 
     private void vest() {
@@ -1804,7 +1857,7 @@ final class NativeReference {
         if (plan.scenario.equals("mekdevices") && MekanismDevices.claim(id))
             steps.add(new Step("claim-" + name, () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
                     () -> mc.player.containerMenu == mc.player.inventoryMenu, 10, () -> {}));
-        boolean sneak = id.equals(GadgetFixture.LASER) || id.equals(MagnetFixture.ITEM) || id.equals(EnergizedFixture.TELEPORTER) || plan.scenario.equals("endfilter")
+        boolean sneak = id.equals(DireFixture.TOOL) || id.equals(GadgetFixture.LASER) || id.equals(MagnetFixture.ITEM) || id.equals(EnergizedFixture.TELEPORTER) || plan.scenario.equals("endfilter")
                 || id.equals(MekanismDevices.DICTIONARY) || IndustrialFixture.sneak(id) || HeartFixture.sneak(id)
                 || MagicaFixture.book(id);
         if (sneak) steps.add(new Step("sneak-" + name,
@@ -3215,6 +3268,7 @@ final class NativeReference {
             if (name.startsWith("mek-")) require(Client.level(p).getBlockState(origin).getBlock() == Client.block(id),
                     "Server failed to place " + id + ", got " + Client.level(p).getBlockState(origin));
             if (name.startsWith("spells-")) SpellbookFixture.seed(p, name, Client::item);
+            if (name.startsWith("astral-")) AstralFixture.materials(p);
             if (name.equals("ars-lectern")) ArsFixture.connect(p, Client.level(p), origin);
             if (id.equals(ArsFixture.JAR)) ArsFixture.jar(name).contain(p, Client.level(p), origin);
             if (name.equals("ars-nexus")) ArsFixture.seedNexus(p, Client.level(p), Client.item(ArsFixture.SCROLL));
@@ -3345,6 +3399,7 @@ final class NativeReference {
             steps.add(new Step("magica-type", () -> CreativeInput.type(containerScreen(), "Arcana",
                     plan.minecraft.equals("1.20.1")), () -> true, 8, () -> capture("magica-name", id)));
         }
+        if (name.startsWith("astral-")) astralAltar(name, id);
         if (name.equals("ars-lectern")) arsTerminal(id);
         if (id.equals(ArsFixture.JAR)) {
             var fixture = ArsFixture.jar(name);

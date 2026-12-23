@@ -39,6 +39,7 @@ import org.siu.fixture.ArtificeFixture;
 import org.siu.fixture.ArsFixture;
 import org.siu.fixture.MagicaFixture;
 import org.siu.fixture.VestFixture;
+import org.siu.fixture.AstralFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.OccultGuide;
@@ -68,6 +69,7 @@ import org.siu.fixture.EasyVillagerFixture;
 import org.siu.fixture.MysticalFixture;
 import org.siu.fixture.GadgetFixture;
 import org.siu.fixture.LaserFixture;
+import org.siu.fixture.DireFixture;
 import org.siu.fixture.McJtyFixture;
 import org.siu.fixture.QuarryFixture;
 import org.siu.fixture.FarmingFixture;
@@ -3628,6 +3630,13 @@ public final class InWorldGameplayHarness {
                             (net.minecraft.world.level.block.Block) registryValue("BLOCK", "industrialforegoing:dissolution_chamber"));
                     return null;
                 }
+                if (label.startsWith("astral-")) {
+                    var altar = (net.minecraft.world.level.block.Block) block;
+                    level.setBlock(pos, altar.defaultBlockState(), 3);
+                    altar.setPlacedBy(level, pos, level.getBlockState(pos), p, new ItemStack(altar.asItem()));
+                    AstralFixture.materials(p);
+                    return null;
+                }
                 if (label.startsWith("magica-")) {
                     MagicaFixture.place(p, level, pos, (net.minecraft.world.level.block.Block) block,
                             blockId, VersionInfo.MINECRAFT_VERSION);
@@ -3862,6 +3871,12 @@ public final class InWorldGameplayHarness {
             if (TransportFixture.matches(label))
                 check(label + "-selected", TransportFixture.selected(mc.level, position.get(), currentSession().menu(), label));
             if (label.equals("industrial-mycelial_furnace")) generatorTint(label);
+            if (label.startsWith("astral-")) {
+                var menu = currentSession().menu();
+                check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu)
+                        && menu.slots.size() == AstralFixture.slots(label));
+                check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
+            }
             if (label.startsWith("ars-"))
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
             if (label.startsWith("magica-") || label.startsWith("spells-") || label.equals("jewelry-station") || label.startsWith("apoth-") || label.startsWith("drawer-") || label.startsWith("industrial-") || TransportFixture.matches(label)) {
@@ -3877,7 +3892,8 @@ public final class InWorldGameplayHarness {
                         com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(
                                 menu, slot, mc.player.getInventory()) == (slot.index >= 9)));
             }
-            if (label.startsWith("quarry-") || label.startsWith("gadget-") || label.equals("laser-node")) {
+            if (label.startsWith("quarry-") || label.startsWith("gadget-") || label.equals("laser-node")
+                    || label.startsWith("dire-")) {
                 check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
             }
@@ -4170,6 +4186,7 @@ public final class InWorldGameplayHarness {
                     () -> true, () -> capture("magica-name"), 8);
         }
         if (label.startsWith("spells-")) spellcraft(label);
+        if (label.startsWith("astral-")) AstralProbe.grid(label);
         if (label.equals("ars-lectern")) arsTerminal(position);
         if (label.equals("ars-nexus")) arsNexus();
         if (blockId.equals(ArsFixture.JAR)) arsJar(label, position);
@@ -6168,6 +6185,10 @@ public final class InWorldGameplayHarness {
             addContainer("jewelry-station", JewelryFixture.BLOCK, 0, JewelryFixture.MENU);
             return;
         }
+        if (SCENARIO.equals("astral")) {
+            AstralProbe.run();
+            return;
+        }
         if (SCENARIO.equals("vest")) {
             VestProbe.run();
             return;
@@ -6362,6 +6383,17 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("villagers")) {
             for (var block : EasyVillagerFixture.blocks(VersionInfo.MINECRAFT_VERSION))
                 addContainer("villager-" + block, EasyVillagerFixture.blockId(block), 0, EasyVillagerFixture.menu(block));
+            return;
+        }
+        if (SCENARIO.equals("dire")) {
+            for (var path : DireFixture.BLOCKS) {
+                String label = "dire-" + path.replace("_", "");
+                addContainer(label, DireFixture.MOD + path, 0, DireFixture.menu(label));
+            }
+            addItemIntegration("dire-fuelcanister", DireFixture.MOD + "fuel_canister");
+            addItemIntegration("dire-pocketgenerator", DireFixture.MOD + "pocket_generator");
+            addItemIntegration("dire-potioncanister", DireFixture.MOD + "potion_canister");
+            addItemIntegration("dire-toolsetting", DireFixture.TOOL);
             return;
         }
         if (SCENARIO.equals("laserio")) {
@@ -10965,6 +10997,88 @@ public final class InWorldGameplayHarness {
         add(label + "-remove", () -> server(() -> serverLevel().removeBlock(position.get(), false)),
                 () -> taskDone() && sessions().isEmpty() && mc.level.isEmptyBlock(position.get()),
                 () -> check(label + "-invalidated", Boolean.TRUE.equals(task.join()) && carried() == 0), 8);
+    }
+
+    private static final class AstralProbe {
+        private static net.minecraft.world.item.Item item(String id) {
+            return (net.minecraft.world.item.Item) registryValue("ITEM", id);
+        }
+
+        static void run() {
+            add("astral-learn", () -> server(() -> {
+                AstralFixture.learn(player(), item(AstralFixture.TOME));
+                return null;
+            }), () -> taskDone() && mc.player.getMainHandItem().is(item(AstralFixture.TOME)), () -> {}, 15);
+            reader(false);
+            add("astral-crouch", () -> mc.options.keyShift.setDown(true),
+                    () -> mc.player.isShiftKeyDown(), () -> {}, 8);
+            add("astral-open-pages", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                    () -> sessions().size() == 1 && AstralFixture.learned(sessions().get(0).menu(), item(AstralFixture.PAPER)),
+                    () -> {
+                        mc.options.keyShift.setDown(false);
+                        activeSession = sessions().get(0);
+                        activeWindow = windowSession(activeSession.sessionId());
+                        var menu = currentSession().menu();
+                        check("astral-pages-source", menu.getType() == registryValue("MENU", AstralFixture.PAGES)
+                                && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)
+                                && com.salts_inventory_update.api.desktop.DesktopMenuBindings.isVirtualSlot(
+                                        menu, menu.getSlot(AstralFixture.FIRST)));
+                        capture("astral-pages");
+                    }, 12);
+            addTankInventory("astral-pages");
+            add("astral-leaf", () -> clickSlot(AstralFixture.FIRST, left()),
+                    () -> carried() == 1 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+            add("astral-save-leaf", () -> pickPlayer(9), () -> carried() == 0
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+            add("astral-check-leaf", () -> server(() -> AstralFixture.learned(serverMenu(), item(AstralFixture.PAPER))
+                    && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
+                    && player().getInventory().getItem(9).is(item(AstralFixture.PAPER)) && serverMenu().getCarried().isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check("astral-paper-server", Boolean.TRUE.equals(task.join())), 5);
+            add("astral-close-pages", InWorldGameplayHarness::closeWindows,
+                    () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 7);
+            add("astral-read-leaf", () -> server(() -> {
+                AstralFixture.holdPaper(player(), item(AstralFixture.PAPER));
+                return null;
+            }), () -> taskDone() && mc.player.getMainHandItem().is(item(AstralFixture.PAPER)), () -> {}, 9);
+            reader(true);
+            for (String tier : AstralFixture.TIERS) {
+                String id = "astralsorcery:altar_" + tier;
+                addContainer("astral-" + tier, id, 0, id);
+            }
+        }
+
+        private static void reader(boolean paper) {
+            String name = paper ? "astral-paper" : "astral-tome";
+            add(name + "-read", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                    () -> AstralFixture.reader(nativeScreen(), paper), () -> {
+                        check(name + "-native", sessions().isEmpty() && !DesktopContainerClient.isDesktopVisible(mc));
+                        capture(name);
+                    }, 13);
+            add(name + "-return", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
+                    () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu,
+                    () -> {
+                        if (paper) check("astral-return", sessions().isEmpty() && mc.player.inventoryMenu.getCarried().isEmpty()
+                                && mc.player.getInventory().getItem(9).is(item(AstralFixture.TOME)));
+                    }, 7);
+        }
+
+        static void grid(String label) {
+            addTankInventory(label);
+            add(label + "-pick", () -> pickPlayer(9),
+                    () -> carried() == 3 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+            add(label + "-insert", () -> clickSlot(AstralFixture.FIRST, left()), () -> carried() == 0
+                    && !DesktopContainerClient.hasPendingSlotMutations()
+                    && AstralFixture.three(currentSession().menu().getSlot(AstralFixture.FIRST).getItem()),
+                    () -> capture(label + "-grid"), 9);
+            add(label + "-stored", () -> server(() -> AstralFixture.state(player(), serverMenu(), true)),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-inserted", Boolean.TRUE.equals(task.join())), 5);
+            add(label + "-take", () -> clickSlot(AstralFixture.FIRST, left()),
+                    () -> carried() == 3 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+            add(label + "-replace", () -> pickPlayer(9),
+                    () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+            add(label + "-inventory-check", () -> server(() -> AstralFixture.state(player(), serverMenu(), false)),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-restored", Boolean.TRUE.equals(task.join())), 5);
+        }
     }
 
     private static final class VestProbe {
@@ -15722,6 +15836,7 @@ public final class InWorldGameplayHarness {
         boolean carving = label.equals("carving-tool");
         boolean module = itemId.equals(QuarryFixture.FILTER);
         boolean laser = itemId.startsWith("laserio:");
+        boolean dire = itemId.startsWith(DireFixture.MOD);
         boolean mining = itemId.equals(GadgetFixture.LASER);
         boolean pocket = label.startsWith("pocket-");
         boolean book = label.startsWith("cookbook-");
@@ -15731,8 +15846,8 @@ public final class InWorldGameplayHarness {
         boolean artifice = SCENARIO.equals("artifice");
         boolean ars = SCENARIO.equals("ars");
         boolean magica = SCENARIO.equals("magica");
-        boolean protect = heldMenu != null || laser || mining || energy || filter || device || magnet || chisel || carving || learner || book || pocket || module || infinity || hearts || artifice || ars || magica;
-        boolean sneak = mining || magnet || filter || itemId.equals(EnergizedFixture.TELEPORTER)
+        boolean protect = heldMenu != null || laser || dire || mining || energy || filter || device || magnet || chisel || carving || learner || book || pocket || module || infinity || hearts || artifice || ars || magica;
+        boolean sneak = itemId.equals(DireFixture.TOOL) || mining || magnet || filter || itemId.equals(EnergizedFixture.TELEPORTER)
                 || itemId.equals(MekanismDevices.DICTIONARY) || IndustrialFixture.sneak(itemId) || HeartFixture.sneak(itemId)
                 || MagicaFixture.book(itemId);
         boolean aeTool = AE_ADDONS;
@@ -15854,6 +15969,7 @@ public final class InWorldGameplayHarness {
                         : artifice ? ArtificeFixture.MENU
                         : magica ? (sneak ? MagicaFixture.BOOK : MagicaFixture.BAG)
                         : ars ? ArsFixture.menu(itemId)
+                        : dire ? DireFixture.menu(label)
                         : laser ? itemId.replace("filter_mod", "filter_basic").replace("_", "")
                         : mining ? GadgetFixture.FILTER_MENU
                         : module ? QuarryFixture.FILTER_MENU

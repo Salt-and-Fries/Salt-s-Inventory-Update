@@ -11,7 +11,7 @@ from . import fabric
 from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, villagers, mystical, quarry, farming, kitchen, pocket, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "tweaks-", "mekanism-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "stations-", "tooltips-", "patchouli-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "occultism-", "satchels-", "occnet-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "magnets-", "chisel-", "corelib-", "pylons-", "meter-", "pipez-", "rftools-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(f"mobile-{mc}" for mc in tanks.PACK_PROFILES) + ("mobile-1.21.11", "mobile-1.20.1")
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("mounted-", "mountedpack-", "backpack-", "stash-", "decoration-", "aefabric-")))
 MOBILE_MENUS = {
@@ -39,12 +39,14 @@ SCREEN_PACKAGES = {
     client.spells.MOD: client.spells.PACKAGE,
     client.magica.MOD: tuple(client.magica.PACKAGES.values()),
     client.vest.MOD: client.vest.ROOT,
+    client.astral.MOD: client.astral.ROOT,
     "ars_additions": "com.github.jarva.arsadditions.",
     "ars_nouveau": "com.hollingsworth.arsnouveau.", "ars_ocultas": "com.mystchonky.arsocultas.",
     "functionalstorage": drawers.ADDON,
     industrial.MOD: drawers.ADDON,
     industrial.SOULS: drawers.ADDON,
     **client.gadgets.SCREENS,
+    "justdirethings": client.dire.PKG,
     "laserio": client.laserio.PACKAGE + "LaserNodeScreen",
     quarry.MOD: quarry.PACKAGE,
     villagers.MOD: villagers.PACKAGE,
@@ -166,6 +168,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         if minecraft == "1.21.11":
             return {}
         return {"sophisticated-netherite-tank": "sophisticatedstorage:netherite_tank"}
+    if scenario == "astral":
+        return client.astral.BLOCKS
     if scenario == "vest":
         return {}
     if scenario == "magica":
@@ -218,6 +222,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return kitchen.TABLE if minecraft == "1.20.1" else kitchen.TABLE | {kitchen.BOARD: kitchen.BOARD_ID}
     if scenario == "villagers":
         return villagers.blocks(minecraft)
+    if scenario == "dire":
+        return client.dire.BLOCKS
     if scenario == "laserio":
         return client.laserio.BLOCKS
     if scenario == "gadgets":
@@ -470,6 +476,22 @@ def verify(plan, expected, output):
         required["ae2-essentia-hover"] = aekeys.TERMINAL
         required.update(dict.fromkeys(("ae2-arcane-primal", "ae2-arcane-available"),
                                       SCREEN_PACKAGES["appliedthaumaturge"]))
+    if plan["scenario"] == "astral":
+        module = client.astral
+        sources = {
+            "astral-tome": ("tome.Tome", module.TOME, "", 0),
+            "astral-pages": ("container.ScreenContainerTomePapers", module.TOME, module.PAPERS, 37),
+            "astral-paper": ("ScreenConstellationPaper", module.PAPER, "", 0),
+        }
+        for label, block in module.BLOCKS.items():
+            tier = label.removeprefix("astral-")
+            for name in label, label + "-grid":
+                sources[name] = ("container.altar.ScreenContainerAltar" + tier.title(), block, block, module.SLOTS[tier])
+        for name, (screen, source, menu, slots) in sources.items():
+            required[name] = module.ROOT + screen
+            frame = report["frames"][name]
+            if (frame["block"], frame["menu"], frame["slots"]) != (source, menu, slots):
+                raise RuntimeError(f"Wrong Astral Sorcery route or slots for {name}: {frame}")
     if plan["scenario"] == "vest":
         for name, (screen, item, menu, slots) in client.vest.SCREENS.items():
             required[name] = client.vest.ROOT + screen
@@ -519,6 +541,9 @@ def verify(plan, expected, output):
         for label in plan["blocks"]:
             required[label] = villagers.screen(label)
             required.update(dict.fromkeys(villagers.frames(label), villagers.screen(label)))
+    if plan["scenario"] == "dire":
+        required.update({name: route[0] for name, route in client.dire.ROUTES.items()})
+        item_screens.update({item: client.dire.ROUTES[name][0] for name, item in client.dire.ITEMS.items()})
     if plan["scenario"] == "laserio":
         for label, item in client.laserio.items(plan["minecraft"]).items():
             item_screens[item] = client.laserio.route(plan["minecraft"], label)[1]
@@ -921,6 +946,11 @@ def verify(plan, expected, output):
             expected_item_menu = quarry.FILTER_MENU
             if frame["slots"] != (72 if label.startswith("expanded-") else 54):
                 raise RuntimeError("Wrong filter size")
+        if label.startswith("dire-"):
+            _, expected_item_menu, count = client.dire.ROUTES[label]
+            expected_source = client.dire.BLOCKS.get(label, item)
+            if (frame["block"], frame["menu"], frame["slots"]) != (expected_source, expected_item_menu, count):
+                raise RuntimeError(f"Wrong Just Dire Things editor {label}: {frame}")
         if label.startswith("laser-"):
             owner = "laser-node" if label in client.laserio.NODE_FRAMES else client.laserio.FRAMES.get(label, label)
             item = plan["items"].get(owner, item)
@@ -1278,6 +1308,7 @@ def capture_plan(scenario, mc, loader, cable_boundary=False):
                      client.magica.items(mc) if scenario == "magica" else
                      client.ars.ITEMS if scenario == "ars" else
                      client.bhearts.items(mc) if scenario == "bhearts" else
+                     client.dire.ITEMS if scenario == "dire" else
                      client.laserio.items(mc) if scenario == "laserio" else
                      {client.gadgets.FILTER: client.gadgets.LASER} if scenario == "gadgets" else
                      quarry.items(mc, loader) if scenario == "quarry" else
