@@ -224,6 +224,11 @@ def verify(plan, expected, output):
         if mods.get(mod) != version:
             raise RuntimeError(f"Expected {mod} {version}, observed {mods.get(mod)}")
     required = {name: SCREEN_PACKAGES[block.split(":")[0]] for name, block in plan["blocks"].items()}
+    if plan["scenario"] == "xycraft":
+        # The reference driver must attempt these blocks, observe disabled
+        # feature flags and verify no menu opens on either logical side.
+        for label in client.xycraft.experimental(plan["minecraft"]):
+            required.pop(label)
     if plan["scenario"] == "lantern":
         required.update(dict.fromkeys(client.lantern.FRAMES, SCREEN_PACKAGES["torchmaster"]))
     if plan["scenario"] == "pipez":

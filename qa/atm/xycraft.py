@@ -20,6 +20,15 @@ FORGE = (
 )
 
 
+def experimental(mc):
+    labels = {"xy-engineering_table"}
+    if mc != "1.20.1":
+        labels.add("xy-proto")
+    if mc == "26.1.2":
+        labels.add("xy-charger")
+    return labels
+
+
 def blocks(mc):
     names = ("fabricator", "soaryn_box", "collector", "engineering_table")
     if mc != "1.20.1":

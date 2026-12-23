@@ -68,6 +68,7 @@ import org.siu.fixture.HostedInput;
 import org.siu.fixture.MeterFixture;
 import org.siu.fixture.LanternFixture;
 import org.siu.fixture.PipeFixture;
+import org.siu.fixture.XyFixture;
 import org.siu.fixture.DrawerFixture;
 import org.siu.fixture.IndustrialFixture;
 import org.siu.fixture.TransportFixture;
@@ -5565,8 +5566,15 @@ public final class InWorldGameplayHarness {
                     "buffer", "charger", "proto")) {
                 if (name.equals("buffer") && VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) break;
                 String block = "xycraft_machines:" + name;
-                addContainer("xy-" + name, block, 0, block + "_menu");
+                String label = "xy-" + name;
+                if (XyFixture.experimental(VersionInfo.MINECRAFT_VERSION, label)) {
+                    add(label + "-gated", () -> {}, () -> true, () -> check(label + "-disabled",
+                            XyFixture.disabled(mc, (net.minecraft.world.level.block.Block) registryValue("BLOCK", block))), 1);
+                } else {
+                    addContainer(label, block, 0, block + "_menu");
+                }
             }
+            return;
         }
         if (SCENARIO.equals("lantern")) {
             addContainer("torch-lantern", "torchmaster:feral_flare_lantern", 0, "torchmaster:feral_flare_lantern");

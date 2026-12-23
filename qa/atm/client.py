@@ -581,7 +581,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                     frames.add(name + "-info")
                     required.add(name + "-returned")
         if scenario == "xycraft":
-            for label in xycraft.blocks(mc):
+            required.update(label + "-disabled" for label in xycraft.experimental(mc))
+            for label in xycraft.blocks(mc).keys() - xycraft.experimental(mc):
                 frames.add(label)
                 required.update(label + "-" + phase for phase in (
                     "menu-type", "api-definition", "captured-session", "session-closed"))

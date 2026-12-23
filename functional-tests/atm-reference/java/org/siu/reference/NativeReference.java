@@ -79,6 +79,7 @@ import org.siu.fixture.HostedInput;
 import org.siu.fixture.MeterFixture;
 import org.siu.fixture.LanternFixture;
 import org.siu.fixture.PipeFixture;
+import org.siu.fixture.XyFixture;
 import org.siu.fixture.DrawerFixture;
 import org.siu.fixture.IndustrialFixture;
 import org.siu.fixture.TransportFixture;
@@ -2548,6 +2549,12 @@ final class NativeReference {
         if (reactor) steps.add(new Step("powah-reactor-assembled", () -> PowahFixture.placeReactor(mc, origin),
                 () -> PowahFixture.built(mc.level, origin, mc.player), 8, () -> server(p ->
                         require(PowahFixture.built(Client.level(p), origin, p), "Incomplete server reactor"))));
+        if (XyFixture.experimental(plan.minecraft, name)) {
+            steps.add(new Step("feature-gate-" + name, () -> XyFixture.use(mc, HostedInput.hit(mc, origin), true),
+                    () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 12,
+                    () -> server(p -> require(p.containerMenu == p.inventoryMenu, "Gated block opened " + id))));
+            return;
+        }
         steps.add(new Step("open-" + name, () -> {
             if (reactor) {
                 mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, PowahFixture.reactorHit(origin));
@@ -2563,12 +2570,8 @@ final class NativeReference {
                     : new BlockHitResult(new Vec3(origin.getX() + 0.5, origin.getY() + 0.5, origin.getZ()),
                             Direction.NORTH, origin, false);
             require(hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(origin), "Missed " + name);
-            var interaction = mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
-            if (name.startsWith("xy-")) {
-                System.out.println("XyCraft interaction " + mc.level.getBlockState(origin) + " at "
-                        + hit.getLocation() + " using " + mc.player.getMainHandItem() + " returned " + interaction);
-                require(interaction.consumesAction(), "XyCraft declined the click on " + id);
-            }
+            if (name.startsWith("xy-")) XyFixture.use(mc, hit, false);
+            else mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
         }, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                 && mc.player.containerMenu != mc.player.inventoryMenu && view.getMenu() == mc.player.containerMenu,
                 12, () -> {
