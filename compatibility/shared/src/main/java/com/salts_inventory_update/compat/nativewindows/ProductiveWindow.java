@@ -17,7 +17,13 @@ final class ProductiveWindow {
 
     static DesktopNativeLayout layout(String name, DesktopNativeView view) {
         return switch (name) {
-            case "gene_indexer", "feeding_trough", "feeder" -> NativeWindowPolish.slots(view);
+            case "gene_indexer" -> NativeWindowPolish.slots(view);
+            case "feeding_trough", "feeder" -> {
+                var grid = NativeWindowPolish.slots(view).regions().get(0).source();
+                int width = Math.max(grid.width(), name.equals("feeder") ? 80 : 120);
+                yield DesktopNativeLayout.builder().canvas(width, grid.height())
+                        .keep("feed", grid, (width - grid.width()) / 2, 0).build();
+            }
             case "cryo_stasis" -> DesktopNativeLayout.builder()
                     .keep("catalogue", new DesktopWindowBounds(4, 17, 97, 142), 0, 0)
                     .keep("cages", new DesktopWindowBounds(107, 17, 18, 54), 103, 0).build();
@@ -30,12 +36,16 @@ final class ProductiveWindow {
         // variant uses the same menu class and a narrower texture. Use the
         // actual rail, not the nominal width or the mod's default config.
         var upgrades = DesktopNativeView.union(view.slots().stream()
-                .filter(slot -> !slot.player() && slot.active() && slot.bounds().x() >= 177)
+                .filter(slot -> !slot.player() && (slot.bounds().x() == 177 || slot.bounds().x() == 164)
+                        && slot.bounds().y() >= 7 && slot.bounds().y() < 79)
                 .map(DesktopNativeView.Slot::bounds).toList());
         var layout = DesktopNativeLayout.builder();
         // Gauges and animation sprites span the native face even when there
         // are no ingredients in the central area (generator, foundry, etc.).
-        var face = new DesktopWindowBounds(7, 16, 162, 55);
+        // Forge centers the 202 px artwork in a 176 px screen. Both its
+        // upgrade rail and the entire machine face shift left by 13 px.
+        int left = upgrades.map(rail -> rail.x() - 170).orElse(7);
+        var face = new DesktopWindowBounds(left, 16, 162, 55);
         if (upgrades.isEmpty()) return layout.keep("machine", face, 0, 0).build();
         return layout.keep("machine", face, 0, 9)
                 .keep("upgrades", upgrades.get(), 170, 0).build();

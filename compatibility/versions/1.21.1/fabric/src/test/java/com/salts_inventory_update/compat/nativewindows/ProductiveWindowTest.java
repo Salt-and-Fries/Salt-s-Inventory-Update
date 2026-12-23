@@ -34,6 +34,13 @@ class ProductiveWindowTest {
         assertTrue(expanded.placements(player.bounds()).isEmpty());
     }
 
+    @Test void centeredForgeArtworkKeepsTheNegativeGaugeOffsetAndAllUpgrades() {
+        var last = slot(14, 164, 61, false);
+        var machine = ProductiveWindow.layout("centrifuge", view(slot(11, 164, 7, false), last));
+        assertEquals(new DesktopWindowBounds(-6, 16, 162, 55), machine.regions().get(0).source());
+        assertEquals(new DesktopWindowBounds(170, 54, 18, 18), machine.placements(last.bounds()).get(0).bounds());
+    }
+
     @Test void gaugesRemainAvailableWithoutIngredients() {
         var plan = ProductiveWindow.layout("foundry_controller", view(slot(0, 177, 7, false)));
         assertEquals(1, plan.placements(new DesktopWindowBounds(7, 16, 44, 54)).size());
@@ -46,6 +53,13 @@ class ProductiveWindowTest {
         assertEquals(1, plan.placements(new DesktopWindowBounds(107, 53, 18, 18)).size());
         assertTrue(plan.placements(new DesktopWindowBounds(107, 83, 18, 18)).isEmpty());
         assertTrue(plan.placements(new DesktopWindowBounds(107, 141, 18, 18)).isEmpty());
+    }
+
+    @Test void feederLeavesRoomForItsTitleWithoutSquashingTheSlotGrid() {
+        var feeder = ProductiveWindow.layout("feeder", view(slot(0, 61, 34, false), slot(2, 97, 34, false)));
+        assertEquals(80, feeder.minimumWidth());
+        assertEquals(13, feeder.regions().get(0).x());
+        assertEquals(54, feeder.regions().get(0).source().width());
     }
 
     @Test void indexerIncludesItsThirteenthColumnAndEighthRow() {
