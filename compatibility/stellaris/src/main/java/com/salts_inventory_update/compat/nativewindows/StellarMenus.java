@@ -10,7 +10,8 @@ final class StellarMenus {
     static final String MOD = "stellaris";
     private static final List<String> COMMON = List.of(
             "coal_generator", "diesel_generator", "vacuumator", "fuel_refinery", "oxygen_distributor",
-            "power_bank", "fluid_tank", "antenna_menu", "rocket_station");
+            "power_bank", "fluid_tank", "antenna_menu", "rocket_station",
+            "rocket_menu", "rover_menu", "lander_menu");
     private static final List<String> LEGACY = List.of(
             "solar_panel", "pumpjack_menu", "radioactive_generator", "water_separator", "upgrade_station");
     private static final List<String> MODERN = List.of(
