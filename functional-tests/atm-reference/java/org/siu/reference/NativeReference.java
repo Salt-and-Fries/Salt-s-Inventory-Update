@@ -3704,6 +3704,25 @@ final class NativeReference {
         }
         if (name.startsWith("idnet-")) {
             for (var page : DynamicsFixture.pages(name)) machinePage(page.label(), id, page.x(), page.y(), page.target());
+            if (name.equals("idnet-stocked")) {
+                steps.add(new Step("idnet-selected", () -> Client.click(containerScreen(), 33, 11),
+                        () -> DynamicsFixture.selected(mc.player.containerMenu, 13), 9, () -> capture("idnet-selected", id)));
+                steps.add(new Step("idnet-extracted", () -> {
+                    var owner = containerScreen();
+                    HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + 37,
+                            (int) screenField(owner, "topPos") + 48);
+                }, () -> mc.player.getInventory().countItem(Items.DIAMOND) == 13
+                        && DynamicsFixture.selected(mc.player.containerMenu, 0), 9, () -> capture("idnet-extracted", id)));
+                steps.add(new Step("idnet-extracted-server", () -> server(p ->
+                        require(DynamicsFixture.extracted(p, Client.level(p), origin), "Missing server extraction")),
+                        () -> true, 3, () -> {}));
+            }
+            if (name.equals("idnet-disk")) {
+                steps.add(new Step("idnet-created", () -> Client.click(containerScreen(), 40, 226),
+                        () -> DynamicsFixture.created(mc.player.containerMenu), 9, () -> capture("idnet-created", id)));
+                steps.add(new Step("idnet-created-server", () -> server(p ->
+                        require(DynamicsFixture.created(p.containerMenu), "Missing server file")), () -> true, 3, () -> {}));
+            }
         }
         if (name.startsWith("id-")) dynamicsActions(name, id);
         if (name.equals("mr-router")) routerSettings(id);

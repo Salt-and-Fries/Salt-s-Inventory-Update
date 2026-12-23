@@ -453,7 +453,10 @@ def verify(plan, expected, output):
             if (frame["block"], frame["menu"], frame["screen"]) != (client.idnet.CABLE, menu, screen):
                 raise RuntimeError(f"Wrong mounted child page for {label}: {frame}")
             required[label] = screen
-        for label, (block, menu, screen) in client.idnet.routes(plan["minecraft"]).items():
+        routes = client.idnet.routes(plan["minecraft"])
+        for child, parent in client.idnet.interactions(plan["minecraft"]).items():
+            routes[child] = routes[parent]
+        for label, (block, menu, screen) in routes.items():
             frame = report["frames"][label]
             if (frame["block"], frame["menu"], frame["screen"]) != (block, menu, screen):
                 raise RuntimeError(f"Wrong cable part, menu or screen for {label}: {frame}")

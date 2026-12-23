@@ -60,6 +60,33 @@ public record DynamicsFixture(String label, int x, int y, boolean programmer) {
 
     public record Page(String label, int x, int y, String target) {}
 
+    public static boolean selected(AbstractContainerMenu menu, int quantity) {
+        try {
+            var type = menu.getClass();
+            String name = (String) type.getMethod("getSelectedTab").invoke(menu);
+            var tab = type.getMethod("getTabClient", String.class).invoke(menu, name);
+            if (tab == null) return false;
+            return (long) tab.getClass().getMethod("getTotalQuantity", int.class).invoke(tab, 0) == quantity;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read storage tab", failure);
+        }
+    }
+
+    public static boolean extracted(ServerPlayer player, ServerLevel level, BlockPos pos) {
+        return level.getBlockEntity(pos.east()) instanceof Container chest && chest.isEmpty()
+                && player.getInventory().countItem(Items.DIAMOND) == 13 && player.inventoryMenu.getCarried().isEmpty();
+    }
+
+    public static boolean created(AbstractContainerMenu menu) {
+        try {
+            var entries = (java.util.Map<?, ?>) menu.getClass().getMethod("getLastScripts").invoke(menu);
+            return entries.size() == 1 && entries.values().iterator().next() instanceof java.util.Map<?, ?> files
+                    && files.size() == 1;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect connected drive", failure);
+        }
+    }
+
     public static List<Page> pages(String label) {
         return switch (label) {
             case "idnet-integrateddynamics-part_block_reader" -> List.of(

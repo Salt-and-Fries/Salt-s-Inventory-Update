@@ -51,6 +51,13 @@ def routes(mc):
     return result
 
 
+def interactions(mc):
+    result = {"idnet-selected": "idnet-stocked", "idnet-extracted": "idnet-stocked"}
+    if mc == "1.21.1":
+        result["idnet-created"] = "idnet-disk"
+    return result
+
+
 def stage(mc, game):
     runtime, expected, record = dynamics.stage(mc, game)
     lock = pack.read_lock(record["source"])
