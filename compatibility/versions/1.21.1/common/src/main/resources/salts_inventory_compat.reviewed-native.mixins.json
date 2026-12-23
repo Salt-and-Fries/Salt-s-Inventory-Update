@@ -56,6 +56,8 @@
     "StationRepliesMixin",
     "StationRequestsMixin",
     "StationRecipeFillMixin",
+    "RefinedRecipeMixin",
+    "RefinedRecipeParentMixin",
     "RefinedSearchMixin",
     "RefinedSecurityCardMixin",
     "RefinedFlowMenuMixin",

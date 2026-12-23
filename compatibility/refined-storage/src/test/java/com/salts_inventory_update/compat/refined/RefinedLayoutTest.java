@@ -9,6 +9,20 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 final class RefinedLayoutTest {
+    @Test void recipeTransfersAcceptOnlyTheIntendedPublisherAndGrid() {
+        String root = "com.refinedmods.refinedstorage.jei.common.";
+        String crafting = root + "CraftingGridRecipeTransferHandler";
+        assertTrue(RefinedRecipeTarget.accepts(false, crafting));
+        assertFalse(RefinedRecipeTarget.accepts(true, crafting));
+        for (String mode : List.of("Crafting", "Processing", "SmithingTable", "Stonecutter")) {
+            String handler = root + "PatternGrid" + mode + "RecipeTransferHandler";
+            assertTrue(RefinedRecipeTarget.accepts(true, handler));
+            assertFalse(RefinedRecipeTarget.accepts(false, handler));
+        }
+        assertFalse(RefinedRecipeTarget.accepts(true, root + "PatternGridUnknownRecipeTransferHandler"));
+        assertFalse(RefinedRecipeTarget.accepts(false, "other.CraftingGridRecipeTransferHandler"));
+    }
+
     private static DesktopNativeView.Slot slot(int index, int x, int y, boolean player) {
         return new DesktopNativeView.Slot(index, new DesktopWindowBounds(x, y, 18, 18), player, true);
     }

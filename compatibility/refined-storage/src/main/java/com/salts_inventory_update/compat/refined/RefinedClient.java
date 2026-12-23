@@ -10,11 +10,24 @@ import com.salts_inventory_update.api.client.desktop.DesktopNativeTemplate;
 import com.salts_inventory_update.api.client.desktop.DesktopRenderContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeRegion;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import com.salts_inventory_update.api.integration.DesktopEnvironment;
+import net.minecraft.client.gui.screens.Screen;
+import org.jspecify.annotations.Nullable;
 import net.minecraft.network.chat.Component;
 import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
 public final class RefinedClient {
+    private static final ThreadLocal<Screen> RECIPE_PARENT = new ThreadLocal<>();
+
+    static void withRecipeParent(Screen parent, Runnable action) {
+        RECIPE_PARENT.set(parent);
+        try { action.run(); }
+        finally { RECIPE_PARENT.remove(); }
+    }
+
+    public static @Nullable Screen recipeParent() { return RECIPE_PARENT.get(); }
+
     private RefinedClient() {}
 
     public static void initializeClient() {
@@ -42,6 +55,17 @@ public final class RefinedClient {
     }
 
     abstract static class Template implements DesktopNativeTemplate<AbstractContainerMenu, Void>, DesktopNativeDialog.Replies {
+        @Override public void opened(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+            if (context.model() instanceof RefinedRecipeTarget target
+                    && context instanceof DesktopNativeContext<?, ?> owner
+                    && DesktopEnvironment.isModLoaded("refinedstorage_jei_integration"))
+                target.siu$recipeOwner(owner);
+        }
+
+        @Override public void closed(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+            if (context.model() instanceof RefinedRecipeTarget target) target.siu$recipeOwner(null);
+        }
+
         @Override public boolean opensNativeDialog(String channel) {
             return RefinedUpdates.FILTER_REPLY.equals(channel);
         }

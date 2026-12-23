@@ -19,6 +19,7 @@ import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTr
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.compat.recipebrowser.NativeRecipeMenu;
 import com.salts_inventory_update.compat.nativewindows.StationJei;
+import com.salts_inventory_update.compat.refined.RefinedRecipeTarget;
 import com.salts_inventory_update.compat.recipebrowser.RecipeOrder;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserCategory;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry;
@@ -35,7 +36,6 @@ import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTransfer
 import com.salts_inventory_update.compat.CompatibilityLog;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.IRecipeLayoutDrawable;
-import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.gui.inputs.IJeiInputHandler;
 import mezz.jei.api.gui.inputs.IJeiUserInput;
 import mezz.jei.api.gui.ingredient.IRecipeSlotDrawable;
@@ -49,7 +49,6 @@ import mezz.jei.api.recipe.IRecipeManager;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandler;
-import mezz.jei.api.recipe.transfer.IRecipeTransferError;
 import mezz.jei.api.recipe.transfer.IRecipeTransferInfo;
 import mezz.jei.api.runtime.IJeiKeyMapping;
 import mezz.jei.api.runtime.IIngredientFilter;
@@ -74,19 +73,6 @@ import net.minecraft.world.item.TooltipFlag;
 import org.jspecify.annotations.Nullable;
 
 final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer {
-    private static final String AE_HANDLERS = "tamaized.ae2jeiintegration.integration.modules.jei.transfer.";
-    private static final String UNIVERSAL = "mezz.jei.library.recipes.UniversalRecipeTransferHandlerAdapter";
-    private static final ClassValue<Field> UNIVERSAL_HANDLER = new ClassValue<>() {
-        @Override protected Field computeValue(Class<?> adapter) {
-            try {
-                Field field = adapter.getDeclaredField("universalRecipeTransferHandler");
-                field.setAccessible(true);
-                return field;
-            } catch (NoSuchFieldException failure) {
-                throw new IllegalStateException("Cannot identify the JEI universal transfer provider", failure);
-            }
-        }
-    };
     private final boolean aeJei = DesktopEnvironment.isModLoaded("ae2jeiintegration");
     private record HitGeometry(com.salts_inventory_update.api.client.desktop.DesktopWindowBounds artwork,
                                com.salts_inventory_update.api.client.desktop.DesktopWindowBounds hit) { }
@@ -336,60 +322,8 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer {
     @Override
     public boolean supportsNativeTransfer(AbstractContainerMenu menu) {
         return StationJei.supports(menu)
-            || aeJei && menu instanceof NativeRecipeMenu target && target.siu$hasRecipeTarget();
-    }
-
-    private @Nullable RecipeBrowserTransferPlan nativeTransferPlan(AbstractContainerMenu menu,
-            IRecipeLayoutDrawable<?> layout, IRecipeTransferHandler<AbstractContainerMenu, Object> handler) {
-        String name = nativeHandlerName(handler);
-        if (!(name.equals(AE_HANDLERS + "UseCraftingRecipeTransfer")
-                || name.equals(AE_HANDLERS + "EncodePatternTransferHandler"))) return null;
-        var player = Minecraft.getInstance().player;
-        var rect = layout.getRecipeTransferButtonArea();
-        if (player == null || rect.getWidth() <= 0 || rect.getHeight() <= 0) return null;
-        var slots = layout.getRecipeSlotsView();
-        var recipe = layout.getRecipe();
-        // The native handler knows the ME network and virtual pattern slots.
-        // JEI's preview never performs transfers or sends an action.
-        var preview = handler.transferRecipe(menu, recipe, slots, player, false, false);
-        if (preview != null && preview.getType() == IRecipeTransferError.Type.INTERNAL) return null;
-        var action = new Action(preview == null || preview.getType().allowsTransfer,
-                () -> nativeTransferTooltip(preview, name), maximum -> {
-            if (player != Minecraft.getInstance().player || !supportsNativeTransfer(menu)) return;
-            ((NativeRecipeMenu) menu).siu$invokeRecipeTransfer(() ->
-                    handler.transferRecipe(menu, recipe, slots, player, maximum, true));
-        });
-        return new RecipeBrowserTransferPlan(new RecipeBrowserTransferRect(rect.getX(), rect.getY(),
-                rect.getWidth(), rect.getHeight()), List.of(), List.of(), action);
-    }
-
-    private static String nativeHandlerName(IRecipeTransferHandler<?, ?> handler) {
-        // AE2's encoder is universal. Inspect its owner, then preview and
-        // activate through the same adapter that JEI returned for this menu.
-        if (!handler.getClass().getName().equals(UNIVERSAL)) return handler.getClass().getName();
-        try {
-            return UNIVERSAL_HANDLER.get(handler.getClass()).get(handler).getClass().getName();
-        } catch (IllegalAccessException failure) {
-            throw new IllegalStateException("Cannot read the JEI universal transfer provider", failure);
-        }
-    }
-
-    private List<Component> nativeTransferTooltip(@Nullable IRecipeTransferError preview, String handler) {
-        // The pack JEI exposes its builder through IGuiHelper. The older JEI
-        // compile target has the same builder interface but no factory yet.
-        if (preview != null && invoke(runtime.getJeiHelpers().getGuiHelper(), "createTooltipBuilder") instanceof ITooltipBuilder builder) {
-            preview.getTooltip(builder);
-            var lines = new ArrayList<Component>();
-            for (var line : builder.getLines()) {
-                line.left().ifPresent(text -> lines.add(text instanceof Component component
-                        ? component : Component.literal(text.getString())));
-            }
-            if (!lines.isEmpty()) return lines;
-        }
-        var label = Component.translatable(handler.equals(AE_HANDLERS + "EncodePatternTransferHandler")
-                ? "ae2.rei_jei_integration.encode_pattern" : "jei.tooltip.transfer");
-        if (preview != null && !preview.getType().allowsTransfer) label.withStyle(net.minecraft.ChatFormatting.RED);
-        return List.of(label);
+            || menu instanceof NativeRecipeMenu target && (aeJei || target instanceof RefinedRecipeTarget)
+                && target.siu$hasRecipeTarget();
     }
 
     @Override
@@ -414,7 +348,8 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer {
         }
 
         if (StationJei.supports(menu)) return StationJei.plan(menu, layout, handler);
-        if (supportsNativeTransfer(menu)) return nativeTransferPlan(menu, layout, handler);
+        if (supportsNativeTransfer(menu)) return NativeJeiTransfers.plan(menu, layout, handler,
+                () -> invoke(runtime.getJeiHelpers().getGuiHelper(), "createTooltipBuilder"));
         Object rawRecipe = layout.getRecipe();
         List<IRecipeSlotView> inputSlots = layout.getRecipeSlotsView().getSlotViews(RecipeIngredientRole.INPUT);
         TransferPlanSlots transferSlots = this.transferPlanSlots(handler, menu, rawRecipe, inputSlots);
