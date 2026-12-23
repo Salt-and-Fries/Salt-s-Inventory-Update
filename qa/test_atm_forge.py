@@ -25,7 +25,7 @@ class ForgeFixtureTests(unittest.TestCase):
         self.assertRegex("[desktop] native template callback failed screen=GuiModularStorage", client.ERRORS)
         self.assertNotRegex("SIU_GAMEPLAY_CHECK name=rf-modular_storage-captured-session status=PASS", client.ERRORS)
 
-    def test_named_remap_keeps_only_unmodified_published_ec_companions(self):
+    def test_named_remap_keeps_only_unmodified_published_companions(self):
         spec = importlib.util.spec_from_file_location(
             "forge_remap", Path(__file__).resolve().parents[1] / "tools/remap-controlify-forge-qa.py")
         remap = importlib.util.module_from_spec(spec)
@@ -38,20 +38,21 @@ class ForgeFixtureTests(unittest.TestCase):
                     output.writestr(name, data)
             return buffer
 
-        sf, ec = "META-INF/KO316.SF", "META-INF/KO316.EC"
         assets = {"gui.png": b"art", "Menu.class": b"class"}
-        publisher = assets | {sf: b"metadata", ec: b"companion"}
         mapped = assets | {"Menu.class": b"named"}
-        retained = mapped | {ec: b"companion"}
-        for good in (retained, mapped):
-            remap.verify_resources(archive(publisher), archive(good))
-        for bad in (retained | {ec: b"changed"}, retained | {sf: b"metadata"},
-                    retained | {"META-INF/OTHER.EC": b"companion"}, retained | {"gui.png": b"changed"},
-                    {ec: b"companion"}):
-            with self.subTest(bad=bad), self.assertRaises(AssertionError):
-                remap.verify_resources(archive(publisher), archive(bad))
-        with self.assertRaises(AssertionError):
-            remap.verify_resources(archive(retained), archive(retained))
+        for base, suffix in (("KO316", "EC"), ("SIGNFILE", "DSA")):
+            sf, companion = f"META-INF/{base}.SF", f"META-INF/{base}.{suffix}"
+            publisher = assets | {sf: b"metadata", companion: b"companion"}
+            retained = mapped | {companion: b"companion"}
+            for good in (retained, mapped):
+                remap.verify_resources(archive(publisher), archive(good))
+            for bad in (retained | {companion: b"changed"}, retained | {sf: b"metadata"},
+                        retained | {f"META-INF/OTHER.{suffix}": b"companion"}, retained | {"gui.png": b"changed"},
+                        {companion: b"companion"}):
+                with self.subTest(bad=bad), self.assertRaises(AssertionError):
+                    remap.verify_resources(archive(publisher), archive(bad))
+            with self.assertRaises(AssertionError):
+                remap.verify_resources(archive(retained), archive(retained))
 
     def test_neoforge_modal_dependency_failure_stops_client_even_across_log_reads(self):
         log = self.directory / "launch.log"
