@@ -357,7 +357,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update({"rs-wireless_crafting_grid-bound", "rs-pattern-grid-authority", "rs-flow-initial-snapshot"})
         required.update(action + suffix for action in refined.UPGRADE_ACTIONS
                         for suffix in ("-owned", "-install", "-editor-hit", "-editor-lock", "-select", "-return", "-server"))
-        required.add("rs-magnet-toggle-hit")
+        required.update({"rs-magnet-toggle-hit", "rs-jei-source-protected"})
         frames.update(refined.UPGRADE_MENUS)
         for action in ("rs-jei-pattern", "rs-jei-crafting"):
             required.update((action + "-target", action + "-server", action + "-clearance"))

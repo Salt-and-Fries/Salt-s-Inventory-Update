@@ -5952,6 +5952,7 @@ public final class InWorldGameplayHarness {
         if (label.equals(RefinedFixture.CRAFTING)) {
             for (var upgrade : RefinedFixture.UPGRADES) addRefinedUpgrade(upgrade);
             addRefinedRecipe(false);
+            addRefinedSourceGuard();
         }
         add(label + "-session-closed", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 5);
         if (equipped) add(label + "-unequip", () -> server(() -> {
@@ -6082,6 +6083,33 @@ public final class InWorldGameplayHarness {
         double py = number(dialog, "topPos") + y;
         mouseOn(dialog, "mouseClicked", px, py, left(), 0, 0);
         mouseOn(dialog, "mouseReleased", px, py, left(), 0, 0);
+    }
+
+    private static void addRefinedSourceGuard() {
+        add("rs-jei-source-guard", () -> server(() -> {
+            var p = player();
+            var source = p.getMainHandItem();
+            var inventory = p.getInventory();
+            if (source.isEmpty() || !inventory.getItem(16).isEmpty()
+                    || !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(p)) return false;
+            var before = source.copy();
+            var resource = call(ClassFor("com.refinedmods.refinedstorage.common.support.resource.ItemResource"),
+                    "ofItemStack", source);
+            var slots = (List<?>) call(serverMenu(), "getCraftingMatrixSlots");
+            var matrix = ((net.minecraft.world.inventory.Slot) slots.get(0)).container;
+            var extracted = new boolean[2];
+            inventory.setItem(16, before.copy());
+            // Exercise RS's actual fallback twice without putting a wireless grid inside itself.
+            com.salts_inventory_update.api.server.desktop.DesktopSessions.withSessionTransition(p, activeSession.sessionId(), () -> {
+                extracted[0] = (boolean) call(matrix, "extractSingleItemFromPlayerInventory", p, resource);
+                extracted[1] = (boolean) call(matrix, "extractSingleItemFromPlayerInventory", p, resource);
+            });
+            return extracted[0] && !extracted[1] && inventory.getItem(16).isEmpty()
+                    && p.getMainHandItem() == source && ItemStack.matches(before, source)
+                    && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(p)
+                    && refinedIngredients(serverMenu(), false, true);
+        }), InWorldGameplayHarness::taskDone,
+                () -> check("rs-jei-source-protected", Boolean.TRUE.equals(task.join()) && carried() == 0), 4);
     }
 
     private static void addRefinedTransmitter() {

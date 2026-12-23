@@ -8,6 +8,7 @@
     "OccultSatchelMixin",
     "StationResultMixin",
     "RefinedSourceMixin",
+    "RefinedRecipeSourceMixin",
     "RefinedCurioMixin",
     "RefinedGridWatcherMixin",
     "RefinedFlowWorkMixin",
