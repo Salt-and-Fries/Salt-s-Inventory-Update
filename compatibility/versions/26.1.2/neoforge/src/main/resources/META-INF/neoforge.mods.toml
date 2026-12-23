@@ -156,7 +156,7 @@ config="salts_inventory_compat.reviewed-native.mixins.json"
 [[mixins]]
 config="salts_inventory_compat.flow.mixins.json"
 [[mixins]]
-config="salts_inventory_compat.shield.mixins.json"
+config="salts_inventory_compat.machine-data.mixins.json"
 
 [[mixins]]
 config="salts_inventory_compat.modular.mixins.json"

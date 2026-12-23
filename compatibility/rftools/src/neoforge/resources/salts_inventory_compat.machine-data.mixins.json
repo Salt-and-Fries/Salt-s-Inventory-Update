@@ -4,6 +4,11 @@
   "package": "com.salts_inventory_update.compat.rftools.mixin",
   "plugin": "com.salts_inventory_update.compat.nativewindows.mixin.NativeWindowsMixinPlugin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["ShieldDataAccess", "ShieldPlacementMixin"],
+  "mixins": [
+    "InitialMachineData$Shield",
+    "InitialMachineData$Checker",
+    "InitialMachineData$Display",
+    "InitialMachineData$Transmitter"
+  ],
   "injectors": { "defaultRequire": 1 }
 }
