@@ -105,6 +105,7 @@ import org.siu.fixture.ForceCraftFixture;
 import org.siu.fixture.OwnedDeviceFixture;
 import org.siu.fixture.ForceEditor;
 import org.siu.fixture.VitaeFixture;
+import org.siu.fixture.SellingFixture;
 import org.siu.fixture.SilentFixture;
 import org.siu.fixture.DireFixture;
 import org.siu.fixture.McJtyFixture;
@@ -3919,6 +3920,10 @@ public final class InWorldGameplayHarness {
                     return null;
                 }
                 if (SCENARIO.equals("fishing")) {
+                    if (label.equals("fish-bin")) {
+                        p.getInventory().setItem(9, new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", SellingFixture.PEARL), 2));
+                        p.inventoryMenu.broadcastFullState();
+                    }
                     if (label.equals("fish-box")) {
                         p.getInventory().setItem(9, new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", FishingProbe.ROD)));
                         p.inventoryMenu.broadcastFullState();
@@ -4625,7 +4630,7 @@ public final class InWorldGameplayHarness {
             dysonSubscription(label, false);
         }
         if (label.equals("fish-box")) FishingProbe.rod(label);
-        if (label.equals("fish-bin")) FishingProbe.sound();
+        if (label.equals("fish-bin")) FishingProbe.sell(label);
         if (label.equals("nv-input_routing_node")) VitaeProbe.samples(true);
         if (label.equals("nv-sanguine_crafter")) VitaeProbe.samples(false);
         if (label.equals(ArsenalFixture.STORAGE)) arsenalDrawer();
@@ -13933,15 +13938,26 @@ public final class InWorldGameplayHarness {
                             Boolean.TRUE.equals(task.join()) && carried() == 0), 5);
         }
 
-        static void sound() {
+        static void sell(String label) {
             var prior = new java.util.concurrent.atomic.AtomicBoolean();
             add("fish-mute", () -> {
-                prior.set((boolean) field(field(currentSession().menu(), "be"), "sound"));
+                prior.set(SellingFixture.sound(currentSession().menu()));
                 clickProjected(new DesktopWindowBounds(146, 41, 1, 1), -1);
-            }, () -> (boolean) field(field(currentSession().menu(), "be"), "sound") != prior.get(),
+            }, () -> SellingFixture.sound(currentSession().menu()) != prior.get(),
                     () -> capture("fish-sound"), 9);
-            add("fish-sound-check", () -> server(() -> (boolean) field(field(serverMenu(), "be"), "sound") != prior.get()),
+            add("fish-sound-check", () -> server(() -> SellingFixture.sound(serverMenu()) != prior.get()),
                     InWorldGameplayHarness::taskDone, () -> check("fish-sound-authority", Boolean.TRUE.equals(task.join())), 5);
+            addTankInventory(label);
+            addTransferFocus(label);
+            add("fish-stock", () -> {
+                var point = slotPoint(0, 9, windowKind("INVENTORY"));
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+            }, () -> currentSession().menu().getSlot(0).getItem().getCount() == 2, () -> capture("fish-stock"), 8);
+            add("fish-sale", () -> clickProjected(new DesktopWindowBounds(100, 12, 1, 1), -1),
+                    () -> SellingFixture.sold(currentSession().menu()), () -> capture("fish-sale"), 10);
+            add("fish-payout", () -> server(() -> SellingFixture.sold(serverMenu())
+                    && player().getInventory().getItem(9).isEmpty()), InWorldGameplayHarness::taskDone,
+                    () -> check("fish-sale-authority", Boolean.TRUE.equals(task.join()) && carried() == 0), 6);
         }
     }
 

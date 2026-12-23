@@ -791,7 +791,8 @@ def verify(plan, expected, output):
             if (frame["block"], frame["menu"], frame["slots"]) != (block, "", 0):
                 raise RuntimeError(f"Unexpected standalone charger widget for {label}: {frame}")
     if plan["scenario"] == "fishing":
-        required.update({"fish-equipped": client.fishing.BOX[1], "fish-sound": client.fishing.ROUTES["fish-bin"][1]})
+        required["fish-equipped"] = client.fishing.BOX[1]
+        required.update(dict.fromkeys(("fish-sound", "fish-stock", "fish-sale"), client.fishing.ROUTES["fish-bin"][1]))
     if plan["scenario"] == "vitae":
         for label, source in {**client.vitae.BLOCKS, **client.vitae.ITEMS}.items():
             menu, screen = client.vitae.route(label)

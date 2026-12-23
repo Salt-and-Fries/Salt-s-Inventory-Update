@@ -116,6 +116,7 @@ import org.siu.fixture.ForceCraftFixture;
 import org.siu.fixture.OwnedDeviceFixture;
 import org.siu.fixture.ForceEditor;
 import org.siu.fixture.VitaeFixture;
+import org.siu.fixture.SellingFixture;
 import org.siu.fixture.SilentFixture;
 import org.siu.fixture.DireFixture;
 import org.siu.fixture.McJtyFixture;
@@ -4700,8 +4701,21 @@ final class NativeReference {
                     8, () -> capture("fish-equipped", id)));
         }
         if (name.equals("fish-bin")) {
-            steps.add(new Step("fish-sound", () -> Client.click(containerScreen(), 146, 46),
-                    () -> true, 10, () -> capture("fish-sound", id)));
+            var sound = new java.util.concurrent.atomic.AtomicBoolean();
+            steps.add(new Step("fish-sound", () -> {
+                sound.set(SellingFixture.sound(mc.player.containerMenu));
+                Client.click(containerScreen(), 146, 41);
+            }, () -> SellingFixture.sound(mc.player.containerMenu) != sound.get(),
+                    10, () -> capture("fish-sound", id)));
+            steps.add(new Step("fish-stock", () -> {
+                var owner = containerScreen();
+                var slot = playerSource(9);
+                HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + slot.x + 8,
+                        (int) screenField(owner, "topPos") + slot.y + 8);
+            }, () -> mc.player.containerMenu.getSlot(0).getItem().getCount() == 2,
+                    8, () -> capture("fish-stock", id)));
+            steps.add(new Step("fish-sale", () -> Client.click(containerScreen(), 100, 12),
+                    () -> SellingFixture.sold(mc.player.containerMenu), 10, () -> capture("fish-sale", id)));
         }
         if (name.equals("ht-classic")) {
             for (var choice : ArsenalFixture.CHOICES) {
@@ -6591,6 +6605,10 @@ final class NativeReference {
             return;
         }
         if (plan.scenario.equals("fishing")) {
+            if (id.equals("selling_bin:selling_bin")) {
+                player.getInventory().setItem(9, new ItemStack(Client.item(SellingFixture.PEARL), 2));
+                player.inventoryMenu.broadcastFullState();
+            }
             if (id.equals("starcatcher:tackle_box")) {
                 player.getInventory().setItem(9, new ItemStack(Client.item("starcatcher:starcatcher_rod")));
                 player.inventoryMenu.broadcastFullState();
