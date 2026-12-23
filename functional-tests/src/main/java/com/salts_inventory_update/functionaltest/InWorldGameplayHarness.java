@@ -6886,25 +6886,60 @@ public final class InWorldGameplayHarness {
     private static void addStepPreview() {
         var cell = new DesktopWindowBounds(7, 19, 16, 16);
         add("rs-step-output", () -> {}, () -> refinedGridActive(true), () -> capture("rs-step-output"), 6);
-        add("rs-step-point", () -> {
-            var point = projectedPoint(cell, -1);
-            hudPointerAt(point[0], point[1]);
-        }, () -> true, () -> {}, 6);
+        addStepPoint(cell, "rs-step-point");
         add("rs-step-trial", () -> StepCrafterFixture.request(() -> clickProjected(cell, -1)),
                 () -> StepCrafterFixture.preview(nativeScreen()), () -> {}, 5);
         add("rs-step-dismiss", () -> StepCrafterFixture.dismiss((net.minecraft.client.gui.screens.Screen) nativeScreen(),
                 InWorldGameplayHarness::stepDialogClick), InWorldGameplayHarness::stepGridRestored, () -> {}, 8);
-        addStepQueueCheck("rs-step-dismiss", false);
-        add("rs-step-request", () -> StepCrafterFixture.request(() -> clickProjected(cell, -1)),
+        addStepQueueCheck("rs-step-dismiss", 0);
+        addStepOrder(cell, "rs-step-batch", StepCrafterFixture.BATCH);
+        add("rs-step-inventory", () -> {
+            if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+        }, () -> windowKind("INVENTORY") != null && carried() == 0, () -> {}, 5);
+        add("rs-step-log", () -> {
+            focusRefinedInventory();
+            var point = slotPoint(0, 9, windowKind("INVENTORY"));
+            clickAt(point[0], point[1]);
+        }, () -> ((ItemStack)field(screen(), "sharedCarried")).is(Items.OAK_LOG)
+                && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+        addStepPoint(cell, "rs-step-supply");
+        add("rs-step-crafted", () -> clickProjected(cell, -1),
+                () -> carried() == 0 && StepCrafterFixture.completed(activeSession.menu()),
+                () -> capture("rs-step-crafted"), 12);
+        add("rs-step-crafted-check", () -> server(() -> StepCrafterFixture.delivered(player(), serverLevel(player()), origin, false)),
+                InWorldGameplayHarness::taskDone, () -> check("rs-step-crafted-server", Boolean.TRUE.equals(task.join())), 4);
+        add("rs-step-take", () -> clickProjected(cell, -1),
+                () -> StepCrafterFixture.planks((ItemStack)field(screen(), "sharedCarried"))
+                        && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+        add("rs-step-store", () -> {
+            focusRefinedInventory();
+            storeInPlayer();
+        }, () -> carried() == 0 && StepCrafterFixture.planks(mc.player.getInventory().getItem(9))
+                && !DesktopContainerClient.hasPendingSlotMutations(), () -> capture("rs-step-delivered"), 5);
+        add("rs-step-delivered-check", () -> server(() -> StepCrafterFixture.delivered(player(), serverLevel(player()), origin, true)),
+                InWorldGameplayHarness::taskDone, () -> check("rs-step-delivered-server", Boolean.TRUE.equals(task.join())), 4);
+        addStepPoint(cell, "rs-step-repoint");
+        addStepOrder(cell, "rs-step", StepCrafterFixture.REQUEST);
+    }
+
+    private static void addStepPoint(DesktopWindowBounds cell, String name) {
+        add(name, () -> {
+            var point = projectedPoint(cell, -1);
+            hudPointerAt(point[0], point[1]);
+        }, () -> true, () -> {}, 6);
+    }
+
+    private static void addStepOrder(DesktopWindowBounds cell, String prefix, int amount) {
+        add(prefix + "-request", () -> StepCrafterFixture.request(() -> clickProjected(cell, -1)),
                 () -> StepCrafterFixture.preview(nativeScreen()),
-                () -> check("rs-step-grid-owned", mc.player.containerMenu == activeSession.menu()), 5);
-        add("rs-step-preview", () -> StepCrafterFixture.amount((net.minecraft.client.gui.screens.Screen) nativeScreen(),
-                        VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::stepDialogClick),
-                () -> StepCrafterFixture.preview(nativeScreen()), () -> capture("rs-step-preview"), 5);
-        add("rs-step-start", () -> StepCrafterFixture.start((net.minecraft.client.gui.screens.Screen) nativeScreen(),
+                () -> check(prefix + "-grid-owned", mc.player.containerMenu == activeSession.menu()), 5);
+        add(prefix + "-preview", () -> StepCrafterFixture.amount((net.minecraft.client.gui.screens.Screen) nativeScreen(),
+                        VersionInfo.MINECRAFT_VERSION, amount, InWorldGameplayHarness::stepDialogClick),
+                () -> StepCrafterFixture.preview(nativeScreen()), () -> capture(prefix + "-preview"), 5);
+        add(prefix + "-start", () -> StepCrafterFixture.start((net.minecraft.client.gui.screens.Screen) nativeScreen(),
                         InWorldGameplayHarness::stepDialogClick),
                 InWorldGameplayHarness::stepGridRestored, () -> {}, 12);
-        addStepQueueCheck("rs-step-queued", true);
+        addStepQueueCheck(prefix + "-queued", amount);
     }
 
     private static boolean stepGridRestored() {
@@ -6912,7 +6947,7 @@ public final class InWorldGameplayHarness {
                 && sessions().size() == 1 && refinedGridActive(true);
     }
 
-    private static void addStepQueueCheck(String label, boolean pending) {
+    private static void addStepQueueCheck(String label, int pending) {
         add(label + "-authority", () -> server(() -> StepCrafterFixture.queued(serverLevel(player()), origin, pending)),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 4);
     }
@@ -6926,7 +6961,7 @@ public final class InWorldGameplayHarness {
             clickProjected(new DesktopWindowBounds(button.getX() - number(owner, "leftPos"),
                     button.getY() - number(owner, "topPos"), button.getWidth(), button.getHeight()), -1);
         }, () -> StepCrafterFixture.monitor(activeSession.menu(), false), () -> capture("rs-step-cancel"), 8);
-        addStepQueueCheck("rs-step-cancel", false);
+        addStepQueueCheck("rs-step-cancel", 0);
     }
 
     private static void addStepEditor(StepCrafterFixture.Device device) {

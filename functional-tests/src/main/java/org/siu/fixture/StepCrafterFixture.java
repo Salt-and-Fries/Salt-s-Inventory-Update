@@ -10,6 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 
@@ -20,7 +21,8 @@ public final class StepCrafterFixture {
     private static final String EDITOR = BASE + "resourceconfiguration.ResourceConfigurationScreen";
     private static final String NAME = "Copper line";
     private static final String REFINED = "com.refinedmods.refinedstorage.common.";
-    private static final int REQUEST = 37;
+    public static final int REQUEST = 37;
+    public static final int BATCH = 4;
     private StepCrafterFixture() {}
 
     public enum Device {
@@ -120,9 +122,11 @@ public final class StepCrafterFixture {
         }
     }
 
-    // Leave the log input missing. The request remains in the real task queue
-    // until a player cancels it from the next screen on the same network.
+    // The player supplies one log through the grid after requesting a batch.
+    // The next order then has no ingredients and can be cancelled from the monitor.
     public static void attach(ServerPlayer player, ServerLevel level, BlockPos pos, Block block) {
+        player.getInventory().setItem(9, new ItemStack(Items.OAK_LOG));
+        player.inventoryMenu.broadcastFullState();
         var target = pos.south().west();
         RefinedFixture.place(player, level, target, block);
         var machine = level.getBlockEntity(target);
@@ -144,20 +148,45 @@ public final class StepCrafterFixture {
         }
     }
 
-    public static boolean queued(ServerLevel level, BlockPos pos, boolean pending) {
+    public static boolean queued(ServerLevel level, BlockPos pos, int pending) {
         var machine = level.getBlockEntity(pos.south().west());
         var node = read(machine, REFINED + "api.support.network.AbstractNetworkNodeContainerBlockEntity", "mainNetworkNode");
         try {
             var tasks = (List<?>) node.getClass().getMethod("getTasks").invoke(node);
-            if (!pending) return tasks.isEmpty();
+            if (pending == 0) return tasks.isEmpty();
             if (tasks.size() != 1) return false;
             var task = tasks.get(0);
             var key = task.getClass().getMethod("getResource").invoke(task);
             return key.getClass().getMethod("item").invoke(key) == Items.OAK_PLANKS
-                    && (long) task.getClass().getMethod("getAmount").invoke(task) == REQUEST;
+                    && (long) task.getClass().getMethod("getAmount").invoke(task) == pending;
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot inspect Step tasks", failure);
         }
+    }
+
+    /** Inspect the amount visible to the player before clicking the offered planks. */
+    public static boolean completed(AbstractContainerMenu menu) {
+        try {
+            var repository = menu.getClass().getMethod("getRepository").invoke(menu);
+            var view = (List<?>) repository.getClass().getMethod("getViewList").invoke(repository);
+            if (view.size() != 1) return false;
+            var type = Class.forName(REFINED + "api.grid.view.GridResource");
+            var storage = Class.forName("com.refinedmods.refinedstorage.api.resource.repository.ResourceRepository");
+            return (long) type.getMethod("getAmount", storage).invoke(view.get(0), repository) == BATCH;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect Step output", failure);
+        }
+    }
+
+    public static boolean planks(ItemStack stack) {
+        return stack.is(Items.OAK_PLANKS) && stack.getCount() == BATCH;
+    }
+
+    public static boolean delivered(ServerPlayer player, ServerLevel level, BlockPos pos, boolean withdrawn) {
+        var stack = player.getInventory().getItem(9);
+        return queued(level, pos, 0) && (withdrawn ? planks(stack) : stack.isEmpty())
+                && player.inventoryMenu.getCarried().isEmpty() && player.containerMenu.getCarried().isEmpty()
+                && RefinedFixture.stored(level, pos, Items.OAK_PLANKS, withdrawn ? 0 : BATCH);
     }
 
     public static void request(Runnable press) {
@@ -173,11 +202,11 @@ public final class StepCrafterFixture {
         press.accept(widget.getX() + widget.getWidth() / 2, widget.getY() + widget.getHeight() / 2);
     }
 
-    public static void amount(Screen screen, String version, BiConsumer<Integer, Integer> press) {
+    public static void amount(Screen screen, String version, int amount, BiConsumer<Integer, Integer> press) {
         var box = (EditBox) read(screen, REFINED + "support.amount.AbstractAmountScreen", "amountField");
         click(box, press);
         try {
-            CreativeInput.replace(screen, box, Integer.toString(REQUEST), version.equals("1.21.1"));
+            CreativeInput.replace(screen, box, Integer.toString(amount), version.equals("1.21.1"));
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot edit Step request", failure);
         }

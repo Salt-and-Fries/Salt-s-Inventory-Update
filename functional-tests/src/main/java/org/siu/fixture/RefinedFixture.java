@@ -532,6 +532,10 @@ public final class RefinedFixture {
     }
 
     public static boolean stored(ServerLevel level, BlockPos pos, int count) {
+        return stored(level, pos, Items.STONE, count);
+    }
+
+    public static boolean stored(ServerLevel level, BlockPos pos, Item expected, int count) {
         try {
             var owner = level.getBlockEntity(pos);
             if (owner.getClass().getName().startsWith("com.refinedmods.refinedstorage.blockentity.")) {
@@ -543,7 +547,7 @@ public final class RefinedFixture {
                 if (entries.size() != 1) return false;
                 var entry = entries.iterator().next();
                 var stack = (ItemStack) entry.getClass().getMethod("getStack").invoke(entry);
-                return stack.is(Items.STONE) && stack.getCount() == count;
+                return stack.is(expected) && stack.getCount() == count;
             }
             var actor = Class.forName("com.refinedmods.refinedstorage.common.api.storage.PlayerActor");
             var entries = (List<?>) owner.getClass().getMethod("getResources", Class.class).invoke(owner, actor);
@@ -552,7 +556,7 @@ public final class RefinedFixture {
             var entry = entries.get(0);
             var amount = entry.getClass().getMethod("resourceAmount").invoke(entry);
             var key = amount.getClass().getMethod("resource").invoke(amount);
-            return key.getClass().getMethod("item").invoke(key) == Items.STONE
+            return key.getClass().getMethod("item").invoke(key) == expected
                     && ((Number) amount.getClass().getMethod("amount").invoke(amount)).longValue() == count;
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Expected authoritative Refined Storage contents", failure);

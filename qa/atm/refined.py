@@ -154,7 +154,7 @@ STEP_BLOCKS["rs-grid"] = "refinedstorage:grid"
 # Leave the same Step Crafter on the network between request and cancellation.
 STEP_BLOCKS["rs-crafting_grid"] = "refinedstorage:crafting_grid"
 STEP_BLOCKS["rs-step_crafting_monitor"] = "stepcrafter:step_crafting_monitor"
-STEP_ORDER = {"rs-step-output", "rs-step-preview"}
+STEP_ORDER = {"rs-step-output", "rs-step-preview", "rs-step-batch-preview", "rs-step-crafted", "rs-step-delivered"}
 STEP_TASK = {"rs-step-task", "rs-step-cancel"}
 STEP_GRID = {"rs-grid-deposit", "rs-grid-extract"}
 STEP_FILTER = {"rs-step-filter", "rs-step-editor", "rs-step-confirm", "rs-step-tooltip"}

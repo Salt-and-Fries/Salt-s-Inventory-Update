@@ -2494,16 +2494,38 @@ final class NativeReference {
     private void stepPreview(String id) {
         steps.add(new Step("rs-step-output", () -> {}, () -> RefinedFixture.active(containerScreen(), true),
                 6, () -> capture("rs-step-output", id)));
-        steps.add(new Step("rs-step-point", () -> Client.hover(mc, containerScreen(), 15, 27), () -> true, 6, () -> {}));
-        steps.add(new Step("rs-step-request", () -> StepCrafterFixture.request(() -> Client.click(containerScreen(), 15, 27)),
+        stepOrder(id, "rs-step-batch", StepCrafterFixture.BATCH);
+        steps.add(new Step("rs-step-log", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().is(Items.OAK_LOG), 5, () -> {}));
+        steps.add(new Step("rs-step-supply", () -> Client.hover(mc, containerScreen(), 15, 27), () -> true, 4, () -> {}));
+        steps.add(new Step("rs-step-crafted", () -> Client.click(containerScreen(), 15, 27),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && StepCrafterFixture.completed(mc.player.containerMenu),
+                12, () -> capture("rs-step-crafted", id)));
+        steps.add(new Step("rs-step-crafted-server", () -> server(p -> require(
+                StepCrafterFixture.delivered(p, Client.level(p), origin, false), "Step batch did not finish")),
+                () -> true, 4, () -> {}));
+        steps.add(new Step("rs-step-take", () -> Client.click(containerScreen(), 15, 27),
+                () -> StepCrafterFixture.planks(mc.player.containerMenu.getCarried()), 5, () -> {}));
+        steps.add(new Step("rs-step-store", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && StepCrafterFixture.planks(playerSource(9).getItem()),
+                5, () -> capture("rs-step-delivered", id)));
+        steps.add(new Step("rs-step-delivered-server", () -> server(p -> require(
+                StepCrafterFixture.delivered(p, Client.level(p), origin, true), "Step output not in player inventory")),
+                () -> true, 4, () -> {}));
+        stepOrder(id, "rs-step", StepCrafterFixture.REQUEST);
+    }
+
+    private void stepOrder(String id, String prefix, int amount) {
+        steps.add(new Step(prefix + "-point", () -> Client.hover(mc, containerScreen(), 15, 27), () -> true, 6, () -> {}));
+        steps.add(new Step(prefix + "-request", () -> StepCrafterFixture.request(() -> Client.click(containerScreen(), 15, 27)),
                 () -> StepCrafterFixture.preview(Client.screen(mc)), 5, () -> {}));
-        steps.add(new Step("rs-step-preview", () -> StepCrafterFixture.amount(Client.screen(mc), plan.minecraft,
+        steps.add(new Step(prefix + "-preview", () -> StepCrafterFixture.amount(Client.screen(mc), plan.minecraft, amount,
                 (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)), () -> StepCrafterFixture.preview(Client.screen(mc)),
-                5, () -> captureStepDialog("rs-step-preview", id)));
-        steps.add(new Step("rs-step-start", () -> StepCrafterFixture.start(Client.screen(mc),
+                5, () -> captureStepDialog(prefix + "-preview", id)));
+        steps.add(new Step(prefix + "-start", () -> StepCrafterFixture.start(Client.screen(mc),
                 (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)), () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                 && view.getMenu() == mc.player.containerMenu && RefinedFixture.active(view, true), 12, () -> {}));
-        steps.add(new Step("rs-step-queued", () -> server(p -> require(StepCrafterFixture.queued(Client.level(p), origin, true),
+        steps.add(new Step(prefix + "-queued", () -> server(p -> require(StepCrafterFixture.queued(Client.level(p), origin, amount),
                 "Step request did not reach the machine")), () -> true, 4, () -> {}));
     }
 
@@ -2514,7 +2536,7 @@ final class NativeReference {
             var button = StepCrafterFixture.cancel(containerScreen());
             Client.clickAbsolute(containerScreen(), button.getX() + button.getWidth() / 2, button.getY() + button.getHeight() / 2);
         }, () -> StepCrafterFixture.monitor(mc.player.containerMenu, false), 8, () -> capture("rs-step-cancel", id)));
-        steps.add(new Step("rs-step-cancel-server", () -> server(p -> require(StepCrafterFixture.queued(Client.level(p), origin, false),
+        steps.add(new Step("rs-step-cancel-server", () -> server(p -> require(StepCrafterFixture.queued(Client.level(p), origin, 0),
                 "Step task was not cancelled")), () -> true, 4, () -> {}));
     }
 

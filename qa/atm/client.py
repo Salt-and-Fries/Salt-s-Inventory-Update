@@ -339,6 +339,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(refined.STEP_GRID | refined.STEP_FILTER | refined.STEP_PATTERN
                       | refined.STEP_NAMES | refined.STEP_ORDER | refined.STEP_TASK | set(refined.STEP_GROUPS))
         required.update({"rs-step-server", "rs-step-owned", "rs-step-name-server",
+                         "rs-step-batch-grid-owned", "rs-step-batch-queued-server",
+                         "rs-step-crafted-server", "rs-step-delivered-server",
                          "rs-step-grid-owned", "rs-step-dismiss-server", "rs-step-queued-server", "rs-step-cancel-server",
                          "rs-step-pattern-server", "rs-step-pattern-owned"})
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition"))

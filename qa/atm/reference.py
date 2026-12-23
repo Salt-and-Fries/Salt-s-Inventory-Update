@@ -329,6 +329,7 @@ def verify(plan, expected, output):
         required["rs-step-pattern-editor"] = required["rs-step-editor"]
         required.update(dict.fromkeys(refined.STEP_ORDER, SCREEN_PACKAGES["refinedstorage"]))
         required["rs-step-preview"] = SCREEN_PACKAGES["stepcrafter"] + "stepcrafter.preview.StepCraftingPreviewScreen"
+        required["rs-step-batch-preview"] = required["rs-step-preview"]
         required.update(dict.fromkeys(refined.STEP_TASK, SCREEN_PACKAGES["stepcrafter"]
                                       + "stepcrafter.stepcraftingmonitor.StepCraftingMonitorScreen"))
     if plan["scenario"] == "aeflux":
