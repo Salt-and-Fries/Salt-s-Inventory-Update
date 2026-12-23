@@ -123,7 +123,8 @@ final class RefinedLayoutTest {
         for (int i = 0; i < 4; ++i) cells.add(slot(cells.size(), 201, 5 + i * 18, false));
         var curios = new DesktopNativeView.Widget("wireless-curios", "curios", null,
                 new DesktopWindowBounds(-36, 1, 32, 86), true, true);
-        var view = layout("UpgradeScreen", 225, 163, cells, List.of(widget(-5, 6, 18, 18), curios));
+        var view = layout("UpgradeScreen", 225, 163, cells, List.of(widget(-5, 6, 18, 18),
+                widget(4, 57, 10, 10), curios));
         for (var slot : cells) {
             var places = view.placements(slot.bounds());
             assertEquals(1, places.size());
@@ -132,6 +133,8 @@ final class RefinedLayoutTest {
         assertEquals("curios", view.exteriorSourceAt(-30, 45).orElseThrow().regionId());
         assertEquals("action-0", view.exteriorSourceAt(-9, 30).orElseThrow().regionId());
         assertEquals("equipment", view.exteriorSourceAt(-9, 90).orElseThrow().regionId());
+        assertEquals("curios-button", view.exteriorSourceAt(-10, 82).orElseThrow().regionId());
+        assertEquals(1, view.placements(new DesktopWindowBounds(183, 76, 6, 6)).size());
         assertTrue(view.placements(new DesktopWindowBounds(22, 19, 162, 36)).getFirst().interactive());
     }
 

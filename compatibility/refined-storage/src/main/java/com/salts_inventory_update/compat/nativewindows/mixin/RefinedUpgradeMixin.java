@@ -31,7 +31,7 @@ abstract class RefinedUpgradeMixin implements DesktopNativeSlotGeometry {
         return -1;
     }
 
-    @Override public List<DesktopNativeView.Widget> desktopSlotPanels() {
+    @Override public List<DesktopNativeView.Widget> prepareDesktopPanels() {
         if (curiosPanel == null) return List.of();
         var screen = (UpgradeScreen) (Object) this;
         var areas = curiosPanel.getExclusionZones().stream().map(area ->

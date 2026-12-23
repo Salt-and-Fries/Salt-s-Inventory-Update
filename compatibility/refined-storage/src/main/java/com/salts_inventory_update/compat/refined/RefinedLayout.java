@@ -89,8 +89,10 @@ final class RefinedLayout {
     private static DesktopNativeLayout selection(DesktopNativeView view) {
         // This matrix configures which player slots the upgrade may touch.
         // Keep the marked selectors alongside the filters and mass controls.
+        // The two mass-select icons reach x=189, beyond the last cell.
+        int width = 172;
         var plan = DesktopNativeLayout.builder()
-                .keep("work", new DesktopWindowBounds(19, 4, 168, 155), 0, 0)
+                .keep("work", new DesktopWindowBounds(19, 4, width, 155), 0, 0)
                 .hide(new DesktopWindowBounds(21, 5, 160, 12));
         int y = DesktopInsets.SALT.top(), index = 0;
         for (var widget : view.widgets()) {
@@ -99,11 +101,16 @@ final class RefinedLayout {
             plan.exterior("action-" + index++, w, -18, y);
             y += 20;
         }
-        plan.exterior("equipment", new DesktopWindowBounds(0, 68, 19, 76),
-                -19, Math.max(y, DesktopInsets.SALT.top() + 64));
+        int equipmentY = Math.max(y + 12, DesktopInsets.SALT.top() + 64);
+        for (var widget : view.widgets()) {
+            var w = widget.bounds();
+            if (widget.visible() && w.x() == 4 && w.y() == 57 && w.width() == 10 && w.height() == 10)
+                plan.exterior("curios-button", w, -15, equipmentY - 11);
+        }
+        plan.exterior("equipment", new DesktopWindowBounds(0, 68, 19, 76), -19, equipmentY);
         if (view.imageBounds().width() == 225)
             plan.exterior("upgrades", new DesktopWindowBounds(195, 0, 30, 82),
-                    168 + DesktopInsets.SALT.horizontal(), DesktopInsets.SALT.top() - 4);
+                    width + DesktopInsets.SALT.horizontal(), DesktopInsets.SALT.top() - 4);
         view.widgetBounds("wireless-curios").ifPresent(w -> plan.exterior("curios", w, -20 - w.width(),
                 DesktopInsets.SALT.top() + Math.max(0, w.y() - 4)));
         return plan.build();
