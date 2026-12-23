@@ -1217,6 +1217,7 @@ final class NativeReference {
                     }, 8, () -> capture("mek-smelter-panel", id)));
         }
         if (name.equals("rs-grid")) refinedGrid(id);
+        if (name.equals("rs-pattern_grid")) refinedPatterns(id);
         if (name.equals("rs-detector")) refinedDetector(id);
         if (name.equals("rs-1k_storage_block")) refinedPriority(id);
         if (powah) for (var action : PowahFixture.actions(name)) powahInteraction(action, id);
@@ -1269,6 +1270,17 @@ final class NativeReference {
                 && mc.player.containerMenu.getClass().getName().startsWith("com.refinedmods.refinedstorage."))
             return screen;
         throw new IllegalStateException("Missing local priority dialog or its network owner");
+    }
+
+    private void refinedPatterns(String id) {
+        for (var mode : RefinedFixture.PATTERNS) {
+            String label = "rs-pattern-" + mode;
+            steps.add(new Step(label, () -> {
+                var button = RefinedFixture.patternButton(containerScreen(), mode);
+                Client.clickAbsolute(containerScreen(), button.getX() + 8, button.getY() + 8);
+            }, () -> RefinedFixture.pattern(mc.player.containerMenu, mode), 8,
+                    () -> capture(label, id)));
+        }
     }
 
     private void refinedPriority(String id) {

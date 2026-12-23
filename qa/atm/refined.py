@@ -18,7 +18,8 @@ ITEMS = {"rs-" + menu: "refinedstorage:" + item for menu, item in (
     ("wireless_grid", "creative_wireless_grid"),
     ("wireless_autocrafting_monitor", "creative_wireless_autocrafting_monitor"),
 )}
-FRAMES = {"rs-grid-deposit": "grid", "rs-grid-extract": "grid",
+PATTERNS = {"rs-pattern-" + mode: "pattern_grid" for mode in ("processing", "stonecutter", "smithing", "crafting")}
+FRAMES = {**PATTERNS, "rs-grid-deposit": "grid", "rs-grid-extract": "grid",
           "rs-detector-filter": "detector", "rs-detector-clear": "detector",
           "rs-priority-edit": "1k_storage_block"}
 

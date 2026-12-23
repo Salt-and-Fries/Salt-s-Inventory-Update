@@ -192,6 +192,7 @@ def verify(plan, expected, output):
         required.update({name: SCREEN_PACKAGES["energizedpower"] for name in energized.CONTROLS | energized.CARTS})
         required.update({name + "-loaded": item_screens[item] for name, item in energized.ITEMS.items()})
     if plan["scenario"] == "rsaddons":
+        required.update(dict.fromkeys(refined.PATTERNS, SCREEN_PACKAGES["refinedstorage"]))
         required["rs-upgrade-installed"] = SCREEN_PACKAGES["refinedstorage"]
         required.update(dict.fromkeys(("rs-insert-upgrade", "rs-insert-selected"),
                                       "com.ultramega.refinedwirelessupgrades.common.screen.UpgradeScreen"))
@@ -384,7 +385,7 @@ def verify(plan, expected, output):
             raise RuntimeError("Wrong Refined Storage addon menu for " + label)
         if plan["scenario"] == "rsroutes" and label in refined.MOUNTED and frame["menu"] != refined.MOUNTED[label]:
             raise RuntimeError("Wrong Refined Storage mounting route for " + label)
-        if plan["scenario"] == "refined" and label.startswith("rs-"):
+        if (plan["scenario"] == "refined" and label.startswith("rs-")) or label in refined.PATTERNS:
             block = refined.FRAMES.get(label, label[3:])
             if frame["block"] != "refinedstorage:" + block or frame["menu"] != refined.menu(block):
                 raise RuntimeError("Wrong Refined Storage owner for " + label)

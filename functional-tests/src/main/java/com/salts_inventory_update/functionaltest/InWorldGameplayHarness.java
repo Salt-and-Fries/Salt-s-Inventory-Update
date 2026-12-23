@@ -3677,10 +3677,7 @@ public final class InWorldGameplayHarness {
             machinePage("mek-drive-frequency", () -> machineTab(-26, 6), "qio_frequency_select_tile");
             machinePage("mek-drive-return", () -> machineClick(13, 13), "qio_drive_array");
         }
-        if (label.equals("rs-pattern_grid")) add("rs-pattern-grid-mode", () -> server(() ->
-                RefinedFixture.craftingPattern(serverMenu())), InWorldGameplayHarness::taskDone, () ->
-                check("rs-pattern-grid-authority", Boolean.TRUE.equals(task.join())
-                        && RefinedFixture.craftingPattern(currentSession().menu())), 3);
+        if (label.equals("rs-pattern_grid")) addRefinedPatterns();
         if (powah) for (var action : PowahFixture.actions(label)) addPowahInteraction(action);
         if(label.startsWith("cc-")) ComputerCraftProbe.media(label);
         if(label.equals("ftb-machine")) FtbProbe.machineOnly();
@@ -5367,6 +5364,27 @@ public final class InWorldGameplayHarness {
         double py = ((Number) call(dialog, "getTopPos")).doubleValue() + y;
         mouseOn(dialog, "mouseClicked", px, py, left(), 0, 0);
         mouseOn(dialog, "mouseReleased", px, py, left(), 0, 0);
+    }
+
+    private static void addRefinedPatterns() {
+        add("rs-pattern-grid-mode", () -> server(() -> RefinedFixture.pattern(serverMenu(), "crafting")),
+                InWorldGameplayHarness::taskDone, () -> check("rs-pattern-grid-authority", Boolean.TRUE.equals(task.join())
+                        && RefinedFixture.pattern(currentSession().menu(), "crafting")), 3);
+        for (var mode : RefinedFixture.PATTERNS) {
+            String name = "rs-pattern-" + mode;
+            add(name, () -> {
+                var owner = (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>)
+                        field(field(activeWindow, "apiState"), "screen");
+                var button = RefinedFixture.patternButton(owner, mode);
+                Object context = call(screen(), "apiContext", activeWindow, null, 0, 0);
+                clickAt(((Number) call(context, "contentX")).intValue() + button.getX() - number(owner, "leftPos") + 4,
+                        ((Number) call(context, "contentY")).intValue() + button.getY() - number(owner, "topPos") + 4);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                    && RefinedFixture.pattern(currentSession().menu(), mode), () -> capture(name), 8);
+            add(name + "-authority", () -> server(() -> RefinedFixture.pattern(serverMenu(), mode)
+                            && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
+                    () -> check(name + "-server", Boolean.TRUE.equals(task.join()) && carried() == 0), 3);
+        }
     }
 
     private static void addRefinedPriority() {

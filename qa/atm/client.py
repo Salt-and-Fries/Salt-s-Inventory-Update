@@ -241,6 +241,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + check for name in menus for check in ("-menu-type", "-layout"))
     elif scenario == "rsaddons":
         menus = set(refined.ADDON_BLOCKS) | set(refined.ADDON_ITEMS)
+        frames.update(refined.PATTERNS)
+        required.update(name + "-server" for name in refined.PATTERNS)
         required.update(name + "-menu-type" for name in menus)
         required.update(name + "-retained" for name in refined.ADDON_ITEMS)
         required.update({"rs-wireless_crafting_grid-bound", "rs-pattern-grid-authority", "rs-flow-initial-snapshot",

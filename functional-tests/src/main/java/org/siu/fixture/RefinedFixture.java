@@ -152,12 +152,28 @@ public final class RefinedFixture {
         }
     }
 
-    public static boolean craftingPattern(AbstractContainerMenu menu) {
+    public static final List<String> PATTERNS = List.of("processing", "stonecutter", "smithing", "crafting");
+
+    public static AbstractWidget patternButton(AbstractContainerScreen<?> screen, String mode) {
+        int index = (PATTERNS.indexOf(mode) + 1) % PATTERNS.size();
+        var buttons = screen.children().stream().filter(child -> child instanceof AbstractWidget widget
+                        && widget.visible && widget.getClass().getSimpleName().equals("PatternTypeButton"))
+                .map(AbstractWidget.class::cast).sorted(java.util.Comparator.comparingInt(AbstractWidget::getY)).toList();
+        if (buttons.size() != 4) throw new IllegalStateException("Expected four pattern selectors");
+        return buttons.get(index);
+    }
+
+    public static boolean pattern(AbstractContainerMenu menu, String mode) {
         // Both releases order 36 player slots, four smithing slots, two pattern slots,
-        // then the nine crafting inputs and result. Every mode check is live on the server.
-        if (menu.slots.size() < 52) return false;
-        for (int i = 36; i < 52; ++i) if (menu.getSlot(i).isActive() != (i >= 40)) return false;
-        return true;
+        // nine crafting inputs and result, processing matrices, then the stonecutter.
+        if (menu.slots.size() < 54 || !PATTERNS.contains(mode)) return false;
+        for (int i = 36; i < 52; ++i) {
+            boolean expected = i < 40 ? mode.equals("smithing") : i < 42 || mode.equals("crafting");
+            if (menu.getSlot(i).isActive() != expected) return false;
+        }
+        // Processing has scrollable rows. Its first cell is always in view on entry.
+        return menu.getSlot(52).isActive() == mode.equals("processing")
+                && menu.getSlot(menu.slots.size() - 1).isActive() == mode.equals("stonecutter");
     }
 
     public static boolean filter(AbstractContainerMenu menu, boolean populated) {
