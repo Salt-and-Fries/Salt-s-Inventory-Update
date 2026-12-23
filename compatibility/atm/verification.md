@@ -1793,3 +1793,45 @@ interaction coverage, dedicated-server behavior or performance parity.
   cover the pre-task boundary. Dependency failures such as
   [this run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51303946952) carry no gameplay evidence.
 
+
+### Opening data, pipes and pre-launch dependency resolution
+
+* Registering server callbacks had excluded a menu from the automatic
+  transport. Classic Pipes' opening reader then received a null buffer.
+  At `fcdf0a58` an explicit `usesNativeOpening()` lets the original
+  transport carry the publisher's bytes while retaining server lifecycle
+  and quick-move hooks. A declined or unsupported native menu must stay
+  with the publisher. Existing custom factories retain their own codecs.
+  The updated request, cancellation, Leave One and stock tests at
+  `edf3b49b` passed on [Forge 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51308736105) and
+  [NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51308743525). The earlier [Forge null-buffer
+  failure](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51306882077) and [NeoForge 26.1.2 compilation failure](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51308753560)
+  are not valid gameplay results.
+* Modern Dynamics controls were captured using item and fluid pipes,
+  attaching and using the south arm. [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51307870705) and
+  [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51307877099) originals at `45c5c714` verify a hopper expanding
+  three samples to five, diamond custody, high redstone and tab folding.
+  [Fabric original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51309372484) uses the upstream 0.7 beta's fixed-width
+  numbers and VarInt ordinals. NeoForge uses VarInts for both.
+  [First desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51307863602) showed the expanded flyout but incorrectly
+  assumed the inventory was already open. The test now opens it by action
+  and checks the displayed screen when mounting each subsequent attachment.
+* [Amendments](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51308065102) inserted a pickup into a hand owned by a live
+  desktop session. The injection at `2c312b69` refuses just that hand.
+  The other hand and ordinary item pickup remain available. Compare the
+  [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51308057769) and [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51310214031) originals.
+* The initial NeoForge shield patch resolved all four consecutive projector
+  placements. [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51303940990) and [26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51303953807) then lost block
+  broadcasts after the Inventory Checker. The same lazy attachment access
+  occurs in the display and matter transmitter client serializers.
+  The four targeted constructors now create publisher defaults before
+  level assignment. The [resource expansion error](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51310177999) came from
+  nested class names in a processed manifest. Only the top-level mixin
+  build can verify the fix. Verify saved filters and color after reload too.
+* Prism attempted to resolve all six Fabric API versions even during a
+  single dedicated Forge client launch. [Dependency timeout](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51304927744)
+  and [unit timeout](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51308714792) prevented compilation. Packaged
+  launches at `37bdd0e9` isolate Fabric resolution. `f85310c0`
+  also handles an explicit single test task. All aggregate requests still
+  resolve the full set of projects.
+
