@@ -16,9 +16,11 @@ PROFILES = tuple(PINS)
 VERSIONS = {"1.20.1": "8.1.4", "1.21.1": "9.0.4", "26.1.2": "10.0.1"}
 BLOCKS = {}
 SCREENS = {"cu-dashboard": "com.darkere.crashutils.Screens.CUScreen",
-           "cu-player": "com.darkere.crashutils.Screens.PlayerInvScreen"}
+           "cu-player": "com.darkere.crashutils.Screens.PlayerInvScreen",
+           "cu-open": "net.minecraft.client.gui.screens.inventory.ContainerScreen",
+           "cu-ender": "net.minecraft.client.gui.screens.inventory.ContainerScreen"}
 FRAMES = set(SCREENS)
-CHECKS = {"cu-dashboard", "cu-player", "cu-native", "cu-conserved"}
+CHECKS = {"cu-dashboard", "cu-player", "cu-open", "cu-ender", "cu-native", "cu-conserved"}
 
 
 def stage(version, game):

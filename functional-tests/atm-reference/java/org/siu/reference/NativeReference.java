@@ -267,6 +267,15 @@ final class NativeReference {
                 saveFrame("cu-player");
             }));
             close("cu-player", false);
+            for (boolean ender : new boolean[]{false, true}) {
+                String name = ender ? "cu-ender" : "cu-open";
+                steps.add(new Step(name, () -> server(p ->
+                        CrashUtilitiesFixture.inspectByCommand(mc.getSingleplayerServer(), p, ender)),
+                        () -> pending.isDone() && Client.screen(mc) instanceof AbstractContainerScreen<?>
+                                && CrashUtilitiesFixture.commandMenu(mc.player.containerMenu, ender),
+                        10, () -> capture(name, "")));
+                close(name, false);
+            }
             steps.add(new Step("cu-verify", () -> server(p -> require(CrashUtilitiesFixture.conserved(p),
                     "Viewer altered inventory")), () -> pending.isDone() && CrashUtilitiesFixture.conserved(mc.player), 6, () -> {}));
         }

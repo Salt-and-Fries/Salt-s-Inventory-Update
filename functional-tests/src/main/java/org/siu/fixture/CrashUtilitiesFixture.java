@@ -5,6 +5,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -59,6 +63,20 @@ public final class CrashUtilitiesFixture {
         return menu.slots.stream().filter(s -> s.getItem().is(Items.GOLD_INGOT) && s.getItem().getCount() == 19).count() == 2
                 && menu.slots.stream().filter(s -> s.getItem().is(Items.IRON_BOOTS)).count() == 2
                 && menu.slots.stream().filter(s -> s.getItem().is(Items.SPYGLASS)).count() == 2;
+    }
+
+    public static void inspectByCommand(MinecraftServer server, ServerPlayer player, boolean ender) {
+        if (!conserved(player)) throw new IllegalStateException("Expected clean inventory after close");
+        if (ender) player.getEnderChestInventory().setItem(9, new ItemStack(Items.EMERALD, 7));
+        String command = "cu inventory " + (ender ? "enderchest " : "open ") + player.getName().getString();
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withEntity(player), command);
+    }
+
+    public static boolean commandMenu(AbstractContainerMenu menu, boolean ender) {
+        if (menu.slots.size() != (ender ? 63 : 72)) return false;
+        var sample = menu.getSlot(9).getItem();
+        return menu.getType() == (ender ? MenuType.GENERIC_9x3 : MenuType.GENERIC_9x4)
+                && sample.is(ender ? Items.EMERALD : Items.GOLD_INGOT) && sample.getCount() == (ender ? 7 : 19);
     }
 
     public static boolean conserved(Player player) {

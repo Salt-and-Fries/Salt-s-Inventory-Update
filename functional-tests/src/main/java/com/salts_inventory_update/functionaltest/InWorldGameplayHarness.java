@@ -6953,7 +6953,23 @@ public final class InWorldGameplayHarness {
                     }, 12);
             add("cu-close", () -> call(nativeScreen(), "onClose"),
                     () -> nativeScreen() == null && CrashUtilitiesFixture.conserved(mc.player), () -> {}, 8);
-            add("cu-verify", () -> server(() -> CrashUtilitiesFixture.conserved(player())),
+            for (boolean ender : new boolean[]{false, true}) {
+                String name = ender ? "cu-ender" : "cu-open";
+                add(name, () -> server(() -> {
+                    CrashUtilitiesFixture.inspectByCommand(mc.getSingleplayerServer(), player(), ender);
+                    return null;
+                }), () -> taskDone() && sessions().size() == 1 && windowSession(sessions().get(0).sessionId()) != null
+                        && CrashUtilitiesFixture.commandMenu(sessions().get(0).menu(), ender), () -> {
+                    activeSession = sessions().get(0);
+                    activeWindow = windowSession(activeSession.sessionId());
+                    capture(name);
+                }, 10);
+                add(name + "-close", InWorldGameplayHarness::closeWindows,
+                        () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 8);
+            }
+            add("cu-verify", () -> server(() -> CrashUtilitiesFixture.conserved(player())
+                            && player().getEnderChestInventory().getItem(9).is(Items.EMERALD)
+                            && player().getEnderChestInventory().getItem(9).getCount() == 7),
                     InWorldGameplayHarness::taskDone, () -> check("cu-conserved", Boolean.TRUE.equals(task.join())
                             && sessions().isEmpty()), 5);
             return;
