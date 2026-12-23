@@ -1867,9 +1867,37 @@ interaction coverage, dedicated-server behavior or performance parity.
   [Forbidden 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51312232380) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51312225699) used normal feature
   flags. The [preview](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51313304439) was a separate opt-in. Retest the revised layout.
 
-* The delayed registry lookup restored the [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51314419757) and [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51314427223)
+* The delayed registry lookup restored the [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51314419757) and [standalone 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51314427223)
   Transfer Labels baselines. Modern Dynamics now passed on [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51314117340)
   and [1.20.1 Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51314129740). The attached Clibano layout passed
   [unit](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51314397332), [regular](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51314405137) and [preview](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51314412201).
   The ATM10 [job controls](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51314235392) and [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51314229984) both passed.
+
+
+### Tables, terminals and network windows
+
+* Compare the baseline to both FramedBlocks installs. [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51316709725) and
+  [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51316716681) exercise single, hidden and double storage and powered
+  and ordinary saws. [1.21.1 with AE2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51316724297) and [26.1.2 with AE2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51316731099)
+  use the same saw menu ID but add input and output slots and two left tabs.
+  Native slot counts match. The hosted encoder shows a down arrow in crafting
+  mode that needs investigation. Exercise the pattern state, recipe choice,
+  actual encoding, search and scroll before signoff.
+* Twilight Forest hides nine ingredient slots offscreen. Its visible work area
+  and raised recipe book are both retained. Compare [original 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51313134011)
+  and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51317127343), [original 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51313141451) and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51317133664).
+  Neither opening run proves material recovery or all six controls.
+* [RFTools 26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51315095102) now opens the crafting card with the actual player
+  slot locked. Modern Dynamics 26.3 reaches the same redstone issue in both
+  [reference](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51315107007) and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51315101079). Keep this case open.
+* [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51315930051), [NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51315916994) and [NeoForge 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51315923767)
+  Logistics Networks pilots predate the new node and modal interactions. Recheck
+  them. [Classic Pipes](classic-pipes.md), [Transfer Labels](transfer-labels.md),
+  [Forbidden and Arcanus](forbidden-arcanus.md) and [Cyclops](cyclops.md)
+  have separate visual and interaction records.
+* [Automation 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51316678560), [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51316685817) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51316695275)
+  give the original screen owners for the factory editor and peripherals where present.
+  The portable terminal and programming layers retain their own input and subscriptions.
+  Recheck the subsequent functional extensions. Draconic's [reference](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51315378458)
+  and [native baseline with SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51315373244) both predate the desktop pilot.
 

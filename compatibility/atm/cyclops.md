@@ -4,7 +4,7 @@
 
 * Keep the native machine's proportions, animated progress indicators, fluid glass, valve and ingredient slots. Remove the duplicate machine heading and the inventory below the work area. The independent inventory supplies the player slots.
 * On both Logic Programmers the left rail is a single attached panel. Keep the search field, scrolling operations and variable filters together, including the controls extending below the central window. A portable editor belongs to its held stack.
-* The manual retains both halves of the parchment. The original 1.21.1 screen calculates a separate origin and draws the mirrored page with raw vertices. In the desktop these need to use the hosted origin and the translated graphics pose. The normal screen and 26.1.2 rendering are unchanged.
+* The manual retains both halves of the parchment. Forge 1.20.1 and NeoForge 1.21.1 calculate a separate origin and draw the mirrored page with raw vertices. Align the vanilla hit rectangle with the two books' final origins. The translated graphics pose applies only while hosted. The original page painter still uses the publisher's own coordinates in standalone mode.
 * A cable alone has no window. The mounted part beneath the crosshair decides the menu. Preserve the side settings and offset tabs, aspect properties, and the return path to the same part. The Tunnels importer and Crafting Writer use the common writer. The Crafting Interface has an independent settings menu.
 * A connected item interface changes the storage terminal. Its storage and crafting tabs appear above the search bar. An empty network has neither. Keep the disk tree attached to the script editor, including the create control at its bottom.
 
@@ -49,6 +49,14 @@ Forge 1.20.1 on `5fe9ac51` captured 30 original frames ([51313160211](https://gi
 
 The Forge Integrated Crafting release lacks the game-test recipe factory used for the automated planner fixture. To extend the Forge fixture, build a chest recipe from the ingredient prototypes and mixed output stack, encode it through the recipe variable facade, and insert that card in the crafting interface. In the meantime manually request one chest with eight planks available. Verify the preview and graph, complete the request, then repeat using a processing interface with no output, open the active job and cancel. Reopen jobs and confirm the stopped entry is gone. Keep these Forge checks open.
 
+## Running jobs
+
+The processing interface sends the ingredients to a barrel without a crafter. This leaves an actual request waiting for a chest. Open the row on the jobs terminal, inspect the running graph, and press Cancel Job. The overview must return on the same cable with an empty list. Eight planks must remain in the barrel. Each request uses the current network, side, channel and visible job. A detached detail view cannot cancel an unrelated task.
+
+Original and hosted clients passed on both pack targets. 1.21.1 at `bd438c62` used [51314229984](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51314229984) and [51314235392](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51314235392). 26.1.2 at `9c10fbaa` used [51315392348](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51315392348) and [51315385178](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51315385178). Each pair captured 43 original and 44 hosted frames, with 281 desktop checks. The graph retained the status, zoom controls, legend and Cancel Job button. The returned list retained the title and Cancel All Jobs.
+
+NeoForge 1.21.11 failed [51313147903](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51313147903) on a changed reply callback, then [51314241290](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51314241290) on an absent upstream test helper. The fixture now schedules the sole recipe already published by the interface. [51315937281](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51315937281) on `55856839` passed 254 checks and captured 41 desktop frames. This version's scripting release lacks the rename action of the newer releases.
+
 ## Limits
 
-These are isolated hosted clients. Full pack interactions, alternate GUI scales, concurrent players, large storage networks and job cancellation require additional evidence. The terminal's four internal presets are independent of Minecraft's GUI scale. A blank script does not establish editor persistence.
+These are isolated hosted clients. Full pack interactions, alternate GUI scales, concurrent players, large storage networks and bulk cancellation require additional evidence. The terminal's four internal presets are independent of Minecraft's GUI scale. A blank script does not establish editor persistence.
