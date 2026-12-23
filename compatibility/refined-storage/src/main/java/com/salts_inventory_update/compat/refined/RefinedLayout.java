@@ -40,6 +40,23 @@ final class RefinedLayout {
             plan.exterior("upgrades", new DesktopWindowBounds(180, 0, image.width() - 180, bottom),
                     rightEdge, DesktopInsets.SALT.top() - 4);
         }
+        // Wireless Upgrades adds columns beyond the 193px grid without
+        // expanding the host image. The last column may have fewer than six
+        // cells. Derive each strip from the slots present on this connection.
+        if (image.width() == 193) {
+            for (int x = 203; ; x += 30) {
+                int bottom = 0;
+                for (var slot : view.slots()) {
+                    var cell = slot.bounds();
+                    if (!slot.player() && cell.x() == x)
+                        bottom = Math.max(bottom, cell.y() + cell.height() + 5);
+                }
+                if (bottom == 0) break;
+                plan.exterior("wireless-" + x, new DesktopWindowBounds(x - 6, 0, 30, bottom),
+                        rightEdge, DesktopInsets.SALT.top() - 4);
+                rightEdge += 30;
+            }
+        }
         // Each 18px native side button has its own hit area. Wrap only on
         // shallow machines, preserving the top-to-bottom reading order.
         int start = portable ? 28 : 0;

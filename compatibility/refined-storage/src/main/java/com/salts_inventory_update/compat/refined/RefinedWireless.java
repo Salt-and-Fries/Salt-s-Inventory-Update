@@ -17,10 +17,10 @@ final class RefinedWireless {
     }
 
     static void upgrade(MenuType<AbstractContainerMenu> type, boolean selection) {
-        RefinedWindows.bind(type, ReturnToGridPayload.TYPE, ReturnToGridPayload.STREAM_CODEC,
+        RefinedWindows.bindOrdered(type, ReturnToGridPayload.TYPE, ReturnToGridPayload.STREAM_CODEC,
                 (packet, ctx) -> packet.handle(ctx.getPlayer()));
         if (!selection) return;
-        RefinedWindows.bind(type, UpdateSelectedInventorySlotsPayload.TYPE, UpdateSelectedInventorySlotsPayload.STREAM_CODEC,
+        RefinedWindows.bindOrdered(type, UpdateSelectedInventorySlotsPayload.TYPE, UpdateSelectedInventorySlotsPayload.STREAM_CODEC,
                 (packet, ctx) -> packet.handle(ctx.getPlayer()));
         RefinedWindows.bind(type, CurioSlotUpdatePayload.TYPE, CurioSlotUpdatePayload.STREAM_CODEC,
                 (packet, ctx) -> packet.handle(ctx.getPlayer()));

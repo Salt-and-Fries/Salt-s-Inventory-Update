@@ -79,6 +79,26 @@ final class RefinedLayoutTest {
         assertTrue(view.exteriorSourceAt(-12, 51).isEmpty());
     }
 
+    @Test void wirelessGridKeepsAllConfiguredColumnsWithoutInventingEmptySlots() {
+        for (int count : List.of(0, 1, 4, 6, 7, 12, 17)) {
+            var cells = new ArrayList<DesktopNativeView.Slot>();
+            cells.add(slot(0, 7, 301, true));
+            for (int i = 0; i < count; i++) cells.add(slot(36 + i, 203 + 30 * (i / 6), 5 + 18 * (i % 6), false));
+            var view = layout("CraftingGridScreen", 193, 380, cells, List.of());
+            assertTrue(view.placements(cells.getFirst().bounds()).isEmpty());
+            for (var slot : cells.subList(1, cells.size())) {
+                var target = view.placements(slot.bounds());
+                assertEquals(1, target.size());
+                assertTrue(target.getFirst().exterior());
+                var bounds = target.getFirst().bounds();
+                var point = view.exteriorSourceAt(bounds.x() + 8, bounds.y() + 8).orElseThrow();
+                assertEquals(slot.bounds().x() + 8, point.x());
+                assertEquals(slot.bounds().y() + 8, point.y());
+            }
+            assertTrue(view.placements(slot(99, 203 + 30 * (count / 6), 5 + 18 * (count % 6), false).bounds()).isEmpty());
+        }
+    }
+
     @Test void taskManagerKeepsSelectionAndCancelTargetsWithoutAnyPlayerSlots() {
         var view = layout("AutocraftingMonitorScreen", 254, 231, List.of(), List.of(widget(256, 6, 18, 18)));
         assertEquals("tasks", view.sourceAt(14, 44).orElseThrow().regionId());

@@ -5,6 +5,7 @@ import com.refinedmods.refinedstorage.common.support.packet.c2s.*;
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
+import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadHandler;
 import com.salts_inventory_update.api.server.desktop.DesktopSessions;
 import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import com.salts_inventory_update.compat.RegistrationSet;
@@ -55,7 +56,9 @@ public final class RefinedWindows {
             String name = key.substring(split + 1);
             if ((name.equals("wireless_grid") || name.equals("wireless_crafting_grid"))
                     && DesktopEnvironment.isModLoaded("rsinsertexportupgrade")) RefinedWireless.grid(type);
-            bind(type, PropertyChangePacket.PACKET_TYPE, PropertyChangePacket.STREAM_CODEC, PropertyChangePacket::handle);
+            // A single priority edit writes INSERT then EXTRACT on the same channel.
+            // Keep both edits until acknowledged, without coalescing their different keys.
+            bindOrdered(type, PropertyChangePacket.PACKET_TYPE, PropertyChangePacket.STREAM_CODEC, PropertyChangePacket::handle);
             if (GRIDS.contains(name)) {
                 RefinedVersion.bindGrid(type);
                 bind(type, GridExtractPacket.PACKET_TYPE, GridExtractPacket.STREAM_CODEC, GridExtractPacket::handle);
@@ -118,7 +121,18 @@ public final class RefinedWindows {
 
     static <P extends CustomPacketPayload> void bind(MenuType<AbstractContainerMenu> type,
             CustomPacketPayload.Type<P> channel, StreamCodec<? super RegistryFriendlyByteBuf, P> codec, PacketHandler<P> handler) {
-        DesktopServerApi.registerNativePayload(type, channel.id(), context -> {
+        DesktopServerApi.registerNativePayload(type, channel.id(), receiver(codec, handler));
+    }
+
+    static <P extends CustomPacketPayload> void bindOrdered(MenuType<AbstractContainerMenu> type,
+            CustomPacketPayload.Type<P> channel, StreamCodec<? super RegistryFriendlyByteBuf, P> codec, PacketHandler<P> handler) {
+        DesktopServerPayloadHandler.Ordered<AbstractContainerMenu> ordered = receiver(codec, handler)::handle;
+        DesktopServerApi.registerNativePayload(type, channel.id(), ordered);
+    }
+
+    private static <P extends CustomPacketPayload> DesktopServerPayloadHandler<AbstractContainerMenu> receiver(
+            StreamCodec<? super RegistryFriendlyByteBuf, P> codec, PacketHandler<P> handler) {
+        return context -> {
             P packet = DesktopPayloadCodecs.decode(context.player().registryAccess(), codec, context.data());
             var menu = context.menu();
             if (packet instanceof GridScrollPacket scroll && (scroll.slotIndex() < -1 || scroll.slotIndex() >= menu.slots.size())) {
@@ -134,6 +148,6 @@ public final class RefinedWindows {
                 }
             });
             context.broadcastChanges();
-        });
+        };
     }
 }
