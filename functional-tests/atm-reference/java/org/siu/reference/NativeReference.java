@@ -214,11 +214,16 @@ final class NativeReference {
         // the teardown cannot refill the selected slot as the bag is placed.
         boolean infinity = plan.scenario.equals("infinity");
         if (infinity) plan.items.forEach(this::heldItem);
-        if (plan.scenario.equals("rftools")) breakProjectors(true);
+        boolean mcjty = plan.scenario.equals("rftools");
+        if (mcjty) {
+            breakProjectors(true);
+            // Check the four independent positions before reusing the main station.
+            for (String label : McJtyFixture.PROJECTORS) container(label, plan.blocks.get(label));
+        }
         plan.blocks.forEach((name, id) -> {
-            if (!name.equals(BOUNDARY)) container(name, id);
+            if (!name.equals(BOUNDARY) && !(mcjty && name.startsWith("rf-shield_block"))) container(name, id);
         });
-        if (plan.scenario.equals("rftools")) breakProjectors(false);
+        if (mcjty) breakProjectors(false);
         if (plan.scenario.equals("transmog")) transmogCharacter();
         if (plan.scenario.equals("energized")) for (var cart : EnergizedFixture.Cart.values()) batteryCart(cart);
         if (!infinity) plan.items.forEach(this::heldItem);
@@ -3379,8 +3384,19 @@ final class NativeReference {
                     // Rely on ordinary chunk tracking so fixture setup cannot mask
                     // a dropped update and leave a ghost block on the next break.
                     require(McJtyFixture.ready(level, station, block), "Invalid server machine " + name);
+                    var chunk = level.getChunkAt(station);
+                    String flags = "";
+                    for (var field : level.getClass().getFields()) {
+                        if (!field.getName().equals("captureBlockSnapshots")
+                                && !field.getName().equals("restoringBlockSnapshots")) continue;
+                        try {
+                            flags += " " + field.getName() + "=" + field.getBoolean(level);
+                        } catch (IllegalAccessException ex) {
+                            throw new IllegalStateException(ex);
+                        }
+                    }
                     System.out.println("ATM_PROJECTOR " + name + " at " + station
-                            + " chunk " + level.getChunkAt(station).getFullStatus());
+                            + " chunk " + chunk.getFullStatus() + flags + " tick " + level.getGameTime());
                 }
                 if (name.startsWith("xy-")) {
                     var state = level.getBlockState(origin);
