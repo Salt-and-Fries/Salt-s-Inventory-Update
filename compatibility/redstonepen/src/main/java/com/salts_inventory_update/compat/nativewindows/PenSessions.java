@@ -1,19 +1,23 @@
 package com.salts_inventory_update.compat.nativewindows;
 
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
+import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadContext;
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadHandler;
 import com.salts_inventory_update.api.server.desktop.DesktopServerSessionContext;
 import com.salts_inventory_update.api.server.desktop.DesktopServerWindowHandler;
 import com.salts_inventory_update.api.server.desktop.DesktopSessions;
+import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import com.salts_inventory_update.compat.OrderedFrames;
+import com.salts_inventory_update.compat.RegistrationSet;
 import io.netty.buffer.Unpooled;
 import java.nio.charset.StandardCharsets;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
 import wile.redstonepen.blocks.ControlBox.ControlBoxUiContainer;
 
 /** Redstone Pen's ordinary listener broadcast checks only the player's current
@@ -24,6 +28,7 @@ public final class PenSessions implements DesktopServerWindowHandler<AbstractCon
     static final ResourceLocation START = ResourceLocation.tryParse("salts_inventory_compat:redstonepen/start");
     static final ResourceLocation VALUES = ResourceLocation.tryParse("salts_inventory_compat:redstonepen/values");
     private static final int MAX_CODE = 1024; // GuiTextEditing.MultiLineTextBox
+    private static final RegistrationSet<MenuType<?>> BOUND = RegistrationSet.identity();
 
     static final class Poll {
         CompoundTag previous;
@@ -31,8 +36,17 @@ public final class PenSessions implements DesktopServerWindowHandler<AbstractCon
     }
 
     public static void initializeCommon() {
+        // The loader can initialize Compatibility before Redstone Pen registers its menu.
+        DesktopEnvironment.onServerStarting(server -> install());
+    }
+
+    static void install() {
+        CompatibilityRegistrations.register("redstonepen", PenSessions::bind);
+    }
+
+    private static void bind() {
         var type = NativeMenuSupport.type(ID);
-        if (type == null) return;
+        if (type == null || !BOUND.add(type)) return;
         NativeMenuSupport.bindNative(type, false);
         DesktopMenuBindings.registerStorage(type, (menu, slot) -> false);
         DesktopServerApi.registerWindow(type, new PenSessions());

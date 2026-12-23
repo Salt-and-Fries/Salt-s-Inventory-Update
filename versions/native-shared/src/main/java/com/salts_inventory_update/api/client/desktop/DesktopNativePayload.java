@@ -20,16 +20,6 @@ public enum DesktopNativePayload {
         var menu = owner.getMenu();
         var live = DesktopContainerClient.hostedMenu(menu.containerId);
         boolean desktop = DesktopContainerClient.isDesktopVisible(client);
-        if (owner.getClass().getName().contains("ControlBox")) {
-            var input = frame == null ? null : frame.input();
-            System.out.println("SIU_PEN native desktop=" + desktop + " live=" + (live == menu)
-                    + " screen=" + (frame != null && frame.screen() == owner)
-                    + " rendering=" + (frame != null && frame.rendering() != null)
-                    + (input == null ? " no-input" : " model=" + (input.model() == menu)
-                        + " session=" + (input.sessionId() == menu.containerId)
-                        + " visible=" + input.visible() + " inventory=" + input.inventoryAvailable()
-                        + " open=" + input.windowHandle().isOpen()));
-        }
         if (frame == null) return !desktop && live != menu ? UNHOSTED : REFUSED;
         if (!desktop || frame.screen() != owner || frame.rendering() != null) return REFUSED;
         return dispatch(menu, menu.containerId, live, frame.input(), send);
